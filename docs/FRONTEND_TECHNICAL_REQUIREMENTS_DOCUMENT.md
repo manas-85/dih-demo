@@ -176,7 +176,6 @@ export const UserList: React.FC = () => {
 | Component | Type | Description | Priority |
 |-----------|------|-------------|----------|
 | Authentication | Pages | Login, Register, Password Reset | P0 |
-| Dashboard | Page | Analytics and overview | P0 |
 | User Management | Module | CRUD operations for users | P0 |
 | Navigation | Layout | Sidebar, Header, Breadcrumbs | P0 |
 | Notifications | Component | Real-time toast and bell notifications | P1 |
