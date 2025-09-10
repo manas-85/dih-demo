@@ -1,0 +1,3648 @@
+# Technical Requirements Document
+## Event-Driven Frontend Foundation - Next.js Client Application
+
+**Project**: Augment Frontend - Enterprise Web Application  
+**Version**: 1.0
+
+---
+
+## 1. Executive Summary
+
+This document outlines the technical requirements for implementing the frontend application that will serve as the user interface layer for Augment's event-driven architecture. The system will be a modern, performant Next.js application with real-time capabilities, multi-tenant support, and enterprise-grade security.
+
+### 1.1 Key Objectives
+- **Performance**: First Contentful Paint: <1.5s, Time to Interactive: <3s
+- **Bundle Size**: Initial JS: <200KB, Total: <500KB  
+- **Real-time**: WebSocket latency: <100ms for updates
+- **Scalability**: Support 10,000+ concurrent users
+- **Accessibility**: WCAG 2.1 AA compliance
+
+### 1.2 Initial Scope
+Implementation of foundational user interface with the following core features:
+- User authentication and authorization UI
+- User management dashboard
+- Real-time notifications system
+- Responsive design for mobile/tablet/desktop
+
+---
+
+## 2. Architecture Overview
+
+### 2.1 Architectural Patterns
+- **Clean Architecture**: Strict layer separation with dependency inversion
+- **Micro-Frontend Architecture**: Module federation for scalability
+- **Component-Driven Development**: Atomic design principles
+- **State Management**: Hybrid approach with server and client state separation
+- **Real-time Communication**: WebSocket/SSE for live updates
+
+#### 2.1.1 Clean Architecture Layer Separation
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Presentation Layer                   │
+│  ┌─────────────────────────────────────────────────┐    │
+│  │           UI Components & Pages            │    │
+│  │  - React Components (Atomic Design)        │    │
+│  │  - Next.js Pages/App Router               │    │
+│  │  - Form Validation & UI State             │    │
+│  │  - Component Composition                  │    │
+│  └─────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────┘
+           ↑ Dependency Inversion ↑
+┌─────────────────────────────────────────────────────────┐
+│                   Application Layer                     │
+│  ┌─────────────────────────────────────────────────┐    │
+│  │           Business Logic & Use Cases       │    │
+│  │  - Custom Hooks (useAuth, useUsers, etc.) │    │
+│  │  - Service Layer Abstractions             │    │
+│  │  - Application State Management           │    │
+│  │  - Business Rules & Validation            │    │
+│  └─────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────┘
+           ↑ Dependency Inversion ↑
+┌─────────────────────────────────────────────────────────┐
+│                  Infrastructure Layer                   │
+│  ┌─────────────────────────────────────────────────┐    │
+│  │     External Services & Data Access        │    │
+│  │  - HTTP Client (Axios/Fetch)              │    │
+│  │  - API Service Implementations            │    │
+│  │  - Local Storage / Session Storage        │    │
+│  │  - WebSocket Connections                  │    │
+│  │  - Third-party Service Integrations       │    │
+│  └─────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────┘
+```
+
+#### 2.1.2 Dependency Inversion Implementation
+```typescript
+// Application Layer - Abstract Interface
+export interface IUserService {
+  getUsers(): Promise<User[]>;
+  createUser(user: CreateUserDto): Promise<User>;
+  updateUser(id: string, user: UpdateUserDto): Promise<User>;
+  deleteUser(id: string): Promise<void>;
+}
+
+// Infrastructure Layer - Concrete Implementation
+export class ApiUserService implements IUserService {
+  constructor(private httpClient: IHttpClient) {}
+  
+  async getUsers(): Promise<User[]> {
+    const response = await this.httpClient.get<User[]>('/users');
+    return response.data;
+  }
+  
+  async createUser(user: CreateUserDto): Promise<User> {
+    const response = await this.httpClient.post<User>('/users', user);
+    return response.data;
+  }
+  
+  async updateUser(id: string, user: UpdateUserDto): Promise<User> {
+    const response = await this.httpClient.put<User>(`/users/${id}`, user);
+    return response.data;
+  }
+  
+  async deleteUser(id: string): Promise<void> {
+    await this.httpClient.delete(`/users/${id}`);
+  }
+}
+
+// Application Layer - Custom Hook
+export const useUsers = (filters?: UserFilters) => {
+  const userService = useService<IUserService>('IUserService');
+  
+  return useQuery({
+    queryKey: ['users', filters],
+    queryFn: () => userService.getUsers(),
+    select: (data) => applyUserBusinessRules(data),
+  });
+};
+
+// Presentation Layer - Component Usage with MUI
+import { Box, CircularProgress, Alert, Grid } from '@mui/material';
+
+export const UserList: React.FC = () => {
+  const { data: users, isLoading, error } = useUsers();
+  
+  if (isLoading) {
+    return (
+      <Box display="flex" justifyContent="center" alignItems="center" minHeight={200}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+  
+  if (error) {
+    return (
+      <Alert severity="error" sx={{ mb: 2 }}>
+        {error.message || 'Failed to load users'}
+      </Alert>
+    );
+  }
+  
+  return (
+    <Grid container spacing={2}>
+      {users?.map(user => (
+        <Grid item xs={12} sm={6} md={4} key={user.id}>
+          <UserCard user={user} />
+        </Grid>
+      ))}
+    </Grid>
+  );
+};
+```
+
+### 2.2 Technology Stack
+- **Framework**: Next.js 15.5.2 with App Router
+- **Runtime**: Node.js 20.x LTS
+- **UI Library**: React 18.3.1
+- **Language**: TypeScript 5.6.3
+- **Styling**: Material-UI (MUI) v5 with styled-components/emotion
+- **State Management**: TanStack Query v5 + Zustand v4
+- **Component Library**: Material-UI (MUI) with custom theming
+- **Testing**: Jest + React Testing Library + Playwright
+- **Build Tools**: Turbo + SWC
+- **Package Manager**: pnpm 9.x
+- **Cookie Management**: js-cookie with secure defaults and consent management
+- **Security Scanning**: OWASP Dependency Check, Audit.JS
+- **Analytics**: PostHog for user behavior tracking
+- **Feature Flags**: PostHog feature flags or LaunchDarkly
+
+---
+
+## 3. Functional Requirements
+
+### 3.1 User Interface Components
+
+| Component | Type | Description | Priority |
+|-----------|------|-------------|----------|
+| Authentication | Pages | Login, Register, Password Reset | P0 |
+| Dashboard | Page | Analytics and overview | P0 |
+| User Management | Module | CRUD operations for users | P0 |
+| Navigation | Layout | Sidebar, Header, Breadcrumbs | P0 |
+| Notifications | Component | Real-time toast and bell notifications | P1 |
+
+### 3.2 Core Features
+
+#### 3.2.1 Authentication & Authorization
+- **JWT Token Management**: Secure storage and auto-refresh
+- **Role-Based UI**: Dynamic component rendering based on permissions
+- **Session Management**: 15-minute activity timeout
+- **Multi-Factor Authentication**: TOTP support
+- **Authentication Rate Limiting**: 
+  - Login attempts: 5 attempts per 15-minute window per IP
+  - Password reset: 3 attempts per hour per email
+  - Account lockout: 30 minutes after 5 failed attempts
+  - Progressive delays: 1s, 2s, 4s, 8s, 16s between failed attempts
+- **Credential Security**:
+  - Password strength validation (min 8 chars, uppercase, lowercase, digit, symbol)
+  - Account enumeration protection via consistent response timing
+  - Secure password reset flow with time-limited tokens
+
+#### 3.2.2 Real-Time Features
+- **Live Notifications**: WebSocket-based push notifications
+- **Presence Indicators**: Show active users in real-time
+- **Auto-Save**: Debounced draft saving
+
+---
+
+## 4. Non-Functional Requirements
+
+### 4.1 Performance Requirements
+
+| Metric | Target | Measurement Tool |
+|--------|--------|------------------|
+| First Contentful Paint (FCP) | < 1.5s | Lighthouse |
+| Largest Contentful Paint (LCP) | < 2.5s | Web Vitals |
+| Time to Interactive (TTI) | < 3.0s | Lighthouse |
+| Cumulative Layout Shift (CLS) | < 0.1 | Web Vitals |
+| First Input Delay (FID) | < 100ms | Web Vitals |
+| Bundle Size (Initial JS) | < 200KB | Webpack Analyzer |
+| Bundle Size (Total) | < 500KB | Webpack Analyzer |
+| Memory Usage | < 100MB | Chrome DevTools |
+| API Response Handling | < 200ms | Custom Metrics |
+
+### 4.2 Scalability Requirements
+- **Concurrent Users**: 10,000+ simultaneous sessions
+- **Code Splitting**: Route-based and component-level
+- **Lazy Loading**: Dynamic imports for heavy components
+- **CDN Distribution**: Static assets served globally
+- **Image Optimization**: Next.js Image with AVIF/WebP
+
+### 4.3 Availability Requirements
+- **Browser Support**: Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
+- **Device Support**: Responsive design for 320px-4K screens
+- **Offline Capability**: Service worker with cache-first strategy
+- **Error Recovery**: Automatic retry with exponential backoff
+- **Graceful Degradation**: Progressive enhancement approach
+
+### 4.4 Security Requirements
+- **Content Security Policy**: Strict CSP headers
+- **XSS Protection**: Input sanitization and output encoding
+- **CSRF Protection**: Token-based verification
+- **Secure Storage**: HttpOnly cookies for sensitive data
+- **HTTPS Only**: Enforced SSL/TLS communication
+- **API Rate Limiting**: 
+  - General API calls: 100 requests per minute per user
+  - Search endpoints: 30 requests per minute per user
+  - File uploads: 10 requests per minute per user
+  - Admin operations: 20 requests per minute per admin
+  - Public endpoints: 1000 requests per hour per IP
+  - Rate limit headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset
+- **Request Validation**: 
+  - Input size limits: 1MB for JSON payloads, 10MB for file uploads
+  - Request timeout: 30 seconds for API calls, 2 minutes for file operations
+  - Malformed request rejection with detailed error responses
+
+---
+
+## 5. Technical Implementation Requirements
+
+### 5.1 Frontend Architecture
+
+#### 5.1.1 Folder Structure
+```
+augment-ui/
+├── .env.local                    # Environment variables
+├── .env.example                  # Environment template
+├── .eslintrc.json               # ESLint configuration
+├── .gitignore                   # Git ignore rules
+├── .prettierrc                  # Prettier configuration
+├── middleware.ts                # Next.js middleware (auth, etc.)
+├── next.config.js               # Next.js configuration
+├── package.json                 # Dependencies
+├── tailwind.config.js           # Tailwind CSS config
+├── tsconfig.json                # TypeScript config
+├── 
+├── app/                         # Next.js 13+ App Router
+│   ├── globals.css              # Global styles
+│   ├── layout.tsx               # Root layout
+│   ├── loading.tsx              # Global loading UI
+│   ├── error.tsx                # Global error UI
+│   ├── not-found.tsx            # 404 page
+│   ├── page.tsx                 # Home page
+│   │
+│   ├── (auth)/                  # Route group - auth pages
+│   │   ├── layout.tsx           # Auth layout
+│   │   ├── login/
+│   │   │   ├── page.tsx         # Login page
+│   │   │   └── loading.tsx      # Login loading
+│   │   ├── register/
+│   │   │   └── page.tsx         # Register page
+│   │   └── forgot-password/
+│   │       └── page.tsx         # Password reset
+│   │
+│   ├── (dashboard)/             # Route group - protected pages
+│   │   ├── layout.tsx           # Dashboard layout
+│   │   ├── dashboard/
+│   │   │   ├── page.tsx         # Dashboard home
+│   │   │   └── loading.tsx      # Dashboard loading
+│   │   ├── users/
+│   │   │   ├── page.tsx         # Users list
+│   │   │   ├── [id]/
+│   │   │   │   ├── page.tsx     # User detail
+│   │   │   │   └── edit/
+│   │   │   │       └── page.tsx # User edit
+│   │   │   └── new/
+│   │   │       └── page.tsx     # Create user
+│   │   ├── settings/
+│   │   │   └── page.tsx         # Settings page
+│   │   └── reports/
+│   │       ├── page.tsx         # Reports list
+│   │       └── [reportId]/
+│   │           └── page.tsx     # Report detail
+│   │
+│   └── api/                     # API Route Handlers (Next.js 13+)
+│       ├── auth/
+│       │   ├── login/
+│       │   │   └── route.ts     # POST /api/auth/login
+│       │   ├── logout/
+│       │   │   └── route.ts     # POST /api/auth/logout
+│       │   └── refresh/
+│       │       └── route.ts     # POST /api/auth/refresh
+│       ├── users/
+│       │   ├── route.ts         # GET/POST /api/users
+│       │   └── [id]/
+│       │       └── route.ts     # GET/PUT/DELETE /api/users/[id]
+│       └── upload/
+│           └── route.ts         # POST /api/upload
+│
+├── components/                  # Reusable UI components
+│   ├── ui/                      # Base UI components (shadcn/ui)
+│   │   ├── button.tsx
+│   │   ├── input.tsx
+│   │   ├── dialog.tsx
+│   │   ├── table.tsx
+│   │   └── index.ts             # Export barrel
+│   │
+│   ├── forms/                   # Form components
+│   │   ├── login-form.tsx
+│   │   ├── user-form.tsx
+│   │   └── contact-form.tsx
+│   │
+│   ├── layout/                  # Layout components
+│   │   ├── header.tsx
+│   │   ├── sidebar.tsx
+│   │   ├── footer.tsx
+│   │   └── navigation.tsx
+│   │
+│   ├── charts/                  # Chart components
+│   │   ├── line-chart.tsx
+│   │   ├── bar-chart.tsx
+│   │   └── pie-chart.tsx
+│   │
+│   └── features/                # Feature-specific components
+│       ├── user-management/
+│       │   ├── user-list.tsx
+│       │   ├── user-card.tsx
+│       │   └── user-filters.tsx
+│       ├── dashboard/
+│       │   ├── dashboard-stats.tsx
+│       │   ├── recent-activity.tsx
+│       │   └── quick-actions.tsx
+│       └── reports/
+│           ├── report-builder.tsx
+│           └── report-viewer.tsx
+│
+├── lib/                         # Core utilities and configurations
+│   ├── api/                     # API client and services
+│   │   ├── client.ts            # Axios/fetch client setup
+│   │   ├── auth.ts              # Auth service
+│   │   ├── users.ts             # User service
+│   │   └── types.ts             # API types
+│   │
+│   ├── auth/                    # Authentication utilities
+│   │   ├── config.ts            # Auth configuration
+│   │   ├── providers.ts         # Auth providers (NextAuth, etc.)
+│   │   └── middleware.ts        # Auth middleware
+│   │
+│   ├── hooks/                   # Custom React hooks
+│   │   ├── use-auth.ts          # Authentication hook
+│   │   ├── use-users.ts         # Users data hook
+│   │   ├── use-local-storage.ts # Local storage hook
+│   │   └── use-debounce.ts      # Debounce hook
+│   │
+│   ├── stores/                  # State management
+│   │   ├── auth-store.ts        # Auth state (Zustand)
+│   │   ├── user-store.ts        # User state
+│   │   └── app-store.ts         # Global app state
+│   │
+│   ├── utils/                   # Utility functions
+│   │   ├── cn.ts                # Class name utility
+│   │   ├── format.ts            # Formatting utilities
+│   │   ├── validation.ts        # Validation schemas (Zod)
+│   │   ├── constants.ts         # App constants
+│   │   └── helpers.ts           # General helpers
+│   │
+│   ├── security/                # Security utilities
+│   │   ├── csp.ts               # Content Security Policy
+│   │   ├── sanitize.ts          # Input sanitization
+│   │   └── rate-limit.ts        # Rate limiting
+│   │
+│   └── config/                  # Configuration files
+│       ├── database.ts          # DB configuration
+│       ├── env.ts               # Environment validation
+│       └── constants.ts         # Global constants
+│
+├── providers/                   # React context providers
+│   ├── auth-provider.tsx        # Authentication context
+│   ├── theme-provider.tsx       # Theme context
+│   ├── query-provider.tsx       # React Query provider
+│   └── toast-provider.tsx       # Toast notifications
+│
+├── types/                       # TypeScript type definitions
+│   ├── auth.ts                  # Authentication types
+│   ├── user.ts                  # User types
+│   ├── api.ts                   # API response types
+│   ├── database.ts              # Database types
+│   └── global.d.ts              # Global type declarations
+│
+├── styles/                      # Styling files
+│   ├── globals.css              # Global CSS
+│   ├── components.css           # Component-specific CSS
+│   └── utilities.css            # Utility classes
+│
+├── public/                      # Static assets
+│   ├── images/
+│   │   ├── logo.svg
+│   │   ├── icons/
+│   │   └── avatars/
+│   ├── fonts/
+│   └── manifest.json            # PWA manifest
+│
+├── docs/                        # Documentation
+│   ├── api.md                   # API documentation
+│   ├── deployment.md            # Deployment guide
+│   └── contributing.md          # Contributing guidelines
+│
+├── tests/                       # Test files
+│   ├── __mocks__/               # Test mocks
+│   ├── components/              # Component tests
+│   ├── pages/                   # Page tests
+│   ├── utils/                   # Utility tests
+│   ├── setup.ts                 # Test setup
+│   └── factories/               # Test data factories
+│
+└── scripts/                     # Build and utility scripts
+    ├── build.js                 # Custom build script
+    ├── deploy.js                # Deployment script
+    └── db-seed.js               # Database seeding
+```
+
+#### 5.1.2 Component Architecture
+```typescript
+// Component Structure Pattern
+interface ComponentProps {
+  // Props definition with TypeScript
+}
+
+export const Component: React.FC<ComponentProps> = memo(({ 
+  // Destructured props
+}) => {
+  // Hooks at the top
+  // Event handlers
+  // Render logic
+  return (
+    <ErrorBoundary>
+      {/* JSX */}
+    </ErrorBoundary>
+  );
+});
+
+Component.displayName = 'Component';
+```
+
+#### 5.1.3 MUI Design System Implementation
+```typescript
+// lib/theme/mui-theme.ts
+import { createTheme, ThemeOptions } from '@mui/material/styles';
+import { Components } from '@mui/material/styles/components';
+
+// Design tokens for MUI
+const designTokens = {
+  palette: {
+    mode: 'light' as const,
+    primary: {
+      main: '#1976d2',
+      light: '#42a5f5',
+      dark: '#1565c0',
+      contrastText: '#ffffff',
+    },
+    secondary: {
+      main: '#dc004e',
+      light: '#ff5983',
+      dark: '#9a0036',
+      contrastText: '#ffffff',
+    },
+    error: {
+      main: '#f44336',
+      light: '#e57373',
+      dark: '#d32f2f',
+      contrastText: '#ffffff',
+    },
+    warning: {
+      main: '#ff9800',
+      light: '#ffb74d',
+      dark: '#f57c00',
+      contrastText: 'rgba(0, 0, 0, 0.87)',
+    },
+    info: {
+      main: '#2196f3',
+      light: '#64b5f6',
+      dark: '#1976d2',
+      contrastText: '#ffffff',
+    },
+    success: {
+      main: '#4caf50',
+      light: '#81c784',
+      dark: '#388e3c',
+      contrastText: 'rgba(0, 0, 0, 0.87)',
+    },
+    grey: {
+      50: '#fafafa',
+      100: '#f5f5f5',
+      200: '#eeeeee',
+      300: '#e0e0e0',
+      400: '#bdbdbd',
+      500: '#9e9e9e',
+      600: '#757575',
+      700: '#616161',
+      800: '#424242',
+      900: '#212121',
+    },
+    background: {
+      default: '#ffffff',
+      paper: '#ffffff',
+    },
+    text: {
+      primary: 'rgba(0, 0, 0, 0.87)',
+      secondary: 'rgba(0, 0, 0, 0.6)',
+      disabled: 'rgba(0, 0, 0, 0.38)',
+    },
+  },
+  typography: {
+    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
+    fontWeightLight: 300,
+    fontWeightRegular: 400,
+    fontWeightMedium: 500,
+    fontWeightBold: 700,
+    h1: {
+      fontSize: '2.125rem',
+      fontWeight: 300,
+      lineHeight: 1.167,
+      letterSpacing: '-0.01562em',
+    },
+    h2: {
+      fontSize: '1.5rem',
+      fontWeight: 400,
+      lineHeight: 1.2,
+      letterSpacing: '-0.00833em',
+    },
+    h3: {
+      fontSize: '1.25rem',
+      fontWeight: 400,
+      lineHeight: 1.167,
+      letterSpacing: '0em',
+    },
+    h4: {
+      fontSize: '1.125rem',
+      fontWeight: 400,
+      lineHeight: 1.235,
+      letterSpacing: '0.00735em',
+    },
+    h5: {
+      fontSize: '1rem',
+      fontWeight: 400,
+      lineHeight: 1.334,
+      letterSpacing: '0em',
+    },
+    h6: {
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      lineHeight: 1.6,
+      letterSpacing: '0.0075em',
+    },
+    body1: {
+      fontSize: '1rem',
+      fontWeight: 400,
+      lineHeight: 1.5,
+      letterSpacing: '0.00938em',
+    },
+    body2: {
+      fontSize: '0.875rem',
+      fontWeight: 400,
+      lineHeight: 1.43,
+      letterSpacing: '0.01071em',
+    },
+    button: {
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      lineHeight: 1.75,
+      letterSpacing: '0.02857em',
+      textTransform: 'uppercase' as const,
+    },
+  },
+  spacing: 8, // Base spacing unit (8px)
+  shape: {
+    borderRadius: 4,
+  },
+  breakpoints: {
+    values: {
+      xs: 0,
+      sm: 600,
+      md: 960,
+      lg: 1280,
+      xl: 1920,
+    },
+  },
+  shadows: [
+    'none',
+    '0px 2px 1px -1px rgba(0,0,0,0.2),0px 1px 1px 0px rgba(0,0,0,0.14),0px 1px 3px 0px rgba(0,0,0,0.12)',
+    '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
+    // ... more shadow definitions
+  ],
+};
+
+// Custom component overrides
+const componentOverrides: Components = {
+  MuiButton: {
+    styleOverrides: {
+      root: {
+        borderRadius: 8,
+        textTransform: 'none',
+        fontWeight: 500,
+        padding: '8px 22px',
+        fontSize: '0.875rem',
+      },
+      containedPrimary: {
+        boxShadow: '0 2px 4px rgba(25, 118, 210, 0.3)',
+        '&:hover': {
+          boxShadow: '0 4px 8px rgba(25, 118, 210, 0.4)',
+        },
+      },
+    },
+  },
+  MuiCard: {
+    styleOverrides: {
+      root: {
+        borderRadius: 12,
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        border: '1px solid rgba(0, 0, 0, 0.05)',
+      },
+    },
+  },
+  MuiTextField: {
+    styleOverrides: {
+      root: {
+        '& .MuiOutlinedInput-root': {
+          borderRadius: 8,
+        },
+      },
+    },
+  },
+  MuiPaper: {
+    styleOverrides: {
+      root: {
+        borderRadius: 8,
+      },
+    },
+  },
+  MuiAppBar: {
+    styleOverrides: {
+      root: {
+        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+        backgroundColor: '#ffffff',
+        color: 'rgba(0, 0, 0, 0.87)',
+      },
+    },
+  },
+};
+
+// Create theme
+export const createAppTheme = (mode: 'light' | 'dark' = 'light') => {
+  const themeOptions: ThemeOptions = {
+    ...designTokens,
+    palette: {
+      ...designTokens.palette,
+      mode,
+      ...(mode === 'dark' && {
+        background: {
+          default: '#121212',
+          paper: '#1e1e1e',
+        },
+        text: {
+          primary: '#ffffff',
+          secondary: 'rgba(255, 255, 255, 0.7)',
+          disabled: 'rgba(255, 255, 255, 0.5)',
+        },
+      }),
+    },
+    components: componentOverrides,
+  };
+
+  return createTheme(themeOptions);
+};
+
+// Theme provider setup
+export const lightTheme = createAppTheme('light');
+export const darkTheme = createAppTheme('dark');
+```
+
+### 5.2 State Management Architecture
+
+#### 5.2.1 Server State (TanStack Query)
+```typescript
+// Query configuration
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,      // 1 minute
+      gcTime: 5 * 60 * 1000,      // 5 minutes
+      retry: 3,
+      refetchOnWindowFocus: false,
+    },
+    mutations: {
+      retry: 1,
+      onError: (error) => {
+        // Global error handling
+      },
+    },
+  },
+});
+
+// Query hooks pattern
+export const useUsers = (filters?: UserFilters) => {
+  return useQuery({
+    queryKey: ['users', filters],
+    queryFn: () => fetchUsers(filters),
+    select: (data) => transformUserData(data),
+  });
+};
+```
+
+#### 5.2.2 Client State (Zustand)
+```typescript
+// Store pattern
+interface AppStore {
+  // State
+  theme: 'light' | 'dark';
+  sidebarCollapsed: boolean;
+  tenant: TenantInfo | null;
+  
+  // Actions
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleSidebar: () => void;
+  setTenant: (tenant: TenantInfo) => void;
+}
+
+export const useAppStore = create<AppStore>()(
+  devtools(
+    persist(
+      (set) => ({
+        // Initial state
+        theme: 'light',
+        sidebarCollapsed: false,
+        tenant: null,
+        
+        // Actions
+        setTheme: (theme) => set({ theme }),
+        toggleSidebar: () => set((state) => ({ 
+          sidebarCollapsed: !state.sidebarCollapsed 
+        })),
+        setTenant: (tenant) => set({ tenant }),
+      }),
+      {
+        name: 'app-store',
+        partialize: (state) => ({ theme: state.theme }),
+      }
+    )
+  )
+);
+```
+
+### 5.3 API Integration
+
+#### 5.3.1 API Client Configuration
+```typescript
+// lib/api/client.ts
+import axios from 'axios';
+
+const apiClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor
+apiClient.interceptors.request.use(
+  (config) => {
+    // Add auth token
+    const token = getAuthToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    
+    // Add tenant header
+    const tenantId = getTenantId();
+    if (tenantId) {
+      config.headers['X-Tenant-Id'] = tenantId;
+    }
+    
+    // Add correlation ID
+    config.headers['X-Correlation-ID'] = generateCorrelationId();
+    
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response interceptor
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (error.response?.status === 401) {
+      // Handle token refresh
+      return handleTokenRefresh(error);
+    }
+    return Promise.reject(error);
+  }
+);
+```
+
+#### 5.3.2 Type-Safe API Calls
+```typescript
+// API types
+interface ApiResponse<T> {
+  data: T;
+  meta?: {
+    pagination?: PaginationMeta;
+    timestamp: string;
+  };
+  errors?: ApiError[];
+}
+
+interface ApiError {
+  code: string;
+  message: string;
+  field?: string;
+}
+
+// Typed API functions
+export const userApi = {
+  getUsers: async (params?: GetUsersParams): Promise<User[]> => {
+    const { data } = await apiClient.get<ApiResponse<User[]>>('/users', { params });
+    return data.data;
+  },
+  
+  createUser: async (user: CreateUserDto): Promise<User> => {
+    const { data } = await apiClient.post<ApiResponse<User>>('/users', user);
+    return data.data;
+  },
+  
+  updateUser: async (id: string, updates: UpdateUserDto): Promise<User> => {
+    const { data } = await apiClient.put<ApiResponse<User>>(`/users/${id}`, updates);
+    return data.data;
+  },
+  
+  deleteUser: async (id: string): Promise<void> => {
+    await apiClient.delete(`/users/${id}`);
+  },
+};
+```
+
+### 5.4 Real-Time Communication
+
+#### 5.4.1 WebSocket Implementation
+```typescript
+// lib/realtime/websocket.ts
+class WebSocketManager {
+  private ws: WebSocket | null = null;
+  private reconnectAttempts = 0;
+  private maxReconnectAttempts = 5;
+  private reconnectDelay = 1000;
+  private heartbeatInterval: NodeJS.Timeout | null = null;
+  private subscribers = new Map<string, Set<Function>>();
+
+  connect(url: string, token: string) {
+    this.ws = new WebSocket(`${url}?token=${token}`);
+    
+    this.ws.onopen = () => {
+      console.log('WebSocket connected');
+      this.reconnectAttempts = 0;
+      this.startHeartbeat();
+    };
+    
+    this.ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      this.handleMessage(message);
+    };
+    
+    this.ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+    };
+    
+    this.ws.onclose = () => {
+      this.stopHeartbeat();
+      this.handleReconnect();
+    };
+  }
+
+  subscribe(event: string, callback: Function) {
+    if (!this.subscribers.has(event)) {
+      this.subscribers.set(event, new Set());
+    }
+    this.subscribers.get(event)!.add(callback);
+    
+    return () => {
+      this.subscribers.get(event)?.delete(callback);
+    };
+  }
+
+  private handleMessage(message: any) {
+    const handlers = this.subscribers.get(message.type);
+    if (handlers) {
+      handlers.forEach(handler => handler(message.data));
+    }
+  }
+
+  private handleReconnect() {
+    if (this.reconnectAttempts < this.maxReconnectAttempts) {
+      setTimeout(() => {
+        this.reconnectAttempts++;
+        this.connect(/* url, token */);
+      }, this.reconnectDelay * Math.pow(2, this.reconnectAttempts));
+    }
+  }
+
+  private startHeartbeat() {
+    this.heartbeatInterval = setInterval(() => {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, 30000);
+  }
+
+  private stopHeartbeat() {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+    }
+  }
+}
+
+export const wsManager = new WebSocketManager();
+```
+
+### 5.5 Performance Optimization
+
+#### 5.5.1 Code Splitting Strategy
+```typescript
+// Dynamic imports for route-based splitting
+const UserManagement = dynamic(
+  () => import('@/modules/user-management'),
+  {
+    loading: () => <ModuleLoader />,
+    ssr: false,
+  }
+);
+
+// Component-level splitting
+const HeavyChart = dynamic(
+  () => import('@/components/charts/heavy-chart'),
+  {
+    loading: () => <ChartSkeleton />,
+    ssr: false,
+  }
+);
+```
+
+#### 5.5.2 Image Optimization
+```typescript
+// Next.js Image component usage
+import Image from 'next/image';
+
+export const OptimizedImage = ({ src, alt, priority = false }) => {
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={800}
+      height={600}
+      priority={priority}
+      placeholder="blur"
+      blurDataURL={generateBlurDataURL()}
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+      quality={85}
+    />
+  );
+};
+```
+
+#### 5.5.3 Memoization Strategy
+```typescript
+// Component memoization
+export const ExpensiveComponent = memo(({ data, filters }) => {
+  // Expensive computations
+  const processedData = useMemo(
+    () => processComplexData(data, filters),
+    [data, filters]
+  );
+  
+  // Memoized callbacks
+  const handleAction = useCallback(
+    (item) => {
+      performAction(item, filters);
+    },
+    [filters]
+  );
+  
+  return <DataDisplay data={processedData} onAction={handleAction} />;
+}, arePropsEqual);
+
+// Custom comparison function
+function arePropsEqual(prevProps, nextProps) {
+  return (
+    prevProps.data.id === nextProps.data.id &&
+    deepEqual(prevProps.filters, nextProps.filters)
+  );
+}
+```
+
+### 5.6 Global Error Handler Implementation
+
+#### 5.6.1 Error Boundary System
+```typescript
+// lib/errors/error-boundary.tsx
+import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { securityLogger } from '@/lib/security/logger';
+
+interface Props {
+  children: ReactNode;
+  fallback?: ReactNode;
+  onError?: (error: Error, errorInfo: ErrorInfo) => void;
+}
+
+interface State {
+  hasError: boolean;
+  error?: Error;
+}
+
+export class ErrorBoundary extends Component<Props, State> {
+  public state: State = {
+    hasError: false,
+  };
+
+  public static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error };
+  }
+
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // Log error to security system
+    securityLogger.logSecurityEvent({
+      eventType: 'security.application.error',
+      severity: 'high',
+      sessionId: this.getSessionId(),
+      ipAddress: this.getClientIP(),
+      userAgent: navigator.userAgent,
+      timestamp: new Date(),
+      details: {
+        error: error.message,
+        stack: error.stack,
+        componentStack: errorInfo.componentStack,
+      },
+      correlationId: this.generateCorrelationId(),
+    });
+
+    // Send to external error tracking
+    if (typeof window !== 'undefined') {
+      window.gtag?.('event', 'exception', {
+        description: error.message,
+        fatal: true,
+      });
+    }
+
+    // Call custom error handler
+    this.props.onError?.(error, errorInfo);
+  }
+
+  public render() {
+    if (this.state.hasError) {
+      return (
+        this.props.fallback || (
+          <Box
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+            minHeight="100vh"
+            bgcolor="grey.50"
+          >
+            <Card sx={{ maxWidth: 400, width: '100%', p: 3 }}>
+              <CardContent>
+                <Box display="flex" alignItems="center" mb={2}>
+                  <ErrorOutlineIcon color="error" sx={{ mr: 2 }} />
+                  <Typography variant="h6" color="error">
+                    Something went wrong
+                  </Typography>
+                </Box>
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                  We're sorry, but something unexpected happened. Please try refreshing the page.
+                </Typography>
+                <Button
+                  variant="contained"
+                  color="error"
+                  fullWidth
+                  onClick={() => window.location.reload()}
+                >
+                  Refresh Page
+                </Button>
+              </CardContent>
+            </Card>
+          </Box>
+        )
+      );
+    }
+
+    return this.props.children;
+  }
+
+  private getSessionId(): string {
+    return sessionStorage.getItem('sessionId') || 'anonymous';
+  }
+
+  private getClientIP(): string {
+    // This would be populated by middleware or API call
+    return 'unknown';
+  }
+
+  private generateCorrelationId(): string {
+    return crypto.randomUUID();
+  }
+}
+```
+
+#### 5.6.2 Global Error Handler
+```typescript
+// lib/errors/global-handler.ts
+interface ErrorContext {
+  userId?: string;
+  sessionId: string;
+  route: string;
+  timestamp: Date;
+  userAgent: string;
+  correlationId: string;
+}
+
+class GlobalErrorHandler {
+  private static instance: GlobalErrorHandler;
+
+  static getInstance(): GlobalErrorHandler {
+    if (!GlobalErrorHandler.instance) {
+      GlobalErrorHandler.instance = new GlobalErrorHandler();
+    }
+    return GlobalErrorHandler.instance;
+  }
+
+  init() {
+    // Handle unhandled promise rejections
+    window.addEventListener('unhandledrejection', (event) => {
+      this.handleError(event.reason, 'unhandled_promise_rejection');
+    });
+
+    // Handle uncaught errors
+    window.addEventListener('error', (event) => {
+      this.handleError(event.error, 'uncaught_error', {
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno,
+      });
+    });
+
+    // Handle React errors (if not caught by Error Boundary)
+    window.addEventListener('error', (event) => {
+      if (event.error?.stack?.includes('react')) {
+        this.handleError(event.error, 'react_error');
+      }
+    });
+  }
+
+  handleError(error: any, type: string, context: any = {}) {
+    const errorContext: ErrorContext = {
+      userId: this.getCurrentUserId(),
+      sessionId: this.getSessionId(),
+      route: window.location.pathname,
+      timestamp: new Date(),
+      userAgent: navigator.userAgent,
+      correlationId: crypto.randomUUID(),
+    };
+
+    // Log to console in development
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[Global Error Handler]', {
+        error,
+        type,
+        context,
+        errorContext,
+      });
+    }
+
+    // Send to error tracking service
+    this.sendToErrorTracking(error, type, { ...context, ...errorContext });
+
+    // Send to security logging
+    securityLogger.logSecurityEvent({
+      eventType: 'security.application.error',
+      severity: this.determineSeverity(error, type),
+      userId: errorContext.userId,
+      sessionId: errorContext.sessionId,
+      ipAddress: 'unknown',
+      userAgent: errorContext.userAgent,
+      timestamp: errorContext.timestamp,
+      details: {
+        errorType: type,
+        errorMessage: error?.message || 'Unknown error',
+        errorStack: error?.stack,
+        route: errorContext.route,
+        ...context,
+      },
+      correlationId: errorContext.correlationId,
+    });
+  }
+
+  private determineSeverity(error: any, type: string): 'low' | 'medium' | 'high' | 'critical' {
+    if (type === 'security_violation' || error?.message?.includes('security')) {
+      return 'critical';
+    }
+    if (type === 'api_error' || error?.status >= 500) {
+      return 'high';
+    }
+    if (type === 'validation_error' || error?.status >= 400) {
+      return 'medium';
+    }
+    return 'low';
+  }
+
+  private async sendToErrorTracking(error: any, type: string, context: any) {
+    try {
+      await fetch('/api/errors', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          error: {
+            message: error?.message,
+            stack: error?.stack,
+            name: error?.name,
+          },
+          type,
+          context,
+        }),
+      });
+    } catch (sendError) {
+      console.error('Failed to send error to tracking service:', sendError);
+    }
+  }
+
+  private getCurrentUserId(): string | undefined {
+    // Get from auth context or local storage
+    return localStorage.getItem('userId') || undefined;
+  }
+
+  private getSessionId(): string {
+    return sessionStorage.getItem('sessionId') || crypto.randomUUID();
+  }
+}
+
+export const globalErrorHandler = GlobalErrorHandler.getInstance();
+```
+
+### 5.7 Development & Testing Environment Logging
+
+#### 5.7.1 Environment-Specific Logging Configuration
+```typescript
+// lib/logging/logger.ts
+import winston from 'winston';
+
+const isDevelopment = process.env.NODE_ENV === 'development';
+const isTest = process.env.NODE_ENV === 'test';
+
+const logFormat = winston.format.combine(
+  winston.format.timestamp(),
+  winston.format.errors({ stack: true }),
+  winston.format.json(),
+  winston.format.prettyPrint()
+);
+
+const logger = winston.createLogger({
+  level: isDevelopment ? 'debug' : 'info',
+  format: logFormat,
+  defaultMeta: {
+    service: 'augment-frontend',
+    environment: process.env.NODE_ENV,
+    version: process.env.NEXT_PUBLIC_VERSION,
+  },
+  transports: [
+    // Development: Console logging with colors
+    ...(isDevelopment
+      ? [
+          new winston.transports.Console({
+            format: winston.format.combine(
+              winston.format.colorize(),
+              winston.format.simple()
+            ),
+          }),
+        ]
+      : []),
+    
+    // Testing: File logging for test analysis
+    ...(isTest
+      ? [
+          new winston.transports.File({
+            filename: 'logs/test-error.log',
+            level: 'error',
+          }),
+          new winston.transports.File({
+            filename: 'logs/test-combined.log',
+          }),
+        ]
+      : []),
+    
+    // Production: External logging service
+    ...(!isDevelopment && !isTest
+      ? [
+          new winston.transports.Http({
+            host: process.env.LOG_SERVICE_HOST,
+            port: process.env.LOG_SERVICE_PORT,
+            path: '/logs',
+          }),
+        ]
+      : []),
+  ],
+  // Exception handling
+  exceptionHandlers: [
+    new winston.transports.File({ filename: 'logs/exceptions.log' }),
+  ],
+  rejectionHandlers: [
+    new winston.transports.File({ filename: 'logs/rejections.log' }),
+  ],
+});
+
+// Development-specific enhancements
+if (isDevelopment) {
+  logger.add(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.timestamp({ format: 'HH:mm:ss' }),
+        winston.format.printf((info) => {
+          const { timestamp, level, message, ...meta } = info;
+          const metaStr = Object.keys(meta).length ? `\n${JSON.stringify(meta, null, 2)}` : '';
+          return `[${timestamp}] ${level.toUpperCase()}: ${message}${metaStr}`;
+        })
+      ),
+    })
+  );
+}
+
+export default logger;
+```
+
+### 5.8 Security Implementation
+
+#### 5.6.1 Content Security Policy
+```typescript
+// next.config.js
+const securityHeaders = [
+  {
+    key: 'Content-Security-Policy',
+    value: `
+      default-src 'self';
+      script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googletagmanager.com;
+      style-src 'self' 'unsafe-inline';
+      img-src 'self' data: https:;
+      font-src 'self' data:;
+      connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL} wss://*.augment.com;
+      frame-ancestors 'none';
+      base-uri 'self';
+      form-action 'self';
+    `.replace(/\s{2,}/g, ' ').trim()
+  },
+  {
+    key: 'X-Frame-Options',
+    value: 'DENY'
+  },
+  {
+    key: 'X-Content-Type-Options',
+    value: 'nosniff'
+  },
+  {
+    key: 'Referrer-Policy',
+    value: 'strict-origin-when-cross-origin'
+  },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()'
+  }
+];
+```
+
+#### 5.6.2 Input Sanitization
+```typescript
+// lib/security/sanitize.ts
+import DOMPurify from 'isomorphic-dompurify';
+
+export const sanitizeInput = (input: string): string => {
+  return DOMPurify.sanitize(input, {
+    ALLOWED_TAGS: [],
+    ALLOWED_ATTR: [],
+  });
+};
+
+export const sanitizeHtml = (html: string): string => {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'p', 'br'],
+    ALLOWED_ATTR: ['href', 'target', 'rel'],
+    ADD_ATTR: ['target="_blank"', 'rel="noopener noreferrer"'],
+  });
+};
+
+// XSS protection in components
+export const SafeHtml = ({ content }: { content: string }) => {
+  const sanitized = sanitizeHtml(content);
+  return <div dangerouslySetInnerHTML={{ __html: sanitized }} />;
+};
+```
+
+### 5.7 Accessibility Implementation
+
+#### 5.7.1 WCAG 2.1 AA Compliance
+```typescript
+// Accessibility utilities
+export const a11y = {
+  // Skip navigation
+  skipToMain: () => (
+    <a href="#main-content" className="sr-only focus:not-sr-only">
+      Skip to main content
+    </a>
+  ),
+  
+  // Live regions
+  announceToScreenReader: (message: string, priority: 'polite' | 'assertive' = 'polite') => {
+    const announcement = document.createElement('div');
+    announcement.setAttribute('role', 'status');
+    announcement.setAttribute('aria-live', priority);
+    announcement.className = 'sr-only';
+    announcement.textContent = message;
+    document.body.appendChild(announcement);
+    setTimeout(() => document.body.removeChild(announcement), 1000);
+  },
+  
+  // Focus management
+  trapFocus: (element: HTMLElement) => {
+    const focusableElements = element.querySelectorAll(
+      'a[href], button, textarea, input[type="text"], input[type="radio"], input[type="checkbox"], select'
+    );
+    const firstFocusable = focusableElements[0] as HTMLElement;
+    const lastFocusable = focusableElements[focusableElements.length - 1] as HTMLElement;
+    
+    element.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        if (e.shiftKey && document.activeElement === firstFocusable) {
+          lastFocusable.focus();
+          e.preventDefault();
+        } else if (!e.shiftKey && document.activeElement === lastFocusable) {
+          firstFocusable.focus();
+          e.preventDefault();
+        }
+      }
+    });
+  },
+};
+```
+
+### 5.8 Internationalization (i18n)
+
+#### 5.8.1 Multi-Language Support
+```typescript
+// i18n configuration
+import { createInstance } from 'i18next';
+import { initReactI18next } from 'react-i18next';
+
+export const i18n = createInstance({
+  lng: 'en',
+  fallbackLng: 'en',
+  supportedLngs: ['en', 'es', 'fr', 'de'],
+  
+  interpolation: {
+    escapeValue: false,
+  },
+  
+  resources: {
+    en: {
+      translation: {
+        common: {
+          save: 'Save',
+          cancel: 'Cancel',
+          delete: 'Delete',
+        },
+        users: {
+          title: 'Users',
+          createUser: 'Create User',
+          editUser: 'Edit User',
+        },
+      },
+    },
+  },
+});
+
+// Usage in components
+export const UserPage = () => {
+  const { t } = useTranslation();
+  
+  return (
+    <div>
+      <h1>{t('users.title')}</h1>
+      <Button>{t('users.createUser')}</Button>
+    </div>
+  );
+};
+```
+
+### 5.9 Enhanced Testing Strategy
+
+#### 5.9.1 Unit Testing with JEST, Faker.js, MSW & Jest-extended
+```json
+{
+  "devDependencies": {
+    // Core Testing Framework
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.11",
+    "jest-environment-jsdom": "^29.7.0",
+    "jest-extended": "^4.0.2",
+    
+    // React Testing
+    "@testing-library/react": "^14.0.0",
+    "@testing-library/jest-dom": "^6.1.5",
+    "@testing-library/user-event": "^14.5.1",
+    
+    // Mock Data Generation
+    "@faker-js/faker": "^8.3.1",
+    "factory.ts": "^1.4.0",
+    
+    // API Mocking
+    "msw": "^2.0.11",
+    "@mswjs/data": "^0.16.1",
+    
+    // E2E Testing
+    "@playwright/test": "^1.40.1",
+    
+    // Visual Testing
+    "@storybook/react": "^7.6.6",
+    "chromatic": "^10.2.0",
+    
+    // Accessibility Testing
+    "jest-axe": "^8.0.0",
+    "@axe-core/playwright": "^4.8.3",
+    
+    // Security Testing
+    "@security/eslint-plugin": "^1.0.0"
+  }
+}
+```
+
+#### 5.9.2 Test Factory Pattern with Faker.js
+```typescript
+// tests/factories/user.factory.ts
+import { faker } from '@faker-js/faker';
+import { Factory } from 'factory.ts';
+import { User, CreateUserDto } from '@/types/user';
+
+export const UserFactory = Factory.define<User>(({ sequence }) => ({
+  id: faker.string.uuid(),
+  email: faker.internet.email(),
+  firstName: faker.person.firstName(),
+  lastName: faker.person.lastName(),
+  role: faker.helpers.arrayElement(['admin', 'user', 'moderator']),
+  isActive: faker.datatype.boolean(),
+  createdAt: faker.date.past(),
+  updatedAt: faker.date.recent(),
+  tenantId: faker.string.uuid(),
+  profileImage: faker.image.avatar(),
+  preferences: {
+    theme: faker.helpers.arrayElement(['light', 'dark']),
+    notifications: faker.datatype.boolean(),
+    language: faker.helpers.arrayElement(['en', 'es', 'fr']),
+  },
+}));
+
+export const CreateUserDtoFactory = Factory.define<CreateUserDto>(() => ({
+  email: faker.internet.email(),
+  firstName: faker.person.firstName(),
+  lastName: faker.person.lastName(),
+  role: faker.helpers.arrayElement(['user', 'moderator']),
+  password: faker.internet.password({ length: 12 }),
+}));
+
+// Usage in tests
+const testUser = UserFactory.build();
+const testUsers = UserFactory.buildList(10);
+const adminUser = UserFactory.build({ role: 'admin', isActive: true });
+```
+
+#### 5.9.3 MSW API Mocking Setup
+```typescript
+// tests/mocks/handlers.ts
+import { http, HttpResponse } from 'msw';
+import { UserFactory } from '../factories/user.factory';
+
+export const handlers = [
+  // User endpoints
+  http.get('/api/users', ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page')) || 1;
+    const limit = Number(url.searchParams.get('limit')) || 10;
+    
+    const users = UserFactory.buildList(limit);
+    
+    return HttpResponse.json({
+      data: users,
+      meta: {
+        pagination: {
+          page,
+          limit,
+          total: 100,
+          totalPages: 10,
+        },
+      },
+    });
+  }),
+  
+  http.post('/api/users', async ({ request }) => {
+    const userData = await request.json();
+    const newUser = UserFactory.build(userData as any);
+    
+    return HttpResponse.json(
+      { data: newUser },
+      { status: 201 }
+    );
+  }),
+  
+  http.get('/api/users/:id', ({ params }) => {
+    const user = UserFactory.build({ id: params.id as string });
+    return HttpResponse.json({ data: user });
+  }),
+  
+  // Authentication endpoints
+  http.post('/api/auth/login', async ({ request }) => {
+    const credentials = await request.json();
+    
+    if (credentials.email === 'admin@test.com' && credentials.password === 'password') {
+      return HttpResponse.json({
+        data: {
+          token: 'mock-jwt-token',
+          refreshToken: 'mock-refresh-token',
+          user: UserFactory.build({ email: credentials.email, role: 'admin' }),
+        },
+      });
+    }
+    
+    return HttpResponse.json(
+      { error: 'Invalid credentials' },
+      { status: 401 }
+    );
+  }),
+  
+  // Error scenarios
+  http.get('/api/users/error', () => {
+    return HttpResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }),
+];
+```
+
+#### 5.9.4 Jest Configuration with Jest-extended
+```javascript
+// jest.config.js
+module.exports = {
+  testEnvironment: 'jsdom',
+  setupFilesAfterEnv: [
+    '<rootDir>/tests/setup.ts',
+    'jest-extended/all',
+  ],
+  testMatch: [
+    '<rootDir>/src/**/*.test.{ts,tsx}',
+    '<rootDir>/tests/**/*.test.{ts,tsx}',
+  ],
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.d.ts',
+    '!src/**/*.stories.{ts,tsx}',
+    '!src/pages/api/**/*',
+  ],
+  coverageThreshold: {
+    global: {
+      branches: 80,
+      functions: 80,
+      lines: 80,
+      statements: 80,
+    },
+  },
+  moduleNameMapping: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
+  transform: {
+    '^.+\\.(ts|tsx)$': ['@swc/jest'],
+  },
+  testTimeout: 10000,
+};
+```
+
+#### 5.9.5 Load Testing with Artillery & k6
+
+**Artillery Configuration:**
+```yaml
+# artillery.yml
+config:
+  target: 'http://localhost:3000'
+  phases:
+    - duration: 60
+      arrivalRate: 1
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 5
+      rampTo: 50
+      name: "Ramp up load"
+    - duration: 300
+      arrivalRate: 50
+      name: "Sustained load"
+  http:
+    timeout: 10
+  processor: "./artillery-processor.js"
+
+scenarios:
+  - name: "User Authentication Flow"
+    weight: 30
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "user{{ $randomInt(1, 1000) }}@test.com"
+            password: "testpass123"
+          capture:
+            - json: "$.data.token"
+              as: "authToken"
+      - get:
+          url: "/api/users/profile"
+          headers:
+            Authorization: "Bearer {{ authToken }}"
+            
+  - name: "User Management Operations"
+    weight: 50
+    flow:
+      - get:
+          url: "/api/users"
+          qs:
+            page: "{{ $randomInt(1, 10) }}"
+            limit: "20"
+      - post:
+          url: "/api/users"
+          json:
+            firstName: "{{ $randomString() }}"
+            lastName: "{{ $randomString() }}"
+            email: "{{ $randomString() }}@test.com"
+            
+  - name: "Dashboard Analytics"
+    weight: 20
+    flow:
+      - get:
+          url: "/api/analytics/dashboard"
+      - get:
+          url: "/api/reports/summary"
+```
+
+**k6 Load Testing Script:**
+```javascript
+// k6-load-test.js
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+import { Rate } from 'k6/metrics';
+
+const errorRate = new Rate('errors');
+
+export const options = {
+  stages: [
+    { duration: '2m', target: 10 }, // Ramp up
+    { duration: '5m', target: 10 }, // Sustained load
+    { duration: '2m', target: 50 }, // Spike test
+    { duration: '5m', target: 50 }, // Sustained spike
+    { duration: '2m', target: 0 },  // Ramp down
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)<500', 'p(99)<1000'],
+    http_req_failed: ['rate<0.1'],
+    errors: ['rate<0.1'],
+  },
+};
+
+const BASE_URL = 'http://localhost:3000';
+
+export default function () {
+  // Test authentication
+  const loginResponse = http.post(`${BASE_URL}/api/auth/login`, {
+    email: 'test@example.com',
+    password: 'password123',
+  }, {
+    headers: { 'Content-Type': 'application/json' },
+  });
+  
+  const loginSuccess = check(loginResponse, {
+    'login status is 200': (r) => r.status === 200,
+    'login response time < 200ms': (r) => r.timings.duration < 200,
+  });
+  
+  errorRate.add(!loginSuccess);
+  
+  if (loginSuccess) {
+    const token = JSON.parse(loginResponse.body).data.token;
+    
+    // Test authenticated endpoints
+    const headers = {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    };
+    
+    const usersResponse = http.get(`${BASE_URL}/api/users`, { headers });
+    check(usersResponse, {
+      'users fetch status is 200': (r) => r.status === 200,
+      'users fetch time < 300ms': (r) => r.timings.duration < 300,
+    });
+    
+    const dashboardResponse = http.get(`${BASE_URL}/api/dashboard`, { headers });
+    check(dashboardResponse, {
+      'dashboard status is 200': (r) => r.status === 200,
+      'dashboard time < 500ms': (r) => r.timings.duration < 500,
+    });
+  }
+  
+  sleep(1);
+}
+
+export function handleSummary(data) {
+  return {
+    'load-test-results.json': JSON.stringify(data, null, 2),
+    stdout: textSummary(data, { indent: ' ', enableColors: true }),
+  };
+}
+```
+
+#### 5.9.6 Test Coverage Requirements
+- **Unit Tests**: 80% coverage minimum with Jest-extended matchers
+- **Integration Tests**: Critical user paths with MSW mocking
+- **E2E Tests**: Core business workflows with Playwright
+- **Load Tests**: Performance validation with Artillery & k6
+- **Security Tests**: OWASP compliance validation
+- **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe
+
+---
+
+## 6. Infrastructure & Deployment
+
+### 6.1 Build & Bundle Configuration
+
+```javascript
+// next.config.js
+const nextConfig = {
+  reactStrictMode: true,
+  swcMinify: true,
+  
+  experimental: {
+    optimizeCss: true,
+    serverActions: true,
+    typedRoutes: true,
+  },
+  
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
+  
+  webpack: (config, { isServer }) => {
+    // Bundle analyzer
+    if (process.env.ANALYZE === 'true') {
+      const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+      config.plugins.push(new BundleAnalyzerPlugin());
+    }
+    
+    return config;
+  },
+  
+  // Output configuration
+  output: 'standalone',
+  distDir: '.next',
+  
+  // Environment variables
+  env: {
+    NEXT_PUBLIC_VERSION: process.env.npm_package_version,
+  },
+};
+```
+
+### 6.2 Container Configuration
+
+```dockerfile
+# Multi-stage build
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && pnpm install --frozen-lockfile
+
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN pnpm build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV production
+ENV NEXT_TELEMETRY_DISABLED 1
+
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
+
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+EXPOSE 3000
+ENV PORT 3000
+
+CMD ["node", "server.js"]
+```
+
+### 6.3 CI/CD Pipeline
+
+```yaml
+# .github/workflows/frontend-pipeline.yml
+name: Frontend CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9'
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+      
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      
+      - name: Type check
+        run: pnpm type-check
+      
+      - name: Lint
+        run: pnpm lint
+      
+      - name: Unit tests
+        run: pnpm test:coverage
+      
+      - name: Build
+        run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+      
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      
+      - name: Install Playwright
+        run: pnpm exec playwright install --with-deps
+      
+      - name: Run E2E tests
+        run: pnpm e2e
+      
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [quality, e2e]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Deploy to Production
+        run: |
+          # Deploy to Vercel/AWS/Azure
+          echo "Deploying to production..."
+```
+
+### 5.10 Security Event Logging
+
+#### 5.10.1 Security Event Categories
+```typescript
+// Security event logging system
+interface SecurityEvent {
+  eventType: SecurityEventType;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  userId?: string;
+  sessionId: string;
+  ipAddress: string;
+  userAgent: string;
+  timestamp: Date;
+  details: Record<string, any>;
+  correlationId: string;
+}
+
+enum SecurityEventType {
+  // Authentication Events
+  LOGIN_SUCCESS = 'auth.login.success',
+  LOGIN_FAILURE = 'auth.login.failure',
+  LOGOUT = 'auth.logout',
+  TOKEN_REFRESH = 'auth.token.refresh',
+  TOKEN_EXPIRED = 'auth.token.expired',
+  ACCOUNT_LOCKED = 'auth.account.locked',
+  
+  // Authorization Events
+  UNAUTHORIZED_ACCESS = 'authz.unauthorized.access',
+  PRIVILEGE_ESCALATION = 'authz.privilege.escalation',
+  PERMISSION_DENIED = 'authz.permission.denied',
+  
+  // Rate Limiting Events
+  RATE_LIMIT_EXCEEDED = 'rate.limit.exceeded',
+  SUSPICIOUS_ACTIVITY = 'security.suspicious.activity',
+  
+  // Data Access Events
+  SENSITIVE_DATA_ACCESS = 'data.sensitive.access',
+  DATA_EXPORT = 'data.export',
+  BULK_OPERATION = 'data.bulk.operation',
+  
+  // Security Policy Events
+  CSP_VIOLATION = 'security.csp.violation',
+  XSS_ATTEMPT = 'security.xss.attempt',
+  CSRF_ATTEMPT = 'security.csrf.attempt',
+}
+```
+
+#### 5.10.2 Logging Implementation
+```typescript
+// lib/security/logger.ts
+class SecurityLogger {
+  private static instance: SecurityLogger;
+  
+  static getInstance(): SecurityLogger {
+    if (!SecurityLogger.instance) {
+      SecurityLogger.instance = new SecurityLogger();
+    }
+    return SecurityLogger.instance;
+  }
+  
+  logSecurityEvent(event: SecurityEvent): void {
+    const enrichedEvent = {
+      ...event,
+      environment: process.env.NODE_ENV,
+      applicationVersion: process.env.NEXT_PUBLIC_VERSION,
+      tenantId: this.getCurrentTenantId(),
+    };
+    
+    // Send to multiple destinations
+    this.sendToSIEM(enrichedEvent);
+    this.sendToMetrics(enrichedEvent);
+    this.sendToAlerts(enrichedEvent);
+    
+    // Local logging for development
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[SECURITY EVENT]', enrichedEvent);
+    }
+  }
+  
+  private sendToSIEM(event: SecurityEvent): void {
+    // Send to Security Information and Event Management system
+    fetch('/api/security/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+    }).catch(error => {
+      console.error('Failed to send security event to SIEM:', error);
+    });
+  }
+  
+  private sendToMetrics(event: SecurityEvent): void {
+    // Send metrics to monitoring system
+    if (typeof window !== 'undefined' && window.gtag) {
+      window.gtag('event', 'security_event', {
+        event_category: event.eventType,
+        event_label: event.severity,
+        custom_parameter_correlation_id: event.correlationId,
+      });
+    }
+  }
+  
+  private sendToAlerts(event: SecurityEvent): void {
+    // Trigger alerts for critical events
+    if (event.severity === 'critical') {
+      fetch('/api/alerts/security', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(event),
+      });
+    }
+  }
+}
+
+export const securityLogger = SecurityLogger.getInstance();
+```
+
+#### 5.10.3 Security Event Monitoring
+- **Real-time Alerts**: Critical security events trigger immediate notifications
+- **Anomaly Detection**: Machine learning-based pattern recognition for unusual activity
+- **Event Correlation**: Link related security events across user sessions
+- **Retention Policy**: Security logs retained for 2 years minimum
+- **Compliance Reporting**: Automated GDPR, SOX, and industry-specific compliance reports
+
+---
+
+## 7. Monitoring & Observability
+
+### 7.1 Client-Side Monitoring
+
+```typescript
+// lib/monitoring/performance.ts
+export const reportWebVitals = (metric: any) => {
+  const body = JSON.stringify({
+    name: metric.name,
+    value: metric.value,
+    rating: metric.rating,
+    delta: metric.delta,
+    id: metric.id,
+    navigationType: metric.navigationType,
+  });
+  
+  // Send to analytics endpoint
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon('/api/analytics', body);
+  }
+};
+
+// Error tracking with Sentry
+import * as Sentry from '@sentry/nextjs';
+
+Sentry.init({
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  environment: process.env.NODE_ENV,
+  tracesSampleRate: 0.1,
+  replaysOnErrorSampleRate: 1.0,
+  integrations: [
+    new Sentry.BrowserTracing(),
+    new Sentry.Replay(),
+  ],
+});
+```
+
+### 7.2 Cookie Management Implementation
+
+#### 7.2.1 Secure Cookie Handling
+```typescript
+// lib/cookies/cookie-manager.ts
+import Cookies from 'js-cookie';
+import { z } from 'zod';
+
+interface CookieOptions {
+  expires?: number | Date;
+  domain?: string;
+  path?: string;
+  secure?: boolean;
+  sameSite?: 'strict' | 'lax' | 'none';
+  httpOnly?: boolean; // Note: Cannot be set via JS, server-side only
+}
+
+const DEFAULT_COOKIE_OPTIONS: CookieOptions = {
+  expires: 7, // 7 days
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+};
+
+class SecureCookieManager {
+  private static instance: SecureCookieManager;
+  private consentGiven = false;
+  private essentialCookies = new Set(['session', 'csrf', 'auth']);
+
+  static getInstance(): SecureCookieManager {
+    if (!SecureCookieManager.instance) {
+      SecureCookieManager.instance = new SecureCookieManager();
+    }
+    return SecureCookieManager.instance;
+  }
+
+  constructor() {
+    this.initializeConsentStatus();
+  }
+
+  private initializeConsentStatus() {
+    const consent = localStorage.getItem('cookie-consent');
+    this.consentGiven = consent === 'accepted';
+  }
+
+  setConsent(granted: boolean) {
+    this.consentGiven = granted;
+    localStorage.setItem('cookie-consent', granted ? 'accepted' : 'rejected');
+    
+    if (!granted) {
+      this.clearNonEssentialCookies();
+    }
+  }
+
+  set<T = string>(
+    name: string,
+    value: T,
+    options: CookieOptions = {},
+    isEssential = false
+  ): boolean {
+    // Check consent for non-essential cookies
+    if (!isEssential && !this.consentGiven && !this.essentialCookies.has(name)) {
+      console.warn(`Cookie '${name}' not set: User consent not given`);
+      return false;
+    }
+
+    const cookieOptions = {
+      ...DEFAULT_COOKIE_OPTIONS,
+      ...options,
+    };
+
+    try {
+      const serializedValue = typeof value === 'string' ? value : JSON.stringify(value);
+      Cookies.set(name, serializedValue, cookieOptions);
+      return true;
+    } catch (error) {
+      console.error(`Failed to set cookie '${name}':`, error);
+      return false;
+    }
+  }
+
+  get<T = string>(name: string, schema?: z.ZodSchema<T>): T | null {
+    try {
+      const value = Cookies.get(name);
+      if (!value) return null;
+
+      const parsedValue = this.tryParseJSON(value);
+      
+      if (schema) {
+        const result = schema.safeParse(parsedValue);
+        if (!result.success) {
+          console.warn(`Cookie '${name}' validation failed:`, result.error);
+          this.remove(name); // Remove invalid cookie
+          return null;
+        }
+        return result.data;
+      }
+
+      return parsedValue as T;
+    } catch (error) {
+      console.error(`Failed to get cookie '${name}':`, error);
+      return null;
+    }
+  }
+
+  remove(name: string, options: Pick<CookieOptions, 'domain' | 'path'> = {}) {
+    Cookies.remove(name, {
+      path: '/',
+      ...options,
+    });
+  }
+
+  private tryParseJSON(value: string): any {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+
+  private clearNonEssentialCookies() {
+    const allCookies = Cookies.get();
+    Object.keys(allCookies).forEach(cookieName => {
+      if (!this.essentialCookies.has(cookieName)) {
+        this.remove(cookieName);
+      }
+    });
+  }
+
+  // Utility methods for common cookie operations
+  setUserPreferences(preferences: any) {
+    return this.set('user-preferences', preferences, { expires: 365 });
+  }
+
+  getUserPreferences() {
+    return this.get('user-preferences');
+  }
+
+  setSessionData(sessionData: any) {
+    return this.set('session', sessionData, { expires: 1 }, true); // 1 day, essential
+  }
+
+  getSessionData() {
+    return this.get('session');
+  }
+
+  setAuthToken(token: string) {
+    return this.set('auth-token', token, {
+      expires: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
+      secure: true,
+      sameSite: 'strict',
+    }, true);
+  }
+
+  getAuthToken(): string | null {
+    return this.get('auth-token');
+  }
+}
+
+export const cookieManager = SecureCookieManager.getInstance();
+```
+
+#### 7.2.2 Cookie Consent Banner Component
+```typescript
+// components/cookies/cookie-consent-banner.tsx
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cookieManager } from '@/lib/cookies/cookie-manager';
+
+import {
+  Box,
+  Card,
+  CardContent,
+  Typography,
+  Button,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Link,
+  Stack,
+  Paper,
+} from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+
+export const CookieConsentBanner: React.FC = () => {
+  const [showBanner, setShowBanner] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+
+  useEffect(() => {
+    const consent = localStorage.getItem('cookie-consent');
+    if (!consent) {
+      setShowBanner(true);
+    }
+  }, []);
+
+  const handleAcceptAll = () => {
+    cookieManager.setConsent(true);
+    setShowBanner(false);
+  };
+
+  const handleRejectAll = () => {
+    cookieManager.setConsent(false);
+    setShowBanner(false);
+  };
+
+  const handleCustomize = () => {
+    setShowDetails(!showDetails);
+  };
+
+  if (!showBanner) return null;
+
+  return (
+    <Paper
+      sx={{
+        position: 'fixed',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1300,
+        p: 2,
+        borderTop: 1,
+        borderColor: 'divider',
+        boxShadow: 3,
+      }}
+    >
+      <Card sx={{ maxWidth: 1200, mx: 'auto' }}>
+        <CardContent sx={{ p: 3 }}>
+          <Stack spacing={2}>
+            <Box>
+              <Typography variant="h6" gutterBottom>
+                Cookie Preferences
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                We use cookies to enhance your experience, analyze site traffic, and personalize content.
+                You can accept all cookies or customize your preferences.
+              </Typography>
+            </Box>
+
+            {showDetails && (
+              <Stack spacing={1}>
+                <Accordion>
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <Typography variant="subtitle2">Essential Cookies</Typography>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <Typography variant="body2" color="text.secondary">
+                      Required for the website to function properly. Cannot be disabled.
+                    </Typography>
+                  </AccordionDetails>
+                </Accordion>
+                
+                <Accordion>
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <Typography variant="subtitle2">Analytics Cookies</Typography>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <Typography variant="body2" color="text.secondary">
+                      Help us understand how visitors interact with our website.
+                    </Typography>
+                  </AccordionDetails>
+                </Accordion>
+                
+                <Accordion>
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <Typography variant="subtitle2">Marketing Cookies</Typography>
+                  </AccordionSummary>
+                  <AccordionDetails>
+                    <Typography variant="body2" color="text.secondary">
+                      Used to provide personalized advertisements and content.
+                    </Typography>
+                  </AccordionDetails>
+                </Accordion>
+              </Stack>
+            )}
+
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              alignItems="stretch"
+            >
+              <Button
+                variant="contained"
+                onClick={handleAcceptAll}
+                sx={{ flex: 1 }}
+              >
+                Accept All
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={handleRejectAll}
+                sx={{ flex: 1 }}
+              >
+                Reject All
+              </Button>
+              <Button
+                variant="text"
+                onClick={handleCustomize}
+                sx={{ flex: 1 }}
+              >
+                {showDetails ? 'Hide Details' : 'Customize'}
+              </Button>
+            </Stack>
+
+            <Typography variant="caption" color="text.secondary">
+              For more information, please read our{' '}
+              <Link href="/privacy-policy" underline="always">
+                Privacy Policy
+              </Link>{' '}
+              and{' '}
+              <Link href="/cookie-policy" underline="always">
+                Cookie Policy
+              </Link>
+              .
+            </Typography>
+          </Stack>
+        </CardContent>
+      </Card>
+    </Paper>
+  );
+};
+```
+
+### 7.3 PostHog Analytics Integration
+
+#### 7.3.1 PostHog Setup and Configuration
+```typescript
+// lib/analytics/posthog-client.ts
+import posthog from 'posthog-js';
+import { cookieManager } from '@/lib/cookies/cookie-manager';
+
+class PostHogAnalytics {
+  private static instance: PostHogAnalytics;
+  private initialized = false;
+
+  static getInstance(): PostHogAnalytics {
+    if (!PostHogAnalytics.instance) {
+      PostHogAnalytics.instance = new PostHogAnalytics();
+    }
+    return PostHogAnalytics.instance;
+  }
+
+  init() {
+    if (this.initialized || typeof window === 'undefined') return;
+
+    const consent = localStorage.getItem('cookie-consent');
+    if (consent !== 'accepted') {
+      console.log('PostHog not initialized: Cookie consent not given');
+      return;
+    }
+
+    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
+      loaded: (posthog) => {
+        if (process.env.NODE_ENV === 'development') {
+          posthog.debug();
+        }
+      },
+      capture_pageview: false, // We'll handle this manually
+      disable_session_recording: process.env.NODE_ENV === 'development',
+      autocapture: {
+        dom_event_allowlist: ['click', 'change', 'submit'],
+        css_selector_allowlist: ['.ph-capture'],
+      },
+      session_recording: {
+        maskAllInputs: true,
+        maskAllText: false,
+        recordCrossOriginIframes: false,
+      },
+      person_profiles: 'identified_only',
+      bootstrap: {
+        distinctID: cookieManager.get('ph_distinct_id'),
+      },
+    });
+
+    this.initialized = true;
+  }
+
+  identify(userId: string, properties?: Record<string, any>) {
+    if (!this.initialized) return;
+    posthog.identify(userId, properties);
+  }
+
+  trackEvent(eventName: string, properties?: Record<string, any>) {
+    if (!this.initialized) return;
+    posthog.capture(eventName, {
+      ...properties,
+      timestamp: new Date(),
+    });
+  }
+
+  trackPageView(path?: string) {
+    if (!this.initialized) return;
+    posthog.capture('$pageview', {
+      $current_url: path || window.location.href,
+    });
+  }
+
+  setUserProperties(properties: Record<string, any>) {
+    if (!this.initialized) return;
+    posthog.people.set(properties);
+  }
+
+  startFeatureFlag(flagKey: string): boolean {
+    if (!this.initialized) return false;
+    return posthog.isFeatureEnabled(flagKey);
+  }
+
+  getFeatureFlag(flagKey: string, defaultValue?: any): any {
+    if (!this.initialized) return defaultValue;
+    return posthog.getFeatureFlag(flagKey, defaultValue);
+  }
+
+  reset() {
+    if (!this.initialized) return;
+    posthog.reset();
+  }
+
+  // Business-specific tracking methods
+  trackUserLogin(userId: string, method: string) {
+    this.trackEvent('user_login', {
+      user_id: userId,
+      login_method: method,
+    });
+  }
+
+  trackUserSignup(userId: string, source: string) {
+    this.trackEvent('user_signup', {
+      user_id: userId,
+      signup_source: source,
+    });
+  }
+
+  trackFeatureUsage(featureName: string, userId?: string) {
+    this.trackEvent('feature_used', {
+      feature_name: featureName,
+      user_id: userId,
+    });
+  }
+
+  trackError(errorType: string, errorMessage: string, context?: Record<string, any>) {
+    this.trackEvent('error_occurred', {
+      error_type: errorType,
+      error_message: errorMessage,
+      ...context,
+    });
+  }
+}
+
+export const analytics = PostHogAnalytics.getInstance();
+```
+
+#### 7.3.2 Feature Flag Implementation
+```typescript
+// hooks/use-feature-flag.ts
+import { useState, useEffect } from 'react';
+import { analytics } from '@/lib/analytics/posthog-client';
+
+export function useFeatureFlag(flagKey: string, defaultValue: any = false) {
+  const [flagValue, setFlagValue] = useState(defaultValue);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const checkFlag = () => {
+      const value = analytics.getFeatureFlag(flagKey, defaultValue);
+      setFlagValue(value);
+      setIsLoading(false);
+    };
+
+    // Check immediately
+    checkFlag();
+
+    // Set up listener for flag changes
+    const interval = setInterval(checkFlag, 30000); // Check every 30 seconds
+
+    return () => clearInterval(interval);
+  }, [flagKey, defaultValue]);
+
+  return { flagValue, isLoading };
+}
+
+// Usage example
+export const FeatureGatedComponent: React.FC = () => {
+  const { flagValue: showNewFeature, isLoading } = useFeatureFlag('new-dashboard-design', false);
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  return (
+    <div>
+      {showNewFeature ? (
+        <NewDashboard />
+      ) : (
+        <OldDashboard />
+      )}
+    </div>
+  );
+};
+```
+
+---
+
+## 8. Development Guidelines
+
+### 8.1 Code Standards
+
+#### 8.1.1 TypeScript Configuration
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true
+  }
+}
+```
+
+#### 8.1.2 ESLint Configuration with Security Rules
+```javascript
+module.exports = {
+  extends: [
+    'next/core-web-vitals',
+    'plugin:@typescript-eslint/recommended',
+    'plugin:@typescript-eslint/recommended-requiring-type-checking',
+    'plugin:react-hooks/recommended',
+    'plugin:jsx-a11y/recommended',
+    'plugin:security/recommended',
+    'plugin:sonarjs/recommended',
+    'prettier',
+  ],
+  plugins: ['security', 'sonarjs'],
+  rules: {
+    // TypeScript Rules
+    '@typescript-eslint/no-unused-vars': 'error',
+    '@typescript-eslint/no-explicit-any': 'error',
+    '@typescript-eslint/no-non-null-assertion': 'error',
+    '@typescript-eslint/prefer-nullish-coalescing': 'error',
+    '@typescript-eslint/prefer-optional-chain': 'error',
+    '@typescript-eslint/no-floating-promises': 'error',
+    '@typescript-eslint/await-thenable': 'error',
+    
+    // React Rules
+    'react-hooks/exhaustive-deps': 'error',
+    'react/no-danger': 'error',
+    'react/no-danger-with-children': 'error',
+    'react/jsx-no-script-url': 'error',
+    'react/jsx-no-target-blank': ['error', { enforceDynamicLinks: 'always' }],
+    
+    // Security Rules
+    'security/detect-object-injection': 'error',
+    'security/detect-non-literal-regexp': 'warn',
+    'security/detect-unsafe-regex': 'error',
+    'security/detect-buffer-noassert': 'error',
+    'security/detect-child-process': 'error',
+    'security/detect-disable-mustache-escape': 'error',
+    'security/detect-eval-with-expression': 'error',
+    'security/detect-no-csrf-before-method-override': 'error',
+    'security/detect-non-literal-fs-filename': 'warn',
+    'security/detect-non-literal-require': 'error',
+    'security/detect-possible-timing-attacks': 'warn',
+    'security/detect-pseudoRandomBytes': 'error',
+    
+    // SonarJS Rules for Code Quality
+    'sonarjs/cognitive-complexity': ['error', 15],
+    'sonarjs/max-switch-cases': ['error', 10],
+    'sonarjs/no-all-duplicated-branches': 'error',
+    'sonarjs/no-collapsible-if': 'error',
+    'sonarjs/no-duplicate-string': ['error', { threshold: 3 }],
+    'sonarjs/no-duplicated-branches': 'error',
+    'sonarjs/no-identical-conditions': 'error',
+    'sonarjs/no-identical-expressions': 'error',
+    'sonarjs/no-identical-functions': 'error',
+    'sonarjs/no-inverted-boolean-check': 'error',
+    'sonarjs/no-redundant-boolean': 'error',
+    'sonarjs/no-redundant-jump': 'error',
+    'sonarjs/no-same-line-conditional': 'error',
+    'sonarjs/no-useless-catch': 'error',
+    'sonarjs/prefer-immediate-return': 'error',
+    'sonarjs/prefer-object-literal': 'error',
+    'sonarjs/prefer-single-boolean-return': 'error',
+    'sonarjs/prefer-while': 'error',
+    
+    // Accessibility Rules
+    'jsx-a11y/anchor-is-valid': 'error',
+    'jsx-a11y/alt-text': 'error',
+    'jsx-a11y/aria-props': 'error',
+    'jsx-a11y/aria-proptypes': 'error',
+    'jsx-a11y/aria-unsupported-elements': 'error',
+    'jsx-a11y/click-events-have-key-events': 'error',
+    'jsx-a11y/heading-has-content': 'error',
+    'jsx-a11y/iframe-has-title': 'error',
+    'jsx-a11y/img-redundant-alt': 'error',
+    'jsx-a11y/interactive-supports-focus': 'error',
+    'jsx-a11y/label-has-associated-control': 'error',
+    'jsx-a11y/media-has-caption': 'warn',
+    'jsx-a11y/mouse-events-have-key-events': 'error',
+    'jsx-a11y/no-access-key': 'error',
+    'jsx-a11y/no-autofocus': 'warn',
+    'jsx-a11y/no-distracting-elements': 'error',
+    'jsx-a11y/no-interactive-element-to-noninteractive-role': 'error',
+    'jsx-a11y/no-noninteractive-element-interactions': 'error',
+    'jsx-a11y/no-noninteractive-element-to-interactive-role': 'error',
+    'jsx-a11y/no-noninteractive-tabindex': 'error',
+    'jsx-a11y/no-redundant-roles': 'error',
+    'jsx-a11y/role-has-required-aria-props': 'error',
+    'jsx-a11y/role-supports-aria-props': 'error',
+    'jsx-a11y/scope': 'error',
+    'jsx-a11y/tabindex-no-positive': 'error',
+    
+    // General Security & Best Practices
+    'no-console': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
+    'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
+    'no-eval': 'error',
+    'no-implied-eval': 'error',
+    'no-new-func': 'error',
+    'no-script-url': 'error',
+    'prefer-const': 'error',
+    'no-var': 'error',
+    'eqeqeq': ['error', 'always', { null: 'ignore' }],
+    'curly': 'error',
+    'brace-style': ['error', '1tbs'],
+  },
+  overrides: [
+    {
+      files: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
+      env: {
+        jest: true,
+      },
+      rules: {
+        'security/detect-object-injection': 'off',
+        'sonarjs/no-duplicate-string': 'off',
+      },
+    },
+    {
+      files: ['**/*.config.{ts,js}', '**/next.config.js'],
+      rules: {
+        '@typescript-eslint/no-var-requires': 'off',
+      },
+    },
+  ],
+  parserOptions: {
+    project: './tsconfig.json',
+  },
+  settings: {
+    react: {
+      version: 'detect',
+    },
+  },
+};
+```
+
+#### 8.1.3 ESLint Security Plugin Dependencies
+```json
+{
+  "devDependencies": {
+    "eslint-plugin-security": "^1.7.1",
+    "eslint-plugin-sonarjs": "^0.23.0",
+    "eslint-plugin-jsx-a11y": "^6.8.0",
+    "@typescript-eslint/eslint-plugin": "^6.17.0",
+    "@typescript-eslint/parser": "^6.17.0"
+  }
+}
+```
+
+#### 8.1.4 Prettier Implementation
+```json
+{
+  "semi": true,
+  "trailingComma": "es5",
+  "singleQuote": true,
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "quoteProps": "as-needed",
+  "jsxSingleQuote": true,
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "arrowParens": "avoid",
+  "endOfLine": "lf",
+  "embeddedLanguageFormatting": "auto",
+  "htmlWhitespaceSensitivity": "css",
+  "insertPragma": false,
+  "jsxBracketSameLine": false,
+  "requirePragma": false,
+  "proseWrap": "preserve",
+  "overrides": [
+    {
+      "files": "*.{js,jsx,ts,tsx}",
+      "options": {
+        "parser": "typescript"
+      }
+    },
+    {
+      "files": "*.json",
+      "options": {
+        "parser": "json",
+        "printWidth": 80
+      }
+    },
+    {
+      "files": "*.md",
+      "options": {
+        "parser": "markdown",
+        "printWidth": 80,
+        "proseWrap": "always"
+      }
+    }
+  ]
+}
+```
+
+#### 8.1.5 Code Formatting Integration
+```json
+{
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "next lint",
+    "lint:fix": "next lint --fix",
+    "type-check": "tsc --noEmit",
+    "code-quality": "npm run type-check && npm run lint && npm run format:check"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "pre-push": "npm run code-quality"
+    }
+  }
+}
+```
+
+### 8.2 Git Workflow
+
+```bash
+# Branch naming convention
+feature/JIRA-123-user-authentication
+bugfix/JIRA-456-fix-login-error
+hotfix/JIRA-789-critical-security-patch
+
+# Commit message format
+feat: add user authentication module
+fix: resolve login timeout issue
+perf: optimize bundle size
+docs: update API documentation
+test: add user service tests
+```
+
+---
+
+## 9. Acceptance Criteria
+
+### 9.1 Performance Criteria
+- [ ] First Contentful Paint < 1.5s
+- [ ] Largest Contentful Paint < 2.5s
+- [ ] Time to Interactive < 3s
+- [ ] Cumulative Layout Shift < 0.1
+- [ ] Initial bundle size < 200KB
+- [ ] 100% Lighthouse accessibility score
+
+### 9.2 Quality Criteria
+- [ ] TypeScript strict mode enabled
+- [ ] 80% test coverage minimum
+- [ ] Zero critical security vulnerabilities
+- [ ] All ESLint rules passing
+- [ ] Storybook documentation complete
+
+### 9.3 Browser Compatibility
+- [ ] Chrome 90+ tested
+- [ ] Firefox 88+ tested
+- [ ] Safari 14+ tested
+- [ ] Edge 90+ tested
+- [ ] Mobile responsive (320px-4K)
+
+### 9.4 Feature Completion
+- [ ] Authentication flow implemented
+- [ ] User management CRUD operations
+- [ ] Real-time notifications working
+- [ ] Multi-tenant support functional
+- [ ] Offline mode capability
+
+---
+
+## 10. Risk Mitigation
+
+### 10.1 Technical Risks
+| Risk | Impact | Mitigation Strategy |
+|------|--------|-------------------|
+| Bundle size growth | Performance degradation | Implement strict bundle budgets, code splitting |
+| API latency | Poor UX | Implement optimistic updates, caching strategies |
+| Browser incompatibility | User loss | Progressive enhancement, polyfills |
+| Security vulnerabilities | Data breach | Regular security audits, dependency updates |
+
+### 10.2 Performance Risks
+- **Large Data Sets**: Implement virtual scrolling
+- **Memory Leaks**: Use React DevTools Profiler
+- **Slow Initial Load**: Server-side rendering critical paths
+- **Network Failures**: Offline-first architecture
+
+---
+
+## 12. Appendix
+
+### 12.1 Frontend Dependencies
+```json
+{
+  "dependencies": {
+    "next": "15.5.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.6.3",
+    "@tanstack/react-query": "^5.17.0",
+    "zustand": "^4.4.7",
+    "axios": "^1.6.5",
+    "@mui/material": "^5.15.6",
+    "@mui/icons-material": "^5.15.6",
+    "@mui/lab": "^5.0.0-alpha.158",
+    "@mui/x-date-pickers": "^6.18.6",
+    "@mui/x-data-grid": "^6.18.6",
+    "@emotion/react": "^11.11.1",
+    "@emotion/styled": "^11.11.0",
+    "framer-motion": "^10.18.0",
+    "react-hook-form": "^7.48.2",
+    "zod": "^3.22.4",
+    "date-fns": "^3.2.0",
+    "clsx": "^2.1.0",
+    "js-cookie": "^3.0.5",
+    "posthog-js": "^1.96.1",
+    "isomorphic-dompurify": "^2.6.0",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^20.10.6",
+    "@types/react": "^18.2.46",
+    "@types/react-dom": "^18.2.18",
+    "eslint-plugin-security": "^1.7.1",
+    "eslint-plugin-sonarjs": "^0.23.0",
+    "prettier": "^3.1.1",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "@faker-js/faker": "^8.3.1",
+    "msw": "^2.0.11",
+    "jest-extended": "^4.0.2",
+    "artillery": "^2.0.3",
+    "audit-ci": "^6.6.1"
+  }
+}
+```
+
+### 12.1.1 MUI Setup and Configuration
+```typescript
+// app/layout.tsx - Root layout with MUI theme provider
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v14-appRouter';
+import { lightTheme, darkTheme } from '@/lib/theme/mui-theme';
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <AppRouterCacheProvider>
+          <ThemeProvider theme={lightTheme}>
+            <CssBaseline />
+            {children}
+          </ThemeProvider>
+        </AppRouterCacheProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+### 12.1.2 MUI Integration with Next.js
+```javascript
+// next.config.js - MUI optimization
+const nextConfig = {
+  modularizeImports: {
+    '@mui/icons-material': {
+      transform: '@mui/icons-material/{{member}}',
+    },
+    '@mui/material': {
+      transform: '@mui/material/{{member}}',
+    },
+    '@mui/lab': {
+      transform: '@mui/lab/{{member}}',
+    },
+  },
+  experimental: {
+    optimizePackageImports: ['@mui/material', '@mui/icons-material'],
+  },
+};
+
+module.exports = nextConfig;
+```
+
+### 12.1.3 MUI Best Practices and Performance
+```typescript
+// hooks/use-theme.ts - Custom theme hook
+import { useContext } from 'react';
+import { useTheme as useMuiTheme } from '@mui/material/styles';
+import { ThemeContext } from '@/contexts/theme-context';
+
+export const useAppTheme = () => {
+  const theme = useMuiTheme();
+  const { mode, toggleTheme } = useContext(ThemeContext);
+  
+  return {
+    theme,
+    mode,
+    toggleTheme,
+    isDark: mode === 'dark',
+    spacing: theme.spacing,
+    breakpoints: theme.breakpoints,
+    palette: theme.palette,
+  };
+};
+
+// components/common/responsive-container.tsx - Responsive layout wrapper
+import { Container, ContainerProps } from '@mui/material';
+import { styled } from '@mui/material/styles';
+
+const ResponsiveContainer = styled(Container)(({ theme }) => ({
+  paddingLeft: theme.spacing(2),
+  paddingRight: theme.spacing(2),
+  [theme.breakpoints.up('sm')]: {
+    paddingLeft: theme.spacing(3),
+    paddingRight: theme.spacing(3),
+  },
+  [theme.breakpoints.up('md')]: {
+    paddingLeft: theme.spacing(4),
+    paddingRight: theme.spacing(4),
+  },
+}));
+
+export default ResponsiveContainer;
+
+// Example: Form component with MUI
+import {
+  TextField,
+  Button,
+  FormControl,
+  FormHelperText,
+  InputLabel,
+  Select,
+  MenuItem,
+  Checkbox,
+  FormControlLabel,
+  Box,
+  Stack,
+} from '@mui/material';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+
+interface UserFormProps {
+  onSubmit: (data: CreateUserDto) => void;
+  loading?: boolean;
+}
+
+export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<CreateUserDto>({
+    resolver: zodResolver(createUserSchema),
+  });
+
+  return (
+    <Box component="form" onSubmit={handleSubmit(onSubmit)}>
+      <Stack spacing={3}>
+        <Controller
+          name="firstName"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              label="First Name"
+              error={!!errors.firstName}
+              helperText={errors.firstName?.message}
+              fullWidth
+              required
+            />
+          )}
+        />
+        
+        <Controller
+          name="email"
+          control={control}
+          render={({ field }) => (
+            <TextField
+              {...field}
+              label="Email"
+              type="email"
+              error={!!errors.email}
+              helperText={errors.email?.message}
+              fullWidth
+              required
+            />
+          )}
+        />
+        
+        <Controller
+          name="role"
+          control={control}
+          render={({ field }) => (
+            <FormControl fullWidth error={!!errors.role}>
+              <InputLabel>Role</InputLabel>
+              <Select {...field} label="Role">
+                <MenuItem value="user">User</MenuItem>
+                <MenuItem value="admin">Admin</MenuItem>
+                <MenuItem value="moderator">Moderator</MenuItem>
+              </Select>
+              {errors.role && (
+                <FormHelperText>{errors.role.message}</FormHelperText>
+              )}
+            </FormControl>
+          )}
+        />
+        
+        <Controller
+          name="isActive"
+          control={control}
+          render={({ field: { value, onChange } }) => (
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={value}
+                  onChange={(e) => onChange(e.target.checked)}
+                />
+              }
+              label="Active User"
+            />
+          )}
+        />
+        
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          disabled={loading}
+          fullWidth
+        >
+          {loading ? 'Creating...' : 'Create User'}
+        </Button>
+      </Stack>
+    </Box>
+  );
+};
+```
+
+### 12.2 OWASP Dependency Check Integration
+
+#### 12.2.1 OWASP ZAP Integration
+```json
+{
+  "scripts": {
+    "security:audit": "audit-ci --config audit-ci.json",
+    "security:deps": "npm audit --audit-level moderate",
+    "security:owasp": "dependency-check --project 'Augment Frontend' --scan ./package-lock.json --format JSON --out reports/dependency-check-report.json",
+    "security:all": "npm run security:deps && npm run security:audit && npm run security:owasp"
+  }
+}
+```
+
+#### 12.2.2 Audit Configuration
+```json
+// audit-ci.json
+{
+  "moderate": true,
+  "allowlist": [],
+  "report-type": "summary",
+  "output-format": "json",
+  "pass-enoaudit": false,
+  "show-found": true,
+  "show-not-found": false
+}
+```
+
+### 12.3 Vulnerability Management via Audit.JS
+
+#### 12.3.1 Automated Security Scanning
+```javascript
+// scripts/security-audit.js
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+class SecurityAuditor {
+  constructor() {
+    this.reportsDir = path.join(__dirname, '../reports');
+    this.ensureReportsDir();
+  }
+
+  ensureReportsDir() {
+    if (!fs.existsSync(this.reportsDir)) {
+      fs.mkdirSync(this.reportsDir, { recursive: true });
+    }
+  }
+
+  runNpmAudit() {
+    console.log('Running npm audit...');
+    try {
+      const result = execSync('npm audit --json', { encoding: 'utf-8' });
+      const auditData = JSON.parse(result);
+      
+      fs.writeFileSync(
+        path.join(this.reportsDir, 'npm-audit.json'),
+        JSON.stringify(auditData, null, 2)
+      );
+      
+      return auditData;
+    } catch (error) {
+      console.error('npm audit failed:', error.message);
+      return null;
+    }
+  }
+
+  runYarnAudit() {
+    console.log('Running yarn audit...');
+    try {
+      const result = execSync('yarn audit --json', { encoding: 'utf-8' });
+      const auditLines = result.trim().split('\n');
+      const auditData = auditLines.map(line => JSON.parse(line));
+      
+      fs.writeFileSync(
+        path.join(this.reportsDir, 'yarn-audit.json'),
+        JSON.stringify(auditData, null, 2)
+      );
+      
+      return auditData;
+    } catch (error) {
+      console.error('yarn audit failed:', error.message);
+      return null;
+    }
+  }
+
+  checkOutdatedPackages() {
+    console.log('Checking for outdated packages...');
+    try {
+      const result = execSync('npm outdated --json', { encoding: 'utf-8' });
+      const outdatedData = JSON.parse(result);
+      
+      fs.writeFileSync(
+        path.join(this.reportsDir, 'outdated-packages.json'),
+        JSON.stringify(outdatedData, null, 2)
+      );
+      
+      return outdatedData;
+    } catch (error) {
+      // npm outdated returns non-zero exit code when packages are outdated
+      if (error.stdout) {
+        const outdatedData = JSON.parse(error.stdout);
+        fs.writeFileSync(
+          path.join(this.reportsDir, 'outdated-packages.json'),
+          JSON.stringify(outdatedData, null, 2)
+        );
+        return outdatedData;
+      }
+      return null;
+    }
+  }
+
+  generateSecurityReport() {
+    const npmAudit = this.runNpmAudit();
+    const outdated = this.checkOutdatedPackages();
+    
+    const report = {
+      timestamp: new Date().toISOString(),
+      npmAudit: npmAudit || { vulnerabilities: {} },
+      outdatedPackages: outdated || {},
+      summary: {
+        totalVulnerabilities: npmAudit?.metadata?.vulnerabilities?.total || 0,
+        criticalVulnerabilities: npmAudit?.metadata?.vulnerabilities?.critical || 0,
+        highVulnerabilities: npmAudit?.metadata?.vulnerabilities?.high || 0,
+        moderateVulnerabilities: npmAudit?.metadata?.vulnerabilities?.moderate || 0,
+        lowVulnerabilities: npmAudit?.metadata?.vulnerabilities?.low || 0,
+        outdatedPackagesCount: Object.keys(outdated || {}).length,
+      },
+    };
+    
+    fs.writeFileSync(
+      path.join(this.reportsDir, 'security-report.json'),
+      JSON.stringify(report, null, 2)
+    );
+    
+    console.log('Security report generated:', path.join(this.reportsDir, 'security-report.json'));
+    
+    // Fail CI if critical or high vulnerabilities found
+    if (report.summary.criticalVulnerabilities > 0 || report.summary.highVulnerabilities > 0) {
+      console.error('❌ Critical or high severity vulnerabilities found!');
+      process.exit(1);
+    } else {
+      console.log('✅ No critical or high severity vulnerabilities found.');
+    }
+    
+    return report;
+  }
+}
+
+if (require.main === module) {
+  const auditor = new SecurityAuditor();
+  auditor.generateSecurityReport();
+}
+
+module.exports = SecurityAuditor;
+```
+
+### 12.4 Privacy & Data Protection for GDPR Compliance
+
+#### 12.4.1 GDPR Compliance Implementation
+```typescript
+// lib/privacy/gdpr-manager.ts
+import { cookieManager } from '@/lib/cookies/cookie-manager';
+
+interface PersonalDataRequest {
+  userId: string;
+  requestType: 'access' | 'rectification' | 'erasure' | 'portability' | 'restriction';
+  requestDate: Date;
+  status: 'pending' | 'processing' | 'completed' | 'rejected';
+  requestId: string;
+}
+
+interface DataProcessingPurpose {
+  purpose: string;
+  legalBasis: 'consent' | 'contract' | 'legal_obligation' | 'vital_interests' | 'public_task' | 'legitimate_interests';
+  dataTypes: string[];
+  retentionPeriod: string;
+  thirdParties?: string[];
+}
+
+class GDPRManager {
+  private static instance: GDPRManager;
+  private consentData: Map<string, any> = new Map();
+
+  static getInstance(): GDPRManager {
+    if (!GDPRManager.instance) {
+      GDPRManager.instance = new GDPRManager();
+    }
+    return GDPRManager.instance;
+  }
+
+  getDataProcessingPurposes(): DataProcessingPurpose[] {
+    return [
+      {
+        purpose: 'User Authentication',
+        legalBasis: 'contract',
+        dataTypes: ['email', 'password_hash', 'session_data'],
+        retentionPeriod: '2 years after account closure',
+      },
+      {
+        purpose: 'Analytics and Performance Monitoring',
+        legalBasis: 'consent',
+        dataTypes: ['usage_patterns', 'device_information', 'performance_metrics'],
+        retentionPeriod: '26 months',
+        thirdParties: ['PostHog'],
+      },
+      {
+        purpose: 'Customer Support',
+        legalBasis: 'legitimate_interests',
+        dataTypes: ['support_tickets', 'communication_history'],
+        retentionPeriod: '3 years',
+      },
+      {
+        purpose: 'Legal Compliance',
+        legalBasis: 'legal_obligation',
+        dataTypes: ['audit_logs', 'security_events'],
+        retentionPeriod: '7 years',
+      },
+    ];
+  }
+
+  recordConsent(userId: string, consentType: string, granted: boolean, metadata?: any) {
+    const consentRecord = {
+      userId,
+      consentType,
+      granted,
+      timestamp: new Date().toISOString(),
+      ipAddress: this.getClientIP(),
+      userAgent: navigator.userAgent,
+      metadata,
+    };
+
+    this.consentData.set(`${userId}_${consentType}`, consentRecord);
+    this.saveConsentToStorage(consentRecord);
+    this.sendConsentToBackend(consentRecord);
+  }
+
+  private getClientIP(): string {
+    return 'unknown'; // Populated by backend middleware
+  }
+
+  private saveConsentToStorage(consentRecord: any) {
+    const existingConsents = JSON.parse(localStorage.getItem('gdpr-consents') || '[]');
+    existingConsents.push(consentRecord);
+    localStorage.setItem('gdpr-consents', JSON.stringify(existingConsents));
+  }
+
+  private async sendConsentToBackend(consentRecord: any) {
+    try {
+      await fetch('/api/privacy/consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(consentRecord),
+      });
+    } catch (error) {
+      console.error('Failed to send consent to backend:', error);
+    }
+  }
+}
+
+export const gdprManager = GDPRManager.getInstance();
+```
+
+### 12.5 GitHub Application Review Restrictions
+
+#### 12.5.1 GitHub Branch Protection Rules
+```yaml
+# .github/branch-protection.yml
+protection_rules:
+  main:
+    required_status_checks:
+      strict: true
+      contexts:
+        - "security-scan"
+        - "code-quality"
+        - "accessibility-check"
+    enforce_admins: true
+    required_pull_request_reviews:
+      required_approving_review_count: 2
+      dismiss_stale_reviews: true
+      require_code_owner_reviews: true
+    restrictions:
+      teams: ["frontend-team", "security-team"]
+```
+
+#### 12.5.2 GitHub Actions Security Workflow
+```yaml
+# .github/workflows/security-review.yml
+name: Security Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run security audit
+        run: npm run security:audit
+      - name: Check for secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+```
+
+### 12.6 Content Security Policy Implementation
+
+#### 12.6.1 Enhanced CSP Configuration
+```typescript
+// lib/security/csp.ts
+export const cspDirectives = {
+  'default-src': ["'self'"],
+  'script-src': [
+    "'self'",
+    "'unsafe-eval'", // Required for PostHog
+    'https://app.posthog.com',
+  ],
+  'style-src': [
+    "'self'",
+    "'unsafe-inline'", // Required for CSS-in-JS
+    'https://fonts.googleapis.com',
+  ],
+  'img-src': ["'self'", 'data:', 'https:', 'blob:'],
+  'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+  'connect-src': [
+    "'self'",
+    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000',
+    'https://app.posthog.com',
+  ],
+  'object-src': ["'none'"],
+  'base-uri': ["'self'"],
+  'form-action': ["'self'"],
+  'frame-ancestors': ["'none'"],
+};
+
+export const generateCSPString = (): string => {
+  return Object.entries(cspDirectives)
+    .map(([directive, sources]) => `${directive} ${sources.join(' ')}`)
+    .join('; ');
+};
+```
+
+### 12.7 Browser Support Matrix
+| Browser | Minimum Version | Market Share |
+|---------|----------------|--------------|
+| Chrome | 90 | 65% |
+| Safari | 14 | 19% |
+| Firefox | 88 | 3% |
+| Edge | 90 | 4% |
+| Samsung Internet | 16 | 2.5% |
+
+### 12.3 Performance Budget
+| Metric | Budget | Warning | Error |
+|--------|---------|---------|-------|
+| Bundle Size | 500KB | 450KB | 500KB |
+| Initial JS | 200KB | 180KB | 200KB |
+| FCP | 1.5s | 1.3s | 1.5s |
+| LCP | 2.5s | 2.2s | 2.5s |
+| TTI | 3.0s | 2.7s | 3.0s |
+| CLS | 0.1 | 0.08 | 0.1 |
+
+---
+
+**Document Control**
+- **Author**: Frontend Architecture Team
+- **Reviewers**: Technical Lead, Security Team, UX Team
