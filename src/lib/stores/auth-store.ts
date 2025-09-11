@@ -1,0 +1,172 @@
+import { create } from 'zustand';
+import { devtools, persist } from 'zustand/middleware';
+
+// Types
+export interface User {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: 'admin' | 'user' | 'moderator';
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  tenantId: string;
+  profileImage?: string;
+  preferences: {
+    theme: 'light' | 'dark';
+    notifications: boolean;
+    language: string;
+  };
+}
+
+export interface AuthSession {
+  token: string;
+  refreshToken: string;
+  expiresAt: Date;
+  user: User;
+}
+
+interface AuthStore {
+  // State
+  user: User | null;
+  token: string | null;
+  refreshToken: string | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  sessionExpiry: Date | null;
+  
+  // Actions
+  setAuth: (session: AuthSession) => void;
+  clearAuth: () => void;
+  setUser: (user: User) => void;
+  setLoading: (loading: boolean) => void;
+  updateUserPreferences: (preferences: Partial<User['preferences']>) => void;
+  
+  // Computed
+  isTokenExpired: () => boolean;
+  shouldRefreshToken: () => boolean;
+}
+
+export const useAuthStore = create<AuthStore>()(
+  devtools(
+    persist(
+      (set, get) => ({
+        // Initial state
+        user: null,
+        token: null,
+        refreshToken: null,
+        isAuthenticated: false,
+        isLoading: false,
+        sessionExpiry: null,
+        
+        // Actions
+        setAuth: (session) => {
+          set({
+            user: session.user,
+            token: session.token,
+            refreshToken: session.refreshToken,
+            sessionExpiry: session.expiresAt,
+            isAuthenticated: true,
+            isLoading: false,
+          }, false, 'setAuth');
+          
+          // Store tokens in localStorage for API client
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('authToken', session.token);
+            localStorage.setItem('refreshToken', session.refreshToken);
+            localStorage.setItem('tenantId', session.user.tenantId);
+          }
+        },
+        
+        clearAuth: () => {
+          set({
+            user: null,
+            token: null,
+            refreshToken: null,
+            sessionExpiry: null,
+            isAuthenticated: false,
+            isLoading: false,
+          }, false, 'clearAuth');
+          
+          // Clear tokens from localStorage
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('tenantId');
+            localStorage.removeItem('user');
+          }
+        },
+        
+        setUser: (user) => {
+          set({ user }, false, 'setUser');
+        },
+        
+        setLoading: (loading) => {
+          set({ isLoading: loading }, false, 'setLoading');
+        },
+        
+        updateUserPreferences: (preferences) => {
+          const { user } = get();
+          if (user) {
+            const updatedUser = {
+              ...user,
+              preferences: {
+                ...user.preferences,
+                ...preferences,
+              },
+            };
+            set({ user: updatedUser }, false, 'updateUserPreferences');
+          }
+        },
+        
+        // Computed methods
+        isTokenExpired: () => {
+          const { sessionExpiry } = get();
+          if (!sessionExpiry) return true;
+          return new Date() > sessionExpiry;
+        },
+        
+        shouldRefreshToken: () => {
+          const { sessionExpiry } = get();
+          if (!sessionExpiry) return false;
+          // Refresh if token expires in next 5 minutes
+          const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000);
+          return fiveMinutesFromNow > sessionExpiry;
+        },
+      }),
+      {
+        name: 'auth-store',
+        partialize: (state) => ({
+          user: state.user,
+          token: state.token,
+          refreshToken: state.refreshToken,
+          sessionExpiry: state.sessionExpiry,
+          isAuthenticated: state.isAuthenticated,
+        }),
+      }
+    ),
+    { name: 'AuthStore' }
+  )
+);
+
+// Selectors for optimized subscriptions
+export const useAuth = () => useAuthStore((state) => ({
+  user: state.user,
+  isAuthenticated: state.isAuthenticated,
+  isLoading: state.isLoading,
+  token: state.token,
+}));
+
+export const useAuthActions = () => useAuthStore((state) => ({
+  setAuth: state.setAuth,
+  clearAuth: state.clearAuth,
+  setUser: state.setUser,
+  setLoading: state.setLoading,
+  updateUserPreferences: state.updateUserPreferences,
+}));
+
+export const useAuthHelpers = () => useAuthStore((state) => ({
+  isTokenExpired: state.isTokenExpired,
+  shouldRefreshToken: state.shouldRefreshToken,
+}));

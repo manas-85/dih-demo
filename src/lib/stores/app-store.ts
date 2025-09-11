@@ -1,0 +1,128 @@
+import { create } from 'zustand';
+import { devtools, persist } from 'zustand/middleware';
+
+// Types
+export interface TenantInfo {
+  id: string;
+  name: string;
+  domain: string;
+  settings: Record<string, unknown>;
+}
+
+interface AppStore {
+  // State
+  theme: 'light' | 'dark';
+  sidebarCollapsed: boolean;
+  tenant: TenantInfo | null;
+  isOnline: boolean;
+  notifications: AppNotification[];
+  
+  // Actions
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleSidebar: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  setTenant: (tenant: TenantInfo | null) => void;
+  setOnlineStatus: (isOnline: boolean) => void;
+  addNotification: (notification: Omit<AppNotification, 'id'>) => void;
+  removeNotification: (id: string) => void;
+  clearNotifications: () => void;
+}
+
+interface AppNotification {
+  id: string;
+  type: 'success' | 'error' | 'warning' | 'info';
+  title: string;
+  message: string;
+  timestamp: Date;
+  read: boolean;
+  persistent?: boolean;
+}
+
+export const useAppStore = create<AppStore>()(
+  devtools(
+    persist(
+      (set, get) => ({
+        // Initial state
+        theme: 'light',
+        sidebarCollapsed: false,
+        tenant: null,
+        isOnline: true,
+        notifications: [],
+        
+        // Actions
+        setTheme: (theme) => {
+          set({ theme }, false, 'setTheme');
+          // Update document class for CSS theming
+          if (typeof document !== 'undefined') {
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+          }
+        },
+        
+        toggleSidebar: () => {
+          set((state) => ({ 
+            sidebarCollapsed: !state.sidebarCollapsed 
+          }), false, 'toggleSidebar');
+        },
+        
+        setSidebarCollapsed: (collapsed) => {
+          set({ sidebarCollapsed: collapsed }, false, 'setSidebarCollapsed');
+        },
+        
+        setTenant: (tenant) => {
+          set({ tenant }, false, 'setTenant');
+        },
+        
+        setOnlineStatus: (isOnline) => {
+          set({ isOnline }, false, 'setOnlineStatus');
+        },
+        
+        addNotification: (notification) => {
+          const id = crypto.randomUUID();
+          const newNotification: AppNotification = {
+            ...notification,
+            id,
+            timestamp: new Date(),
+            read: false,
+          };
+          
+          set((state) => ({
+            notifications: [newNotification, ...state.notifications]
+          }), false, 'addNotification');
+        },
+        
+        removeNotification: (id) => {
+          set((state) => ({
+            notifications: state.notifications.filter(n => n.id !== id)
+          }), false, 'removeNotification');
+        },
+        
+        clearNotifications: () => {
+          set({ notifications: [] }, false, 'clearNotifications');
+        },
+      }),
+      {
+        name: 'app-store',
+        partialize: (state) => ({ 
+          theme: state.theme,
+          sidebarCollapsed: state.sidebarCollapsed,
+        }),
+      }
+    ),
+    { name: 'AppStore' }
+  )
+);
+
+// Selectors for optimized subscriptions
+export const useTheme = () => useAppStore((state) => state.theme);
+export const useSidebar = () => useAppStore((state) => ({
+  collapsed: state.sidebarCollapsed,
+  toggle: state.toggleSidebar,
+  setCollapsed: state.setSidebarCollapsed,
+}));
+export const useTenant = () => useAppStore((state) => state.tenant);
+export const useNotifications = () => useAppStore((state) => ({
+  notifications: state.notifications,
+  add: state.addNotification,
+  remove: state.removeNotification,
+  clear: state.clearNotifications,
+}));
