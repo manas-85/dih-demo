@@ -250,6 +250,12 @@ export const UserList: React.FC = () => {
   - Input size limits: 1MB for JSON payloads, 10MB for file uploads
   - Request timeout: 30 seconds for API calls, 2 minutes for file operations
   - Malformed request rejection with detailed error responses
+- **HTTP Client Security**:
+  - Timeout-based DoS protection: Configurable request timeouts prevent resource exhaustion
+  - AbortController integration: Proper request cancellation prevents hanging connections
+  - Retry logic limits: Maximum retry attempts prevent infinite retry loops
+  - Error handling: Custom error classes provide clear timeout and network error information
+  - Request correlation: Unique correlation IDs for request tracking and security monitoring
 
 ---
 
@@ -340,6 +346,8 @@ augment-ui/
 │   │   │
 │   │   └── utils/               # Utility functions
 │   │       ├── helpers.ts       # General helpers
+│   │       ├── httpClient.ts    # HTTP client with timeout support
+│   │       ├── rateLimiter.ts   # Rate limiting utilities
 │   │       └── validation.ts    # Validation schemas
 │
 │   ├── providers/               # React context providers
@@ -714,7 +722,214 @@ export const useAppStore = create<AppStore>()(
 
 ### 5.3 API Integration
 
-#### 5.3.1 API Client Configuration
+#### 5.3.1 HTTP Client with Timeout Configuration
+
+The application implements a comprehensive HTTP client utility with configurable timeout support, built on top of Axios with modern async/await patterns and AbortController integration.
+
+##### 5.3.1.1 HTTP Client Utility Features
+
+- **Configurable Timeouts**: Default 30-second timeout with per-request overrides
+- **Modern Async/Await**: Clean, promise-based API with TypeScript support
+- **AbortController Integration**: Proper timeout handling with request cancellation
+- **Retry Logic**: Optional retry on timeout with configurable attempts and delays
+- **Error Handling**: Custom error classes for timeout and network scenarios
+- **Industry Best Practices**: Follows modern HTTP client patterns
+
+##### 5.3.1.2 HTTP Client Implementation
+
+```typescript
+// lib/utils/httpClient.ts
+import axios, { AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+
+// Types for HTTP request options
+export interface HttpRequestOptions extends Omit<AxiosRequestConfig, 'timeout'> {
+  /** Request timeout in milliseconds (default: 30000) */
+  timeout?: number;
+  /** Whether to retry on timeout (default: false) */
+  retryOnTimeout?: boolean;
+  /** Number of retry attempts (default: 1) */
+  retryAttempts?: number;
+  /** Delay between retries in milliseconds (default: 1000) */
+  retryDelay?: number;
+}
+
+// Custom error class for timeout scenarios
+export class HttpTimeoutError extends Error {
+  public readonly timeout: number;
+  public readonly url: string;
+  public readonly method: string;
+
+  constructor(timeout: number, url: string, method: string) {
+    super(`Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`);
+    this.name = 'HttpTimeoutError';
+    this.timeout = timeout;
+    this.url = url;
+    this.method = method;
+  }
+}
+
+// Custom error class for network errors
+export class HttpNetworkError extends Error {
+  public readonly url: string;
+  public readonly method: string;
+  public readonly originalError: Error;
+
+  constructor(url: string, method: string, originalError: Error) {
+    super(`Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`);
+    this.name = 'HttpNetworkError';
+    this.url = url;
+    this.method = method;
+    this.originalError = originalError;
+  }
+}
+
+// Default configuration
+const DEFAULT_TIMEOUT = 30000; // 30 seconds
+const DEFAULT_RETRY_ATTEMPTS = 1;
+const DEFAULT_RETRY_DELAY = 1000; // 1 second
+
+/**
+ * HTTP Client with timeout support
+ */
+export const httpClient = {
+  /**
+   * GET request with timeout
+   */
+  async get<T = any>(
+    url: string,
+    options: HttpRequestOptions = {}
+  ): Promise<T> {
+    const response = await makeRequest<T>({ method: 'GET', url }, options);
+    return response.data;
+  },
+
+  /**
+   * POST request with timeout
+   */
+  async post<T = any>(
+    url: string,
+    data?: any,
+    options: HttpRequestOptions = {}
+  ): Promise<T> {
+    const response = await makeRequest<T>({ method: 'POST', url, data }, options);
+    return response.data;
+  },
+
+  /**
+   * PUT request with timeout
+   */
+  async put<T = any>(
+    url: string,
+    data?: any,
+    options: HttpRequestOptions = {}
+  ): Promise<T> {
+    const response = await makeRequest<T>({ method: 'PUT', url, data }, options);
+    return response.data;
+  },
+
+  /**
+   * PATCH request with timeout
+   */
+  async patch<T = any>(
+    url: string,
+    data?: any,
+    options: HttpRequestOptions = {}
+  ): Promise<T> {
+    const response = await makeRequest<T>({ method: 'PATCH', url, data }, options);
+    return response.data;
+  },
+
+  /**
+   * DELETE request with timeout
+   */
+  async delete<T = any>(
+    url: string,
+    options: HttpRequestOptions = {}
+  ): Promise<T> {
+    const response = await makeRequest<T>({ method: 'DELETE', url }, options);
+    return response.data;
+  },
+
+  /**
+   * Generic request method with full control
+   */
+  async request<T = any>(
+    config: AxiosRequestConfig,
+    options: HttpRequestOptions = {}
+  ): Promise<AxiosResponse<T>> {
+    return makeRequest<T>(config, options);
+  },
+};
+
+/**
+ * Convenience function for making HTTP requests with timeout
+ */
+export async function httpRequest<T = any>(
+  config: AxiosRequestConfig,
+  options: HttpRequestOptions = {}
+): Promise<T> {
+  const response = await makeRequest<T>(config, options);
+  return response.data;
+}
+```
+
+##### 5.3.1.3 Timeout Configuration Standards
+
+| Request Type | Default Timeout | Recommended Range | Use Case |
+|-------------|----------------|------------------|----------|
+| Quick API calls | 5 seconds | 2-10 seconds | Status checks, simple queries |
+| Standard API calls | 30 seconds | 15-60 seconds | CRUD operations, data fetching |
+| File uploads | 120 seconds | 60-300 seconds | Large file transfers |
+| Data processing | 300 seconds | 180-600 seconds | Complex operations, reports |
+| Real-time operations | 10 seconds | 5-30 seconds | WebSocket fallbacks, quick updates |
+
+##### 5.3.1.4 Usage Examples
+
+```typescript
+import { httpClient, httpRequest, HttpTimeoutError, HttpNetworkError } from '@/lib/utils/httpClient';
+
+// Basic usage with default 30s timeout
+const users = await httpClient.get<User[]>('/api/users');
+
+// Custom timeout for quick requests
+const status = await httpClient.get('/api/health', { timeout: 5000 });
+
+// POST with custom timeout and retry logic
+const newUser = await httpClient.post('/api/users', userData, {
+  timeout: 10000,
+  retryOnTimeout: true,
+  retryAttempts: 2,
+  retryDelay: 1000
+});
+
+// Error handling
+try {
+  const data = await httpClient.get('/api/data', { timeout: 5000 });
+} catch (error) {
+  if (error instanceof HttpTimeoutError) {
+    console.error(`Request timed out after ${error.timeout}ms`);
+    console.error(`URL: ${error.url}, Method: ${error.method}`);
+  } else if (error instanceof HttpNetworkError) {
+    console.error('Network error:', error.message);
+  }
+}
+
+// Generic request with full control
+const response = await httpClient.request({
+  method: 'GET',
+  url: '/api/data',
+  params: { page: 1, limit: 10 },
+  headers: { 'Authorization': 'Bearer token' }
+}, {
+  timeout: 15000,
+  retryOnTimeout: true
+});
+```
+
+##### 5.3.1.5 Legacy API Client Configuration
+
+The existing API client configuration remains available for backward compatibility:
+
 ```typescript
 // lib/api/client.ts
 import axios from 'axios';
@@ -1537,6 +1752,7 @@ The comprehensive testing strategy ensures application quality through multiple 
 - **Load Tests**: Performance validation with Artillery & k6 to ensure scalability and performance requirements are met
 - **Security Tests**: OWASP compliance validation to identify and prevent security vulnerabilities
 - **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe to ensure the application is accessible to all users
+- **HTTP Client Tests**: Comprehensive timeout, retry logic, and error handling validation for the HTTP client utility
 
 This multi-layered approach provides comprehensive coverage across functional, performance, security, and accessibility requirements, ensuring a robust and reliable application.
 
