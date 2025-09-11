@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { QueryProvider } from '@/providers/query-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   description: 'Event-Driven Frontend Foundation built with Next.js',
   keywords: ['enterprise', 'web application', 'augment', 'dashboard'],
   authors: [{ name: 'Augment Team' }],
-  viewport: 'width=device-width, initial-scale=1',
   robots: 'index, follow',
   openGraph: {
     type: 'website',
@@ -26,6 +25,11 @@ export const metadata: Metadata = {
     title: 'Augment UI',
     description: 'Event-Driven Frontend Foundation built with Next.js',
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({
