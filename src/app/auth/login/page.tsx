@@ -1,20 +1,11 @@
-import { Box } from '@mui/material';
-import { LoginForm } from '@/components/forms/login-form';
+import { ModernLayout } from '@/layouts/auth/modern-layout';
+import { LoginFormExact } from '@/components/forms/login-form-exact';
 
 export default function LoginPage() {
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        p: 2,
-      }}
-    >
-      <LoginForm />
-    </Box>
+    <ModernLayout>
+      <LoginFormExact />
+    </ModernLayout>
   );
 }
 
