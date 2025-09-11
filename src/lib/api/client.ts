@@ -1,4 +1,13 @@
 import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
+import { RateLimiter, defaultRateLimiter } from '@/lib/utils/rateLimiter';
+
+// Extend AxiosRequestConfig to include rate limiting options
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    rateLimit?: boolean;
+    rateLimiter?: RateLimiter;
+  }
+}
 
 // API Response types
 export interface ApiResponse<T> {
@@ -35,7 +44,7 @@ const createApiClient = (): AxiosInstance => {
 
   // Request interceptor
   client.interceptors.request.use(
-    (config) => {
+    async (config) => {
       // Add auth token
       const token = getAuthToken();
       if (token) {
@@ -50,6 +59,24 @@ const createApiClient = (): AxiosInstance => {
       
       // Add correlation ID
       config.headers['X-Correlation-ID'] = generateCorrelationId();
+      
+      // Handle rate limiting
+      const shouldRateLimit = config.rateLimit !== false;
+      
+      if (shouldRateLimit) {
+        // Use custom rate limiter if provided, otherwise use default
+        const rateLimiter = config.rateLimiter || defaultRateLimiter;
+        
+        try {
+          // This will either execute immediately or queue the request
+          const response = await rateLimiter.executeRequestWithRateLimit(config);
+          // Return the response directly, bypassing the normal axios flow
+          return Promise.resolve(response);
+        } catch (error) {
+          // If rate limiting fails, reject the request
+          return Promise.reject(error);
+        }
+      }
       
       return config;
     },
@@ -130,20 +157,55 @@ const handleTokenRefresh = async (error: AxiosError) => {
 // Export singleton instance
 export const apiClient = createApiClient();
 
-// Generic API methods
+// Generic API methods with rate limiting support
 export const api = {
-  get: <T>(url: string, params?: Record<string, unknown>): Promise<T> =>
-    apiClient.get<ApiResponse<T>>(url, { params }).then((res) => res.data.data),
+  get: <T>(
+    url: string, 
+    params?: Record<string, unknown>,
+    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+  ): Promise<T> =>
+    apiClient.get<ApiResponse<T>>(url, { 
+      params, 
+      rateLimit: options?.rateLimit,
+      rateLimiter: options?.rateLimiter
+    }).then((res) => res.data.data),
     
-  post: <T>(url: string, data?: unknown): Promise<T> =>
-    apiClient.post<ApiResponse<T>>(url, data).then((res) => res.data.data),
+  post: <T>(
+    url: string, 
+    data?: unknown,
+    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+  ): Promise<T> =>
+    apiClient.post<ApiResponse<T>>(url, data, {
+      rateLimit: options?.rateLimit,
+      rateLimiter: options?.rateLimiter
+    }).then((res) => res.data.data),
     
-  put: <T>(url: string, data?: unknown): Promise<T> =>
-    apiClient.put<ApiResponse<T>>(url, data).then((res) => res.data.data),
+  put: <T>(
+    url: string, 
+    data?: unknown,
+    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+  ): Promise<T> =>
+    apiClient.put<ApiResponse<T>>(url, data, {
+      rateLimit: options?.rateLimit,
+      rateLimiter: options?.rateLimiter
+    }).then((res) => res.data.data),
     
-  patch: <T>(url: string, data?: unknown): Promise<T> =>
-    apiClient.patch<ApiResponse<T>>(url, data).then((res) => res.data.data),
+  patch: <T>(
+    url: string, 
+    data?: unknown,
+    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+  ): Promise<T> =>
+    apiClient.patch<ApiResponse<T>>(url, data, {
+      rateLimit: options?.rateLimit,
+      rateLimiter: options?.rateLimiter
+    }).then((res) => res.data.data),
     
-  delete: (url: string): Promise<void> =>
-    apiClient.delete(url).then(() => undefined),
+  delete: (
+    url: string,
+    options?: { rateLimit?: boolean; rateLimiter?: RateLimiter }
+  ): Promise<void> =>
+    apiClient.delete(url, {
+      rateLimit: options?.rateLimit,
+      rateLimiter: options?.rateLimiter
+    }).then(() => undefined),
 };
