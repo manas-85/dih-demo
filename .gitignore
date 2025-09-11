@@ -54,3 +54,8 @@ chromatic-report/
 
 # Logs
 *.log
+
+
+# Packages Lock File
+package-lock.json
+pnpm-lock.yaml
