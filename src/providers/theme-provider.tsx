@@ -2,7 +2,7 @@
 
 import { ReactNode, useMemo } from 'react';
 import { ThemeProvider as MUIThemeProvider, CssBaseline } from '@mui/material';
-import { createAppTheme } from '@/lib/theme/mui-theme';
+import { createAugmentTheme } from '@/lib/theme/augment-theme';
 import { useTheme } from '@/lib/stores/app-store';
 
 interface ThemeProviderProps {
@@ -12,7 +12,7 @@ interface ThemeProviderProps {
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const themeMode = useTheme();
   
-  const theme = useMemo(() => createAppTheme(themeMode), [themeMode]);
+  const theme = useMemo(() => createAugmentTheme(), []);
 
   return (
     <MUIThemeProvider theme={theme}>
