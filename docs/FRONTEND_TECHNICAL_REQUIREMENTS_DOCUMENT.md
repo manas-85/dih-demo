@@ -268,46 +268,25 @@ augment-ui/
 ├── middleware.ts                # Next.js middleware (auth, etc.)
 ├── next.config.js               # Next.js configuration
 ├── package.json                 # Dependencies
-├── tailwind.config.js           # Tailwind CSS config
 ├── tsconfig.json                # TypeScript config
 ├── 
-├── app/                         # Next.js 13+ App Router
-│   ├── globals.css              # Global styles
-│   ├── layout.tsx               # Root layout
-│   ├── loading.tsx              # Global loading UI
-│   ├── error.tsx                # Global error UI
-│   ├── not-found.tsx            # 404 page
-│   ├── page.tsx                 # Home page
-│   │
-│   ├── (auth)/                  # Route group - auth pages
-│   │   ├── layout.tsx           # Auth layout
-│   │   ├── login/
-│   │   │   ├── page.tsx         # Login page
-│   │   │   └── loading.tsx      # Login loading
-│   │   ├── register/
-│   │   │   └── page.tsx         # Register page
-│   │   └── forgot-password/
-│   │       └── page.tsx         # Password reset
-│   │
-│   ├── (dashboard)/             # Route group - protected pages
-│   │   ├── layout.tsx           # Dashboard layout
-│   │   ├── dashboard/
-│   │   │   ├── page.tsx         # Dashboard home
-│   │   │   └── loading.tsx      # Dashboard loading
-│   │   ├── users/
-│   │   │   ├── page.tsx         # Users list
-│   │   │   ├── [id]/
-│   │   │   │   ├── page.tsx     # User detail
-│   │   │   │   └── edit/
-│   │   │   │       └── page.tsx # User edit
-│   │   │   └── new/
-│   │   │       └── page.tsx     # Create user
-│   │   ├── settings/
-│   │   │   └── page.tsx         # Settings page
-│   │   └── reports/
-│   │       ├── page.tsx         # Reports list
-│   │       └── [reportId]/
-│   │           └── page.tsx     # Report detail
+├── src/                         # Source code directory
+│   ├── app/                     # Next.js 13+ App Router
+│   │   ├── globals.css          # Global styles
+│   │   ├── layout.tsx           # Root layout
+│   │   ├── loading.tsx          # Global loading UI
+│   │   ├── error.tsx            # Global error UI
+│   │   ├── not-found.tsx        # 404 page
+│   │   ├── page.tsx             # Home page
+│   │   │
+│   │   ├── auth/                # Authentication pages
+│   │   │   ├── layout.tsx       # Auth layout
+│   │   │   └── login/
+│   │   │       ├── page.tsx     # Login page
+│   │   │       └── simple-page.tsx # Simple login page
+│   │   │
+│   │   └── dashboard/           # Dashboard pages
+│   │       └── page.tsx         # Dashboard home
 │   │
 │   └── api/                     # API Route Handlers (Next.js 13+)
 │       ├── auth/
@@ -324,126 +303,82 @@ augment-ui/
 │       └── upload/
 │           └── route.ts         # POST /api/upload
 │
-├── components/                  # Reusable UI components
-│   ├── ui/                      # Base UI components (shadcn/ui)
-│   │   ├── button.tsx
-│   │   ├── input.tsx
-│   │   ├── dialog.tsx
-│   │   ├── table.tsx
-│   │   └── index.ts             # Export barrel
+│   ├── components/              # Reusable UI components
+│   │   ├── ui/                  # Base UI components
+│   │   │   ├── button.tsx
+│   │   │   └── input.tsx
+│   │   │
+│   │   └── forms/               # Form components
+│   │       ├── login-form.tsx
+│   │       ├── login-form-exact.tsx
+│   │       └── login-form-fieldforce.tsx
 │   │
-│   ├── forms/                   # Form components
-│   │   ├── login-form.tsx
-│   │   ├── user-form.tsx
-│   │   └── contact-form.tsx
-│   │
-│   ├── layout/                  # Layout components
-│   │   ├── header.tsx
-│   │   ├── sidebar.tsx
-│   │   ├── footer.tsx
-│   │   └── navigation.tsx
-│   │
-│   ├── charts/                  # Chart components
-│   │   ├── line-chart.tsx
-│   │   ├── bar-chart.tsx
-│   │   └── pie-chart.tsx
-│   │
-│   └── features/                # Feature-specific components
-│       ├── user-management/
-│       │   ├── user-list.tsx
-│       │   ├── user-card.tsx
-│       │   └── user-filters.tsx
-│       ├── dashboard/
-│       │   ├── dashboard-stats.tsx
-│       │   ├── recent-activity.tsx
-│       │   └── quick-actions.tsx
-│       └── reports/
-│           ├── report-builder.tsx
-│           └── report-viewer.tsx
+│   ├── layouts/                 # Layout components
+│   │   └── auth/
+│   │       └── modern-layout.tsx
 │
-├── lib/                         # Core utilities and configurations
-│   ├── api/                     # API client and services
-│   │   ├── client.ts            # Axios/fetch client setup
-│   │   ├── auth.ts              # Auth service
-│   │   ├── users.ts             # User service
-│   │   └── types.ts             # API types
-│   │
-│   ├── auth/                    # Authentication utilities
-│   │   ├── config.ts            # Auth configuration
-│   │   ├── providers.ts         # Auth providers (NextAuth, etc.)
-│   │   └── middleware.ts        # Auth middleware
-│   │
-│   ├── hooks/                   # Custom React hooks
-│   │   ├── use-auth.ts          # Authentication hook
-│   │   ├── use-users.ts         # Users data hook
-│   │   ├── use-local-storage.ts # Local storage hook
-│   │   └── use-debounce.ts      # Debounce hook
-│   │
-│   ├── stores/                  # State management
-│   │   ├── auth-store.ts        # Auth state (Zustand)
-│   │   ├── user-store.ts        # User state
-│   │   └── app-store.ts         # Global app state
-│   │
-│   ├── utils/                   # Utility functions
-│   │   ├── cn.ts                # Class name utility
-│   │   ├── format.ts            # Formatting utilities
-│   │   ├── validation.ts        # Validation schemas (Zod)
-│   │   ├── constants.ts         # App constants
-│   │   └── helpers.ts           # General helpers
-│   │
-│   ├── security/                # Security utilities
-│   │   ├── csp.ts               # Content Security Policy
-│   │   ├── sanitize.ts          # Input sanitization
-│   │   └── rate-limit.ts        # Rate limiting
-│   │
-│   └── config/                  # Configuration files
-│       ├── database.ts          # DB configuration
-│       ├── env.ts               # Environment validation
-│       └── constants.ts         # Global constants
+│   ├── lib/                     # Core utilities and configurations
+│   │   ├── api/                 # API client and services
+│   │   │   ├── client.ts        # Axios/fetch client setup
+│   │   │   └── auth.ts          # Auth service
+│   │   │
+│   │   ├── config/              # Configuration files
+│   │   │   └── mui-license.tsx  # MUI license configuration
+│   │   │
+│   │   ├── hooks/               # Custom React hooks
+│   │   │   ├── use-auth.ts      # Authentication hook
+│   │   │   ├── use-local-storage.ts # Local storage hook
+│   │   │   └── use-debounce.ts  # Debounce hook
+│   │   │
+│   │   ├── stores/              # State management
+│   │   │   ├── auth-store.ts    # Auth state (Zustand)
+│   │   │   └── app-store.ts     # Global app state
+│   │   │
+│   │   ├── theme/               # Theme configuration
+│   │   │   ├── augment-theme.ts # Custom theme
+│   │   │   └── mui-theme.ts     # MUI theme configuration
+│   │   │
+│   │   └── utils/               # Utility functions
+│   │       ├── helpers.ts       # General helpers
+│   │       └── validation.ts    # Validation schemas
 │
-├── providers/                   # React context providers
-│   ├── auth-provider.tsx        # Authentication context
-│   ├── theme-provider.tsx       # Theme context
-│   ├── query-provider.tsx       # React Query provider
-│   └── toast-provider.tsx       # Toast notifications
+│   ├── providers/               # React context providers
+│   │   ├── query-provider.tsx   # React Query provider
+│   │   └── theme-provider.tsx   # Theme context
+│   │
+│   └── types/                   # TypeScript type definitions
+│       ├── api.ts               # API response types
+│       ├── auth.ts              # Authentication types
+│       └── global.d.ts          # Global type declarations
 │
-├── types/                       # TypeScript type definitions
-│   ├── auth.ts                  # Authentication types
-│   ├── user.ts                  # User types
-│   ├── api.ts                   # API response types
-│   ├── database.ts              # Database types
-│   └── global.d.ts              # Global type declarations
-│
-├── styles/                      # Styling files
-│   ├── globals.css              # Global CSS
-│   ├── components.css           # Component-specific CSS
-│   └── utilities.css            # Utility classes
 │
 ├── public/                      # Static assets
-│   ├── images/
-│   │   ├── logo.svg
-│   │   ├── icons/
-│   │   └── avatars/
-│   ├── fonts/
-│   └── manifest.json            # PWA manifest
+│   ├── assets/
+│   │   └── logos/
+│   │       └── logo-fieldforce.svg
+│   └── manifest.json
 │
 ├── docs/                        # Documentation
-│   ├── api.md                   # API documentation
-│   ├── deployment.md            # Deployment guide
-│   └── contributing.md          # Contributing guidelines
+│   └── FRONTEND_TECHNICAL_REQUIREMENTS_DOCUMENT.md
 │
 ├── tests/                       # Test files
-│   ├── __mocks__/               # Test mocks
-│   ├── components/              # Component tests
-│   ├── pages/                   # Page tests
-│   ├── utils/                   # Utility tests
-│   ├── setup.ts                 # Test setup
-│   └── factories/               # Test data factories
+│   ├── e2e/                     # End-to-end tests
+│   │   ├── global-setup.ts      # E2E global setup
+│   │   └── global-teardown.ts   # E2E global teardown
+│   ├── factories/               # Test data factories
+│   │   └── user.factory.ts      # User factory
+│   ├── mocks/                   # Test mocks
+│   │   ├── handlers.ts          # MSW handlers
+│   │   └── server.ts            # MSW server setup
+│   └── setup.ts                 # Test setup
 │
-└── scripts/                     # Build and utility scripts
-    ├── build.js                 # Custom build script
-    ├── deploy.js                # Deployment script
-    └── db-seed.js               # Database seeding
+├── src/
+│   └── app.tsx.txt              # App component template
+├── standalone-login.html        # Standalone login page
+├── jest.config.js               # Jest configuration
+├── playwright.config.ts         # Playwright configuration
+├── pnpm-lock.yaml               # pnpm lock file
+└── README.md                    # Project documentation
 ```
 
 #### 5.1.2 Component Architecture
