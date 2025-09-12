@@ -19,14 +19,14 @@ export interface HttpRequestOptions extends Omit<AxiosRequestConfig, 'timeout'> 
   retryDelay?: number;
 }
 
-// Custom error class for timeout scenarios
+// Custom error class for timeout errors
 export class HttpTimeoutError extends Error {
   public readonly timeout: number;
   public readonly url: string;
   public readonly method: string;
 
   constructor(timeout: number, url: string, method: string) {
-    super(`Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`);
+    super(`Request timeout: ${(method || 'UNKNOWN')?.toUpperCase()} ${url} - exceeded ${timeout}ms`);
     this.name = 'HttpTimeoutError';
     this.timeout = timeout;
     this.url = url;
@@ -41,7 +41,7 @@ export class HttpNetworkError extends Error {
   public readonly originalError: Error;
 
   constructor(url: string, method: string, originalError: Error) {
-    super(`Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`);
+    super(`Network error: ${(method || 'UNKNOWN')?.toUpperCase()} ${url} - ${originalError.message}`);
     this.name = 'HttpNetworkError';
     this.url = url;
     this.method = method;
@@ -260,6 +260,3 @@ export async function httpRequest<T = any>(
   return response.data;
 }
 
-// Export types and error classes
-export type { HttpRequestOptions };
-export { HttpTimeoutError, HttpNetworkError };

@@ -346,7 +346,7 @@ async function log(level, message, context = {}, error = null) {
     
     // Console output if enabled
     if (CONFIG.ENABLE_CONSOLE) {
-      const consoleMessage = `[${level.toUpperCase()}] ${message}`;
+      const consoleMessage = `[${level?.toUpperCase()}] ${message}`;
       if (error) {
         console.error(consoleMessage, error);
       } else {

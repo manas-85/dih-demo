@@ -45,6 +45,11 @@ const createApiClient = (): AxiosInstance => {
   // Request interceptor
   client.interceptors.request.use(
     async config => {
+      // Ensure method is defined
+      if (!config.method) {
+        config.method = 'GET';
+      }
+
       // Add auth token
       const token = getAuthToken();
       if (token) {
@@ -60,7 +65,7 @@ const createApiClient = (): AxiosInstance => {
       // Add correlation ID
       config.headers['X-Correlation-ID'] = generateCorrelationId();
 
-      // Handle rate limiting
+      // Handle rate limiting - apply rate limiting check but don't interfere with axios flow
       const shouldRateLimit = config.rateLimit !== false;
 
       if (shouldRateLimit) {
@@ -68,10 +73,8 @@ const createApiClient = (): AxiosInstance => {
         const rateLimiter = config.rateLimiter || defaultRateLimiter;
 
         try {
-          // This will either execute immediately or queue the request
-          const response = await rateLimiter.executeRequestWithRateLimit(config);
-          // Return the response directly, bypassing the normal axios flow
-          return Promise.resolve(response);
+          // Check if request should be rate limited (don't execute here, just check)
+          await rateLimiter.checkRateLimit(config);
         } catch (error) {
           // If rate limiting fails, reject the request
           return Promise.reject(error);
