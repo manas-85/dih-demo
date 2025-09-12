@@ -258,6 +258,12 @@ export const UserList: React.FC = () => {
 - **CSRF Protection**: Token-based verification
 - **Secure Storage**: HttpOnly cookies for sensitive data
 - **HTTPS Only**: Enforced SSL/TLS communication
+- **Dependency Security**: OWASP Dependency Check integration
+  - Automated vulnerability scanning with CVSS-based thresholds
+  - Development: CVSS 8.0+ (quick scans), CI/CD: CVSS 7.0+, Production: CVSS 5.0+
+  - Pre-commit hooks for security validation
+  - Comprehensive reporting (HTML, JSON, XML formats)
+  - False positive management via suppression files
 - **API Rate Limiting**:
   - General API calls: 100 requests per minute per user
   - Search endpoints: 30 requests per minute per user
@@ -2126,8 +2132,11 @@ testing layers:
   end-to-end functionality
 - **Load Tests**: Performance validation with Artillery & k6 to ensure
   scalability and performance requirements are met
-- **Security Tests**: OWASP compliance validation to identify and prevent
-  security vulnerabilities
+- **Security Tests**: OWASP Dependency Check integration for vulnerability scanning
+  - Automated dependency vulnerability assessment with CVSS scoring
+  - Pre-commit security validation via husky hooks
+  - CI/CD pipeline integration with GitHub Actions
+  - Multiple scan types: quick (dev), standard (CI), full (weekly), production (deploy)
 - **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe to ensure the
   application is accessible to all users
 - **HTTP Client Tests**: Comprehensive timeout, retry logic, and error handling
@@ -3157,7 +3166,7 @@ test: add user service tests
 
 - [ ] TypeScript strict mode enabled
 - [ ] 80% test coverage minimum
-- [ ] Zero critical security vulnerabilities
+- [ ] Zero critical security vulnerabilities (OWASP Dependency Check passing)
 - [ ] All ESLint rules passing
 - [ ] Storybook documentation complete
 - [ ] Global error handler properly configured and tested
@@ -3190,7 +3199,7 @@ test: add user service tests
 | Bundle size growth       | Performance degradation | Implement strict bundle budgets, code splitting  |
 | API latency              | Poor UX                 | Implement optimistic updates, caching strategies |
 | Browser incompatibility  | User loss               | Progressive enhancement, polyfills               |
-| Security vulnerabilities | Data breach             | Regular security audits, dependency updates      |
+| Security vulnerabilities | Data breach             | OWASP Dependency Check, regular security audits, dependency updates |
 
 ### 10.2 Performance Risks
 
