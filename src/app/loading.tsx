@@ -26,7 +26,7 @@ export default function Loading() {
         }}
       >
         <div
-          className="loading-spinner"
+          className='loading-spinner'
           style={{
             width: '40px',
             height: '40px',

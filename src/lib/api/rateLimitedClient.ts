@@ -1,9 +1,4 @@
-import axios, {
-  AxiosInstance,
-  AxiosRequestConfig,
-  AxiosResponse,
-  AxiosError,
-} from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { RateLimiter, defaultRateLimiter } from '@/lib/utils/rateLimiter';
 
 // Extend AxiosRequestConfig to include rate limiting options
@@ -15,9 +10,7 @@ declare module 'axios' {
 }
 
 // Create rate-limited API client
-const createRateLimitedApiClient = (
-  customRateLimiter?: RateLimiter
-): AxiosInstance => {
+const createRateLimitedApiClient = (customRateLimiter?: RateLimiter): AxiosInstance => {
   const client = axios.create({
     baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
     timeout: parseInt(process.env.API_TIMEOUT || '30000', 10),
@@ -34,13 +27,11 @@ const createRateLimitedApiClient = (
 
       if (shouldRateLimit) {
         // Use custom rate limiter if provided, otherwise use default
-        const rateLimiter =
-          config.rateLimiter || customRateLimiter || defaultRateLimiter;
+        const rateLimiter = config.rateLimiter || customRateLimiter || defaultRateLimiter;
 
         try {
           // This will either execute immediately or queue the request
-          const response =
-            await rateLimiter.executeRequestWithRateLimit(config);
+          const response = await rateLimiter.executeRequestWithRateLimit(config);
           // Return the response directly, bypassing the normal axios flow
           return Promise.resolve(response);
         } catch (error) {
@@ -127,9 +118,7 @@ const handleTokenRefresh = async (error: AxiosError) => {
 };
 
 // Create the rate-limited client with auth interceptors
-const createRateLimitedClientWithAuth = (
-  customRateLimiter?: RateLimiter
-): AxiosInstance => {
+const createRateLimitedClientWithAuth = (customRateLimiter?: RateLimiter): AxiosInstance => {
   const client = createRateLimitedApiClient(customRateLimiter);
 
   // Add auth interceptor before rate limiting

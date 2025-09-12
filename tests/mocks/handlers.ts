@@ -9,10 +9,7 @@ export const handlers = [
       password: string;
     };
 
-    if (
-      credentials.email === 'admin@test.com' &&
-      credentials.password === 'password123'
-    ) {
+    if (credentials.email === 'admin@test.com' && credentials.password === 'password123') {
       return HttpResponse.json({
         data: {
           token: 'mock-jwt-token',
@@ -42,10 +39,7 @@ export const handlers = [
       });
     }
 
-    return HttpResponse.json(
-      { error: 'Invalid refresh token' },
-      { status: 401 }
-    );
+    return HttpResponse.json({ error: 'Invalid refresh token' }, { status: 401 });
   }),
 
   // User endpoints

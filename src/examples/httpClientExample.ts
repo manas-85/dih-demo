@@ -61,9 +61,7 @@ export async function fetchUsersWithCustomTimeout(): Promise<User[]> {
 }
 
 // Example 3: POST request with custom timeout and headers
-export async function createUserWithTimeout(
-  userData: CreateUserRequest
-): Promise<User> {
+export async function createUserWithTimeout(userData: CreateUserRequest): Promise<User> {
   try {
     console.log('Creating user with 10s timeout...');
     const newUser = await httpClient.post<User>('/api/users', userData, {
@@ -139,19 +137,12 @@ export async function genericRequestExample(): Promise<any> {
 }
 
 // Example 6: PUT request with timeout
-export async function updateUserWithTimeout(
-  id: number,
-  userData: Partial<User>
-): Promise<User> {
+export async function updateUserWithTimeout(id: number, userData: Partial<User>): Promise<User> {
   try {
     console.log(`Updating user ${id} with 15s timeout...`);
-    const updatedUser = await httpClient.put<User>(
-      `/api/users/${id}`,
-      userData,
-      {
-        timeout: 15000, // 15 seconds
-      }
-    );
+    const updatedUser = await httpClient.put<User>(`/api/users/${id}`, userData, {
+      timeout: 15000, // 15 seconds
+    });
     console.log('User updated successfully:', updatedUser);
     return updatedUser;
   } catch (error) {

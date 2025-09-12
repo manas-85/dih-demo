@@ -34,13 +34,9 @@ export const exampleBypassRateLimit = async () => {
 
   try {
     // Critical request that bypasses rate limiting
-    const criticalData = await api.get(
-      '/api/critical/health-check',
-      undefined,
-      {
-        rateLimit: false,
-      }
-    );
+    const criticalData = await api.get('/api/critical/health-check', undefined, {
+      rateLimit: false,
+    });
     console.log('Critical health check (bypassed rate limit):', criticalData);
 
     // Regular request that uses rate limiting
@@ -198,11 +194,7 @@ export const exampleRealWorldScenarios = async () => {
     console.log('Uploading files...');
 
     const fileData = new FormData();
-    fileData.append(
-      'file',
-      new Blob(['test content'], { type: 'text/plain' }),
-      'test.txt'
-    );
+    fileData.append('file', new Blob(['test content'], { type: 'text/plain' }), 'test.txt');
 
     const uploadResult = await api.post('/api/files/upload', fileData, {
       rateLimit: false, // File uploads should not be rate limited

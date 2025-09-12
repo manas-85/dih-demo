@@ -17,12 +17,7 @@ const publicRoutes = [
 const protectedRoutes = ['/dashboard', '/users', '/settings', '/reports'];
 
 // API routes that require authentication
-const protectedApiRoutes = [
-  '/api/users',
-  '/api/dashboard',
-  '/api/reports',
-  '/api/analytics',
-];
+const protectedApiRoutes = ['/api/users', '/api/dashboard', '/api/reports', '/api/analytics'];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -46,13 +41,9 @@ export async function middleware(request: NextRequest) {
   );
 
   // Check if route is protected
-  const isProtectedRoute = protectedRoutes.some(route =>
-    pathname.startsWith(route)
-  );
+  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
 
-  const isProtectedApiRoute = protectedApiRoutes.some(route =>
-    pathname.startsWith(route)
-  );
+  const isProtectedApiRoute = protectedApiRoutes.some(route => pathname.startsWith(route));
 
   // If it's a public route, allow access
   if (isPublicRoute && !token) {
@@ -69,10 +60,7 @@ export async function middleware(request: NextRequest) {
     if (!token) {
       // For API routes, return 401
       if (pathname.startsWith('/api/')) {
-        return NextResponse.json(
-          { error: 'Authentication required' },
-          { status: 401 }
-        );
+        return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
       }
       // For page routes, redirect to login
       return NextResponse.redirect(new URL('/auth/login', request.url));
@@ -80,9 +68,7 @@ export async function middleware(request: NextRequest) {
 
     try {
       // Verify JWT token
-      const secret = new TextEncoder().encode(
-        process.env.JWT_SECRET || 'fallback-secret-key'
-      );
+      const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'fallback-secret-key');
 
       await jwtVerify(token, secret);
 
@@ -92,10 +78,7 @@ export async function middleware(request: NextRequest) {
       // Add security headers
       response.headers.set('X-Frame-Options', 'DENY');
       response.headers.set('X-Content-Type-Options', 'nosniff');
-      response.headers.set(
-        'Referrer-Policy',
-        'strict-origin-when-cross-origin'
-      );
+      response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       response.headers.set('X-XSS-Protection', '1; mode=block');
 
       // Add CSRF token header for API requests
@@ -113,9 +96,7 @@ export async function middleware(request: NextRequest) {
       }
 
       // Clear invalid token and redirect to login
-      const response = NextResponse.redirect(
-        new URL('/auth/login', request.url)
-      );
+      const response = NextResponse.redirect(new URL('/auth/login', request.url));
       response.cookies.delete('auth-token');
       return response;
     }
@@ -135,13 +116,9 @@ export async function middleware(request: NextRequest) {
 // Simple in-memory rate limiting (use Redis in production)
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
-async function handleRateLimit(
-  request: NextRequest
-): Promise<NextResponse | null> {
+async function handleRateLimit(request: NextRequest): Promise<NextResponse | null> {
   const ip =
-    request.headers.get('x-forwarded-for') ||
-    request.headers.get('x-real-ip') ||
-    'anonymous';
+    request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'anonymous';
   const now = Date.now();
   const windowMs = 15 * 60 * 1000; // 15 minutes
   const maxRequests = 100; // 100 requests per window
@@ -161,9 +138,7 @@ async function handleRateLimit(
         headers: {
           'X-RateLimit-Limit': maxRequests.toString(),
           'X-RateLimit-Remaining': '0',
-          'X-RateLimit-Reset': Math.ceil(
-            clientData.resetTime / 1000
-          ).toString(),
+          'X-RateLimit-Reset': Math.ceil(clientData.resetTime / 1000).toString(),
         },
       }
     );

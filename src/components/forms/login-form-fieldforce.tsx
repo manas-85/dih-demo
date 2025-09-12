@@ -107,7 +107,7 @@ export function LoginFormFieldforce() {
             {/* Logo */}
             <Box sx={{ textAlign: 'center', mb: 4 }}>
               <Typography
-                variant="h4"
+                variant='h4'
                 sx={{
                   color: '#0066CC',
                   fontWeight: 600,
@@ -133,7 +133,7 @@ export function LoginFormFieldforce() {
                 Hello! <span style={{ fontSize: '20px' }}>👋</span>
               </Typography>
               <Typography
-                variant="h5"
+                variant='h5'
                 sx={{
                   fontWeight: 600,
                   fontSize: '24px',
@@ -142,17 +142,13 @@ export function LoginFormFieldforce() {
               >
                 Great to have you back!
               </Typography>
-              <Typography
-                variant="body1"
-                color="text.secondary"
-                sx={{ fontSize: '14px' }}
-              >
+              <Typography variant='body1' color='text.secondary' sx={{ fontSize: '14px' }}>
                 Please enter your user credentials below:
               </Typography>
             </Stack>
 
             {loginError && (
-              <Alert severity="error" sx={{ mb: 3 }}>
+              <Alert severity='error' sx={{ mb: 3 }}>
                 {loginError.message || 'Login failed. Please try again.'}
               </Alert>
             )}
@@ -162,23 +158,23 @@ export function LoginFormFieldforce() {
               <Stack gap={2.5}>
                 {/* Email Field */}
                 <Controller
-                  name="email"
+                  name='email'
                   control={control}
                   render={({ field }) => (
                     <TextField
                       {...field}
                       fullWidth
-                      label="Email Address"
-                      type="email"
+                      label='Email Address'
+                      type='email'
                       disabled={showPasswordForm}
                       error={!!errors.email}
                       helperText={errors.email?.message}
                       autoFocus
                       InputProps={{
                         endAdornment: showPasswordForm && (
-                          <InputAdornment position="end">
-                            <IconButton onClick={resetForm} size="small">
-                              <Close fontSize="small" />
+                          <InputAdornment position='end'>
+                            <IconButton onClick={resetForm} size='small'>
+                              <Close fontSize='small' />
                             </IconButton>
                           </InputAdornment>
                         ),
@@ -197,31 +193,25 @@ export function LoginFormFieldforce() {
                   <Fade in={showPasswordForm} timeout={500}>
                     <div>
                       <Controller
-                        name="password"
+                        name='password'
                         control={control}
                         render={({ field }) => (
                           <TextField
                             {...field}
                             fullWidth
-                            label="Password"
+                            label='Password'
                             type={showPassword ? 'text' : 'password'}
                             error={!!errors.password}
                             helperText={errors.password?.message}
                             autoFocus
                             InputProps={{
                               endAdornment: (
-                                <InputAdornment position="end">
+                                <InputAdornment position='end'>
                                   <IconButton
-                                    onClick={() =>
-                                      setShowPassword(!showPassword)
-                                    }
-                                    edge="end"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    edge='end'
                                   >
-                                    {showPassword ? (
-                                      <VisibilityOff />
-                                    ) : (
-                                      <Visibility />
-                                    )}
+                                    {showPassword ? <VisibilityOff /> : <Visibility />}
                                   </IconButton>
                                 </InputAdornment>
                               ),
@@ -242,9 +232,9 @@ export function LoginFormFieldforce() {
                 {!showPasswordForm ? (
                   <LoadingButton
                     fullWidth
-                    size="large"
-                    type="submit"
-                    variant="contained"
+                    size='large'
+                    type='submit'
+                    variant='contained'
                     loading={isLoggingIn}
                     sx={{
                       mt: 1,
@@ -263,9 +253,9 @@ export function LoginFormFieldforce() {
                 ) : (
                   <LoadingButton
                     fullWidth
-                    size="large"
-                    type="submit"
-                    variant="contained"
+                    size='large'
+                    type='submit'
+                    variant='contained'
                     loading={isLoggingIn}
                     sx={{
                       mt: 1,
@@ -284,13 +274,9 @@ export function LoginFormFieldforce() {
                 )}
 
                 {/* Remember Me & Forgot Password */}
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  justifyContent="space-between"
-                >
+                <Stack direction='row' alignItems='center' justifyContent='space-between'>
                   <Controller
-                    name="rememberMe"
+                    name='rememberMe'
                     control={control}
                     render={({ field }) => (
                       <FormControlLabel
@@ -298,7 +284,7 @@ export function LoginFormFieldforce() {
                           <Checkbox
                             {...field}
                             checked={field.value}
-                            size="small"
+                            size='small'
                             sx={{
                               color: '#666',
                               '&.Mui-checked': {
@@ -308,7 +294,7 @@ export function LoginFormFieldforce() {
                           />
                         }
                         label={
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography variant='body2' color='text.secondary'>
                             Remember me
                           </Typography>
                         }
@@ -316,8 +302,8 @@ export function LoginFormFieldforce() {
                     )}
                   />
                   <Link
-                    href="/auth/forgot-password"
-                    underline="hover"
+                    href='/auth/forgot-password'
+                    underline='hover'
                     sx={{
                       fontSize: '14px',
                       color: '#5865F2',
@@ -335,11 +321,7 @@ export function LoginFormFieldforce() {
                 {!showPasswordForm && (
                   <>
                     <Divider sx={{ my: 2 }}>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ px: 2 }}
-                      >
+                      <Typography variant='body2' color='text.secondary' sx={{ px: 2 }}>
                         OR
                       </Typography>
                     </Divider>
@@ -347,8 +329,8 @@ export function LoginFormFieldforce() {
                     {/* SSO Button */}
                     <Button
                       fullWidth
-                      size="large"
-                      variant="outlined"
+                      size='large'
+                      variant='outlined'
                       sx={{
                         py: 1.5,
                         borderRadius: '8px',
@@ -374,7 +356,7 @@ export function LoginFormFieldforce() {
 
       {/* Footer */}
       <Box
-        component="footer"
+        component='footer'
         sx={{
           py: 3,
           px: 2,
@@ -383,18 +365,13 @@ export function LoginFormFieldforce() {
           bgcolor: 'white',
         }}
       >
-        <Stack
-          direction="row"
-          spacing={3}
-          justifyContent="center"
-          alignItems="center"
-        >
-          <Typography variant="body2" color="text.secondary">
+        <Stack direction='row' spacing={3} justifyContent='center' alignItems='center'>
+          <Typography variant='body2' color='text.secondary'>
             © 2025 Fieldforce Inc. All rights reserved.
           </Typography>
           <Link
-            href="#"
-            underline="hover"
+            href='#'
+            underline='hover'
             sx={{
               fontSize: '14px',
               color: 'text.secondary',
@@ -407,8 +384,8 @@ export function LoginFormFieldforce() {
             Help
           </Link>
           <Link
-            href="#"
-            underline="hover"
+            href='#'
+            underline='hover'
             sx={{
               fontSize: '14px',
               color: 'text.secondary',
@@ -421,8 +398,8 @@ export function LoginFormFieldforce() {
             Privacy
           </Link>
           <Link
-            href="#"
-            underline="hover"
+            href='#'
+            underline='hover'
             sx={{
               fontSize: '14px',
               color: 'text.secondary',

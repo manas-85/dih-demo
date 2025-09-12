@@ -50,11 +50,11 @@ export default function NotFound() {
             lineHeight: '1.6',
           }}
         >
-          Sorry, we couldn't find the page you're looking for. The page might
-          have been moved, deleted, or you may have entered an incorrect URL.
+          Sorry, we couldn't find the page you're looking for. The page might have been moved,
+          deleted, or you may have entered an incorrect URL.
         </p>
         <Link
-          href="/"
+          href='/'
           style={{
             display: 'inline-block',
             backgroundColor: '#1976d2',

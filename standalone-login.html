@@ -12,10 +12,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap"
     />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/icon?family=Material+Icons"
-    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
     <style>
       body {
         margin: 0;
@@ -92,9 +89,7 @@
             await new Promise(resolve => setTimeout(resolve, 1000));
 
             console.log('Login successful!', { email, password, rememberMe });
-            alert(
-              'Login successful! This is a working demo of the Augment UI login page.'
-            );
+            alert('Login successful! This is a working demo of the Augment UI login page.');
           } catch (err) {
             setError('Login failed. Please try again.');
           } finally {
@@ -166,11 +161,7 @@
                       sx: { alignItems: 'center' },
                       gap: 0.5,
                     },
-                    React.createElement(
-                      Typography,
-                      { variant: 'h5' },
-                      'Great to have you back!'
-                    ),
+                    React.createElement(Typography, { variant: 'h5' }, 'Great to have you back!'),
                     React.createElement(
                       Typography,
                       {

@@ -49,9 +49,7 @@ describe('RateLimiter', () => {
         }));
 
       // Execute first 3 requests immediately
-      const promises = configs.map(config =>
-        rateLimiter.executeRequestWithRateLimit(config)
-      );
+      const promises = configs.map(config => rateLimiter.executeRequestWithRateLimit(config));
 
       // 4th request should be queued
       const queuedPromise = rateLimiter.executeRequestWithRateLimit({
@@ -83,9 +81,7 @@ describe('RateLimiter', () => {
           method: 'GET',
         }));
 
-      await Promise.all(
-        configs.map(config => rateLimiter.executeRequestWithRateLimit(config))
-      );
+      await Promise.all(configs.map(config => rateLimiter.executeRequestWithRateLimit(config)));
 
       // Wait for token refill (1 second)
       await new Promise(resolve => setTimeout(resolve, 1100));

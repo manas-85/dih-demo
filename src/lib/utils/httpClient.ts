@@ -8,8 +8,7 @@
 import axios, { AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 
 // Types for HTTP request options
-export interface HttpRequestOptions
-  extends Omit<AxiosRequestConfig, 'timeout'> {
+export interface HttpRequestOptions extends Omit<AxiosRequestConfig, 'timeout'> {
   /** Request timeout in milliseconds (default: 30000) */
   timeout?: number;
   /** Whether to retry on timeout (default: false) */
@@ -27,9 +26,7 @@ export class HttpTimeoutError extends Error {
   public readonly method: string;
 
   constructor(timeout: number, url: string, method: string) {
-    super(
-      `Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`
-    );
+    super(`Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`);
     this.name = 'HttpTimeoutError';
     this.timeout = timeout;
     this.url = url;
@@ -44,9 +41,7 @@ export class HttpNetworkError extends Error {
   public readonly originalError: Error;
 
   constructor(url: string, method: string, originalError: Error) {
-    super(
-      `Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`
-    );
+    super(`Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`);
     this.name = 'HttpNetworkError';
     this.url = url;
     this.method = method;
@@ -94,10 +89,7 @@ function isTimeoutError(error: any): boolean {
  * Determines if an error is a network error
  */
 function isNetworkError(error: any): boolean {
-  return (
-    !error.response &&
-    (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED')
-  );
+  return !error.response && (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED');
 }
 
 /**
@@ -187,10 +179,7 @@ export const httpClient = {
   /**
    * GET request with timeout
    */
-  async get<T = any>(
-    url: string,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
+  async get<T = any>(url: string, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'GET', url }, options);
     return response.data;
   },
@@ -198,55 +187,31 @@ export const httpClient = {
   /**
    * POST request with timeout
    */
-  async post<T = any>(
-    url: string,
-    data?: any,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
-    const response = await makeRequest<T>(
-      { method: 'POST', url, data },
-      options
-    );
+  async post<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+    const response = await makeRequest<T>({ method: 'POST', url, data }, options);
     return response.data;
   },
 
   /**
    * PUT request with timeout
    */
-  async put<T = any>(
-    url: string,
-    data?: any,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
-    const response = await makeRequest<T>(
-      { method: 'PUT', url, data },
-      options
-    );
+  async put<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+    const response = await makeRequest<T>({ method: 'PUT', url, data }, options);
     return response.data;
   },
 
   /**
    * PATCH request with timeout
    */
-  async patch<T = any>(
-    url: string,
-    data?: any,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
-    const response = await makeRequest<T>(
-      { method: 'PATCH', url, data },
-      options
-    );
+  async patch<T = any>(url: string, data?: any, options: HttpRequestOptions = {}): Promise<T> {
+    const response = await makeRequest<T>({ method: 'PATCH', url, data }, options);
     return response.data;
   },
 
   /**
    * DELETE request with timeout
    */
-  async delete<T = any>(
-    url: string,
-    options: HttpRequestOptions = {}
-  ): Promise<T> {
+  async delete<T = any>(url: string, options: HttpRequestOptions = {}): Promise<T> {
     const response = await makeRequest<T>({ method: 'DELETE', url }, options);
     return response.data;
   },

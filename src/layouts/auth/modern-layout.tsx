@@ -15,9 +15,7 @@ interface LayoutProps {
 export const ModernLayout: FC<LayoutProps> = props => {
   const { children } = props;
   const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1420));
-  const mobileSize = useMediaQuery((theme: Theme) =>
-    theme.breakpoints.down(431)
-  );
+  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(431));
 
   return (
     <Box
@@ -25,15 +23,12 @@ export const ModernLayout: FC<LayoutProps> = props => {
         backgroundColor: 'background.default',
       }}
     >
-      <Stack
-        display="flex"
-        sx={{ height: macDown ? 'calc(100vh - 60px)' : 'calc(100vh - 90px)' }}
-      >
+      <Stack display='flex' sx={{ height: macDown ? 'calc(100vh - 60px)' : 'calc(100vh - 90px)' }}>
         <Stack
-          alignItems="center"
-          display="flex"
-          justifyContent="space-around"
-          justifyItems="center"
+          alignItems='center'
+          display='flex'
+          justifyContent='space-around'
+          justifyItems='center'
           sx={{ height: '100%' }}
         >
           <Box
@@ -43,9 +38,9 @@ export const ModernLayout: FC<LayoutProps> = props => {
             }}
           >
             <img
-              src="/assets/logos/logo-fieldforce.svg"
+              src='/assets/logos/logo-fieldforce.svg'
               style={{ width: macDown ? '130px' : '130px' }}
-              alt="Fieldforce"
+              alt='Fieldforce'
             />
           </Box>
           <Box
@@ -80,7 +75,7 @@ export const ModernLayout: FC<LayoutProps> = props => {
         </Stack>
         <Stack
           gap={2}
-          alignItems="center"
+          alignItems='center'
           sx={{
             width: '100vw',
             left: 0,
@@ -88,16 +83,12 @@ export const ModernLayout: FC<LayoutProps> = props => {
             bottom: mobileSize ? '36px' : '16px',
           }}
         >
-          <Stack
-            direction={mobileSize ? 'column' : 'row'}
-            alignItems="center"
-            gap={1}
-          >
+          <Stack direction={mobileSize ? 'column' : 'row'} alignItems='center' gap={1}>
             {mobileSize && (
-              <Stack direction="row" gap={1}>
+              <Stack direction='row' gap={1}>
                 <Button
-                  variant="text"
-                  size="small"
+                  variant='text'
+                  size='small'
                   sx={{
                     fontSize: '13px',
                     color: 'inherit',
@@ -107,8 +98,8 @@ export const ModernLayout: FC<LayoutProps> = props => {
                   Help
                 </Button>
                 <Button
-                  variant="text"
-                  size="small"
+                  variant='text'
+                  size='small'
                   sx={{
                     fontSize: '13px',
                     color: 'inherit',
@@ -118,8 +109,8 @@ export const ModernLayout: FC<LayoutProps> = props => {
                   Privacy
                 </Button>
                 <Button
-                  variant="text"
-                  size="small"
+                  variant='text'
+                  size='small'
                   sx={{
                     fontSize: '13px',
                     color: 'inherit',
@@ -131,17 +122,14 @@ export const ModernLayout: FC<LayoutProps> = props => {
               </Stack>
             )}
 
-            <Typography
-              variant="body2"
-              sx={{ color: theme => theme.palette.grey[700] }}
-            >
+            <Typography variant='body2' sx={{ color: theme => theme.palette.grey[700] }}>
               © {new Date().getFullYear()} Fieldforce Inc. All rights reserved.
             </Typography>
             {!mobileSize && (
               <>
                 <Button
-                  variant="text"
-                  size="small"
+                  variant='text'
+                  size='small'
                   sx={{
                     fontSize: '13px',
                     color: 'inherit',
@@ -151,8 +139,8 @@ export const ModernLayout: FC<LayoutProps> = props => {
                   Help
                 </Button>
                 <Button
-                  variant="text"
-                  size="small"
+                  variant='text'
+                  size='small'
                   sx={{
                     fontSize: '13px',
                     color: 'inherit',
@@ -162,8 +150,8 @@ export const ModernLayout: FC<LayoutProps> = props => {
                   Privacy
                 </Button>
                 <Button
-                  variant="text"
-                  size="small"
+                  variant='text'
+                  size='small'
                   sx={{
                     fontSize: '13px',
                     color: 'inherit',

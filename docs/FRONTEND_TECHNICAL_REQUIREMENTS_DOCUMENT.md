@@ -9,7 +9,11 @@
 
 ## 1. Executive Summary
 
-This document outlines the technical requirements for implementing the frontend application that will serve as the user interface layer for Augment's event-driven architecture. The system will be a modern, performant Next.js application with real-time capabilities, multi-tenant support, and enterprise-grade security.
+This document outlines the technical requirements for implementing the frontend
+application that will serve as the user interface layer for Augment's
+event-driven architecture. The system will be a modern, performant Next.js
+application with real-time capabilities, multi-tenant support, and
+enterprise-grade security.
 
 ### 1.1 Key Objectives
 
@@ -201,7 +205,8 @@ export const UserList: React.FC = () => {
   - Account lockout: 30 minutes after 5 failed attempts
   - Progressive delays: 1s, 2s, 4s, 8s, 16s between failed attempts
 - **Credential Security**:
-  - Password strength validation (min 8 chars, uppercase, lowercase, digit, symbol)
+  - Password strength validation (min 8 chars, uppercase, lowercase, digit,
+    symbol)
   - Account enumeration protection via consistent response timing
   - Secure password reset flow with time-limited tokens
 
@@ -258,17 +263,22 @@ export const UserList: React.FC = () => {
   - File uploads: 10 requests per minute per user
   - Admin operations: 20 requests per minute per admin
   - Public endpoints: 1000 requests per hour per IP
-  - Rate limit headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset
+  - Rate limit headers: X-RateLimit-Limit, X-RateLimit-Remaining,
+    X-RateLimit-Reset
 - **Request Validation**:
   - Input size limits: 1MB for JSON payloads, 10MB for file uploads
   - Request timeout: 30 seconds for API calls, 2 minutes for file operations
   - Malformed request rejection with detailed error responses
 - **HTTP Client Security**:
-  - Timeout-based DoS protection: Configurable request timeouts prevent resource exhaustion
-  - AbortController integration: Proper request cancellation prevents hanging connections
+  - Timeout-based DoS protection: Configurable request timeouts prevent resource
+    exhaustion
+  - AbortController integration: Proper request cancellation prevents hanging
+    connections
   - Retry logic limits: Maximum retry attempts prevent infinite retry loops
-  - Error handling: Custom error classes provide clear timeout and network error information
-  - Request correlation: Unique correlation IDs for request tracking and security monitoring
+  - Error handling: Custom error classes provide clear timeout and network error
+    information
+  - Request correlation: Unique correlation IDs for request tracking and
+    security monitoring
 
 ---
 
@@ -743,14 +753,19 @@ export const useAppStore = create<AppStore>()(
 
 #### 5.3.1 HTTP Client with Timeout Configuration
 
-The application implements a comprehensive HTTP client utility with configurable timeout support, built on top of Axios with modern async/await patterns and AbortController integration.
+The application implements a comprehensive HTTP client utility with configurable
+timeout support, built on top of Axios with modern async/await patterns and
+AbortController integration.
 
 ##### 5.3.1.1 HTTP Client Utility Features
 
-- **Configurable Timeouts**: Default 30-second timeout with per-request overrides
+- **Configurable Timeouts**: Default 30-second timeout with per-request
+  overrides
 - **Modern Async/Await**: Clean, promise-based API with TypeScript support
-- **AbortController Integration**: Proper timeout handling with request cancellation
-- **Retry Logic**: Optional retry on timeout with configurable attempts and delays
+- **AbortController Integration**: Proper timeout handling with request
+  cancellation
+- **Retry Logic**: Optional retry on timeout with configurable attempts and
+  delays
 - **Error Handling**: Custom error classes for timeout and network scenarios
 - **Industry Best Practices**: Follows modern HTTP client patterns
 
@@ -969,7 +984,8 @@ const response = await httpClient.request(
 
 ##### 5.3.1.5 Legacy API Client Configuration
 
-The existing API client configuration remains available for backward compatibility:
+The existing API client configuration remains available for backward
+compatibility:
 
 ```typescript
 // lib/api/client.ts
@@ -1747,82 +1763,140 @@ export const UserPage = () => {
 
 #### 5.9.1 Unit Testing with JEST, Faker.js, MSW & Jest-extended
 
-**Jest** serves as the core testing framework, providing a robust foundation for JavaScript testing with features like test runners, mocking capabilities, and code coverage reporting. It enables developers to write reliable unit tests that validate individual component functionality and business logic.
+**Jest** serves as the core testing framework, providing a robust foundation for
+JavaScript testing with features like test runners, mocking capabilities, and
+code coverage reporting. It enables developers to write reliable unit tests that
+validate individual component functionality and business logic.
 
-**Faker.js** is utilized for generating realistic test data, eliminating the need for hardcoded test values. This tool creates diverse, randomized data that mimics real-world scenarios, ensuring tests are more comprehensive and less brittle. It helps identify edge cases and improves test reliability by providing varied input data.
+**Faker.js** is utilized for generating realistic test data, eliminating the
+need for hardcoded test values. This tool creates diverse, randomized data that
+mimics real-world scenarios, ensuring tests are more comprehensive and less
+brittle. It helps identify edge cases and improves test reliability by providing
+varied input data.
 
-**MSW (Mock Service Worker)** revolutionizes API testing by intercepting network requests at the service worker level. This approach allows developers to test components in isolation without depending on actual backend services, making tests faster, more reliable, and independent of external dependencies. MSW enables testing of various API scenarios including success responses, error conditions, and edge cases.
+**MSW (Mock Service Worker)** revolutionizes API testing by intercepting network
+requests at the service worker level. This approach allows developers to test
+components in isolation without depending on actual backend services, making
+tests faster, more reliable, and independent of external dependencies. MSW
+enables testing of various API scenarios including success responses, error
+conditions, and edge cases.
 
-**Jest-extended** enhances Jest's built-in matchers with additional assertion methods, making tests more readable and expressive. It provides matchers for arrays, objects, and other data types that make test assertions more intuitive and reduce the need for complex custom matchers.
+**Jest-extended** enhances Jest's built-in matchers with additional assertion
+methods, making tests more readable and expressive. It provides matchers for
+arrays, objects, and other data types that make test assertions more intuitive
+and reduce the need for complex custom matchers.
 
 #### 5.9.2 Test Factory Pattern with Faker.js
 
-The **Factory Pattern** combined with Faker.js creates a systematic approach to test data generation. This pattern provides several key benefits:
+The **Factory Pattern** combined with Faker.js creates a systematic approach to
+test data generation. This pattern provides several key benefits:
 
-- **Consistency**: Ensures all test data follows the same structure and validation rules
-- **Maintainability**: Centralizes data creation logic, making it easier to update when data models change
-- **Flexibility**: Allows easy customization of specific fields while maintaining realistic defaults
-- **Scalability**: Enables generation of multiple test records with variations for comprehensive testing scenarios
+- **Consistency**: Ensures all test data follows the same structure and
+  validation rules
+- **Maintainability**: Centralizes data creation logic, making it easier to
+  update when data models change
+- **Flexibility**: Allows easy customization of specific fields while
+  maintaining realistic defaults
+- **Scalability**: Enables generation of multiple test records with variations
+  for comprehensive testing scenarios
 
-This approach eliminates the maintenance burden of manually creating test data and ensures that tests remain valid even when the underlying data models evolve.
+This approach eliminates the maintenance burden of manually creating test data
+and ensures that tests remain valid even when the underlying data models evolve.
 
 #### 5.9.3 MSW API Mocking Setup
 
-**MSW API Mocking** provides a comprehensive solution for testing API interactions without external dependencies. Key advantages include:
+**MSW API Mocking** provides a comprehensive solution for testing API
+interactions without external dependencies. Key advantages include:
 
-- **Realistic Testing**: Intercepts actual HTTP requests, making tests more representative of real-world behavior
-- **Isolation**: Tests run independently of backend services, eliminating flaky tests due to network issues
-- **Scenario Coverage**: Enables testing of various API responses including success, error, and edge cases
+- **Realistic Testing**: Intercepts actual HTTP requests, making tests more
+  representative of real-world behavior
+- **Isolation**: Tests run independently of backend services, eliminating flaky
+  tests due to network issues
+- **Scenario Coverage**: Enables testing of various API responses including
+  success, error, and edge cases
 - **Performance**: Faster test execution since no actual network calls are made
-- **Reliability**: Consistent test results regardless of backend service availability
+- **Reliability**: Consistent test results regardless of backend service
+  availability
 
-This approach ensures that frontend components are thoroughly tested against various API scenarios, improving overall application reliability.
+This approach ensures that frontend components are thoroughly tested against
+various API scenarios, improving overall application reliability.
 
 #### 5.9.4 Jest Configuration with Jest-extended
 
-**Jest Configuration** establishes the testing environment and standards for the project. Key benefits include:
+**Jest Configuration** establishes the testing environment and standards for the
+project. Key benefits include:
 
-- **Environment Setup**: Configures jsdom environment for React component testing
-- **Coverage Standards**: Enforces minimum coverage thresholds to ensure comprehensive testing
-- **Path Mapping**: Simplifies imports with alias configuration for cleaner test code
-- **Performance**: Optimizes test execution with SWC transformation for faster builds
-- **Quality Gates**: Ensures consistent testing practices across the development team
+- **Environment Setup**: Configures jsdom environment for React component
+  testing
+- **Coverage Standards**: Enforces minimum coverage thresholds to ensure
+  comprehensive testing
+- **Path Mapping**: Simplifies imports with alias configuration for cleaner test
+  code
+- **Performance**: Optimizes test execution with SWC transformation for faster
+  builds
+- **Quality Gates**: Ensures consistent testing practices across the development
+  team
 
-**Jest-extended Integration** enhances the testing experience by providing additional matchers that make assertions more readable and expressive, reducing the cognitive load on developers writing tests.
+**Jest-extended Integration** enhances the testing experience by providing
+additional matchers that make assertions more readable and expressive, reducing
+the cognitive load on developers writing tests.
 
 #### 5.9.5 Load Testing with Artillery & k6
 
-**Artillery** is a powerful load testing tool designed for testing web applications and APIs. It provides:
+**Artillery** is a powerful load testing tool designed for testing web
+applications and APIs. It provides:
 
-- **Realistic Load Simulation**: Creates authentic user behavior patterns with configurable arrival rates and scenarios
-- **Performance Validation**: Measures response times, throughput, and error rates under various load conditions
-- **Scalability Testing**: Validates application performance as user load increases
-- **Business Logic Testing**: Tests complete user workflows rather than isolated endpoints
-- **CI/CD Integration**: Enables automated performance testing in deployment pipelines
+- **Realistic Load Simulation**: Creates authentic user behavior patterns with
+  configurable arrival rates and scenarios
+- **Performance Validation**: Measures response times, throughput, and error
+  rates under various load conditions
+- **Scalability Testing**: Validates application performance as user load
+  increases
+- **Business Logic Testing**: Tests complete user workflows rather than isolated
+  endpoints
+- **CI/CD Integration**: Enables automated performance testing in deployment
+  pipelines
 
-**k6** offers advanced load testing capabilities with JavaScript-based scripting:
+**k6** offers advanced load testing capabilities with JavaScript-based
+scripting:
 
-- **Flexible Scripting**: Allows complex test scenarios with custom logic and data manipulation
-- **Performance Metrics**: Provides detailed performance analysis with customizable thresholds
-- **Cloud Integration**: Supports distributed testing across multiple geographic locations
-- **Real-time Monitoring**: Offers live performance metrics during test execution
-- **Threshold Validation**: Automatically fails tests when performance criteria are not met
+- **Flexible Scripting**: Allows complex test scenarios with custom logic and
+  data manipulation
+- **Performance Metrics**: Provides detailed performance analysis with
+  customizable thresholds
+- **Cloud Integration**: Supports distributed testing across multiple geographic
+  locations
+- **Real-time Monitoring**: Offers live performance metrics during test
+  execution
+- **Threshold Validation**: Automatically fails tests when performance criteria
+  are not met
 
-Both tools work together to ensure the application can handle expected production loads and maintain performance standards.
+Both tools work together to ensure the application can handle expected
+production loads and maintain performance standards.
 
 #### 5.9.6 Test Coverage Requirements
 
-The comprehensive testing strategy ensures application quality through multiple testing layers:
+The comprehensive testing strategy ensures application quality through multiple
+testing layers:
 
-- **Unit Tests (80% coverage)**: Validates individual component functionality and business logic with Jest-extended matchers for comprehensive assertions
-- **Integration Tests**: Tests critical user paths with MSW mocking to ensure components work correctly together
-- **E2E Tests**: Validates complete business workflows with Playwright to ensure end-to-end functionality
-- **Load Tests**: Performance validation with Artillery & k6 to ensure scalability and performance requirements are met
-- **Security Tests**: OWASP compliance validation to identify and prevent security vulnerabilities
-- **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe to ensure the application is accessible to all users
-- **HTTP Client Tests**: Comprehensive timeout, retry logic, and error handling validation for the HTTP client utility
+- **Unit Tests (80% coverage)**: Validates individual component functionality
+  and business logic with Jest-extended matchers for comprehensive assertions
+- **Integration Tests**: Tests critical user paths with MSW mocking to ensure
+  components work correctly together
+- **E2E Tests**: Validates complete business workflows with Playwright to ensure
+  end-to-end functionality
+- **Load Tests**: Performance validation with Artillery & k6 to ensure
+  scalability and performance requirements are met
+- **Security Tests**: OWASP compliance validation to identify and prevent
+  security vulnerabilities
+- **Accessibility Tests**: WCAG 2.1 AA compliance with jest-axe to ensure the
+  application is accessible to all users
+- **HTTP Client Tests**: Comprehensive timeout, retry logic, and error handling
+  validation for the HTTP client utility
 
-This multi-layered approach provides comprehensive coverage across functional, performance, security, and accessibility requirements, ensuring a robust and reliable application.
+This multi-layered approach provides comprehensive coverage across functional,
+performance, security, and accessibility requirements, ensuring a robust and
+reliable application.
 
 ---
 
@@ -2108,10 +2182,12 @@ export const securityLogger = SecurityLogger.getInstance();
 #### 5.10.3 Security Event Monitoring
 
 - **Real-time Alerts**: Critical security events trigger immediate notifications
-- **Anomaly Detection**: Machine learning-based pattern recognition for unusual activity
+- **Anomaly Detection**: Machine learning-based pattern recognition for unusual
+  activity
 - **Event Correlation**: Link related security events across user sessions
 - **Retention Policy**: Security logs retained for 2 years minimum
-- **Compliance Reporting**: Automated GDPR, SOX, and industry-specific compliance reports
+- **Compliance Reporting**: Automated GDPR, SOX, and industry-specific
+  compliance reports
 
 ---
 

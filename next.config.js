@@ -50,8 +50,7 @@ const nextConfig = {
   webpack: (config, { isServer }) => {
     // Bundle analyzer
     if (process.env.ANALYZE === 'true') {
-      const BundleAnalyzerPlugin =
-        require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+      const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
       config.plugins.push(new BundleAnalyzerPlugin());
     }
 

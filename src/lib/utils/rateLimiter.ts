@@ -43,15 +43,10 @@ export class RateLimiter {
   private refillTokens(): void {
     const now = Date.now();
     const timePassed = now - this.lastRefill;
-    const tokensToAdd = Math.floor(
-      (timePassed / this.config.windowMs) * this.config.maxRequests
-    );
+    const tokensToAdd = Math.floor((timePassed / this.config.windowMs) * this.config.maxRequests);
 
     if (tokensToAdd > 0) {
-      this.tokens = Math.min(
-        this.config.maxRequests,
-        this.tokens + tokensToAdd
-      );
+      this.tokens = Math.min(this.config.maxRequests, this.tokens + tokensToAdd);
       this.lastRefill = now;
     }
   }
@@ -123,9 +118,7 @@ export class RateLimiter {
   /**
    * Add a request to the queue or execute immediately
    */
-  public async executeRequestWithRateLimit(
-    config: AxiosRequestConfig
-  ): Promise<AxiosResponse> {
+  public async executeRequestWithRateLimit(config: AxiosRequestConfig): Promise<AxiosResponse> {
     return new Promise((resolve, reject) => {
       // Check if queue is at max capacity
       if (this.queue.length >= (this.config.queueMaxSize || 100)) {

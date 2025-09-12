@@ -69,8 +69,7 @@ const createApiClient = (): AxiosInstance => {
 
         try {
           // This will either execute immediately or queue the request
-          const response =
-            await rateLimiter.executeRequestWithRateLimit(config);
+          const response = await rateLimiter.executeRequestWithRateLimit(config);
           // Return the response directly, bypassing the normal axios flow
           return Promise.resolve(response);
         } catch (error) {

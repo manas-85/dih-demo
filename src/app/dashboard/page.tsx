@@ -48,54 +48,43 @@ export default function DashboardPage() {
     {
       title: 'Total Users',
       value: '1,234',
-      icon: <PeopleIcon fontSize="large" />,
+      icon: <PeopleIcon fontSize='large' />,
       color: '#1976d2',
     },
     {
       title: 'Active Sessions',
       value: '892',
-      icon: <TrendingUpIcon fontSize="large" />,
+      icon: <TrendingUpIcon fontSize='large' />,
       color: '#4caf50',
     },
     {
       title: 'Monthly Revenue',
       value: '$125,000',
-      icon: <AssessmentIcon fontSize="large" />,
+      icon: <AssessmentIcon fontSize='large' />,
       color: '#ff9800',
     },
     {
       title: 'System Health',
       value: '99.9%',
-      icon: <DashboardIcon fontSize="large" />,
+      icon: <DashboardIcon fontSize='large' />,
       color: '#4caf50',
     },
   ];
 
   return (
     <Box sx={{ flexGrow: 1 }}>
-      <AppBar position="static">
+      <AppBar position='static'>
         <Toolbar>
-          <IconButton
-            size="large"
-            edge="start"
-            color="inherit"
-            aria-label="menu"
-            sx={{ mr: 2 }}
-          >
+          <IconButton size='large' edge='start' color='inherit' aria-label='menu' sx={{ mr: 2 }}>
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+          <Typography variant='h6' component='div' sx={{ flexGrow: 1 }}>
             Augment Dashboard
           </Typography>
-          <IconButton size="large" color="inherit">
+          <IconButton size='large' color='inherit'>
             <NotificationsIcon />
           </IconButton>
-          <IconButton
-            size="large"
-            edge="end"
-            color="inherit"
-            onClick={handleMenuOpen}
-          >
+          <IconButton size='large' edge='end' color='inherit' onClick={handleMenuOpen}>
             <Avatar sx={{ width: 32, height: 32 }}>
               {user?.firstName?.[0]}
               {user?.lastName?.[0]}
@@ -121,8 +110,8 @@ export default function DashboardPage() {
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-        <Typography variant="h4" gutterBottom>
+      <Container maxWidth='lg' sx={{ mt: 4, mb: 4 }}>
+        <Typography variant='h4' gutterBottom>
           Welcome back, {user?.firstName}!
         </Typography>
 
@@ -131,20 +120,12 @@ export default function DashboardPage() {
             <Grid item xs={12} sm={6} md={3} key={index}>
               <Card>
                 <CardContent>
-                  <Box
-                    display="flex"
-                    alignItems="center"
-                    justifyContent="space-between"
-                  >
+                  <Box display='flex' alignItems='center' justifyContent='space-between'>
                     <Box>
-                      <Typography
-                        color="text.secondary"
-                        gutterBottom
-                        variant="body2"
-                      >
+                      <Typography color='text.secondary' gutterBottom variant='body2'>
                         {card.title}
                       </Typography>
-                      <Typography variant="h4" component="div">
+                      <Typography variant='h4' component='div'>
                         {card.value}
                       </Typography>
                     </Box>
@@ -160,12 +141,11 @@ export default function DashboardPage() {
           <Grid item xs={12} md={8}>
             <Card>
               <CardContent>
-                <Typography variant="h6" gutterBottom>
+                <Typography variant='h6' gutterBottom>
                   Recent Activity
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  This section will show recent system activities and user
-                  interactions.
+                <Typography variant='body2' color='text.secondary'>
+                  This section will show recent system activities and user interactions.
                 </Typography>
               </CardContent>
             </Card>
@@ -173,17 +153,17 @@ export default function DashboardPage() {
           <Grid item xs={12} md={4}>
             <Card>
               <CardContent>
-                <Typography variant="h6" gutterBottom>
+                <Typography variant='h6' gutterBottom>
                   Quick Actions
                 </Typography>
                 <Box sx={{ mt: 2 }}>
-                  <Button variant="outlined" fullWidth sx={{ mb: 1 }}>
+                  <Button variant='outlined' fullWidth sx={{ mb: 1 }}>
                     Create New User
                   </Button>
-                  <Button variant="outlined" fullWidth sx={{ mb: 1 }}>
+                  <Button variant='outlined' fullWidth sx={{ mb: 1 }}>
                     Generate Report
                   </Button>
-                  <Button variant="outlined" fullWidth>
+                  <Button variant='outlined' fullWidth>
                     System Settings
                   </Button>
                 </Box>

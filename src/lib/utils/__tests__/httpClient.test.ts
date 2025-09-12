@@ -3,12 +3,7 @@
  */
 
 import axios from 'axios';
-import {
-  httpClient,
-  httpRequest,
-  HttpTimeoutError,
-  HttpNetworkError,
-} from '../httpClient';
+import { httpClient, httpRequest, HttpTimeoutError, HttpNetworkError } from '../httpClient';
 
 // Mock axios
 jest.mock('axios');
@@ -60,9 +55,9 @@ describe('HTTP Client Utility', () => {
       timeoutError.name = 'AbortError';
       mockedAxios.request.mockRejectedValue(timeoutError);
 
-      await expect(
-        httpClient.get('/api/users', { timeout: 1000 })
-      ).rejects.toThrow(HttpTimeoutError);
+      await expect(httpClient.get('/api/users', { timeout: 1000 })).rejects.toThrow(
+        HttpTimeoutError
+      );
     });
 
     it('should retry on timeout when retryOnTimeout is true', async () => {
@@ -90,9 +85,7 @@ describe('HTTP Client Utility', () => {
       networkError.code = 'ENOTFOUND';
       mockedAxios.request.mockRejectedValue(networkError);
 
-      await expect(httpClient.get('/api/users')).rejects.toThrow(
-        HttpNetworkError
-      );
+      await expect(httpClient.get('/api/users')).rejects.toThrow(HttpNetworkError);
     });
   });
 
@@ -238,9 +231,7 @@ describe('HTTP Client Utility', () => {
       expect(error.timeout).toBe(5000);
       expect(error.url).toBe('/api/users');
       expect(error.method).toBe('GET');
-      expect(error.message).toBe(
-        'Request timeout: GET /api/users exceeded 5000ms'
-      );
+      expect(error.message).toBe('Request timeout: GET /api/users exceeded 5000ms');
     });
 
     it('should create HttpNetworkError with correct properties', () => {
@@ -251,9 +242,7 @@ describe('HTTP Client Utility', () => {
       expect(error.url).toBe('/api/users');
       expect(error.method).toBe('POST');
       expect(error.originalError).toBe(originalError);
-      expect(error.message).toBe(
-        'Network error: POST /api/users - Network failure'
-      );
+      expect(error.message).toBe('Network error: POST /api/users - Network failure');
     });
 
     it('should handle axios errors that are not timeout or network errors', async () => {
@@ -263,9 +252,7 @@ describe('HTTP Client Utility', () => {
       };
       mockedAxios.request.mockRejectedValue(axiosError);
 
-      await expect(httpClient.get('/api/nonexistent')).rejects.toEqual(
-        axiosError
-      );
+      await expect(httpClient.get('/api/nonexistent')).rejects.toEqual(axiosError);
     });
   });
 

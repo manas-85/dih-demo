@@ -1,15 +1,18 @@
 # API Rate Limiting Implementation
 
-This document describes the implementation of API rate limiting for Axios HTTP requests in the Next.js project.
+This document describes the implementation of API rate limiting for Axios HTTP
+requests in the Next.js project.
 
 ## Overview
 
-The rate limiting system uses a **token bucket algorithm** with request queuing to enforce limits on API calls. It provides:
+The rate limiting system uses a **token bucket algorithm** with request queuing
+to enforce limits on API calls. It provides:
 
 - **Default rate limiting**: 100 requests per 60 seconds
 - **Bypass capability**: Skip rate limiting for critical requests
 - **Custom rate limiters**: Different limits for different use cases
-- **Request queuing**: Queue requests when limits are exceeded instead of rejecting them
+- **Request queuing**: Queue requests when limits are exceeded instead of
+  rejecting them
 - **Seamless integration**: Works with existing Axios interceptors
 
 ## Architecture
@@ -236,7 +239,8 @@ import { RateLimitingDemo } from '@/components/examples/RateLimitingDemo';
 
 ### From Existing API Client
 
-No changes required for existing code. Rate limiting is enabled by default and can be disabled per request:
+No changes required for existing code. Rate limiting is enabled by default and
+can be disabled per request:
 
 ```typescript
 // Before (still works)
@@ -280,11 +284,13 @@ const response = await apiClient.get('/api/data', {
 
 ### Debug Mode
 
-Enable detailed logging by checking the browser console or adding custom logging to the rate limiter.
+Enable detailed logging by checking the browser console or adding custom logging
+to the rate limiter.
 
 ## Future Enhancements
 
-1. **Distributed Rate Limiting**: Share rate limits across multiple client instances
+1. **Distributed Rate Limiting**: Share rate limits across multiple client
+   instances
 2. **Adaptive Rate Limiting**: Adjust limits based on server response times
 3. **Priority Queuing**: Different priority levels for queued requests
 4. **Metrics Collection**: Detailed metrics for monitoring and optimization

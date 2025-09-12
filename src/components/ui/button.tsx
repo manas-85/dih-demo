@@ -16,13 +16,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <MUIButton
         ref={ref}
         disabled={disabled || loading}
-        startIcon={
-          loading ? (
-            <CircularProgress size={16} color="inherit" />
-          ) : (
-            props.startIcon
-          )
-        }
+        startIcon={loading ? <CircularProgress size={16} color='inherit' /> : props.startIcon}
         {...props}
       >
         {loading && loadingText ? loadingText : children}

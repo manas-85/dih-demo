@@ -25,12 +25,7 @@ import { z } from 'zod';
 import Fade from '@mui/material/Fade';
 import { useAuth } from '@/lib/hooks/use-auth';
 import type { LoginCredentials } from '@/types/auth';
-import {
-  Visibility,
-  VisibilityOff,
-  WavingHand,
-  Close,
-} from '@mui/icons-material';
+import { Visibility, VisibilityOff, WavingHand, Close } from '@mui/icons-material';
 
 const validationSchema = z.object({
   email: z
@@ -96,19 +91,17 @@ export function LoginFormExact() {
     <>
       <div>
         <Stack gap={0.5} mb={macDown ? 2 : 2} sx={{ alignItems: 'center' }}>
-          <Stack direction="row" gap={1} alignItems="center">
-            <Typography sx={{ fontWeight: '500', fontSize: '18px' }}>
-              Hello!
-            </Typography>
+          <Stack direction='row' gap={1} alignItems='center'>
+            <Typography sx={{ fontWeight: '500', fontSize: '18px' }}>Hello!</Typography>
             <SvgIcon sx={{ color: '#FFB300', fontSize: '20px', mb: '8px' }}>
               <WavingHand />
             </SvgIcon>
           </Stack>
           <Stack sx={{ alignItems: 'center' }} gap={0.25}>
-            <Typography variant="h6" sx={{ fontSize: '18px', fontWeight: 500 }}>
+            <Typography variant='h6' sx={{ fontSize: '18px', fontWeight: 500 }}>
               Great to have you back!
             </Typography>
-            <Typography variant="body2" sx={{ fontSize: '14px' }}>
+            <Typography variant='body2' sx={{ fontSize: '14px' }}>
               Please enter your user credentials below:
             </Typography>
           </Stack>
@@ -119,16 +112,16 @@ export function LoginFormExact() {
               <Stack>
                 <TextField
                   {...register('email')}
-                  variant="outlined"
+                  variant='outlined'
                   autoFocus
                   disabled={showPasswordForm}
                   error={!!(touchedFields.email && errors.email)}
                   fullWidth
-                  label="Email Address"
-                  type="email"
+                  label='Email Address'
+                  type='email'
                   InputProps={{
                     endAdornment: showPasswordForm && (
-                      <InputAdornment position="end">
+                      <InputAdornment position='end'>
                         <IconButton
                           onClick={() => {
                             setShowPasswordForm(false);
@@ -151,26 +144,20 @@ export function LoginFormExact() {
                   <Stack>
                     <TextField
                       {...register('password')}
-                      variant="outlined"
+                      variant='outlined'
                       error={!!(touchedFields.password && errors.password)}
                       fullWidth
-                      label="Password"
+                      label='Password'
                       type={showPassword ? 'text' : 'password'}
                       InputProps={{
                         endAdornment: (
-                          <InputAdornment position="end">
+                          <InputAdornment position='end'>
                             <IconButton
                               onClick={() => {
                                 setShowPassword(!showPassword);
                               }}
                             >
-                              <SvgIcon>
-                                {showPassword ? (
-                                  <Visibility />
-                                ) : (
-                                  <VisibilityOff />
-                                )}
-                              </SvgIcon>
+                              <SvgIcon>{showPassword ? <Visibility /> : <VisibilityOff />}</SvgIcon>
                             </IconButton>
                           </InputAdornment>
                         ),
@@ -191,11 +178,11 @@ export function LoginFormExact() {
                   <Fade in={!showPasswordForm}>
                     <LoadingButton
                       fullWidth
-                      size="large"
-                      type="submit"
-                      variant="contained"
+                      size='large'
+                      type='submit'
+                      variant='contained'
                       loading={buttonLoading}
-                      loadingPosition="end"
+                      loadingPosition='end'
                     >
                       <span>Continue</span>
                     </LoadingButton>
@@ -210,35 +197,35 @@ export function LoginFormExact() {
                 >
                   <LoadingButton
                     fullWidth
-                    size="large"
-                    type="submit"
-                    variant="contained"
+                    size='large'
+                    type='submit'
+                    variant='contained'
                     loading={buttonLoading}
-                    loadingPosition="end"
+                    loadingPosition='end'
                   >
                     <span>Login</span>
                   </LoadingButton>
                 </Fade>
               )}
               <Stack
-                direction="row"
-                alignItems="center"
-                width="100%"
-                justifyContent="space-between"
+                direction='row'
+                alignItems='center'
+                width='100%'
+                justifyContent='space-between'
               >
-                <Stack direction="row" alignItems="center">
+                <Stack direction='row' alignItems='center'>
                   <Checkbox
                     {...register('rememberMe')}
                     checked={watchedValues.rememberMe}
-                    aria-label="remember me"
-                    color="default"
+                    aria-label='remember me'
+                    color='default'
                   />
                   <p>Remember me</p>
                 </Stack>
                 <Link
-                  href="/auth/forgot-password"
-                  underline="hover"
-                  variant="subtitle2"
+                  href='/auth/forgot-password'
+                  underline='hover'
+                  variant='subtitle2'
                   sx={{
                     textAlign: 'right',
                     fontSize: '14px',
@@ -262,7 +249,7 @@ export function LoginFormExact() {
                 >
                   <Typography px={7}>OR</Typography>
                 </Divider>
-                <Button fullWidth size="large" variant="outlined">
+                <Button fullWidth size='large' variant='outlined'>
                   Sign In with SSO
                 </Button>
               </Stack>

@@ -24,10 +24,7 @@ export const slugify = (str: string): string => {
 };
 
 // Date utilities
-export const formatDate = (
-  date: Date | string,
-  options?: Intl.DateTimeFormatOptions
-): string => {
+export const formatDate = (date: Date | string, options?: Intl.DateTimeFormatOptions): string => {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   const defaultOptions: Intl.DateTimeFormatOptions = {
     year: 'numeric',
@@ -54,21 +51,15 @@ export const getRelativeTime = (date: Date | string): string => {
   const diffInSeconds = Math.floor((now.getTime() - dateObj.getTime()) / 1000);
 
   if (diffInSeconds < 60) return 'just now';
-  if (diffInSeconds < 3600)
-    return `${Math.floor(diffInSeconds / 60)} minutes ago`;
-  if (diffInSeconds < 86400)
-    return `${Math.floor(diffInSeconds / 3600)} hours ago`;
-  if (diffInSeconds < 2592000)
-    return `${Math.floor(diffInSeconds / 86400)} days ago`;
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+  if (diffInSeconds < 2592000) return `${Math.floor(diffInSeconds / 86400)} days ago`;
 
   return formatDate(dateObj);
 };
 
 // Number utilities
-export const formatNumber = (
-  num: number,
-  options?: Intl.NumberFormatOptions
-): string => {
+export const formatNumber = (num: number, options?: Intl.NumberFormatOptions): string => {
   return new Intl.NumberFormat('en-US', options).format(num);
 };
 
@@ -88,10 +79,7 @@ export const unique = <T>(array: T[]): T[] => {
   return [...new Set(array)];
 };
 
-export const groupBy = <T, K extends keyof T>(
-  array: T[],
-  key: K
-): Record<string, T[]> => {
+export const groupBy = <T, K extends keyof T>(array: T[], key: K): Record<string, T[]> => {
   return array.reduce(
     (groups, item) => {
       const group = String(item[key]);
@@ -103,11 +91,7 @@ export const groupBy = <T, K extends keyof T>(
   );
 };
 
-export const sortBy = <T>(
-  array: T[],
-  key: keyof T,
-  direction: 'asc' | 'desc' = 'asc'
-): T[] => {
+export const sortBy = <T>(array: T[], key: keyof T, direction: 'asc' | 'desc' = 'asc'): T[] => {
   return [...array].sort((a, b) => {
     const aVal = a[key];
     const bVal = b[key];
@@ -183,11 +167,7 @@ export const copyToClipboard = async (text: string): Promise<boolean> => {
   }
 };
 
-export const downloadFile = (
-  data: Blob | string,
-  filename: string,
-  type = 'text/plain'
-): void => {
+export const downloadFile = (data: Blob | string, filename: string, type = 'text/plain'): void => {
   const blob = typeof data === 'string' ? new Blob([data], { type }) : data;
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');

@@ -101,9 +101,7 @@ const createTypography = (fontSize = 'Medium') => {
 
 export const createAugmentTheme = () => {
   const fontSize =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('fontSize') || 'Medium'
-      : 'Medium';
+    typeof localStorage !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
 
   const baseOptions: ThemeOptions = {
     breakpoints: {

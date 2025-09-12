@@ -1,13 +1,17 @@
 # HTTP Client Utility
 
-A clean, reusable utility for making HTTP requests with configurable timeouts, built on top of Axios with modern async/await patterns.
+A clean, reusable utility for making HTTP requests with configurable timeouts,
+built on top of Axios with modern async/await patterns.
 
 ## Features
 
-- ✅ **Configurable Timeouts**: Default 30-second timeout with per-request overrides
+- ✅ **Configurable Timeouts**: Default 30-second timeout with per-request
+  overrides
 - ✅ **Modern Async/Await**: Clean, promise-based API
-- ✅ **AbortController Integration**: Proper timeout handling with request cancellation
-- ✅ **Retry Logic**: Optional retry on timeout with configurable attempts and delays
+- ✅ **AbortController Integration**: Proper timeout handling with request
+  cancellation
+- ✅ **Retry Logic**: Optional retry on timeout with configurable attempts and
+  delays
 - ✅ **TypeScript Support**: Full type safety with comprehensive interfaces
 - ✅ **Error Handling**: Custom error classes for timeout and network scenarios
 - ✅ **Industry Best Practices**: Follows modern HTTP client patterns

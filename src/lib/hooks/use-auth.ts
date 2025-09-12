@@ -1,11 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore, useAuth as useAuthState } from '@/lib/stores/auth-store';
 import { authService } from '@/lib/api/auth';
-import type {
-  LoginCredentials,
-  RegisterData,
-  AuthResponse,
-} from '@/types/auth';
+import type { LoginCredentials, RegisterData, AuthResponse } from '@/types/auth';
 
 export function useAuth() {
   const auth = useAuthState();
@@ -14,8 +10,7 @@ export function useAuth() {
 
   // Login mutation
   const loginMutation = useMutation({
-    mutationFn: (credentials: LoginCredentials) =>
-      authService.login(credentials),
+    mutationFn: (credentials: LoginCredentials) => authService.login(credentials),
     onMutate: () => {
       setLoading(true);
     },

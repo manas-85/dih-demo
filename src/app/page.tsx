@@ -30,8 +30,8 @@ export default function HomePage() {
             maxWidth: '600px',
           }}
         >
-          Enterprise Web Application - Event-Driven Frontend Foundation built
-          with Next.js 15, TypeScript, and Material-UI
+          Enterprise Web Application - Event-Driven Frontend Foundation built with Next.js 15,
+          TypeScript, and Material-UI
         </p>
         <div
           style={{
