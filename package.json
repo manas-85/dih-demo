@@ -19,7 +19,23 @@
     "test:e2e:ui": "playwright test --ui",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "analyze": "ANALYZE=true npm run build"
+    "analyze": "ANALYZE=true npm run build",
+    "security:install": "npm install -g @dependency-check/cli",
+    "security:update": "dependency-check --updateonly",
+    "security:scan": "dependency-check --project \"Augment-UI\" --scan . --format HTML,JSON,XML --out ./security-reports --suppression dependency-check-suppressions.xml --enableExperimental --failOnCVSS 7.0",
+    "security:scan:quick": "dependency-check --project \"Augment-UI\" --scan . --format JSON --out ./security-reports --suppression dependency-check-suppressions.xml --enableExperimental --failOnCVSS 8.0 --maxDependencies 100",
+    "security:scan:ci": "dependency-check --project \"Augment-UI\" --scan . --format JSON,XML --out ./security-reports --suppression dependency-check-suppressions.xml --enableExperimental --failOnCVSS 7.0 --nvdApiKey $NVD_API_KEY",
+    "security:scan:full": "dependency-check --project \"Augment-UI\" --scan . --format HTML,JSON,XML,CSV,JUNIT,SARIF --out ./security-reports --suppression dependency-check-suppressions.xml --enableExperimental --enableRetired --failOnCVSS 6.0",
+    "security:scan:production": "dependency-check --project \"Augment-UI\" --scan . --format HTML,JSON,XML --out ./security-reports --suppression dependency-check-suppressions.xml --enableExperimental --failOnCVSS 5.0 --excludeDevDependencies",
+    "security:audit": "npm audit --audit-level=moderate",
+    "security:audit:fix": "npm audit fix",
+    "security:audit:force": "npm audit fix --force",
+    "security:check": "npm run security:audit && npm run security:scan:quick",
+    "security:check:full": "npm run security:audit && npm run security:scan",
+    "security:report": "npm run security:scan && echo 'Security report generated in ./security-reports/'",
+    "security:clean": "rm -rf ./security-reports && rm -rf ./dependency-check-data",
+    "precommit": "npm run security:check && npm run lint && npm run type-check",
+    "prepush": "npm run security:check:full && npm run test && npm run build"
   },
   "dependencies": {
     "@emotion/react": "^11.11.4",
@@ -79,10 +95,12 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
     "factory.ts": "^1.4.0",
+    "husky": "^9.0.11",
     "jest": "^29.7.0",
     "jest-axe": "^8.0.0",
     "jest-environment-jsdom": "^29.7.0",
     "jest-extended": "^4.0.2",
+    "lint-staged": "^15.2.2",
     "msw": "^2.0.11",
     "prettier": "^3.3.3",
     "typescript": "5.6.3",
@@ -95,5 +113,23 @@
     "Firefox >= 88",
     "Safari >= 14",
     "Edge >= 90"
-  ]
+  ],
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ],
+    "package.json": [
+      "npm run security:audit"
+    ]
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged",
+      "pre-push": "npm run security:check:full"
+    }
+  }
 }

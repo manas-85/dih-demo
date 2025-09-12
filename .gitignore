@@ -1,61 +1,50 @@
-# Dependencies
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
 /node_modules
 /.pnp
 .pnp.js
+.yarn/install-state.gz
 
-# Testing
+# testing
 /coverage
-test-results/
-playwright-report/
-playwright/.cache/
-logs/
 
-# Next.js
+# next.js
 /.next/
 /out/
-next-env.d.ts
 
-# Production
+# production
 /build
 
-# Misc
+# misc
 .DS_Store
 *.pem
 
-# Debug
+# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Local env files
+# local env files
 .env*.local
-.env.production
 
-# Vercel
+# vercel
 .vercel
 
-# TypeScript
+# typescript
 *.tsbuildinfo
+next-env.d.ts
 
-# IDEs
+# Security reports and data
+/security-reports/
+/dependency-check-data/
+*.log
+
+# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# Storybook
-storybook-static/
-
-# Chromatic
-chromatic-report/
-
-# Bundle analyzer
-.next/analyze/
-
-# Logs
-*.log
-
-
-# Packages Lock File
-package-lock.json
-pnpm-lock.yaml
+# OS
+Thumbs.db
