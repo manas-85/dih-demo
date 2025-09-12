@@ -298,15 +298,23 @@ export const UserList: React.FC = () => {
 ```
 augment-ui/
 ├── .env.local                    # Environment variables
-├── .env.example                  # Environment template
 ├── .eslintrc.json               # ESLint configuration
 ├── .gitignore                   # Git ignore rules
-├── .prettierrc                  # Prettier configuration
+├── .github/                     # GitHub workflows and templates
+│   └── workflows/               # CI/CD workflow definitions
+├── .husky/                      # Git hooks (pre-commit, pre-push)
+│   ├── pre-commit               # Pre-commit hook script
+│   └── pre-push                 # Pre-push hook script
+├── .prettierignore              # Prettier ignore rules
+├── .prettierrc.json             # Prettier configuration
+├── dependency-check.properties  # OWASP dependency check config
+├── dependency-check-suppressions.xml # Security scan suppressions
 ├── middleware.ts                # Next.js middleware (auth, etc.)
 ├── next.config.js               # Next.js configuration
 ├── package.json                 # Dependencies
 ├── tsconfig.json                # TypeScript config
-├──
+├── scripts/                     # Build and deployment scripts
+│   └── security-setup.ps1       # Security tools setup script
 ├── src/                         # Source code directory
 │   ├── app/                     # Next.js 13+ App Router
 │   │   ├── globals.css          # Global styles
@@ -325,22 +333,22 @@ augment-ui/
 │   │   └── dashboard/           # Dashboard pages
 │   │       └── page.tsx         # Dashboard home
 │   │
-│   └── api/                     # API Route Handlers (Next.js 13+)
-│       ├── auth/
-│       │   ├── login/
-│       │   │   └── route.ts     # POST /api/auth/login
-│       │   ├── logout/
-│       │   │   └── route.ts     # POST /api/auth/logout
-│       │   └── refresh/
-│       │       └── route.ts     # POST /api/auth/refresh
-│       ├── users/
-│       │   ├── route.ts         # GET/POST /api/users
-│       │   └── [id]/
-│       │       └── route.ts     # GET/PUT/DELETE /api/users/[id]
-│       └── upload/
-│           └── route.ts         # POST /api/upload
-│
-│   ├── components/              # Reusable UI components
+│   ├── api/                     # API Route Handlers (Next.js 13+)
+│   │   ├── auth/
+│   │   │   ├── login/
+│   │   │   │   └── route.ts     # POST /api/auth/login
+│   │   │   ├── logout/
+│   │   │   │   └── route.ts     # POST /api/auth/logout
+│   │   │   └── refresh/
+│   │   │       └── route.ts     # POST /api/auth/refresh
+│   │   ├── users/
+│   │   │   ├── route.ts         # GET/POST /api/users
+│   │   │   └── [id]/
+│   │   │       └── route.ts     # GET/PUT/DELETE /api/users/[id]
+│   │   └── upload/
+│   │       └── route.ts         # POST /api/upload
+│   │
+│   ├── components/              # Reusable UI components (Presentation Layer)
 │   │   ├── ui/                  # Base UI components
 │   │   │   ├── button.tsx
 │   │   │   └── input.tsx
@@ -353,21 +361,21 @@ augment-ui/
 │   ├── layouts/                 # Layout components
 │   │   └── auth/
 │   │       └── modern-layout.tsx
-│
-│   ├── lib/                     # Core utilities and configurations
+│   │
+│   ├── lib/                     # Core utilities and configurations (Infrastructure Layer)
 │   │   ├── api/                 # API client and services
-│   │   │   ├── client.ts        # Axios/fetch client setup
+│   │   │   ├── client.ts        # Axios client setup with rate limiting
 │   │   │   └── auth.ts          # Auth service
 │   │   │
 │   │   ├── config/              # Configuration files
 │   │   │   └── mui-license.tsx  # MUI license configuration
 │   │   │
-│   │   ├── hooks/               # Custom React hooks
+│   │   ├── hooks/               # Custom React hooks (Application Layer)
 │   │   │   ├── use-auth.ts      # Authentication hook
 │   │   │   ├── use-local-storage.ts # Local storage hook
 │   │   │   └── use-debounce.ts  # Debounce hook
 │   │   │
-│   │   ├── stores/              # State management
+│   │   ├── stores/              # State management (Application Layer)
 │   │   │   ├── auth-store.ts    # Auth state (Zustand)
 │   │   │   └── app-store.ts     # Global app state
 │   │   │
@@ -375,12 +383,12 @@ augment-ui/
 │   │   │   ├── augment-theme.ts # Custom theme
 │   │   │   └── mui-theme.ts     # MUI theme configuration
 │   │   │
-│   │   └── utils/               # Utility functions
+│   │   └── utils/               # Utility functions (Infrastructure Layer)
 │   │       ├── helpers.ts       # General helpers
 │   │       ├── httpClient.ts    # HTTP client with timeout support
-│   │       ├── rateLimiter.ts   # Rate limiting utilities
+│   │       ├── rateLimiter.ts   # Rate limiting utilities (Token bucket)
 │   │       └── validation.ts    # Validation schemas
-│
+│   │
 │   ├── providers/               # React context providers
 │   │   ├── query-provider.tsx   # React Query provider
 │   │   └── theme-provider.tsx   # Theme context
@@ -390,7 +398,6 @@ augment-ui/
 │       ├── auth.ts              # Authentication types
 │       └── global.d.ts          # Global type declarations
 │
-│
 ├── public/                      # Static assets
 │   ├── assets/
 │   │   └── logos/
@@ -398,7 +405,7 @@ augment-ui/
 │   └── manifest.json
 │
 ├── docs/                        # Documentation
-│   └── FRONTEND_TECHNICAL_REQUIREMENTS_DOCUMENT.md
+│   ├── FRONTEND_TECHNICAL_REQUIREMENTS_DOCUMENT.md
 │
 ├── log/                         # Global Error Handler System
 │   ├── error-handler.js         # Main error handler module
@@ -424,8 +431,6 @@ augment-ui/
 │   │   └── server.ts            # MSW server setup
 │   └── setup.ts                 # Test setup
 │
-├── src/
-│   └── app.tsx.txt              # App component template
 ├── standalone-login.html        # Standalone login page
 ├── jest.config.js               # Jest configuration
 ├── playwright.config.ts         # Playwright configuration
