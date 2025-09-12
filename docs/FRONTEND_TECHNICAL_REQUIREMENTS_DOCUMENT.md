@@ -2779,151 +2779,41 @@ export const FeatureGatedComponent: React.FC = () => {
 }
 ```
 
-#### 8.1.2 ESLint Configuration with Security Rules
+#### 8.1.2 ESLint Configuration with Prettier Integration
 
-```javascript
-module.exports = {
-  extends: [
-    'next/core-web-vitals',
-    'plugin:@typescript-eslint/recommended',
-    'plugin:@typescript-eslint/recommended-requiring-type-checking',
-    'plugin:react-hooks/recommended',
-    'plugin:jsx-a11y/recommended',
-    'plugin:security/recommended',
-    'plugin:sonarjs/recommended',
-    'prettier',
-  ],
-  plugins: ['security', 'sonarjs'],
-  rules: {
-    // TypeScript Rules
-    '@typescript-eslint/no-unused-vars': 'error',
-    '@typescript-eslint/no-explicit-any': 'error',
-    '@typescript-eslint/no-non-null-assertion': 'error',
-    '@typescript-eslint/prefer-nullish-coalescing': 'error',
-    '@typescript-eslint/prefer-optional-chain': 'error',
-    '@typescript-eslint/no-floating-promises': 'error',
-    '@typescript-eslint/await-thenable': 'error',
-
-    // React Rules
-    'react-hooks/exhaustive-deps': 'error',
-    'react/no-danger': 'error',
-    'react/no-danger-with-children': 'error',
-    'react/jsx-no-script-url': 'error',
-    'react/jsx-no-target-blank': ['error', { enforceDynamicLinks: 'always' }],
-
-    // Security Rules
-    'security/detect-object-injection': 'error',
-    'security/detect-non-literal-regexp': 'warn',
-    'security/detect-unsafe-regex': 'error',
-    'security/detect-buffer-noassert': 'error',
-    'security/detect-child-process': 'error',
-    'security/detect-disable-mustache-escape': 'error',
-    'security/detect-eval-with-expression': 'error',
-    'security/detect-no-csrf-before-method-override': 'error',
-    'security/detect-non-literal-fs-filename': 'warn',
-    'security/detect-non-literal-require': 'error',
-    'security/detect-possible-timing-attacks': 'warn',
-    'security/detect-pseudoRandomBytes': 'error',
-
-    // SonarJS Rules for Code Quality
-    'sonarjs/cognitive-complexity': ['error', 15],
-    'sonarjs/max-switch-cases': ['error', 10],
-    'sonarjs/no-all-duplicated-branches': 'error',
-    'sonarjs/no-collapsible-if': 'error',
-    'sonarjs/no-duplicate-string': ['error', { threshold: 3 }],
-    'sonarjs/no-duplicated-branches': 'error',
-    'sonarjs/no-identical-conditions': 'error',
-    'sonarjs/no-identical-expressions': 'error',
-    'sonarjs/no-identical-functions': 'error',
-    'sonarjs/no-inverted-boolean-check': 'error',
-    'sonarjs/no-redundant-boolean': 'error',
-    'sonarjs/no-redundant-jump': 'error',
-    'sonarjs/no-same-line-conditional': 'error',
-    'sonarjs/no-useless-catch': 'error',
-    'sonarjs/prefer-immediate-return': 'error',
-    'sonarjs/prefer-object-literal': 'error',
-    'sonarjs/prefer-single-boolean-return': 'error',
-    'sonarjs/prefer-while': 'error',
-
-    // Accessibility Rules
-    'jsx-a11y/anchor-is-valid': 'error',
-    'jsx-a11y/alt-text': 'error',
-    'jsx-a11y/aria-props': 'error',
-    'jsx-a11y/aria-proptypes': 'error',
-    'jsx-a11y/aria-unsupported-elements': 'error',
-    'jsx-a11y/click-events-have-key-events': 'error',
-    'jsx-a11y/heading-has-content': 'error',
-    'jsx-a11y/iframe-has-title': 'error',
-    'jsx-a11y/img-redundant-alt': 'error',
-    'jsx-a11y/interactive-supports-focus': 'error',
-    'jsx-a11y/label-has-associated-control': 'error',
-    'jsx-a11y/media-has-caption': 'warn',
-    'jsx-a11y/mouse-events-have-key-events': 'error',
-    'jsx-a11y/no-access-key': 'error',
-    'jsx-a11y/no-autofocus': 'warn',
-    'jsx-a11y/no-distracting-elements': 'error',
-    'jsx-a11y/no-interactive-element-to-noninteractive-role': 'error',
-    'jsx-a11y/no-noninteractive-element-interactions': 'error',
-    'jsx-a11y/no-noninteractive-element-to-interactive-role': 'error',
-    'jsx-a11y/no-noninteractive-tabindex': 'error',
-    'jsx-a11y/no-redundant-roles': 'error',
-    'jsx-a11y/role-has-required-aria-props': 'error',
-    'jsx-a11y/role-supports-aria-props': 'error',
-    'jsx-a11y/scope': 'error',
-    'jsx-a11y/tabindex-no-positive': 'error',
-
-    // General Security & Best Practices
-    'no-console': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
-    'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
-    'no-eval': 'error',
-    'no-implied-eval': 'error',
-    'no-new-func': 'error',
-    'no-script-url': 'error',
-    'prefer-const': 'error',
-    'no-var': 'error',
-    eqeqeq: ['error', 'always', { null: 'ignore' }],
-    curly: 'error',
-    'brace-style': ['error', '1tbs'],
+```json
+{
+  "extends": ["next/core-web-vitals", "plugin:prettier/recommended"],
+  "plugins": ["prettier"],
+  "rules": {
+    "prettier/prettier": "error",
+    "react-hooks/exhaustive-deps": "error",
+    "react/no-unescaped-entities": "off",
+    "prefer-const": "error",
+    "no-var": "error",
+    "no-unused-vars": "warn"
   },
-  overrides: [
-    {
-      files: ['**/*.test.{ts,tsx,js,jsx}', '**/*.spec.{ts,tsx,js,jsx}'],
-      env: {
-        jest: true,
-      },
-      rules: {
-        'security/detect-object-injection': 'off',
-        'sonarjs/no-duplicate-string': 'off',
-      },
-    },
-    {
-      files: ['**/*.config.{ts,js}', '**/next.config.js'],
-      rules: {
-        '@typescript-eslint/no-var-requires': 'off',
-      },
-    },
-  ],
-  parserOptions: {
-    project: './tsconfig.json',
-  },
-  settings: {
-    react: {
-      version: 'detect',
-    },
-  },
-};
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "module"
+  }
+}
 ```
 
-#### 8.1.3 ESLint Security Plugin Dependencies
+#### 8.1.3 ESLint and Prettier Dependencies
 
 ```json
 {
   "devDependencies": {
-    "eslint-plugin-security": "^1.7.1",
-    "eslint-plugin-sonarjs": "^0.23.0",
-    "eslint-plugin-jsx-a11y": "^6.8.0",
-    "@typescript-eslint/eslint-plugin": "^6.17.0",
-    "@typescript-eslint/parser": "^6.17.0"
+    "eslint": "^8.57.0",
+    "eslint-config-next": "15.5.2",
+    "eslint-config-prettier": "^latest",
+    "eslint-plugin-prettier": "^latest",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "prettier": "^3.3.3",
+    "husky": "^9.1.1",
+    "lint-staged": "^15.2.7"
   }
 }
 ```
@@ -2947,7 +2837,7 @@ module.exports = {
   "embeddedLanguageFormatting": "auto",
   "htmlWhitespaceSensitivity": "css",
   "insertPragma": false,
-  "jsxBracketSameLine": false,
+  "bracketSameLine": false,
   "requirePragma": false,
   "proseWrap": "preserve",
   "overrides": [
@@ -2982,11 +2872,10 @@ module.exports = {
 {
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "lint:format": "prettier --check .",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
-    "type-check": "tsc --noEmit",
-    "code-quality": "npm run type-check && npm run lint && npm run format:check"
+    "type-check": "tsc --noEmit"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
@@ -2994,12 +2883,38 @@ module.exports = {
   },
   "husky": {
     "hooks": {
-      "pre-commit": "lint-staged",
-      "pre-push": "npm run code-quality"
+      "pre-commit": "lint-staged"
     }
   }
 }
 ```
+
+#### 8.1.6 Pre-commit Hook Integration
+
+The project uses Husky with lint-staged to automatically run ESLint and Prettier
+on staged files during commits:
+
+**Pre-commit Hook Setup:**
+
+```bash
+# .husky/pre-commit
+npx lint-staged
+```
+
+**How it works:**
+
+1. When you run `git commit`, Husky triggers the pre-commit hook
+2. lint-staged runs ESLint with `--fix` on staged TypeScript/TSX files
+3. lint-staged runs Prettier to format staged TypeScript/TSX files
+4. lint-staged runs Prettier to format staged JSON/Markdown files
+5. If all checks pass, the commit proceeds; otherwise, it's blocked
+
+**Available Commands:**
+
+- `pnpm run format` - Format all files with Prettier
+- `pnpm run lint:format` - Check if files are properly formatted
+- `pnpm run lint` - Run ESLint checks
+- `pnpm run lint:fix` - Run ESLint with auto-fix
 
 ### 8.2 Git Workflow
 
