@@ -20,6 +20,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "analyze": "ANALYZE=true npm run build",
+    "env:validate": "node -e \"const fs=require('fs'); const env=process.env.NODE_ENV||'development'; const file='.env.'+env; if(!fs.existsSync(file)){console.error('Environment file not found:', file); process.exit(1);} console.log('Environment file found:', file);\"",
+    "env:check": "node -e \"const required=['NEXT_PUBLIC_API_URL','JWT_SECRET','NEXTAUTH_SECRET']; const missing=required.filter(v=>!process.env[v]); if(missing.length){console.error('Missing required env vars:', missing); process.exit(1);} console.log('All required environment variables are set');\"",
     "security:install": "powershell -ExecutionPolicy Bypass -File scripts/security-setup.ps1",
     "security:install:basic": "pnpm audit",
     "security:update": "powershell -Command \"& \\\"$env:USERPROFILE\\.dependency-check\\dependency-check\\bin\\dependency-check.bat\\\" --updateonly\"",
