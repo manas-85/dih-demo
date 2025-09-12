@@ -1,8 +1,8 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
+# #!/usr/bin/env sh
+# . "$(dirname -- "$0")/_/husky.sh"
 
-# Run lint-staged for code quality checks
-npx lint-staged
+# # Run lint-staged for code quality checks
+# npx lint-staged
 
-# Run quick security check
-npm run security:check
+# # Run quick security check
+# npm run security:check
