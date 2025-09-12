@@ -21,22 +21,22 @@ function Write-Header {
 
 function Write-Success {
     param([string]$Message)
-    Write-Host "✅ $Message" -ForegroundColor Green
+    Write-Host "SUCCESS: $Message" -ForegroundColor Green
 }
 
 function Write-Warning {
     param([string]$Message)
-    Write-Host "⚠️  $Message" -ForegroundColor Yellow
+    Write-Host "WARNING: $Message" -ForegroundColor Yellow
 }
 
 function Write-Error {
     param([string]$Message)
-    Write-Host "❌ $Message" -ForegroundColor Red
+    Write-Host "ERROR: $Message" -ForegroundColor Red
 }
 
 function Write-Info {
     param([string]$Message)
-    Write-Host "ℹ️  $Message" -ForegroundColor Blue
+    Write-Host "INFO: $Message" -ForegroundColor Blue
 }
 
 function Test-Requirements {
@@ -55,6 +55,15 @@ function Test-Requirements {
         }
     } catch {
         Write-Error "Java not found. Please install Java $JAVA_MIN_VERSION+"
+        Write-Host ""
+        Write-Info "To install Java:"
+        Write-Host "1. Download from: https://adoptium.net/"
+        Write-Host "2. Or use Chocolatey: choco install openjdk"
+        Write-Host "3. Or use winget: winget install Microsoft.OpenJDK.11"
+        Write-Host ""
+        Write-Info "For basic security checks without Java, run:"
+        Write-Host "  npm run security:install:basic"
+        Write-Host ""
         exit 1
     }
     
@@ -85,13 +94,34 @@ function Test-Requirements {
 }
 
 function Install-DependencyCheck {
-    Write-Info "Installing OWASP Dependency Check CLI..."
+    Write-Info "Installing OWASP Dependency Check..."
+    
+    $DEPENDENCY_CHECK_DIR = "$env:USERPROFILE\.dependency-check"
+    $DEPENDENCY_CHECK_BIN = "$DEPENDENCY_CHECK_DIR\dependency-check\bin\dependency-check.bat"
+    
+    # Create directory if it doesn't exist
+    if (!(Test-Path $DEPENDENCY_CHECK_DIR)) {
+        New-Item -ItemType Directory -Path $DEPENDENCY_CHECK_DIR -Force | Out-Null
+    }
+    
+    # Download the JAR file
+    $JAR_URL = "https://github.com/jeremylong/DependencyCheck/releases/download/v$DEPENDENCY_CHECK_VERSION/dependency-check-$DEPENDENCY_CHECK_VERSION-release.zip"
+    $ZIP_FILE = "$DEPENDENCY_CHECK_DIR\dependency-check-$DEPENDENCY_CHECK_VERSION.zip"
     
     try {
-        npm install -g "@dependency-check/cli@$DEPENDENCY_CHECK_VERSION"
-        Write-Success "OWASP Dependency Check CLI installed successfully"
+        Write-Info "Downloading OWASP Dependency Check v$DEPENDENCY_CHECK_VERSION..."
+        Invoke-WebRequest -Uri $JAR_URL -OutFile $ZIP_FILE -UseBasicParsing
+        
+        Write-Info "Extracting OWASP Dependency Check..."
+        Expand-Archive -Path $ZIP_FILE -DestinationPath $DEPENDENCY_CHECK_DIR -Force
+        
+        # Remove the zip file
+        Remove-Item $ZIP_FILE -Force
+        
+        Write-Success "OWASP Dependency Check installed successfully"
+        Write-Info "Installation location: $DEPENDENCY_CHECK_DIR"
     } catch {
-        Write-Error "Failed to install OWASP Dependency Check CLI"
+        Write-Error "Failed to install OWASP Dependency Check: $($_.Exception.Message)"
         exit 1
     }
 }
@@ -99,11 +129,19 @@ function Install-DependencyCheck {
 function Test-Installation {
     Write-Info "Verifying installation..."
     
-    try {
-        $version = dependency-check --version 2>&1 | Select-Object -First 1
-        Write-Success "Dependency Check installed: $version"
-    } catch {
-        Write-Error "Dependency Check not found in PATH"
+    $DEPENDENCY_CHECK_DIR = "$env:USERPROFILE\.dependency-check"
+    $DEPENDENCY_CHECK_BAT = "$DEPENDENCY_CHECK_DIR\dependency-check\bin\dependency-check.bat"
+    
+    if (Test-Path $DEPENDENCY_CHECK_BAT) {
+        try {
+            $version = & $DEPENDENCY_CHECK_BAT --version 2>&1 | Select-Object -First 1
+            Write-Success "Dependency Check installed: $version"
+        } catch {
+            Write-Error "Dependency Check executable found but failed to run"
+            exit 1
+        }
+    } else {
+        Write-Error "Dependency Check not found at expected location: $DEPENDENCY_CHECK_BAT"
         exit 1
     }
 }
@@ -111,8 +149,11 @@ function Test-Installation {
 function Update-Database {
     Write-Info "Updating vulnerability database (this may take a few minutes)..."
     
+    $DEPENDENCY_CHECK_DIR = "$env:USERPROFILE\.dependency-check"
+    $DEPENDENCY_CHECK_BAT = "$DEPENDENCY_CHECK_DIR\dependency-check\bin\dependency-check.bat"
+    
     try {
-        dependency-check --updateonly
+        & $DEPENDENCY_CHECK_BAT --updateonly
         Write-Success "Vulnerability database updated successfully"
     } catch {
         Write-Warning "Database update failed, but installation is complete"
@@ -211,18 +252,13 @@ function Show-NextSteps {
 }
 
 # Main execution
-function Main {
-    Write-Header
-    
-    Test-Requirements
-    Install-DependencyCheck
-    Test-Installation
-    New-SecurityDirectories
-    Update-Database
-    Install-GitHooks
-    Start-TestScan
-    Show-NextSteps
-}
+Write-Header
 
-# Run main function
-Main
+Test-Requirements
+Install-DependencyCheck
+Test-Installation
+New-SecurityDirectories
+Update-Database
+Install-GitHooks
+Start-TestScan
+Show-NextSteps

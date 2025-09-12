@@ -82,12 +82,32 @@ check_requirements() {
 }
 
 install_dependency_check() {
-    print_info "Installing OWASP Dependency Check CLI..."
+    print_info "Installing OWASP Dependency Check..."
     
-    if npm install -g @dependency-check/cli@$DEPENDENCY_CHECK_VERSION; then
-        print_success "OWASP Dependency Check CLI installed successfully"
+    DEPENDENCY_CHECK_DIR="$HOME/.dependency-check"
+    DEPENDENCY_CHECK_BIN="$DEPENDENCY_CHECK_DIR/bin/dependency-check.sh"
+    
+    # Create directory if it doesn't exist
+    mkdir -p "$DEPENDENCY_CHECK_DIR"
+    
+    # Download the JAR file
+    JAR_URL="https://github.com/jeremylong/DependencyCheck/releases/download/v$DEPENDENCY_CHECK_VERSION/dependency-check-$DEPENDENCY_CHECK_VERSION-release.zip"
+    ZIP_FILE="$DEPENDENCY_CHECK_DIR/dependency-check-$DEPENDENCY_CHECK_VERSION.zip"
+    
+    print_info "Downloading OWASP Dependency Check v$DEPENDENCY_CHECK_VERSION..."
+    if curl -L -o "$ZIP_FILE" "$JAR_URL"; then
+        print_info "Extracting OWASP Dependency Check..."
+        if unzip -o "$ZIP_FILE" -d "$DEPENDENCY_CHECK_DIR"; then
+            # Remove the zip file
+            rm "$ZIP_FILE"
+            print_success "OWASP Dependency Check installed successfully"
+            print_info "Installation location: $DEPENDENCY_CHECK_DIR"
+        else
+            print_error "Failed to extract OWASP Dependency Check"
+            exit 1
+        fi
     else
-        print_error "Failed to install OWASP Dependency Check CLI"
+        print_error "Failed to download OWASP Dependency Check"
         exit 1
     fi
 }
@@ -95,11 +115,19 @@ install_dependency_check() {
 verify_installation() {
     print_info "Verifying installation..."
     
-    if command -v dependency-check &> /dev/null; then
-        VERSION=$(dependency-check --version 2>&1 | head -n 1)
-        print_success "Dependency Check installed: $VERSION"
+    DEPENDENCY_CHECK_DIR="$HOME/.dependency-check"
+    DEPENDENCY_CHECK_BIN="$DEPENDENCY_CHECK_DIR/bin/dependency-check.sh"
+    
+    if [ -f "$DEPENDENCY_CHECK_BIN" ]; then
+        if [ -x "$DEPENDENCY_CHECK_BIN" ]; then
+            VERSION=$("$DEPENDENCY_CHECK_BIN" --version 2>&1 | head -n 1)
+            print_success "Dependency Check installed: $VERSION"
+        else
+            print_error "Dependency Check executable found but not executable"
+            exit 1
+        fi
     else
-        print_error "Dependency Check not found in PATH"
+        print_error "Dependency Check not found at expected location: $DEPENDENCY_CHECK_BIN"
         exit 1
     fi
 }
@@ -107,7 +135,10 @@ verify_installation() {
 update_database() {
     print_info "Updating vulnerability database (this may take a few minutes)..."
     
-    if dependency-check --updateonly; then
+    DEPENDENCY_CHECK_DIR="$HOME/.dependency-check"
+    DEPENDENCY_CHECK_BIN="$DEPENDENCY_CHECK_DIR/bin/dependency-check.sh"
+    
+    if "$DEPENDENCY_CHECK_BIN" --updateonly; then
         print_success "Vulnerability database updated successfully"
     else
         print_warning "Database update failed, but installation is complete"
