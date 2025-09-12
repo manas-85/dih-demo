@@ -12,7 +12,7 @@ const securityHeaders = [
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
       img-src 'self' data: https:;
       font-src 'self' data: https://fonts.gstatic.com;
-      connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'} wss://*.augment.com;
+      connect-src 'self' https://localhost:7064 http://localhost:8000 wss://*.augment.com;
       frame-ancestors 'none';
       base-uri 'self';
       form-action 'self';

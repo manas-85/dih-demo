@@ -1,10 +1,10 @@
 import { ModernLayout } from '@/layouts/auth/modern-layout';
-import { LoginFormExact } from '@/components/forms/login-form-exact';
+import { LoginForm } from '@/components/forms/login-form';
 
 export default function LoginPage() {
   return (
     <ModernLayout>
-      <LoginFormExact />
+      <LoginForm />
     </ModernLayout>
   );
 }

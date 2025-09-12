@@ -1,6 +1,7 @@
 export interface LoginCredentials {
   email: string;
   password: string;
+  tenantId?: string;
   rememberMe?: boolean;
 }
 
@@ -23,8 +24,19 @@ export interface ChangePasswordData {
   confirmNewPassword: string;
 }
 
+export interface ClientInfo {
+  tenantId: string;
+  tenantName: string;
+  isSSO: boolean;
+  isTwoFactorEnabled: boolean;
+}
+
+export interface ClientListResponse {
+  clientInfoList: ClientInfo[];
+}
+
 export interface AuthResponse {
-  token: string;
+  accessToken: string;
   refreshToken: string;
   expiresAt: string;
   user: import('@/lib/stores/auth-store').User;

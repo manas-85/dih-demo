@@ -196,7 +196,10 @@ function createErrorBoundary(options = {}) {
 
     render() {
       if (this.state.hasError) {
-        return <FallbackComponent error={this.state.error} errorInfo={this.state.errorInfo} />;
+        return React.createElement(FallbackComponent, {
+          error: this.state.error,
+          errorInfo: this.state.errorInfo
+        });
       }
 
       return this.props.children;
