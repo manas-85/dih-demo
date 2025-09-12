@@ -24,7 +24,7 @@ export function useAuth() {
       // Invalidate and refetch user-related queries
       queryClient.invalidateQueries({ queryKey: ['auth'] });
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Login failed:', error);
       setLoading(false);
     },
@@ -45,7 +45,7 @@ export function useAuth() {
       });
       queryClient.invalidateQueries({ queryKey: ['auth'] });
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Registration failed:', error);
       setLoading(false);
     },
@@ -58,7 +58,7 @@ export function useAuth() {
       clearAuth();
       queryClient.clear(); // Clear all cached data on logout
     },
-    onError: (error) => {
+    onError: error => {
       console.error('Logout failed:', error);
       // Still clear auth on logout error
       clearAuth();
@@ -79,8 +79,13 @@ export function useAuth() {
 
   // Change password mutation
   const changePasswordMutation = useMutation({
-    mutationFn: ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string }) =>
-      authService.changePassword(currentPassword, newPassword),
+    mutationFn: ({
+      currentPassword,
+      newPassword,
+    }: {
+      currentPassword: string;
+      newPassword: string;
+    }) => authService.changePassword(currentPassword, newPassword),
   });
 
   // Profile query
@@ -95,7 +100,7 @@ export function useAuth() {
   const updateProfileMutation = useMutation({
     mutationFn: (data: Parameters<typeof authService.updateProfile>[0]) =>
       authService.updateProfile(data),
-    onSuccess: (updatedUser) => {
+    onSuccess: updatedUser => {
       // Update user in auth store
       useAuthStore.getState().setUser(updatedUser);
       // Invalidate profile query
@@ -106,7 +111,7 @@ export function useAuth() {
   return {
     // Auth state
     ...auth,
-    
+
     // Actions
     login: loginMutation.mutate,
     register: registerMutation.mutate,
@@ -115,7 +120,7 @@ export function useAuth() {
     resetPassword: resetPasswordMutation.mutate,
     changePassword: changePasswordMutation.mutate,
     updateProfile: updateProfileMutation.mutate,
-    
+
     // Loading states
     isLoggingIn: loginMutation.isPending,
     isRegistering: registerMutation.isPending,
@@ -124,7 +129,7 @@ export function useAuth() {
     isResettingPassword: resetPasswordMutation.isPending,
     isChangingPassword: changePasswordMutation.isPending,
     isUpdatingProfile: updateProfileMutation.isPending,
-    
+
     // Error states
     loginError: loginMutation.error,
     registerError: registerMutation.error,
@@ -133,15 +138,15 @@ export function useAuth() {
     resetPasswordError: resetPasswordMutation.error,
     changePasswordError: changePasswordMutation.error,
     updateProfileError: updateProfileMutation.error,
-    
+
     // Profile data
     profile: profileQuery.data,
     isLoadingProfile: profileQuery.isLoading,
     profileError: profileQuery.error,
-    
+
     // Utility methods
     refetchProfile: profileQuery.refetch,
-    
+
     // Reset mutations
     resetLoginError: loginMutation.reset,
     resetRegisterError: registerMutation.reset,

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency Check Suppressions File
+  This file contains suppressions for false positives and acceptable risks
+  in the Augment-UI Next.js application.
+  
+  For more information, see: https://jeremylong.github.io/DependencyCheck/general/suppression.html
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+  
+  <!-- 
+    Suppression format:
+    <suppress>
+      <notes><![CDATA[Reason for suppression]]></notes>
+      <packageUrl regex="true">package-url-pattern</packageUrl>
+      <cve>CVE-YYYY-NNNN</cve>
+      <cwe>CWE-NNN</cwe>
+    </suppress>
+  -->
+
+  <!-- Example suppressions for common false positives -->
+  
+  <!-- React/Next.js related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      React development dependencies - acceptable for dev environment
+      These are development-only dependencies and don't affect production builds
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/react@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- MUI (Material-UI) related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      MUI components - false positive for client-side only vulnerabilities
+      These vulnerabilities only affect server-side rendering scenarios
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/@mui/.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- Testing framework suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      Testing dependencies - acceptable for development environment
+      These are only used during testing and don't affect production
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/@testing-library/.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <suppress>
+    <notes><![CDATA[
+      Jest testing framework - development only dependency
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/jest@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- Build tool suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      Webpack and build tools - development only dependencies
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/webpack.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- TypeScript related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      TypeScript compiler - development only dependency
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/typescript@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- ESLint related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      ESLint and related plugins - development only dependencies
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/eslint.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- Prettier related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      Prettier code formatter - development only dependency
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/prettier@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- Storybook related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      Storybook - development only dependency for component documentation
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/@storybook/.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- Playwright related suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      Playwright - development only dependency for E2E testing
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/@playwright/.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- MSW (Mock Service Worker) suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      MSW - development only dependency for API mocking
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/msw@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- Faker.js suppressions -->
+  <suppress>
+    <notes><![CDATA[
+      Faker.js - development only dependency for test data generation
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/@faker-js/.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+
+  <!-- 
+    Production dependency suppressions (use with extreme caution)
+    Only suppress if you have thoroughly reviewed the vulnerability
+    and determined it doesn't affect your specific use case
+  -->
+
+  <!-- Example: Axios suppressions (if needed) -->
+  <!--
+  <suppress>
+    <notes><![CDATA[
+      Axios - reviewed vulnerability, not applicable to our use case
+      We don't use the affected functionality in our application
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/axios@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+  </suppress>
+  -->
+
+  <!-- 
+    CWE-based suppressions for specific vulnerability types
+    Use these when you want to suppress entire categories of vulnerabilities
+  -->
+
+  <!-- Example: Suppress CWE-79 (Cross-site Scripting) for specific packages -->
+  <!--
+  <suppress>
+    <notes><![CDATA[
+      XSS vulnerabilities in client-side only packages
+      These packages are used in controlled environments
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/specific-package@.*</packageUrl>
+    <cwe>CWE-79</cwe>
+  </suppress>
+  -->
+
+  <!-- 
+    CVSS Score based suppressions
+    Suppress vulnerabilities below a certain severity threshold
+  -->
+  
+  <!-- Example: Suppress low severity vulnerabilities (CVSS < 4.0) -->
+  <!--
+  <suppress>
+    <notes><![CDATA[
+      Low severity vulnerability - CVSS score below acceptable threshold
+    ]]></notes>
+    <packageUrl regex="true">^pkg:npm/package-name@.*</packageUrl>
+    <cve>CVE-2023-XXXX</cve>
+    <cvssScore>3.9</cvssScore>
+  </suppress>
+  -->
+
+</suppressions>

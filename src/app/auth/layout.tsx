@@ -10,10 +10,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }

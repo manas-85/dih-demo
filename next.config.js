@@ -1,4 +1,8 @@
 /** @type {import('next').NextConfig} */
+
+// Initialize global error handler
+require('./log/server-init');
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
@@ -12,53 +16,55 @@ const securityHeaders = [
       frame-ancestors 'none';
       base-uri 'self';
       form-action 'self';
-    `.replace(/\s{2,}/g, ' ').trim()
+    `
+      .replace(/\s{2,}/g, ' ')
+      .trim(),
   },
   {
     key: 'X-Frame-Options',
-    value: 'DENY'
+    value: 'DENY',
   },
   {
     key: 'X-Content-Type-Options',
-    value: 'nosniff'
+    value: 'nosniff',
   },
   {
     key: 'Referrer-Policy',
-    value: 'strict-origin-when-cross-origin'
+    value: 'strict-origin-when-cross-origin',
   },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=()'
-  }
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
 ];
 
 const nextConfig = {
   reactStrictMode: true,
-  
+
   experimental: {
     serverActions: {
       allowedOrigins: ['localhost:3000', 'localhost:3002'],
     },
   },
-  
+
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
-  
+
   webpack: (config, { isServer }) => {
     // Bundle analyzer
     if (process.env.ANALYZE === 'true') {
       const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
       config.plugins.push(new BundleAnalyzerPlugin());
     }
-    
+
     return config;
   },
-  
-  // Output configuration (standalone only for production)
-  ...(process.env.NODE_ENV === 'production' && { output: 'standalone' }),
+
+  // Output configuration
+  output: 'standalone',
   distDir: '.next',
-  
+
   // Environment variables
   env: {
     NEXT_PUBLIC_VERSION: process.env.npm_package_version,
@@ -83,7 +89,7 @@ const nextConfig = {
 
   // Enable gzip compression
   compress: true,
-  
+
   // PWA configuration placeholder
   // pwa: {
   //   dest: 'public',

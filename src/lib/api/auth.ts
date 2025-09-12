@@ -61,7 +61,7 @@ class ApiAuthService implements AuthService {
 
   async register(data: RegisterData): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/api/auth/register', data);
-    
+
     // Store tokens in localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('authToken', response.accessToken);
@@ -69,7 +69,7 @@ class ApiAuthService implements AuthService {
       localStorage.setItem('tenantId', response.user.tenantId);
       localStorage.setItem('user', JSON.stringify(response.user));
     }
-    
+
     return response;
   }
 
@@ -91,16 +91,15 @@ class ApiAuthService implements AuthService {
   }
 
   async refreshToken(refreshToken: string): Promise<{ token: string; expiresAt: string }> {
-    const response = await api.post<{ token: string; expiresAt: string }>(
-      '/api/auth/refresh',
-      { refreshToken }
-    );
-    
+    const response = await api.post<{ token: string; expiresAt: string }>('/api/auth/refresh', {
+      refreshToken,
+    });
+
     // Update token in localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('authToken', response.token);
     }
-    
+
     return response;
   }
 

@@ -23,7 +23,7 @@ export function QueryProvider({ children }: QueryProviderProps) {
           },
           mutations: {
             retry: 1,
-            onError: (error) => {
+            onError: error => {
               console.error('Mutation error:', error);
               // You can add global error handling here
               // e.g., toast notifications, logging, etc.
@@ -36,11 +36,7 @@ export function QueryProvider({ children }: QueryProviderProps) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      {process.env.NODE_ENV === 'development' && (
-        <ReactQueryDevtools
-          initialIsOpen={false}
-        />
-      )}
+      {process.env.NODE_ENV === 'development' && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
   );
 }

@@ -16,7 +16,7 @@ interface AppStore {
   tenant: TenantInfo | null;
   isOnline: boolean;
   notifications: AppNotification[];
-  
+
   // Actions
   setTheme: (theme: 'light' | 'dark') => void;
   toggleSidebar: () => void;
@@ -48,35 +48,39 @@ export const useAppStore = create<AppStore>()(
         tenant: null,
         isOnline: true,
         notifications: [],
-        
+
         // Actions
-        setTheme: (theme) => {
+        setTheme: theme => {
           set({ theme }, false, 'setTheme');
           // Update document class for CSS theming
           if (typeof document !== 'undefined') {
             document.documentElement.classList.toggle('dark', theme === 'dark');
           }
         },
-        
+
         toggleSidebar: () => {
-          set((state) => ({ 
-            sidebarCollapsed: !state.sidebarCollapsed 
-          }), false, 'toggleSidebar');
+          set(
+            state => ({
+              sidebarCollapsed: !state.sidebarCollapsed,
+            }),
+            false,
+            'toggleSidebar'
+          );
         },
-        
-        setSidebarCollapsed: (collapsed) => {
+
+        setSidebarCollapsed: collapsed => {
           set({ sidebarCollapsed: collapsed }, false, 'setSidebarCollapsed');
         },
-        
-        setTenant: (tenant) => {
+
+        setTenant: tenant => {
           set({ tenant }, false, 'setTenant');
         },
-        
-        setOnlineStatus: (isOnline) => {
+
+        setOnlineStatus: isOnline => {
           set({ isOnline }, false, 'setOnlineStatus');
         },
-        
-        addNotification: (notification) => {
+
+        addNotification: notification => {
           const id = crypto.randomUUID();
           const newNotification: AppNotification = {
             ...notification,
@@ -84,25 +88,33 @@ export const useAppStore = create<AppStore>()(
             timestamp: new Date(),
             read: false,
           };
-          
-          set((state) => ({
-            notifications: [newNotification, ...state.notifications]
-          }), false, 'addNotification');
+
+          set(
+            state => ({
+              notifications: [newNotification, ...state.notifications],
+            }),
+            false,
+            'addNotification'
+          );
         },
-        
-        removeNotification: (id) => {
-          set((state) => ({
-            notifications: state.notifications.filter(n => n.id !== id)
-          }), false, 'removeNotification');
+
+        removeNotification: id => {
+          set(
+            state => ({
+              notifications: state.notifications.filter(n => n.id !== id),
+            }),
+            false,
+            'removeNotification'
+          );
         },
-        
+
         clearNotifications: () => {
           set({ notifications: [] }, false, 'clearNotifications');
         },
       }),
       {
         name: 'app-store',
-        partialize: (state) => ({ 
+        partialize: state => ({
           theme: state.theme,
           sidebarCollapsed: state.sidebarCollapsed,
         }),
@@ -113,16 +125,18 @@ export const useAppStore = create<AppStore>()(
 );
 
 // Selectors for optimized subscriptions
-export const useTheme = () => useAppStore((state) => state.theme);
-export const useSidebar = () => useAppStore((state) => ({
-  collapsed: state.sidebarCollapsed,
-  toggle: state.toggleSidebar,
-  setCollapsed: state.setSidebarCollapsed,
-}));
-export const useTenant = () => useAppStore((state) => state.tenant);
-export const useNotifications = () => useAppStore((state) => ({
-  notifications: state.notifications,
-  add: state.addNotification,
-  remove: state.removeNotification,
-  clear: state.clearNotifications,
-}));
+export const useTheme = () => useAppStore(state => state.theme);
+export const useSidebar = () =>
+  useAppStore(state => ({
+    collapsed: state.sidebarCollapsed,
+    toggle: state.toggleSidebar,
+    setCollapsed: state.setSidebarCollapsed,
+  }));
+export const useTenant = () => useAppStore(state => state.tenant);
+export const useNotifications = () =>
+  useAppStore(state => ({
+    notifications: state.notifications,
+    add: state.addNotification,
+    remove: state.removeNotification,
+    clear: state.clearNotifications,
+  }));
