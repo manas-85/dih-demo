@@ -10,6 +10,34 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
+    // Log the error to our error handler
+    const logError = async () => {
+      try {
+        await fetch('/api/log-error', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            error: {
+              name: error.name,
+              message: error.message,
+              stack: error.stack
+            },
+            context: {
+              page: 'error-boundary',
+              digest: error.digest,
+              timestamp: new Date().toISOString()
+            },
+            level: 'error'
+          })
+        });
+      } catch (logError) {
+        console.error('Failed to log error to server:', logError);
+      }
+    };
+
+    logError();
     console.error('Application Error:', error);
   }, [error]);
 

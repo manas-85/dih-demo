@@ -1,4 +1,8 @@
 /** @type {import('next').NextConfig} */
+
+// Initialize global error handler
+require('./log/server-init');
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
