@@ -2812,8 +2812,6 @@ export const FeatureGatedComponent: React.FC = () => {
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "prettier": "^3.3.3",
-    "husky": "^9.1.1",
-    "lint-staged": "^15.2.7"
   }
 }
 ```
@@ -2877,37 +2875,8 @@ export const FeatureGatedComponent: React.FC = () => {
     "lint:fix": "next lint --fix",
     "type-check": "tsc --noEmit"
   },
-  "lint-staged": {
-    "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
-    "*.{json,md}": ["prettier --write"]
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
-  }
 }
 ```
-
-#### 8.1.6 Pre-commit Hook Integration
-
-The project uses Husky with lint-staged to automatically run ESLint and Prettier
-on staged files during commits:
-
-**Pre-commit Hook Setup:**
-
-```bash
-# .husky/pre-commit
-npx lint-staged
-```
-
-**How it works:**
-
-1. When you run `git commit`, Husky triggers the pre-commit hook
-2. lint-staged runs ESLint with `--fix` on staged TypeScript/TSX files
-3. lint-staged runs Prettier to format staged TypeScript/TSX files
-4. lint-staged runs Prettier to format staged JSON/Markdown files
-5. If all checks pass, the commit proceeds; otherwise, it's blocked
 
 **Available Commands:**
 
@@ -3030,8 +2999,6 @@ test: add user service tests
     "eslint-plugin-security": "^1.7.1",
     "eslint-plugin-sonarjs": "^0.23.0",
     "prettier": "^3.1.1",
-    "husky": "^8.0.3",
-    "lint-staged": "^15.2.0",
     "@faker-js/faker": "^8.3.1",
     "msw": "^2.0.11",
     "jest-extended": "^4.0.2",
