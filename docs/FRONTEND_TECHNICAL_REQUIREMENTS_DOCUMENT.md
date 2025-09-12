@@ -177,6 +177,7 @@ export const UserList: React.FC = () => {
 - **Security Scanning**: OWASP Dependency Check, Audit.JS
 - **Analytics**: PostHog for user behavior tracking
 - **Feature Flags**: PostHog feature flags or LaunchDarkly
+- **Error Handling**: Custom global error handler with structured logging and data sanitization
 
 ---
 
@@ -392,6 +393,19 @@ augment-ui/
 │
 ├── docs/                        # Documentation
 │   └── FRONTEND_TECHNICAL_REQUIREMENTS_DOCUMENT.md
+│
+├── log/                         # Global Error Handler System
+│   ├── error-handler.js         # Main error handler module
+│   ├── server-init.js          # Server-side initialization
+│   ├── nextjs-integration.js   # Next.js integration utilities
+│   ├── setup.js                # Setup and verification script
+│   ├── README.md               # Error handler documentation
+│   ├── utils/
+│   │   ├── logger.js           # Logger utility with hourly rotation
+│   │   └── sanitizer.js        # Data sanitization utility
+│   └── examples/
+│       ├── usage-examples.js   # Usage examples and patterns
+│       └── test-error-handler.js # Test script
 │
 ├── tests/                       # Test files
 │   ├── e2e/                     # End-to-end tests
@@ -1248,7 +1262,232 @@ function arePropsEqual(prevProps, nextProps) {
 
 ### 5.6 Global Error Handler Implementation
 
-#### 5.6.1 Error Boundary System
+The application implements a comprehensive, production-ready global error handling system that provides structured logging, error tracking, and graceful error recovery. This system is designed to capture all types of errors across the application stack and provide detailed context for debugging and monitoring.
+
+#### 5.6.1 Error Handler Architecture
+
+The global error handler consists of several key components:
+
+- **Global Error Capture**: Handles uncaught exceptions and unhandled promise rejections
+- **Structured Logging**: JSON-formatted logs with hourly file rotation
+- **Data Sanitization**: Automatically removes sensitive information from logs
+- **Request Context**: Captures full request context for debugging
+- **Production Ready**: Graceful error handling with configurable thresholds
+- **Next.js Integration**: Seamless integration with Next.js API routes and middleware
+
+#### 5.6.2 Error Handler Components
+
+##### 5.6.2.1 Core Error Handler Module
+
+```typescript
+// log/error-handler.js
+const errorHandler = require('./error-handler');
+
+// Initialize with configuration
+errorHandler.initialize({
+  ENABLE_GRACEFUL_SHUTDOWN: true,
+  MAX_ERRORS_BEFORE_SHUTDOWN: 10,
+  ERROR_COUNT_WINDOW: 60000, // 1 minute
+  CAPTURE_REQUEST_CONTEXT: true,
+  CAPTURE_STACK_TRACES: true
+});
+
+// Log custom errors
+errorHandler.logError(error, {
+  operation: 'userAuthentication',
+  userId: 'user123',
+  additionalContext: { key: 'value' }
+});
+
+// Wrap async functions
+const wrappedHandler = errorHandler.wrapAsync(async (req, res) => {
+  // Your API route logic here
+}, { context: { route: 'api/users' } });
+```
+
+##### 5.6.2.2 Logger Utility
+
+```typescript
+// log/utils/logger.js
+const logger = require('./utils/logger');
+
+// Different log levels
+logger.error('Database connection failed', { database: 'users' }, error);
+logger.warn('High memory usage detected', { memoryUsage: process.memoryUsage() });
+logger.info('User login successful', { userId: 'user123', ip: '192.168.1.1' });
+logger.debug('Processing request', { url: '/api/users', method: 'GET' });
+
+// Force flush logs
+await logger.flush();
+
+// Clean up old log files
+await logger.cleanup();
+```
+
+##### 5.6.2.3 Data Sanitization
+
+```typescript
+// log/utils/sanitizer.js
+const { sanitize } = require('./utils/sanitizer');
+
+// Automatically removes sensitive data
+const sanitizedData = sanitize({
+  username: 'john_doe',
+  password: 'secret123',
+  email: 'john@example.com',
+  creditCard: '4111-1111-1111-1111'
+});
+
+// Result: {
+//   username: 'john_doe',
+//   password: '[REDACTED]',
+//   email: '[EMAIL]',
+//   creditCard: '[CARD_NUMBER]'
+// }
+```
+
+#### 5.6.3 Log File Format
+
+Each error is logged as a structured JSON object:
+
+```json
+{
+  "timestamp": "2024-01-15T14:30:45.123Z",
+  "errorId": "550e8400-e29b-41d4-a716-446655440000",
+  "level": "error",
+  "message": "Database connection failed",
+  "error": {
+    "name": "ConnectionError",
+    "message": "Unable to connect to database",
+    "stack": "ConnectionError: Unable to connect to database\n    at connect (/app/db.js:42:15)"
+  },
+  "request": {
+    "url": "/api/users",
+    "method": "GET",
+    "headers": { "user-agent": "Mozilla/5.0...", "authorization": "[REDACTED]" },
+    "query": {},
+    "body": {},
+    "userAgent": "Mozilla/5.0...",
+    "ip": "192.168.1.1"
+  },
+  "location": {
+    "file": "/app/db.js",
+    "line": 42,
+    "column": 15
+  },
+  "environment": {
+    "nodeEnv": "production",
+    "nodeVersion": "18.17.0",
+    "nextVersion": "14.0.0"
+  },
+  "process": {
+    "pid": 12345,
+    "memoryUsage": { "rss": 45678912, "heapUsed": 15728640 },
+    "uptime": 3600
+  }
+}
+```
+
+#### 5.6.4 Next.js Integration
+
+##### 5.6.4.1 API Route Error Handling
+
+```typescript
+// src/app/api/users/route.ts
+import { withErrorHandling } from '../../../log/nextjs-integration';
+
+const handler = async (req, res) => {
+  const users = await fetchUsers();
+  res.json(users);
+};
+
+export default withErrorHandling(handler, {
+  context: { route: 'api/users' }
+});
+```
+
+##### 5.6.4.2 Client-Side Error Boundary
+
+```typescript
+// components/ErrorBoundary.tsx
+import { createErrorBoundary } from '../log/nextjs-integration';
+
+const ErrorBoundary = createErrorBoundary({
+  fallback: ({ error, errorInfo }) => (
+    <div className="error-boundary">
+      <h2>Something went wrong</h2>
+      <p>We're sorry, but something unexpected happened.</p>
+      {process.env.NODE_ENV === 'development' && (
+        <details>
+          <summary>Error Details</summary>
+          <pre>{error.stack}</pre>
+        </details>
+      )}
+    </div>
+  ),
+  onError: (error, context) => {
+    console.error('Error boundary caught error:', error);
+  }
+});
+```
+
+#### 5.6.5 Configuration
+
+The error handler is highly configurable through environment variables:
+
+```bash
+# Logging Configuration
+LOG_LEVEL=error                    # error, warn, info, debug
+ENABLE_CONSOLE_LOGGING=false       # Enable console output
+MAX_LOG_FILES=168                  # Number of log files to keep (7 days)
+MAX_LOG_FILE_SIZE=104857600        # Max file size in bytes (100MB)
+
+# Error Handling Configuration
+ENABLE_GRACEFUL_SHUTDOWN=true      # Enable graceful shutdown on critical errors
+MAX_ERRORS_BEFORE_SHUTDOWN=10      # Max errors before shutdown
+ERROR_COUNT_WINDOW=60000           # Time window for error counting (ms)
+CAPTURE_REQUEST_CONTEXT=true       # Capture request context
+CAPTURE_STACK_TRACES=true          # Capture stack traces
+
+# Buffer Configuration
+LOG_BUFFER_SIZE=100                # Buffer size for batched writes
+LOG_FLUSH_INTERVAL=5000            # Flush interval in milliseconds
+```
+
+#### 5.6.6 Error Scenarios Handled
+
+The error handler is designed to handle various error scenarios:
+
+- **File System Errors**: Permission errors, disk space issues, concurrent writes
+- **Network Errors**: Connection timeouts, DNS failures, SSL/TLS errors
+- **Database Errors**: Connection failures, query timeouts, constraint violations
+- **Application Errors**: Uncaught exceptions, unhandled promise rejections, memory leaks
+- **Third-party Service Errors**: API failures, rate limiting, authentication errors
+
+#### 5.6.7 Security Features
+
+- **Automatic Sanitization**: Removes sensitive information (passwords, tokens, API keys)
+- **Pattern Detection**: Identifies credit cards, SSNs, emails, JWT tokens
+- **Configurable Sensitive Fields**: Customizable list of sensitive field names
+- **Safe Fallbacks**: Graceful handling of sanitization failures
+
+#### 5.6.8 Monitoring and Alerting
+
+```bash
+# View the latest log file
+tail -f log/2024-01-15-14.log
+
+# Search for specific errors
+grep "error" log/2024-01-15-14.log | jq .
+
+# Count errors by type
+cat log/*.log | jq -r '.error.name' | sort | uniq -c
+
+# Monitor memory usage
+cat log/*.log | jq 'select(.process.memoryUsage.heapUsed > 100000000)'
+```
+
+#### 5.6.9 Error Boundary System
 
 ```typescript
 // lib/errors/error-boundary.tsx
@@ -2921,6 +3160,8 @@ test: add user service tests
 - [ ] Zero critical security vulnerabilities
 - [ ] All ESLint rules passing
 - [ ] Storybook documentation complete
+- [ ] Global error handler properly configured and tested
+- [ ] Error logging system operational with data sanitization
 
 ### 9.3 Browser Compatibility
 
