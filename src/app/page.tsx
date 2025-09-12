@@ -31,7 +31,7 @@ export default function HomePage() {
           }}
         >
           Enterprise Web Application - Event-Driven Frontend Foundation built with Next.js 15,
-          TypeScript, and Material-UI
+          TypeScript, Material-UI, and Prettier + ESLint
         </p>
         <div
           style={{
