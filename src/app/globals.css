@@ -145,6 +145,336 @@ body {
   background: #a8a8a8;
 }
 
+/* Cookie Consent Banner Styles */
+.cookie-consent-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06);
+  backdrop-filter: blur(8px);
+  padding: 1rem;
+  animation: slideUp 0.3s ease-out;
+}
+
+.cookie-consent-banner--dark {
+  background-color: #1f2937;
+  border-top-color: #374151;
+  color: #ffffff;
+}
+
+.cookie-consent-content {
+  max-width: 80rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.cookie-consent-text {
+  flex: 1;
+}
+
+.cookie-consent-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.cookie-consent-banner--dark .cookie-consent-title {
+  color: #ffffff;
+}
+
+.cookie-consent-message {
+  font-size: 0.875rem;
+  color: #4b5563;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.cookie-consent-banner--dark .cookie-consent-message {
+  color: #d1d5db;
+}
+
+.cookie-consent-actions {
+  flex-shrink: 0;
+}
+
+.cookie-consent-button {
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 500;
+  padding: 0.5rem 1.5rem;
+  border-radius: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-size: 0.875rem;
+}
+
+.cookie-consent-button:hover {
+  background-color: #1d4ed8;
+}
+
+.cookie-consent-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #3b82f6, 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.cookie-consent-banner--dark .cookie-consent-button:focus {
+  box-shadow: 0 0 0 2px #3b82f6, 0 0 0 4px rgba(59, 130, 246, 0.2);
+}
+
+/* Responsive design */
+@media (min-width: 640px) {
+  .cookie-consent-banner {
+    padding: 1.5rem;
+  }
+  
+  .cookie-consent-content {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* Animation */
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Cookie Demo Styles */
+.cookie-demo-container {
+  padding: 2rem;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.cookie-demo-title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  color: #111827;
+}
+
+.cookie-demo-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cookie-demo-section {
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+}
+
+.cookie-demo-section--gray {
+  background-color: #f9fafb;
+}
+
+.cookie-demo-section--blue {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.cookie-demo-section--green {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.cookie-demo-section--yellow {
+  background-color: #fefce8;
+  border-color: #fde047;
+}
+
+.cookie-demo-section-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #111827;
+}
+
+.cookie-demo-section-text {
+  color: #4b5563;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+.cookie-demo-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cookie-demo-variant {
+  padding: 1rem;
+  background-color: #ffffff;
+  border-radius: 0.375rem;
+  border: 1px solid #e5e7eb;
+}
+
+.cookie-demo-variant-title {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  color: #111827;
+}
+
+.cookie-demo-variant-description {
+  font-size: 0.875rem;
+  color: #4b5563;
+  margin-bottom: 0.5rem;
+}
+
+.cookie-demo-instructions {
+  list-style-type: decimal;
+  list-style-position: inside;
+  color: #374151;
+  line-height: 1.6;
+}
+
+.cookie-demo-instructions li {
+  margin-bottom: 0.5rem;
+}
+
+.cookie-demo-features {
+  list-style-type: disc;
+  list-style-position: inside;
+  color: #374151;
+  line-height: 1.6;
+}
+
+.cookie-demo-features li {
+  margin-bottom: 0.5rem;
+}
+
+.cookie-demo-code {
+  background-color: #e5e7eb;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+}
+
+.cookie-demo-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cookie-demo-button {
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  border: none;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.cookie-demo-button--red {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.cookie-demo-button--red:hover {
+  background-color: #b91c1c;
+}
+
+.cookie-demo-button--blue {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.cookie-demo-button--blue:hover {
+  background-color: #1d4ed8;
+}
+
+.cookie-demo-code-block {
+  background-color: #1f2937;
+  color: #10b981;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  font-family: 'Courier New', monospace;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Dark mode support for demo */
+@media (prefers-color-scheme: dark) {
+  .cookie-demo-title {
+    color: #ffffff;
+  }
+  
+  .cookie-demo-section {
+    background-color: #374151;
+    border-color: #4b5563;
+  }
+  
+  .cookie-demo-section--gray {
+    background-color: #4b5563;
+  }
+  
+  .cookie-demo-section--blue {
+    background-color: #1e3a8a;
+    border-color: #3b82f6;
+  }
+  
+  .cookie-demo-section--green {
+    background-color: #166534;
+    border-color: #22c55e;
+  }
+  
+  .cookie-demo-section--yellow {
+    background-color: #a16207;
+    border-color: #eab308;
+  }
+  
+  .cookie-demo-section-title {
+    color: #ffffff;
+  }
+  
+  .cookie-demo-section-text {
+    color: #d1d5db;
+  }
+  
+  .cookie-demo-variant {
+    background-color: #1f2937;
+    border-color: #4b5563;
+  }
+  
+  .cookie-demo-variant-title {
+    color: #ffffff;
+  }
+  
+  .cookie-demo-variant-description {
+    color: #d1d5db;
+  }
+  
+  .cookie-demo-instructions,
+  .cookie-demo-features {
+    color: #d1d5db;
+  }
+  
+  .cookie-demo-code {
+    background-color: #4b5563;
+    color: #ffffff;
+  }
+}
+
 /* Dark mode support */
 @media (prefers-color-scheme: dark) {
   body {
