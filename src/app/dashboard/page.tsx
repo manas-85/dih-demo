@@ -97,7 +97,7 @@ export default function DashboardPage() {
             onClick={handleMenuOpen}
           >
             <Avatar sx={{ width: 32, height: 32 }}>
-              {user?.firstName?.[0]}{user?.lastName?.[0]}
+              {user?.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}
             </Avatar>
           </IconButton>
           <Menu
@@ -122,7 +122,7 @@ export default function DashboardPage() {
 
       <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
         <Typography variant="h4" gutterBottom>
-          Welcome back, {user?.firstName}!
+          Welcome back, {user?.name}!
         </Typography>
         
         <Grid container spacing={3} sx={{ mb: 4 }}>

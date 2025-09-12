@@ -2,324 +2,391 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import FormHelperText from '@mui/material/FormHelperText';
+import LoadingButton from '@mui/lab/LoadingButton';
 import {
-  Box,
-  Card,
-  CardContent,
-  Stack,
-  Typography,
-  Alert,
   Checkbox,
   FormControlLabel,
-  Link,
-  TextField,
-  FormHelperText,
+  Divider,
   SvgIcon,
   InputAdornment,
   IconButton,
-  Divider,
-  Fade,
+  useMediaQuery,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
-import { LoadingButton } from '@mui/lab';
-import { useForm, Controller } from 'react-hook-form';
+import type { Theme } from '@mui/material/styles/createTheme';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Fade from '@mui/material/Fade';
 import { useAuth } from '@/lib/hooks/use-auth';
-import type { LoginCredentials } from '@/types/auth';
+import type { LoginCredentials, ClientListResponse } from '@/types/auth';
+import { authService } from '@/lib/api/auth';
+import { 
+  Visibility, 
+  VisibilityOff, 
+  WavingHand, 
+  Close 
+} from '@mui/icons-material';
 
-// FontAwesome icons (simplified for now - can be replaced with MUI icons)
-const HandWaveIcon = () => (
-  <SvgIcon sx={{ color: '#FFB300', fontSize: '20px', mb: '8px' }}>
-    <path d="M12 2c-.8 0-1.5.7-1.5 1.5S11.2 5 12 5s1.5-.7 1.5-1.5S12.8 2 12 2zm-2 8.5c0-.8-.7-1.5-1.5-1.5S7 9.7 7 10.5s.7 1.5 1.5 1.5 1.5-.7 1.5-1.5z" />
-  </SvgIcon>
-);
-
-const EyeIcon = () => (
-  <SvgIcon>
-    <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-  </SvgIcon>
-);
-
-const EyeSlashIcon = () => (
-  <SvgIcon>
-    <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
-  </SvgIcon>
-);
-
-const XMarkIcon = () => (
-  <SvgIcon sx={{ fontSize: '16px' }}>
-    <path d="M18.3 5.71c-.39-.39-1.02-.39-1.41 0L12 10.59 7.11 5.7c-.39-.39-1.02-.39-1.41 0-.39.39-.39 1.02 0 1.41L10.59 12 5.7 16.89c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0L12 13.41l4.89 4.89c.39.39 1.02.39 1.41 0 .39-.39.39-1.02 0-1.41L13.41 12l4.89-4.89c.38-.38.38-1.02 0-1.4z" />
-  </SvgIcon>
-);
-
-const loginSchema = z.object({
+const validationSchema = z.object({
   email: z
     .string()
-    .min(1, 'Email is required')
-    .email('Invalid email address'),
-  password: z
-    .string()
-    .min(1, 'Password is required'),
+    .email('Please enter a valid email address.')
+    .max(255)
+    .min(1, 'Email is required'),
+  password: z.string().max(255).optional(), // Make password optional for first step
+  tenantId: z.string().optional(), // Add tenantId to schema
   rememberMe: z.boolean().optional(),
 });
 
+const initialValues = {
+  rememberMe: true,
+  email: '',
+  password: '',
+  tenantId: '',
+};
+
 export function LoginForm() {
   const router = useRouter();
-  const { login, isLoggingIn, loginError } = useAuth();
-  const [showPassword, setShowPassword] = useState(false);
+  const { login } = useAuth();
   const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1420));
+  const [showPassword, setShowPassword] = useState(false);
+  const [buttonLoading, setButtonLoading] = useState(false);
+  const [clientList, setClientList] = useState<any[]>([]);
+  const [isLoadingClients, setIsLoadingClients] = useState(false);
+  const [showTenantSelect, setShowTenantSelect] = useState(false);
 
   const {
-    control,
+    register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, touchedFields },
     watch,
-  } = useForm<LoginCredentials>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-      rememberMe: true,
-    },
+    setError,
+    setValue,
+  } = useForm({
+    resolver: zodResolver(validationSchema),
+    defaultValues: initialValues,
   });
 
-  const emailValue = watch('email');
+  const watchedValues = watch();
 
-  const onSubmit = (data: LoginCredentials) => {
-    if (!showPasswordForm) {
-      // First step: validate email and show password form
-      if (data.email) {
-        setShowPasswordForm(true);
+  const getClientRegisterDb = async (email: string) => {
+    setIsLoadingClients(true);
+    try {
+      console.log('Calling getClientList API for email:', email);
+      const response = await authService.getClientList(email);
+      console.log('Client list response:', response);
+      setClientList(response.clientInfoList || []);
+      return response;
+    } catch (error) {
+      console.error('Error fetching client list:', error);
+      setClientList([]);
+    } finally {
+      setIsLoadingClients(false);
+    }
+  };
+
+  const handleContinueClick = async () => {
+    const email = watchedValues.email;
+    console.log('Continue clicked - Email:', email);
+    
+    if (email && !errors.email) {
+      console.log('Valid email, calling getClientRegisterDb');
+      const response = await getClientRegisterDb(email);
+      
+      if (response && response.clientInfoList && response.clientInfoList.length > 0) {
+        if (response.clientInfoList.length === 1) {
+          // Single client - auto select and show password form
+          const firstClient = response.clientInfoList[0];
+          console.log('Single client found, auto-selecting:', firstClient);
+          setValue('tenantId', firstClient?.tenantId || '');
+          setShowPasswordForm(true);
+          setShowTenantSelect(false); // Hide dropdown for single client
+        } else if (response.clientInfoList.length > 1) {
+          // Multiple clients - show dropdown and password form together
+          console.log('Multiple clients found, showing dropdown with password');
+          setShowTenantSelect(true);
+          setShowPasswordForm(true);
+        }
+      } else {
+        // No organizations found - show error
+        console.log('No organizations found for this email');
+        setError('email', { message: 'No organizations found for this email address' });
       }
     } else {
-      // Second step: perform login
-      login(data, {
-        onSuccess: () => {
-          router.push('/dashboard');
-        },
-      });
+      console.log('Invalid email or email error:', errors.email);
+    }
+  };
+
+  const onSubmit = async (values: any) => {
+    console.log('onSubmit called with values:', values);
+    setButtonLoading(true);
+    
+    if (!showPasswordForm) {
+      // First step - call getClientRegisterDb and then show password form
+      if (values.email) {
+        await getClientRegisterDb(values.email);
+        setShowPasswordForm(true);
+      }
+      setButtonLoading(false);
+    } else {
+      // Second step - actual login
+      try {
+        // Ensure we have tenantId for login
+        const loginCredentials = {
+          ...values,
+          tenantId: values.tenantId || (clientList.length === 1 ? clientList[0].tenantId : undefined)
+        };
+        console.log('Login credentials with tenantId:', loginCredentials);
+        
+        await login(loginCredentials, {
+          onSuccess: () => {
+            router.push('/dashboard');
+          },
+        });
+      } catch (err) {
+        console.error(err);
+        setError('password', { message: 'Wrong password' });
+      }
+      setButtonLoading(false);
     }
   };
 
   return (
-    <Card sx={{ maxWidth: 400, width: '100%', borderRadius: 2 }}>
-      <CardContent sx={{ p: 4 }}>
-      <Stack
-        gap={0.5}
-        mb={3}
-        sx={{ alignItems: 'center' }}
-      >
+    <>
+      <div>
         <Stack
-          direction="row"
-          gap={1}
-          alignItems="center"
-        >
-          <Typography sx={{ fontWeight: '500', fontSize: '20px' }}>Hello!</Typography>
-          <HandWaveIcon />
-        </Stack>
-        <Stack
-          sx={{ alignItems: 'center' }}
           gap={0.5}
+          mb={macDown ? 2 : 2}
+          sx={{ alignItems: 'center' }}
         >
-          <Typography variant="h5">Great to have you back!</Typography>
-          <Typography variant="body1">Please enter your user credentials below:</Typography>
-        </Stack>
-      </Stack>
-
-      {loginError && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {loginError.message || 'Login failed. Please try again.'}
-        </Alert>
-      )}
-
-      <form
-        noValidate
-        onSubmit={handleSubmit(onSubmit)}
-      >
-        <Stack
-          pb={2}
-          gap={2}
-        >
-          <Stack gap={2}>
-            <Stack>
-              <Controller
-                name="email"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    variant="outlined"
-                    autoFocus
-                    disabled={showPasswordForm}
-                    error={!!(errors.email)}
-                    fullWidth
-                    label="Email Address"
-                    type="email"
-                    InputProps={{
-                      endAdornment: showPasswordForm && (
-                        <InputAdornment position="end">
-                          <IconButton
-                            onClick={() => {
-                              setShowPasswordForm(false);
-                            }}
-                          >
-                            <XMarkIcon />
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                )}
-              />
-              <FormHelperText
-                sx={{ pl: 2 }}
-                error={!!errors.email}
-              >
-                {errors.email?.message}
-              </FormHelperText>
-            </Stack>
-            
-            {showPasswordForm && (
-              <Fade
-                in={showPasswordForm}
-                timeout={1000}
-              >
-                <Stack>
-                  <Controller
-                    name="password"
-                    control={control}
-                    render={({ field }) => (
-                      <TextField
-                        {...field}
-                        variant="outlined"
-                        error={!!(errors.password)}
-                        fullWidth
-                        label="Password"
-                        type={showPassword ? 'text' : 'password'}
-                        InputProps={{
-                          endAdornment: (
-                            <InputAdornment position="end">
-                              <IconButton
-                                onClick={() => {
-                                  setShowPassword(!showPassword);
-                                }}
-                              >
-                                {showPassword ? <EyeIcon /> : <EyeSlashIcon />}
-                              </IconButton>
-                            </InputAdornment>
-                          ),
-                        }}
-                      />
-                    )}
-                  />
-                  {errors.password && (
-                    <FormHelperText
-                      error
-                      sx={{ pl: 2 }}
-                    >
-                      {errors.password.message}
-                    </FormHelperText>
-                  )}
-                </Stack>
-              </Fade>
-            )}
+          <Stack
+            direction="row"
+            gap={1}
+            alignItems="center"
+          >
+            <Typography sx={{ fontWeight: '500', fontSize: '18px' }}>Hello!</Typography>
+            <SvgIcon sx={{ color: '#FFB300', fontSize: '20px', mb: '8px' }}>
+              <WavingHand />
+            </SvgIcon>
           </Stack>
-          
-          <Stack>
-            {!showPasswordForm && (
-              <Fade in={!showPasswordForm}>
-                <LoadingButton
+          <Stack
+            sx={{ alignItems: 'center' }}
+            gap={0.25}
+          >
+            <Typography variant="h6" sx={{ fontSize: '18px', fontWeight: 500 }}>Great to have you back!</Typography>
+            <Typography variant="body2" sx={{ fontSize: '14px' }}>Please enter your user credentials below:</Typography>
+          </Stack>
+        </Stack>
+        <form
+          noValidate
+          onSubmit={handleSubmit(onSubmit)}
+        >
+          <Stack
+            pb={1.5}
+            gap={1.5}
+          >
+            <Stack gap={1.5}>
+              <Stack>
+                <TextField
+                  {...register('email')}
+                  variant="outlined"
+                  autoFocus
+                  disabled={showPasswordForm}
+                  error={!!(touchedFields.email && errors.email)}
                   fullWidth
-                  size="large"
-                  type="submit"
-                  variant="contained"
-                  loading={isLoggingIn}
-                  loadingPosition="end"
+                  label="Email Address"
+                  type="email"
+                  InputProps={{
+                    endAdornment: showPasswordForm && (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => {
+                            setShowPasswordForm(false);
+                          }}
+                        >
+                          <SvgIcon sx={{ fontSize: '16px' }}>
+                            <Close />
+                          </SvgIcon>
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <FormHelperText
+                  sx={{ pl: 2 }}
+                  error={!!errors.email}
                 >
-                  <span>Continue</span>
-                </LoadingButton>
-              </Fade>
-            )}
-            
-            {showPasswordForm && (
-              <Fade
-                in={showPasswordForm}
-                style={{ transformOrigin: '0 0 0' }}
-                timeout={1000}
-              >
-                <LoadingButton
-                  fullWidth
-                  size="large"
-                  type="submit"
-                  variant="contained"
-                  loading={isLoggingIn}
-                  loadingPosition="end"
+                  {errors.email?.message}
+                </FormHelperText>
+              </Stack>
+              
+              {showTenantSelect && showPasswordForm && (
+                <Fade in={showTenantSelect} timeout={1000}>
+                  <Stack>
+                    <FormControl fullWidth variant="outlined">
+                      <InputLabel>Select Organization</InputLabel>
+                      <Select
+                        value={watchedValues.tenantId || ''}
+                        label="Select Organization"
+                        onChange={(e) => {
+                          setValue('tenantId', e.target.value);
+                        }}
+                      >
+                        {clientList.map((client) => (
+                          <MenuItem key={client.tenantId} value={client.tenantId}>
+                            {client.tenantName}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  </Stack>
+                </Fade>
+              )}
+              
+              {showPasswordForm && (
+                <Fade
+                  in={showPasswordForm}
+                  timeout={1000}
                 >
-                  <span>Login</span>
-                </LoadingButton>
-              </Fade>
-            )}
-            
-            <Stack
-              direction="row"
-              alignItems="center"
-              width="100%"
-              justifyContent="space-between"
-            >
+                  <Stack>
+                    <TextField
+                      {...register('password')}
+                      variant="outlined"
+                      error={!!(touchedFields.password && errors.password)}
+                      fullWidth
+                      label="Password"
+                      type={showPassword ? 'text' : 'password'}
+                      InputProps={{
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <IconButton
+                              onClick={() => {
+                                setShowPassword(!showPassword);
+                              }}
+                            >
+                              <SvgIcon>
+                                {showPassword ? <Visibility /> : <VisibilityOff />}
+                              </SvgIcon>
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+                    {errors.password && (
+                      <FormHelperText
+                        error
+                        sx={{ pl: 2 }}
+                      >
+                        {errors.password.message}
+                      </FormHelperText>
+                    )}
+                  </Stack>
+                </Fade>
+              )}
+            </Stack>
+            <Stack>
+              {!showPasswordForm && !showTenantSelect && (
+                <>
+                  <Fade in={!showPasswordForm && !showTenantSelect}>
+                    <LoadingButton
+                      fullWidth
+                      size="large"
+                      type="button"
+                      onClick={handleContinueClick}
+                      variant="contained"
+                      loading={buttonLoading || isLoadingClients}
+                      loadingPosition="end"
+                      disabled={!watchedValues.email || !!errors.email || isLoadingClients}
+                    >
+                      <span>Continue</span>
+                    </LoadingButton>
+                  </Fade>
+                </>
+              )}
+              
+              {showPasswordForm && (
+                <Fade
+                  in={showPasswordForm}
+                  style={{ transformOrigin: '0 0 0' }}
+                  {...(showPasswordForm ? { timeout: 1000 } : {})}
+                >
+                  <LoadingButton
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="contained"
+                    loading={buttonLoading}
+                    loadingPosition="end"
+                    disabled={showTenantSelect && !watchedValues.tenantId}
+                  >
+                    <span>Login</span>
+                  </LoadingButton>
+                </Fade>
+              )}
               <Stack
                 direction="row"
                 alignItems="center"
+                width="100%"
+                justifyContent="space-between"
               >
-                <Controller
-                  name="rememberMe"
-                  control={control}
-                  render={({ field }) => (
-                    <Checkbox
-                      {...field}
-                      checked={field.value}
-                      color="default"
-                      aria-label="remember me"
-                    />
-                  )}
-                />
-                <Typography component="p">Remember me</Typography>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                >
+                  <Checkbox
+                    {...register('rememberMe')}
+                    checked={watchedValues.rememberMe}
+                    aria-label="remember me"
+                    color="default"
+                  />
+                  <p>Remember me</p>
+                </Stack>
+                <Link
+                  href="/auth/forgot-password"
+                  underline="hover"
+                  variant="subtitle2"
+                  sx={{ textAlign: 'right', fontSize: '14px', mt: '4px', mr: '8px' }}
+                >
+                  Forgot password?
+                </Link>
               </Stack>
-              <Link
-                href="/auth/forgot-password"
-                underline="hover"
-                variant="subtitle2"
-                sx={{ textAlign: 'right', fontSize: '14px', mt: '4px', mr: '8px' }}
-              >
-                Forgot password?
-              </Link>
             </Stack>
+            {!showPasswordForm && (
+              <Stack
+                gap={2.25}
+                sx={{ marginTop: '-16px' }}
+              >
+                <Divider
+                  sx={{
+                    color: (theme) => theme.palette.grey[500],
+                    '&:before, &:after': { borderColor: (theme) => theme.palette.grey[300] },
+                  }}
+                >
+                  <Typography px={7}>OR</Typography>
+                </Divider>
+                <Button
+                  fullWidth
+                  size="large"
+                  variant="outlined"
+                >
+                  Sign In with SSO
+                </Button>
+              </Stack>
+            )}
           </Stack>
-          
-          {!showPasswordForm && (
-            <Stack
-              gap={2.25}
-              sx={{ marginTop: '-16px' }}
-            >
-              <Divider
-                sx={{
-                  color: (theme) => theme.palette.grey[500],
-                  '&:before, &:after': { borderColor: (theme) => theme.palette.grey[300] },
-                }}
-              >
-                <Typography px={7}>OR</Typography>
-              </Divider>
-              <LoadingButton
-                fullWidth
-                size="large"
-                variant="outlined"
-              >
-                Sign In with SSO
-              </LoadingButton>
-            </Stack>
-          )}
-        </Stack>
-      </form>
-      </CardContent>
-    </Card>
+        </form>
+      </div>
+    </>
   );
 }

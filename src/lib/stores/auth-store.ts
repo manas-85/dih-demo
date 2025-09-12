@@ -5,15 +5,17 @@ import { devtools, persist } from 'zustand/middleware';
 export interface User {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  role: 'admin' | 'user' | 'moderator';
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  name: string;
+  role: string;
   tenantId: string;
+  tenantName: string;
+  firstName?: string;
+  lastName?: string;
+  isActive?: boolean;
+  createdAt?: Date;
+  updatedAt?: Date;
   profileImage?: string;
-  preferences: {
+  preferences?: {
     theme: 'light' | 'dark';
     notifications: boolean;
     language: string;
@@ -108,7 +110,7 @@ export const useAuthStore = create<AuthStore>()(
         
         updateUserPreferences: (preferences) => {
           const { user } = get();
-          if (user) {
+          if (user && user.preferences) {
             const updatedUser = {
               ...user,
               preferences: {

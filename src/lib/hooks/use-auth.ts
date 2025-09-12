@@ -10,13 +10,13 @@ export function useAuth() {
 
   // Login mutation
   const loginMutation = useMutation({
-    mutationFn: (credentials: LoginCredentials) => authService.login(credentials),
+    mutationFn: (credentials: LoginCredentials) => authService.login(credentials, credentials.tenantId),
     onMutate: () => {
       setLoading(true);
     },
     onSuccess: (response: AuthResponse) => {
       setAuth({
-        token: response.token,
+        token: response.accessToken,
         refreshToken: response.refreshToken,
         expiresAt: new Date(response.expiresAt),
         user: response.user,
@@ -38,7 +38,7 @@ export function useAuth() {
     },
     onSuccess: (response: AuthResponse) => {
       setAuth({
-        token: response.token,
+        token: response.accessToken,
         refreshToken: response.refreshToken,
         expiresAt: new Date(response.expiresAt),
         user: response.user,
