@@ -1,6 +1,6 @@
 /**
  * HTTP Client Utility with Timeout Support
- * 
+ *
  * A clean, reusable utility for making HTTP requests with configurable timeouts.
  * Uses modern async/await patterns and AbortController for timeout handling.
  */
@@ -8,7 +8,8 @@
 import axios, { AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 
 // Types for HTTP request options
-export interface HttpRequestOptions extends Omit<AxiosRequestConfig, 'timeout'> {
+export interface HttpRequestOptions
+  extends Omit<AxiosRequestConfig, 'timeout'> {
   /** Request timeout in milliseconds (default: 30000) */
   timeout?: number;
   /** Whether to retry on timeout (default: false) */
@@ -26,7 +27,9 @@ export class HttpTimeoutError extends Error {
   public readonly method: string;
 
   constructor(timeout: number, url: string, method: string) {
-    super(`Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`);
+    super(
+      `Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`
+    );
     this.name = 'HttpTimeoutError';
     this.timeout = timeout;
     this.url = url;
@@ -41,7 +44,9 @@ export class HttpNetworkError extends Error {
   public readonly originalError: Error;
 
   constructor(url: string, method: string, originalError: Error) {
-    super(`Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`);
+    super(
+      `Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`
+    );
     this.name = 'HttpNetworkError';
     this.url = url;
     this.method = method;
@@ -59,11 +64,11 @@ const DEFAULT_RETRY_DELAY = 1000; // 1 second
  */
 function createTimeoutController(timeout: number): AbortController {
   const controller = new AbortController();
-  
+
   setTimeout(() => {
     controller.abort();
   }, timeout);
-  
+
   return controller;
 }
 
@@ -78,16 +83,21 @@ function sleep(ms: number): Promise<void> {
  * Determines if an error is a timeout error
  */
 function isTimeoutError(error: any): boolean {
-  return error.name === 'AbortError' || 
-         error.code === 'ECONNABORTED' || 
-         error.message?.includes('timeout');
+  return (
+    error.name === 'AbortError' ||
+    error.code === 'ECONNABORTED' ||
+    error.message?.includes('timeout')
+  );
 }
 
 /**
  * Determines if an error is a network error
  */
 function isNetworkError(error: any): boolean {
-  return !error.response && (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED');
+  return (
+    !error.response &&
+    (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED')
+  );
 }
 
 /**
@@ -123,7 +133,6 @@ async function makeRequest<T = any>(
       // Make the request
       const response = await axios.request<T>(finalConfig);
       return response;
-
     } catch (error) {
       lastError = error as Error;
       const axiosError = error as AxiosError;
@@ -135,13 +144,13 @@ async function makeRequest<T = any>(
           finalConfig.url || 'unknown',
           finalConfig.method || 'GET'
         );
-        
+
         if (retryOnTimeout && attempt < retryAttempts) {
           attempt++;
           await sleep(retryDelay);
           continue;
         }
-        
+
         throw timeoutError;
       }
 
@@ -152,13 +161,13 @@ async function makeRequest<T = any>(
           finalConfig.method || 'GET',
           axiosError
         );
-        
+
         if (retryOnTimeout && attempt < retryAttempts) {
           attempt++;
           await sleep(retryDelay);
           continue;
         }
-        
+
         throw networkError;
       }
 
@@ -194,7 +203,10 @@ export const httpClient = {
     data?: any,
     options: HttpRequestOptions = {}
   ): Promise<T> {
-    const response = await makeRequest<T>({ method: 'POST', url, data }, options);
+    const response = await makeRequest<T>(
+      { method: 'POST', url, data },
+      options
+    );
     return response.data;
   },
 
@@ -206,7 +218,10 @@ export const httpClient = {
     data?: any,
     options: HttpRequestOptions = {}
   ): Promise<T> {
-    const response = await makeRequest<T>({ method: 'PUT', url, data }, options);
+    const response = await makeRequest<T>(
+      { method: 'PUT', url, data },
+      options
+    );
     return response.data;
   },
 
@@ -218,7 +233,10 @@ export const httpClient = {
     data?: any,
     options: HttpRequestOptions = {}
   ): Promise<T> {
-    const response = await makeRequest<T>({ method: 'PATCH', url, data }, options);
+    const response = await makeRequest<T>(
+      { method: 'PATCH', url, data },
+      options
+    );
     return response.data;
   },
 
@@ -246,22 +264,22 @@ export const httpClient = {
 
 /**
  * Convenience function for making HTTP requests with timeout
- * 
+ *
  * @param config - Axios request configuration
  * @param options - HTTP request options including timeout
  * @returns Promise resolving to the response data
- * 
+ *
  * @example
  * // Basic usage with default 30s timeout
  * const data = await httpRequest({ method: 'GET', url: '/api/users' });
- * 
+ *
  * @example
  * // Custom timeout
  * const data = await httpRequest(
  *   { method: 'POST', url: '/api/users', data: userData },
  *   { timeout: 10000 }
  * );
- * 
+ *
  * @example
  * // With retry on timeout
  * const data = await httpRequest(

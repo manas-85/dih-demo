@@ -53,13 +53,8 @@ const XMarkIcon = () => (
 );
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Email is required')
-    .email('Invalid email address'),
-  password: z
-    .string()
-    .min(1, 'Password is required'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
   rememberMe: z.boolean().optional(),
 });
 
@@ -104,221 +99,200 @@ export function LoginForm() {
   return (
     <Card sx={{ maxWidth: 400, width: '100%', borderRadius: 2 }}>
       <CardContent sx={{ p: 4 }}>
-      <Stack
-        gap={0.5}
-        mb={3}
-        sx={{ alignItems: 'center' }}
-      >
-        <Stack
-          direction="row"
-          gap={1}
-          alignItems="center"
-        >
-          <Typography sx={{ fontWeight: '500', fontSize: '20px' }}>Hello!</Typography>
-          <HandWaveIcon />
-        </Stack>
-        <Stack
-          sx={{ alignItems: 'center' }}
-          gap={0.5}
-        >
-          <Typography variant="h5">Great to have you back!</Typography>
-          <Typography variant="body1">Please enter your user credentials below:</Typography>
-        </Stack>
-      </Stack>
-
-      {loginError && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {loginError.message || 'Login failed. Please try again.'}
-        </Alert>
-      )}
-
-      <form
-        noValidate
-        onSubmit={handleSubmit(onSubmit)}
-      >
-        <Stack
-          pb={2}
-          gap={2}
-        >
-          <Stack gap={2}>
-            <Stack>
-              <Controller
-                name="email"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    {...field}
-                    variant="outlined"
-                    autoFocus
-                    disabled={showPasswordForm}
-                    error={!!(errors.email)}
-                    fullWidth
-                    label="Email Address"
-                    type="email"
-                    InputProps={{
-                      endAdornment: showPasswordForm && (
-                        <InputAdornment position="end">
-                          <IconButton
-                            onClick={() => {
-                              setShowPasswordForm(false);
-                            }}
-                          >
-                            <XMarkIcon />
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                )}
-              />
-              <FormHelperText
-                sx={{ pl: 2 }}
-                error={!!errors.email}
-              >
-                {errors.email?.message}
-              </FormHelperText>
-            </Stack>
-            
-            {showPasswordForm && (
-              <Fade
-                in={showPasswordForm}
-                timeout={1000}
-              >
-                <Stack>
-                  <Controller
-                    name="password"
-                    control={control}
-                    render={({ field }) => (
-                      <TextField
-                        {...field}
-                        variant="outlined"
-                        error={!!(errors.password)}
-                        fullWidth
-                        label="Password"
-                        type={showPassword ? 'text' : 'password'}
-                        InputProps={{
-                          endAdornment: (
-                            <InputAdornment position="end">
-                              <IconButton
-                                onClick={() => {
-                                  setShowPassword(!showPassword);
-                                }}
-                              >
-                                {showPassword ? <EyeIcon /> : <EyeSlashIcon />}
-                              </IconButton>
-                            </InputAdornment>
-                          ),
-                        }}
-                      />
-                    )}
-                  />
-                  {errors.password && (
-                    <FormHelperText
-                      error
-                      sx={{ pl: 2 }}
-                    >
-                      {errors.password.message}
-                    </FormHelperText>
-                  )}
-                </Stack>
-              </Fade>
-            )}
+        <Stack gap={0.5} mb={3} sx={{ alignItems: 'center' }}>
+          <Stack direction="row" gap={1} alignItems="center">
+            <Typography sx={{ fontWeight: '500', fontSize: '20px' }}>
+              Hello!
+            </Typography>
+            <HandWaveIcon />
           </Stack>
-          
-          <Stack>
-            {!showPasswordForm && (
-              <Fade in={!showPasswordForm}>
-                <LoadingButton
-                  fullWidth
-                  size="large"
-                  type="submit"
-                  variant="contained"
-                  loading={isLoggingIn}
-                  loadingPosition="end"
-                >
-                  <span>Continue</span>
-                </LoadingButton>
-              </Fade>
-            )}
-            
-            {showPasswordForm && (
-              <Fade
-                in={showPasswordForm}
-                style={{ transformOrigin: '0 0 0' }}
-                timeout={1000}
-              >
-                <LoadingButton
-                  fullWidth
-                  size="large"
-                  type="submit"
-                  variant="contained"
-                  loading={isLoggingIn}
-                  loadingPosition="end"
-                >
-                  <span>Login</span>
-                </LoadingButton>
-              </Fade>
-            )}
-            
-            <Stack
-              direction="row"
-              alignItems="center"
-              width="100%"
-              justifyContent="space-between"
-            >
-              <Stack
-                direction="row"
-                alignItems="center"
-              >
+          <Stack sx={{ alignItems: 'center' }} gap={0.5}>
+            <Typography variant="h5">Great to have you back!</Typography>
+            <Typography variant="body1">
+              Please enter your user credentials below:
+            </Typography>
+          </Stack>
+        </Stack>
+
+        {loginError && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {loginError.message || 'Login failed. Please try again.'}
+          </Alert>
+        )}
+
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+          <Stack pb={2} gap={2}>
+            <Stack gap={2}>
+              <Stack>
                 <Controller
-                  name="rememberMe"
+                  name="email"
                   control={control}
                   render={({ field }) => (
-                    <Checkbox
+                    <TextField
                       {...field}
-                      checked={field.value}
-                      color="default"
-                      aria-label="remember me"
+                      variant="outlined"
+                      autoFocus
+                      disabled={showPasswordForm}
+                      error={!!errors.email}
+                      fullWidth
+                      label="Email Address"
+                      type="email"
+                      InputProps={{
+                        endAdornment: showPasswordForm && (
+                          <InputAdornment position="end">
+                            <IconButton
+                              onClick={() => {
+                                setShowPasswordForm(false);
+                              }}
+                            >
+                              <XMarkIcon />
+                            </IconButton>
+                          </InputAdornment>
+                        ),
+                      }}
                     />
                   )}
                 />
-                <Typography component="p">Remember me</Typography>
+                <FormHelperText sx={{ pl: 2 }} error={!!errors.email}>
+                  {errors.email?.message}
+                </FormHelperText>
               </Stack>
-              <Link
-                href="/auth/forgot-password"
-                underline="hover"
-                variant="subtitle2"
-                sx={{ textAlign: 'right', fontSize: '14px', mt: '4px', mr: '8px' }}
-              >
-                Forgot password?
-              </Link>
+
+              {showPasswordForm && (
+                <Fade in={showPasswordForm} timeout={1000}>
+                  <Stack>
+                    <Controller
+                      name="password"
+                      control={control}
+                      render={({ field }) => (
+                        <TextField
+                          {...field}
+                          variant="outlined"
+                          error={!!errors.password}
+                          fullWidth
+                          label="Password"
+                          type={showPassword ? 'text' : 'password'}
+                          InputProps={{
+                            endAdornment: (
+                              <InputAdornment position="end">
+                                <IconButton
+                                  onClick={() => {
+                                    setShowPassword(!showPassword);
+                                  }}
+                                >
+                                  {showPassword ? (
+                                    <EyeIcon />
+                                  ) : (
+                                    <EyeSlashIcon />
+                                  )}
+                                </IconButton>
+                              </InputAdornment>
+                            ),
+                          }}
+                        />
+                      )}
+                    />
+                    {errors.password && (
+                      <FormHelperText error sx={{ pl: 2 }}>
+                        {errors.password.message}
+                      </FormHelperText>
+                    )}
+                  </Stack>
+                </Fade>
+              )}
             </Stack>
+
+            <Stack>
+              {!showPasswordForm && (
+                <Fade in={!showPasswordForm}>
+                  <LoadingButton
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="contained"
+                    loading={isLoggingIn}
+                    loadingPosition="end"
+                  >
+                    <span>Continue</span>
+                  </LoadingButton>
+                </Fade>
+              )}
+
+              {showPasswordForm && (
+                <Fade
+                  in={showPasswordForm}
+                  style={{ transformOrigin: '0 0 0' }}
+                  timeout={1000}
+                >
+                  <LoadingButton
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="contained"
+                    loading={isLoggingIn}
+                    loadingPosition="end"
+                  >
+                    <span>Login</span>
+                  </LoadingButton>
+                </Fade>
+              )}
+
+              <Stack
+                direction="row"
+                alignItems="center"
+                width="100%"
+                justifyContent="space-between"
+              >
+                <Stack direction="row" alignItems="center">
+                  <Controller
+                    name="rememberMe"
+                    control={control}
+                    render={({ field }) => (
+                      <Checkbox
+                        {...field}
+                        checked={field.value}
+                        color="default"
+                        aria-label="remember me"
+                      />
+                    )}
+                  />
+                  <Typography component="p">Remember me</Typography>
+                </Stack>
+                <Link
+                  href="/auth/forgot-password"
+                  underline="hover"
+                  variant="subtitle2"
+                  sx={{
+                    textAlign: 'right',
+                    fontSize: '14px',
+                    mt: '4px',
+                    mr: '8px',
+                  }}
+                >
+                  Forgot password?
+                </Link>
+              </Stack>
+            </Stack>
+
+            {!showPasswordForm && (
+              <Stack gap={2.25} sx={{ marginTop: '-16px' }}>
+                <Divider
+                  sx={{
+                    color: theme => theme.palette.grey[500],
+                    '&:before, &:after': {
+                      borderColor: theme => theme.palette.grey[300],
+                    },
+                  }}
+                >
+                  <Typography px={7}>OR</Typography>
+                </Divider>
+                <LoadingButton fullWidth size="large" variant="outlined">
+                  Sign In with SSO
+                </LoadingButton>
+              </Stack>
+            )}
           </Stack>
-          
-          {!showPasswordForm && (
-            <Stack
-              gap={2.25}
-              sx={{ marginTop: '-16px' }}
-            >
-              <Divider
-                sx={{
-                  color: (theme) => theme.palette.grey[500],
-                  '&:before, &:after': { borderColor: (theme) => theme.palette.grey[300] },
-                }}
-              >
-                <Typography px={7}>OR</Typography>
-              </Divider>
-              <LoadingButton
-                fullWidth
-                size="large"
-                variant="outlined"
-              >
-                Sign In with SSO
-              </LoadingButton>
-            </Stack>
-          )}
-        </Stack>
-      </form>
+        </form>
       </CardContent>
     </Card>
   );

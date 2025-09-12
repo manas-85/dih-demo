@@ -28,13 +28,8 @@ import { useAuth } from '@/lib/hooks/use-auth';
 import type { LoginCredentials } from '@/types/auth';
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, 'Email is required')
-    .email('Invalid email address'),
-  password: z
-    .string()
-    .min(1, 'Password is required'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
   rememberMe: z.boolean().optional(),
 });
 
@@ -99,10 +94,10 @@ export function LoginFormFieldforce() {
           p: 2,
         }}
       >
-        <Card 
-          sx={{ 
-            maxWidth: 480, 
-            width: '100%', 
+        <Card
+          sx={{
+            maxWidth: 480,
+            width: '100%',
             borderRadius: 2,
             boxShadow: '0 10px 40px rgba(0, 0, 0, 0.1)',
             border: '1px solid #e0e0e0',
@@ -111,9 +106,9 @@ export function LoginFormFieldforce() {
           <Box sx={{ p: 5 }}>
             {/* Logo */}
             <Box sx={{ textAlign: 'center', mb: 4 }}>
-              <Typography 
-                variant="h4" 
-                sx={{ 
+              <Typography
+                variant="h4"
+                sx={{
                   color: '#0066CC',
                   fontWeight: 600,
                   fontSize: '32px',
@@ -125,14 +120,10 @@ export function LoginFormFieldforce() {
             </Box>
 
             {/* Greeting */}
-            <Stack
-              gap={0.5}
-              mb={4}
-              sx={{ alignItems: 'center' }}
-            >
-              <Typography 
-                sx={{ 
-                  fontWeight: '500', 
+            <Stack gap={0.5} mb={4} sx={{ alignItems: 'center' }}>
+              <Typography
+                sx={{
+                  fontWeight: '500',
                   fontSize: '20px',
                   display: 'flex',
                   alignItems: 'center',
@@ -141,9 +132,9 @@ export function LoginFormFieldforce() {
               >
                 Hello! <span style={{ fontSize: '20px' }}>👋</span>
               </Typography>
-              <Typography 
-                variant="h5" 
-                sx={{ 
+              <Typography
+                variant="h5"
+                sx={{
                   fontWeight: 600,
                   fontSize: '24px',
                   mb: 0.5,
@@ -151,8 +142,8 @@ export function LoginFormFieldforce() {
               >
                 Great to have you back!
               </Typography>
-              <Typography 
-                variant="body1" 
+              <Typography
+                variant="body1"
                 color="text.secondary"
                 sx={{ fontSize: '14px' }}
               >
@@ -221,10 +212,16 @@ export function LoginFormFieldforce() {
                               endAdornment: (
                                 <InputAdornment position="end">
                                   <IconButton
-                                    onClick={() => setShowPassword(!showPassword)}
+                                    onClick={() =>
+                                      setShowPassword(!showPassword)
+                                    }
                                     edge="end"
                                   >
-                                    {showPassword ? <VisibilityOff /> : <Visibility />}
+                                    {showPassword ? (
+                                      <VisibilityOff />
+                                    ) : (
+                                      <Visibility />
+                                    )}
                                   </IconButton>
                                 </InputAdornment>
                               ),
@@ -321,7 +318,7 @@ export function LoginFormFieldforce() {
                   <Link
                     href="/auth/forgot-password"
                     underline="hover"
-                    sx={{ 
+                    sx={{
                       fontSize: '14px',
                       color: '#5865F2',
                       textDecoration: 'none',
@@ -338,8 +335,8 @@ export function LoginFormFieldforce() {
                 {!showPasswordForm && (
                   <>
                     <Divider sx={{ my: 2 }}>
-                      <Typography 
-                        variant="body2" 
+                      <Typography
+                        variant="body2"
                         color="text.secondary"
                         sx={{ px: 2 }}
                       >

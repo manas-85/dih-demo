@@ -4,9 +4,15 @@ import { UserFactory } from '../factories/user.factory';
 export const handlers = [
   // Authentication endpoints
   http.post('/api/auth/login', async ({ request }) => {
-    const credentials = await request.json() as { email: string; password: string };
-    
-    if (credentials.email === 'admin@test.com' && credentials.password === 'password123') {
+    const credentials = (await request.json()) as {
+      email: string;
+      password: string;
+    };
+
+    if (
+      credentials.email === 'admin@test.com' &&
+      credentials.password === 'password123'
+    ) {
       return HttpResponse.json({
         data: {
           token: 'mock-jwt-token',
@@ -16,11 +22,8 @@ export const handlers = [
         },
       });
     }
-    
-    return HttpResponse.json(
-      { error: 'Invalid credentials' },
-      { status: 401 }
-    );
+
+    return HttpResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }),
 
   http.post('/api/auth/logout', () => {
@@ -28,8 +31,8 @@ export const handlers = [
   }),
 
   http.post('/api/auth/refresh', async ({ request }) => {
-    const { refreshToken } = await request.json() as { refreshToken: string };
-    
+    const { refreshToken } = (await request.json()) as { refreshToken: string };
+
     if (refreshToken === 'mock-refresh-token') {
       return HttpResponse.json({
         data: {
@@ -38,7 +41,7 @@ export const handlers = [
         },
       });
     }
-    
+
     return HttpResponse.json(
       { error: 'Invalid refresh token' },
       { status: 401 }
@@ -51,17 +54,18 @@ export const handlers = [
     const page = Number(url.searchParams.get('page')) || 1;
     const limit = Number(url.searchParams.get('limit')) || 10;
     const search = url.searchParams.get('search');
-    
+
     let users = UserFactory.buildList(limit);
-    
+
     if (search) {
-      users = users.filter(user => 
-        user.firstName.toLowerCase().includes(search.toLowerCase()) ||
-        user.lastName.toLowerCase().includes(search.toLowerCase()) ||
-        user.email.toLowerCase().includes(search.toLowerCase())
+      users = users.filter(
+        user =>
+          user.firstName.toLowerCase().includes(search.toLowerCase()) ||
+          user.lastName.toLowerCase().includes(search.toLowerCase()) ||
+          user.email.toLowerCase().includes(search.toLowerCase())
       );
     }
-    
+
     return HttpResponse.json({
       data: users,
       meta: {
@@ -75,45 +79,45 @@ export const handlers = [
       },
     });
   }),
-  
+
   http.post('/api/users', async ({ request }) => {
     const userData = await request.json();
     const newUser = UserFactory.build(userData as any);
-    
+
     return HttpResponse.json(
-      { 
+      {
         data: newUser,
-        meta: { timestamp: new Date().toISOString() }
+        meta: { timestamp: new Date().toISOString() },
       },
       { status: 201 }
     );
   }),
-  
+
   http.get('/api/users/:id', ({ params }) => {
     const user = UserFactory.build({ id: params.id as string });
     return HttpResponse.json({
       data: user,
-      meta: { timestamp: new Date().toISOString() }
+      meta: { timestamp: new Date().toISOString() },
     });
   }),
 
   http.put('/api/users/:id', async ({ params, request }) => {
     const updates = await request.json();
-    const user = UserFactory.build({ 
+    const user = UserFactory.build({
       id: params.id as string,
-      ...updates
+      ...updates,
     });
-    
+
     return HttpResponse.json({
       data: user,
-      meta: { timestamp: new Date().toISOString() }
+      meta: { timestamp: new Date().toISOString() },
     });
   }),
 
   http.delete('/api/users/:id', () => {
     return HttpResponse.json(null, { status: 204 });
   }),
-  
+
   // Dashboard endpoints
   http.get('/api/dashboard', () => {
     return HttpResponse.json({
@@ -139,7 +143,7 @@ export const handlers = [
           },
         ],
       },
-      meta: { timestamp: new Date().toISOString() }
+      meta: { timestamp: new Date().toISOString() },
     });
   }),
 
@@ -152,7 +156,7 @@ export const handlers = [
         bounceRate: 0.35,
         averageSessionDuration: 185,
       },
-      meta: { timestamp: new Date().toISOString() }
+      meta: { timestamp: new Date().toISOString() },
     });
   }),
 
@@ -178,18 +182,20 @@ export const handlers = [
           },
         ],
       },
-      meta: { timestamp: new Date().toISOString() }
+      meta: { timestamp: new Date().toISOString() },
     });
   }),
-  
+
   // Error scenarios for testing
   http.get('/api/users/error', () => {
     return HttpResponse.json(
-      { 
-        errors: [{
-          code: 'INTERNAL_ERROR',
-          message: 'Internal server error'
-        }]
+      {
+        errors: [
+          {
+            code: 'INTERNAL_ERROR',
+            message: 'Internal server error',
+          },
+        ],
       },
       { status: 500 }
     );

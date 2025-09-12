@@ -30,27 +30,27 @@ export const CreateUserDtoFactory = Factory.define(() => ({
 
 // Pre-built users for testing
 export const TestUsers = {
-  admin: UserFactory.build({ 
-    role: 'admin', 
+  admin: UserFactory.build({
+    role: 'admin',
     email: 'admin@test.com',
     firstName: 'Admin',
     lastName: 'User',
-    isActive: true 
+    isActive: true,
   }),
-  
-  regularUser: UserFactory.build({ 
+
+  regularUser: UserFactory.build({
     role: 'user',
     email: 'user@test.com',
     firstName: 'Regular',
     lastName: 'User',
-    isActive: true 
+    isActive: true,
   }),
-  
-  inactiveUser: UserFactory.build({ 
+
+  inactiveUser: UserFactory.build({
     role: 'user',
     email: 'inactive@test.com',
     firstName: 'Inactive',
     lastName: 'User',
-    isActive: false 
+    isActive: false,
   }),
 };

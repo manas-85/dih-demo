@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { 
-  Box, 
-  Card, 
-  CardContent, 
-  Typography, 
-  TextField, 
+import {
+  Box,
+  Card,
+  CardContent,
+  Typography,
+  TextField,
   Button,
   Stack,
   Alert,
@@ -16,10 +16,15 @@ import {
   InputAdornment,
   IconButton,
   Divider,
-  Fade
+  Fade,
 } from '@mui/material';
 import { LoadingButton } from '@mui/lab';
-import { Visibility, VisibilityOff, WavingHand, Close } from '@mui/icons-material';
+import {
+  Visibility,
+  VisibilityOff,
+  WavingHand,
+  Close,
+} from '@mui/icons-material';
 
 export default function SimpleLoginPage() {
   const [email, setEmail] = useState('');
@@ -42,15 +47,14 @@ export default function SimpleLoginPage() {
   const handleLogin = async () => {
     setIsLoading(true);
     setError('');
-    
+
     try {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       // Mock successful login
       console.log('Login successful!', { email, password, rememberMe });
       alert('Login successful! (This is a demo)');
-      
     } catch (err) {
       setError('Login failed. Please try again.');
     } finally {
@@ -78,23 +82,14 @@ export default function SimpleLoginPage() {
       <Card sx={{ maxWidth: 400, width: '100%', borderRadius: 2 }}>
         <CardContent sx={{ p: 4 }}>
           {/* Header */}
-          <Stack
-            gap={0.5}
-            mb={3}
-            sx={{ alignItems: 'center' }}
-          >
-            <Stack
-              direction="row"
-              gap={1}
-              alignItems="center"
-            >
-              <Typography sx={{ fontWeight: '500', fontSize: '20px' }}>Hello!</Typography>
+          <Stack gap={0.5} mb={3} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" gap={1} alignItems="center">
+              <Typography sx={{ fontWeight: '500', fontSize: '20px' }}>
+                Hello!
+              </Typography>
               <WavingHand sx={{ color: '#FFB300', fontSize: '20px' }} />
             </Stack>
-            <Stack
-              sx={{ alignItems: 'center' }}
-              gap={0.5}
-            >
+            <Stack sx={{ alignItems: 'center' }} gap={0.5}>
               <Typography variant="h5">Great to have you back!</Typography>
               <Typography variant="body1" color="text.secondary">
                 Please enter your user credentials below:
@@ -116,7 +111,7 @@ export default function SimpleLoginPage() {
                 label="Email Address"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={e => setEmail(e.target.value)}
                 disabled={showPasswordForm}
                 autoFocus
                 InputProps={{
@@ -139,7 +134,7 @@ export default function SimpleLoginPage() {
                     label="Password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={e => setPassword(e.target.value)}
                     InputProps={{
                       endAdornment: (
                         <InputAdornment position="end">
@@ -195,7 +190,7 @@ export default function SimpleLoginPage() {
                   control={
                     <Checkbox
                       checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
+                      onChange={e => setRememberMe(e.target.checked)}
                       size="small"
                     />
                   }
@@ -219,11 +214,7 @@ export default function SimpleLoginPage() {
                     OR
                   </Typography>
                 </Divider>
-                <Button
-                  fullWidth
-                  size="large"
-                  variant="outlined"
-                >
+                <Button fullWidth size="large" variant="outlined">
                   Sign In with SSO
                 </Button>
               </Stack>

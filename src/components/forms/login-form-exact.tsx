@@ -25,11 +25,11 @@ import { z } from 'zod';
 import Fade from '@mui/material/Fade';
 import { useAuth } from '@/lib/hooks/use-auth';
 import type { LoginCredentials } from '@/types/auth';
-import { 
-  Visibility, 
-  VisibilityOff, 
-  WavingHand, 
-  Close 
+import {
+  Visibility,
+  VisibilityOff,
+  WavingHand,
+  Close,
 } from '@mui/icons-material';
 
 const validationSchema = z.object({
@@ -71,7 +71,7 @@ export function LoginFormExact() {
 
   const onSubmit = async (values: any) => {
     setButtonLoading(true);
-    
+
     if (!showPasswordForm) {
       // First step - just show password form
       setShowPasswordForm(true);
@@ -95,37 +95,26 @@ export function LoginFormExact() {
   return (
     <>
       <div>
-        <Stack
-          gap={0.5}
-          mb={macDown ? 2 : 2}
-          sx={{ alignItems: 'center' }}
-        >
-          <Stack
-            direction="row"
-            gap={1}
-            alignItems="center"
-          >
-            <Typography sx={{ fontWeight: '500', fontSize: '18px' }}>Hello!</Typography>
+        <Stack gap={0.5} mb={macDown ? 2 : 2} sx={{ alignItems: 'center' }}>
+          <Stack direction="row" gap={1} alignItems="center">
+            <Typography sx={{ fontWeight: '500', fontSize: '18px' }}>
+              Hello!
+            </Typography>
             <SvgIcon sx={{ color: '#FFB300', fontSize: '20px', mb: '8px' }}>
               <WavingHand />
             </SvgIcon>
           </Stack>
-          <Stack
-            sx={{ alignItems: 'center' }}
-            gap={0.25}
-          >
-            <Typography variant="h6" sx={{ fontSize: '18px', fontWeight: 500 }}>Great to have you back!</Typography>
-            <Typography variant="body2" sx={{ fontSize: '14px' }}>Please enter your user credentials below:</Typography>
+          <Stack sx={{ alignItems: 'center' }} gap={0.25}>
+            <Typography variant="h6" sx={{ fontSize: '18px', fontWeight: 500 }}>
+              Great to have you back!
+            </Typography>
+            <Typography variant="body2" sx={{ fontSize: '14px' }}>
+              Please enter your user credentials below:
+            </Typography>
           </Stack>
         </Stack>
-        <form
-          noValidate
-          onSubmit={handleSubmit(onSubmit)}
-        >
-          <Stack
-            pb={1.5}
-            gap={1.5}
-          >
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+          <Stack pb={1.5} gap={1.5}>
             <Stack gap={1.5}>
               <Stack>
                 <TextField
@@ -153,18 +142,12 @@ export function LoginFormExact() {
                     ),
                   }}
                 />
-                <FormHelperText
-                  sx={{ pl: 2 }}
-                  error={!!errors.email}
-                >
+                <FormHelperText sx={{ pl: 2 }} error={!!errors.email}>
                   {errors.email?.message}
                 </FormHelperText>
               </Stack>
               {showPasswordForm && (
-                <Fade
-                  in={showPasswordForm}
-                  timeout={1000}
-                >
+                <Fade in={showPasswordForm} timeout={1000}>
                   <Stack>
                     <TextField
                       {...register('password')}
@@ -182,7 +165,11 @@ export function LoginFormExact() {
                               }}
                             >
                               <SvgIcon>
-                                {showPassword ? <Visibility /> : <VisibilityOff />}
+                                {showPassword ? (
+                                  <Visibility />
+                                ) : (
+                                  <VisibilityOff />
+                                )}
                               </SvgIcon>
                             </IconButton>
                           </InputAdornment>
@@ -190,10 +177,7 @@ export function LoginFormExact() {
                       }}
                     />
                     {errors.password && (
-                      <FormHelperText
-                        error
-                        sx={{ pl: 2 }}
-                      >
+                      <FormHelperText error sx={{ pl: 2 }}>
                         {errors.password.message}
                       </FormHelperText>
                     )}
@@ -242,10 +226,7 @@ export function LoginFormExact() {
                 width="100%"
                 justifyContent="space-between"
               >
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                >
+                <Stack direction="row" alignItems="center">
                   <Checkbox
                     {...register('rememberMe')}
                     checked={watchedValues.rememberMe}
@@ -258,30 +239,30 @@ export function LoginFormExact() {
                   href="/auth/forgot-password"
                   underline="hover"
                   variant="subtitle2"
-                  sx={{ textAlign: 'right', fontSize: '14px', mt: '4px', mr: '8px' }}
+                  sx={{
+                    textAlign: 'right',
+                    fontSize: '14px',
+                    mt: '4px',
+                    mr: '8px',
+                  }}
                 >
                   Forgot password?
                 </Link>
               </Stack>
             </Stack>
             {!showPasswordForm && (
-              <Stack
-                gap={2.25}
-                sx={{ marginTop: '-16px' }}
-              >
+              <Stack gap={2.25} sx={{ marginTop: '-16px' }}>
                 <Divider
                   sx={{
-                    color: (theme) => theme.palette.grey[500],
-                    '&:before, &:after': { borderColor: (theme) => theme.palette.grey[300] },
+                    color: theme => theme.palette.grey[500],
+                    '&:before, &:after': {
+                      borderColor: theme => theme.palette.grey[300],
+                    },
                   }}
                 >
                   <Typography px={7}>OR</Typography>
                 </Divider>
-                <Button
-                  fullWidth
-                  size="large"
-                  variant="outlined"
-                >
+                <Button fullWidth size="large" variant="outlined">
                   Sign In with SSO
                 </Button>
               </Stack>

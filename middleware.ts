@@ -14,12 +14,7 @@ const publicRoutes = [
 ];
 
 // Routes that require authentication
-const protectedRoutes = [
-  '/dashboard',
-  '/users',
-  '/settings',
-  '/reports',
-];
+const protectedRoutes = ['/dashboard', '/users', '/settings', '/reports'];
 
 // API routes that require authentication
 const protectedApiRoutes = [
@@ -31,8 +26,9 @@ const protectedApiRoutes = [
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get('auth-token')?.value || 
-                request.headers.get('authorization')?.replace('Bearer ', '');
+  const token =
+    request.cookies.get('auth-token')?.value ||
+    request.headers.get('authorization')?.replace('Bearer ', '');
 
   // Skip middleware for static files and Next.js internals
   if (
@@ -45,16 +41,16 @@ export async function middleware(request: NextRequest) {
   }
 
   // Check if route is public
-  const isPublicRoute = publicRoutes.some(route => 
-    pathname === route || pathname.startsWith(`${route}/`)
+  const isPublicRoute = publicRoutes.some(
+    route => pathname === route || pathname.startsWith(`${route}/`)
   );
 
   // Check if route is protected
-  const isProtectedRoute = protectedRoutes.some(route => 
+  const isProtectedRoute = protectedRoutes.some(route =>
     pathname.startsWith(route)
   );
 
-  const isProtectedApiRoute = protectedApiRoutes.some(route => 
+  const isProtectedApiRoute = protectedApiRoutes.some(route =>
     pathname.startsWith(route)
   );
 
@@ -87,38 +83,39 @@ export async function middleware(request: NextRequest) {
       const secret = new TextEncoder().encode(
         process.env.JWT_SECRET || 'fallback-secret-key'
       );
-      
+
       await jwtVerify(token, secret);
 
       // Token is valid, continue
       const response = NextResponse.next();
-      
+
       // Add security headers
       response.headers.set('X-Frame-Options', 'DENY');
       response.headers.set('X-Content-Type-Options', 'nosniff');
-      response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      response.headers.set(
+        'Referrer-Policy',
+        'strict-origin-when-cross-origin'
+      );
       response.headers.set('X-XSS-Protection', '1; mode=block');
-      
+
       // Add CSRF token header for API requests
       if (pathname.startsWith('/api/')) {
         response.headers.set('X-CSRF-Token', generateCSRFToken());
       }
-      
-      return response;
 
+      return response;
     } catch (error) {
       console.error('Token verification failed:', error);
 
       // Token is invalid
       if (pathname.startsWith('/api/')) {
-        return NextResponse.json(
-          { error: 'Invalid token' },
-          { status: 401 }
-        );
+        return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
       }
-      
+
       // Clear invalid token and redirect to login
-      const response = NextResponse.redirect(new URL('/auth/login', request.url));
+      const response = NextResponse.redirect(
+        new URL('/auth/login', request.url)
+      );
       response.cookies.delete('auth-token');
       return response;
     }
@@ -138,16 +135,19 @@ export async function middleware(request: NextRequest) {
 // Simple in-memory rate limiting (use Redis in production)
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
-async function handleRateLimit(request: NextRequest): Promise<NextResponse | null> {
-  const ip = request.headers.get('x-forwarded-for') || 
-           request.headers.get('x-real-ip') || 
-           'anonymous';
+async function handleRateLimit(
+  request: NextRequest
+): Promise<NextResponse | null> {
+  const ip =
+    request.headers.get('x-forwarded-for') ||
+    request.headers.get('x-real-ip') ||
+    'anonymous';
   const now = Date.now();
   const windowMs = 15 * 60 * 1000; // 15 minutes
   const maxRequests = 100; // 100 requests per window
 
   const clientData = rateLimitMap.get(ip);
-  
+
   if (!clientData || now > clientData.resetTime) {
     rateLimitMap.set(ip, { count: 1, resetTime: now + windowMs });
     return null;
@@ -156,13 +156,15 @@ async function handleRateLimit(request: NextRequest): Promise<NextResponse | nul
   if (clientData.count >= maxRequests) {
     return NextResponse.json(
       { error: 'Too many requests' },
-      { 
+      {
         status: 429,
         headers: {
           'X-RateLimit-Limit': maxRequests.toString(),
           'X-RateLimit-Remaining': '0',
-          'X-RateLimit-Reset': Math.ceil(clientData.resetTime / 1000).toString(),
-        }
+          'X-RateLimit-Reset': Math.ceil(
+            clientData.resetTime / 1000
+          ).toString(),
+        },
       }
     );
   }

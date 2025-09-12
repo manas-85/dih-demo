@@ -1,11 +1,16 @@
 /**
  * HTTP Client Usage Examples
- * 
+ *
  * This file demonstrates how to use the HTTP client utility with various timeout configurations.
  * Run these examples to see the timeout functionality in action.
  */
 
-import { httpClient, httpRequest, HttpTimeoutError, HttpNetworkError } from '@/lib/utils/httpClient';
+import {
+  httpClient,
+  httpRequest,
+  HttpTimeoutError,
+  HttpNetworkError,
+} from '@/lib/utils/httpClient';
 
 // Example data types
 interface User {
@@ -56,7 +61,9 @@ export async function fetchUsersWithCustomTimeout(): Promise<User[]> {
 }
 
 // Example 3: POST request with custom timeout and headers
-export async function createUserWithTimeout(userData: CreateUserRequest): Promise<User> {
+export async function createUserWithTimeout(
+  userData: CreateUserRequest
+): Promise<User> {
   try {
     console.log('Creating user with 10s timeout...');
     const newUser = await httpClient.post<User>('/api/users', userData, {
@@ -115,7 +122,7 @@ export async function genericRequestExample(): Promise<any> {
       {
         timeout: 8000, // 8 seconds
         headers: {
-          'Accept': 'application/json',
+          Accept: 'application/json',
         },
       }
     );
@@ -132,12 +139,19 @@ export async function genericRequestExample(): Promise<any> {
 }
 
 // Example 6: PUT request with timeout
-export async function updateUserWithTimeout(id: number, userData: Partial<User>): Promise<User> {
+export async function updateUserWithTimeout(
+  id: number,
+  userData: Partial<User>
+): Promise<User> {
   try {
     console.log(`Updating user ${id} with 15s timeout...`);
-    const updatedUser = await httpClient.put<User>(`/api/users/${id}`, userData, {
-      timeout: 15000, // 15 seconds
-    });
+    const updatedUser = await httpClient.put<User>(
+      `/api/users/${id}`,
+      userData,
+      {
+        timeout: 15000, // 15 seconds
+      }
+    );
     console.log('User updated successfully:', updatedUser);
     return updatedUser;
   } catch (error) {
@@ -169,14 +183,17 @@ export async function deleteUserWithTimeout(id: number): Promise<void> {
 }
 
 // Example 8: Batch requests with different timeouts
-export async function batchRequestsExample(): Promise<{ users: User[]; posts: any[] }> {
+export async function batchRequestsExample(): Promise<{
+  users: User[];
+  posts: any[];
+}> {
   try {
     console.log('Making batch requests with different timeouts...');
-    
+
     // Start both requests concurrently
     const [users, posts] = await Promise.allSettled([
       httpClient.get<User[]>('/api/users', { timeout: 10000 }), // 10s timeout
-      httpClient.get<any[]>('/api/posts', { timeout: 5000 }),   // 5s timeout
+      httpClient.get<any[]>('/api/posts', { timeout: 5000 }), // 5s timeout
     ]);
 
     const result = {

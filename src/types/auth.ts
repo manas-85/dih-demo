@@ -36,9 +36,9 @@ export interface AuthError {
   field?: string;
 }
 
-export type AuthState = 
-  | 'idle' 
-  | 'loading' 
-  | 'authenticated' 
-  | 'unauthenticated' 
+export type AuthState =
+  | 'idle'
+  | 'loading'
+  | 'authenticated'
+  | 'unauthenticated'
   | 'error';

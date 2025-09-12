@@ -11,7 +11,7 @@ export const capitalize = (str: string): string => {
 export const camelCaseToTitleCase = (str: string): string => {
   return str
     .replace(/([A-Z])/g, ' $1')
-    .replace(/^./, (str) => str.toUpperCase())
+    .replace(/^./, str => str.toUpperCase())
     .trim();
 };
 
@@ -24,7 +24,10 @@ export const slugify = (str: string): string => {
 };
 
 // Date utilities
-export const formatDate = (date: Date | string, options?: Intl.DateTimeFormatOptions): string => {
+export const formatDate = (
+  date: Date | string,
+  options?: Intl.DateTimeFormatOptions
+): string => {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   const defaultOptions: Intl.DateTimeFormatOptions = {
     year: 'numeric',
@@ -51,15 +54,21 @@ export const getRelativeTime = (date: Date | string): string => {
   const diffInSeconds = Math.floor((now.getTime() - dateObj.getTime()) / 1000);
 
   if (diffInSeconds < 60) return 'just now';
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
-  if (diffInSeconds < 2592000) return `${Math.floor(diffInSeconds / 86400)} days ago`;
-  
+  if (diffInSeconds < 3600)
+    return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+  if (diffInSeconds < 86400)
+    return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+  if (diffInSeconds < 2592000)
+    return `${Math.floor(diffInSeconds / 86400)} days ago`;
+
   return formatDate(dateObj);
 };
 
 // Number utilities
-export const formatNumber = (num: number, options?: Intl.NumberFormatOptions): string => {
+export const formatNumber = (
+  num: number,
+  options?: Intl.NumberFormatOptions
+): string => {
   return new Intl.NumberFormat('en-US', options).format(num);
 };
 
@@ -79,20 +88,30 @@ export const unique = <T>(array: T[]): T[] => {
   return [...new Set(array)];
 };
 
-export const groupBy = <T, K extends keyof T>(array: T[], key: K): Record<string, T[]> => {
-  return array.reduce((groups, item) => {
-    const group = String(item[key]);
-    groups[group] = groups[group] || [];
-    groups[group].push(item);
-    return groups;
-  }, {} as Record<string, T[]>);
+export const groupBy = <T, K extends keyof T>(
+  array: T[],
+  key: K
+): Record<string, T[]> => {
+  return array.reduce(
+    (groups, item) => {
+      const group = String(item[key]);
+      groups[group] = groups[group] || [];
+      groups[group].push(item);
+      return groups;
+    },
+    {} as Record<string, T[]>
+  );
 };
 
-export const sortBy = <T>(array: T[], key: keyof T, direction: 'asc' | 'desc' = 'asc'): T[] => {
+export const sortBy = <T>(
+  array: T[],
+  key: keyof T,
+  direction: 'asc' | 'desc' = 'asc'
+): T[] => {
   return [...array].sort((a, b) => {
     const aVal = a[key];
     const bVal = b[key];
-    
+
     if (aVal < bVal) return direction === 'asc' ? -1 : 1;
     if (aVal > bVal) return direction === 'asc' ? 1 : -1;
     return 0;
@@ -106,7 +125,10 @@ export const omit = <T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
   return result;
 };
 
-export const pick = <T extends Record<string, any>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+export const pick = <T extends Record<string, any>, K extends keyof T>(
+  obj: T,
+  keys: K[]
+): Pick<T, K> => {
   const result = {} as Pick<T, K>;
   keys.forEach(key => {
     if (key in obj) {
@@ -128,7 +150,7 @@ export const sleep = (ms: number): Promise<void> => {
 export const debounce = <T extends (...args: any[]) => any>(
   func: T,
   wait: number
-): (...args: Parameters<T>) => void => {
+): ((...args: Parameters<T>) => void) => {
   let timeout: NodeJS.Timeout;
   return (...args: Parameters<T>) => {
     clearTimeout(timeout);
@@ -139,7 +161,7 @@ export const debounce = <T extends (...args: any[]) => any>(
 export const throttle = <T extends (...args: any[]) => any>(
   func: T,
   limit: number
-): (...args: Parameters<T>) => void => {
+): ((...args: Parameters<T>) => void) => {
   let inThrottle: boolean;
   return (...args: Parameters<T>) => {
     if (!inThrottle) {
@@ -161,7 +183,11 @@ export const copyToClipboard = async (text: string): Promise<boolean> => {
   }
 };
 
-export const downloadFile = (data: Blob | string, filename: string, type = 'text/plain'): void => {
+export const downloadFile = (
+  data: Blob | string,
+  filename: string,
+  type = 'text/plain'
+): void => {
   const blob = typeof data === 'string' ? new Blob([data], { type }) : data;
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -185,7 +211,7 @@ export const storage = {
       return defaultValue || null;
     }
   },
-  
+
   set: <T>(key: string, value: T): void => {
     try {
       if (typeof window !== 'undefined') {
@@ -195,7 +221,7 @@ export const storage = {
       console.error(`Error setting localStorage key "${key}":`, error);
     }
   },
-  
+
   remove: (key: string): void => {
     try {
       if (typeof window !== 'undefined') {
@@ -205,7 +231,7 @@ export const storage = {
       console.error(`Error removing localStorage key "${key}":`, error);
     }
   },
-  
+
   clear: (): void => {
     try {
       if (typeof window !== 'undefined') {

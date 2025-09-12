@@ -35,14 +35,14 @@ interface AuthStore {
   isAuthenticated: boolean;
   isLoading: boolean;
   sessionExpiry: Date | null;
-  
+
   // Actions
   setAuth: (session: AuthSession) => void;
   clearAuth: () => void;
   setUser: (user: User) => void;
   setLoading: (loading: boolean) => void;
   updateUserPreferences: (preferences: Partial<User['preferences']>) => void;
-  
+
   // Computed
   isTokenExpired: () => boolean;
   shouldRefreshToken: () => boolean;
@@ -59,18 +59,22 @@ export const useAuthStore = create<AuthStore>()(
         isAuthenticated: false,
         isLoading: false,
         sessionExpiry: null,
-        
+
         // Actions
-        setAuth: (session) => {
-          set({
-            user: session.user,
-            token: session.token,
-            refreshToken: session.refreshToken,
-            sessionExpiry: session.expiresAt,
-            isAuthenticated: true,
-            isLoading: false,
-          }, false, 'setAuth');
-          
+        setAuth: session => {
+          set(
+            {
+              user: session.user,
+              token: session.token,
+              refreshToken: session.refreshToken,
+              sessionExpiry: session.expiresAt,
+              isAuthenticated: true,
+              isLoading: false,
+            },
+            false,
+            'setAuth'
+          );
+
           // Store tokens in localStorage for API client
           if (typeof window !== 'undefined') {
             localStorage.setItem('authToken', session.token);
@@ -78,17 +82,21 @@ export const useAuthStore = create<AuthStore>()(
             localStorage.setItem('tenantId', session.user.tenantId);
           }
         },
-        
+
         clearAuth: () => {
-          set({
-            user: null,
-            token: null,
-            refreshToken: null,
-            sessionExpiry: null,
-            isAuthenticated: false,
-            isLoading: false,
-          }, false, 'clearAuth');
-          
+          set(
+            {
+              user: null,
+              token: null,
+              refreshToken: null,
+              sessionExpiry: null,
+              isAuthenticated: false,
+              isLoading: false,
+            },
+            false,
+            'clearAuth'
+          );
+
           // Clear tokens from localStorage
           if (typeof window !== 'undefined') {
             localStorage.removeItem('authToken');
@@ -97,16 +105,16 @@ export const useAuthStore = create<AuthStore>()(
             localStorage.removeItem('user');
           }
         },
-        
-        setUser: (user) => {
+
+        setUser: user => {
           set({ user }, false, 'setUser');
         },
-        
-        setLoading: (loading) => {
+
+        setLoading: loading => {
           set({ isLoading: loading }, false, 'setLoading');
         },
-        
-        updateUserPreferences: (preferences) => {
+
+        updateUserPreferences: preferences => {
           const { user } = get();
           if (user) {
             const updatedUser = {
@@ -119,14 +127,14 @@ export const useAuthStore = create<AuthStore>()(
             set({ user: updatedUser }, false, 'updateUserPreferences');
           }
         },
-        
+
         // Computed methods
         isTokenExpired: () => {
           const { sessionExpiry } = get();
           if (!sessionExpiry) return true;
           return new Date() > sessionExpiry;
         },
-        
+
         shouldRefreshToken: () => {
           const { sessionExpiry } = get();
           if (!sessionExpiry) return false;
@@ -137,7 +145,7 @@ export const useAuthStore = create<AuthStore>()(
       }),
       {
         name: 'auth-store',
-        partialize: (state) => ({
+        partialize: state => ({
           user: state.user,
           token: state.token,
           refreshToken: state.refreshToken,
@@ -151,22 +159,25 @@ export const useAuthStore = create<AuthStore>()(
 );
 
 // Selectors for optimized subscriptions
-export const useAuth = () => useAuthStore((state) => ({
-  user: state.user,
-  isAuthenticated: state.isAuthenticated,
-  isLoading: state.isLoading,
-  token: state.token,
-}));
+export const useAuth = () =>
+  useAuthStore(state => ({
+    user: state.user,
+    isAuthenticated: state.isAuthenticated,
+    isLoading: state.isLoading,
+    token: state.token,
+  }));
 
-export const useAuthActions = () => useAuthStore((state) => ({
-  setAuth: state.setAuth,
-  clearAuth: state.clearAuth,
-  setUser: state.setUser,
-  setLoading: state.setLoading,
-  updateUserPreferences: state.updateUserPreferences,
-}));
+export const useAuthActions = () =>
+  useAuthStore(state => ({
+    setAuth: state.setAuth,
+    clearAuth: state.clearAuth,
+    setUser: state.setUser,
+    setLoading: state.setLoading,
+    updateUserPreferences: state.updateUserPreferences,
+  }));
 
-export const useAuthHelpers = () => useAuthStore((state) => ({
-  isTokenExpired: state.isTokenExpired,
-  shouldRefreshToken: state.shouldRefreshToken,
-}));
+export const useAuthHelpers = () =>
+  useAuthStore(state => ({
+    isTokenExpired: state.isTokenExpired,
+    shouldRefreshToken: state.shouldRefreshToken,
+  }));

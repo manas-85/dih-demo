@@ -12,10 +12,12 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-export const ModernLayout: FC<LayoutProps> = (props) => {
+export const ModernLayout: FC<LayoutProps> = props => {
   const { children } = props;
   const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1420));
-  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(431));
+  const mobileSize = useMediaQuery((theme: Theme) =>
+    theme.breakpoints.down(431)
+  );
 
   return (
     <Box
@@ -64,9 +66,9 @@ export const ModernLayout: FC<LayoutProps> = (props) => {
               }}
             >
               <Card
-                sx={{ 
-                  width: '100%', 
-                  height: '100%', 
+                sx={{
+                  width: '100%',
+                  height: '100%',
                   padding: macDown ? '24px' : '28px',
                   boxShadow: '0 10px 40px rgba(0, 0, 0, 0.1)',
                 }}
@@ -79,7 +81,12 @@ export const ModernLayout: FC<LayoutProps> = (props) => {
         <Stack
           gap={2}
           alignItems="center"
-          sx={{ width: '100vw', left: 0, position: 'fixed', bottom: mobileSize ? '36px' : '16px' }}
+          sx={{
+            width: '100vw',
+            left: 0,
+            position: 'fixed',
+            bottom: mobileSize ? '36px' : '16px',
+          }}
         >
           <Stack
             direction={mobileSize ? 'column' : 'row'}
@@ -87,10 +94,7 @@ export const ModernLayout: FC<LayoutProps> = (props) => {
             gap={1}
           >
             {mobileSize && (
-              <Stack
-                direction="row"
-                gap={1}
-              >
+              <Stack direction="row" gap={1}>
                 <Button
                   variant="text"
                   size="small"
@@ -129,7 +133,7 @@ export const ModernLayout: FC<LayoutProps> = (props) => {
 
             <Typography
               variant="body2"
-              sx={{ color: (theme) => theme.palette.grey[700] }}
+              sx={{ color: theme => theme.palette.grey[700] }}
             >
               © {new Date().getFullYear()} Fieldforce Inc. All rights reserved.
             </Typography>

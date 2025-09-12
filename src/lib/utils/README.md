@@ -24,7 +24,9 @@ const users = await httpClient.get('/api/users');
 const user = await httpClient.get('/api/users/1', { timeout: 5000 });
 
 // POST with data and custom timeout
-const newUser = await httpClient.post('/api/users', userData, { timeout: 10000 });
+const newUser = await httpClient.post('/api/users', userData, {
+  timeout: 10000,
+});
 ```
 
 ## API Reference
@@ -36,7 +38,7 @@ The main HTTP client object with methods for different HTTP verbs.
 #### Methods
 
 - `get<T>(url, options?)` - GET request
-- `post<T>(url, data?, options?)` - POST request  
+- `post<T>(url, data?, options?)` - POST request
 - `put<T>(url, data?, options?)` - PUT request
 - `patch<T>(url, data?, options?)` - PATCH request
 - `delete<T>(url, options?)` - DELETE request
@@ -54,10 +56,10 @@ const data = await httpRequest(config, options);
 
 ```typescript
 interface HttpRequestOptions {
-  timeout?: number;           // Request timeout in ms (default: 30000)
-  retryOnTimeout?: boolean;   // Retry on timeout (default: false)
-  retryAttempts?: number;     // Number of retry attempts (default: 1)
-  retryDelay?: number;        // Delay between retries in ms (default: 1000)
+  timeout?: number; // Request timeout in ms (default: 30000)
+  retryOnTimeout?: boolean; // Retry on timeout (default: false)
+  retryAttempts?: number; // Number of retry attempts (default: 1)
+  retryDelay?: number; // Delay between retries in ms (default: 1000)
   // ... other AxiosRequestConfig options
 }
 ```
@@ -73,10 +75,14 @@ import { httpClient } from '@/lib/utils/httpClient';
 const users = await httpClient.get<User[]>('/api/users');
 
 // POST request with custom timeout
-const newUser = await httpClient.post<User>('/api/users', {
-  name: 'John Doe',
-  email: 'john@example.com'
-}, { timeout: 10000 });
+const newUser = await httpClient.post<User>(
+  '/api/users',
+  {
+    name: 'John Doe',
+    email: 'john@example.com',
+  },
+  { timeout: 10000 }
+);
 ```
 
 ### Custom Timeouts
@@ -86,8 +92,8 @@ const newUser = await httpClient.post<User>('/api/users', {
 const quickData = await httpClient.get('/api/quick', { timeout: 2000 });
 
 // Longer timeout for slow operations
-const slowData = await httpClient.post('/api/slow-process', data, { 
-  timeout: 60000 // 1 minute
+const slowData = await httpClient.post('/api/slow-process', data, {
+  timeout: 60000, // 1 minute
 });
 ```
 
@@ -99,14 +105,18 @@ const data = await httpClient.get('/api/unreliable', {
   timeout: 5000,
   retryOnTimeout: true,
   retryAttempts: 2,
-  retryDelay: 1000
+  retryDelay: 1000,
 });
 ```
 
 ### Error Handling
 
 ```typescript
-import { httpClient, HttpTimeoutError, HttpNetworkError } from '@/lib/utils/httpClient';
+import {
+  httpClient,
+  HttpTimeoutError,
+  HttpNetworkError,
+} from '@/lib/utils/httpClient';
 
 try {
   const data = await httpClient.get('/api/data', { timeout: 5000 });
@@ -127,15 +137,18 @@ try {
 
 ```typescript
 // Full control over request configuration
-const response = await httpClient.request({
-  method: 'GET',
-  url: '/api/data',
-  params: { page: 1, limit: 10 },
-  headers: { 'Authorization': 'Bearer token' }
-}, {
-  timeout: 15000,
-  retryOnTimeout: true
-});
+const response = await httpClient.request(
+  {
+    method: 'GET',
+    url: '/api/data',
+    params: { page: 1, limit: 10 },
+    headers: { Authorization: 'Bearer token' },
+  },
+  {
+    timeout: 15000,
+    retryOnTimeout: true,
+  }
+);
 
 // Access full response object
 console.log('Status:', response.status);
@@ -149,13 +162,16 @@ console.log('Data:', response.data);
 import { httpRequest } from '@/lib/utils/httpClient';
 
 // Simple request with timeout
-const data = await httpRequest({
-  method: 'POST',
-  url: '/api/users',
-  data: userData
-}, {
-  timeout: 8000
-});
+const data = await httpRequest(
+  {
+    method: 'POST',
+    url: '/api/users',
+    data: userData,
+  },
+  {
+    timeout: 8000,
+  }
+);
 ```
 
 ## Error Types
@@ -166,9 +182,9 @@ Thrown when a request exceeds the specified timeout.
 
 ```typescript
 class HttpTimeoutError extends Error {
-  timeout: number;    // Timeout duration in milliseconds
-  url: string;        // Request URL
-  method: string;     // HTTP method
+  timeout: number; // Timeout duration in milliseconds
+  url: string; // Request URL
+  method: string; // HTTP method
 }
 ```
 
@@ -178,9 +194,9 @@ Thrown when a network error occurs (connection refused, DNS failure, etc.).
 
 ```typescript
 class HttpNetworkError extends Error {
-  url: string;           // Request URL
-  method: string;        // HTTP method
-  originalError: Error;  // Original error from axios
+  url: string; // Request URL
+  method: string; // HTTP method
+  originalError: Error; // Original error from axios
 }
 ```
 
@@ -210,13 +226,13 @@ API_TIMEOUT=30000  # 30 seconds
 const quickData = await httpClient.get('/api/status', { timeout: 2000 });
 
 // Data processing
-const processedData = await httpClient.post('/api/process', data, { 
-  timeout: 30000 
+const processedData = await httpClient.post('/api/process', data, {
+  timeout: 30000,
 });
 
 // File uploads
-const uploadResult = await httpClient.post('/api/upload', formData, { 
-  timeout: 120000 // 2 minutes
+const uploadResult = await httpClient.post('/api/upload', formData, {
+  timeout: 120000, // 2 minutes
 });
 ```
 
@@ -246,7 +262,7 @@ const data = await httpClient.get('/api/external-service', {
   timeout: 10000,
   retryOnTimeout: true,
   retryAttempts: 2,
-  retryDelay: 2000
+  retryDelay: 2000,
 });
 ```
 
@@ -257,7 +273,7 @@ const data = await httpClient.get('/api/external-service', {
 const [users, posts, comments] = await Promise.allSettled([
   httpClient.get('/api/users', { timeout: 5000 }),
   httpClient.get('/api/posts', { timeout: 10000 }),
-  httpClient.get('/api/comments', { timeout: 3000 })
+  httpClient.get('/api/comments', { timeout: 3000 }),
 ]);
 ```
 

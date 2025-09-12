@@ -1,11 +1,11 @@
 'use client';
 
-import { 
-  Box, 
-  Container, 
-  Typography, 
-  Grid, 
-  Card, 
+import {
+  Box,
+  Container,
+  Typography,
+  Grid,
+  Card,
   CardContent,
   AppBar,
   Toolbar,
@@ -14,8 +14,8 @@ import {
   Menu,
   MenuItem,
 } from '@mui/material';
-import { 
-  Menu as MenuIcon, 
+import {
+  Menu as MenuIcon,
   Notifications as NotificationsIcon,
   AccountCircle,
   Dashboard as DashboardIcon,
@@ -97,7 +97,8 @@ export default function DashboardPage() {
             onClick={handleMenuOpen}
           >
             <Avatar sx={{ width: 32, height: 32 }}>
-              {user?.firstName?.[0]}{user?.lastName?.[0]}
+              {user?.firstName?.[0]}
+              {user?.lastName?.[0]}
             </Avatar>
           </IconButton>
           <Menu
@@ -124,24 +125,30 @@ export default function DashboardPage() {
         <Typography variant="h4" gutterBottom>
           Welcome back, {user?.firstName}!
         </Typography>
-        
+
         <Grid container spacing={3} sx={{ mb: 4 }}>
           {statsCards.map((card, index) => (
             <Grid item xs={12} sm={6} md={3} key={index}>
               <Card>
                 <CardContent>
-                  <Box display="flex" alignItems="center" justifyContent="space-between">
+                  <Box
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="space-between"
+                  >
                     <Box>
-                      <Typography color="text.secondary" gutterBottom variant="body2">
+                      <Typography
+                        color="text.secondary"
+                        gutterBottom
+                        variant="body2"
+                      >
                         {card.title}
                       </Typography>
                       <Typography variant="h4" component="div">
                         {card.value}
                       </Typography>
                     </Box>
-                    <Box sx={{ color: card.color }}>
-                      {card.icon}
-                    </Box>
+                    <Box sx={{ color: card.color }}>{card.icon}</Box>
                   </Box>
                 </CardContent>
               </Card>
@@ -157,7 +164,8 @@ export default function DashboardPage() {
                   Recent Activity
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  This section will show recent system activities and user interactions.
+                  This section will show recent system activities and user
+                  interactions.
                 </Typography>
               </CardContent>
             </Card>

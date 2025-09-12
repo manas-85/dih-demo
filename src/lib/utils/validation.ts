@@ -12,14 +12,20 @@ export const passwordSchema = z
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
   .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Password must contain at least one number')
-  .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character');
+  .regex(
+    /[^A-Za-z0-9]/,
+    'Password must contain at least one special character'
+  );
 
 export const nameSchema = z
   .string()
   .min(1, 'Name is required')
   .min(2, 'Name must be at least 2 characters')
   .max(50, 'Name must be less than 50 characters')
-  .regex(/^[a-zA-Z\s'-]+$/, 'Name can only contain letters, spaces, hyphens, and apostrophes');
+  .regex(
+    /^[a-zA-Z\s'-]+$/,
+    'Name can only contain letters, spaces, hyphens, and apostrophes'
+  );
 
 export const phoneSchema = z
   .string()
@@ -32,32 +38,36 @@ export const loginSchema = z.object({
   rememberMe: z.boolean().optional(),
 });
 
-export const registerSchema = z.object({
-  firstName: nameSchema,
-  lastName: nameSchema,
-  email: emailSchema,
-  password: passwordSchema,
-  confirmPassword: z.string(),
-  acceptTerms: z.boolean().refine(val => val === true, {
-    message: 'You must accept the terms and conditions',
-  }),
-}).refine(data => data.password === data.confirmPassword, {
-  message: 'Passwords do not match',
-  path: ['confirmPassword'],
-});
+export const registerSchema = z
+  .object({
+    firstName: nameSchema,
+    lastName: nameSchema,
+    email: emailSchema,
+    password: passwordSchema,
+    confirmPassword: z.string(),
+    acceptTerms: z.boolean().refine(val => val === true, {
+      message: 'You must accept the terms and conditions',
+    }),
+  })
+  .refine(data => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
 
 export const resetPasswordSchema = z.object({
   email: emailSchema,
 });
 
-export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Current password is required'),
-  newPassword: passwordSchema,
-  confirmNewPassword: z.string(),
-}).refine(data => data.newPassword === data.confirmNewPassword, {
-  message: 'Passwords do not match',
-  path: ['confirmNewPassword'],
-});
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: passwordSchema,
+    confirmNewPassword: z.string(),
+  })
+  .refine(data => data.newPassword === data.confirmNewPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmNewPassword'],
+  });
 
 // User schemas
 export const createUserSchema = z.object({
@@ -72,7 +82,10 @@ export const createUserSchema = z.object({
 export const updateUserSchema = createUserSchema.partial();
 
 // Generic validation helpers
-export const validateField = <T>(schema: z.ZodSchema<T>, value: unknown): { isValid: boolean; error?: string } => {
+export const validateField = <T>(
+  schema: z.ZodSchema<T>,
+  value: unknown
+): { isValid: boolean; error?: string } => {
   try {
     schema.parse(value);
     return { isValid: true };
@@ -84,7 +97,10 @@ export const validateField = <T>(schema: z.ZodSchema<T>, value: unknown): { isVa
   }
 };
 
-export const validateObject = <T>(schema: z.ZodSchema<T>, obj: unknown): { isValid: boolean; errors?: Record<string, string> } => {
+export const validateObject = <T>(
+  schema: z.ZodSchema<T>,
+  obj: unknown
+): { isValid: boolean; errors?: Record<string, string> } => {
   try {
     schema.parse(obj);
     return { isValid: true };

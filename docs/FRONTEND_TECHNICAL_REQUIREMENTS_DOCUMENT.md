@@ -1,4 +1,5 @@
 # Technical Requirements Document
+
 ## Event-Driven Frontend Foundation - Next.js Client Application
 
 **Project**: Augment Frontend - Enterprise Web Application  
@@ -11,14 +12,17 @@
 This document outlines the technical requirements for implementing the frontend application that will serve as the user interface layer for Augment's event-driven architecture. The system will be a modern, performant Next.js application with real-time capabilities, multi-tenant support, and enterprise-grade security.
 
 ### 1.1 Key Objectives
+
 - **Performance**: First Contentful Paint: <1.5s, Time to Interactive: <3s
-- **Bundle Size**: Initial JS: <200KB, Total: <500KB  
+- **Bundle Size**: Initial JS: <200KB, Total: <500KB
 - **Real-time**: WebSocket latency: <100ms for updates
 - **Scalability**: Support 10,000+ concurrent users
 - **Accessibility**: WCAG 2.1 AA compliance
 
 ### 1.2 Initial Scope
+
 Implementation of foundational user interface with the following core features:
+
 - User authentication and authorization UI
 - User management dashboard
 - Real-time notifications system
@@ -29,6 +33,7 @@ Implementation of foundational user interface with the following core features:
 ## 2. Architecture Overview
 
 ### 2.1 Architectural Patterns
+
 - **Clean Architecture**: Strict layer separation with dependency inversion
 - **Micro-Frontend Architecture**: Module federation for scalability
 - **Component-Driven Development**: Atomic design principles
@@ -36,6 +41,7 @@ Implementation of foundational user interface with the following core features:
 - **Real-time Communication**: WebSocket/SSE for live updates
 
 #### 2.1.1 Clean Architecture Layer Separation
+
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                    Presentation Layer                   │
@@ -73,6 +79,7 @@ Implementation of foundational user interface with the following core features:
 ```
 
 #### 2.1.2 Dependency Inversion Implementation
+
 ```typescript
 // Application Layer - Abstract Interface
 export interface IUserService {
@@ -85,22 +92,22 @@ export interface IUserService {
 // Infrastructure Layer - Concrete Implementation
 export class ApiUserService implements IUserService {
   constructor(private httpClient: IHttpClient) {}
-  
+
   async getUsers(): Promise<User[]> {
     const response = await this.httpClient.get<User[]>('/users');
     return response.data;
   }
-  
+
   async createUser(user: CreateUserDto): Promise<User> {
     const response = await this.httpClient.post<User>('/users', user);
     return response.data;
   }
-  
+
   async updateUser(id: string, user: UpdateUserDto): Promise<User> {
     const response = await this.httpClient.put<User>(`/users/${id}`, user);
     return response.data;
   }
-  
+
   async deleteUser(id: string): Promise<void> {
     await this.httpClient.delete(`/users/${id}`);
   }
@@ -109,7 +116,7 @@ export class ApiUserService implements IUserService {
 // Application Layer - Custom Hook
 export const useUsers = (filters?: UserFilters) => {
   const userService = useService<IUserService>('IUserService');
-  
+
   return useQuery({
     queryKey: ['users', filters],
     queryFn: () => userService.getUsers(),
@@ -122,7 +129,7 @@ import { Box, CircularProgress, Alert, Grid } from '@mui/material';
 
 export const UserList: React.FC = () => {
   const { data: users, isLoading, error } = useUsers();
-  
+
   if (isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight={200}>
@@ -130,7 +137,7 @@ export const UserList: React.FC = () => {
       </Box>
     );
   }
-  
+
   if (error) {
     return (
       <Alert severity="error" sx={{ mb: 2 }}>
@@ -138,7 +145,7 @@ export const UserList: React.FC = () => {
       </Alert>
     );
   }
-  
+
   return (
     <Grid container spacing={2}>
       {users?.map(user => (
@@ -152,6 +159,7 @@ export const UserList: React.FC = () => {
 ```
 
 ### 2.2 Technology Stack
+
 - **Framework**: Next.js 15.5.2 with App Router
 - **Runtime**: Node.js 20.x LTS
 - **UI Library**: React 18.3.1
@@ -172,21 +180,22 @@ export const UserList: React.FC = () => {
 
 ### 3.1 User Interface Components
 
-| Component | Type | Description | Priority |
-|-----------|------|-------------|----------|
-| Authentication | Pages | Login, Register, Password Reset | P0 |
-| User Management | Module | CRUD operations for users | P0 |
-| Navigation | Layout | Sidebar, Header, Breadcrumbs | P0 |
-| Notifications | Component | Real-time toast and bell notifications | P1 |
+| Component       | Type      | Description                            | Priority |
+| --------------- | --------- | -------------------------------------- | -------- |
+| Authentication  | Pages     | Login, Register, Password Reset        | P0       |
+| User Management | Module    | CRUD operations for users              | P0       |
+| Navigation      | Layout    | Sidebar, Header, Breadcrumbs           | P0       |
+| Notifications   | Component | Real-time toast and bell notifications | P1       |
 
 ### 3.2 Core Features
 
 #### 3.2.1 Authentication & Authorization
+
 - **JWT Token Management**: Secure storage and auto-refresh
 - **Role-Based UI**: Dynamic component rendering based on permissions
 - **Session Management**: 15-minute activity timeout
 - **Multi-Factor Authentication**: TOTP support
-- **Authentication Rate Limiting**: 
+- **Authentication Rate Limiting**:
   - Login attempts: 5 attempts per 15-minute window per IP
   - Password reset: 3 attempts per hour per email
   - Account lockout: 30 minutes after 5 failed attempts
@@ -197,6 +206,7 @@ export const UserList: React.FC = () => {
   - Secure password reset flow with time-limited tokens
 
 #### 3.2.2 Real-Time Features
+
 - **Live Notifications**: WebSocket-based push notifications
 - **Presence Indicators**: Show active users in real-time
 - **Auto-Save**: Debounced draft saving
@@ -207,19 +217,20 @@ export const UserList: React.FC = () => {
 
 ### 4.1 Performance Requirements
 
-| Metric | Target | Measurement Tool |
-|--------|--------|------------------|
-| First Contentful Paint (FCP) | < 1.5s | Lighthouse |
-| Largest Contentful Paint (LCP) | < 2.5s | Web Vitals |
-| Time to Interactive (TTI) | < 3.0s | Lighthouse |
-| Cumulative Layout Shift (CLS) | < 0.1 | Web Vitals |
-| First Input Delay (FID) | < 100ms | Web Vitals |
-| Bundle Size (Initial JS) | < 200KB | Webpack Analyzer |
-| Bundle Size (Total) | < 500KB | Webpack Analyzer |
-| Memory Usage | < 100MB | Chrome DevTools |
-| API Response Handling | < 200ms | Custom Metrics |
+| Metric                         | Target  | Measurement Tool |
+| ------------------------------ | ------- | ---------------- |
+| First Contentful Paint (FCP)   | < 1.5s  | Lighthouse       |
+| Largest Contentful Paint (LCP) | < 2.5s  | Web Vitals       |
+| Time to Interactive (TTI)      | < 3.0s  | Lighthouse       |
+| Cumulative Layout Shift (CLS)  | < 0.1   | Web Vitals       |
+| First Input Delay (FID)        | < 100ms | Web Vitals       |
+| Bundle Size (Initial JS)       | < 200KB | Webpack Analyzer |
+| Bundle Size (Total)            | < 500KB | Webpack Analyzer |
+| Memory Usage                   | < 100MB | Chrome DevTools  |
+| API Response Handling          | < 200ms | Custom Metrics   |
 
 ### 4.2 Scalability Requirements
+
 - **Concurrent Users**: 10,000+ simultaneous sessions
 - **Code Splitting**: Route-based and component-level
 - **Lazy Loading**: Dynamic imports for heavy components
@@ -227,6 +238,7 @@ export const UserList: React.FC = () => {
 - **Image Optimization**: Next.js Image with AVIF/WebP
 
 ### 4.3 Availability Requirements
+
 - **Browser Support**: Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
 - **Device Support**: Responsive design for 320px-4K screens
 - **Offline Capability**: Service worker with cache-first strategy
@@ -234,19 +246,20 @@ export const UserList: React.FC = () => {
 - **Graceful Degradation**: Progressive enhancement approach
 
 ### 4.4 Security Requirements
+
 - **Content Security Policy**: Strict CSP headers
 - **XSS Protection**: Input sanitization and output encoding
 - **CSRF Protection**: Token-based verification
 - **Secure Storage**: HttpOnly cookies for sensitive data
 - **HTTPS Only**: Enforced SSL/TLS communication
-- **API Rate Limiting**: 
+- **API Rate Limiting**:
   - General API calls: 100 requests per minute per user
   - Search endpoints: 30 requests per minute per user
   - File uploads: 10 requests per minute per user
   - Admin operations: 20 requests per minute per admin
   - Public endpoints: 1000 requests per hour per IP
   - Rate limit headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset
-- **Request Validation**: 
+- **Request Validation**:
   - Input size limits: 1MB for JSON payloads, 10MB for file uploads
   - Request timeout: 30 seconds for API calls, 2 minutes for file operations
   - Malformed request rejection with detailed error responses
@@ -264,6 +277,7 @@ export const UserList: React.FC = () => {
 ### 5.1 Frontend Architecture
 
 #### 5.1.1 Folder Structure
+
 ```
 augment-ui/
 ├── .env.local                    # Environment variables
@@ -275,7 +289,7 @@ augment-ui/
 ├── next.config.js               # Next.js configuration
 ├── package.json                 # Dependencies
 ├── tsconfig.json                # TypeScript config
-├── 
+├──
 ├── src/                         # Source code directory
 │   ├── app/                     # Next.js 13+ App Router
 │   │   ├── globals.css          # Global styles
@@ -390,13 +404,14 @@ augment-ui/
 ```
 
 #### 5.1.2 Component Architecture
+
 ```typescript
 // Component Structure Pattern
 interface ComponentProps {
   // Props definition with TypeScript
 }
 
-export const Component: React.FC<ComponentProps> = memo(({ 
+export const Component: React.FC<ComponentProps> = memo(({
   // Destructured props
 }) => {
   // Hooks at the top
@@ -413,6 +428,7 @@ Component.displayName = 'Component';
 ```
 
 #### 5.1.3 MUI Design System Implementation
+
 ```typescript
 // lib/theme/mui-theme.ts
 import { createTheme, ThemeOptions } from '@mui/material/styles';
@@ -651,19 +667,20 @@ export const darkTheme = createAppTheme('dark');
 ### 5.2 State Management Architecture
 
 #### 5.2.1 Server State (TanStack Query)
+
 ```typescript
 // Query configuration
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60 * 1000,      // 1 minute
-      gcTime: 5 * 60 * 1000,      // 5 minutes
+      staleTime: 60 * 1000, // 1 minute
+      gcTime: 5 * 60 * 1000, // 5 minutes
       retry: 3,
       refetchOnWindowFocus: false,
     },
     mutations: {
       retry: 1,
-      onError: (error) => {
+      onError: error => {
         // Global error handling
       },
     },
@@ -675,12 +692,13 @@ export const useUsers = (filters?: UserFilters) => {
   return useQuery({
     queryKey: ['users', filters],
     queryFn: () => fetchUsers(filters),
-    select: (data) => transformUserData(data),
+    select: data => transformUserData(data),
   });
 };
 ```
 
 #### 5.2.2 Client State (Zustand)
+
 ```typescript
 // Store pattern
 interface AppStore {
@@ -688,7 +706,7 @@ interface AppStore {
   theme: 'light' | 'dark';
   sidebarCollapsed: boolean;
   tenant: TenantInfo | null;
-  
+
   // Actions
   setTheme: (theme: 'light' | 'dark') => void;
   toggleSidebar: () => void;
@@ -698,22 +716,23 @@ interface AppStore {
 export const useAppStore = create<AppStore>()(
   devtools(
     persist(
-      (set) => ({
+      set => ({
         // Initial state
         theme: 'light',
         sidebarCollapsed: false,
         tenant: null,
-        
+
         // Actions
-        setTheme: (theme) => set({ theme }),
-        toggleSidebar: () => set((state) => ({ 
-          sidebarCollapsed: !state.sidebarCollapsed 
-        })),
-        setTenant: (tenant) => set({ tenant }),
+        setTheme: theme => set({ theme }),
+        toggleSidebar: () =>
+          set(state => ({
+            sidebarCollapsed: !state.sidebarCollapsed,
+          })),
+        setTenant: tenant => set({ tenant }),
       }),
       {
         name: 'app-store',
-        partialize: (state) => ({ theme: state.theme }),
+        partialize: state => ({ theme: state.theme }),
       }
     )
   )
@@ -742,7 +761,8 @@ The application implements a comprehensive HTTP client utility with configurable
 import axios, { AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 
 // Types for HTTP request options
-export interface HttpRequestOptions extends Omit<AxiosRequestConfig, 'timeout'> {
+export interface HttpRequestOptions
+  extends Omit<AxiosRequestConfig, 'timeout'> {
   /** Request timeout in milliseconds (default: 30000) */
   timeout?: number;
   /** Whether to retry on timeout (default: false) */
@@ -760,7 +780,9 @@ export class HttpTimeoutError extends Error {
   public readonly method: string;
 
   constructor(timeout: number, url: string, method: string) {
-    super(`Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`);
+    super(
+      `Request timeout: ${method.toUpperCase()} ${url} exceeded ${timeout}ms`
+    );
     this.name = 'HttpTimeoutError';
     this.timeout = timeout;
     this.url = url;
@@ -775,7 +797,9 @@ export class HttpNetworkError extends Error {
   public readonly originalError: Error;
 
   constructor(url: string, method: string, originalError: Error) {
-    super(`Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`);
+    super(
+      `Network error: ${method.toUpperCase()} ${url} - ${originalError.message}`
+    );
     this.name = 'HttpNetworkError';
     this.url = url;
     this.method = method;
@@ -811,7 +835,10 @@ export const httpClient = {
     data?: any,
     options: HttpRequestOptions = {}
   ): Promise<T> {
-    const response = await makeRequest<T>({ method: 'POST', url, data }, options);
+    const response = await makeRequest<T>(
+      { method: 'POST', url, data },
+      options
+    );
     return response.data;
   },
 
@@ -823,7 +850,10 @@ export const httpClient = {
     data?: any,
     options: HttpRequestOptions = {}
   ): Promise<T> {
-    const response = await makeRequest<T>({ method: 'PUT', url, data }, options);
+    const response = await makeRequest<T>(
+      { method: 'PUT', url, data },
+      options
+    );
     return response.data;
   },
 
@@ -835,7 +865,10 @@ export const httpClient = {
     data?: any,
     options: HttpRequestOptions = {}
   ): Promise<T> {
-    const response = await makeRequest<T>({ method: 'PATCH', url, data }, options);
+    const response = await makeRequest<T>(
+      { method: 'PATCH', url, data },
+      options
+    );
     return response.data;
   },
 
@@ -875,18 +908,23 @@ export async function httpRequest<T = any>(
 
 ##### 5.3.1.3 Timeout Configuration Standards
 
-| Request Type | Default Timeout | Recommended Range | Use Case |
-|-------------|----------------|------------------|----------|
-| Quick API calls | 5 seconds | 2-10 seconds | Status checks, simple queries |
-| Standard API calls | 30 seconds | 15-60 seconds | CRUD operations, data fetching |
-| File uploads | 120 seconds | 60-300 seconds | Large file transfers |
-| Data processing | 300 seconds | 180-600 seconds | Complex operations, reports |
-| Real-time operations | 10 seconds | 5-30 seconds | WebSocket fallbacks, quick updates |
+| Request Type         | Default Timeout | Recommended Range | Use Case                           |
+| -------------------- | --------------- | ----------------- | ---------------------------------- |
+| Quick API calls      | 5 seconds       | 2-10 seconds      | Status checks, simple queries      |
+| Standard API calls   | 30 seconds      | 15-60 seconds     | CRUD operations, data fetching     |
+| File uploads         | 120 seconds     | 60-300 seconds    | Large file transfers               |
+| Data processing      | 300 seconds     | 180-600 seconds   | Complex operations, reports        |
+| Real-time operations | 10 seconds      | 5-30 seconds      | WebSocket fallbacks, quick updates |
 
 ##### 5.3.1.4 Usage Examples
 
 ```typescript
-import { httpClient, httpRequest, HttpTimeoutError, HttpNetworkError } from '@/lib/utils/httpClient';
+import {
+  httpClient,
+  httpRequest,
+  HttpTimeoutError,
+  HttpNetworkError,
+} from '@/lib/utils/httpClient';
 
 // Basic usage with default 30s timeout
 const users = await httpClient.get<User[]>('/api/users');
@@ -899,7 +937,7 @@ const newUser = await httpClient.post('/api/users', userData, {
   timeout: 10000,
   retryOnTimeout: true,
   retryAttempts: 2,
-  retryDelay: 1000
+  retryDelay: 1000,
 });
 
 // Error handling
@@ -915,15 +953,18 @@ try {
 }
 
 // Generic request with full control
-const response = await httpClient.request({
-  method: 'GET',
-  url: '/api/data',
-  params: { page: 1, limit: 10 },
-  headers: { 'Authorization': 'Bearer token' }
-}, {
-  timeout: 15000,
-  retryOnTimeout: true
-});
+const response = await httpClient.request(
+  {
+    method: 'GET',
+    url: '/api/data',
+    params: { page: 1, limit: 10 },
+    headers: { Authorization: 'Bearer token' },
+  },
+  {
+    timeout: 15000,
+    retryOnTimeout: true,
+  }
+);
 ```
 
 ##### 5.3.1.5 Legacy API Client Configuration
@@ -944,31 +985,31 @@ const apiClient = axios.create({
 
 // Request interceptor
 apiClient.interceptors.request.use(
-  (config) => {
+  config => {
     // Add auth token
     const token = getAuthToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
+
     // Add tenant header
     const tenantId = getTenantId();
     if (tenantId) {
       config.headers['X-Tenant-Id'] = tenantId;
     }
-    
+
     // Add correlation ID
     config.headers['X-Correlation-ID'] = generateCorrelationId();
-    
+
     return config;
   },
-  (error) => Promise.reject(error)
+  error => Promise.reject(error)
 );
 
 // Response interceptor
 apiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
+  response => response,
+  async error => {
     if (error.response?.status === 401) {
       // Handle token refresh
       return handleTokenRefresh(error);
@@ -979,6 +1020,7 @@ apiClient.interceptors.response.use(
 ```
 
 #### 5.3.2 Type-Safe API Calls
+
 ```typescript
 // API types
 interface ApiResponse<T> {
@@ -999,20 +1041,25 @@ interface ApiError {
 // Typed API functions
 export const userApi = {
   getUsers: async (params?: GetUsersParams): Promise<User[]> => {
-    const { data } = await apiClient.get<ApiResponse<User[]>>('/users', { params });
+    const { data } = await apiClient.get<ApiResponse<User[]>>('/users', {
+      params,
+    });
     return data.data;
   },
-  
+
   createUser: async (user: CreateUserDto): Promise<User> => {
     const { data } = await apiClient.post<ApiResponse<User>>('/users', user);
     return data.data;
   },
-  
+
   updateUser: async (id: string, updates: UpdateUserDto): Promise<User> => {
-    const { data } = await apiClient.put<ApiResponse<User>>(`/users/${id}`, updates);
+    const { data } = await apiClient.put<ApiResponse<User>>(
+      `/users/${id}`,
+      updates
+    );
     return data.data;
   },
-  
+
   deleteUser: async (id: string): Promise<void> => {
     await apiClient.delete(`/users/${id}`);
   },
@@ -1022,6 +1069,7 @@ export const userApi = {
 ### 5.4 Real-Time Communication
 
 #### 5.4.1 WebSocket Implementation
+
 ```typescript
 // lib/realtime/websocket.ts
 class WebSocketManager {
@@ -1034,22 +1082,22 @@ class WebSocketManager {
 
   connect(url: string, token: string) {
     this.ws = new WebSocket(`${url}?token=${token}`);
-    
+
     this.ws.onopen = () => {
       console.log('WebSocket connected');
       this.reconnectAttempts = 0;
       this.startHeartbeat();
     };
-    
-    this.ws.onmessage = (event) => {
+
+    this.ws.onmessage = event => {
       const message = JSON.parse(event.data);
       this.handleMessage(message);
     };
-    
-    this.ws.onerror = (error) => {
+
+    this.ws.onerror = error => {
       console.error('WebSocket error:', error);
     };
-    
+
     this.ws.onclose = () => {
       this.stopHeartbeat();
       this.handleReconnect();
@@ -1061,7 +1109,7 @@ class WebSocketManager {
       this.subscribers.set(event, new Set());
     }
     this.subscribers.get(event)!.add(callback);
-    
+
     return () => {
       this.subscribers.get(event)?.delete(callback);
     };
@@ -1076,10 +1124,13 @@ class WebSocketManager {
 
   private handleReconnect() {
     if (this.reconnectAttempts < this.maxReconnectAttempts) {
-      setTimeout(() => {
-        this.reconnectAttempts++;
-        this.connect(/* url, token */);
-      }, this.reconnectDelay * Math.pow(2, this.reconnectAttempts));
+      setTimeout(
+        () => {
+          this.reconnectAttempts++;
+          this.connect(/* url, token */);
+        },
+        this.reconnectDelay * Math.pow(2, this.reconnectAttempts)
+      );
     }
   }
 
@@ -1104,6 +1155,7 @@ export const wsManager = new WebSocketManager();
 ### 5.5 Performance Optimization
 
 #### 5.5.1 Code Splitting Strategy
+
 ```typescript
 // Dynamic imports for route-based splitting
 const UserManagement = dynamic(
@@ -1125,6 +1177,7 @@ const HeavyChart = dynamic(
 ```
 
 #### 5.5.2 Image Optimization
+
 ```typescript
 // Next.js Image component usage
 import Image from 'next/image';
@@ -1147,6 +1200,7 @@ export const OptimizedImage = ({ src, alt, priority = false }) => {
 ```
 
 #### 5.5.3 Memoization Strategy
+
 ```typescript
 // Component memoization
 export const ExpensiveComponent = memo(({ data, filters }) => {
@@ -1155,7 +1209,7 @@ export const ExpensiveComponent = memo(({ data, filters }) => {
     () => processComplexData(data, filters),
     [data, filters]
   );
-  
+
   // Memoized callbacks
   const handleAction = useCallback(
     (item) => {
@@ -1163,7 +1217,7 @@ export const ExpensiveComponent = memo(({ data, filters }) => {
     },
     [filters]
   );
-  
+
   return <DataDisplay data={processedData} onAction={handleAction} />;
 }, arePropsEqual);
 
@@ -1179,6 +1233,7 @@ function arePropsEqual(prevProps, nextProps) {
 ### 5.6 Global Error Handler Implementation
 
 #### 5.6.1 Error Boundary System
+
 ```typescript
 // lib/errors/error-boundary.tsx
 import React, { Component, ErrorInfo, ReactNode } from 'react';
@@ -1289,6 +1344,7 @@ export class ErrorBoundary extends Component<Props, State> {
 ```
 
 #### 5.6.2 Global Error Handler
+
 ```typescript
 // lib/errors/global-handler.ts
 interface ErrorContext {
@@ -1312,12 +1368,12 @@ class GlobalErrorHandler {
 
   init() {
     // Handle unhandled promise rejections
-    window.addEventListener('unhandledrejection', (event) => {
+    window.addEventListener('unhandledrejection', event => {
       this.handleError(event.reason, 'unhandled_promise_rejection');
     });
 
     // Handle uncaught errors
-    window.addEventListener('error', (event) => {
+    window.addEventListener('error', event => {
       this.handleError(event.error, 'uncaught_error', {
         filename: event.filename,
         lineno: event.lineno,
@@ -1326,7 +1382,7 @@ class GlobalErrorHandler {
     });
 
     // Handle React errors (if not caught by Error Boundary)
-    window.addEventListener('error', (event) => {
+    window.addEventListener('error', event => {
       if (event.error?.stack?.includes('react')) {
         this.handleError(event.error, 'react_error');
       }
@@ -1376,7 +1432,10 @@ class GlobalErrorHandler {
     });
   }
 
-  private determineSeverity(error: any, type: string): 'low' | 'medium' | 'high' | 'critical' {
+  private determineSeverity(
+    error: any,
+    type: string
+  ): 'low' | 'medium' | 'high' | 'critical' {
     if (type === 'security_violation' || error?.message?.includes('security')) {
       return 'critical';
     }
@@ -1427,6 +1486,7 @@ export const globalErrorHandler = GlobalErrorHandler.getInstance();
 ### 5.7 Development & Testing Environment Logging
 
 #### 5.7.1 Environment-Specific Logging Configuration
+
 ```typescript
 // lib/logging/logger.ts
 import winston from 'winston';
@@ -1461,7 +1521,7 @@ const logger = winston.createLogger({
           }),
         ]
       : []),
-    
+
     // Testing: File logging for test analysis
     ...(isTest
       ? [
@@ -1474,7 +1534,7 @@ const logger = winston.createLogger({
           }),
         ]
       : []),
-    
+
     // Production: External logging service
     ...(!isDevelopment && !isTest
       ? [
@@ -1501,9 +1561,11 @@ if (isDevelopment) {
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.timestamp({ format: 'HH:mm:ss' }),
-        winston.format.printf((info) => {
+        winston.format.printf(info => {
           const { timestamp, level, message, ...meta } = info;
-          const metaStr = Object.keys(meta).length ? `\n${JSON.stringify(meta, null, 2)}` : '';
+          const metaStr = Object.keys(meta).length
+            ? `\n${JSON.stringify(meta, null, 2)}`
+            : '';
           return `[${timestamp}] ${level.toUpperCase()}: ${message}${metaStr}`;
         })
       ),
@@ -1517,6 +1579,7 @@ export default logger;
 ### 5.8 Security Implementation
 
 #### 5.6.1 Content Security Policy
+
 ```typescript
 // next.config.js
 const securityHeaders = [
@@ -1532,28 +1595,31 @@ const securityHeaders = [
       frame-ancestors 'none';
       base-uri 'self';
       form-action 'self';
-    `.replace(/\s{2,}/g, ' ').trim()
+    `
+      .replace(/\s{2,}/g, ' ')
+      .trim(),
   },
   {
     key: 'X-Frame-Options',
-    value: 'DENY'
+    value: 'DENY',
   },
   {
     key: 'X-Content-Type-Options',
-    value: 'nosniff'
+    value: 'nosniff',
   },
   {
     key: 'Referrer-Policy',
-    value: 'strict-origin-when-cross-origin'
+    value: 'strict-origin-when-cross-origin',
   },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=()'
-  }
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
 ];
 ```
 
 #### 5.6.2 Input Sanitization
+
 ```typescript
 // lib/security/sanitize.ts
 import DOMPurify from 'isomorphic-dompurify';
@@ -1583,6 +1649,7 @@ export const SafeHtml = ({ content }: { content: string }) => {
 ### 5.7 Accessibility Implementation
 
 #### 5.7.1 WCAG 2.1 AA Compliance
+
 ```typescript
 // Accessibility utilities
 export const a11y = {
@@ -1592,7 +1659,7 @@ export const a11y = {
       Skip to main content
     </a>
   ),
-  
+
   // Live regions
   announceToScreenReader: (message: string, priority: 'polite' | 'assertive' = 'polite') => {
     const announcement = document.createElement('div');
@@ -1603,7 +1670,7 @@ export const a11y = {
     document.body.appendChild(announcement);
     setTimeout(() => document.body.removeChild(announcement), 1000);
   },
-  
+
   // Focus management
   trapFocus: (element: HTMLElement) => {
     const focusableElements = element.querySelectorAll(
@@ -1611,7 +1678,7 @@ export const a11y = {
     );
     const firstFocusable = focusableElements[0] as HTMLElement;
     const lastFocusable = focusableElements[focusableElements.length - 1] as HTMLElement;
-    
+
     element.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') {
         if (e.shiftKey && document.activeElement === firstFocusable) {
@@ -1630,6 +1697,7 @@ export const a11y = {
 ### 5.8 Internationalization (i18n)
 
 #### 5.8.1 Multi-Language Support
+
 ```typescript
 // i18n configuration
 import { createInstance } from 'i18next';
@@ -1639,11 +1707,11 @@ export const i18n = createInstance({
   lng: 'en',
   fallbackLng: 'en',
   supportedLngs: ['en', 'es', 'fr', 'de'],
-  
+
   interpolation: {
     escapeValue: false,
   },
-  
+
   resources: {
     en: {
       translation: {
@@ -1665,7 +1733,7 @@ export const i18n = createInstance({
 // Usage in components
 export const UserPage = () => {
   const { t } = useTranslation();
-  
+
   return (
     <div>
       <h1>{t('users.title')}</h1>
@@ -1767,31 +1835,32 @@ This multi-layered approach provides comprehensive coverage across functional, p
 const nextConfig = {
   reactStrictMode: true,
   swcMinify: true,
-  
+
   experimental: {
     optimizeCss: true,
     serverActions: true,
     typedRoutes: true,
   },
-  
+
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
-  
+
   webpack: (config, { isServer }) => {
     // Bundle analyzer
     if (process.env.ANALYZE === 'true') {
-      const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+      const BundleAnalyzerPlugin =
+        require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
       config.plugins.push(new BundleAnalyzerPlugin());
     }
-    
+
     return config;
   },
-  
+
   // Output configuration
   output: 'standalone',
   distDir: '.next',
-  
+
   // Environment variables
   env: {
     NEXT_PUBLIC_VERSION: process.env.npm_package_version,
@@ -1861,19 +1930,19 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
-      
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      
+
       - name: Type check
         run: pnpm type-check
-      
+
       - name: Lint
         run: pnpm lint
-      
+
       - name: Unit tests
         run: pnpm test:coverage
-      
+
       - name: Build
         run: pnpm build
 
@@ -1889,16 +1958,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'pnpm'
-      
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      
+
       - name: Install Playwright
         run: pnpm exec playwright install --with-deps
-      
+
       - name: Run E2E tests
         run: pnpm e2e
-      
+
       - uses: actions/upload-artifact@v3
         if: always()
         with:
@@ -1911,7 +1980,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Deploy to Production
         run: |
           # Deploy to Vercel/AWS/Azure
@@ -1921,6 +1990,7 @@ jobs:
 ### 5.10 Security Event Logging
 
 #### 5.10.1 Security Event Categories
+
 ```typescript
 // Security event logging system
 interface SecurityEvent {
@@ -1943,21 +2013,21 @@ enum SecurityEventType {
   TOKEN_REFRESH = 'auth.token.refresh',
   TOKEN_EXPIRED = 'auth.token.expired',
   ACCOUNT_LOCKED = 'auth.account.locked',
-  
+
   // Authorization Events
   UNAUTHORIZED_ACCESS = 'authz.unauthorized.access',
   PRIVILEGE_ESCALATION = 'authz.privilege.escalation',
   PERMISSION_DENIED = 'authz.permission.denied',
-  
+
   // Rate Limiting Events
   RATE_LIMIT_EXCEEDED = 'rate.limit.exceeded',
   SUSPICIOUS_ACTIVITY = 'security.suspicious.activity',
-  
+
   // Data Access Events
   SENSITIVE_DATA_ACCESS = 'data.sensitive.access',
   DATA_EXPORT = 'data.export',
   BULK_OPERATION = 'data.bulk.operation',
-  
+
   // Security Policy Events
   CSP_VIOLATION = 'security.csp.violation',
   XSS_ATTEMPT = 'security.xss.attempt',
@@ -1966,18 +2036,19 @@ enum SecurityEventType {
 ```
 
 #### 5.10.2 Logging Implementation
+
 ```typescript
 // lib/security/logger.ts
 class SecurityLogger {
   private static instance: SecurityLogger;
-  
+
   static getInstance(): SecurityLogger {
     if (!SecurityLogger.instance) {
       SecurityLogger.instance = new SecurityLogger();
     }
     return SecurityLogger.instance;
   }
-  
+
   logSecurityEvent(event: SecurityEvent): void {
     const enrichedEvent = {
       ...event,
@@ -1985,18 +2056,18 @@ class SecurityLogger {
       applicationVersion: process.env.NEXT_PUBLIC_VERSION,
       tenantId: this.getCurrentTenantId(),
     };
-    
+
     // Send to multiple destinations
     this.sendToSIEM(enrichedEvent);
     this.sendToMetrics(enrichedEvent);
     this.sendToAlerts(enrichedEvent);
-    
+
     // Local logging for development
     if (process.env.NODE_ENV === 'development') {
       console.log('[SECURITY EVENT]', enrichedEvent);
     }
   }
-  
+
   private sendToSIEM(event: SecurityEvent): void {
     // Send to Security Information and Event Management system
     fetch('/api/security/events', {
@@ -2007,7 +2078,7 @@ class SecurityLogger {
       console.error('Failed to send security event to SIEM:', error);
     });
   }
-  
+
   private sendToMetrics(event: SecurityEvent): void {
     // Send metrics to monitoring system
     if (typeof window !== 'undefined' && window.gtag) {
@@ -2018,7 +2089,7 @@ class SecurityLogger {
       });
     }
   }
-  
+
   private sendToAlerts(event: SecurityEvent): void {
     // Trigger alerts for critical events
     if (event.severity === 'critical') {
@@ -2035,6 +2106,7 @@ export const securityLogger = SecurityLogger.getInstance();
 ```
 
 #### 5.10.3 Security Event Monitoring
+
 - **Real-time Alerts**: Critical security events trigger immediate notifications
 - **Anomaly Detection**: Machine learning-based pattern recognition for unusual activity
 - **Event Correlation**: Link related security events across user sessions
@@ -2058,7 +2130,7 @@ export const reportWebVitals = (metric: any) => {
     id: metric.id,
     navigationType: metric.navigationType,
   });
-  
+
   // Send to analytics endpoint
   if (navigator.sendBeacon) {
     navigator.sendBeacon('/api/analytics', body);
@@ -2073,16 +2145,14 @@ Sentry.init({
   environment: process.env.NODE_ENV,
   tracesSampleRate: 0.1,
   replaysOnErrorSampleRate: 1.0,
-  integrations: [
-    new Sentry.BrowserTracing(),
-    new Sentry.Replay(),
-  ],
+  integrations: [new Sentry.BrowserTracing(), new Sentry.Replay()],
 });
 ```
 
 ### 7.2 Cookie Management Implementation
 
 #### 7.2.1 Secure Cookie Handling
+
 ```typescript
 // lib/cookies/cookie-manager.ts
 import Cookies from 'js-cookie';
@@ -2128,7 +2198,7 @@ class SecureCookieManager {
   setConsent(granted: boolean) {
     this.consentGiven = granted;
     localStorage.setItem('cookie-consent', granted ? 'accepted' : 'rejected');
-    
+
     if (!granted) {
       this.clearNonEssentialCookies();
     }
@@ -2141,7 +2211,11 @@ class SecureCookieManager {
     isEssential = false
   ): boolean {
     // Check consent for non-essential cookies
-    if (!isEssential && !this.consentGiven && !this.essentialCookies.has(name)) {
+    if (
+      !isEssential &&
+      !this.consentGiven &&
+      !this.essentialCookies.has(name)
+    ) {
       console.warn(`Cookie '${name}' not set: User consent not given`);
       return false;
     }
@@ -2152,7 +2226,8 @@ class SecureCookieManager {
     };
 
     try {
-      const serializedValue = typeof value === 'string' ? value : JSON.stringify(value);
+      const serializedValue =
+        typeof value === 'string' ? value : JSON.stringify(value);
       Cookies.set(name, serializedValue, cookieOptions);
       return true;
     } catch (error) {
@@ -2167,7 +2242,7 @@ class SecureCookieManager {
       if (!value) return null;
 
       const parsedValue = this.tryParseJSON(value);
-      
+
       if (schema) {
         const result = schema.safeParse(parsedValue);
         if (!result.success) {
@@ -2227,11 +2302,16 @@ class SecureCookieManager {
   }
 
   setAuthToken(token: string) {
-    return this.set('auth-token', token, {
-      expires: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
-      secure: true,
-      sameSite: 'strict',
-    }, true);
+    return this.set(
+      'auth-token',
+      token,
+      {
+        expires: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
+        secure: true,
+        sameSite: 'strict',
+      },
+      true
+    );
   }
 
   getAuthToken(): string | null {
@@ -2243,6 +2323,7 @@ export const cookieManager = SecureCookieManager.getInstance();
 ```
 
 #### 7.2.2 Cookie Consent Banner Component
+
 ```typescript
 // components/cookies/cookie-consent-banner.tsx
 import React, { useState, useEffect } from 'react';
@@ -2331,7 +2412,7 @@ export const CookieConsentBanner: React.FC = () => {
                     </Typography>
                   </AccordionDetails>
                 </Accordion>
-                
+
                 <Accordion>
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                     <Typography variant="subtitle2">Analytics Cookies</Typography>
@@ -2342,7 +2423,7 @@ export const CookieConsentBanner: React.FC = () => {
                     </Typography>
                   </AccordionDetails>
                 </Accordion>
-                
+
                 <Accordion>
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                     <Typography variant="subtitle2">Marketing Cookies</Typography>
@@ -2406,6 +2487,7 @@ export const CookieConsentBanner: React.FC = () => {
 ### 7.3 PostHog Analytics Integration
 
 #### 7.3.1 PostHog Setup and Configuration
+
 ```typescript
 // lib/analytics/posthog-client.ts
 import posthog from 'posthog-js';
@@ -2432,8 +2514,9 @@ class PostHogAnalytics {
     }
 
     posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
-      loaded: (posthog) => {
+      api_host:
+        process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
+      loaded: posthog => {
         if (process.env.NODE_ENV === 'development') {
           posthog.debug();
         }
@@ -2520,7 +2603,11 @@ class PostHogAnalytics {
     });
   }
 
-  trackError(errorType: string, errorMessage: string, context?: Record<string, any>) {
+  trackError(
+    errorType: string,
+    errorMessage: string,
+    context?: Record<string, any>
+  ) {
     this.trackEvent('error_occurred', {
       error_type: errorType,
       error_message: errorMessage,
@@ -2533,6 +2620,7 @@ export const analytics = PostHogAnalytics.getInstance();
 ```
 
 #### 7.3.2 Feature Flag Implementation
+
 ```typescript
 // hooks/use-feature-flag.ts
 import { useState, useEffect } from 'react';
@@ -2588,6 +2676,7 @@ export const FeatureGatedComponent: React.FC = () => {
 ### 8.1 Code Standards
 
 #### 8.1.1 TypeScript Configuration
+
 ```json
 {
   "compilerOptions": {
@@ -2615,6 +2704,7 @@ export const FeatureGatedComponent: React.FC = () => {
 ```
 
 #### 8.1.2 ESLint Configuration with Security Rules
+
 ```javascript
 module.exports = {
   extends: [
@@ -2637,14 +2727,14 @@ module.exports = {
     '@typescript-eslint/prefer-optional-chain': 'error',
     '@typescript-eslint/no-floating-promises': 'error',
     '@typescript-eslint/await-thenable': 'error',
-    
+
     // React Rules
     'react-hooks/exhaustive-deps': 'error',
     'react/no-danger': 'error',
     'react/no-danger-with-children': 'error',
     'react/jsx-no-script-url': 'error',
     'react/jsx-no-target-blank': ['error', { enforceDynamicLinks: 'always' }],
-    
+
     // Security Rules
     'security/detect-object-injection': 'error',
     'security/detect-non-literal-regexp': 'warn',
@@ -2658,7 +2748,7 @@ module.exports = {
     'security/detect-non-literal-require': 'error',
     'security/detect-possible-timing-attacks': 'warn',
     'security/detect-pseudoRandomBytes': 'error',
-    
+
     // SonarJS Rules for Code Quality
     'sonarjs/cognitive-complexity': ['error', 15],
     'sonarjs/max-switch-cases': ['error', 10],
@@ -2678,7 +2768,7 @@ module.exports = {
     'sonarjs/prefer-object-literal': 'error',
     'sonarjs/prefer-single-boolean-return': 'error',
     'sonarjs/prefer-while': 'error',
-    
+
     // Accessibility Rules
     'jsx-a11y/anchor-is-valid': 'error',
     'jsx-a11y/alt-text': 'error',
@@ -2705,7 +2795,7 @@ module.exports = {
     'jsx-a11y/role-supports-aria-props': 'error',
     'jsx-a11y/scope': 'error',
     'jsx-a11y/tabindex-no-positive': 'error',
-    
+
     // General Security & Best Practices
     'no-console': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
     'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'warn',
@@ -2715,8 +2805,8 @@ module.exports = {
     'no-script-url': 'error',
     'prefer-const': 'error',
     'no-var': 'error',
-    'eqeqeq': ['error', 'always', { null: 'ignore' }],
-    'curly': 'error',
+    eqeqeq: ['error', 'always', { null: 'ignore' }],
+    curly: 'error',
     'brace-style': ['error', '1tbs'],
   },
   overrides: [
@@ -2749,6 +2839,7 @@ module.exports = {
 ```
 
 #### 8.1.3 ESLint Security Plugin Dependencies
+
 ```json
 {
   "devDependencies": {
@@ -2762,6 +2853,7 @@ module.exports = {
 ```
 
 #### 8.1.4 Prettier Implementation
+
 ```json
 {
   "semi": true,
@@ -2809,6 +2901,7 @@ module.exports = {
 ```
 
 #### 8.1.5 Code Formatting Integration
+
 ```json
 {
   "scripts": {
@@ -2820,13 +2913,8 @@ module.exports = {
     "code-quality": "npm run type-check && npm run lint && npm run format:check"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md}": [
-      "prettier --write"
-    ]
+    "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
+    "*.{json,md}": ["prettier --write"]
   },
   "husky": {
     "hooks": {
@@ -2858,6 +2946,7 @@ test: add user service tests
 ## 9. Acceptance Criteria
 
 ### 9.1 Performance Criteria
+
 - [ ] First Contentful Paint < 1.5s
 - [ ] Largest Contentful Paint < 2.5s
 - [ ] Time to Interactive < 3s
@@ -2866,6 +2955,7 @@ test: add user service tests
 - [ ] 100% Lighthouse accessibility score
 
 ### 9.2 Quality Criteria
+
 - [ ] TypeScript strict mode enabled
 - [ ] 80% test coverage minimum
 - [ ] Zero critical security vulnerabilities
@@ -2873,6 +2963,7 @@ test: add user service tests
 - [ ] Storybook documentation complete
 
 ### 9.3 Browser Compatibility
+
 - [ ] Chrome 90+ tested
 - [ ] Firefox 88+ tested
 - [ ] Safari 14+ tested
@@ -2880,6 +2971,7 @@ test: add user service tests
 - [ ] Mobile responsive (320px-4K)
 
 ### 9.4 Feature Completion
+
 - [ ] Authentication flow implemented
 - [ ] User management CRUD operations
 - [ ] Real-time notifications working
@@ -2891,14 +2983,16 @@ test: add user service tests
 ## 10. Risk Mitigation
 
 ### 10.1 Technical Risks
-| Risk | Impact | Mitigation Strategy |
-|------|--------|-------------------|
-| Bundle size growth | Performance degradation | Implement strict bundle budgets, code splitting |
-| API latency | Poor UX | Implement optimistic updates, caching strategies |
-| Browser incompatibility | User loss | Progressive enhancement, polyfills |
-| Security vulnerabilities | Data breach | Regular security audits, dependency updates |
+
+| Risk                     | Impact                  | Mitigation Strategy                              |
+| ------------------------ | ----------------------- | ------------------------------------------------ |
+| Bundle size growth       | Performance degradation | Implement strict bundle budgets, code splitting  |
+| API latency              | Poor UX                 | Implement optimistic updates, caching strategies |
+| Browser incompatibility  | User loss               | Progressive enhancement, polyfills               |
+| Security vulnerabilities | Data breach             | Regular security audits, dependency updates      |
 
 ### 10.2 Performance Risks
+
 - **Large Data Sets**: Implement virtual scrolling
 - **Memory Leaks**: Use React DevTools Profiler
 - **Slow Initial Load**: Server-side rendering critical paths
@@ -2909,6 +3003,7 @@ test: add user service tests
 ## 12. Appendix
 
 ### 12.1 Frontend Dependencies
+
 ```json
 {
   "dependencies": {
@@ -2956,6 +3051,7 @@ test: add user service tests
 ```
 
 ### 12.1.1 MUI Setup and Configuration
+
 ```typescript
 // app/layout.tsx - Root layout with MUI theme provider
 import { ThemeProvider } from '@mui/material/styles';
@@ -2984,6 +3080,7 @@ export default function RootLayout({
 ```
 
 ### 12.1.2 MUI Integration with Next.js
+
 ```javascript
 // next.config.js - MUI optimization
 const nextConfig = {
@@ -3007,6 +3104,7 @@ module.exports = nextConfig;
 ```
 
 ### 12.1.3 MUI Best Practices and Performance
+
 ```typescript
 // hooks/use-theme.ts - Custom theme hook
 import { useContext } from 'react';
@@ -3016,7 +3114,7 @@ import { ThemeContext } from '@/contexts/theme-context';
 export const useAppTheme = () => {
   const theme = useMuiTheme();
   const { mode, toggleTheme } = useContext(ThemeContext);
-  
+
   return {
     theme,
     mode,
@@ -3095,7 +3193,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
             />
           )}
         />
-        
+
         <Controller
           name="email"
           control={control}
@@ -3111,7 +3209,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
             />
           )}
         />
-        
+
         <Controller
           name="role"
           control={control}
@@ -3129,7 +3227,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
             </FormControl>
           )}
         />
-        
+
         <Controller
           name="isActive"
           control={control}
@@ -3145,7 +3243,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
             />
           )}
         />
-        
+
         <Button
           type="submit"
           variant="contained"
@@ -3164,6 +3262,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
 ### 12.2 OWASP Dependency Check Integration
 
 #### 12.2.1 OWASP ZAP Integration
+
 ```json
 {
   "scripts": {
@@ -3176,6 +3275,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
 ```
 
 #### 12.2.2 Audit Configuration
+
 ```json
 // audit-ci.json
 {
@@ -3192,6 +3292,7 @@ export const UserForm: React.FC<UserFormProps> = ({ onSubmit, loading }) => {
 ### 12.3 Vulnerability Management via Audit.JS
 
 #### 12.3.1 Automated Security Scanning
+
 ```javascript
 // scripts/security-audit.js
 const { execSync } = require('child_process');
@@ -3215,12 +3316,12 @@ class SecurityAuditor {
     try {
       const result = execSync('npm audit --json', { encoding: 'utf-8' });
       const auditData = JSON.parse(result);
-      
+
       fs.writeFileSync(
         path.join(this.reportsDir, 'npm-audit.json'),
         JSON.stringify(auditData, null, 2)
       );
-      
+
       return auditData;
     } catch (error) {
       console.error('npm audit failed:', error.message);
@@ -3234,12 +3335,12 @@ class SecurityAuditor {
       const result = execSync('yarn audit --json', { encoding: 'utf-8' });
       const auditLines = result.trim().split('\n');
       const auditData = auditLines.map(line => JSON.parse(line));
-      
+
       fs.writeFileSync(
         path.join(this.reportsDir, 'yarn-audit.json'),
         JSON.stringify(auditData, null, 2)
       );
-      
+
       return auditData;
     } catch (error) {
       console.error('yarn audit failed:', error.message);
@@ -3252,12 +3353,12 @@ class SecurityAuditor {
     try {
       const result = execSync('npm outdated --json', { encoding: 'utf-8' });
       const outdatedData = JSON.parse(result);
-      
+
       fs.writeFileSync(
         path.join(this.reportsDir, 'outdated-packages.json'),
         JSON.stringify(outdatedData, null, 2)
       );
-      
+
       return outdatedData;
     } catch (error) {
       // npm outdated returns non-zero exit code when packages are outdated
@@ -3276,36 +3377,44 @@ class SecurityAuditor {
   generateSecurityReport() {
     const npmAudit = this.runNpmAudit();
     const outdated = this.checkOutdatedPackages();
-    
+
     const report = {
       timestamp: new Date().toISOString(),
       npmAudit: npmAudit || { vulnerabilities: {} },
       outdatedPackages: outdated || {},
       summary: {
         totalVulnerabilities: npmAudit?.metadata?.vulnerabilities?.total || 0,
-        criticalVulnerabilities: npmAudit?.metadata?.vulnerabilities?.critical || 0,
+        criticalVulnerabilities:
+          npmAudit?.metadata?.vulnerabilities?.critical || 0,
         highVulnerabilities: npmAudit?.metadata?.vulnerabilities?.high || 0,
-        moderateVulnerabilities: npmAudit?.metadata?.vulnerabilities?.moderate || 0,
+        moderateVulnerabilities:
+          npmAudit?.metadata?.vulnerabilities?.moderate || 0,
         lowVulnerabilities: npmAudit?.metadata?.vulnerabilities?.low || 0,
         outdatedPackagesCount: Object.keys(outdated || {}).length,
       },
     };
-    
+
     fs.writeFileSync(
       path.join(this.reportsDir, 'security-report.json'),
       JSON.stringify(report, null, 2)
     );
-    
-    console.log('Security report generated:', path.join(this.reportsDir, 'security-report.json'));
-    
+
+    console.log(
+      'Security report generated:',
+      path.join(this.reportsDir, 'security-report.json')
+    );
+
     // Fail CI if critical or high vulnerabilities found
-    if (report.summary.criticalVulnerabilities > 0 || report.summary.highVulnerabilities > 0) {
+    if (
+      report.summary.criticalVulnerabilities > 0 ||
+      report.summary.highVulnerabilities > 0
+    ) {
       console.error('❌ Critical or high severity vulnerabilities found!');
       process.exit(1);
     } else {
       console.log('✅ No critical or high severity vulnerabilities found.');
     }
-    
+
     return report;
   }
 }
@@ -3321,13 +3430,19 @@ module.exports = SecurityAuditor;
 ### 12.4 Privacy & Data Protection for GDPR Compliance
 
 #### 12.4.1 GDPR Compliance Implementation
+
 ```typescript
 // lib/privacy/gdpr-manager.ts
 import { cookieManager } from '@/lib/cookies/cookie-manager';
 
 interface PersonalDataRequest {
   userId: string;
-  requestType: 'access' | 'rectification' | 'erasure' | 'portability' | 'restriction';
+  requestType:
+    | 'access'
+    | 'rectification'
+    | 'erasure'
+    | 'portability'
+    | 'restriction';
   requestDate: Date;
   status: 'pending' | 'processing' | 'completed' | 'rejected';
   requestId: string;
@@ -3335,7 +3450,13 @@ interface PersonalDataRequest {
 
 interface DataProcessingPurpose {
   purpose: string;
-  legalBasis: 'consent' | 'contract' | 'legal_obligation' | 'vital_interests' | 'public_task' | 'legitimate_interests';
+  legalBasis:
+    | 'consent'
+    | 'contract'
+    | 'legal_obligation'
+    | 'vital_interests'
+    | 'public_task'
+    | 'legitimate_interests';
   dataTypes: string[];
   retentionPeriod: string;
   thirdParties?: string[];
@@ -3363,7 +3484,11 @@ class GDPRManager {
       {
         purpose: 'Analytics and Performance Monitoring',
         legalBasis: 'consent',
-        dataTypes: ['usage_patterns', 'device_information', 'performance_metrics'],
+        dataTypes: [
+          'usage_patterns',
+          'device_information',
+          'performance_metrics',
+        ],
         retentionPeriod: '26 months',
         thirdParties: ['PostHog'],
       },
@@ -3382,7 +3507,12 @@ class GDPRManager {
     ];
   }
 
-  recordConsent(userId: string, consentType: string, granted: boolean, metadata?: any) {
+  recordConsent(
+    userId: string,
+    consentType: string,
+    granted: boolean,
+    metadata?: any
+  ) {
     const consentRecord = {
       userId,
       consentType,
@@ -3403,7 +3533,9 @@ class GDPRManager {
   }
 
   private saveConsentToStorage(consentRecord: any) {
-    const existingConsents = JSON.parse(localStorage.getItem('gdpr-consents') || '[]');
+    const existingConsents = JSON.parse(
+      localStorage.getItem('gdpr-consents') || '[]'
+    );
     existingConsents.push(consentRecord);
     localStorage.setItem('gdpr-consents', JSON.stringify(existingConsents));
   }
@@ -3427,6 +3559,7 @@ export const gdprManager = GDPRManager.getInstance();
 ### 12.5 GitHub Application Review Restrictions
 
 #### 12.5.1 GitHub Branch Protection Rules
+
 ```yaml
 # .github/branch-protection.yml
 protection_rules:
@@ -3434,19 +3567,20 @@ protection_rules:
     required_status_checks:
       strict: true
       contexts:
-        - "security-scan"
-        - "code-quality"
-        - "accessibility-check"
+        - 'security-scan'
+        - 'code-quality'
+        - 'accessibility-check'
     enforce_admins: true
     required_pull_request_reviews:
       required_approving_review_count: 2
       dismiss_stale_reviews: true
       require_code_owner_reviews: true
     restrictions:
-      teams: ["frontend-team", "security-team"]
+      teams: ['frontend-team', 'security-team']
 ```
 
 #### 12.5.2 GitHub Actions Security Workflow
+
 ```yaml
 # .github/workflows/security-review.yml
 name: Security Review
@@ -3480,6 +3614,7 @@ jobs:
 ### 12.6 Content Security Policy Implementation
 
 #### 12.6.1 Enhanced CSP Configuration
+
 ```typescript
 // lib/security/csp.ts
 export const cspDirectives = {
@@ -3515,26 +3650,29 @@ export const generateCSPString = (): string => {
 ```
 
 ### 12.7 Browser Support Matrix
-| Browser | Minimum Version | Market Share |
-|---------|----------------|--------------|
-| Chrome | 90 | 65% |
-| Safari | 14 | 19% |
-| Firefox | 88 | 3% |
-| Edge | 90 | 4% |
-| Samsung Internet | 16 | 2.5% |
+
+| Browser          | Minimum Version | Market Share |
+| ---------------- | --------------- | ------------ |
+| Chrome           | 90              | 65%          |
+| Safari           | 14              | 19%          |
+| Firefox          | 88              | 3%           |
+| Edge             | 90              | 4%           |
+| Samsung Internet | 16              | 2.5%         |
 
 ### 12.3 Performance Budget
-| Metric | Budget | Warning | Error |
-|--------|---------|---------|-------|
-| Bundle Size | 500KB | 450KB | 500KB |
-| Initial JS | 200KB | 180KB | 200KB |
-| FCP | 1.5s | 1.3s | 1.5s |
-| LCP | 2.5s | 2.2s | 2.5s |
-| TTI | 3.0s | 2.7s | 3.0s |
-| CLS | 0.1 | 0.08 | 0.1 |
+
+| Metric      | Budget | Warning | Error |
+| ----------- | ------ | ------- | ----- |
+| Bundle Size | 500KB  | 450KB   | 500KB |
+| Initial JS  | 200KB  | 180KB   | 200KB |
+| FCP         | 1.5s   | 1.3s    | 1.5s  |
+| LCP         | 2.5s   | 2.2s    | 2.5s  |
+| TTI         | 3.0s   | 2.7s    | 3.0s  |
+| CLS         | 0.1    | 0.08    | 0.1   |
 
 ---
 
 **Document Control**
+
 - **Author**: Frontend Architecture Team
 - **Reviewers**: Technical Lead, Security Team, UX Team

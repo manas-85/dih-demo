@@ -11,7 +11,7 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const themeMode = useTheme();
-  
+
   const theme = useMemo(() => createAugmentTheme(), []);
 
   return (

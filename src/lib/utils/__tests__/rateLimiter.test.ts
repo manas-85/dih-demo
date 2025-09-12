@@ -3,18 +3,18 @@ import { RateLimiter, createRateLimiter } from '../rateLimiter';
 // Mock axios for testing
 jest.mock('axios', () => ({
   default: {
-    request: jest.fn()
-  }
+    request: jest.fn(),
+  },
 }));
 
 describe('RateLimiter', () => {
   let rateLimiter: RateLimiter;
-  
+
   beforeEach(() => {
     rateLimiter = new RateLimiter({
       maxRequests: 3,
       windowMs: 1000, // 1 second
-      queueMaxSize: 5
+      queueMaxSize: 5,
     });
   });
 
@@ -41,20 +41,22 @@ describe('RateLimiter', () => {
       axios.request.mockResolvedValue(mockResponse);
 
       // Exhaust all tokens
-      const configs = Array(3).fill(null).map((_, i) => ({ 
-        url: `/test${i}`, 
-        method: 'GET' 
-      }));
+      const configs = Array(3)
+        .fill(null)
+        .map((_, i) => ({
+          url: `/test${i}`,
+          method: 'GET',
+        }));
 
       // Execute first 3 requests immediately
-      const promises = configs.map(config => 
+      const promises = configs.map(config =>
         rateLimiter.executeRequestWithRateLimit(config)
       );
 
       // 4th request should be queued
       const queuedPromise = rateLimiter.executeRequestWithRateLimit({
         url: '/test3',
-        method: 'GET'
+        method: 'GET',
       });
 
       // Check queue status
@@ -74,14 +76,16 @@ describe('RateLimiter', () => {
       axios.request.mockResolvedValue(mockResponse);
 
       // Exhaust all tokens
-      const configs = Array(3).fill(null).map((_, i) => ({ 
-        url: `/test${i}`, 
-        method: 'GET' 
-      }));
+      const configs = Array(3)
+        .fill(null)
+        .map((_, i) => ({
+          url: `/test${i}`,
+          method: 'GET',
+        }));
 
-      await Promise.all(configs.map(config => 
-        rateLimiter.executeRequestWithRateLimit(config)
-      ));
+      await Promise.all(
+        configs.map(config => rateLimiter.executeRequestWithRateLimit(config))
+      );
 
       // Wait for token refill (1 second)
       await new Promise(resolve => setTimeout(resolve, 1100));
@@ -89,7 +93,7 @@ describe('RateLimiter', () => {
       // Should be able to make another request
       const result = await rateLimiter.executeRequestWithRateLimit({
         url: '/test4',
-        method: 'GET'
+        method: 'GET',
       });
 
       expect(result).toEqual(mockResponse);
@@ -100,12 +104,14 @@ describe('RateLimiter', () => {
   describe('Queue Management', () => {
     it('should reject requests when queue is full', async () => {
       // Fill the queue beyond capacity
-      const promises = Array(6).fill(null).map((_, i) => 
-        rateLimiter.executeRequestWithRateLimit({
-          url: `/test${i}`,
-          method: 'GET'
-        })
-      );
+      const promises = Array(6)
+        .fill(null)
+        .map((_, i) =>
+          rateLimiter.executeRequestWithRateLimit({
+            url: `/test${i}`,
+            method: 'GET',
+          })
+        );
 
       // The 6th request should be rejected
       await expect(promises[5]).rejects.toThrow('Rate limit queue is full');
@@ -113,10 +119,12 @@ describe('RateLimiter', () => {
 
     it('should clear queue correctly', () => {
       // Add some requests to queue
-      const configs = Array(3).fill(null).map((_, i) => ({ 
-        url: `/test${i}`, 
-        method: 'GET' 
-      }));
+      const configs = Array(3)
+        .fill(null)
+        .map((_, i) => ({
+          url: `/test${i}`,
+          method: 'GET',
+        }));
 
       configs.forEach(config => {
         rateLimiter.executeRequestWithRateLimit(config).catch(() => {
@@ -136,7 +144,7 @@ describe('RateLimiter', () => {
     it('should update configuration correctly', () => {
       rateLimiter.updateConfig({
         maxRequests: 10,
-        windowMs: 5000
+        windowMs: 5000,
       });
 
       const status = rateLimiter.getQueueStatus();
@@ -147,7 +155,7 @@ describe('RateLimiter', () => {
       const customLimiter = createRateLimiter({
         maxRequests: 5,
         windowMs: 2000,
-        queueMaxSize: 10
+        queueMaxSize: 10,
       });
 
       const status = customLimiter.getQueueStatus();
@@ -170,7 +178,7 @@ describe('RateLimiter', () => {
       // Make a request
       await rateLimiter.executeRequestWithRateLimit({
         url: '/test',
-        method: 'GET'
+        method: 'GET',
       });
 
       // Status after request

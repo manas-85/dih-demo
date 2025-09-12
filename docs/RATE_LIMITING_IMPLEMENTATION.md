@@ -46,7 +46,7 @@ const userData = await api.get('/api/users/profile');
 ```typescript
 // Critical request that bypasses rate limiting
 const healthCheck = await api.get('/api/health', undefined, {
-  rateLimit: false
+  rateLimit: false,
 });
 ```
 
@@ -59,12 +59,12 @@ import { createRateLimiter } from '@/lib/utils/rateLimiter';
 const searchLimiter = createRateLimiter({
   maxRequests: 10,
   windowMs: 2000, // 2 seconds
-  queueMaxSize: 50
+  queueMaxSize: 50,
 });
 
 // Use the custom limiter
 const searchResults = await api.get('/api/search', undefined, {
-  rateLimiter: searchLimiter
+  rateLimiter: searchLimiter,
 });
 ```
 
@@ -76,7 +76,7 @@ import { apiClient } from '@/lib/api/client';
 // Using the client directly with rate limiting options
 const response = await apiClient.get('/api/data', {
   rateLimit: true, // or false to bypass
-  rateLimiter: customLimiter // optional custom limiter
+  rateLimiter: customLimiter, // optional custom limiter
 });
 ```
 
@@ -86,9 +86,9 @@ const response = await apiClient.get('/api/data', {
 
 ```typescript
 interface RateLimitConfig {
-  maxRequests: number;    // Maximum requests allowed
-  windowMs: number;       // Time window in milliseconds
-  queueMaxSize?: number;  // Maximum queue size (default: 100)
+  maxRequests: number; // Maximum requests allowed
+  windowMs: number; // Time window in milliseconds
+  queueMaxSize?: number; // Maximum queue size (default: 100)
 }
 ```
 
@@ -96,8 +96,8 @@ interface RateLimitConfig {
 
 ```typescript
 interface RequestOptions {
-  rateLimit?: boolean;           // Enable/disable rate limiting (default: true)
-  rateLimiter?: RateLimiter;    // Custom rate limiter instance
+  rateLimit?: boolean; // Enable/disable rate limiting (default: true)
+  rateLimiter?: RateLimiter; // Custom rate limiter instance
 }
 ```
 
@@ -122,7 +122,7 @@ newTokens = min(maxRequests, currentTokens + tokensToAdd)
 1. **Request Interception**: Axios interceptor catches all requests
 2. **Rate Limit Check**: Determines if request should be rate limited
 3. **Token Check**: Checks if tokens are available
-4. **Execution or Queuing**: 
+4. **Execution or Queuing**:
    - If tokens available: Execute immediately
    - If no tokens: Add to queue
 5. **Queue Processing**: Process queued requests as tokens become available
@@ -130,28 +130,33 @@ newTokens = min(maxRequests, currentTokens + tokensToAdd)
 ## Error Handling
 
 ### Queue Full Error
+
 When the queue reaches maximum capacity:
+
 ```typescript
 throw new Error('Rate limit queue is full. Please try again later.');
 ```
 
 ### Request Failures
+
 Failed requests are properly handled and don't consume tokens unnecessarily.
 
 ## Monitoring and Debugging
 
 ### Queue Status
+
 ```typescript
 const status = rateLimiter.getQueueStatus();
 console.log({
   queueLength: status.queueLength,
   tokensAvailable: status.tokensAvailable,
   maxTokens: status.maxTokens,
-  isProcessing: status.isProcessing
+  isProcessing: status.isProcessing,
 });
 ```
 
 ### Queue Management
+
 ```typescript
 // Clear the queue (useful for cleanup)
 rateLimiter.clearQueue();
@@ -159,26 +164,29 @@ rateLimiter.clearQueue();
 // Update configuration
 rateLimiter.updateConfig({
   maxRequests: 50,
-  windowMs: 30000
+  windowMs: 30000,
 });
 ```
 
 ## Best Practices
 
 ### 1. Use Appropriate Limits
+
 - **High-frequency operations**: 10-20 requests per second
 - **Regular API calls**: 100 requests per minute
 - **Expensive operations**: 5-10 requests per minute
 
 ### 2. Bypass for Critical Requests
+
 ```typescript
 // Health checks, authentication, critical data
 const criticalData = await api.get('/api/critical', undefined, {
-  rateLimit: false
+  rateLimit: false,
 });
 ```
 
 ### 3. Monitor Queue Status
+
 ```typescript
 // In production, monitor queue length
 const status = rateLimiter.getQueueStatus();
@@ -188,6 +196,7 @@ if (status.queueLength > 50) {
 ```
 
 ### 4. Handle Errors Gracefully
+
 ```typescript
 try {
   const data = await api.get('/api/data');
@@ -201,13 +210,17 @@ try {
 ## Testing
 
 ### Unit Tests
+
 Run the rate limiter tests:
+
 ```bash
 npm test -- --testPathPattern=rateLimiter.test.ts
 ```
 
 ### Demo Component
+
 Use the demo component to test rate limiting in the browser:
+
 ```typescript
 import { RateLimitingDemo } from '@/components/examples/RateLimitingDemo';
 ```
@@ -222,6 +235,7 @@ import { RateLimitingDemo } from '@/components/examples/RateLimitingDemo';
 ## Migration Guide
 
 ### From Existing API Client
+
 No changes required for existing code. Rate limiting is enabled by default and can be disabled per request:
 
 ```typescript
@@ -230,18 +244,19 @@ const data = await api.get('/api/data');
 
 // After (with bypass option)
 const data = await api.get('/api/data', undefined, {
-  rateLimit: false // if needed
+  rateLimit: false, // if needed
 });
 ```
 
 ### Adding Rate Limiting to New Code
+
 ```typescript
 // Use the enhanced API methods
 const data = await api.get('/api/data');
 
 // Or use the client directly
 const response = await apiClient.get('/api/data', {
-  rateLimit: true
+  rateLimit: true,
 });
 ```
 
@@ -264,6 +279,7 @@ const response = await apiClient.get('/api/data', {
    - Verify interceptors are set up correctly
 
 ### Debug Mode
+
 Enable detailed logging by checking the browser console or adding custom logging to the rate limiter.
 
 ## Future Enhancements

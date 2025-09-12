@@ -43,10 +43,15 @@ export class RateLimiter {
   private refillTokens(): void {
     const now = Date.now();
     const timePassed = now - this.lastRefill;
-    const tokensToAdd = Math.floor((timePassed / this.config.windowMs) * this.config.maxRequests);
-    
+    const tokensToAdd = Math.floor(
+      (timePassed / this.config.windowMs) * this.config.maxRequests
+    );
+
     if (tokensToAdd > 0) {
-      this.tokens = Math.min(this.config.maxRequests, this.tokens + tokensToAdd);
+      this.tokens = Math.min(
+        this.config.maxRequests,
+        this.tokens + tokensToAdd
+      );
       this.lastRefill = now;
     }
   }
@@ -64,7 +69,7 @@ export class RateLimiter {
   private getNextTokenDelay(): number {
     this.refillTokens();
     if (this.tokens > 0) return 0;
-    
+
     const timeSinceLastRefill = Date.now() - this.lastRefill;
     const timeUntilNextToken = this.config.windowMs - timeSinceLastRefill;
     return Math.max(0, timeUntilNextToken);
@@ -75,12 +80,12 @@ export class RateLimiter {
    */
   private async processQueue(): Promise<void> {
     if (this.isProcessing || this.queue.length === 0) return;
-    
+
     this.isProcessing = true;
 
     while (this.queue.length > 0) {
       const delay = this.getNextTokenDelay();
-      
+
       if (delay > 0) {
         await new Promise(resolve => setTimeout(resolve, delay));
       }

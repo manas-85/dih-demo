@@ -17,7 +17,8 @@ const createTypography = (fontSize = 'Medium') => {
   }
 
   return {
-    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+    fontFamily:
+      '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
     body1: {
       fontSize: `${baseFontSizeBody1 + fontSizeAdjustment}rem`,
       fontWeight: 400,
@@ -54,37 +55,43 @@ const createTypography = (fontSize = 'Medium') => {
       textTransform: 'uppercase' as const,
     },
     h1: {
-      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily:
+        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
       fontWeight: 700,
       fontSize: '3.5rem',
       lineHeight: 1.2,
     },
     h2: {
-      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily:
+        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
       fontWeight: 500,
       fontSize: '3rem', // Base size from FFApp-mono
       lineHeight: 1.2,
     },
     h3: {
-      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily:
+        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
       fontWeight: 700,
       fontSize: '2.25rem',
       lineHeight: 1.2,
     },
     h4: {
-      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily:
+        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
       fontWeight: 700,
       fontSize: '2rem',
       lineHeight: 1.2,
     },
     h5: {
-      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily:
+        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
       fontWeight: 700,
       fontSize: '1.5rem',
       lineHeight: 1.2,
     },
     h6: {
-      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
+      fontFamily:
+        '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"',
       fontWeight: 500,
       fontSize: '1rem',
       lineHeight: 1.2,
@@ -93,8 +100,11 @@ const createTypography = (fontSize = 'Medium') => {
 };
 
 export const createAugmentTheme = () => {
-  const fontSize = typeof localStorage !== 'undefined' ? localStorage.getItem('fontSize') || 'Medium' : 'Medium';
-  
+  const fontSize =
+    typeof localStorage !== 'undefined'
+      ? localStorage.getItem('fontSize') || 'Medium'
+      : 'Medium';
+
   const baseOptions: ThemeOptions = {
     breakpoints: {
       values: {
@@ -136,7 +146,7 @@ export const createAugmentTheme = () => {
   };
 
   const theme = createTheme(baseOptions);
-  
+
   // Override h2 exactly like in FFApp-mono
   theme.typography.h2 = {
     fontSize: 20,

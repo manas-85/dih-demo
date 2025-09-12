@@ -7,14 +7,7 @@ export interface InputProps extends Omit<TextFieldProps, 'variant'> {
 
 export const Input = forwardRef<HTMLDivElement, InputProps>(
   ({ variant = 'outlined', ...props }, ref) => {
-    return (
-      <TextField
-        ref={ref}
-        variant={variant}
-        fullWidth
-        {...props}
-      />
-    );
+    return <TextField ref={ref} variant={variant} fullWidth {...props} />;
   }
 );
 
