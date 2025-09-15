@@ -1,49 +1,101 @@
 /** @type {import('next').NextConfig} */
 
+// Load environment-specific configuration
+const loadEnvironmentConfig = () => {
+  const env = process.env.NODE_ENV || 'development';
+  const targetEnv = process.env.TARGET_ENV || env;
+  
+  // Load environment-specific .env file
+  if (targetEnv === 'qa' && env === 'production') {
+    require('dotenv').config({ path: '.env.qa' });
+  } else if (targetEnv === 'production' && env === 'production') {
+    require('dotenv').config({ path: '.env.production' });
+  }
+  
+  // Always load .env.local for overrides (highest priority)
+  require('dotenv').config({ path: '.env.local' });
+};
+
+// Load environment configuration
+loadEnvironmentConfig();
+
 // Initialize global error handler
 require('./log/server-init');
 
-const securityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: `
-      default-src 'self';
-      script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googletagmanager.com;
-      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
-      img-src 'self' data: https:;
-      font-src 'self' data: https://fonts.gstatic.com;
-      connect-src 'self' https://localhost:7064 http://localhost:8000 wss://*.augment.com;
-      frame-ancestors 'none';
-      base-uri 'self';
-      form-action 'self';
-    `
-      .replace(/\s{2,}/g, ' ')
-      .trim(),
-  },
-  {
-    key: 'X-Frame-Options',
-    value: 'DENY',
-  },
-  {
-    key: 'X-Content-Type-Options',
-    value: 'nosniff',
-  },
-  {
-    key: 'Referrer-Policy',
-    value: 'strict-origin-when-cross-origin',
-  },
-  {
-    key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=()',
-  },
-];
+// Environment-aware security headers
+const getSecurityHeaders = () => {
+  const env = process.env.NEXT_PUBLIC_ENV || 'development';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+  
+  // Base CSP for all environments
+  let connectSrc = `'self' ${apiUrl} ${wsUrl}`;
+  
+  // Add environment-specific domains
+  if (env === 'qa') {
+    connectSrc += ' https://*.augmentgroup.ai wss://*.augmentgroup.ai';
+  } else if (env === 'production') {
+    connectSrc += ' https://*.augmentgroup.ai wss://*.augmentgroup.ai';
+  } else {
+    // Development
+    connectSrc += ' https://localhost:7064 http://localhost:8000 wss://*.augment.com';
+  }
+
+  return [
+    {
+      key: 'Content-Security-Policy',
+      value: `
+        default-src 'self';
+        script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.googletagmanager.com;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
+        img-src 'self' data: https:;
+        font-src 'self' data: https://fonts.gstatic.com;
+        connect-src ${connectSrc};
+        frame-ancestors 'none';
+        base-uri 'self';
+        form-action 'self';
+      `
+        .replace(/\s{2,}/g, ' ')
+        .trim(),
+    },
+    {
+      key: 'X-Frame-Options',
+      value: 'DENY',
+    },
+    {
+      key: 'X-Content-Type-Options',
+      value: 'nosniff',
+    },
+    {
+      key: 'Referrer-Policy',
+      value: 'strict-origin-when-cross-origin',
+    },
+    {
+      key: 'Permissions-Policy',
+      value: 'camera=(), microphone=(), geolocation=()',
+    },
+  ];
+};
+
+const securityHeaders = getSecurityHeaders();
 
 const nextConfig = {
   reactStrictMode: true,
 
   experimental: {
     serverActions: {
-      allowedOrigins: ['localhost:3000', 'localhost:3002'],
+      allowedOrigins: (() => {
+        const env = process.env.NEXT_PUBLIC_ENV || 'development';
+        const baseOrigins = ['localhost:3000', 'localhost:3002'];
+        
+        if (env === 'qa') {
+          return [...baseOrigins, 'qa.augmentgroup.ai'];
+        } else if (env === 'production') {
+          return [...baseOrigins, 'app.augmentgroup.ai'];
+        }
+        
+        return baseOrigins;
+      })(),
     },
   },
 
