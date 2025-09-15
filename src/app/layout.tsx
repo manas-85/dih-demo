@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang='en'>
       <head>
-        <meta name='theme-color' content='#1976d2' />
+        <meta name='theme-color' content='#6E0028' />
         <link rel='manifest' href='/manifest.json' />
       </head>
       <body className={inter.className}>

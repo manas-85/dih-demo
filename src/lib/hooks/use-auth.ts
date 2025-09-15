@@ -112,8 +112,9 @@ export function useAuth() {
     // Auth state
     ...auth,
 
-    // Actions
+    // Actions - with signIn alias for compatibility with source login page
     login: loginMutation.mutate,
+    signIn: loginMutation.mutate, // Alias for compatibility
     register: registerMutation.mutate,
     logout: logoutMutation.mutate,
     forgotPassword: forgotPasswordMutation.mutate,
