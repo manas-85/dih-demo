@@ -12,37 +12,38 @@
  */
 
 const { initializeNextJsErrorHandler } = require('./nextjs-integration');
+const devLogger = require('./dev-logging-handler');
+const { getEnvironmentConfig, isDevelopmentEnvironment } = require('./environment-config');
 
 /**
  * Configuration for the error handler based on environment
  */
 const getErrorHandlerConfig = () => {
-  const isProduction = process.env.NODE_ENV === 'production';
-  const isDevelopment = process.env.NODE_ENV === 'development';
+  const envConfig = getEnvironmentConfig();
   
   return {
-    // Enable graceful shutdown in production
-    ENABLE_GRACEFUL_SHUTDOWN: isProduction,
+    // Enable graceful shutdown based on environment
+    ENABLE_GRACEFUL_SHUTDOWN: envConfig.ENABLE_GRACEFUL_SHUTDOWN,
     
     // Capture more details in development
-    CAPTURE_REQUEST_CONTEXT: true,
-    CAPTURE_STACK_TRACES: true,
+    CAPTURE_REQUEST_CONTEXT: envConfig.CAPTURE_REQUEST_CONTEXT,
+    CAPTURE_STACK_TRACES: envConfig.CAPTURE_STACK_TRACES,
     
     // Error thresholds
-    MAX_ERRORS_BEFORE_SHUTDOWN: isProduction ? 10 : 50,
-    ERROR_COUNT_WINDOW: isProduction ? 60000 : 300000, // 1 min prod, 5 min dev
+    MAX_ERRORS_BEFORE_SHUTDOWN: envConfig.MAX_ERRORS_BEFORE_SHUTDOWN,
+    ERROR_COUNT_WINDOW: envConfig.ERROR_COUNT_WINDOW,
     
     // Logging configuration
-    LOG_LEVEL: isDevelopment ? 'debug' : 'error',
-    ENABLE_CONSOLE: isDevelopment,
+    LOG_LEVEL: envConfig.LOG_LEVEL,
+    ENABLE_CONSOLE: envConfig.ENABLE_CONSOLE_LOGGING,
     
     // File system settings
-    MAX_LOG_FILES: isProduction ? 168 : 24, // 7 days prod, 1 day dev
-    MAX_FILE_SIZE: isProduction ? 100 * 1024 * 1024 : 10 * 1024 * 1024, // 100MB prod, 10MB dev
+    MAX_LOG_FILES: envConfig.MAX_LOG_FILES,
+    MAX_FILE_SIZE: envConfig.MAX_FILE_SIZE,
     
     // Buffer settings
-    BUFFER_SIZE: isProduction ? 100 : 10,
-    FLUSH_INTERVAL: isProduction ? 5000 : 1000
+    BUFFER_SIZE: envConfig.BUFFER_SIZE,
+    FLUSH_INTERVAL: envConfig.FLUSH_INTERVAL
   };
 };
 
@@ -52,18 +53,50 @@ const getErrorHandlerConfig = () => {
 function initializeErrorHandler() {
   try {
     const config = getErrorHandlerConfig();
+    const envConfig = getEnvironmentConfig();
     
-    console.log('Initializing global error handler with config:', {
-      nodeEnv: process.env.NODE_ENV,
-      ...config
-    });
+    // Initialize development logger if in development environment
+    if (isDevelopmentEnvironment()) {
+      devLogger.initialize({
+        LOG_LEVEL: envConfig.LOG_LEVEL,
+        ENABLE_CONSOLE_LOGGING: envConfig.ENABLE_CONSOLE_LOGGING,
+        ENABLE_FILE_LOGGING: envConfig.ENABLE_FILE_LOGGING,
+        ENABLE_COLORED_OUTPUT: envConfig.ENABLE_COLORED_OUTPUT,
+        ENABLE_TIMESTAMPS: envConfig.ENABLE_TIMESTAMPS,
+        ENABLE_LOG_LEVELS: envConfig.ENABLE_LOG_LEVELS,
+        ENABLE_SOURCE_LOCATION: envConfig.ENABLE_SOURCE_LOCATION,
+        BUFFER_SIZE: envConfig.BUFFER_SIZE,
+        FLUSH_INTERVAL: envConfig.FLUSH_INTERVAL,
+        MAX_LOG_FILES: envConfig.MAX_LOG_FILES,
+        MAX_FILE_SIZE: envConfig.MAX_FILE_SIZE
+      });
+      
+      devLogger.info('Initializing global error handler with development config', {
+        environment: envConfig.environment,
+        nodeEnv: process.env.NODE_ENV,
+        config: config
+      });
+    } else {
+      console.log('Initializing global error handler with config:', {
+        nodeEnv: process.env.NODE_ENV,
+        ...config
+      });
+    }
     
     initializeNextJsErrorHandler(config);
     
-    console.log('Global error handler initialized successfully');
+    if (isDevelopmentEnvironment()) {
+      devLogger.success('Global error handler initialized successfully');
+    } else {
+      console.log('Global error handler initialized successfully');
+    }
     
   } catch (error) {
-    console.error('Failed to initialize error handler:', error);
+    if (isDevelopmentEnvironment()) {
+      devLogger.error('Failed to initialize error handler', { error: error.message }, error);
+    } else {
+      console.error('Failed to initialize error handler:', error);
+    }
     
     // Fallback to basic error handling
     process.on('uncaughtException', (err) => {
