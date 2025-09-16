@@ -51,7 +51,7 @@
 // } from '@mui/x-data-grid-pro';
 // import Link from 'next/link';
 // import { Scrollbar } from 'src/components/scrollbar';
-// import { UiContextType } from 'src/contexts/ui';
+// import { UiContextType } from 'src/providers/ui';
 // import { useMounted } from 'src/lib/hooks/use-mounted';
 // import { useUI } from 'src/lib/hooks/use-ui';
 // import NavInfo from 'src/sections/dashboard/templates/nav-info';

@@ -82,7 +82,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';

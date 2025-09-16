@@ -1,5 +1,5 @@
 import type { Email, Label } from 'src/types/mail';
-import { deepCopy } from 'src/utils/deep-copy';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { emails, labels } from './data';
 

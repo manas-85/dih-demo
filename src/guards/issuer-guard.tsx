@@ -2,7 +2,7 @@ import type { FC, ReactNode } from 'react';
 
 import { Error } from 'src/components/error';
 import { useAuth } from 'src/lib/hooks/use-auth';
-import { Issuer } from 'src/utils/auth';
+import { Issuer } from 'src/lib/utils/auth';
 
 interface IssuerGuardProps {
   children: ReactNode;

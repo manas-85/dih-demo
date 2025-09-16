@@ -8,7 +8,7 @@ import { usePathname } from 'src/lib/hooks/use-pathname';
 import NavInfo from 'src/sections/dashboard/project/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { Divider } from '@mui/material';
 
 type ProjectTabsValueType = 'projects' | 'tasks' | 'projectPlan' | 'workOrders';

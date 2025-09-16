@@ -8,7 +8,7 @@ import { usePathname } from 'src/lib/hooks/use-pathname';
 import NavInfo from 'src/sections/dashboard/users/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/material';
 
 type UsersTabsValueType = 'users' | 'groups';

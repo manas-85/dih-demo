@@ -17,7 +17,7 @@ import ListItemText from '@mui/material/ListItemText';
 import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
-import { customLocale } from 'src/utils/date-locale';
+import { customLocale } from 'src/lib/utils/date-locale';
 
 interface Message {
   id: string;

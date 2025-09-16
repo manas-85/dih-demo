@@ -19,7 +19,7 @@ import TableSortLabel from '@mui/material/TableSortLabel';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import { applySort } from 'src/utils/apply-sort';
+import { applySort } from 'src/lib/utils/apply-sort';
 
 type SortDir = 'asc' | 'desc';
 

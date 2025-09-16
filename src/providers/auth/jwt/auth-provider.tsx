@@ -1,9 +1,9 @@
 import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useReducer } from 'react';
 
-import { authApi } from 'src/api/auth';
+import { authApi } from 'src/app/api/auth';
 import type { User } from 'src/types/user';
-import { Issuer } from 'src/utils/auth';
+import { Issuer } from 'src/lib/utils/auth';
 
 import { Roles, State } from './auth-context';
 import { AuthContext, initialState } from './auth-context';

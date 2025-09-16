@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
-import { Issuer } from 'src/utils/auth';
+import { Issuer } from 'src/lib/utils/auth';
 
 const loginPaths: Record<Issuer, string> = {
   [Issuer.JWT]: paths.auth.jwt.login,

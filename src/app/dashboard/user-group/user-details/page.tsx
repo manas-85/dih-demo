@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { Box, Stack, Tab, Tabs, Breadcrumbs, Link } from '@mui/material';

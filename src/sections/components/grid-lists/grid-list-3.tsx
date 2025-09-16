@@ -15,7 +15,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import { bytesToSize } from 'src/utils/bytes-to-size';
+import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 
 interface File {
   id: string;

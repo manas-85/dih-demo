@@ -11,7 +11,7 @@ import Popover from '@mui/material/Popover';
 import Typography from '@mui/material/Typography';
 
 import { Presence } from 'src/components/presence';
-import { customLocale } from 'src/utils/date-locale';
+import { customLocale } from 'src/lib/utils/date-locale';
 
 interface Contact {
   id: string;

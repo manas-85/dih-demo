@@ -15,7 +15,7 @@ import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/role-permission/nav-info';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 

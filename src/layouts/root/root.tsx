@@ -9,10 +9,10 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { UiProvider } from 'src/contexts/ui';
+import { UiProvider } from 'src/providers//ui';
 
 // Remove if locales are not used
-import 'src/locales/i18n';
+//import 'src/locales/i18n';
 
 import { RTL } from 'src/components/rtl';
 import { SplashScreen } from 'src/components/splash-screen';
@@ -20,8 +20,8 @@ import { SettingsButton } from 'src/components/settings/settings-button';
 import { SettingsDrawer } from 'src/components/settings/settings-drawer';
 import { Toaster } from 'src/components/toaster';
 import { gtmConfig } from 'src/config';
-import { AuthConsumer, AuthProvider } from 'src/contexts/auth/jwt';
-import { SettingsConsumer, SettingsProvider } from 'src/contexts/settings';
+import { AuthConsumer, AuthProvider } from 'src/providers/auth/jwt';
+import { SettingsConsumer, SettingsProvider } from 'src/providers/settings';
 import { useAnalytics } from 'src/lib/hooks/use-analytics';
 import { createTheme } from 'src/theme';
 import type { Settings } from 'src/types/settings';

@@ -1,7 +1,7 @@
 import type { User } from 'src/types/user';
-import { createResourceId } from 'src/utils/create-resource-id';
-import { decode, JWT_EXPIRES_IN, JWT_SECRET, sign } from 'src/utils/jwt';
-import { wait } from 'src/utils/wait';
+import { createResourceId } from 'src/lib/utils/create-resource-id';
+import { decode, JWT_EXPIRES_IN, JWT_SECRET, sign } from 'src/lib/utils/jwt';
+import { wait } from 'src/lib/utils/wait';
 
 import { users } from './data';
 

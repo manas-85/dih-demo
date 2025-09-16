@@ -12,7 +12,7 @@ import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useUI } from 'src/lib/hooks/use-ui';
 import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { faMemoCircleCheck, faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';

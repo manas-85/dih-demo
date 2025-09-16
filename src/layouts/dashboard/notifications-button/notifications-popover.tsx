@@ -19,12 +19,6 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { stringAvatar } from 'src/custom-components/reusable-functions/functions';
-import { colorRows } from 'src/app/dashboard/my-projects/table-data/color-table';
-import {
-  AvatarBackgroundColor,
-  getColorByIndex,
-  getLighterColorByIndex,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
 
 import { Scrollbar } from 'src/components/scrollbar';
 

@@ -1,5 +1,5 @@
 import type { Company } from 'src/types/job';
-import { deepCopy } from 'src/utils/deep-copy';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { companies, company } from './data';
 

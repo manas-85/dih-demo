@@ -12,7 +12,7 @@ import FormHelperText from '@mui/material/FormHelperText';
 
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
-import type { AuthContextType } from 'src/contexts/auth/jwt';
+import type { AuthContextType } from 'src/providers/auth/jwt';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { usePageView } from 'src/lib/hooks/use-page-view';
@@ -43,7 +43,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
 import { faHandWave, faXmark } from '@fortawesome/pro-solid-svg-icons';
-import { users } from 'src/api/auth/data';
+import { users } from 'src/app/api/auth/data';
 import type { User } from 'src/types/user';
 import Fade from '@mui/material/Fade';
 

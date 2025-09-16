@@ -20,7 +20,7 @@ import type { SeverityPillColor } from 'src/components/severity-pill';
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import type { Invoice, InvoiceStatus } from 'src/types/invoice';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 
 type GroupedInvoices = {
   [key in InvoiceStatus]: Invoice[];

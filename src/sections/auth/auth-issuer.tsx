@@ -6,7 +6,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/paths';
-import { Issuer } from 'src/utils/auth';
+import { Issuer } from 'src/lib/utils/auth';
 
 const issuers: Record<Issuer, string> = {
   JWT: '/assets/logos/logo-jwt.svg',

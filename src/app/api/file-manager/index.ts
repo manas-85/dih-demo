@@ -1,7 +1,7 @@
 import type { Item } from 'src/types/file-manager';
-import { applyPagination } from 'src/utils/apply-pagination';
-import { applySort } from 'src/utils/apply-sort';
-import { deepCopy } from 'src/utils/deep-copy';
+import { applyPagination } from 'src/lib/utils/apply-pagination';
+import { applySort } from 'src/lib/utils/apply-sort';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { items } from './data';
 

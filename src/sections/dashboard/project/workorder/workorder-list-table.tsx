@@ -17,7 +17,7 @@ import { format } from 'date-fns';
 import { WorkOrder } from 'src/types/work-order';
 import { SeverityPill } from 'src/components/severity-pill';
 import { Avatar, AvatarGroup, ButtonBase, Link, SvgIcon, Typography } from '@mui/material';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
 import { RouterLink } from 'src/components/router-link';

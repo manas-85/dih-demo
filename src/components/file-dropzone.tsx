@@ -19,7 +19,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { FileIcon } from 'src/components/file-icon';
-import { bytesToSize } from 'src/utils/bytes-to-size';
+import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { common } from '@mui/material/colors';
 import { alpha } from '@mui/system/colorManipulator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

@@ -1,6 +1,6 @@
 import type { CalendarEvent } from 'src/types/calendar';
-import { createResourceId } from 'src/utils/create-resource-id';
-import { deepCopy } from 'src/utils/deep-copy';
+import { createResourceId } from 'src/lib/utils/create-resource-id';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { data } from './data';
 

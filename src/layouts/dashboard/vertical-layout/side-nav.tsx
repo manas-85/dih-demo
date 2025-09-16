@@ -29,7 +29,7 @@ import {
   Typography,
 } from '@mui/material';
 import Link from 'next/link';
-import { Roles } from 'src/contexts/auth/jwt/auth-context';
+import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
 
 const SIDE_NAV_WIDTH = 280;

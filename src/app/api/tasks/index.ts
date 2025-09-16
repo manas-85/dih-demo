@@ -1,5 +1,5 @@
 import { Task } from 'src/types/task';
-import { deepCopy } from 'src/utils/deep-copy';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 import { tasks } from './data';
 
 type GetTasksRequest = {

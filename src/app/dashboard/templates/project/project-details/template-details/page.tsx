@@ -7,7 +7,7 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { useTheme } from '@mui/material/styles';
 import { RouterLink } from 'src/components/router-link';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import { paths } from 'src/paths';

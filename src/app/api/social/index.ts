@@ -1,5 +1,5 @@
 import type { Connection, Post, Profile } from 'src/types/social';
-import { deepCopy } from 'src/utils/deep-copy';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 import { connections, feed, posts, profile } from './data';
 
 type GetProfileRequest = void;

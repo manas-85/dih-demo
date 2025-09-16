@@ -16,7 +16,7 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
 import type { Item } from 'src/types/file-manager';
-import { bytesToSize } from 'src/utils/bytes-to-size';
+import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 
 import { ItemIcon } from '../item-icon';
 import { ItemTags } from './item-tags';

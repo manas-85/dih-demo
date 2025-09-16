@@ -8,7 +8,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 
-import { codeStyle } from 'src/utils/code-style';
+import { codeStyle } from 'src/lib/utils/code-style';
 
 interface Sample {
   lang: 'jsx' | 'tsx';

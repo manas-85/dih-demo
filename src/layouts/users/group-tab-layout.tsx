@@ -10,7 +10,7 @@ import { Avatar, Box, Card, Grid, Stack, Breadcrumbs, Link } from '@mui/material
 import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 

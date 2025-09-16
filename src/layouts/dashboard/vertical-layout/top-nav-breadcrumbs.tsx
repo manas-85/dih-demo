@@ -15,7 +15,7 @@ import StarIcon from '@mui/icons-material/Star';
 import { AccountButton } from '../account-button';
 import { NotificationsButton } from '../notifications-button';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { Tooltip } from '@mui/material';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths as pathSchema } from 'src/paths';

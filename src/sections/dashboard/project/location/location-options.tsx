@@ -2,9 +2,9 @@ import React, { useMemo } from 'react';
 import Stack from '@mui/material/Stack';
 import { Box, ButtonBase } from '@mui/material';
 import SvgIcon from '@mui/material/SvgIcon';
-import HomeSmileIcon from 'src/icons/untitled-ui/duocolor/home-smile';
-import BarChartSquare02Icon from 'src/icons/untitled-ui/duocolor/bar-chart-square-02';
-import LineChartUp04Icon from 'src/icons/untitled-ui/duocolor/line-chart-up-04';
+// import HomeSmileIcon from 'src/icons/untitled-ui/duocolor/home-smile';
+// import BarChartSquare02Icon from 'src/icons/untitled-ui/duocolor/bar-chart-square-02';
+// import LineChartUp04Icon from 'src/icons/untitled-ui/duocolor/line-chart-up-04';
 import { useTheme } from '@mui/material/styles';
 
 import { RouterLink } from 'src/components/router-link';
@@ -19,7 +19,7 @@ const items = [
     path: paths.dashboard.projects.projects.index,
     icon: (
       <SvgIcon fontSize="small">
-        <HomeSmileIcon />
+        {/*<HomeSmileIcon />*/}
       </SvgIcon>
     ),
   },
@@ -28,7 +28,7 @@ const items = [
     path: paths.dashboard.projects.projects.locations,
     icon: (
       <SvgIcon fontSize="small">
-        <BarChartSquare02Icon />
+        {/*<BarChartSquare02Icon />*/}
       </SvgIcon>
     ),
   },
@@ -37,7 +37,7 @@ const items = [
     path: paths.dashboard.projects.projects.documents,
     icon: (
       <SvgIcon fontSize="small">
-        <LineChartUp04Icon />
+        {/*<LineChartUp04Icon />*/}
       </SvgIcon>
     ),
   },
@@ -46,7 +46,7 @@ const items = [
     path: paths.dashboard.projects.projects.activity,
     icon: (
       <SvgIcon fontSize="small">
-        <LineChartUp04Icon />
+        {/*<LineChartUp04Icon />*/}
       </SvgIcon>
     ),
   },
@@ -55,7 +55,7 @@ const items = [
     path: paths.dashboard.projects.projects.details,
     icon: (
       <SvgIcon fontSize="small">
-        <LineChartUp04Icon />
+        {/*<LineChartUp04Icon />*/}
       </SvgIcon>
     ),
   },
@@ -64,7 +64,7 @@ const items = [
     path: paths.dashboard.projects.projects.summary,
     icon: (
       <SvgIcon fontSize="small">
-        <LineChartUp04Icon />
+        {/*<LineChartUp04Icon />*/}
       </SvgIcon>
     ),
   },

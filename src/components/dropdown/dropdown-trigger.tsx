@@ -11,14 +11,18 @@ export const DropdownTrigger: FC<DropdownButtonProps> = (props) => {
   const { children } = props;
   const { onTriggerEnter, onTriggerLeave } = useContext(DropdownContext);
 
+  const handleMouseEnter = (event: MouseEvent<HTMLElement>) => {
+    (children.props as any)?.onMouseEnter?.(event);
+    onTriggerEnter(event);
+  };
+
+  const handleMouseLeave = (event: MouseEvent<HTMLElement>) => {
+    (children.props as any)?.onMouseLeave?.(event);
+    onTriggerLeave(event);
+  };
+
   return cloneElement(children, {
-    onMouseEnter: (event: MouseEvent<HTMLElement>) => {
-      children.props.onMouseEnter?.(event);
-      onTriggerEnter(event);
-    },
-    onMouseLeave: (event: MouseEvent<HTMLElement>) => {
-      children.props.onMouseLeave?.(event);
-      onTriggerLeave(event);
-    },
-  });
+    onMouseEnter: handleMouseEnter,
+    onMouseLeave: handleMouseLeave,
+  } as Partial<typeof children.props>);
 };

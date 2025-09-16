@@ -14,7 +14,7 @@ import FormHelperText from '@mui/material/FormHelperText';
 import React, { useState } from 'react';
 
 import { Seo } from 'src/components/seo';
-import type { AuthContextType } from 'src/contexts/auth/jwt';
+import type { AuthContextType } from 'src/providers/auth/jwt';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { usePageView } from 'src/lib/hooks/use-page-view';

@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 
 import type { User } from 'src/types/user';
-import { Issuer } from 'src/utils/auth';
+import { Issuer } from 'src/lib/utils/auth';
 
 export enum Roles {
   MANAGER = 'manager',

@@ -1,8 +1,8 @@
 import { endOfDay, startOfDay } from 'date-fns';
 
 import type { Invoice } from 'src/types/invoice';
-import { applyPagination } from 'src/utils/apply-pagination';
-import { deepCopy } from 'src/utils/deep-copy';
+import { applyPagination } from 'src/lib/utils/apply-pagination';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { invoice, invoices } from './data';
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type FC, type ReactNode } from 'react';
 
-import { withAuthGuard } from 'src/hocs/with-auth-guard';
+import { withAuthGuard } from 'src/lib/hooks/with-auth-guard';
 import { useSettings } from 'src/lib/hooks/use-settings';
 
 import { useSectionsAdmin } from './config-admin';
@@ -9,7 +9,7 @@ import { useSections } from './config';
 import { HorizontalLayout } from './horizontal-layout';
 import { VerticalLayout } from './vertical-layout';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { Roles } from 'src/contexts/auth/jwt/auth-context';
+import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
 
 interface LayoutProps {

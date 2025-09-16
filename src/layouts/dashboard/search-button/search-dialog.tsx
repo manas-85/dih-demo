@@ -16,7 +16,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { Tip } from 'src/components/tip';
-import { wait } from 'src/utils/wait';
+import { wait } from 'src/lib/utils/wait';
 
 type Article = {
   description: string;

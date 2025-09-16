@@ -1,5 +1,5 @@
 import type { Post } from 'src/types/blog';
-import { deepCopy } from 'src/utils/deep-copy';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { post, posts } from './data';
 

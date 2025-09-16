@@ -1,6 +1,6 @@
 import type { Contact, Message, Participant, Thread } from 'src/types/chat';
-import { createResourceId } from 'src/utils/create-resource-id';
-import { deepCopy } from 'src/utils/deep-copy';
+import { createResourceId } from 'src/lib/utils/create-resource-id';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 
 import { contacts, threads } from './data';
 

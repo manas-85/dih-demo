@@ -17,7 +17,7 @@ import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import Grid from '@mui/material/Unstable_Grid2';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { alpha } from '@mui/system/colorManipulator';
 
 const notificationOptions = [

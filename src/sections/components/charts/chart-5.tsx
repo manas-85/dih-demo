@@ -17,8 +17,8 @@ import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
 import { useMounted } from 'src/lib/hooks/use-mounted';
-import { getRandomInt } from 'src/utils/get-random-int';
-import { wait } from 'src/utils/wait';
+import { getRandomInt } from 'src/lib/utils/get-random-int';
+import { wait } from 'src/lib/utils/wait';
 
 interface Page {
   pathname: string;

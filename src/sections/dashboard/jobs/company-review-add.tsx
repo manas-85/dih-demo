@@ -8,7 +8,7 @@ import Rating from '@mui/material/Rating';
 import Stack from '@mui/material/Stack';
 
 import { useMockedUser } from 'src/lib/hooks/use-mocked-user';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 
 export const CompanyReviewAdd = () => {
   const user = useMockedUser();

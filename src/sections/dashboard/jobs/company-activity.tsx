@@ -14,7 +14,7 @@ import TimelineItem from '@mui/lab/TimelineItem';
 import TimelineSeparator from '@mui/lab/TimelineSeparator';
 
 import type { Activity } from 'src/types/job';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 
 const renderContent = (activity: Activity): JSX.Element | null => {
   switch (activity.type) {

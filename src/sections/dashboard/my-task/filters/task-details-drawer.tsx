@@ -40,7 +40,7 @@ import { SeverityPill } from 'src/components/severity-pill';
 import { DocumentList } from './documents/document-list';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { Item } from 'src/types/file-manager';
-import { fileManagerApi } from 'src/api/file-manager';
+import { fileManagerApi } from 'src/app/api/file-manager';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import { useUI } from 'src/lib/hooks/use-ui';
 

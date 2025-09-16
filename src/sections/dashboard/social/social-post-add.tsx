@@ -15,7 +15,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import type { Theme } from '@mui/material/styles/createTheme';
 
 import { useMockedUser } from 'src/lib/hooks/use-mocked-user';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 
 export const SocialPostAdd: FC = (props) => {
   const user = useMockedUser();

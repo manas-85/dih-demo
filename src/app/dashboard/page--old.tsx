@@ -21,7 +21,7 @@ import Settings01 from '@untitled-ui/icons-react/build/esm/Settings01';
 import { Grid01, Monitor01, Settings03 } from '@untitled-ui/icons-react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { useEffect } from 'react';
 
 const now = new Date();

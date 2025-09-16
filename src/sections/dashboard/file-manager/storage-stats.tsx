@@ -19,7 +19,7 @@ import { useTheme } from '@mui/material/styles';
 
 import { Chart } from 'src/components/chart';
 import { FileIcon } from 'src/components/file-icon';
-import { bytesToSize } from 'src/utils/bytes-to-size';
+import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 
 const useChartOptions = (usage: string): ApexOptions => {
   const theme = useTheme();

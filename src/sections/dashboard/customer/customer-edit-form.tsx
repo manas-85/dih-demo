@@ -16,7 +16,7 @@ import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
 import type { Customer } from 'src/types/customer';
-import { wait } from 'src/utils/wait';
+import { wait } from 'src/lib/utils/wait';
 
 interface CustomerEditFormProps {
   customer: Customer;

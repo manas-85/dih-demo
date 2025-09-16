@@ -22,7 +22,7 @@ import {
 import Typography from '@mui/material/Typography';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';

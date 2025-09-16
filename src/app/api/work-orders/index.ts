@@ -1,7 +1,7 @@
 import { WorkOrder } from 'src/types/work-order';
-import { deepCopy } from 'src/utils/deep-copy';
+import { deepCopy } from 'src/lib/utils/deep-copy';
 import { workOrders } from './data';
-import { applyPagination } from 'src/utils/apply-pagination';
+import { applyPagination } from 'src/lib/utils/apply-pagination';
 
 type GetWorkOrdersRequest = {
   page?: number;
