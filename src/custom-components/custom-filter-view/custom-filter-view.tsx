@@ -57,6 +57,7 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { Dayjs } from 'dayjs';
 import { DateRangePicker } from '@mui/x-date-pickers-pro/DateRangePicker';
 import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDateRangeField';
 import Calendar from '@mui/icons-material/Event';
@@ -354,7 +355,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
 
     // Function to handle date changes in the UI
     const handleDateFieldChange =
-      (category: FilterCategoryMapping) => (date: Date | [Date | null, Date | null] | null) => {
+      (category: FilterCategoryMapping) => (date: Date | Dayjs | [Date | null, Date | null] | null) => {
         // Check if handleDateChange is defined before calling it
         if (handleDateChange) {
           // Determine if the date is a single date or a date range and handle it accordingly
@@ -362,8 +363,11 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
             // It's a date range
             handleDateChange(category.name)(date as [Date | null, Date | null]);
           } else {
-            // It's a single date
-            handleDateChange(category.name)(date as Date | null);
+            // It's a single date - convert Dayjs to Date if needed
+            const dateValue = date && typeof date === 'object' && 'toDate' in date 
+              ? (date as Dayjs).toDate() 
+              : date as Date | null;
+            handleDateChange(category.name)(dateValue);
           }
         }
 
@@ -1719,7 +1723,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       <DatePicker
                                         className="no-label-date-field"
                                         sx={{ width: '100%' }}
-                                        value={category?.value}
+                                        value={Array.isArray(category?.value) ? null : category?.value}
                                         onChange={handleDateFieldChange(category)}
                                         slotProps={{
                                           textField: {
@@ -1741,7 +1745,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       dateAdapter={AdapterDayjs}
                                     >
                                       <DateTimePicker
-                                        value={category?.value}
+                                        value={Array.isArray(category?.value) ? null : category?.value}
                                         onChange={handleDateFieldChange(category)} // Handle DateTime change with your dynamic method
                                         slotProps={{
                                           textField: {
@@ -1764,7 +1768,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       options={
                                         category?.items?.filter((item) => !item.checked) ?? []
                                       } // Exclude already selected items
-                                      getOptionLabel={(option) => option.label ?? option}
+                                      getOptionLabel={(option: filterHeaderType) => option.label}
                                       // value={selectedValue}
                                       value={category?.selectedDropdownValue}
                                       onChange={handleDropdownItemChange(category)}
@@ -2252,7 +2256,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       <DatePicker
                                         className="no-label-date-field"
                                         sx={{ width: '100%' }}
-                                        value={category?.value}
+                                        value={Array.isArray(category?.value) ? null : category?.value}
                                         // value={category.value || null}
                                         onChange={handleDateFieldChange(category)}
                                         slotProps={{
@@ -2275,7 +2279,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       dateAdapter={AdapterDayjs}
                                     >
                                       <DateTimePicker
-                                        value={category?.value}
+                                        value={Array.isArray(category?.value) ? null : category?.value}
                                         onChange={handleDateFieldChange(category)} // Handle DateTime change with your dynamic method
                                         slotProps={{
                                           textField: {
@@ -2298,7 +2302,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                       options={
                                         category?.items?.filter((item) => !item.checked) ?? []
                                       } // Exclude already selected items
-                                      getOptionLabel={(option) => option.label ?? option}
+                                      getOptionLabel={(option: filterHeaderType) => option.label}
                                       // value={selectedValue}
                                       value={category?.selectedDropdownValue}
                                       onChange={handleDropdownItemChange(category)}
@@ -3612,7 +3616,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           <DatePicker
                                             className="no-label-date-field"
                                             sx={{ width: '100%' }}
-                                            value={category?.value}
+                                            value={Array.isArray(category?.value) ? null : category?.value}
                                             onChange={handleDateFieldChange(category)}
                                             slotProps={{
                                               textField: {
@@ -3634,7 +3638,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           dateAdapter={AdapterDayjs}
                                         >
                                           <DateTimePicker
-                                            value={category?.value}
+                                            value={Array.isArray(category?.value) ? null : category?.value}
                                             onChange={handleDateFieldChange(category)} // Handle DateTime change with your dynamic method
                                             slotProps={{
                                               textField: {
@@ -3657,7 +3661,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           options={
                                             category?.items?.filter((item) => !item.checked) ?? []
                                           } // Exclude already selected items
-                                          getOptionLabel={(option) => option.label ?? option}
+                                          getOptionLabel={(option: filterHeaderType) => option.label}
                                           // value={selectedValue}
                                           value={category?.selectedDropdownValue}
                                           onChange={handleDropdownItemChange(category)}
@@ -4159,7 +4163,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           <DatePicker
                                             className="no-label-date-field"
                                             sx={{ width: '100%' }}
-                                            value={category?.value}
+                                            value={Array.isArray(category?.value) ? null : category?.value}
                                             // value={category.value || null}
                                             onChange={handleDateFieldChange(category)}
                                             slotProps={{
@@ -4182,7 +4186,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           dateAdapter={AdapterDayjs}
                                         >
                                           <DateTimePicker
-                                            value={category?.value}
+                                            value={Array.isArray(category?.value) ? null : category?.value}
                                             onChange={handleDateFieldChange(category)} // Handle DateTime change with your dynamic method
                                             slotProps={{
                                               textField: {
@@ -4205,7 +4209,7 @@ const AdvancedFiltersPanel = forwardRef<AdvancedFiltersPanelRef, AdvancedFilters
                                           options={
                                             category?.items?.filter((item) => !item.checked) ?? []
                                           } // Exclude already selected items
-                                          getOptionLabel={(option) => option.label ?? option}
+                                          getOptionLabel={(option: filterHeaderType) => option.label}
                                           // value={selectedValue}
                                           value={category?.selectedDropdownValue}
                                           onChange={handleDropdownItemChange(category)}
