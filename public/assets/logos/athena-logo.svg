@@ -1,0 +1,42 @@
+<svg width="71" height="70" viewBox="0 0 71 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M69.6907 34.4045C69.6907 51.4249 55.8135 65.224 38.6968 65.224C21.5801 65.224 7.70736 51.4249 7.70736 34.4045C7.70736 17.3842 21.5801 3.58507 38.6968 3.58507C55.8135 3.58507 69.6907 17.3842 69.6907 34.4045Z" fill="url(#paint0_radial_10852_156244)" style="mix-blend-mode:multiply"/>
+<path d="M48.7202 9.90893C63.8702 17.828 69.6951 36.4612 61.7312 51.526C53.7672 66.5907 35.0286 72.3828 19.8786 64.4637C4.72863 56.549 -1.10067 37.9158 6.86324 22.8467C14.8316 7.78193 33.5702 1.98982 48.7202 9.90893Z" fill="url(#paint1_radial_10852_156244)" style="mix-blend-mode:multiply"/>
+<path d="M45.9182 7.12274C61.0682 15.0418 66.8931 33.675 58.9292 48.7398C50.9653 63.8045 32.2267 69.5966 17.0723 61.6775C1.92667 53.7628 -3.89821 35.1296 4.0657 20.0649C12.0296 5.00014 30.7682 -0.796365 45.9182 7.12274Z" fill="url(#paint2_radial_10852_156244)" style="mix-blend-mode:multiply"/>
+<path d="M48.7202 7.12274C63.8702 15.0418 69.6951 33.675 61.7312 48.7398C53.7672 63.8045 35.0286 69.5966 19.8786 61.6775C4.72863 53.7628 -1.10067 35.1296 6.86324 20.0649C14.8316 5.00014 33.5702 -0.796365 48.7202 7.12274Z" fill="url(#paint3_radial_10852_156244)" style="mix-blend-mode:multiply"/>
+<path d="M51.4072 60.8645C35.6032 67.4037 17.4612 59.968 10.885 44.2573C4.30878 28.5421 11.7865 10.5022 27.5906 3.96301C43.3903 -2.57618 61.5367 4.85951 68.1129 20.5703C74.6891 36.2854 67.2113 54.3253 51.4117 60.8645H51.4072Z" fill="url(#paint4_linear_10852_156244)" style="mix-blend-mode:multiply"/>
+<path d="M30.26 65.725C14.2615 61.6731 4.59162 45.4965 8.66197 29.588C12.7367 13.6751 29.0093 4.06408 45.0078 8.11153C61.0064 12.159 70.6762 28.34 66.6059 44.2485C62.5355 60.157 46.263 69.7724 30.2644 65.7206L30.26 65.725Z" fill="url(#paint5_radial_10852_156244)" style="mix-blend-mode:multiply"/>
+<path d="M60.1711 36.5535C60.1711 49.3682 49.7234 59.7571 36.8362 59.7571C23.949 59.7571 13.5013 49.3682 13.5013 36.5535C13.5013 23.7388 23.949 13.3499 36.8362 13.3499C49.7234 13.3499 60.1711 23.7388 60.1711 36.5535Z" fill="#444344"/>
+<path d="M59.5391 35.6043C59.5391 48.419 49.0914 58.8078 36.2042 58.8078C23.317 58.8078 12.8693 48.419 12.8693 35.6043C12.8693 22.7896 23.317 12.4007 36.2042 12.4007C49.0914 12.4007 59.5391 22.7896 59.5391 35.6043Z" fill="white"/>
+<defs>
+<radialGradient id="paint0_radial_10852_156244" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(35.4975 35) scale(35.0025 35)">
+<stop stop-color="#FCE6F0"/>
+<stop offset="0.45" stop-color="#F9C9DE"/>
+<stop offset="1" stop-color="#F7B2D0"/>
+</radialGradient>
+<radialGradient id="paint1_radial_10852_156244" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(35.5019 35) scale(34.9991 35.0011)">
+<stop stop-color="#FCE6F0"/>
+<stop offset="0.45" stop-color="#F9C9DE"/>
+<stop offset="1" stop-color="#F7B2D0"/>
+</radialGradient>
+<radialGradient id="paint2_radial_10852_156244" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(35.5001 35.0044) scale(35.001 35.0016)">
+<stop stop-color="#FCE6F0"/>
+<stop offset="0.45" stop-color="#F9C9DE"/>
+<stop offset="1" stop-color="#F7B2D0"/>
+</radialGradient>
+<radialGradient id="paint3_radial_10852_156244" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(35.5019 35.0044) scale(34.9991 35.0016)">
+<stop stop-color="#FCE6F0"/>
+<stop offset="0.45" stop-color="#F9C9DE"/>
+<stop offset="1" stop-color="#F7B2D0"/>
+</radialGradient>
+<linearGradient id="paint4_linear_10852_156244" x1="0.500578" y1="35" x2="70.4994" y2="35" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D3EDF0"/>
+<stop offset="0.45" stop-color="#AEDFE6"/>
+<stop offset="1" stop-color="#7CCFDA"/>
+</linearGradient>
+<radialGradient id="paint5_radial_10852_156244" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(35.4974 35.0017) scale(35.0004 35.0044)">
+<stop stop-color="#FCE6F0"/>
+<stop offset="0.45" stop-color="#F9C9DE"/>
+<stop offset="1" stop-color="#F7B2D0"/>
+</radialGradient>
+</defs>
+</svg>
