@@ -74,23 +74,22 @@
     "@fullcalendar/timegrid": "6.1.8",
     "@fullcalendar/timeline": "6.1.8",
     "@googlemaps/markerclusterer": "^2.5.3",
+    "@hookform/resolvers": "^5.2.2",
     "@mapbox/mapbox-gl-geocoder": "^5.0.2",
-    "@mui/icons-material": "6.1.6",
-    "@mui/lab": "6.0.0-beta.15",
-    "@mui/material": "6.1.6",
-    "@mui/system": "6.1.6",
+    "@mui/icons-material": "^5.15.0",
+    "@mui/lab": "^5.0.0-alpha.170",
+    "@mui/material": "^5.15.0",
+    "@mui/system": "^5.15.0",
     "@mui/x-charts": "^7.22.2",
     "@mui/x-data-grid": "^7.22.2",
     "@mui/x-data-grid-premium": "^7.22.2",
     "@mui/x-data-grid-pro": "^7.22.2",
-    "@mui/x-date-pickers": "7.22.2",
-    "@mui/x-date-pickers-pro": "7.22.2",
+    "@mui/x-date-pickers": "^7.22.2",
+    "@mui/x-date-pickers-pro": "^7.22.2",
     "@mui/x-license": "^7.22.2",
     "@reach/combobox": "^0.18.0",
     "@react-google-maps/api": "^2.19.3",
     "@react-pdf/renderer": "3.1.12",
-    "zustand": "4.5.0",
-    "immer": "10.1.1",
     "@untitled-ui/icons-react": "0.1.1",
     "@vis.gl/react-google-maps": "^1.0.2",
     "apexcharts": "3.49.2",
@@ -114,6 +113,8 @@
     "gray-matter": "4.0.3",
     "html2canvas": "^1.4.1",
     "i18next": "23.2.7",
+    "immer": "10.1.1",
+    "jose": "^5.2.0",
     "js-cookie": "3.0.5",
     "jspdf": "2.5.1",
     "jspdf-autotable": "3.8.2",
@@ -133,11 +134,12 @@
     "react-dom": "19.0.0",
     "react-draft-wysiwyg": "1.15.0",
     "react-dropzone": "14.2.3",
+    "react-hook-form": "^7.62.0",
     "react-hot-toast": "2.4.1",
     "react-i18next": "13.0.1",
     "react-icons": "^5.2.1",
     "react-map-gl": "7.1.1",
-    "react-markdown": "8.0.7",
+    "react-markdown": "^9.0.1",
     "react-quill": "2.0.0",
     "react-slick": "0.29.0",
     "react-syntax-highlighter": "15.5.0",
@@ -149,9 +151,12 @@
     "tss-react": "4.8.6",
     "ui": "*",
     "use-places-autocomplete": "^4.0.1",
-    "yup": "1.2.0"
+    "yup": "1.2.0",
+    "zod": "^4.1.8",
+    "zustand": "4.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.40.0",
     "@svgr/webpack": "8.0.1",
     "@types/js-cookie": "3.0.3",
     "@types/lodash.debounce": "4.0.7",
@@ -185,7 +190,12 @@
     "Edge >= 90"
   ],
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
-    "*.{json,md,yml,yaml}": ["prettier --write"]
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
   }
 }

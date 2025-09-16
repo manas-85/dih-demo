@@ -65,7 +65,7 @@ import {
   GridDensity,
 } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 import {
   AvatarBackgroundColor,
   getColorByIndex,
@@ -89,9 +89,9 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { DocRows } from 'src/app/dashboard/tickets/ticket-details/media/RowData/media-row-data';
+import { DocRows } from '../../dashboard/tickets/';
+
 import { ActivitySummaryRowsData } from 'src/app/dashboard/locations/table-data/activitylog-summaryView-row-data';
-import { SeverityPill } from 'src/components/severity-pill';
-import { DatePicker } from '@mui/x-date-pickers';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import LightGallery from 'lightgallery/react';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -1057,7 +1057,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                   rows={filteredData1}
                   columns={docColumns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerMediaView}
                   getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
@@ -1368,7 +1368,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                   rows={filteredData2}
                   columns={docColumns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerMediaView}
                   getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
@@ -1854,7 +1854,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                     rows={DocRows}
                     columns={docColumns}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity)}
+                    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                     sx={dataGridStylesDrawerMediaView}
                     getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                     disableRowSelectionOnClick

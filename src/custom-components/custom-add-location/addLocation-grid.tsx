@@ -465,7 +465,7 @@ export const AddLocationGrid: React.FC<AddLocationGridProps> = ({
               rows={customFilteredRows}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
               sx={dataGridStylesDrawerListView}
               pagination={showPagination}
               initialState={{

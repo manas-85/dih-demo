@@ -271,7 +271,7 @@ export const CloneLocationGrid: React.FC<CloneLocationGridProps> = ({
               rows={customFilteredRows}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
               sx={dataGridStylesDrawerListView}
               pagination={showPaginationProject}
               getRowClassName={(params) => `super-app-theme--${params.row.status}`}

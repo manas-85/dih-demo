@@ -18,7 +18,7 @@ import TextField from '@mui/material/TextField';
 
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
-import type { AuthContextType } from 'src/contexts/auth/jwt';
+import type { AuthContextType } from 'src/providers/auth/jwt';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { usePageView } from 'src/lib/hooks/use-page-view';
@@ -52,7 +52,7 @@ import {
 } from '@fortawesome/pro-light-svg-icons';
 import { faCheckCircle, faCircle } from '@fortawesome/pro-solid-svg-icons';
 import { faCircleExclamation } from '@fortawesome/pro-solid-svg-icons';
-import { users } from 'src/api/auth/data';
+import { users } from 'src/app/api/auth/data';
 import type { User } from 'src/types/user';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { PasswordTooltipContent } from 'src/custom-components/password-tooltip-content/password-tooltip-content';
@@ -161,6 +161,7 @@ const Page = () => {
       return () => clearTimeout(timer);
     } else {
       setTimerFinished(true);
+      return () => {}; // Return empty cleanup function
     }
   }, [timeLeft]);
 

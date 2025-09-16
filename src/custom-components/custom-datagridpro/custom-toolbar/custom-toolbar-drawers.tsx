@@ -98,6 +98,7 @@ interface CustomToolbarProps extends GridToolbarProps {
   onSelectSingleButtonClick?: () => void; // On Select checkbox Button onCLick function
   setFilterButtonEl?: React.Dispatch<React.SetStateAction<HTMLButtonElement | null>>;
   setColumnsButtonEl?: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
+  setFilterActive?: React.Dispatch<React.SetStateAction<boolean>>;
   setDrawerFilterButtonEl?: React.Dispatch<React.SetStateAction<HTMLButtonElement | null>>;
   setDrawerColumnsButtonEl?: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
 }

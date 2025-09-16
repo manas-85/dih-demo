@@ -60,7 +60,7 @@ import {
   GridDensity,
 } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 import {
   AvatarBackgroundColor,
   getColorByIndex,
@@ -535,7 +535,7 @@ export const LinkedMoveRequestDetailsDrawer: FC<TaskDetailsDrawerProps> = (props
                   rows={LinkedMoveRequestRowsData}
                   columns={columns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
                   getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick

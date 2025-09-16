@@ -79,9 +79,9 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 
-import { Roles } from 'src/contexts/auth/jwt/auth-context';
+import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
-import { getDynamicData } from 'src/utils/get-dynamic-data';
+import { getDynamicData } from 'src/lib/utils/get-dynamic-data';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
@@ -2064,7 +2064,7 @@ const Page = () => {
             rows={customFilteredRows}
             columns={isManager ? managerColumns : technicianColumns} //columns || []
             density={density}
-            onDensityChange={(newDensity) => setDensity(newDensity)}
+            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
             sx={dataGridStylesListView}
             pagination={showPagination}
             hideFooterRowCount

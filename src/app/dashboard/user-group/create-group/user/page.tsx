@@ -1123,7 +1123,7 @@ const Page = () => {
             rows={customFilteredRows}
             columns={columns}
             density={density}
-            onDensityChange={(newDensity) => setDensity(newDensity)}
+            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
             sx={dataGridStylesListView}
             pagination={showPagination}
             initialState={{

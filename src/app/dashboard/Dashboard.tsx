@@ -21,7 +21,7 @@ import {
 import Typography from '@mui/material/Typography';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { useEffect, useState } from 'react';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
@@ -373,7 +373,7 @@ const Dashboard = () => {
                 size="small"
                 options={Plan.map((type) => type.name).concat(selectedProjectPlan)}
                 sx={{ width: 300 }}
-                value={Plan[0].name}
+                value={Plan[0]?.name || ''}
                 filterSelectedOptions
                 renderInput={(params) => (
                   <TextField
@@ -604,7 +604,7 @@ const Dashboard = () => {
                       className="no-label-autocomplete"
                       size="small"
                       filterSelectedOptions
-                      value={Assessments[0].name}
+                      value={Assessments[0]?.name || ''}
                       renderInput={(params) => (
                         <TextField
                           variant="outlined"

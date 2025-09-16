@@ -34,7 +34,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
 import { faHandWave, faXmark } from '@fortawesome/pro-solid-svg-icons';
 import { users } from '@/lib/data/users';
-import type { User } from '@/lib/stores/auth-store';
+import type { User } from '@/types/user';
 import Fade from '@mui/material/Fade';
 
 const initialValues = {

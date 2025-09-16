@@ -45,7 +45,7 @@ import {
 import NextLink from 'next/link';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
-import { UiContextType } from 'src/contexts/ui';
+import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -97,10 +97,8 @@ import {
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
-  ticketRows,
-  defaultTicketRows,
   approvalsTicketRows,
-} from 'src/app/dashboard/tickets/table-data/ticket-table';
+} from '../dashboard/tickets/table-data/ticket-table';
 import {
   dataGridStylesDrawerListView,
   dataGridStylesDrawerMediaView,
@@ -111,7 +109,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import type { File } from 'src/components/file-dropzone';
 
-import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
+import { locationRows } from '../dashboard/tickets/table-data/ticket-locations';
 
 import { Scrollbar } from 'src/components/scrollbar';
 import { faFlag, faFlagPennant } from '@fortawesome/pro-solid-svg-icons';
@@ -124,7 +122,7 @@ import AdvancedFiltersPanel, {
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
+import { TicketsEdit } from '../dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { useMemo } from 'react';
 import CustomGroupButton from 'src/custom-components/custom-group-button/custom-group-button';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
@@ -137,10 +135,13 @@ import 'lightgallery/css/lg-thumbnail.css';
 // import plugins if you need
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
+
+
 import {
   ActivitySummaryRowsData,
   ActivityApprovalsRowsData,
-} from 'src/app/dashboard/locations/table-data/activitylog-summaryView-row-data';
+} from '../dashboard/locations/table-data/activitylog-summaryView-row-data';
+
 
 const rowsApprovalAccepted = [
   {
@@ -1719,7 +1720,7 @@ const TicketsApproval = () => {
               rows={displayedRows}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
               disableVirtualization
               sx={dataGridStylesListView}
               pagination={showPagination}
@@ -2597,7 +2598,7 @@ const TicketsApproval = () => {
                             rows={filteredData}
                             columns={docColumns}
                             density={density}
-                            onDensityChange={(newDensity) => setDensity(newDensity)}
+                            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                             sx={dataGridStylesDrawerMediaView}
                             getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                             disableRowSelectionOnClick
@@ -2880,7 +2881,7 @@ const TicketsApproval = () => {
                           rows={ActivityApprovalsRowsData}
                           columns={columnsActivity}
                           density={density}
-                          onDensityChange={(newDensity) => setDensity(newDensity)}
+                          onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                           sx={dataGridStylesDrawerListView}
                           getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                           disableRowSelectionOnClick
@@ -2925,7 +2926,7 @@ const TicketsApproval = () => {
                         rows={rowsApprovalAccepted}
                         columns={columnsApprovalAccepted}
                         density={density}
-                        onDensityChange={(newDensity) => setDensity(newDensity)}
+                        onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerListView}
                         getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
@@ -3499,7 +3500,7 @@ const TicketsApproval = () => {
                           rows={filteredData}
                           columns={docColumns}
                           density={density}
-                          onDensityChange={(newDensity) => setDensity(newDensity)}
+                          onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                           sx={dataGridStylesDrawerMediaView}
                           getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                           disableRowSelectionOnClick
@@ -3775,7 +3776,7 @@ const TicketsApproval = () => {
                         rows={ActivityApprovalsRowsData}
                         columns={columnsActivity}
                         density={density}
-                        onDensityChange={(newDensity) => setDensity(newDensity)}
+                        onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerListView}
                         getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick

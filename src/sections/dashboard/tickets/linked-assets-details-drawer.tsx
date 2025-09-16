@@ -60,7 +60,7 @@ import {
   GridDensity,
 } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
-import { getInitials } from 'src/utils/get-initials';
+import { getInitials } from 'src/lib/utils/get-initials';
 import {
   AvatarBackgroundColor,
   getColorByIndex,
@@ -762,7 +762,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                     rows={filteredData}
                     columns={docColumns}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity)}
+                    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                     sx={dataGridStylesDrawerMediaView}
                     getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                     disableRowSelectionOnClick
@@ -864,7 +864,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                   rows={LinkedAssetsRowsData}
                   columns={columns}
                   density={density}
-                  onDensityChange={(newDensity) => setDensity(newDensity)}
+                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                   sx={dataGridStylesDrawerListView}
                   getRowClassName={(params) => `super-app-theme--${params.row.status}`}
                   disableRowSelectionOnClick
