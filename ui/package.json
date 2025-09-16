@@ -1,0 +1,19 @@
+{
+    "name": "ui",
+    "version": "1.0.0",
+    "main": "index.js",
+    "license": "MIT",
+    "scripts": {
+        "lint": "eslint .",
+        "format": "eslint --fix --ext .js,.jsx ."
+    },
+    "devDependencies": {
+        "eslint": "^7.32.0",
+        "eslint-config-custom": "*",
+        "react": "^18.2.0",
+        "@mui/icons-material": "5.13.7",
+        "@mui/lab": "5.0.0-alpha.135",
+        "@mui/material": "5.13.7",
+        "@mui/system": "5.13.7"
+    }
+  }
