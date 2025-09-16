@@ -1,15 +1,6 @@
-'use client';
+import { useContext } from 'react';
 
-import { useContext, createContext } from 'react';
-
-// Simple UI context for menu toggle functionality
-interface UiContextType {
-  toggleMenu: () => void;
-}
-
-// Create a simple context (in a real app, this would be in a separate context file)
-export const UiContext = createContext<UiContextType>({
-  toggleMenu: () => {},
-});
+import type { UiContextType } from 'src/contexts/ui';
+import { UiContext } from 'src/contexts/ui';
 
 export const useUI = <T = UiContextType>() => useContext(UiContext) as T;

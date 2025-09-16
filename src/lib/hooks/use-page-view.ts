@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 
+import { gtm } from 'src/libs/gtm';
+
 export const usePageView = (): void => {
   useEffect(() => {
-    // For now, just log the page view
-    // In the future, this could integrate with analytics
-    console.log('Page view tracked');
+    gtm.push({ event: 'page_view' });
   }, []);
 };
