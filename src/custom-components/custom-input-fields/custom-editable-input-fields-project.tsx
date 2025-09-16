@@ -106,7 +106,7 @@ export const CustomEditableInputFieldsProject: React.FC<CustomEditableInputField
     onChange(event);
   };
 
-  const handleAutocompleteChange = (_: any, newValue: string | string[] | null) => {
+  const handleAutocompleteChange = (_: any, newValue: string | string[] | any[]| null) => {
     console.log('newval', newValue);
     onChange({
       target: {
