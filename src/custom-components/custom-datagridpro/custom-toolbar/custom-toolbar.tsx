@@ -195,10 +195,11 @@ interface CustomToolbarProps extends GridToolbarProps {
   DrawerViewActionButtonProps?: React.ReactElement<any>;
   showAutoSaveButton?: boolean;
   setFilterButtonEl?: React.Dispatch<React.SetStateAction<HTMLButtonElement | null>>;
+  setFilterActive?:React.Dispatch<any>;
   setColumnsButtonEl?: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
   excelOptions?: {
-    exceljsPreProcess: (input: GridExceljsProcessInput) => void;
-    exceljsPostProcess: (input: GridExceljsProcessInput) => void;
+    // exceljsPreProcess: (input: GridExceljsProcessInput) => void;
+    // exceljsPostProcess: (input: GridExceljsProcessInput) => void;
   };
   onToggleSelectAll?: () => void;
   isToggleSelectAll?: boolean;
