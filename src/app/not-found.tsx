@@ -1,75 +1,85 @@
-import Link from 'next/link';
+'use client';
 
-export default function NotFound() {
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import type { Theme } from '@mui/material/styles/createTheme';
+
+import { RouterLink } from 'src/components/router-link';
+import { Seo } from 'src/components/seo';
+import { usePageView } from 'src/hooks/use-page-view';
+import { paths } from 'src/paths';
+
+const NotFound = () => {
+  const mdUp = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'));
+
+  usePageView();
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem',
-        backgroundColor: '#fafafa',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: '500px',
-          width: '100%',
-          padding: '2rem',
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-          textAlign: 'center',
+    <>
+      <Seo title="Error: Not Found" />
+      <Box
+        component="main"
+        sx={{
+          alignItems: 'center',
+          display: 'flex',
+          flexGrow: 1,
+          py: '80px',
         }}
       >
-        <div
-          style={{
-            fontSize: '4rem',
-            fontWeight: '700',
-            color: '#1976d2',
-            marginBottom: '1rem',
-          }}
-        >
-          404
-        </div>
-        <h2
-          style={{
-            fontSize: '1.5rem',
-            fontWeight: '600',
-            color: '#333',
-            marginBottom: '1rem',
-          }}
-        >
-          Page Not Found
-        </h2>
-        <p
-          style={{
-            color: '#666',
-            marginBottom: '2rem',
-            lineHeight: '1.6',
-          }}
-        >
-          Sorry, we couldn't find the page you're looking for. The page might have been moved,
-          deleted, or you may have entered an incorrect URL.
-        </p>
-        <Link
-          href='/'
-          style={{
-            display: 'inline-block',
-            backgroundColor: '#1976d2',
-            color: 'white',
-            textDecoration: 'none',
-            padding: '0.75rem 2rem',
-            borderRadius: '8px',
-            fontSize: '1rem',
-            fontWeight: '500',
-            transition: 'background-color 0.2s',
-          }}
-        >
-          Go Back Home
-        </Link>
-      </div>
-    </div>
+        <Container maxWidth="lg">
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              mb: 6,
+            }}
+          >
+            <Box
+              alt="Not found"
+              component="img"
+              src="/assets/errors/error-404.png"
+              sx={{
+                height: 'auto',
+                maxWidth: '100%',
+                width: 400,
+              }}
+            />
+          </Box>
+          <Typography
+            align="center"
+            variant={mdUp ? 'h1' : 'h4'}
+          >
+            404: The page you are looking for isn’t here
+          </Typography>
+          <Typography
+            align="center"
+            color="text.secondary"
+            sx={{ mt: 0.5 }}
+          >
+            You either tried some shady route or you came here by mistake. Whichever it is, try
+            using the navigation.
+          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              mt: 6,
+            }}
+          >
+            <Button
+              component={RouterLink}
+              href={paths.index}
+            >
+              Back to Home
+            </Button>
+          </Box>
+        </Container>
+      </Box>
+    </>
   );
-}
+};
+
+export default NotFound;

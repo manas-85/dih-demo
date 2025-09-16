@@ -1,0 +1,156 @@
+export const ticketRows = [
+  {
+    id: 0,
+    BatchID: 'B00585',
+    Type: 'Maintenance',
+    Workflow: 'Preventive Maintenance',
+    Records: 1500,
+    FailedRecords: 600,
+    CreatedBy: ['Mark Cooper'],
+    CreatedOn: new Date('09/15/2024'), // MM/DD/YYYY
+    Status: 'Failed',
+  },
+  {
+    id: 1,
+    BatchID: 'B00587',
+    Type: 'Travel Expense',
+    Workflow: 'Operational Visit',
+    Records: 2000,
+    FailedRecords: 0,
+    CreatedBy: ['Eva Wilson'],
+    CreatedOn: new Date('09/15/2024'), // MM/DD/YYYY
+    Status: 'In Progress',
+  },
+  {
+    id: 2,
+    BatchID: 'B00127',
+    Type: 'Deployment',
+    Workflow: 'Site Assessment',
+    Records: 200,
+    FailedRecords: 50,
+    CreatedBy: ['Grace Russell'],
+    CreatedOn: new Date('09/15/2024'), // MM/DD/YYYY
+    Status: 'Failed',
+  },
+  {
+    id: 3,
+    BatchID: 'B00295',
+    Type: 'Assets',
+    Workflow: 'Asset Decommissioning',
+    Records: 900,
+    FailedRecords: 0,
+    CreatedBy: ['Simon Moore'],
+    CreatedOn: new Date('09/15/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+  {
+    id: 4,
+    BatchID: 'B00150',
+    Type: 'Operations',
+    Workflow: 'Site Access Management',
+    Records: 200,
+    FailedRecords: 150,
+    CreatedBy: ['Mark Cooper'],
+    CreatedOn: new Date('09/15/2024'), // MM/DD/YYYY
+    Status: 'Failed',
+  },
+  {
+    id: 5,
+    BatchID: 'B00818',
+    Type: 'Operations',
+    Workflow: 'Site Access Management',
+    Records: 1100,
+    FailedRecords: 0,
+    CreatedBy: ['Amy Clark'],
+    CreatedOn: new Date('10/02/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+  {
+    id: 6,
+    BatchID: 'B00483',
+    Type: 'Maintenance',
+    Workflow: 'Preventive Maintenance',
+    Records: 500,
+    FailedRecords: 200,
+    CreatedBy: ['Amy Clark'],
+    CreatedOn: new Date('10/04/2024'), // MM/DD/YYYY
+    Status: 'Failed',
+  },
+  {
+    id: 7,
+    BatchID: 'B00608',
+    Type: 'Maintenance',
+    Workflow: 'Preventive Maintenance',
+    Records: 1800,
+    FailedRecords: 0,
+    CreatedBy: ['Zoe Jackson', 'Amy Clark'],
+    CreatedOn: new Date('10/02/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+  {
+    id: 8,
+    BatchID: 'B00532',
+    Type: 'Deployment',
+    Workflow: 'Site Assessment',
+    Records: 130,
+    FailedRecords: 0,
+    CreatedBy: ['Ethan Foster'],
+    CreatedOn: new Date('10/02/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+  {
+    id: 9,
+    BatchID: 'B00231',
+    Type: 'Troubleshooting',
+    Workflow: 'Backhaul Troubleshooting',
+    Records: 2000,
+    FailedRecords: 0,
+    CreatedBy: ['Jamie Anderson'],
+    CreatedOn: new Date('10/09/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+  {
+    id: 10,
+    BatchID: 'B00642',
+    Type: 'Operations',
+    Workflow: 'Site Access Management',
+    Records: 110,
+    FailedRecords: 66,
+    CreatedBy: ['Mark Cooper'],
+    CreatedOn: new Date('10/10/2024'), // MM/DD/YYYY
+    Status: 'Failed',
+  },
+  {
+    id: 11,
+    BatchID: 'B00483',
+    Type: 'Maintenance',
+    Workflow: 'Preventive Maintenance',
+    Records: 200,
+    FailedRecords: 0,
+    CreatedBy: ['Amy Clark'],
+    CreatedOn: new Date('10/14/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+  {
+    id: 12,
+    BatchID: 'B00502',
+    Type: 'Maintenance',
+    Workflow: 'Corrective Maintenance',
+    Records: 1850,
+    FailedRecords: 800,
+    CreatedBy: ['Olivia Thomas'],
+    CreatedOn: new Date('11/17/2024'), // MM/DD/YYYY
+    Status: 'Failed',
+  },
+  {
+    id: 13,
+    BatchID: 'B00264',
+    Type: 'Maintenance',
+    Workflow: 'Corrective Maintenance',
+    Records: 2000,
+    FailedRecords: 0,
+    CreatedBy: ['James Brooks'],
+    CreatedOn: new Date('11/04/2024'), // MM/DD/YYYY
+    Status: 'Completed',
+  },
+];
