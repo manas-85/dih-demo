@@ -56,6 +56,7 @@ import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-me
 import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { Dayjs } from 'dayjs';
 import { DateRangePicker } from '@mui/x-date-pickers-pro/DateRangePicker';
 import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDateRangeField';
 import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
@@ -354,7 +355,7 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
       };
 
     const handleDateChange =
-      (category: FilterCategoryMapping) => (date: [Date | null, Date | null] | Date | null) => {
+      (category: FilterCategoryMapping) => (date: [Date | null, Date | null] | Date | Dayjs | null) => {
         console.log('date', date);
         // category.onChange(date);
         // // Trigger filtering logic
@@ -362,13 +363,16 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
         // Update the state based on the category
         setSelectedQuickFilter('');
         if (category.name === 'Created On') {
-          // Handle the single date for "Created On"
-          setCreatedOn(date as Date | null); // Explicitly cast to `Date | null` since "Created On" is not a date range
-          category.onChange(date); // Update the category's date
+          // Handle the single date for "Created On" - convert Dayjs to Date if needed
+          const dateValue = date && typeof date === 'object' && 'toDate' in date 
+            ? (date as Dayjs).toDate() 
+            : date as Date | null;
+          setCreatedOn(dateValue); // Explicitly cast to `Date | null` since "Created On" is not a date range
+          category.onChange(dateValue); // Update the category's date
 
-          console.log('date filter', date);
+          console.log('date filter', dateValue);
           // Trigger filtering logic for "Created On"
-          applyFiltersImmediatelyDate(date as Date | null, category.name);
+          applyFiltersImmediatelyDate(dateValue, category.name);
         } else if (category.name === 'Last Activity Performed') {
           // Handle date range for "Last Activity Performed"
           setLastActivityPerformed(date as [Date | null, Date | null]); // Cast to `[Date | null, Date | null]`
@@ -1634,7 +1638,7 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
                                     <DatePicker
                                       className="no-label-date-field"
                                       sx={{ width: '100%' }}
-                                      value={category?.value}
+                                      value={Array.isArray(category?.value) ? null : category?.value}
                                       onChange={handleDateChange(category)}
                                       slotProps={{
                                         textField: {
@@ -2100,7 +2104,7 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
                                     <DatePicker
                                       className="no-label-date-field"
                                       sx={{ width: '100%' }}
-                                      value={category?.value}
+                                      value={Array.isArray(category?.value) ? null : category?.value}
                                       onChange={handleDateChange(category)}
                                       slotProps={{
                                         textField: {
