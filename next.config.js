@@ -81,7 +81,7 @@ const securityHeaders = getSecurityHeaders();
 
 const nextConfig = {
   reactStrictMode: true,
-
+  transpilePackages: ['ui'],
   experimental: {
     serverActions: {
       allowedOrigins: (() => {
@@ -151,3 +151,12 @@ const nextConfig = {
 };
 
 module.exports = nextConfig;
+
+
+// module.exports = {
+//   transpilePackages: ['ui'],
+//   output: 'standalone',
+//   eslint: {
+//     ignoreDuringBuilds: true,
+//   },
+// };
