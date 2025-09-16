@@ -1,61 +1,42 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useRef, RefObject, FC } from 'react';
+import React, {useEffect, useState} from 'react';
 import {
-  GridRenderCellParams,
   gridFilteredDescendantCountLookupSelector,
+  GridRenderCellParams,
+  GridRowId,
   useGridApiContext,
   useGridSelector,
-  GridRowId,
-  GridTreeNode,
 } from '@mui/x-data-grid-premium';
 import {
-  Box,
-  Checkbox,
-  IconButton,
-  Stack,
-  Typography,
-  Chip,
-  LinearProgress,
-  SvgIcon,
-  Tooltip,
-  styled,
   Badge,
-  Popover,
-  ClickAwayListener,
-  Divider,
-  TextField,
-  InputAdornment,
+  Box,
   Button,
+  Checkbox,
+  Chip,
+  ClickAwayListener,
+  IconButton,
+  InputAdornment,
+  LinearProgress,
   Menu,
   MenuItem,
+  Popover,
+  Stack,
+  styled,
+  SvgIcon,
+  TextField,
+  Tooltip,
+  Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faPlay,
-  faFileImage,
-  faAngleDown,
-  faNoteSticky,
-  faFileLines,
-  faVolume,
-  faTag,
-  faClockRotateLeft,
-  faCloudArrowUp,
-  faCommentPlus,
-} from '@fortawesome/pro-light-svg-icons';
-import LightGallery from 'lightgallery/react';
-import lgThumbnail from 'lightgallery/plugins/thumbnail';
-import lgZoom from 'lightgallery/plugins/zoom';
-import Icon from '@mui/material/Icon';
-import CircleIcon from '@mui/icons-material/Circle';
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
+import {faClockRotateLeft, faCloudArrowUp, faCommentPlus, faNoteSticky,} from '@fortawesome/pro-light-svg-icons';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
-import { faXmark, faNoteMedical } from '@fortawesome/pro-regular-svg-icons';
-import { faCircleArrowUp } from '@fortawesome/pro-solid-svg-icons';
-import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import {useTheme} from '@mui/material/styles';
+import {faNoteMedical, faXmark} from '@fortawesome/pro-regular-svg-icons';
+import {faCircleArrowUp} from '@fortawesome/pro-solid-svg-icons';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import CheckIcon from '@mui/icons-material/Check';
 
@@ -310,28 +291,26 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   const calculateSelectedDescendants = (rowId: GridRowId): number => {
     const rowsTree = getAllRows();
     const descendants = getDescendants(rowId, rowsTree);
-    return descendants.reduce((acc: number, descendantId: GridRowId) => {
+    return descendants.reduce((acc: number, descendantId) => {
       const row = apiRef.current.getRow(descendantId);
       return acc + (row?.checkbox ? 1 : 0);
-    }, 0);
+    }, 0) as number;
   };
   const getDirectDescendants = (rowId: GridRowId, rowsTree: RowType[]): GridRowId[] => {
     const row = rowsTree.find((r) => r.id === rowId);
     if (!row) return [];
 
     const rowHierarchy = row.hierarchy;
-    const directDescendants = rowsTree
-      .filter((r) => {
-        return (
-          r.hierarchy.length === rowHierarchy.length + 1 &&
-          r.hierarchy
-            .slice(0, rowHierarchy.length)
-            .every((val, index) => val === rowHierarchy[index])
-        );
-      })
-      .map((r) => r.id);
-
-    return directDescendants;
+    return rowsTree
+        .filter((r) => {
+          return (
+              r.hierarchy.length === rowHierarchy.length + 1 &&
+              r.hierarchy
+                  .slice(0, rowHierarchy.length)
+                  .every((val, index) => val === rowHierarchy[index])
+          );
+        })
+        .map((r) => r.id);
   };
 
   const getSelectedDirectDescendantsNames = (rowId: GridRowId): string[] => {
