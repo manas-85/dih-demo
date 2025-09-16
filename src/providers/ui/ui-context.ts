@@ -1,0 +1,68 @@
+import { ReactNode, createContext } from 'react';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+
+export interface State {
+  navComponent: ReactNode;
+  openDrawer: boolean;
+  changeMenu: boolean;
+  changeTheMenu: boolean;
+  snackbardata: {
+    open: boolean;
+    type?: 'success' | 'info' | 'warning' | 'error';
+    message?: string | null;
+    top?: string | null;
+  };
+  enableNotification: boolean;
+}
+
+// const theme = useTheme();
+// const macSize = useMediaQuery(theme.breakpoints.down(1601));
+
+// Safe localStorage access for SSR compatibility
+const getLocalStorageItem = (key: string, defaultValue: string): string => {
+  if (typeof window === 'undefined') {
+    return defaultValue;
+  }
+  try {
+    return localStorage.getItem(key) || defaultValue;
+  } catch {
+    return defaultValue;
+  }
+};
+
+export const initialState: State = {
+  navComponent: null,
+  openDrawer: true,
+  changeMenu: false,
+  changeTheMenu: false,
+  snackbardata: {
+    open: false,
+  },
+  enableNotification: getLocalStorageItem('enableNotification', 'true') === 'true',
+};
+
+export interface UiContextType extends State {
+  setComponent: (component: ReactNode) => void;
+  clearComponent: () => void;
+  toggleDrawer: () => void;
+  toggleMenu: () => void;
+  showSnackbar: (
+    type: 'success' | 'info' | 'warning' | 'error',
+    message: string | null,
+    top?: string | null
+  ) => void;
+  hideSnackbar: () => void;
+  toggleNotification: (enable: boolean) => void;
+}
+
+export const UiContext = createContext<UiContextType>({
+  ...initialState,
+  setComponent: () => {},
+  clearComponent: () => {},
+  toggleDrawer: () => {},
+  toggleMenu: () => {},
+  showSnackbar: () => {},
+  hideSnackbar: () => {},
+  toggleNotification: () => {},
+});
