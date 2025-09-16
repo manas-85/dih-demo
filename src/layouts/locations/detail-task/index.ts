@@ -1,0 +1,1 @@
+// export { DetailTaskLayout } from './layout';

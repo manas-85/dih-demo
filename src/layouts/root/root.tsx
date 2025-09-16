@@ -1,0 +1,210 @@
+'use client';
+
+import type { FC, ReactNode } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
+import Head from 'next/head';
+import { NextAppDirEmotionCacheProvider } from 'tss-react/next/appDir';
+import Cookies from 'js-cookie';
+import CssBaseline from '@mui/material/CssBaseline';
+import { ThemeProvider } from '@mui/material/styles';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { UiProvider } from 'src/contexts/ui';
+
+// Remove if locales are not used
+import 'src/locales/i18n';
+
+import { RTL } from 'src/components/rtl';
+import { SplashScreen } from 'src/components/splash-screen';
+import { SettingsButton } from 'src/components/settings/settings-button';
+import { SettingsDrawer } from 'src/components/settings/settings-drawer';
+import { Toaster } from 'src/components/toaster';
+import { gtmConfig } from 'src/config';
+import { AuthConsumer, AuthProvider } from 'src/contexts/auth/jwt';
+import { SettingsConsumer, SettingsProvider } from 'src/contexts/settings';
+import { useAnalytics } from 'src/hooks/use-analytics';
+import { createTheme } from 'src/theme';
+import type { Settings } from 'src/types/settings';
+import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';
+
+const SETTINGS_STORAGE_KEY = 'app.settings';
+
+const resetSettings = (): void => {
+  try {
+    Cookies.remove(SETTINGS_STORAGE_KEY);
+    window.location.reload();
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+const updateSettings = (settings: Settings): void => {
+  try {
+    Cookies.set(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    // Removed window.location.reload() - theme updates automatically now
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+interface LayoutProps {
+  children: ReactNode;
+  settings?: Settings;
+}
+
+interface ThemeWrapperProps {
+  settings: Settings & { 
+    isCustom: boolean; 
+    handleDrawerClose: () => void; 
+    handleReset: () => void; 
+    handleUpdate: (settings: Settings) => void; 
+    openDrawer: boolean; 
+  };
+  auth: { isInitialized: boolean };
+  children: ReactNode;
+}
+
+const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
+  const themeRef = useRef(createTheme({
+    colorPreset: settings.colorPreset,
+    contrast: settings.contrast,
+    direction: settings.direction,
+    paletteMode: settings.paletteMode,
+    responsiveFontSizes: settings.responsiveFontSizes,
+  }));
+
+  const theme = useMemo(() => {
+    const newTheme = createTheme({
+      colorPreset: settings.colorPreset,
+      contrast: settings.contrast,
+      direction: settings.direction,
+      paletteMode: settings.paletteMode,
+      responsiveFontSizes: settings.responsiveFontSizes,
+    });
+    themeRef.current = newTheme;
+    return newTheme;
+  }, [settings.colorPreset, settings.contrast, settings.direction, settings.paletteMode, settings.responsiveFontSizes]);
+
+  // Update CSS custom properties for immediate theme changes
+  useEffect(() => {
+    const root = document.documentElement;
+    const body = document.body;
+    
+    // Update CSS custom properties for smooth theme transitions
+    root.style.setProperty('--nav-scrollbar-color', theme.palette.divider);
+    root.style.setProperty('--background-color', theme.palette.background.default);
+    root.style.setProperty('--text-color', theme.palette.text.primary);
+    root.style.setProperty('--paper-color', theme.palette.background.paper);
+    root.style.setProperty('--primary-color', theme.palette.primary.main);
+    root.style.setProperty('--secondary-color', theme.palette.text.secondary);
+    root.style.setProperty('--contrast-mode', settings.contrast || 'high');
+    
+    // Add smooth transitions for theme changes
+    root.style.setProperty('--theme-transition', 'all 0.2s ease-in-out');
+    
+    // Force body background update
+    body.style.backgroundColor = theme.palette.background.default;
+    body.style.color = theme.palette.text.primary;
+    
+    // Update data attribute for theme tracking
+    root.setAttribute('data-theme', `${settings.paletteMode}-${settings.colorPreset}-${settings.contrast}`);
+    
+    // Update specific elements that might not be using theme context
+    const elementsToUpdate = document.querySelectorAll('[data-theme-aware]');
+    elementsToUpdate.forEach(element => {
+      if (element instanceof HTMLElement) {
+        element.style.setProperty('--primary-color', theme.palette.primary.main);
+        element.style.setProperty('--background-color', theme.palette.background.default);
+        element.style.setProperty('--text-color', theme.palette.text.primary);
+      }
+    });
+
+    // Dispatch a custom event to notify components of theme change
+    const themeChangeEvent = new CustomEvent('themeChanged', {
+      detail: {
+        paletteMode: settings.paletteMode,
+        colorPreset: settings.colorPreset,
+        contrast: settings.contrast,
+        theme
+      }
+    });
+    window.dispatchEvent(themeChangeEvent);
+    
+  }, [theme, settings.paletteMode, settings.colorPreset, settings.contrast]);
+
+  // Prevent guards from redirecting
+  const showSlashScreen = !auth.isInitialized;
+
+  return (
+    <ThemeProvider theme={theme}>
+      <RTL direction={settings.direction}>
+        <CssBaseline />
+        {showSlashScreen ? (
+          <SplashScreen />
+        ) : (
+          <>
+            {children}
+            {/* <SettingsButton onClick={settings.handleDrawerOpen} /> */}
+            <SettingsDrawer
+              canReset={settings.isCustom}
+              onClose={settings.handleDrawerClose}
+              onReset={settings.handleReset}
+              onUpdate={settings.handleUpdate}
+              open={settings.openDrawer}
+              values={{
+                colorPreset: settings.colorPreset,
+                contrast: settings.contrast,
+                direction: settings.direction,
+                paletteMode: settings.paletteMode,
+                responsiveFontSizes: settings.responsiveFontSizes,
+                stretch: settings.stretch,
+                layout: settings.layout,
+                navColor: settings.navColor,
+              }}
+            />
+          </>
+        )}
+        <Toaster />
+        <CustomSnackbar />
+      </RTL>
+    </ThemeProvider>
+  );
+};
+
+export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
+  const { children, settings } = props;
+
+  useAnalytics(gtmConfig);
+
+  return (
+    <NextAppDirEmotionCacheProvider options={{ key: 'css' }}>
+      <UiProvider>
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <AuthProvider>
+              <AuthConsumer>
+                {(auth) => {
+                  return (
+                    <SettingsProvider
+                      onReset={resetSettings}
+                      onUpdate={updateSettings}
+                      settings={settings}
+                    >
+                      <SettingsConsumer>
+                        {(settings) => (
+                          <ThemeWrapper 
+                            settings={settings} 
+                            auth={auth} 
+                            children={children} 
+                          />
+                        )}
+                      </SettingsConsumer>
+                    </SettingsProvider>
+                  );
+                }}
+              </AuthConsumer>
+            </AuthProvider>
+          </LocalizationProvider>
+        </UiProvider>
+    </NextAppDirEmotionCacheProvider>
+  );
+};
