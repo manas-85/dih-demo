@@ -40,7 +40,7 @@ import {
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { Scrollbar } from 'src/components/scrollbar';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import Link from 'next/link';
@@ -61,7 +61,7 @@ import MuiAccordion, { AccordionProps } from '@mui/material/Accordion';
 import MuiAccordionSummary, { AccordionSummaryProps } from '@mui/material/AccordionSummary';
 import MuiAccordionDetails from '@mui/material/AccordionDetails';
 import Typography from '@mui/material/Typography';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -80,7 +80,7 @@ import {
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 
 import { Roles } from 'src/contexts/auth/jwt/auth-context';
-import { useAuth } from 'src/hooks/use-auth';
+import { useAuth } from 'src/lib/hooks/use-auth';
 import { getDynamicData } from 'src/utils/get-dynamic-data';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {

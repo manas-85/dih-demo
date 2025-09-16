@@ -6,8 +6,8 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 
-import { useAuth } from 'src/hooks/use-auth';
-import { usePopover } from 'src/hooks/use-popover';
+import { useAuth } from 'src/lib/hooks/use-auth';
+import { usePopover } from 'src/lib/hooks/use-popover';
 
 import { AccountPopover } from './account-popover';
 

@@ -37,8 +37,8 @@ import MuiAccordionDetails from '@mui/material/AccordionDetails';
 import React, { useMemo, useState, useEffect, useRef, ElementRef } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/contexts/ui';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import CloseIcon from '@mui/icons-material/Close';
 import {
   DataGridPro,

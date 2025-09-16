@@ -15,12 +15,12 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/components/router-link';
-import { useAuth } from 'src/hooks/use-auth';
-import { useRouter } from 'src/hooks/use-router';
+import { useAuth } from 'src/lib/hooks/use-auth';
+import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { Issuer } from 'src/utils/auth';
 import { Roles } from 'src/contexts/auth/jwt/auth-context';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import React from 'react';
 import { Stack } from '@mui/system';
 import { Chip } from '@mui/material';

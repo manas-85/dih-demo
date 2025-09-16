@@ -2,11 +2,11 @@ import React, { ChangeEvent, FC, ReactNode, useCallback, useEffect, useState } f
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
-import { usePathname } from 'src/hooks/use-pathname';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { usePathname } from 'src/lib/hooks/use-pathname';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/contexts/ui';
 import { Box, Divider } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';

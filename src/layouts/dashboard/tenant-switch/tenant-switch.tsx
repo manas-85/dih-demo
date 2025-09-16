@@ -7,7 +7,7 @@ import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
-import { usePopover } from 'src/hooks/use-popover';
+import { usePopover } from 'src/lib/hooks/use-popover';
 
 import { TenantPopover } from './tenant-popover';
 

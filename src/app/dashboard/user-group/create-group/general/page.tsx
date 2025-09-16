@@ -7,7 +7,7 @@ import Stack from '@mui/material/Stack';
 import { Box, Button, Grid, Slide, SlideProps, Skeleton } from '@mui/material';
 import { GroupCreateForm } from 'src/sections/dashboard/users/create-group/create-group-form';
 import { paths } from 'src/paths';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 
 const Page = () => {

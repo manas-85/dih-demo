@@ -12,9 +12,9 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useRouter } from 'src/hooks/use-router';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import Grid from '@mui/material/Unstable_Grid2';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { UiContextType } from 'src/contexts/ui';

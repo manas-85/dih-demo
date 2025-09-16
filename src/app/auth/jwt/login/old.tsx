@@ -13,11 +13,11 @@
 // import { RouterLink } from 'src/components/router-link';
 // import { Seo } from 'src/components/seo';
 // import type { AuthContextType } from 'src/contexts/auth/jwt';
-// import { useAuth } from 'src/hooks/use-auth';
-// import { useMounted } from 'src/hooks/use-mounted';
-// import { usePageView } from 'src/hooks/use-page-view';
-// import { useRouter } from 'src/hooks/use-router';
-// import { useSearchParams } from 'src/hooks/use-search-params';
+// import { useAuth } from 'src/lib/hooks/use-auth';
+// import { useMounted } from 'src/lib/hooks/use-mounted';
+// import { usePageView } from 'src/lib/hooks/use-page-view';
+// import { useRouter } from 'src/lib/hooks/use-router';
+// import { useSearchParams } from 'src/lib/hooks/use-search-params';
 // import { paths } from 'src/paths';
 // import SelectInput, { SelectChangeEvent } from '@mui/material/Select/SelectInput';
 // import {
@@ -30,7 +30,7 @@
 //   FormControlLabel,
 // } from '@mui/material';
 // import React, { useState } from 'react';
-// import { useUI } from 'src/hooks/use-ui';
+// import { useUI } from 'src/lib/hooks/use-ui';
 
 // type Option = {
 //   text: string;

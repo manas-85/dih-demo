@@ -12,7 +12,7 @@ import { useTheme } from '@mui/material/styles';
 import { Logo } from 'ui';
 import { RouterLink } from 'src/components/router-link';
 import { Scrollbar } from 'src/components/scrollbar';
-import { usePathname } from 'src/hooks/use-pathname';
+import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths } from 'src/paths';
 import type { NavColor } from 'src/types/settings';
 

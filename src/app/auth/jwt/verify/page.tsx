@@ -14,9 +14,9 @@ import LoadingButton from '@mui/lab/LoadingButton';
 
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useRouter } from 'src/hooks/use-router';
-import { useSearchParams } from 'src/hooks/use-search-params';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useSearchParams } from 'src/lib/hooks/use-search-params';
 import { paths } from 'src/paths';
 import { Divider } from '@mui/material';
 

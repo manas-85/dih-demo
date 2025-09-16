@@ -19,11 +19,11 @@ import TextField from '@mui/material/TextField';
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/contexts/auth/jwt';
-import { useAuth } from 'src/hooks/use-auth';
-import { useMounted } from 'src/hooks/use-mounted';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useRouter } from 'src/hooks/use-router';
-import { useSearchParams } from 'src/hooks/use-search-params';
+import { useAuth } from 'src/lib/hooks/use-auth';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useSearchParams } from 'src/lib/hooks/use-search-params';
 import { paths } from 'src/paths';
 import {
   Chip,
@@ -54,7 +54,7 @@ import { faCheckCircle, faCircle } from '@fortawesome/pro-solid-svg-icons';
 import { faCircleExclamation } from '@fortawesome/pro-solid-svg-icons';
 import { users } from 'src/api/auth/data';
 import type { User } from 'src/types/user';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { PasswordTooltipContent } from 'src/custom-components/password-tooltip-content/password-tooltip-content';
 import LoadingButton from '@mui/lab/LoadingButton';
 import Fade from '@mui/material/Fade';

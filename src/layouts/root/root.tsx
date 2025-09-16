@@ -22,7 +22,7 @@ import { Toaster } from 'src/components/toaster';
 import { gtmConfig } from 'src/config';
 import { AuthConsumer, AuthProvider } from 'src/contexts/auth/jwt';
 import { SettingsConsumer, SettingsProvider } from 'src/contexts/settings';
-import { useAnalytics } from 'src/hooks/use-analytics';
+import { useAnalytics } from 'src/lib/hooks/use-analytics';
 import { createTheme } from 'src/theme';
 import type { Settings } from 'src/types/settings';
 import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';

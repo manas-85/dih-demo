@@ -10,8 +10,8 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useSettings } from 'src/hooks/use-settings';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useSettings } from 'src/lib/hooks/use-settings';
 
 import LightGallery from 'lightgallery/react';
 import { DocRowsV2 } from 'src/app/dashboard/locations/location-details/documents/location-documents/RowData/media-row-data-v2';

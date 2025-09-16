@@ -1,7 +1,7 @@
 'use client';
 
 import 'src/sections/dashboard/users/create-user/dialog.css';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import React, { ElementRef, useMemo, useState, useEffect, useRef, } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import GroupFilterBar from 'src/sections/dashboard/users/search-filters/group-filter-bar';
@@ -54,7 +54,7 @@ import {
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { paths } from 'src/paths';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import RolePermissionUserFilterBar from 'src/sections/dashboard/role-permission/create-role/users/role-permission-user-filter-bar';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {

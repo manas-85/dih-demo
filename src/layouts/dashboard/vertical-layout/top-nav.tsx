@@ -11,7 +11,7 @@ import type { Theme } from '@mui/material/styles/createTheme';
 import { AccountButton } from '../account-button';
 import { ContactsButton } from '../contacts-button';
 import { NotificationsButton } from '../notifications-button';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 
 const TOP_NAV_HEIGHT = 64;
 const SIDE_NAV_WIDTH = 280;

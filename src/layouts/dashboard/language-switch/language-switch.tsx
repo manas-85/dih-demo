@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
-import { usePopover } from 'src/hooks/use-popover';
+import { usePopover } from 'src/lib/hooks/use-popover';
 
 import { LanguagePopover } from './language-popover';
 

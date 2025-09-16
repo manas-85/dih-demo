@@ -37,7 +37,7 @@ import {
   Divider,
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import {
   DataGridPro,
   GridColDef,
@@ -52,8 +52,8 @@ import {
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/contexts/ui';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';

@@ -20,8 +20,8 @@ import {
   Chip,
 } from '@mui/material';
 import Typography from '@mui/material/Typography';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/contexts/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
@@ -47,8 +47,8 @@ import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-card
 import { CustomChartCard } from 'src/custom-components/custom-card/charts-cards-component/custom-chart-card';
 import Dashboard from './Dashboard';
 import TicketsApproval from './TicketsApproval';
-import useEnableNotification from 'src/hooks/use-enable-notification';
-import { useAuth } from 'src/hooks/use-auth';
+import useEnableNotification from 'src/lib/hooks/use-enable-notification';
+import { useAuth } from 'src/lib/hooks/use-auth';
 
 interface TabPanelProps {
   children?: React.ReactNode;

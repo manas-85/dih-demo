@@ -20,7 +20,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft } from '@fortawesome/pro-light-svg-icons';
 import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
-import { usePageView } from 'src/hooks/use-page-view';
+import { usePageView } from 'src/lib/hooks/use-page-view';
 
 interface Values {
   firstName: string;

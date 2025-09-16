@@ -9,11 +9,11 @@ import {
   faTrash,
 } from '@fortawesome/pro-light-svg-icons';
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/contexts/ui';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';

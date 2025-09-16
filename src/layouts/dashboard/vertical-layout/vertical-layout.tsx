@@ -10,14 +10,14 @@ import { MobileNav } from '../mobile-nav';
 import { SideNav } from './side-nav';
 import { TopNavBreadcrumbs } from './top-nav-breadcrumbs';
 import { useMobileNav } from './use-mobile-nav';
-import { useUI } from 'src/hooks/use-ui';
-import { usePathname } from 'src/hooks/use-pathname';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths as pathSchema } from 'src/paths';
 import { Stack } from '@mui/system';
 import { Button, Typography } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBellOn } from '@fortawesome/pro-light-svg-icons';
-import useEnableNotification from 'src/hooks/use-enable-notification';
+import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 
 const SIDE_NAV_WIDTH = 280;
 

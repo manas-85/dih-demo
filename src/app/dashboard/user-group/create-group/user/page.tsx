@@ -57,8 +57,8 @@ import {
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { faUser, faPlus } from '@fortawesome/pro-light-svg-icons';
 import Typography from '@mui/material/Typography';
-import { useRouter } from 'src/hooks/use-router';
-import { useUI } from 'src/hooks/use-ui';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useUI } from 'src/lib/hooks/use-ui';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import CloseIcon from '@mui/icons-material/Close';
 import { RouterLink } from 'src/components/router-link';

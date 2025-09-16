@@ -23,8 +23,8 @@ import {
 } from '@mui/material';
 import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useAuth } from 'src/hooks/use-auth';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useAuth } from 'src/lib/hooks/use-auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faCheck, faTimes } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';

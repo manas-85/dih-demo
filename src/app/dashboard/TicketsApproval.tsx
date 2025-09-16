@@ -46,9 +46,9 @@ import NextLink from 'next/link';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/contexts/ui';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
-import { useRouter } from 'src/hooks/use-router';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
   useGridApiRef,

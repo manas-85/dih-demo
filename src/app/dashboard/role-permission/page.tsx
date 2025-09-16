@@ -42,7 +42,7 @@ import {
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { Box, Stack } from '@mui/system';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import {
   DataGridPro,
   GridColDef,
@@ -58,8 +58,8 @@ import {
 import React, { ElementRef, useMemo, useState, useEffect, useRef } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/contexts/ui';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { paths } from 'src/paths';
 import NavInfo from 'src/sections/dashboard/role-permission/nav-info';
 import { RouterLink } from 'src/components/router-link';

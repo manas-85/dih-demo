@@ -14,10 +14,10 @@ import StarIcon from '@mui/icons-material/Star';
 
 import { AccountButton } from '../account-button';
 import { NotificationsButton } from '../notifications-button';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/contexts/ui';
 import { Tooltip } from '@mui/material';
-import { usePathname } from 'src/hooks/use-pathname';
+import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths as pathSchema } from 'src/paths';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -31,10 +31,10 @@ import {
   faUser,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
-import { useSettings } from 'src/hooks/use-settings';
+import { useSettings } from 'src/lib/hooks/use-settings';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
-import { useRouter } from 'src/hooks/use-router';
-import useEnableNotification from 'src/hooks/use-enable-notification';
+import { useRouter } from 'src/lib/hooks/use-router';
+import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 
 const TOP_NAV_HEIGHT = 60;
 const SIDE_NAV_WIDTH = 280;

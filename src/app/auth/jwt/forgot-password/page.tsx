@@ -15,10 +15,10 @@ import React, { useState } from 'react';
 
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/contexts/auth/jwt';
-import { useAuth } from 'src/hooks/use-auth';
-import { useMounted } from 'src/hooks/use-mounted';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useRouter } from 'src/hooks/use-router';
+import { useAuth } from 'src/lib/hooks/use-auth';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import LoadingButton from '@mui/lab/LoadingButton';

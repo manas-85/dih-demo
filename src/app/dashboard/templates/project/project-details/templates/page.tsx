@@ -49,7 +49,7 @@ import {
   Breadcrumbs,
 } from '@mui/material';
 import { Box, color, Stack } from '@mui/system';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
   GridToolbarColumnsButton,
@@ -65,8 +65,8 @@ import {
 import Link from '@mui/material/Link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/contexts/ui';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';

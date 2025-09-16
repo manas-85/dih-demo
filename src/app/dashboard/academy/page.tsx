@@ -10,8 +10,8 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useSettings } from 'src/hooks/use-settings';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useSettings } from 'src/lib/hooks/use-settings';
 import { AcademyDailyProgress } from 'src/sections/dashboard/academy/academy-daily-progress';
 import { AcademyFind } from 'src/sections/dashboard/academy/academy-find';
 import { CourseCard } from 'src/sections/dashboard/academy/course-card';

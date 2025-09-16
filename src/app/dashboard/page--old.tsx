@@ -8,8 +8,8 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useSettings } from 'src/hooks/use-settings';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useSettings } from 'src/lib/hooks/use-settings';
 import { OverviewBanner } from 'src/sections/dashboard/overview/overview-banner';
 import { OverviewDoneTasks } from 'src/sections/dashboard/overview/overview-done-tasks';
 import { OverviewEvents } from 'src/sections/dashboard/overview/overview-events';
@@ -19,8 +19,8 @@ import { OverviewHelp } from 'src/sections/dashboard/overview/overview-help';
 import { OverviewOpenTickets } from 'src/sections/dashboard/overview/overview-open-tickets';
 import Settings01 from '@untitled-ui/icons-react/build/esm/Settings01';
 import { Grid01, Monitor01, Settings03 } from '@untitled-ui/icons-react';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/contexts/ui';
 import { useEffect } from 'react';
 

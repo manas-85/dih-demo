@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { usePathname } from 'src/hooks/use-pathname';
+import { usePathname } from 'src/lib/hooks/use-pathname';
 
 export const useMobileNav = () => {
   const pathname = usePathname();

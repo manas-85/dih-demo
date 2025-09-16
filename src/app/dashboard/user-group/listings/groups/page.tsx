@@ -30,7 +30,7 @@ import {
   Skeleton,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import React, { useEffect, useState, ElementRef } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import {
@@ -58,7 +58,7 @@ import {
 } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { padding } from '@mui/system';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import { RouterLink } from 'src/components/router-link';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';

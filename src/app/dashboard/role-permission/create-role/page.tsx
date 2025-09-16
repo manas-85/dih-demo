@@ -15,7 +15,7 @@ const Page = () => {
 // import { Box, Button, Grid, Slide, SlideProps, SvgIcon } from '@mui/material';
 // import { RolePermissionCreateForm } from 'src/sections/dashboard/role-permission/create-role/general/create-role-permission-form';
 // import { paths } from 'src/paths';
-// import { useRouter } from 'src/hooks/use-router';
+// import { useRouter } from 'src/lib/hooks/use-router';
 // import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 // import { faPenToSquare } from '@fortawesome/pro-regular-svg-icons';
 

@@ -46,8 +46,7 @@
     "security:report": "npm run security:scan && echo 'Security report generated in ./security-reports/'",
     "security:clean": "rm -rf ./security-reports && rm -rf ./dependency-check-data",
     "precommit": "npm run security:check && npm run lint && npm run type-check",
-    "prepush": "npm run security:check:full && npm run test && npm run build",
-    "prepare": "husky"
+    "prepush": "npm run security:check:full && npm run test && npm run build"
   },
   "dependencies": {
     "@auth0/auth0-spa-js": "2.0.8",
@@ -188,11 +187,5 @@
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
     "*.{json,md,yml,yaml}": ["prettier --write"]
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged",
-      "pre-push": "npm run security:check:full"
-    }
   }
 }

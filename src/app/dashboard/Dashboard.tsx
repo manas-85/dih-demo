@@ -19,8 +19,8 @@ import {
   SvgIcon,
 } from '@mui/material';
 import Typography from '@mui/material/Typography';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/contexts/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { useEffect, useState } from 'react';

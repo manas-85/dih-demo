@@ -19,12 +19,12 @@ import ListItem from '@mui/material/ListItem';
 import Link from 'next/link';
 
 import { Scrollbar } from 'src/components/scrollbar';
-import { usePathname } from 'src/hooks/use-pathname';
+import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths } from 'src/paths';
 import type { NavColor } from 'src/types/settings';
 import type { Section } from '../config';
 import { MobileNavSection } from './mobile-nav-section';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 
 const MOBILE_NAV_WIDTH = 280;
 

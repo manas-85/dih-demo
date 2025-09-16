@@ -3,13 +3,13 @@
 import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { useTheme } from '@mui/material/styles';
 import { RouterLink } from 'src/components/router-link';
 import { UiContextType } from 'src/contexts/ui';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { useDialog } from 'src/hooks/use-dialog';
+import { useDialog } from 'src/lib/hooks/use-dialog';
 import { paths } from 'src/paths';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import {
@@ -103,7 +103,7 @@ import {
   faXmark,
   faArrowUp,
 } from '@fortawesome/pro-regular-svg-icons';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import {
   maintenanceType,
   linkedAssetDrawerRows,

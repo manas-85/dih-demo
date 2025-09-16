@@ -8,7 +8,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import SvgIcon from '@mui/material/SvgIcon';
 
-import { usePopover } from 'src/hooks/use-popover';
+import { usePopover } from 'src/lib/hooks/use-popover';
 
 interface MultiSelectProps {
   label: string;

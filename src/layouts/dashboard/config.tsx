@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import SvgIcon from '@mui/material/SvgIcon';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useSettings } from 'src/hooks/use-settings';
+import { useSettings } from 'src/lib/hooks/use-settings';
 import {
   faEnvelope,
   faFileChartColumn,

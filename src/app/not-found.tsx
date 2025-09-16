@@ -9,7 +9,7 @@ import type { Theme } from '@mui/material/styles/createTheme';
 
 import { RouterLink } from 'src/components/router-link';
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
+import { usePageView } from 'src/lib/hooks/use-page-view';
 import { paths } from 'src/paths';
 
 const NotFound = () => {

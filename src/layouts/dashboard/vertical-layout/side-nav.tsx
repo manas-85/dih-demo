@@ -8,7 +8,7 @@ import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { LogoSymbol } from 'ui';
 import { Scrollbar } from 'src/components/scrollbar';
-import { usePathname } from 'src/hooks/use-pathname';
+import { usePathname } from 'src/lib/hooks/use-pathname';
 import type { NavColor } from 'src/types/settings';
 import StarIcon from '@mui/icons-material/Star';
 import type { Section } from '../config';
@@ -17,7 +17,7 @@ import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import { yellow } from '@mui/material/colors';
 import React from 'react';
 import { faArrowLeft, faBarsSort, faGear } from '@fortawesome/pro-light-svg-icons';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { paths } from 'src/paths';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import {
@@ -30,7 +30,7 @@ import {
 } from '@mui/material';
 import Link from 'next/link';
 import { Roles } from 'src/contexts/auth/jwt/auth-context';
-import { useAuth } from 'src/hooks/use-auth';
+import { useAuth } from 'src/lib/hooks/use-auth';
 
 const SIDE_NAV_WIDTH = 280;
 

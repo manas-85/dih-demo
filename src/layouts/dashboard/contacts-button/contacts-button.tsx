@@ -5,7 +5,7 @@ import IconButton from '@mui/material/IconButton';
 import SvgIcon from '@mui/material/SvgIcon';
 import Tooltip from '@mui/material/Tooltip';
 
-import { usePopover } from 'src/hooks/use-popover';
+import { usePopover } from 'src/lib/hooks/use-popover';
 
 import { ContactsPopover } from './contacts-popover';
 

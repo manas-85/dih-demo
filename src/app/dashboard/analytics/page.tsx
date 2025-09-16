@@ -11,8 +11,8 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
-import { useSettings } from 'src/hooks/use-settings';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useSettings } from 'src/lib/hooks/use-settings';
 import { AnalyticsStats } from 'src/sections/dashboard/analytics/analytics-stats';
 import { AnalyticsMostVisited } from 'src/sections/dashboard/analytics/analytics-most-visited';
 import { AnalyticsSocialSources } from 'src/sections/dashboard/analytics/analytics-social-sources';
