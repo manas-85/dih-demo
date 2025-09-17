@@ -170,7 +170,7 @@ const Page = () => {
                     }}
                     loading={buttonLoading}
                     loadingPosition="end"
-                    // disabled={!formik.values.email || !!formik.errors.email || formik.isSubmitting}
+                    disabled={!formik.values.email || !!formik.errors.email || formik.isSubmitting}
                   >
                     <span>{formik.errors.submit ? 'Try Again' : 'Send Verification Code'}</span>
                   </LoadingButton>
