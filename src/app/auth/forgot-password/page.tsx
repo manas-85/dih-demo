@@ -205,7 +205,7 @@ const Page = () => {
                     variant="h4"
                     sx={{ fontWeight: 400 }}
                   >
-                    Check your email
+                    Password reset email sent
                   </Typography>
                   <Typography
                     variant="body1"
@@ -218,7 +218,7 @@ const Page = () => {
                   severity="success" 
                   sx={{ width: '100%' }}
                 >
-                  Reset password link has been sent to your email address. Please check your inbox and follow the instructions to reset your password.
+                  If an account exists for this email, we’ll send a reset link. Please check your inbox and spam folder.
                 </Alert>
                 <Button
                   fullWidth
