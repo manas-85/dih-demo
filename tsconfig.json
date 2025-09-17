@@ -124,7 +124,6 @@
     "module": "esnext",
     "moduleResolution": "node",
     "noEmit": true,
-    "noFallthroughCasesInSwitch": true,
     "plugins": [
       {
         "name": "next"
