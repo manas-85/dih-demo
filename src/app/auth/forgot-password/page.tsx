@@ -58,7 +58,7 @@ const Page = () => {
         if (isMounted()) {
           setbuttonLoading(true);
           const searchParams = new URLSearchParams({ username: values.email }).toString();
-          const href = paths.auth.jwt.resetPassword + `?${searchParams}`;
+          const href = paths.auth.resetPassword + `?${searchParams}`;
           router.push(href);
         }
       } catch (err) {
@@ -154,7 +154,7 @@ const Page = () => {
                 size="large"
                 type="submit"
                 variant="text"
-                href={paths.auth.jwt.login}
+                href={paths.auth.login}
               >
                 Back to login
               </Button>

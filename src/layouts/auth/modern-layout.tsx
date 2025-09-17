@@ -85,7 +85,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                   >
                     Have an account?{' '}
                     <Link
-                      href={paths.auth.jwt.login}
+                      href={paths.auth.login}
                       sx={{ color: 'white', textDecoration: 'underline' }}
                     >
                       Sign In

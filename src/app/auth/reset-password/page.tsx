@@ -188,7 +188,7 @@ const Page = () => {
 
         if (isMounted()) {
           const searchParams = new URLSearchParams({ username: values.email }).toString();
-          const href = paths.auth.jwt.login + `?${searchParams}`;
+          const href = paths.auth.login + `?${searchParams}`;
           router.push(href);
         }
       } catch (err) {
@@ -378,7 +378,7 @@ const Page = () => {
                         Didn't get the code?{' '}
                         <Link
                           component={RouterLink}
-                          href={paths.auth.jwt.resetPassword}
+                          href={paths.auth.resetPassword}
                           underline="hover"
                           variant="subtitle2"
                           onClick={handleResend}
@@ -389,7 +389,7 @@ const Page = () => {
                         {' or '}
                         <Link
                           component={RouterLink}
-                          href={paths.auth.jwt.forgotPassword}
+                          href={paths.auth.forgotPassword}
                           underline="hover"
                           variant="subtitle2"
                           sx={{ color: 'primary.main', fontWeight: 500 }}
@@ -548,7 +548,7 @@ const Page = () => {
                       size="large"
                       type="submit"
                       variant="text"
-                      href={paths.auth.jwt.login}
+                      href={paths.auth.login}
                     >
                       Back to login
                     </Button>

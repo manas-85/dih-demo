@@ -71,7 +71,7 @@ const Page = () => {
         console.log('Password:', values.password);
 
         // Redirect to login page
-        await router.push(paths.auth.jwt.login);
+        await router.push(paths.auth.login);
         // Don't set loading to false here as we're navigating away
       } catch (err) {
         console.error(err);

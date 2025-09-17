@@ -108,7 +108,7 @@ const Page = () => {
         // If we reach here, the auto-verification in handleCodeChange should have already handled it
         // But just in case, we'll check again
         if (values.verificationCode === '123456') {
-          router.push(`${paths.auth.jwt.createPassword}?email=${encodeURIComponent(email)}`);
+          router.push(`${paths.auth.createPassword}?email=${encodeURIComponent(email)}`);
         } else {
           // Wrong code - show error message
           helpers.setErrors({
@@ -241,7 +241,7 @@ const Page = () => {
 
       // If code is verified and correct, redirect to create password page
       if (verificationCode.length === 6 && verificationCode === '123456') {
-        router.push(`${paths.auth.jwt.createPassword}?email=${encodeURIComponent(email)}`);
+        router.push(`${paths.auth.createPassword}?email=${encodeURIComponent(email)}`);
       } else if (verificationCode.length < 6) {
         // Submit form when Enter is pressed (for incomplete codes)
         formik.handleSubmit();
@@ -272,7 +272,7 @@ const Page = () => {
 
     // If code is verified and correct, redirect to create password page
     if (verificationCode.length === 6 && verificationCode === '123456') {
-      router.push(`${paths.auth.jwt.createPassword}?email=${encodeURIComponent(email)}`);
+      router.push(`${paths.auth.createPassword}?email=${encodeURIComponent(email)}`);
     }
   };
 
@@ -616,7 +616,7 @@ const Page = () => {
                   {' or '}
                   <Link
                     component={RouterLink}
-                    href={paths.auth.jwt.register}
+                    href={paths.auth.register}
                     sx={{
                       fontWeight: 'bold',
                       color: theme.palette.primary.main,
@@ -653,7 +653,7 @@ const Page = () => {
                   setButtonLoading(true);
                   try {
                     await router.push(
-                      `${paths.auth.jwt.createPassword}?email=${encodeURIComponent(email)}`
+                      `${paths.auth.createPassword}?email=${encodeURIComponent(email)}`
                     );
                   } catch (err) {
                     console.error('Navigation error:', err);
