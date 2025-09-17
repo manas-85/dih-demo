@@ -152,6 +152,11 @@
   "exclude": [
     "node_modules",
     ".next",
-    "out"
+    "out",
+    "tests/**/*",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
   ]
 }

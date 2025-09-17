@@ -95,6 +95,15 @@ const nextConfig={
     // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
+  webpack: (config, { isServer }) => {
+    // Exclude test files from build
+    config.module.rules.push({
+      test: /\.(test|spec)\.(ts|tsx|js|jsx)$/,
+      use: 'ignore-loader',
+    });
+    
+    return config;
+  },
 }
 
 // const nextConfig = {
