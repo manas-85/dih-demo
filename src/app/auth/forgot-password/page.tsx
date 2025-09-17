@@ -12,6 +12,8 @@ import ArrowLeftIcon from '@untitled-ui/icons-react/build/esm/ArrowLeft';
 import Typography from '@mui/material/Typography';
 import FormHelperText from '@mui/material/FormHelperText';
 import React, { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/providers/auth/jwt';
@@ -42,6 +44,7 @@ const Page = () => {
   const router = useRouter();
   const { forgotPassword } = useAuth<AuthContextType>();
   const [buttonLoading, setbuttonLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const formik = useFormik({
     initialValues,
@@ -53,18 +56,22 @@ const Page = () => {
           helpers.setErrors({ email: 'Invalid email address' });
           return;
         }
+        
+        setbuttonLoading(true);
+        // Simulate API call delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
         await forgotPassword(values.email);
 
         if (isMounted()) {
-          setbuttonLoading(true);
-          const searchParams = new URLSearchParams({ username: values.email }).toString();
-          const href = paths.auth.resetPassword + `?${searchParams}`;
-          router.push(href);
+          setEmailSent(true);
+          setbuttonLoading(false);
+          helpers.setStatus({ success: true });
         }
       } catch (err) {
         console.error(err);
 
         if (isMounted()) {
+          setbuttonLoading(false);
           helpers.setStatus({ success: false });
           helpers.setErrors({ submit: err.message, email: err.message });
           helpers.setSubmitting(false);
@@ -85,81 +92,128 @@ const Page = () => {
           mx="auto"
           sx={{ width: '50%' }}
         >
-          <Stack
-            spacing={1}
-            alignItems="flex-start"
-          >
-            <Typography
-              variant="h4"
-              sx={{ textAlign: 'left', fontWeight: 400 }}
-            >
-              Reset your password
-            </Typography>
-            <Typography
-              sx={{ textAlign: 'left' }}
-              variant="body1"
-            >
-              Enter your email address and we will send you a code to reset your password.
-            </Typography>
-          </Stack>
+          {!emailSent ? (
+            <>
+              <Stack
+                spacing={1}
+                alignItems="flex-start"
+              >
+                <Typography
+                  variant="h4"
+                  sx={{ textAlign: 'left', fontWeight: 400 }}
+                >
+                  Reset your password
+                </Typography>
+                <Typography
+                  sx={{ textAlign: 'left' }}
+                  variant="body1"
+                >
+                  Enter your email address and we will send you a code to reset your password.
+                </Typography>
+              </Stack>
 
-          <form
-            noValidate
-            onSubmit={formik.handleSubmit}
-            style={{ width: '100%' }}
-          >
-            <Stack
-              spacing={2}
-              sx={{ width: '100%' }}
-            >
-              <>
-                <TextField
-                  autoFocus
-                  variant="outlined"
-                  error={!!(formik.touched.email && formik.errors.email)}
-                  fullWidth
-                  // helperText={formik.touched.email && formik.errors.email}
-                  label="Email Address"
-                  name="email"
-                  onBlur={formik.handleBlur}
-                  onChange={formik.handleChange}
-                  type="email"
-                  value={formik.values.email}
-                />
-                {formik.errors.email && (
-                  <FormHelperText
-                    error
-                    sx={{ pl: 2 }}
+              <form
+                noValidate
+                onSubmit={formik.handleSubmit}
+                style={{ width: '100%' }}
+              >
+                <Stack
+                  spacing={2}
+                  sx={{ width: '100%' }}
+                >
+                  <>
+                    <TextField
+                      autoFocus
+                      variant="outlined"
+                      error={!!(formik.touched.email && formik.errors.email)}
+                      fullWidth
+                      // helperText={formik.touched.email && formik.errors.email}
+                      label="Email Address"
+                      name="email"
+                      onBlur={formik.handleBlur}
+                      onChange={formik.handleChange}
+                      type="email"
+                      value={formik.values.email}
+                    />
+                    {formik.errors.email && (
+                      <FormHelperText
+                        error
+                        sx={{ pl: 2 }}
+                      >
+                        Invalid email address
+                      </FormHelperText>
+                    )}
+                  </>
+                  <LoadingButton
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="contained"
+                    onClick={() => {
+                      formik.handleSubmit();
+                    }}
+                    loading={buttonLoading}
+                    loadingPosition="end"
                   >
-                    Invalid email address
-                  </FormHelperText>
-                )}
-              </>
-              <LoadingButton
-                fullWidth
-                size="large"
-                type="submit"
-                variant="contained"
-                onClick={() => {
-                  formik.handleSubmit();
-                }}
-                loading={buttonLoading}
-                loadingPosition="end"
+                    <span>Send Verification Code</span>
+                  </LoadingButton>
+                  <Button
+                    disabled={formik.isSubmitting}
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="text"
+                    href={paths.auth.login}
+                  >
+                    Back to login
+                  </Button>
+                </Stack>
+              </form>
+            </>
+          ) : (
+            <>
+              <Stack
+                spacing={3}
+                alignItems="center"
+                sx={{ width: '100%', textAlign: 'center' }}
               >
-                <span>Send Verification Code</span>
-              </LoadingButton>
-              <Button
-                disabled={formik.isSubmitting}
-                fullWidth
-                size="large"
-                type="submit"
-                variant="text"
-                href={paths.auth.login}
-              >
-                Back to login
-              </Button>
-            </Stack>
-          </form>
+                <CheckCircleIcon 
+                  sx={{ 
+                    fontSize: 64, 
+                    color: 'success.main' 
+                  }} 
+                />
+                <Stack spacing={1}>
+                  <Typography
+                    variant="h4"
+                    sx={{ fontWeight: 400 }}
+                  >
+                    Check your email
+                  </Typography>
+                  <Typography
+                    variant="body1"
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    We've sent a password reset link to <strong>{formik.values.email}</strong>
+                  </Typography>
+                </Stack>
+                <Alert 
+                  severity="success" 
+                  sx={{ width: '100%' }}
+                >
+                  Reset password link has been sent to your email address. Please check your inbox and follow the instructions to reset your password.
+                </Alert>
+                <Button
+                  fullWidth
+                  size="large"
+                  variant="contained"
+                  href={paths.auth.login}
+                >
+                  Back to login
+                </Button>
+              </Stack>
+            </>
+          )}
         </Stack>
       </div>
     </>
