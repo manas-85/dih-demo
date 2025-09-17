@@ -53,7 +53,7 @@ function createNoOpLogger() {
  * Creates a browser-compatible logger for client-side usage
  */
 function createBrowserLogger() {
-  const isDev = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'qa';
+  const isDev = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
   
   if (!isDev) {
     return createNoOpLogger();
@@ -191,14 +191,18 @@ export interface PerformanceMetrics {
  * API request context
  */
 export interface ApiContext {
-  method: string;
-  url: string;
+  method?: string;
+  url?: string;
   statusCode?: number;
-  duration?: number;
+  duration?: number | string;
   requestId?: string;
   headers?: Record<string, string>;
   body?: any;
+  success?: boolean;
   response?: any;
+  result?: any;
+  error?: any;
+  args?: any[];
 }
 
 /**
@@ -222,6 +226,8 @@ export interface UserInteractionContext {
   timestamp?: number;
   userId?: string;
   sessionId?: string;
+  component?: string;
+  route?: string;
 }
 
 /**
@@ -438,7 +444,7 @@ export function useDevUserLogging(componentName: string) {
   }, [logInteraction]);
 
   const logNavigation = React.useCallback((route: string) => {
-    logInteraction('navigation', { route });
+    logInteraction('navigation', { action: 'navigate', route });
   }, [logInteraction]);
 
   return {

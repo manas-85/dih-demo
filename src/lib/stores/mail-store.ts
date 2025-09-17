@@ -2,9 +2,9 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 
-import { mailApi } from 'src/api/mail';
+import { mailApi } from 'src/app/api/mail';
 import type { Email, Label } from 'src/types/mail';
-import { objFromArray } from 'src/utils/obj-from-array';
+import { objFromArray } from 'src/lib/utils/obj-from-array';
 
 interface MailState {
   emails: {

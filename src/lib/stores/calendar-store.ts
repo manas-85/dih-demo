@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 
-import { calendarApi } from 'src/api/calendar';
+import { calendarApi } from 'src/app/api/calendar';
 import type { CalendarEvent } from 'src/types/calendar';
 
 interface CalendarState {
