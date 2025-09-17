@@ -16,7 +16,7 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { customersApi } from 'src/api/customers';
+import { customersApi } from 'src/app/api/customers';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import type { CustomerEmail } from 'src/types/customer';
 
