@@ -14,6 +14,7 @@ import FormHelperText from '@mui/material/FormHelperText';
 import React, { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ErrorIcon from '@mui/icons-material/Error';
 
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/providers/auth/jwt';
@@ -51,16 +52,22 @@ const Page = () => {
     validationSchema,
     onSubmit: async (values, helpers): Promise<void> => {
       try {
-        if (values.email !== initialValues.email) {
-          // Set an error if the email does not match initialValues.email
-          helpers.setErrors({ email: 'Invalid email address' });
-          return;
-        }
-        
         setbuttonLoading(true);
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await forgotPassword(values.email);
+        
+        // Call the forgot password API
+        const response = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email: values.email }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || 'Failed to send reset password email');
+        }
 
         if (isMounted()) {
           setEmailSent(true);
@@ -121,6 +128,15 @@ const Page = () => {
                   spacing={2}
                   sx={{ width: '100%' }}
                 >
+                  {formik.errors.submit && (
+                    <Alert 
+                      severity="error" 
+                      icon={<ErrorIcon />}
+                      sx={{ width: '100%' }}
+                    >
+                      {formik.errors.submit}
+                    </Alert>
+                  )}
                   <>
                     <TextField
                       autoFocus
@@ -154,8 +170,9 @@ const Page = () => {
                     }}
                     loading={buttonLoading}
                     loadingPosition="end"
+                    // disabled={!formik.values.email || !!formik.errors.email || formik.isSubmitting}
                   >
-                    <span>Send Verification Code</span>
+                    <span>{formik.errors.submit ? 'Try Again' : 'Send Verification Code'}</span>
                   </LoadingButton>
                   <Button
                     disabled={formik.isSubmitting}
