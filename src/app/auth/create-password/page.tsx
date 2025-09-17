@@ -47,8 +47,12 @@ const validationSchema = Yup.object({
     .matches(/[a-z]/, 'Password must contain at least one lowercase character')
     .matches(/[A-Z]/, 'Password must contain at least one uppercase character')
     .matches(
-      /[0-9\s\W]/,
-      'Password must contain at least one number, symbol or whitespace character'
+      /[0-9\W]/,
+      'Password must contain at least one number or symbol'
+    )
+    .matches(
+      /^\S+$/,
+      'Password cannot contain spaces'
     )
     .required('Password is required'),
   confirmPassword: Yup.string()
@@ -106,10 +110,11 @@ const Page = () => {
   const hasMinLength = password.length >= 12;
   const hasLowercase = /[a-z]/.test(password);
   const hasUppercase = /[A-Z]/.test(password);
-  const hasNumberSymbol = /[0-9\s\W]/.test(password);
+  const hasNumberSymbol = /[0-9\W]/.test(password);
+  const hasNoSpaces = /^\S+$/.test(password);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
 
-  const isPasswordValid = hasMinLength && hasLowercase && hasUppercase && hasNumberSymbol;
+  const isPasswordValid = hasMinLength && hasLowercase && hasUppercase && hasNumberSymbol && hasNoSpaces;
   const isFormValid = isPasswordValid && passwordsMatch;
 
   return (
@@ -357,7 +362,7 @@ const Page = () => {
                           : theme.palette.error.main,
                     }}
                   >
-                    One number, symbol or whitespace character
+                    One number, or symbol
                   </Typography>
                 </Box>
               </Stack>

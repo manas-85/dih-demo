@@ -1,680 +1,264 @@
 'use client';
 
-import * as Yup from 'yup';
-import { useFormik } from 'formik';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Link from '@mui/material/Link';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
-import { useState, useRef, useEffect, useCallback } from 'react';
-import LoadingButton from '@mui/lab/LoadingButton';
-
-import { RouterLink } from 'src/components/router-link';
+import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CircularProgress,
+  Stack,
+  Typography,
+  Alert,
+} from '@mui/material';
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/lib/hooks/use-page-view';
-import { useRouter } from 'src/lib/hooks/use-router';
-import { useSearchParams } from 'src/lib/hooks/use-search-params';
 import { paths } from 'src/paths';
-import { Divider } from '@mui/material';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { api } from 'src/lib/api/client';
+import axios from 'axios';
 
-interface Values {
-  verificationCode: string;
-  submit: null;
+interface VerificationResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    email?: string;
+    userId?: string;
+  };
 }
-
-const initialValues: Values = {
-  verificationCode: '',
-  submit: null,
-};
-
-const validationSchema = Yup.object({
-  verificationCode: Yup.string()
-    .length(6, 'Verification code must be 6 digits')
-    .matches(/^\d+$/, 'Verification code must contain only numbers')
-    .required('Verification code is required'),
-});
 
 const Page = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const email = searchParams.get('email') || 'jahanzaib.work321@gmail.com';
-  const theme = useTheme();
-  const [code, setCode] = useState(['', '', '', '', '', '']);
-  const [showError, setShowError] = useState(false);
-  const [showResendMessage, setShowResendMessage] = useState(false);
-  const [countdown, setCountdown] = useState(5); // 5 seconds countdown
-  const [canResend, setCanResend] = useState(false);
-  const [isCodeVerified, setIsCodeVerified] = useState(false);
-  const [showWrongCodeError, setShowWrongCodeError] = useState(false);
-  const [buttonLoading, setButtonLoading] = useState(false);
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const errorTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const countdownRef = useRef<NodeJS.Timeout | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
 
-  // Debug logging
-  console.log('Verification page loaded with email:', email);
-  console.log('Search params:', searchParams.toString());
-
-  // Helper function to verify code
-  const verifyCode = (verificationCode: string) => {
-    console.log('Verifying code:', verificationCode, 'Length:', verificationCode.length);
-
-    if (verificationCode.length === 6) {
-      // Clear any existing errors
-      formik.setErrors({});
-      setShowError(false);
-      setShowWrongCodeError(false);
-
-      // Check if code is correct (hardcoded 123456)
-      if (verificationCode === '123456') {
-        // Success - enable Next button
-        console.log('Code is correct, enabling Next button');
-        setIsCodeVerified(true);
-      } else {
-        // Wrong code - show error message and disable Next button
-        console.log('Code is wrong, showing error and disabling Next button');
-        setIsCodeVerified(false);
-        setShowWrongCodeError(true);
-        formik.setErrors({
-          verificationCode: 'This code is wrong or it has expired.',
-        });
-        console.log('Formik errors set:', formik.errors);
-      }
-    } else {
-      // Incomplete code - disable Next button
-      console.log('Code incomplete, disabling Next button');
-      setIsCodeVerified(false);
-      setShowWrongCodeError(false);
-    }
-  };
-
-  const formik = useFormik({
-    initialValues,
-    validationSchema,
-    onSubmit: async (values, helpers): Promise<void> => {
-      try {
-        console.log('Verification code:', values.verificationCode);
-
-        // Check if code is complete
-        if (values.verificationCode.length !== 6) {
-          setShowError(true);
-          helpers.setErrors({ verificationCode: 'Please enter a complete 6-digit code' });
-          return;
-        }
-
-        // If we reach here, the auto-verification in handleCodeChange should have already handled it
-        // But just in case, we'll check again
-        if (values.verificationCode === '123456') {
-          router.push(`${paths.auth.createPassword}?email=${encodeURIComponent(email)}`);
-        } else {
-          // Wrong code - show error message
-          helpers.setErrors({
-            verificationCode: 'This code is wrong or it has expired.',
-          });
-        }
-      } catch (err) {
-        console.error(err);
-        helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: 'Verification failed. Please try again.' });
-        helpers.setSubmitting(false);
-      }
-    },
-  });
+  // Extract JWT token from URL parameters
+  const token = searchParams.get('token');
 
   usePageView();
 
-  // Function to handle delayed error display
-  const handleDelayedError = useCallback(() => {
-    // Clear any existing timeout
-    if (errorTimeoutRef.current) {
-      clearTimeout(errorTimeoutRef.current);
-    }
-
-    // Set new timeout for 5 seconds
-    errorTimeoutRef.current = setTimeout(() => {
-      const currentCode = code.join('');
-      if (currentCode.length > 0 && currentCode.length < 6) {
-        setShowError(true);
-      }
-    }, 5000);
-  }, [code]);
-
-  // Effect to handle delayed error when code changes
   useEffect(() => {
-    const currentCode = code.join('');
-
-    // If code is complete (6 digits), hide error
-    if (currentCode.length === 6) {
-      setShowError(false);
-      if (errorTimeoutRef.current) {
-        clearTimeout(errorTimeoutRef.current);
-      }
+    if (!token) {
+      setError('No verification token provided');
+      setIsLoading(false);
       return;
     }
 
-    // If code is empty, hide error and clear timeout
-    if (currentCode.length === 0) {
-      setShowError(false);
-      if (errorTimeoutRef.current) {
-        clearTimeout(errorTimeoutRef.current);
-      }
-      return;
-    }
-
-    // If code is incomplete (1-5 digits), start delayed error timer
-    if (currentCode.length > 0 && currentCode.length < 6) {
-      handleDelayedError();
-    }
-  }, [code, handleDelayedError]);
-
-  // Countdown timer effect
-  useEffect(() => {
-    if (countdown > 0) {
-      countdownRef.current = setTimeout(() => {
-        setCountdown(countdown - 1);
-      }, 1000);
-    } else {
-      setCanResend(true);
-    }
-
-    return () => {
-      if (countdownRef.current) {
-        clearTimeout(countdownRef.current);
+    // Wrap verifyToken in a try-catch to prevent unhandled errors
+    const handleVerification = async () => {
+      try {
+        await verifyToken();
+      } catch (error) {
+        console.error('Unhandled verification error:', error);
+        setError('An unexpected error occurred. Please try again.');
+        setIsVerifying(false);
+        setIsLoading(false);
       }
     };
-  }, [countdown]);
 
-  // Cleanup timeouts on unmount
-  useEffect(() => {
-    return () => {
-      if (errorTimeoutRef.current) {
-        clearTimeout(errorTimeoutRef.current);
+    handleVerification();
+  }, [token]);
+
+  const verifyToken = async (): Promise<void> => {
+    if (!token) return;
+
+    setIsVerifying(true);
+    setError(null);
+
+    try {
+      // Make API call to verify the JWT token
+      // Use direct axios call to Next.js API route to avoid external API client issues
+      const response = await axios.post<VerificationResponse>('/api/auth/verify-token', {
+        token: token,
+      }, {
+        timeout: 10000, // 10 second timeout
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.data.success) {
+        // On success, redirect to create-password page with email if available
+        const email = response.data.data?.email || '';
+        const redirectUrl = email 
+          ? `${paths.auth.createPassword}?email=${encodeURIComponent(email)}`
+          : paths.auth.createPassword;
+        
+        await router.push(redirectUrl);
+      } else {
+        setError(response.data.message || 'Token verification failed');
       }
-      if (countdownRef.current) {
-        clearTimeout(countdownRef.current);
+    } catch (err: any) {
+      console.error('Token verification error:', err);
+      
+      // Handle different types of errors more comprehensively
+      let errorMessage = 'An unexpected error occurred during verification';
+      
+      try {
+        // Handle 400 Bad Request specifically
+        if (err.response?.status === 400) {
+          errorMessage = err.response?.data?.message || 'Invalid verification token. Please check your link and try again.';
+        } else if (err.code === 'NETWORK_ERROR' || err.message === 'Network Error' || err.code === 'ECONNREFUSED') {
+          errorMessage = 'Unable to connect to verification service. Please check your internet connection and try again.';
+        } else if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          errorMessage = 'Request timed out. Please try again.';
+        } else if (err.response?.status === 404) {
+          errorMessage = 'Verification service is currently unavailable. Please try again later.';
+        } else if (err.response?.status >= 500) {
+          errorMessage = 'Server error occurred. Please try again later.';
+        } else if (err.response?.data?.message) {
+          errorMessage = err.response.data.message;
+        } else if (err.message && !err.message.includes('Network Error')) {
+          errorMessage = err.message;
+        }
+        
+        // For development/demo purposes, if the API is not available, 
+        // we can still allow basic token validation
+        if (process.env.NODE_ENV === 'development' && (err.code === 'ECONNREFUSED' || err.response?.status === 404)) {
+          console.warn('API endpoint not available, using fallback validation for development');
+          // Basic token validation for development
+          if (token && token.length > 10) {
+            // Simulate successful verification for development
+            const redirectUrl = `${paths.auth.createPassword}?email=${encodeURIComponent('demo@example.com')}`;
+            await router.push(redirectUrl);
+            return;
+          }
+        }
+      } catch (errorHandlingError) {
+        console.error('Error in error handling:', errorHandlingError);
+        errorMessage = 'An unexpected error occurred during verification';
       }
-    };
-  }, []);
-
-  const handleCodeChange = (index: number, value: string) => {
-    if (value.length > 1) return; // Prevent multiple characters
-
-    const newCode = [...code];
-    newCode[index] = value;
-    setCode(newCode);
-
-    // Update formik value
-    const verificationCode = newCode.join('');
-    formik.setFieldValue('verificationCode', verificationCode);
-
-    // Auto-focus next input
-    if (value && index < 5) {
-      // Use setTimeout to ensure the state update has completed
-      setTimeout(() => {
-        inputRefs.current[index + 1]?.focus();
-      }, 0);
-    }
-
-    // Auto-verify when all 6 digits are entered
-    verifyCode(verificationCode);
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
-    if (e.key === 'Backspace') {
-      if (!code[index] && index > 0) {
-        // If current field is empty, move to previous field
-        inputRefs.current[index - 1]?.focus();
-      } else if (code[index]) {
-        // If current field has value, clear it first
-        const newCode = [...code];
-        newCode[index] = '';
-        setCode(newCode);
-        formik.setFieldValue('verificationCode', newCode.join(''));
-      }
-    } else if (e.key === 'Enter') {
-      // Check if we have a complete 6-digit code and auto-verify
-      const verificationCode = code.join('');
-      verifyCode(verificationCode);
-
-      // If code is verified and correct, redirect to create password page
-      if (verificationCode.length === 6 && verificationCode === '123456') {
-        router.push(`${paths.auth.createPassword}?email=${encodeURIComponent(email)}`);
-      } else if (verificationCode.length < 6) {
-        // Submit form when Enter is pressed (for incomplete codes)
-        formik.handleSubmit();
-      }
+      
+      setError(errorMessage);
+    } finally {
+      setIsVerifying(false);
+      setIsLoading(false);
     }
   };
 
-  const handlePaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    const newCode = [...code];
-
-    for (let i = 0; i < pastedData.length && i < 6; i++) {
-      newCode[i] = pastedData[i] || '';
-    }
-
-    setCode(newCode);
-    const verificationCode = newCode.join('');
-    formik.setFieldValue('verificationCode', verificationCode);
-
-    // Focus the next empty input or the last input
-    const nextEmptyIndex = newCode.findIndex((digit, idx) => !digit && idx < 6);
-    const focusIndex = nextEmptyIndex !== -1 ? nextEmptyIndex : 5;
-    inputRefs.current[focusIndex]?.focus();
-
-    // Auto-verify when all 6 digits are pasted
-    verifyCode(verificationCode);
-
-    // If code is verified and correct, redirect to create password page
-    if (verificationCode.length === 6 && verificationCode === '123456') {
-      router.push(`${paths.auth.createPassword}?email=${encodeURIComponent(email)}`);
+  const handleRetry = () => {
+    if (token) {
+      verifyToken();
     }
   };
 
-  const handleResend = () => {
-    if (canResend) {
-      console.log('Resending verification code...');
-      // Reset countdown
-      setCountdown(5);
-      setCanResend(false);
-      // Here you would typically trigger the resend email API call
-    }
+  const handleGoToLogin = () => {
+    router.push(paths.auth.login);
   };
 
-  const handleSendNewCode = () => {
-    console.log('Sending new verification code...');
-    // Reset to initial state
-    setShowResendMessage(false);
-    setCountdown(5);
-    setCanResend(false);
-    setCode(['', '', '', '', '', '']);
-    formik.setFieldValue('verificationCode', '');
-    formik.setErrors({});
-    setShowError(false);
-    setIsCodeVerified(false);
-    setShowWrongCodeError(false);
-    // Here you would typically trigger the send new code API call
-  };
-
-  return (
-    <>
-      <Seo title="Verify Email" />
-      <form
-        noValidate
-        onSubmit={formik.handleSubmit}
-        style={{ width: '100%' }}
-      >
+  if (isLoading) {
+    return (
+      <>
+        <Seo title="Verifying your account" />
         <Stack
           display="flex"
           direction="column"
           spacing={3}
-          alignItems="flex-start"
+          alignItems="center"
           justifyContent="center"
-          mx="auto"
-          sx={{ width: '70%' }}
+          sx={{ minHeight: '400px', width: '100%' }}
         >
-          {/* Title */}
-          <Stack
-            spacing={2}
-            alignItems="flex-start"
-          >
-            {!showResendMessage ? (
-              <>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontWeight: 'bold',
-                    textAlign: 'center',
-                    color: 'text.primary',
-                  }}
-                >
-                  Check your email
-                </Typography>
-                <Typography
-                  variant="body1"
-                  sx={{
-                    textAlign: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  We've sent your verification link to <strong>{email}</strong>
-                </Typography>
-              </>
-            ) : (
-              <>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontWeight: 'bold',
-                    textAlign: 'left',
-                    color: 'text.primary',
-                  }}
-                >
-                  Don't see the confirmation email?
-                </Typography>
-                <Typography
-                  variant="body1"
-                  sx={{
-                    textAlign: 'left',
-                    color: 'text.secondary',
-                    width: '90%',
-                  }}
-                >
-                  We've sent it to <strong>{email}</strong>. Try checking again in a minute, check
-                  your spam folder.
-                </Typography>
-              </>
-            )}
-          </Stack>
-
-          {/* Verification Code Input */}
-          <Stack
-            spacing={2}
-            alignItems="flex-start"
-          >
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 500, color: 'text.primary' }}
-            >
-              Verification code
-            </Typography>
-
-            <Stack
-              direction="row"
-              spacing={2}
-              justifyContent="center"
-              alignItems="center"
-              sx={{ width: '100%' }}
-            >
-              {code.map((digit, index) => (
-                <TextField
-                  key={index}
-                  inputRef={(el) => (inputRefs.current[index] = el)}
-                  value={digit}
-                  onChange={(e) => handleCodeChange(index, e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(index, e)}
-                  onPaste={handlePaste}
-                  inputProps={{
-                    maxLength: 1,
-                    style: {
-                      textAlign: 'center',
-                      fontSize: '24px',
-                      fontWeight: 'bold',
-                    },
-                  }}
-                  sx={{
-                    width: '50px',
-                    '& .MuiOutlinedInput-root': {
-                      '& fieldset': {
-                        borderColor: 'grey.300',
-                      },
-                      '&:hover fieldset': {
-                        borderColor: 'grey.400',
-                      },
-                      '&.Mui-focused fieldset': {
-                        borderColor: theme.palette.primary.main,
-                      },
-                    },
-                  }}
-                />
-              ))}
-            </Stack>
-
-            {/* Simple Wrong Code Error Display */}
-            {showWrongCodeError && (
-              <Stack
-                spacing={1}
-                alignItems="center"
-                sx={{ mt: 2 }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{
-                    textAlign: 'center',
-                    color: 'error.main',
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: 0.5,
-                    alignItems: 'center',
-                  }}
-                >
-                  This code is wrong or it has expired.{' '}
-                  <Link
-                    component="button"
-                    type="button"
-                    sx={{
-                      fontWeight: 'bold',
-                      color: theme.palette.primary.main,
-                      textDecoration: 'none',
-                      '&:hover': {
-                        textDecoration: 'underline',
-                      },
-                    }}
-                    onClick={handleSendNewCode}
-                  >
-                    Send a new code
-                  </Link>
-                </Typography>
-              </Stack>
-            )}
-
-            {/* Error Display */}
-            {showError && (
-              <Typography
-                variant="caption"
-                sx={{ textAlign: 'left' }}
-              >
-                Verification code must be 6 digits
-              </Typography>
-            )}
-
-            {/* Wrong Code Error with Send New Code Link */}
-            {(() => {
-              console.log('Error display check:', {
-                hasError: !!formik.errors.verificationCode,
-                errorText: formik.errors.verificationCode,
-                includesCheck: formik.errors.verificationCode?.includes('This code is wrong'),
-              });
-              return (
-                formik.errors.verificationCode &&
-                formik.errors.verificationCode.includes('This code is wrong')
-              );
-            })() && (
-              <Stack
-                spacing={1}
-                alignItems="center"
-                sx={{ mt: 2 }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{
-                    textAlign: 'left',
-                    color: 'error.main',
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: 0.5,
-                    alignItems: 'center',
-                  }}
-                >
-                  This code is wrong or it has expired.{' '}
-                  <Link
-                    component="button"
-                    type="button"
-                    sx={{
-                      fontWeight: 'bold',
-                      color: theme.palette.primary.main,
-                      textDecoration: 'none',
-                      '&:hover': {
-                        textDecoration: 'underline',
-                      },
-                    }}
-                    onClick={handleSendNewCode}
-                  >
-                    Send a new code
-                  </Link>
-                </Typography>
-              </Stack>
-            )}
-
-            {/* Countdown and Resend Section - Hide when countdown reaches 0 */}
-            {countdown > 0 && (
-              <Stack
-                spacing={1}
-                alignItems="flex-start"
-                sx={{ mt: 2 }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{
-                    textAlign: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  Get another code in {countdown}s
-                </Typography>
-              </Stack>
-            )}
-
-            {/* Resend link when countdown ends and in resend message state */}
-            {showResendMessage && canResend && (
-              <Stack
-                spacing={1}
-                alignItems="center"
-                sx={{ mt: 2 }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{
-                    textAlign: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  Get another code -{' '}
-                  <Link
-                    component="button"
-                    type="button"
-                    sx={{
-                      fontWeight: 'bold',
-                      color: theme.palette.primary.main,
-                      textDecoration: 'none',
-                      '&:hover': {
-                        textDecoration: 'underline',
-                      },
-                    }}
-                    onClick={handleResend}
-                  >
-                    Resend code
-                  </Link>
-                </Typography>
-              </Stack>
-            )}
-
-            {/* Action Links - Only show after countdown ends in initial state */}
-            {!showResendMessage && canResend && (
-              <Stack
-                spacing={1}
-                alignItems="center"
-                sx={{ mt: 2 }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: 0.5,
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    color: 'text.secondary',
-                  }}
-                >
-                  Didn't get the code?{' '}
-                  <Link
-                    component="button"
-                    type="button"
-                    sx={{
-                      fontWeight: 'bold',
-                      color: theme.palette.primary.main,
-                      textDecoration: 'none',
-                      '&:hover': {
-                        textDecoration: 'underline',
-                      },
-                    }}
-                    onClick={() => {
-                      // Handle resend email
-                      console.log('Resend email');
-                      setShowResendMessage(true);
-                      handleResend();
-                    }}
-                  >
-                    Resend
-                  </Link>
-                  {' or '}
-                  <Link
-                    component={RouterLink}
-                    href={paths.auth.register}
-                    sx={{
-                      fontWeight: 'bold',
-                      color: theme.palette.primary.main,
-                      textDecoration: 'none',
-                      '&:hover': {
-                        textDecoration: 'underline',
-                      },
-                    }}
-                  >
-                    edit your email address
-                  </Link>
-                </Typography>
-              </Stack>
-            )}
-          </Stack>
-
-          {/* Action Links - Only show after countdown ends */}
-
-          <Divider sx={{ width: '100%' }} />
-
-          <Stack
-            direction="row"
-            display="flex"
-            justifyContent="flex-end"
-            sx={{ width: '100%' }}
-          >
-            <LoadingButton
-              variant="contained"
-              disabled={!isCodeVerified}
-              loading={buttonLoading}
-              loadingPosition="end"
-              onClick={async () => {
-                if (isCodeVerified) {
-                  setButtonLoading(true);
-                  try {
-                    await router.push(
-                      `${paths.auth.createPassword}?email=${encodeURIComponent(email)}`
-                    );
-                  } catch (err) {
-                    console.error('Navigation error:', err);
-                    setButtonLoading(false);
-                  }
-                }
-              }}
-              sx={{
-                py: 1.5,
-                px: 4,
-                '&:disabled': {
-                  backgroundColor: 'grey.300',
-                  color: 'grey.500',
-                },
-              }}
-            >
-              Next
-            </LoadingButton>
-          </Stack>
+          <CircularProgress size={60} />
+          <Typography variant="h6" color="text.secondary">
+            Verifying your account...
+          </Typography>
         </Stack>
-      </form>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Seo title="Account Verification" />
+
+      <Stack
+        display="flex"
+        direction="column"
+        spacing={3}
+        alignItems="center"
+        justifyContent="center"
+        sx={{ width: '100%', maxWidth: 500, mx: 'auto' }}
+      >
+        {/* Title */}
+        <Stack spacing={1} alignItems="center">
+          <Typography
+            variant="h4"
+            sx={{ textAlign: 'center', fontWeight: 'bold' }}
+          >
+            Account Verification
+          </Typography>
+        </Stack>
+
+        {/* Content */}
+        <Card sx={{ width: '100%' }}>
+          <CardContent sx={{ p: 4 }}>
+            {error ? (
+              // Error State
+              <Stack spacing={3} alignItems="center">
+                <Alert 
+                  severity="error" 
+                  sx={{ width: '100%' }}
+                  action={
+                    <Button
+                      color="inherit"
+                      size="small"
+                      onClick={handleRetry}
+                      disabled={isVerifying}
+                    >
+                      {isVerifying ? 'Retrying...' : 'Retry'}
+                    </Button>
+                  }
+                >
+                  {error}
+                </Alert>
+
+                <Typography variant="body1" color="text.secondary" textAlign="center">
+                  The verification link may have expired or is invalid. 
+                  Please try again or contact support if the problem persists.
+                </Typography>
+
+                <Stack direction="row" spacing={2} sx={{ width: '100%' }}>
+                  <Button
+                    variant="outlined"
+                    onClick={handleGoToLogin}
+                    sx={{ flex: 1 }}
+                  >
+                    Go to Login
+                  </Button>
+                  <Button
+                    variant="contained"
+                    onClick={handleRetry}
+                    disabled={isVerifying}
+                    sx={{ flex: 1 }}
+                  >
+                    {isVerifying ? (
+                      <>
+                        <CircularProgress size={16} sx={{ mr: 1 }} />
+                        Retrying...
+                      </>
+                    ) : (
+                      'Try Again'
+                    )}
+                  </Button>
+                </Stack>
+              </Stack>
+            ) : (
+              // Success State (should not reach here as we redirect on success)
+              <Stack spacing={3} alignItems="center">
+                <Typography variant="h6" color="success.main">
+                  Verification Successful!
+                </Typography>
+                <Typography variant="body1" color="text.secondary" textAlign="center">
+                  Your account has been verified successfully. Redirecting you to create your password...
+                </Typography>
+                <CircularProgress />
+              </Stack>
+            )}
+          </CardContent>
+        </Card>
+      </Stack>
     </>
   );
 };
