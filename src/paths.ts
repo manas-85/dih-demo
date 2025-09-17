@@ -1,4 +1,4 @@
-import { taskCancelled } from '@reduxjs/toolkit/dist/listenerMiddleware/exceptions';
+
 
 export const paths = {
   index: '/',
@@ -6,18 +6,19 @@ export const paths = {
   contact: '/contact',
   pricing: '/pricing',
   auth: {
+    login: '/auth/login',
+    register: '/auth/register',
+    verify: '/auth/verify',
+    createPassword: '/auth/create-password',
+    profileSetup: '/auth/profile-setup',
+    forgotPassword: '/auth/forgot-password',
+    resetPassword: '/auth/reset-password',
     auth0: {
       callback: '/auth/auth0/callback',
       login: '/auth/auth0/login',
     },
     jwt: {
-      login: '/auth/jwt/login',
-      register: '/auth/jwt/register',
-      verify: '/auth/jwt/verify',
-      createPassword: '/auth/jwt/create-password',
-      profileSetup: '/auth/jwt/profile-setup',
-      forgotPassword: '/auth/jwt/forgot-password',
-      resetPassword: '/auth/jwt/reset-password',
+      
     },
     firebase: {
       login: '/auth/firebase/login',

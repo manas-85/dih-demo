@@ -71,4 +71,12 @@ export const users: User[] = [
     password: 'Password123!',
     plan: 'Premium',
   },
+  
+  {
+    id: '5e86809283e28b96d2d38547',
+    email: 'ayyaz.sohail@getfieldforce.com',
+    name: 'Ayyaz Sohail',
+    password: 'Password123!',
+    plan: 'Premium',
+  },
 ];

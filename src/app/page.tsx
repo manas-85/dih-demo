@@ -1,5 +1,5 @@
-import Login from './auth/jwt/login/page';
-import Layout from './auth/jwt/layout';
+import Login from './auth/login/page';
+import Layout from './auth/layout';
 
 export default function Home() {
   return (
