@@ -558,7 +558,7 @@ export const LinkedMoveRequestDetailsDrawer: FC<TaskDetailsDrawerProps> = (props
                       showCreateButton: false,
                       showColumnsButton: false,
                       buttonText: 'Create',
-                    },
+                    } as any,
                     columnsPanel: {
                       sx: {
                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

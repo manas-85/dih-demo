@@ -8,39 +8,19 @@ import {
   faTableColumns,
   faTrash,
 } from '@fortawesome/pro-light-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
-import CloseIcon from '@mui/icons-material/Close';
+
 import {
   Button,
   Card,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Drawer,
+
   Grid,
   Menu,
   MenuItem,
-  Typography,
-  OutlinedInput,
-  InputAdornment,
-  SvgIcon,
-  IconButton,
+
   Avatar,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Checkbox,
-  Chip,
-  Divider,
+
   Skeleton,
-  Table,
-  TableBody,
-  TableRow,
-  TableCell,
-  Autocomplete,
-  TextField,
+
   AvatarGroup,
   Tooltip,
   Stepper,
@@ -49,16 +29,8 @@ import {
   Breadcrumbs,
 } from '@mui/material';
 import { Box, color, Stack } from '@mui/system';
-import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
-  GridToolbarColumnsButton,
-  GridToolbarContainer,
-  GridToolbarDensitySelector,
-  GridToolbarExport,
-  GridToolbarFilterButton,
-  GridToolbarQuickFilter,
-  gridClasses,
   DataGridPremiumProps,
   GRID_TREE_DATA_GROUPING_FIELD,
 } from '@mui/x-data-grid-premium';
@@ -68,8 +40,8 @@ import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import NavInfo from 'src/sections/dashboard/templates/nav-info';
-import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
   CustomNoResultOverlay,
@@ -877,8 +849,6 @@ const Page = () => {
                 }),
               },
               toolbar: {
-                setFilterButtonEl,
-                setColumnsButtonEl,
                 setFilterActive,
                 loadingState: loading,
                 showCreateButton: false,
@@ -909,7 +879,7 @@ const Page = () => {
                   },
                 ],
                 showEllipsisMenuButton: false,
-              },
+              } as CustomToolbarProps,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

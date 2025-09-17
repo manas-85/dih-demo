@@ -3367,7 +3367,7 @@ const Page = () => {
                     onSelectSingleButtonClick: clearSelectionOpen,
                     onSelectSingleButtonVariant: 'text',
                     onSelectSingleButtonColor: 'primary',
-                  },
+                  } as any,
                   columnsPanel: {
                     sx: {
                       [`& .MuiDataGrid-columnsManagement > label:first-child`]: {

@@ -896,44 +896,7 @@ const Page = () => {
                 }),
               },
               toolbar: {
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: loading,
-                showCreateButton: true,
-                showFilterButton: false,
-                onCustomFilterButtonClick,
-                showCustomFilterButton: true,
-                appliedFilterCount, // Use memoized filter count here
-                resetFilters,
-                buttonText: 'Create',
-                singleButtonIcon: faPlus,
-                onCreateButtonClick: () => {
-                  setCreateDrawer(true);
-                  setStep(0);
-                  setStepMethod('');
-                },
-                RowSelectionModel: rowSelectionModel,
-                showCustomMenuButton: false,
-                showTrashButton: false,
-                showEllipsisButton: true,
-                menuItems: [
-                  {
-                    text: 'Archive',
-                    onClick: () => {
-                      setArchiveDialogOpen(true);
-                      handleClose();
-                    },
-                  },
-                  {
-                    text: 'Unarchive',
-                    onClick: () => {
-                      setUnarchiveDialogOpen(true);
-                      handleClose();
-                    },
-                  },
-                ],
-                showEllipsisMenuButton: false,
+               
               },
               columnsPanel: {
                 sx: {

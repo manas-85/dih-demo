@@ -36,12 +36,7 @@ import {
   DataGridPro,
   GridColDef,
   gridClasses,
-  GridToolbarContainer,
-  GridToolbarColumnsButton,
-  GridToolbarFilterButton,
-  GridToolbarDensitySelector,
-  GridToolbarExport,
-  GridToolbarQuickFilter,
+
   GridDensity,
 } from '@mui/x-data-grid-pro';
 import { SeverityPill } from 'src/components/severity-pill';
@@ -1173,7 +1168,7 @@ const Page = () => {
                 },
                 showEllipsisButton: false,
                 showEllipsisMenuButton: false,
-              },
+              } as any,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

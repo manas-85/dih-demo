@@ -1929,7 +1929,7 @@ const Page = () => {
                     },
                   },
                 ],
-              },
+              } as any,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2664,7 +2664,7 @@ const Page = () => {
                                 },
                               ],
                               RowSelectionModel: rowSelectionModel,
-                            },
+                            } as any,
                             columnsPanel: {
                               sx: {
                                 [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2925,7 +2925,7 @@ const Page = () => {
                             showCreateButton: false,
                             showColumnsButton: false,
                             buttonText: 'Create',
-                          },
+                          } as any,
                           columnsPanel: {
                             sx: {
                               [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2970,7 +2970,7 @@ const Page = () => {
                           showDensitySelector: false,
                           showExportButton: false,
                           showFilterButton: false,
-                        },
+                        } as any,
                         columnsPanel: {
                           sx: {
                             [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -3571,7 +3571,7 @@ const Page = () => {
                               },
                             ],
                             RowSelectionModel: rowSelectionModel,
-                          },
+                          } as any,
                           columnsPanel: {
                             sx: {
                               [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -3831,7 +3831,7 @@ const Page = () => {
                           showCreateButton: false,
                           showColumnsButton: false,
                           buttonText: 'Create',
-                        },
+                        } as any,
                         columnsPanel: {
                           sx: {
                             [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

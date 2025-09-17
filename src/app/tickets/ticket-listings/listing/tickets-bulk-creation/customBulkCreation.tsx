@@ -1916,7 +1916,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         onSelectSingleButtonClick: clearSelectionOpen,
                         onSelectSingleButtonVariant: 'text',
                         onSelectSingleButtonColor: 'primary',
-                      },
+                      } as any,
                       columnsPanel: {
                         sx: {
                           [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
@@ -4986,7 +4986,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                       showEllipsisMenuButton: false,
                                       showEllipsisButton: false,
-                                    },
+                                    } as any,
                                     columnsPanel: {
                                       sx: {
                                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -5097,7 +5097,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                       showEllipsisMenuButton: false,
                                       showEllipsisButton: false,
-                                    },
+                                    } as any,
                                     columnsPanel: {
                                       sx: {
                                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

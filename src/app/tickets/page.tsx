@@ -2090,7 +2090,7 @@ const Page = () => {
                     },
                   },
                 ],
-              },
+              } as any,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2933,7 +2933,7 @@ const Page = () => {
                     onSelectSingleButtonClick: clearSelectionOpen,
                     onSelectSingleButtonVariant: 'text',
                     onSelectSingleButtonColor: 'primary',
-                  },
+                  } as any,
                   columnsPanel: {
                     sx: {
                       [`& .MuiDataGrid-columnsManagement > label:first-child`]: {

@@ -14,24 +14,13 @@ import CloseIcon from '@mui/icons-material/Close';
 import {
   Button,
   Card,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Drawer,
-  Grid,
+
   Menu,
   MenuItem,
   Typography,
-  OutlinedInput,
-  InputAdornment,
-  SvgIcon,
+
   IconButton,
-  Avatar,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Checkbox,
+
   Chip,
   Skeleton,
   Divider,
@@ -352,31 +341,7 @@ const Page = () => {
                 }),
               },
               toolbar: {
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: loading,
-                showCreateButton: true,
-                buttonText: "Add Template",
-                singleButtonIcon: faPlus,
-                onCreateButtonClick: () => {
-                  console.log('Add Template');
-                },
-                RowSelectionModel: rowSelectionModel,
-                showCustomMenuButton: false,
-                onTrashButtonClick: () => {
-                  setDialogOpen(true);
-                },
-                showEllipsisButton: true,
-                menuItems: [
-                  {
-                    text: 'Change Description',
-                    onClick: () => {
-                      handleClose();
-                    },
-                  },
-                ],
-                showEllipsisMenuButton: false,
+                
               },
               columnsPanel: {
                 sx: {

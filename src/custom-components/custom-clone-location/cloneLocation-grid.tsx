@@ -311,7 +311,7 @@ export const CloneLocationGrid: React.FC<CloneLocationGridProps> = ({
                   resetFilters,
                   showExportButton: showExportButton,
                   drawerViewToolbarPadding: false,
-                },
+                } as any,
                 columnsPanel: {
                   sx: {
                     [`& .MuiDataGrid-columnsManagement > label:first-child`]: {

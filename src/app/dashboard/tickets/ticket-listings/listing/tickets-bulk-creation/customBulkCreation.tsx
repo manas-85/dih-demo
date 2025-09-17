@@ -93,6 +93,7 @@ import {
   stringAvatar,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
   GridColDef,
   GridDensity,
@@ -1916,7 +1917,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                         onSelectSingleButtonClick: clearSelectionOpen,
                         onSelectSingleButtonVariant: 'text',
                         onSelectSingleButtonColor: 'primary',
-                      },
+                      } as CustomToolbarProps,
                       columnsPanel: {
                         sx: {
                           [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
@@ -4986,7 +4987,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                       showEllipsisMenuButton: false,
                                       showEllipsisButton: false,
-                                    },
+                                    } as CustomToolbarProps,
                                     columnsPanel: {
                                       sx: {
                                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -5097,7 +5098,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                       },
                                       showEllipsisMenuButton: false,
                                       showEllipsisButton: false,
-                                    },
+                                    } as CustomToolbarProps,
                                     columnsPanel: {
                                       sx: {
                                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

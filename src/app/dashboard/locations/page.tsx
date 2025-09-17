@@ -42,15 +42,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
-  GridToolbarContainer,
-  GridToolbarColumnsButton,
-  GridToolbarFilterButton,
-  GridToolbarDensitySelector,
-  GridToolbarExport,
-  GridToolbarQuickFilter,
-  GridCellEditStopParams,
-  GridCellEditStopReasons,
-  MuiEvent,
+
   GridRowSelectionModel,
   GridPaginationModel,
   GridDensity,
@@ -2576,335 +2568,335 @@ const Page = () => {
             mt: 2,
           }}
         >
-          <div style={{ height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)' }}>
-            <StyledDataGrid
-              rows={customFilteredRows}
-              columns={columns}
-              density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              // sx={dataGridStylesListView}
-              sx={{
-                ...dataGridStylesListView, // Spread existing styles
-                '@media print': {
-                  [`& .${gridClasses.columnHeader}`]: {
-                    backgroundColor: '#002672',
-                    color: '#FFFFFF',
-                  },
-                },
-              }}
-              pagination={showPagination}
-              getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-              checkboxSelection
-              checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
-              paginationModel={paginationModel}
-              onPaginationModelChange={setPaginationModel}
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              initialState={{
-                pagination: {
-                  paginationModel: {
-                    pageSize: 100,
-                  },
-                },
-                sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
-                columns: {
-                  columnVisibilityModel: {
-                    latitude: false,
-                    longitude: false,
-                    address: false,
-                    siteStatus: false,
-                    structureType: false,
-                    structureHeight: false,
-                    coTowerOwner: false,
-                    coAssetSiteNumber: false,
-                    siteAccessCombo: false,
-                    rfAntennaPanelCount: false,
-                    coUtilityCompanyName: false,
-                    ndUtilityAccountNumber: false,
-                    ndUtilityPhone: false,
-                  },
-                },
-              }}
-              slots={{
-                toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
-              }}
-              slotProps={{
-                panel: {
-                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                  ...(isFilterActive === false && {
-                    placement: 'bottom-end',
-                  }),
-                },
-                toolbar: {
-                  //setFilterButtonEl,
-                  setColumnsButtonEl,
-                  setFilterActive,
-                  excelOptions: excelOptions,
-                  loadingState: loading,
-                  RowSelectionModel: rowSelectionModel,
-                  showFilterButton: false,
-                  onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
-                  appliedFilterCount, // Use memoized filter count here
-                  resetFilters,
-                  showCustomGroupButton: true,
-                  customGroupButtonProps: {
-                    buttonText: 'Create',
-                    startIcon: faPlus,
-                    buttonVariant: 'contained',
-                    onButtonClick: () => {
-                      router.push(paths.dashboard.locations.createLoc);
-                      handleClose();
-                    },
-                    menuItems: [
-                      {
-                        icon: faLocationPlus,
-                        title: 'Create Location',
-                        onClick: () => {
-                          router.push(paths.dashboard.locations.createLoc);
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faMapLocationDot,
-                        title: 'Create Bulk Locations',
-                        onClick: handleClose,
-                      },
-                    ],
-                  },
-                  onAllRowSelection: allRowSelectionModels,
-                  allRowSelectionText: (
-                    <>
-                      All <strong>{selectedRows?.length}</strong> locations on this page are
-                      selected.
-                    </>
-                  ),
-                  allRowSelectionButtonText: allRowSelectionButtonText,
-                  allRowSelectionButtonVarint: 'text',
-                  allRowSelectionButtonClick: () => {
-                    clearAllRowSelection
-                      ? clearAllRowSelectionButton()
-                      : allRowSelectionButtonClick();
-                  },
-                  onTrashButtonClick: () => {
-                    setDeleteDialogOpen(true);
-                  },
-                  showEllipsisButton: false,
-                  showEllipsisMenuButton: false,
-                  toolbarSwitchView: (
-                    <Box sx={{ borderRadius: '12px', overflow: 'hidden', display: 'flex' }}>
-                      <Box
-                        sx={{
-                          backgroundColor: switchView ? 'neutral.300' : 'primary.main',
-                          display: 'flex',
-                        }}
-                      >
-                        <IconButton
-                          sx={{
-                            color: switchView ? 'common.black' : 'common.white',
-                            width: '50px',
-                          }}
-                          onClick={() => {
-                            setSwitchView(false);
-                          }}
-                        >
-                          <SvgIcon fontSize="small">
-                            <FontAwesomeIcon icon={faList} />
-                          </SvgIcon>
-                        </IconButton>
-                      </Box>
-                      <Box
-                        sx={{
-                          backgroundColor: switchView ? 'primary.main' : 'neutral.300',
-                          display: 'flex',
-                        }}
-                      >
-                        <IconButton
-                          sx={{
-                            color: switchView ? 'common.white' : 'common.black',
-                            width: '50px',
-                          }}
-                          onClick={() => {
-                            setSwitchView(true);
-                          }}
-                        >
-                          <SvgIcon fontSize="small">
-                            <FontAwesomeIcon icon={faMapLocation} />
-                          </SvgIcon>
-                        </IconButton>
-                      </Box>
-                    </Box>
-                  ),
-                  // onRowSelectionModelChange: (newRowSelectionModel: any) => {
-                  //   setCheckboxSelectionVisibleOnly(newRowSelectionModel.length === 0);
-                  //   setRowSelectionModel(newRowSelectionModel.length > 0);
-                  //   if (
-                  //     checkboxSelectionVisibleOnly &&
-                  //     newRowSelectionModel.length >= paginationModel.pageSize
-                  //   ) {
-                  //     setAllRowSelectionModels(true);
-                  //   }
-                  //   setSelectedRows(newRowSelectionModel);
-                  // },
-                },
-                columnsPanel: {
-                  sx: {
-                    '& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child':
-                      {
-                        display: 'none',
-                      },
-                  },
-                },
-              }}
-              rowSelectionModel={selectedRows}
-              onRowSelectionModelChange={(newRowSelectionModel) => {
-                if (newRowSelectionModel.length === 0) {
-                  setCheckboxSelectionVisibleOnly(true);
-                  setRowSelectionModel(false); // Ensure this state is updated
-                } else {
-                  setRowSelectionModel(true); // Ensure this state is updated
-                }
-                if (
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
-                ) {
-                  setAllRowSelectionModels(true);
-                }
-                setSelectedRows(newRowSelectionModel);
-              }}
-            />
-            {/* <StyledDataGrid
-              rows={locationRowsV2}
-              columns={columns}
-              density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              sx={dataGridStylesListView}
-              pagination
-              getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
-              //pageSizeOptions={[25, 50, 100]}
-              checkboxSelection
-              checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}
-              paginationModel={paginationModel}
-              onPaginationModelChange={setPaginationModel}
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              initialState={{
-                pagination: {
-                  paginationModel: {
-                    pageSize: 100,
-                  },
-                },
-                sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
-                columns: {
-                  columnVisibilityModel: {
-                    latitude: false,
-                    longitude: false,
-                    address: false,
-                    siteStatus: false,
-                    structureType: false,
-                    structureHeight: false,
-                    coTowerOwner: false,
-                    coAssetSiteNumber: false,
-                    siteAccessCombo: false,
-                    rfAntennaPanelCount: false,
-                    coUtilityCompanyName: false,
-                    ndUtilityAccountNumber: false,
-                    ndUtilityPhone: false,
-                  },
-                },
-              }}
-              slots={{
-                toolbar: () => (
-                  // setFilterButtonEl,
-                  // setColumnsButtonEl,
-                  // setFilterActive,
-                  <CustomToolbar
-                    loadingState={loading}
-                    RowSelectionModel={rowSelectionModel}
-                    showCustomMenuButton={true}
-                    customMenuButtonProps={{
-                      buttonText: 'Create',
-                      startIcon: faPlus,
-                      buttonVariant: 'contained',
-                      menuItems: [
-                        {
-                          icon: faLocationPlus,
-                          title: 'Create Location',
-                          text: 'Add a location',
-                          onClick: () => {
-                            router.push(paths.dashboard.locations.createLoc);
-                            handleClose();
-                          },
-                        },
-                        {
-                          icon: faMapLocationDot,
-                          title: 'Create Bulk Locations',
-                          text: 'Add bulk location',
-                          onClick: handleClose,
-                        },
-                      ],
-                    }}
-                    onAllRowSelection={allRowSelectionModels}
-                    allRowSelectionText={
-                      <>
-                        All <strong>{selectedRows?.length} </strong> locations on this page are
-                        selected.
-                      </>
-                    }
-                    allRowSelectionButtonText={allRowSelectionButtonText}
-                    allRowSelectionButtonVarint="text"
-                    allRowSelectionButtonClick={() => {
-                      {
-                        clearAllRowSelection
-                          ? clearAllRowSelectionButton()
-                          : allRowSelectionButtonClick();
-                      }
-                    }}
-                    onTrashButtonClick={() => {
-                      setDialogOpen(true);
-                    }}
-                    showEllipsisButton={false}
-                    showEllipsisMenuButton={false}
-                  />
-                ),
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
-              }}
-              slotProps={{
-                // panel: { anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl },
-                columnsPanel: {
-                  sx: {
-                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                      {
-                        display: 'none',
-                      },
-                  },
-                },
-              }}
-              rowSelectionModel={selectedRows}
-              onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                if (newRowSelectionModel.length === 0) {
-                  setCheckboxSelectionVisibleOnly(true);
-                }
-                {
-                  newRowSelectionModel.length > 0
-                    ? setRowSelectionModel(true)
-                    : setRowSelectionModel(false);
-                }
-                if (
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
-                ) {
-                  setAllRowSelectionModels(true);
-                }
-                setSelectedRows(newRowSelectionModel);
-              }}
-            /> */}
-          </div>
+          {/*<div style={{ height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)' }}>*/}
+          {/*  <StyledDataGrid*/}
+          {/*    rows={customFilteredRows}*/}
+          {/*    columns={columns}*/}
+          {/*    density={density}*/}
+          {/*    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}*/}
+          {/*    // sx={dataGridStylesListView}*/}
+          {/*    sx={{*/}
+          {/*      ...dataGridStylesListView, // Spread existing styles*/}
+          {/*      '@media print': {*/}
+          {/*        [`& .${gridClasses.columnHeader}`]: {*/}
+          {/*          backgroundColor: '#002672',*/}
+          {/*          color: '#FFFFFF',*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*    }}*/}
+          {/*    pagination={showPagination}*/}
+          {/*    getRowClassName={(params) => `super-app-theme--${params.row.status}`}*/}
+          {/*    checkboxSelection*/}
+          {/*    checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}*/}
+          {/*    paginationModel={paginationModel}*/}
+          {/*    onPaginationModelChange={setPaginationModel}*/}
+          {/*    disableRowSelectionOnClick*/}
+          {/*    disableAggregation*/}
+          {/*    disableRowGrouping*/}
+          {/*    initialState={{*/}
+          {/*      pagination: {*/}
+          {/*        paginationModel: {*/}
+          {/*          pageSize: 100,*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*      sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },*/}
+          {/*      columns: {*/}
+          {/*        columnVisibilityModel: {*/}
+          {/*          latitude: false,*/}
+          {/*          longitude: false,*/}
+          {/*          address: false,*/}
+          {/*          siteStatus: false,*/}
+          {/*          structureType: false,*/}
+          {/*          structureHeight: false,*/}
+          {/*          coTowerOwner: false,*/}
+          {/*          coAssetSiteNumber: false,*/}
+          {/*          siteAccessCombo: false,*/}
+          {/*          rfAntennaPanelCount: false,*/}
+          {/*          coUtilityCompanyName: false,*/}
+          {/*          ndUtilityAccountNumber: false,*/}
+          {/*          ndUtilityPhone: false,*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*    }}*/}
+          {/*    slots={{*/}
+          {/*      toolbar: CustomToolbar,*/}
+          {/*      noRowsOverlay: CustomNoRowsOverlay,*/}
+          {/*      noResultsOverlay: CustomNoResultOverlay,*/}
+          {/*    }}*/}
+          {/*    slotProps={{*/}
+          {/*      panel: {*/}
+          {/*        anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,*/}
+          {/*        ...(isFilterActive === false && {*/}
+          {/*          placement: 'bottom-end',*/}
+          {/*        }),*/}
+          {/*      },*/}
+          {/*      toolbar: {*/}
+          {/*        //setFilterButtonEl,*/}
+          {/*        setColumnsButtonEl,*/}
+          {/*        setFilterActive,*/}
+          {/*       */}
+          {/*        loadingState: loading,*/}
+          {/*        RowSelectionModel: rowSelectionModel,*/}
+          {/*        showFilterButton: false,*/}
+          {/*        onCustomFilterButtonClick,*/}
+          {/*        showCustomFilterButton: true,*/}
+          {/*        appliedFilterCount, // Use memoized filter count here*/}
+          {/*        resetFilters,*/}
+          {/*        showCustomGroupButton: true,*/}
+          {/*        customGroupButtonProps: {*/}
+          {/*          buttonText: 'Create',*/}
+          {/*          startIcon: faPlus,*/}
+          {/*          buttonVariant: 'contained',*/}
+          {/*          onButtonClick: () => {*/}
+          {/*            router.push(paths.dashboard.locations.createLoc);*/}
+          {/*            handleClose();*/}
+          {/*          },*/}
+          {/*          menuItems: [*/}
+          {/*            {*/}
+          {/*              icon: faLocationPlus,*/}
+          {/*              title: 'Create Location',*/}
+          {/*              onClick: () => {*/}
+          {/*                router.push(paths.dashboard.locations.createLoc);*/}
+          {/*                handleClose();*/}
+          {/*              },*/}
+          {/*            },*/}
+          {/*            {*/}
+          {/*              icon: faMapLocationDot,*/}
+          {/*              title: 'Create Bulk Locations',*/}
+          {/*              onClick: handleClose,*/}
+          {/*            },*/}
+          {/*          ],*/}
+          {/*        },*/}
+          {/*        onAllRowSelection: allRowSelectionModels,*/}
+          {/*        allRowSelectionText: (*/}
+          {/*          <>*/}
+          {/*            All <strong>{selectedRows?.length}</strong> locations on this page are*/}
+          {/*            selected.*/}
+          {/*          </>*/}
+          {/*        ),*/}
+          {/*        allRowSelectionButtonText: allRowSelectionButtonText,*/}
+          {/*        allRowSelectionButtonVarint: 'text',*/}
+          {/*        allRowSelectionButtonClick: () => {*/}
+          {/*          clearAllRowSelection*/}
+          {/*            ? clearAllRowSelectionButton()*/}
+          {/*            : allRowSelectionButtonClick();*/}
+          {/*        },*/}
+          {/*        onTrashButtonClick: () => {*/}
+          {/*          setDeleteDialogOpen(true);*/}
+          {/*        },*/}
+          {/*        showEllipsisButton: false,*/}
+          {/*        showEllipsisMenuButton: false,*/}
+          {/*        toolbarSwitchView: (*/}
+          {/*          <Box sx={{ borderRadius: '12px', overflow: 'hidden', display: 'flex' }}>*/}
+          {/*            <Box*/}
+          {/*              sx={{*/}
+          {/*                backgroundColor: switchView ? 'neutral.300' : 'primary.main',*/}
+          {/*                display: 'flex',*/}
+          {/*              }}*/}
+          {/*            >*/}
+          {/*              <IconButton*/}
+          {/*                sx={{*/}
+          {/*                  color: switchView ? 'common.black' : 'common.white',*/}
+          {/*                  width: '50px',*/}
+          {/*                }}*/}
+          {/*                onClick={() => {*/}
+          {/*                  setSwitchView(false);*/}
+          {/*                }}*/}
+          {/*              >*/}
+          {/*                <SvgIcon fontSize="small">*/}
+          {/*                  <FontAwesomeIcon icon={faList} />*/}
+          {/*                </SvgIcon>*/}
+          {/*              </IconButton>*/}
+          {/*            </Box>*/}
+          {/*            <Box*/}
+          {/*              sx={{*/}
+          {/*                backgroundColor: switchView ? 'primary.main' : 'neutral.300',*/}
+          {/*                display: 'flex',*/}
+          {/*              }}*/}
+          {/*            >*/}
+          {/*              <IconButton*/}
+          {/*                sx={{*/}
+          {/*                  color: switchView ? 'common.white' : 'common.black',*/}
+          {/*                  width: '50px',*/}
+          {/*                }}*/}
+          {/*                onClick={() => {*/}
+          {/*                  setSwitchView(true);*/}
+          {/*                }}*/}
+          {/*              >*/}
+          {/*                <SvgIcon fontSize="small">*/}
+          {/*                  <FontAwesomeIcon icon={faMapLocation} />*/}
+          {/*                </SvgIcon>*/}
+          {/*              </IconButton>*/}
+          {/*            </Box>*/}
+          {/*          </Box>*/}
+          {/*        ),*/}
+          {/*        // onRowSelectionModelChange: (newRowSelectionModel: any) => {*/}
+          {/*        //   setCheckboxSelectionVisibleOnly(newRowSelectionModel.length === 0);*/}
+          {/*        //   setRowSelectionModel(newRowSelectionModel.length > 0);*/}
+          {/*        //   if (*/}
+          {/*        //     checkboxSelectionVisibleOnly &&*/}
+          {/*        //     newRowSelectionModel.length >= paginationModel.pageSize*/}
+          {/*        //   ) {*/}
+          {/*        //     setAllRowSelectionModels(true);*/}
+          {/*        //   }*/}
+          {/*        //   setSelectedRows(newRowSelectionModel);*/}
+          {/*        // },*/}
+          {/*      },*/}
+          {/*      columnsPanel: {*/}
+          {/*        sx: {*/}
+          {/*          '& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child':*/}
+          {/*            {*/}
+          {/*              display: 'none',*/}
+          {/*            },*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*    }}*/}
+          {/*    rowSelectionModel={selectedRows}*/}
+          {/*    onRowSelectionModelChange={(newRowSelectionModel) => {*/}
+          {/*      if (newRowSelectionModel.length === 0) {*/}
+          {/*        setCheckboxSelectionVisibleOnly(true);*/}
+          {/*        setRowSelectionModel(false); // Ensure this state is updated*/}
+          {/*      } else {*/}
+          {/*        setRowSelectionModel(true); // Ensure this state is updated*/}
+          {/*      }*/}
+          {/*      if (*/}
+          {/*        checkboxSelectionVisibleOnly &&*/}
+          {/*        newRowSelectionModel.length >= paginationModel.pageSize*/}
+          {/*      ) {*/}
+          {/*        setAllRowSelectionModels(true);*/}
+          {/*      }*/}
+          {/*      setSelectedRows(newRowSelectionModel);*/}
+          {/*    }}*/}
+          {/*  />*/}
+          {/*  /!* <StyledDataGrid*/}
+          {/*    rows={locationRowsV2}*/}
+          {/*    columns={columns}*/}
+          {/*    density={density}*/}
+          {/*    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}*/}
+          {/*    sx={dataGridStylesListView}*/}
+          {/*    pagination*/}
+          {/*    getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}*/}
+          {/*    //pageSizeOptions={[25, 50, 100]}*/}
+          {/*    checkboxSelection*/}
+          {/*    checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}*/}
+          {/*    paginationModel={paginationModel}*/}
+          {/*    onPaginationModelChange={setPaginationModel}*/}
+          {/*    disableRowSelectionOnClick*/}
+          {/*    disableAggregation*/}
+          {/*    disableRowGrouping*/}
+          {/*    initialState={{*/}
+          {/*      pagination: {*/}
+          {/*        paginationModel: {*/}
+          {/*          pageSize: 100,*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*      sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },*/}
+          {/*      columns: {*/}
+          {/*        columnVisibilityModel: {*/}
+          {/*          latitude: false,*/}
+          {/*          longitude: false,*/}
+          {/*          address: false,*/}
+          {/*          siteStatus: false,*/}
+          {/*          structureType: false,*/}
+          {/*          structureHeight: false,*/}
+          {/*          coTowerOwner: false,*/}
+          {/*          coAssetSiteNumber: false,*/}
+          {/*          siteAccessCombo: false,*/}
+          {/*          rfAntennaPanelCount: false,*/}
+          {/*          coUtilityCompanyName: false,*/}
+          {/*          ndUtilityAccountNumber: false,*/}
+          {/*          ndUtilityPhone: false,*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*    }}*/}
+          {/*    slots={{*/}
+          {/*      toolbar: () => (*/}
+          {/*        // setFilterButtonEl,*/}
+          {/*        // setColumnsButtonEl,*/}
+          {/*        // setFilterActive,*/}
+          {/*        <CustomToolbar*/}
+          {/*          loadingState={loading}*/}
+          {/*          RowSelectionModel={rowSelectionModel}*/}
+          {/*          showCustomMenuButton={true}*/}
+          {/*          customMenuButtonProps={{*/}
+          {/*            buttonText: 'Create',*/}
+          {/*            startIcon: faPlus,*/}
+          {/*            buttonVariant: 'contained',*/}
+          {/*            menuItems: [*/}
+          {/*              {*/}
+          {/*                icon: faLocationPlus,*/}
+          {/*                title: 'Create Location',*/}
+          {/*                text: 'Add a location',*/}
+          {/*                onClick: () => {*/}
+          {/*                  router.push(paths.dashboard.locations.createLoc);*/}
+          {/*                  handleClose();*/}
+          {/*                },*/}
+          {/*              },*/}
+          {/*              {*/}
+          {/*                icon: faMapLocationDot,*/}
+          {/*                title: 'Create Bulk Locations',*/}
+          {/*                text: 'Add bulk location',*/}
+          {/*                onClick: handleClose,*/}
+          {/*              },*/}
+          {/*            ],*/}
+          {/*          }}*/}
+          {/*          onAllRowSelection={allRowSelectionModels}*/}
+          {/*          allRowSelectionText={*/}
+          {/*            <>*/}
+          {/*              All <strong>{selectedRows?.length} </strong> locations on this page are*/}
+          {/*              selected.*/}
+          {/*            </>*/}
+          {/*          }*/}
+          {/*          allRowSelectionButtonText={allRowSelectionButtonText}*/}
+          {/*          allRowSelectionButtonVarint="text"*/}
+          {/*          allRowSelectionButtonClick={() => {*/}
+          {/*            {*/}
+          {/*              clearAllRowSelection*/}
+          {/*                ? clearAllRowSelectionButton()*/}
+          {/*                : allRowSelectionButtonClick();*/}
+          {/*            }*/}
+          {/*          }}*/}
+          {/*          onTrashButtonClick={() => {*/}
+          {/*            setDialogOpen(true);*/}
+          {/*          }}*/}
+          {/*          showEllipsisButton={false}*/}
+          {/*          showEllipsisMenuButton={false}*/}
+          {/*        />*/}
+          {/*      ),*/}
+          {/*      noRowsOverlay: CustomNoRowsOverlay,*/}
+          {/*      noResultsOverlay: CustomNoResultOverlay,*/}
+          {/*    }}*/}
+          {/*    slotProps={{*/}
+          {/*      // panel: { anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl },*/}
+          {/*      columnsPanel: {*/}
+          {/*        sx: {*/}
+          {/*          [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:*/}
+          {/*            {*/}
+          {/*              display: 'none',*/}
+          {/*            },*/}
+          {/*        },*/}
+          {/*      },*/}
+          {/*    }}*/}
+          {/*    rowSelectionModel={selectedRows}*/}
+          {/*    onRowSelectionModelChange={(newRowSelectionModel: any) => {*/}
+          {/*      if (newRowSelectionModel.length === 0) {*/}
+          {/*        setCheckboxSelectionVisibleOnly(true);*/}
+          {/*      }*/}
+          {/*      {*/}
+          {/*        newRowSelectionModel.length > 0*/}
+          {/*          ? setRowSelectionModel(true)*/}
+          {/*          : setRowSelectionModel(false);*/}
+          {/*      }*/}
+          {/*      if (*/}
+          {/*        checkboxSelectionVisibleOnly &&*/}
+          {/*        newRowSelectionModel.length >= paginationModel.pageSize*/}
+          {/*      ) {*/}
+          {/*        setAllRowSelectionModels(true);*/}
+          {/*      }*/}
+          {/*      setSelectedRows(newRowSelectionModel);*/}
+          {/*    }}*/}
+          {/*  /> *!/*/}
+          {/*</div>*/}
         </Card>
       ) : (
         <Card
