@@ -31,11 +31,13 @@ import LoadingButton from '@mui/lab/LoadingButton';
 
 interface Values {
   password: string;
+  confirmPassword: string;
   submit: null;
 }
 
 const initialValues: Values = {
   password: '',
+  confirmPassword: '',
   submit: null,
 };
 
@@ -49,6 +51,9 @@ const validationSchema = Yup.object({
       'Password must contain at least one number, symbol or whitespace character'
     )
     .required('Password is required'),
+  confirmPassword: Yup.string()
+    .oneOf([Yup.ref('password')], 'Passwords must match')
+    .required('Please confirm your password'),
 });
 
 const Page = () => {
@@ -57,6 +62,7 @@ const Page = () => {
   const theme = useTheme();
   const { signUp } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
   const email = searchParams.get('email') || '';
 
@@ -71,7 +77,7 @@ const Page = () => {
         console.log('Password:', values.password);
 
         // Redirect to login page
-        await router.push(paths.auth.jwt.login);
+        await router.push(paths.auth.login);
         // Don't set loading to false here as we're navigating away
       } catch (err) {
         console.error(err);
@@ -89,15 +95,22 @@ const Page = () => {
     setShowPassword((prev) => !prev);
   }, []);
 
+  const handleShowConfirmPassword = useCallback(() => {
+    setShowConfirmPassword((prev) => !prev);
+  }, []);
+
   // Password validation checks
   const password = formik.values.password;
+  const confirmPassword = formik.values.confirmPassword;
   const isPasswordEmpty = password.length === 0;
   const hasMinLength = password.length >= 12;
   const hasLowercase = /[a-z]/.test(password);
   const hasUppercase = /[A-Z]/.test(password);
   const hasNumberSymbol = /[0-9\s\W]/.test(password);
+  const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
 
   const isPasswordValid = hasMinLength && hasLowercase && hasUppercase && hasNumberSymbol;
+  const isFormValid = isPasswordValid && passwordsMatch;
 
   return (
     <>
@@ -157,6 +170,37 @@ const Page = () => {
                       >
                         <SvgIcon>
                           <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+                        </SvgIcon>
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Stack>
+
+            {/* Confirm Password Field */}
+            <Stack spacing={1}>
+              <TextField
+                fullWidth
+                variant="outlined"
+                label="Confirm Password"
+                name="confirmPassword"
+                type={showConfirmPassword ? 'text' : 'password'}
+                value={formik.values.confirmPassword}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={!!(formik.touched.confirmPassword && formik.errors.confirmPassword)}
+                helperText={formik.touched.confirmPassword && formik.errors.confirmPassword}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={handleShowConfirmPassword}
+                        edge="end"
+                        size="small"
+                      >
+                        <SvgIcon>
+                          <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
                         </SvgIcon>
                       </IconButton>
                     </InputAdornment>
@@ -336,7 +380,7 @@ const Page = () => {
                 type="submit"
                 loading={buttonLoading}
                 loadingPosition="end"
-                disabled={!isPasswordValid || formik.isSubmitting}
+                disabled={!isFormValid || formik.isSubmitting}
                 sx={{
                   py: 1.5,
                   px: 4,

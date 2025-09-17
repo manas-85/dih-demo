@@ -10,18 +10,28 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import FormHelperText from '@mui/material/FormHelperText';
 
-import { RouterLink } from '@/components/router-link';
-import { Seo } from '@/components/seo';
-import { useAuth } from '@/lib/hooks/use-auth';
-import { useMounted } from '@/lib/hooks/use-mounted';
-import { usePageView } from '@/lib/hooks/use-page-view';
-import { useRouter } from '@/lib/hooks/use-router';
-import { useSearchParams } from '@/lib/hooks/use-search-params';
-import { paths } from '@/lib/paths';
+import { RouterLink } from 'src/components/router-link';
+import { Seo } from 'src/components/seo';
+import type { AuthContextType } from 'src/providers/auth/jwt';
+import { useAuth } from 'src/lib/hooks/use-auth';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { usePageView } from 'src/lib/hooks/use-page-view';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useSearchParams } from 'src/lib/hooks/use-search-params';
+import { paths } from 'src/paths';
+import SelectInput, { SelectChangeEvent } from '@mui/material/Select/SelectInput';
 import LoadingButton from '@mui/lab/LoadingButton';
 import {
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  Autocomplete,
+  Checkbox,
+  FormControlLabel,
   Divider,
   SvgIcon,
+  Chip,
   InputAdornment,
   IconButton,
   useMediaQuery,
@@ -29,12 +39,12 @@ import {
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles/createTheme';
 import React, { useState } from 'react';
-import { useUI } from '@/lib/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/pro-light-svg-icons';
 import { faHandWave, faXmark } from '@fortawesome/pro-solid-svg-icons';
-import { users } from '@/lib/data/users';
-import type { User } from '@/types/user';
+import { users } from 'src/app/api/auth/data';
+import type { User } from 'src/types/user';
 import Fade from '@mui/material/Fade';
 
 const initialValues = {
@@ -57,7 +67,7 @@ const Page = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
-  const { signIn } = useAuth();
+  const { signIn } = useAuth<AuthContextType>();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const { toggleMenu } = useUI();
@@ -68,7 +78,7 @@ const Page = () => {
 
   const formik = useFormik({
     initialValues,
-    validationSchema,
+    // validationSchema, // Temporarily disabled for debugging
     onSubmit: async (values, helpers) => {
       console.log('Form submitted with values:', values);
       console.log('showWelcomeScreen:', showWelcomeScreen);
@@ -123,316 +133,218 @@ const Page = () => {
   return (
     <>
       <Seo title="Login" />
-      <Box
-        sx={{
-          minHeight: '100vh',
-          position: 'relative',
-          backgroundColor: '#f8f9fa',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {/* Augment Logo */}
-        <Box
-          sx={{
-            position: 'absolute',
-            top: { xs: 16, md: 32 },
-            left: { xs: 16, md: 32 },
-            zIndex: 2,
-          }}
+      <div>
+        <form
+          noValidate
+          onSubmit={formik.handleSubmit}
+          style={{ width: '100%' }}
         >
-          <Box
-            component="img"
-            src="/assets/augment-logo/augment-logo.svg"
-            alt="Augment"
-            sx={{
-              height: { xs: 32, md: 40 },
-              width: 'auto',
-            }}
-          />
-        </Box>
-
-        {/* Main Content Container */}
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Background decoration */}
-          <Box
-            sx={{
-              position: 'absolute',
-              top: '-20%',
-              right: '-20%',
-              width: '70%',
-              height: '140%',
-              background: 'linear-gradient(135deg, #e8b4d6 0%, #d3a5c8 50%, #c79cc0 100%)',
-              borderRadius: '50%',
-              zIndex: 0,
-            }}
-          />
-          
-          {/* Three dots decoration */}
-          <Box
-            sx={{
-              position: 'absolute',
-              top: '50%',
-              right: { xs: '10%', md: '15%' },
-              transform: 'translateY(-50%)',
-              zIndex: 1,
-              display: 'flex',
-              gap: 1,
-            }}
-          >
-            {[1, 2, 3].map((dot) => (
-              <Box
-                key={dot}
-                sx={{
-                  width: { xs: 8, md: 12 },
-                  height: { xs: 8, md: 12 },
-                  borderRadius: '50%',
-                  backgroundColor: 'rgba(255, 255, 255, 0.7)',
-                }}
-              />
-            ))}
-          </Box>
-
-          {/* Login Form Container */}
-          <Box
-            sx={{
-              width: { xs: '90%', sm: '400px', md: '450px' },
-              maxWidth: '450px',
-              backgroundColor: 'white',
-              borderRadius: '12px',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-              p: { xs: 3, md: 4 },
-              position: 'relative',
-              zIndex: 2,
-              mx: 'auto',
-            }}
-          >
-            <form
-              noValidate
-              onSubmit={formik.handleSubmit}
-              style={{ width: '100%' }}
+          {showWelcomeScreen ? (
+            // Welcome Screen
+            <Stack
+              spacing={4}
+              alignItems="flex-start"
+              justifyContent="center"
+              mx="auto"
+              sx={{
+                width: '50%',
+                minHeight: '400px',
+                textAlign: 'center',
+              }}
             >
-              {showWelcomeScreen ? (
-                // Welcome Screen
-                <Stack spacing={3}>
-                  <Stack spacing={1.5}>
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        fontWeight: 600,
-                        color: '#2d3748',
-                        fontSize: { xs: '24px', md: '28px' },
-                        textAlign: 'center',
-                      }}
-                    >
-                      Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
-                    </Typography>
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        color: '#718096',
-                        fontSize: '16px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      Come back to where you left your work, just enter your password.
-                    </Typography>
-                  </Stack>
+              <Stack gap={2} alignItems="flex-start" justifyContent="center" sx={{ pl: '4px' }}>
+                <Typography
+                  variant="h3"
+                  sx={{
+                    fontWeight: 400,
+                    color: 'text.primary',
+                  }}
+                >
+                  Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
+                </Typography>
 
-                  <Stack spacing={2.5}>
-                    <TextField
-                      variant="outlined"
-                      error={!!(formik.touched.password && formik.errors.password)}
-                      fullWidth
-                      label="Password"
-                      name="password"
-                      onBlur={formik.handleBlur}
-                      onChange={formik.handleChange}
-                      type={showPassword ? 'text' : 'password'}
-                      value={formik.values.password}
-                      placeholder="Enter your password"
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <IconButton
-                              onClick={() => {
-                                setShowPassword(!showPassword);
-                              }}
-                            >
-                              <SvgIcon>
-                                <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
-                              </SvgIcon>
-                            </IconButton>
-                          </InputAdornment>
-                        ),
-                      }}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          backgroundColor: '#f8f9fa',
-                          borderRadius: '8px',
-                        },
-                      }}
-                    />
-                    {formik.errors.password && (
-                      <FormHelperText error sx={{ pl: 2 }}>
-                        {formik.errors.password}
-                      </FormHelperText>
-                    )}
+                <Typography
+                  variant="h6"
+                  sx={{
+                    color: 'text.secondary',
+                    mb: 4,
+                  }}
+                >
+                  Come back to where you left your work, just enter your password.
+                </Typography>
+              </Stack>
 
-                    <Box sx={{ textAlign: 'left' }}>
-                      <Link
-                        component={RouterLink}
-                        href={paths.auth.jwt.forgotPassword}
-                        underline="hover"
-                        variant="body2"
-                        sx={{ 
-                          color: 'primary.main', 
-                          fontSize: '14px',
-                          '&:hover': {
-                            color: 'primary.dark',
-                          },
-                        }}
-                      >
-                        Forgot password?
-                      </Link>
-                    </Box>
+              <Stack
+                spacing={2}
+                sx={{ width: '100%' }}
+              >
+                <TextField
+                  variant="outlined"
+                  error={!!(formik.touched.password && formik.errors.password)}
+                  fullWidth
+                  label="Password"
+                  name="password"
+                  onBlur={formik.handleBlur}
+                  onChange={formik.handleChange}
+                  type={showPassword ? 'text' : 'password'}
+                  value={formik.values.password}
+                  placeholder="Enter your password"
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => {
+                            setShowPassword(!showPassword);
+                          }}
+                        >
+                          <SvgIcon>
+                            <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
+                          </SvgIcon>
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                {formik.errors.password && (
+                  <FormHelperText
+                    error
+                    sx={{ pl: 2 }}
+                  >
+                    {formik.errors.password}
+                  </FormHelperText>
+                )}
 
-                    <LoadingButton
-                      disabled={formik.isSubmitting}
-                      fullWidth
-                      size="large"
-                      type="submit"
-                      variant="contained"
-                      loading={buttonLoading}
-                      loadingPosition="end"
-                      sx={{
-                        py: 1.5,
-                        backgroundColor: 'primary.main',
-                        color: 'primary.contrastText',
-                        fontWeight: 600,
-                        textTransform: 'none',
-                        fontSize: '16px',
-                        borderRadius: '8px',
-                        '&:hover': {
-                          backgroundColor: 'primary.dark',
-                        },
-                      }}
-                    >
-                      Log into Augment
-                    </LoadingButton>
-                  </Stack>
+                <Link
+                  component={RouterLink}
+                  href={paths.auth.forgotPassword}
+                  underline="hover"
+                  variant="subtitle2"
+                  sx={{ textAlign: 'left', fontSize: '14px', mt: '4px', pl: '8px' }}
+                >
+                  Forgot password?
+                </Link>
+
+                <LoadingButton
+                  disabled={formik.isSubmitting}
+                  fullWidth
+                  size="large"
+                  type="submit"
+                  variant="contained"
+                  onClick={() => {
+                    setLocalStorage(), toggleMenu();
+                  }}
+                  loading={buttonLoading}
+                  loadingPosition="end"
+                  sx={{ mt: 2 }}
+                >
+                  Log into Augment
+                </LoadingButton>
+              </Stack>
+            </Stack>
+          ) : (
+            // Original Login Form
+            <Stack
+              direction={{ xs: 'column', md: 'row' }}
+              spacing={4}
+              pb={2}
+              gap={2}
+              alignItems="center"
+              justifyContent="center"
+              mx="auto"
+              sx={{ width: '50%' }}
+            >
+              {/* Left Side - Email Authentication */}
+              <Box
+                sx={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  minWidth: { xs: '100%', md: '300px' },
+                }}
+              >
+                <Stack gap={2}>
+                  <Typography
+                    variant="h4"
+                    sx={{ fontWeight: 400, color: 'text.primary' }}
+                  >
+                    Sign in to your account
+                  </Typography>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    Enter your email and password to sign in to your account
+                  </Typography>
                 </Stack>
-              ) : (
-                // Original Login Form
-                <Stack spacing={3}>
-                  <Stack spacing={1.5}>
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        fontWeight: 600,
-                        color: '#2d3748',
-                        fontSize: { xs: '24px', md: '28px' },
-                        textAlign: 'center',
-                      }}
-                    >
-                      Sign in to your account
-                    </Typography>
-                    <Typography
-                      variant="body1"
-                      sx={{
-                        color: '#718096',
-                        fontSize: '16px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      Enter your email and password to sign in to your account
-                    </Typography>
-                  </Stack>
+                <Stack gap={2}>
+                  {/* Google Sign In */}
+                  <Button
+                    fullWidth
+                    size="large"
+                    variant="outlined"
+                    startIcon={
+                      <Box
+                        component="img"
+                        src="/assets/accounts-logo/google.png"
+                        alt="Google"
+                        sx={{ width: 20, height: 20 }}
+                      />
+                    }
+                    sx={{
+                      justifyContent: 'center',
+                      textTransform: 'none',
+                      py: 1.5,
+                      borderColor: 'grey.300',
+                      position: 'relative',
+                      '&:hover': {
+                        borderColor: 'grey.400',
+                        backgroundColor: 'grey.50',
+                      },
+                      '& .MuiButton-startIcon': {
+                        position: 'absolute',
+                        left: 16,
+                      },
+                    }}
+                  >
+                    Continue with Google
+                  </Button>
 
-                  <Stack spacing={2.5}>
-                    {/* Google Sign In */}
-                    <Button
-                      fullWidth
-                      size="large"
-                      variant="outlined"
-                      startIcon={
-                        <Box
-                          component="img"
-                          src="/assets/accounts-logo/google.png"
-                          alt="Google"
-                          sx={{ width: 20, height: 20 }}
-                        />
-                      }
-                      sx={{
-                        py: 1.5,
-                        textTransform: 'none',
-                        borderColor: '#e2e8f0',
-                        color: '#4a5568',
-                        backgroundColor: 'white',
-                        fontWeight: 500,
-                        borderRadius: '8px',
-                        justifyContent: 'center',
-                        position: 'relative',
-                        '&:hover': {
-                          borderColor: '#cbd5e0',
-                          backgroundColor: '#f7fafc',
-                        },
-                        '& .MuiButton-startIcon': {
-                          position: 'absolute',
-                          left: 16,
-                        },
-                      }}
-                    >
-                      Continue with Google
-                    </Button>
-
-                    {/* Microsoft Sign In */}
-                    <Button
-                      fullWidth
-                      size="large"
-                      variant="outlined"
-                      startIcon={
-                        <Box
-                          component="img"
-                          src="/assets/accounts-logo/microsoft.png"
-                          alt="Microsoft"
-                          sx={{ width: 20, height: 20 }}
-                        />
-                      }
-                      sx={{
-                        py: 1.5,
-                        textTransform: 'none',
-                        borderColor: '#e2e8f0',
-                        color: '#4a5568',
-                        backgroundColor: 'white',
-                        fontWeight: 500,
-                        borderRadius: '8px',
-                        justifyContent: 'center',
-                        position: 'relative',
-                        '&:hover': {
-                          borderColor: '#cbd5e0',
-                          backgroundColor: '#f7fafc',
-                        },
-                        '& .MuiButton-startIcon': {
-                          position: 'absolute',
-                          left: 16,
-                        },
-                      }}
-                    >
-                      Continue with Microsoft
-                    </Button>
-
-                    <Divider sx={{ borderColor: '#e2e8f0', my: 1 }} />
-
+                  {/* Microsoft Sign In */}
+                  <Button
+                    fullWidth
+                    size="large"
+                    variant="outlined"
+                    startIcon={
+                      <Box
+                        component="img"
+                        src="/assets/accounts-logo/microsoft.png"
+                        alt="Microsoft"
+                        sx={{ width: 20, height: 20 }}
+                      />
+                    }
+                    sx={{
+                      justifyContent: 'center',
+                      textTransform: 'none',
+                      py: 1.5,
+                      borderColor: 'grey.300',
+                      position: 'relative',
+                      '&:hover': {
+                        borderColor: 'grey.400',
+                        backgroundColor: 'grey.50',
+                      },
+                      '& .MuiButton-startIcon': {
+                        position: 'absolute',
+                        left: 16,
+                      },
+                    }}
+                  >
+                    Continue with Microsoft
+                  </Button>
+                </Stack>
+                <Divider sx={{ borderColor: (theme) => theme.palette.grey[300] }} />
+                <Stack gap={2}>
+                  <Stack>
                     <TextField
                       variant="outlined"
                       autoFocus
@@ -445,85 +357,72 @@ const Page = () => {
                       onChange={formik.handleChange}
                       type="email"
                       value={formik.values.email}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          backgroundColor: '#f8f9fa',
-                          borderRadius: '8px',
-                        },
+                      InputProps={{
+                        endAdornment: showWelcomeScreen && (
+                          <InputAdornment position="end">
+                            <IconButton
+                              onClick={() => {
+                                setShowWelcomeScreen(false);
+                                setCurrentUser(null);
+                              }}
+                            >
+                              <SvgIcon sx={{ fontSize: '16px' }}>
+                                <FontAwesomeIcon icon={faXmark} />
+                              </SvgIcon>
+                            </IconButton>
+                          </InputAdornment>
+                        ),
                       }}
                     />
-                    {formik.errors.email && (
-                      <FormHelperText error sx={{ pl: 2 }}>
-                        {formik.errors.email}
-                      </FormHelperText>
-                    )}
-
-                    <LoadingButton
-                      fullWidth
-                      size="large"
-                      type="submit"
-                      variant="contained"
-                      loading={buttonLoading}
-                      loadingPosition="end"
-                      sx={{
-                        py: 1.5,
-                        backgroundColor: 'primary.main', // Use theme color
-                        color: 'primary.contrastText',
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        fontSize: '14px',
-                        borderRadius: '8px',
-                        letterSpacing: '0.5px',
-                        '&:hover': {
-                          backgroundColor: 'primary.dark',
-                        },
-                      }}
+                    <FormHelperText
+                      sx={{ pl: 2 }}
+                      error={!!formik.errors.email}
                     >
-                      CONTINUE WITH EMAIL
-                    </LoadingButton>
-
-                    <Box sx={{ textAlign: 'center', pt: 1 }}>
-                      <Link
-                        sx={{
-                          color: 'primary.main', // Use theme color instead of hardcoded blue
-                          fontSize: '16px',
-                          cursor: 'pointer',
-                          textDecoration: 'none',
-                          '&:hover': {
-                            textDecoration: 'underline',
-                            color: 'primary.dark',
-                          },
-                        }}
-                      >
-                        Login with SSO
-                      </Link>
-                    </Box>
+                      {formik.errors.email}
+                    </FormHelperText>
                   </Stack>
                 </Stack>
-              )}
-            </form>
-          </Box>
-        </Box>
 
-        {/* Footer */}
-        <Box
-          sx={{
-            py: { xs: 2, md: 3 },
-            textAlign: 'center',
-            zIndex: 2,
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              color: '#a0aec0',
-              fontSize: '14px',
-            }}
-          >
-            © 2025 Augment Group All rights reserved.
-          </Typography>
-        </Box>
-      </Box>
+                <Stack gap={2} alignItems="center" justifyContent="center">
+                  {!showWelcomeScreen && (
+                    <>
+                      <Fade in={!showWelcomeScreen}>
+                        <LoadingButton
+                          fullWidth
+                          size="large"
+                          type="submit"
+                          variant="contained"
+                          loading={buttonLoading}
+                          loadingPosition="end"
+                          onClick={() => {
+                            console.log('Button clicked!');
+                            console.log('Form values:', formik.values);
+                            console.log('Form errors:', formik.errors);
+                            console.log('Form touched:', formik.touched);
+
+                            // Test: Manually trigger welcome screen
+                            const user = users.find((user) => user.email === formik.values.email);
+                            if (user) {
+                              console.log('Found user:', user);
+                              setCurrentUser(user);
+                              setShowWelcomeScreen(true);
+                            } else {
+                              console.log('User not found for email:', formik.values.email);
+                            }
+                          }}
+                        >
+                          <span>Continue with Email</span>
+                        </LoadingButton>
+                      </Fade>
+                      <Link sx={{ fontSize: '16px',cursor: 'pointer' }}>Login with SSO</Link>
+                    </>
+                  )}
+                </Stack>
+              </Box>
+            </Stack>
+          )}
+        </form>
+      </div>
     </>
   );
 };

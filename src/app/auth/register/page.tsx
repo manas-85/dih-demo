@@ -57,7 +57,7 @@ const Page = () => {
         // For now, just route to verification page with email parameter
         // In a real app, you would send the verification email here
         if (isMounted()) {
-          const verifyUrl = `${paths.auth.jwt.verify}?email=${encodeURIComponent(values.email)}`;
+          const verifyUrl = `${paths.auth.verify}?email=${encodeURIComponent(values.email)}`;
           console.log('Navigating to:', verifyUrl);
           await router.push(verifyUrl);
           console.log('Navigation completed');

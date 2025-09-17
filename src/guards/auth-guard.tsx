@@ -7,7 +7,7 @@ import { paths } from 'src/paths';
 import { Issuer } from 'src/lib/utils/auth';
 
 const loginPaths: Record<Issuer, string> = {
-  [Issuer.JWT]: paths.auth.jwt.login,
+  [Issuer.JWT]: paths.auth.login,
 };
 
 interface AuthGuardProps {
