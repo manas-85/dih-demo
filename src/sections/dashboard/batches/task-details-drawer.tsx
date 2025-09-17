@@ -1099,7 +1099,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                         },
                       ],
                       RowSelectionModel: rowSelectionModel,
-                    },
+                    } as any,
                     columnsPanel: {
                       sx: {
                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -1409,7 +1409,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                         },
                       ],
                       RowSelectionModel: rowSelectionModel,
-                    },
+                    } as any,
                     columnsPanel: {
                       sx: {
                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

@@ -39,7 +39,7 @@ export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
       color: convertHexToRGBA(theme.palette.neutral['900'], 0.4),
     },
   },
-}));
+})) as any;
 
 export const StyledGridOverlay = styled('div')(({ theme }) => ({
   display: 'flex',
