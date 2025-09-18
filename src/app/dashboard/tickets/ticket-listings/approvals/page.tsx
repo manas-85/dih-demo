@@ -62,7 +62,7 @@ import {
   MuiEvent,
   useGridApiContext,
   GridPaginationModel,
-} from '@mui/x-data-grid-pro';
+} from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Grid from '@mui/material/Unstable_Grid2';

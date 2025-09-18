@@ -59,7 +59,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import {
   GridColDef,
   GridDensity,
-} from '@mui/x-data-grid-pro';
+} from '@mui/x-data-grid';
 import NextLink from 'next/link';
 import { getInitials } from 'src/lib/utils/get-initials';
 import {

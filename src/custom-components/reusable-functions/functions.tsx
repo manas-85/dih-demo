@@ -1,6 +1,8 @@
 import React, { ElementRef, useRef, useState } from 'react';
 import { Box, Stack, styled } from '@mui/system';
-import { DataGridPremium } from '@mui/x-data-grid-premium';
+// MUI X Premium - Commented out due to expired license
+// import { DataGridPremium } from '@mui/x-data-grid-premium';
+import { DataGrid } from '@mui/x-data-grid';
 import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
 
@@ -22,7 +24,9 @@ export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   return `rgba(${r},${g},${b},${opacity})`;
 };
 
-export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
+// MUI X Premium - Commented out due to expired license
+// export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
+export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .super-app-theme--Inactive': {
     color: convertHexToRGBA(theme.palette.neutral['900'], 0.4),
     '& a': {

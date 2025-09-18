@@ -52,7 +52,7 @@ import {
   GridToolbarQuickFilter,
   gridClasses,
   GRID_CHECKBOX_SELECTION_COL_DEF,
-} from '@mui/x-data-grid-pro';
+} from '@mui/x-data-grid';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';

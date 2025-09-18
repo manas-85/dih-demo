@@ -131,7 +131,7 @@ const CustomCard: React.FC<CustomCardProps> = ({
                   spacing={2}
                 >
                   {tabsContent[selectedTab]?.actionButtons?.map((actionButton, index) => (
-                    <Fragment key={index}>
+                    <div key={index}>
                       <Button
                         color={actionButton.color || 'primary'}
                         variant="outlined"
@@ -164,18 +164,17 @@ const CustomCard: React.FC<CustomCardProps> = ({
                           ))}
                         </Menu>
                       )}
-                    </Fragment>
+                    </div>
                   ))}
                   {tabsContent[selectedTab]?.simpleButton?.map((actionButton, index) => (
-                    <Fragment key={index}>
-                      <Button
-                        onClick={actionButton.onClick}
-                        size="small"
-                        variant="text"
-                      >
-                        {actionButton.label}
-                      </Button>
-                    </Fragment>
+                    <Button
+                      key={index}
+                      onClick={actionButton.onClick}
+                      size="small"
+                      variant="text"
+                    >
+                      {actionButton.label}
+                    </Button>
                   ))}
                 </Stack>
               </Stack>

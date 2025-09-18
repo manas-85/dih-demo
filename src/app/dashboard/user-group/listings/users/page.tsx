@@ -26,7 +26,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import React, { ElementRef, useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { alpha } from '@mui/system/colorManipulator';
 import {
-  DataGridPro,
+  DataGrid,
   GridColDef,
   gridClasses,
   GridToolbarContainer,
@@ -36,7 +36,7 @@ import {
   GridToolbarExport,
   GridToolbarQuickFilter,
   GridDensity,
-} from '@mui/x-data-grid-pro';
+} from '@mui/x-data-grid';
 import Grid from '@mui/material/Unstable_Grid2';
 
 import { Scrollbar } from 'src/components/scrollbar';

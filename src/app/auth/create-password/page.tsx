@@ -25,6 +25,7 @@ import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useAuth } from 'src/lib/hooks/use-auth';
+import { authApi } from 'src/app/api/auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faCheck, faTimes } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -68,7 +69,7 @@ const Page = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
-  const email = searchParams.get('email') || '';
+  const userId = searchParams.get('userId') || '';
 
   const formik = useFormik({
     initialValues,
@@ -76,18 +77,28 @@ const Page = () => {
     onSubmit: async (values, helpers): Promise<void> => {
       setButtonLoading(true);
       try {
-        // Here you would typically create the user account with the password
-        console.log('Creating password for email:', email);
-        console.log('Password:', values.password);
+        // Validate userId is present
+        if (!userId) {
+          throw new Error('User ID is required');
+        }
 
-        // Redirect to login page
+        // Call the verifyPassword API
+        const response = await authApi.verifyPassword({
+          userId: userId,
+          newPassword: values.password,
+          confirmPassword: values.confirmPassword,
+        });
+
+        console.log('Password updated successfully:', response);
+
+        // Redirect to login page with success message
         await router.push(paths.auth.login);
         // Don't set loading to false here as we're navigating away
       } catch (err) {
-        console.error(err);
+        console.error('Password creation error:', err);
         setButtonLoading(false);
         helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: 'Password creation failed. Please try again.' });
+        helpers.setErrors({ submit: err.message || 'Password creation failed. Please try again.' });
         helpers.setSubmitting(false);
       }
     },

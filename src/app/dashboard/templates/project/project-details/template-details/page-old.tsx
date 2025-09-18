@@ -92,7 +92,7 @@ import {
   GridPaginationModel,
   GridRowSelectionModel,
   GridValidRowModel,
-} from '@mui/x-data-grid-premium';
+} from '@mui/x-data-grid';
 import { SeverityPill } from 'src/components/severity-pill';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';

@@ -17,8 +17,11 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import Alert from '@mui/material/Alert';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { Scrollbar } from 'src/components/scrollbar';
+import { authApi } from 'src/app/api/auth';
 
 interface LoginEvent {
   id: string;
@@ -35,10 +38,87 @@ interface AccountSecuritySettingsProps {
 export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props) => {
   const { loginEvents } = props;
   const [isEditing, setIsEditing] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  
+  // Password form state
+  const [oldPassword, setOldPassword] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
+  
+  // Form validation errors
+  const [errors, setErrors] = useState<{
+    oldPassword?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
+
+  const validateForm = useCallback((): boolean => {
+    const newErrors: typeof errors = {};
+    
+    if (!oldPassword.trim()) {
+      newErrors.oldPassword = 'Old password is required';
+    }
+    
+    if (!newPassword.trim()) {
+      newErrors.newPassword = 'New password is required';
+    } else if (newPassword.length < 8) {
+      newErrors.newPassword = 'New password must be at least 8 characters';
+    }
+    
+    if (!confirmPassword.trim()) {
+      newErrors.confirmPassword = 'Confirm password is required';
+    } else if (newPassword !== confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }, [oldPassword, newPassword, confirmPassword]);
 
   const handleEdit = useCallback((): void => {
-    setIsEditing((prevState) => !prevState);
-  }, []);
+    if (isEditing) {
+      // Save logic
+      if (validateForm()) {
+        handleSave();
+      }
+    } else {
+      // Edit mode - clear previous state
+      setError(null);
+      setSuccess(null);
+      setErrors({});
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setIsEditing(true);
+    }
+  }, [isEditing, validateForm]);
+
+  const handleSave = useCallback(async (): Promise<void> => {
+    setIsLoading(true);
+    setError(null);
+    setSuccess(null);
+    
+    try {
+      await authApi.resetPassword({
+        oldPassword,
+        newPassword,
+        confirmPassword,
+      });
+      
+      setSuccess('Password updated successfully!');
+      setIsEditing(false);
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setErrors({});
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update password');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [oldPassword, newPassword, confirmPassword]);
 
   return (
     <Stack spacing={4}>
@@ -59,26 +139,89 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
               sm={12}
               md={8}
             >
-              <Stack
-                alignItems="center"
-                direction="row"
-                spacing={3}
-              >
-                <TextField
-                  disabled={!isEditing}
-                  label="Password"
-                  type="password"
-                  defaultValue="Thebestpasswordever123#"
-                  sx={{
-                    flexGrow: 1,
-                    ...(!isEditing && {
-                      '& .MuiOutlinedInput-notchedOutline': {
-                        borderStyle: 'dotted',
-                      },
-                    }),
-                  }}
-                />
-                <Button onClick={handleEdit}>{isEditing ? 'Save' : 'Edit'}</Button>
+              <Stack spacing={3}>
+                {/* Error and Success Messages */}
+                {error && (
+                  <Alert severity="error" onClose={() => setError(null)}>
+                    {error}
+                  </Alert>
+                )}
+                {success && (
+                  <Alert severity="success" onClose={() => setSuccess(null)}>
+                    {success}
+                  </Alert>
+                )}
+                
+                <Stack
+                  alignItems="center"
+                  direction="row"
+                  spacing={3}
+                >
+                  <TextField
+                    disabled={!isEditing || isLoading}
+                    label="Old Password"
+                    type="password"
+                    placeholder="Enter current password"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    error={!!errors.oldPassword}
+                    helperText={errors.oldPassword}
+                    required
+                    sx={{
+                      flexGrow: 1,
+                      ...(!isEditing && {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderStyle: 'dotted',
+                        },
+                      }),
+                    }}
+                  />
+                  <TextField
+                    disabled={!isEditing || isLoading}
+                    label="New Password"
+                    type="password"
+                    placeholder="Enter new password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    error={!!errors.newPassword}
+                    helperText={errors.newPassword}
+                    required
+                    sx={{
+                      flexGrow: 1,
+                      ...(!isEditing && {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderStyle: 'dotted',
+                        },
+                      }),
+                    }}
+                  />
+                  <TextField
+                    disabled={!isEditing || isLoading}
+                    label="Confirm Password"
+                    type="password"
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    error={!!errors.confirmPassword}
+                    helperText={errors.confirmPassword}
+                    required
+                    sx={{
+                      flexGrow: 1,
+                      ...(!isEditing && {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderStyle: 'dotted',
+                        },
+                      }),
+                    }}
+                  />
+                  <Button 
+                    onClick={handleEdit}
+                    disabled={isLoading}
+                    startIcon={isLoading ? <CircularProgress size={20} /> : null}
+                  >
+                    {isLoading ? 'Saving...' : isEditing ? 'Save' : 'Edit'}
+                  </Button>
+                </Stack>
               </Stack>
             </Grid>
           </Grid>
