@@ -313,11 +313,36 @@ class AuthApi {
   async verifyPassword(request: VerifyPasswordRequest): VerifyPasswordResponse {
     return new Promise(async (resolve, reject) => {
       try {
+        // Get authentication data from auth store
+        const authStore = useAuthStore.getState();
+        const { token, user } = authStore;
+        
+        // Get tenant ID from user object in auth store
+        const tenantId = user?.tenantId || null;
+        
+        // Generate correlation ID for request tracing
+        const correlationId = crypto.randomUUID();
+
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+
+        // Add Authorization header if token is available
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        // Add optional tenant header if available
+        if (tenantId) {
+          headers['X-Tenant-Id'] = tenantId;
+        }
+
+        // Add correlation ID for request tracing
+        headers['X-Correlation-ID'] = correlationId;
+
         const response = await axios.post(`https://localhost:7064/api/v1/auth/verify-password`, request, {
           timeout: 20000, // 20 second timeout
-          headers: {
-            'Content-Type': 'application/json',
-          },
+          headers,
         });
 
         resolve({
@@ -337,10 +362,10 @@ class AuthApi {
         debugger;
         // Get authentication data from auth store
         const authStore = useAuthStore.getState();
-        const { token, refreshToken, user, sessionExpiry, isAuthenticated } = authStore;
+        const { token, user } = authStore;
         
-        // Get tenant ID from localStorage (as it's not in auth store)
-        const tenantId = typeof window !== 'undefined' ? localStorage.getItem('tenantId') : null;
+        // Get tenant ID from user object in auth store
+        const tenantId = user?.tenantId || null;
         
         // Generate correlation ID for request tracing
         const correlationId = crypto.randomUUID();
