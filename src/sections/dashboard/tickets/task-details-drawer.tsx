@@ -190,7 +190,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
     AvatarBackgroundColor[]
   >([]);
-  const [status, setStatus] = React.useState(); // set status
+  const [status, setStatus] = React.useState(30); // set status
   const [tmaVendor, setTMAVendor] = React.useState(); // TMA Vendor
   const [cmeVendor, setCMEVendor] = React.useState(); // CME Vendor
   const [designVendor, setDesignVendor] = React.useState(); // Design Vendor
@@ -1186,7 +1186,6 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                         className="editableDrawerSelect"
                         value={status}
                         onChange={handleStatusChange}
-                        defaultValue={30}
                       >
                         <MenuItem value={10}>Acceptable</MenuItem>
                         <MenuItem value={20}>Not Acceptable</MenuItem>
