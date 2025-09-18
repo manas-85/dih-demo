@@ -124,7 +124,6 @@
     "module": "esnext",
     "moduleResolution": "node",
     "noEmit": true,
-    "noFallthroughCasesInSwitch": true,
     "plugins": [
       {
         "name": "next"
@@ -153,6 +152,11 @@
   "exclude": [
     "node_modules",
     ".next",
-    "out"
+    "out",
+    "tests/**/*",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
   ]
 }

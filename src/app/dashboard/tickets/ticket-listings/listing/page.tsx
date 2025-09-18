@@ -99,6 +99,7 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { ticketRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
@@ -4727,7 +4728,7 @@ const Page = () => {
                     },
                   },
                 ],
-              },
+              } as CustomToolbarProps,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

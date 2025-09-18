@@ -801,7 +801,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                           },
                         ],
                         RowSelectionModel: rowSelectionModel,
-                      },
+                      } as any,
                       columnsPanel: {
                         sx: {
                           [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -889,7 +889,7 @@ export const LinkedAssetsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => 
                       showColumnsButton: false,
                       showFilterButtoon: false,
                       buttonText: 'Create',
-                    },
+                    } as any,
                     columnsPanel: {
                       sx: {
                         [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

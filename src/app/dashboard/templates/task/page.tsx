@@ -57,6 +57,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
   StyledDataGrid,
@@ -376,7 +377,7 @@ const Page = () => {
                   },
                 ],
                 showEllipsisMenuButton: false,
-              },
+              } as CustomToolbarProps,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

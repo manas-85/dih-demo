@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useRef, FC, FormEvent } from
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useSelection } from 'src/lib/hooks/use-selection';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
-import { projectsApi } from 'src/api/projects';
+import { projectsApi } from 'src/app/api/projects';
 import { Project } from 'src/types/project';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 

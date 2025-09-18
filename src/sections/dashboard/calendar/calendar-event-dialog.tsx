@@ -19,7 +19,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
-import { useCalendarStore } from 'src/stores';
+import { useCalendarStore } from 'src/lib/stores';
 import type { CalendarEvent } from 'src/types/calendar';
 
 interface Values {

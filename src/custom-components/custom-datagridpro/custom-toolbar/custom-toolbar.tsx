@@ -65,7 +65,7 @@ interface MenuItemInfo {
   onClick: () => void;
 }
 
-interface CustomToolbarProps extends GridToolbarProps {
+export interface CustomToolbarProps extends GridToolbarProps {
   loadingState?: boolean;
   showApproveButton?: boolean; // The first toolbar button
   approveButtonText?: string; // Button Text for the First toolbar button
@@ -195,7 +195,7 @@ interface CustomToolbarProps extends GridToolbarProps {
   DrawerViewActionButtonProps?: React.ReactElement<any>;
   showAutoSaveButton?: boolean;
   setFilterButtonEl?: React.Dispatch<React.SetStateAction<HTMLButtonElement | null>>;
-  setFilterActive?:React.Dispatch<any>;
+  setFilterActive?: React.Dispatch<React.SetStateAction<boolean>>;
   setColumnsButtonEl?: React.Dispatch<React.SetStateAction<HTMLElement | null>>;
   excelOptions?: {
     // exceljsPreProcess: (input: GridExceljsProcessInput) => void;

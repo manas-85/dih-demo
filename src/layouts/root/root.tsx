@@ -174,7 +174,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
 export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
   const { children, settings } = props;
 
-  useAnalytics(gtmConfig);
+  //useAnalytics(gtmConfig);
 
   return (
     <NextAppDirEmotionCacheProvider options={{ key: 'css' }}>

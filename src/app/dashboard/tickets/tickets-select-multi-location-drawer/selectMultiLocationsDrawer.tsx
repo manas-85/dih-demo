@@ -77,6 +77,7 @@ import {
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
 import { dataGridStylesListView, dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
@@ -1020,7 +1021,7 @@ export const SelectMultipleLocationDrawer: FC<SelectMultipleLocationDrawer> = ({
                         onSelectSingleButtonClick: clearSelectionOpen,
                         onSelectSingleButtonVariant: 'text',
                         onSelectSingleButtonColor: 'primary',
-                      },
+                      } as CustomToolbarProps,
                       columnsPanel: {
                         sx: {
                           [`& .MuiDataGrid-columnsManagement > label:first-child`]: {

@@ -97,6 +97,7 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import {
   ticketRows,
   defaultTicketRows,
@@ -129,6 +130,7 @@ import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/custo
 import { useMemo } from 'react';
 import CustomGroupButton from 'src/custom-components/custom-group-button/custom-group-button';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
+import type { CustomToolbarProps as CustomToolbarDrawerProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { paths } from 'src/paths';
 import LightGallery from 'lightgallery/react';
 // import styles
@@ -1931,7 +1933,7 @@ const Page = () => {
                     },
                   },
                 ],
-              },
+              } as CustomToolbarProps,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2666,7 +2668,7 @@ const Page = () => {
                                 },
                               ],
                               RowSelectionModel: rowSelectionModel,
-                            },
+                            } as CustomToolbarDrawerProps,
                             columnsPanel: {
                               sx: {
                                 [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2927,7 +2929,7 @@ const Page = () => {
                             showCreateButton: false,
                             showColumnsButton: false,
                             buttonText: 'Create',
-                          },
+                          } as CustomToolbarDrawerProps,
                           columnsPanel: {
                             sx: {
                               [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -2972,7 +2974,7 @@ const Page = () => {
                           showDensitySelector: false,
                           showExportButton: false,
                           showFilterButton: false,
-                        },
+                        } as CustomToolbarDrawerProps,
                         columnsPanel: {
                           sx: {
                             [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -3573,7 +3575,7 @@ const Page = () => {
                               },
                             ],
                             RowSelectionModel: rowSelectionModel,
-                          },
+                          } as CustomToolbarDrawerProps,
                           columnsPanel: {
                             sx: {
                               [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -3833,7 +3835,7 @@ const Page = () => {
                           showCreateButton: false,
                           showColumnsButton: false,
                           buttonText: 'Create',
-                        },
+                        } as CustomToolbarDrawerProps,
                         columnsPanel: {
                           sx: {
                             [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

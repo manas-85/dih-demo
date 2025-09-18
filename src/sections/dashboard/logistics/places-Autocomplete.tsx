@@ -123,10 +123,10 @@ const BackArrow = styled.a`
   margin-right: 1rem;
   cursor: pointer;
 `;
-const StyledComboboxList = styled(ComboboxList)`
-  color: ${({ theme }) =>
-    theme.palette.mode === 'dark' ? theme.palette.neutral[900] : theme.palette.common.black};
-`;
+// const StyledComboboxList = styled(ComboboxList)`
+//   color: ${({ theme }) =>
+//     theme.palette.mode === 'dark' ? theme.palette.neutral[900] : theme.palette.common.black};
+// `;
 
 const OptionHeader = styled.li`
   font-weight: bold;
@@ -277,27 +277,27 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
           />
           {status === 'OK' && (
             <ComboboxPopover>
-              <StyledComboboxList theme={theme}>
-                {combinedSuggestions.slice(0, 5).map(({ id, description, type }, index) => (
-                  <React.Fragment key={id}>
-                    {index === 0 || combinedSuggestions[index - 1].type !== type ? (
-                      <>
-                        <OptionHeader
-                          role="option"
-                          aria-selected="false"
-                        >
-                          {type === 'location_id' ? 'Location ID' : 'City'}
-                        </OptionHeader>
-                        <Separator />
-                      </>
-                    ) : null}
-                    <StyledComboboxOption
-                      key={id}
-                      value={description}
-                    />
-                  </React.Fragment>
-                ))}
-              </StyledComboboxList>
+              {/*<StyledComboboxList theme={theme}>*/}
+              {/*  {combinedSuggestions.slice(0, 5).map(({ id, description, type }, index) => (*/}
+              {/*    <React.Fragment key={id}>*/}
+              {/*      {index === 0 || combinedSuggestions[index - 1].type !== type ? (*/}
+              {/*        <>*/}
+              {/*          <OptionHeader*/}
+              {/*            role="option"*/}
+              {/*            aria-selected="false"*/}
+              {/*          >*/}
+              {/*            {type === 'location_id' ? 'Location ID' : 'City'}*/}
+              {/*          </OptionHeader>*/}
+              {/*          <Separator />*/}
+              {/*        </>*/}
+              {/*      ) : null}*/}
+              {/*      <StyledComboboxOption*/}
+              {/*        key={id}*/}
+              {/*        value={description}*/}
+              {/*      />*/}
+              {/*    </React.Fragment>*/}
+              {/*  ))}*/}
+              {/*</StyledComboboxList>*/}
             </ComboboxPopover>
           )}
           <FilterButton onClick={() => setShowFilter(!showFilter)}>

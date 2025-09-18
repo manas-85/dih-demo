@@ -95,6 +95,7 @@ import {
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
 import { colorRows } from 'src/app/dashboard/my-projects/table-data/color-table';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
 import {
   AvatarBackgroundColor,
@@ -3366,7 +3367,7 @@ const Page = () => {
                     onSelectSingleButtonClick: clearSelectionOpen,
                     onSelectSingleButtonVariant: 'text',
                     onSelectSingleButtonColor: 'primary',
-                  },
+                  } as CustomToolbarProps,
                   columnsPanel: {
                     sx: {
                       [`& .MuiDataGrid-columnsManagement > label:first-child`]: {

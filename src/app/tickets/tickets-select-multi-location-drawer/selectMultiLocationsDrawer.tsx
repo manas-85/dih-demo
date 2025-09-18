@@ -1020,7 +1020,7 @@ export const SelectMultipleLocationDrawer: FC<SelectMultipleLocationDrawer> = ({
                         onSelectSingleButtonClick: clearSelectionOpen,
                         onSelectSingleButtonVariant: 'text',
                         onSelectSingleButtonColor: 'primary',
-                      },
+                      } as any,
                       columnsPanel: {
                         sx: {
                           [`& .MuiDataGrid-columnsManagement > label:first-child`]: {

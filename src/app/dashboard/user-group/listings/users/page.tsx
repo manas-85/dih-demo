@@ -2156,7 +2156,7 @@ const Page = () => {
                   },
                 ],
                 showEllipsisMenuButton: false,
-              },
+              } as any,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:

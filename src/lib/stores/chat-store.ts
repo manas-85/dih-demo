@@ -2,9 +2,9 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 
-import { chatApi } from 'src/api/chat';
+import { chatApi } from 'src/app/api/chat';
 import type { Contact, Message, Thread } from 'src/types/chat';
-import { objFromArray } from 'src/utils/obj-from-array';
+import { objFromArray } from 'src/lib/utils/obj-from-array';
 
 interface ChatState {
   contacts: {

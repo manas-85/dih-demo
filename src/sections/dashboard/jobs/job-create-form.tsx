@@ -112,26 +112,26 @@ export const JobCreateForm: FC = () => {
 
         return (
           <Step key={step.label}>
-            <StepLabel StepIconComponent={Avatar}>
-              <Typography
-                sx={{ ml: 2 }}
-                variant="overline"
-              >
-                {step.label}
-              </Typography>
-            </StepLabel>
-            <StepContent
-              sx={{
-                borderLeftColor: 'divider',
-                borderLeftWidth: 2,
-                ml: '20px',
-                ...(isCurrentStep && {
-                  py: 4,
-                }),
-              }}
-            >
-              {step.content}
-            </StepContent>
+            {/*<StepLabel StepIconComponent={Avatar}>*/}
+            {/*  <Typography*/}
+            {/*    sx={{ ml: 2 }}*/}
+            {/*    variant="overline"*/}
+            {/*  >*/}
+            {/*    {step.label}*/}
+            {/*  </Typography>*/}
+            {/*</StepLabel>*/}
+            {/*<StepContent*/}
+            {/*  sx={{*/}
+            {/*    borderLeftColor: 'divider',*/}
+            {/*    borderLeftWidth: 2,*/}
+            {/*    ml: '20px',*/}
+            {/*    ...(isCurrentStep && {*/}
+            {/*      py: 4,*/}
+            {/*    }),*/}
+            {/*  }}*/}
+            {/*>*/}
+            {/*  {step.content}*/}
+            {/*</StepContent>*/}
           </Step>
         );
       })}

@@ -45,7 +45,7 @@ interface MenuItemInfo {
   onClick: () => void;
 }
 
-interface CustomToolbarProps extends GridToolbarProps {
+export interface CustomToolbarProps extends GridToolbarProps {
   onClickCustomMenuButtonProps?: CustomMenuButtonProps;
   customMenuButtonProps?: CustomMenuButtonProps;
   DrawerViewActionButtonProps?: React.ReactElement<any>;
