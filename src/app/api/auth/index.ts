@@ -245,6 +245,46 @@ class AuthApi {
             }
         });
     }
+
+    async refreshToken() {
+        return new Promise(async (resolve, reject) => {
+            try {
+                console.log('🔄 Calling refresh token API...');
+                
+                // Refresh token is automatically sent in httpOnly cookie
+                const response = await axios.post(`https://localhost:7064/api/v1/auth/refresh`, {}, {
+                    timeout: 10000, // 10 second timeout
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    withCredentials: true, // Include httpOnly cookies
+                });
+
+                resolve({
+                    accessToken: response.data?.accessToken,
+                    refreshToken: response.data?.refreshToken,
+                    expiresAt: response.data?.expiresAt,
+                });
+
+            } catch (error) {
+                console.error('[Auth Api - refreshToken]: ', error);
+
+                if (axios.isAxiosError(error)) {
+                    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
+                        reject(new Error('Unable to connect to the server. Please check your connection.'));
+                    } else if (error.response) {
+                        reject(new Error(`Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`));
+                    } else if (error.request) {
+                        reject(new Error('No response from server. Please try again.'));
+                    } else {
+                        reject(new Error('An unexpected error occurred. Please try again.'));
+                    }
+                } else {
+                    reject(new Error('An unexpected error occurred. Please try again.'));
+                }
+            }
+        });
+    }
 }
 
 export const authApi = new AuthApi();

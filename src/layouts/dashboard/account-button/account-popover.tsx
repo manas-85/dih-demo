@@ -69,20 +69,19 @@ export const AccountPopover: FC<AccountPopoverProps> = (props) => {
         // Continue with logout even if legacy auth fails
       }
 
-      // Comprehensive cleanup of all storage mechanisms
+      // Comprehensive cleanup of all storage mechanisms (simplified)
       if (typeof window !== 'undefined') {
         // Clear cookies for middleware (server-side auth)
         document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
         document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=strict';
         
-        // Clear sessionStorage (legacy auth system)
-        sessionStorage.removeItem('accessToken');
-        sessionStorage.removeItem('user');
-        sessionStorage.removeItem('role');
+        // Note: Removed sessionStorage cleanup - no longer used
+        // sessionStorage.removeItem('accessToken');
+        // sessionStorage.removeItem('user');
+        // sessionStorage.removeItem('role');
         
-        // Clear localStorage (new auth store + additional app data)
+        // Clear localStorage (simplified - auth store handles most cleanup)
         localStorage.removeItem('authToken');
-        localStorage.removeItem('refreshToken');
         localStorage.removeItem('tenantId');
         localStorage.removeItem('user');
         localStorage.removeItem('Banner');
@@ -92,6 +91,9 @@ export const AccountPopover: FC<AccountPopoverProps> = (props) => {
         
         // Clear Zustand store persistence
         localStorage.removeItem('auth-store');
+        
+        // Note: Refresh token in httpOnly cookie will be cleared by server
+        // localStorage.removeItem('refreshToken');
       }
 
       // Redirect to home page

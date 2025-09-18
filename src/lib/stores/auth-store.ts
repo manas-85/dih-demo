@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
+import { tokenRefreshService } from 'src/lib/services/token-refresh-service';
 
 // Types
 export interface User {
@@ -78,16 +79,25 @@ export const useAuthStore = create<AuthStore>()(
             'setAuth'
           );
 
-          // Store tokens in localStorage for API client
+          // Store tokens in localStorage for API client (simplified storage)
           if (typeof window !== 'undefined') {
             localStorage.setItem('authToken', session.token);
-            localStorage.setItem('refreshToken', session.refreshToken);
             localStorage.setItem('tenantId', session.user.tenantId);
             localStorage.setItem('user', JSON.stringify(session.user));
+            // Note: Refresh token will be stored in httpOnly cookie by server
+            // localStorage.setItem('refreshToken', session.refreshToken);
+          }
+
+          // Start token refresh service if we have a refresh token and user is authenticated
+          if (session.refreshToken && session.user) {
+            tokenRefreshService.start();
           }
         },
 
         clearAuth: () => {
+          // Stop token refresh service
+          tokenRefreshService.stop();
+
           set(
             {
               user: null,
@@ -101,12 +111,13 @@ export const useAuthStore = create<AuthStore>()(
             'clearAuth'
           );
 
-          // Clear tokens from localStorage
+          // Clear tokens from localStorage (simplified cleanup)
           if (typeof window !== 'undefined') {
             localStorage.removeItem('authToken');
-            localStorage.removeItem('refreshToken');
             localStorage.removeItem('tenantId');
             localStorage.removeItem('user');
+            // Note: Refresh token in httpOnly cookie will be cleared by server
+            // localStorage.removeItem('refreshToken');
           }
         },
 

@@ -75,6 +75,7 @@ const Page = () => {
     const returnTo = searchParams.get('returnTo');
     const {signIn} = useAuth<AuthContextType>();
     const {setAuth} = useAuthActions();
+    const {setUser}=useAuthActions();
     const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
     const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -124,28 +125,32 @@ const Page = () => {
 
                         // Store JWT token and user data in auth store
                         if (passingJWT && userDetailSet && passingJWTExpiry) {
+                            const userData = {
+                                id: userDetailSet.id,
+                                email: userDetailSet.email,
+                                name: userDetailSet.name,
+                                role: userDetailSet.role,
+                                tenantId: userDetailSet.tenantId,
+                                tenantName: userDetailSet.tenantName,
+                            };
+
                             setAuth({
                                 token: passingJWT,
                                 refreshToken: refreshToken || '',
                                 expiresAt: new Date(passingJWTExpiry),
-                                user: {
-                                    id: userDetailSet.id,
-                                    email: userDetailSet.email,
-                                    name: userDetailSet.name,
-                                    role: userDetailSet.role,
-                                    tenantId: userDetailSet.tenantId,
-                                    tenantName: userDetailSet.tenantName,
-                                }
+                                user: userData
                             });
 
-                            // Store in cookies for middleware access
+                            // Set user data separately as well
+                            setUser(userData);
+
+                            // Store in cookies for middleware access (simplified storage)
                             if (typeof window !== 'undefined') {
                                 // Set cookie for middleware (server-side auth)
                                 document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
                                 
-                                // Also store in sessionStorage for legacy compatibility
-                                sessionStorage.setItem('accessToken', passingJWT);
-                                sessionStorage.setItem('user', JSON.stringify(userDetailSet));
+                                // Note: Removed sessionStorage - it's redundant with localStorage in auth store
+                                // The auth store already handles localStorage persistence
                             }
                         }
 
