@@ -3,10 +3,11 @@ import {createResourceId} from 'src/lib/utils/create-resource-id';
 import {decode, JWT_EXPIRES_IN, JWT_SECRET, sign} from 'src/lib/utils/jwt';
 import {wait} from 'src/lib/utils/wait';
 import {throwAxiosError} from 'src/lib/utils/axios-error-handler';
+import {env} from 'src/lib/utils/environment';
 import axios from 'axios';
-
 import {users} from './data';
-import {ClientListResponseDTO, LoginResponseDTO} from '@/types/auth';
+import {ClientListResponseDTO} from '@/types/auth';
+import {createAPIString, createMultiOptionAPIString} from '@/lib/utils/api-url-create';
 
 const STORAGE_KEY = 'users';
 
@@ -180,8 +181,16 @@ class AuthApi {
         return new Promise(async (resolve, reject) => {
             try {
                 debugger;
-                const response = await axios.get(`https://localhost:7064/api/v1/auth/get-client-list?email=${incomingParameters.email}`, {
-                    timeout: 20000, // 20 second timeout
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+                const Parameters: { Key: string; Value: string | number | boolean | null }[] = [{
+                    Key: 'email',
+                    Value: incomingParameters.email,
+                }];
+                const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'get-client-list', apiVersion, "GET", Parameters);
+                const response = await axios.get(apiURL, {
+                    timeout: parseInt(environmentTimeout), // 20 second timeout
                     headers: {
                         'Content-Type': 'application/json',
                     },
@@ -201,9 +210,14 @@ class AuthApi {
     async login(values: { rememberMe: boolean; email: string; password: string; tenantId: string; submit: null }) {
         return new Promise(async (resolve, reject) => {
             try {
+                
                 debugger;
-                const response = await axios.post(`https://localhost:7064/api/v1/auth/login`, values, {
-                    timeout: 20000, // 20 second timeout
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+                const apiURL = createAPIString(environmentPassing, 'auth', 'login', true, apiVersion);
+                const response = await axios.post(apiURL, values, {
+                    timeout: parseInt(environmentTimeout),  
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Tenant-Id': values.tenantId
@@ -221,20 +235,25 @@ class AuthApi {
         });
     }
 
-    async refreshToken() {
+    async refreshToken(incomingPreviousRefreshToken?:string) {
         return new Promise(async (resolve, reject) => {
             try {
                 console.log('🔄 Calling refresh token API...');
-                
-                // Refresh token is automatically sent in httpOnly cookie
-                const response = await axios.post(`https://localhost:7064/api/v1/auth/refresh`, {}, {
-                    timeout: 10000, // 10 second timeout
+
+                debugger;
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+                const apiURL = createAPIString(environmentPassing, 'auth', 'refresh-token', true, apiVersion);
+                const response = await axios.post(apiURL, {"refreshToken": incomingPreviousRefreshToken}, {
+                    timeout: parseInt(environmentTimeout),
+                    withCredentials: true,
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    withCredentials: true, // Include httpOnly cookies
                 });
-
+                
+                debugger;
                 resolve({
                     accessToken: response.data?.accessToken,
                     refreshToken: response.data?.refreshToken,
@@ -242,7 +261,7 @@ class AuthApi {
                 });
 
             } catch (error) {
-                console.error('[Auth Api - refreshToken]: ', error);
+                // console.error('[Auth Api - refreshToken]: ', error);
                 reject(throwAxiosError(error, 'Auth Api - refreshToken'));
             }
         });
