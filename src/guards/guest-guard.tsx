@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuth } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 

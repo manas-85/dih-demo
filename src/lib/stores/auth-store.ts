@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
+import { tokenRefreshService } from 'src/lib/services/token-refresh-service';
 
 // Types
 export interface User {
@@ -44,6 +45,7 @@ interface AuthStore {
   setUser: (user: User) => void;
   setLoading: (loading: boolean) => void;
   updateUserPreferences: (preferences: Partial<User['preferences']>) => void;
+  initialize: () => void;
 
   // Computed
   isTokenExpired: () => boolean;
@@ -77,15 +79,25 @@ export const useAuthStore = create<AuthStore>()(
             'setAuth'
           );
 
-          // Store tokens in localStorage for API client
+          // Store tokens in localStorage for API client (simplified storage)
           if (typeof window !== 'undefined') {
             localStorage.setItem('authToken', session.token);
-            localStorage.setItem('refreshToken', session.refreshToken);
             localStorage.setItem('tenantId', session.user.tenantId);
+            localStorage.setItem('user', JSON.stringify(session.user));
+            // Note: Refresh token will be stored in httpOnly cookie by server
+            // localStorage.setItem('refreshToken', session.refreshToken);
+          }
+
+          // Start token refresh service if we have a refresh token and user is authenticated
+          if (session.refreshToken && session.user) {
+            tokenRefreshService.start();
           }
         },
 
         clearAuth: () => {
+          // Stop token refresh service
+          tokenRefreshService.stop();
+
           set(
             {
               user: null,
@@ -99,12 +111,13 @@ export const useAuthStore = create<AuthStore>()(
             'clearAuth'
           );
 
-          // Clear tokens from localStorage
+          // Clear tokens from localStorage (simplified cleanup)
           if (typeof window !== 'undefined') {
             localStorage.removeItem('authToken');
-            localStorage.removeItem('refreshToken');
             localStorage.removeItem('tenantId');
             localStorage.removeItem('user');
+            // Note: Refresh token in httpOnly cookie will be cleared by server
+            // localStorage.removeItem('refreshToken');
           }
         },
 
@@ -127,6 +140,33 @@ export const useAuthStore = create<AuthStore>()(
               },
             };
             set({ user: updatedUser }, false, 'updateUserPreferences');
+          }
+        },
+
+        initialize: () => {
+          if (typeof window !== 'undefined') {
+            const token = localStorage.getItem('authToken');
+            const refreshToken = localStorage.getItem('refreshToken');
+            const userStr = localStorage.getItem('user');
+            
+            if (token && userStr) {
+              try {
+                const user = JSON.parse(userStr);
+                set({
+                  token,
+                  refreshToken,
+                  user,
+                  isAuthenticated: true,
+                  isLoading: false,
+                }, false, 'initialize');
+              } catch (error) {
+                console.error('Failed to parse user from localStorage:', error);
+                // Clear invalid data
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
+              }
+            }
           }
         },
 
@@ -176,6 +216,7 @@ export const useAuthActions = () =>
     setUser: state.setUser,
     setLoading: state.setLoading,
     updateUserPreferences: state.updateUserPreferences,
+    initialize: state.initialize,
   }));
 
 export const useAuthHelpers = () =>

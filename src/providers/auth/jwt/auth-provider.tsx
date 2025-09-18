@@ -172,7 +172,7 @@ export const AuthProvider: FC<AuthProviderProps> = (props) => {
 
   useEffect(
     () => {
-      initialize();
+      initialize().then(r => console.log(r));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
