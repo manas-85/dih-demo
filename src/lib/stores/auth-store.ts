@@ -44,6 +44,7 @@ interface AuthStore {
   setUser: (user: User) => void;
   setLoading: (loading: boolean) => void;
   updateUserPreferences: (preferences: Partial<User['preferences']>) => void;
+  initialize: () => void;
 
   // Computed
   isTokenExpired: () => boolean;
@@ -82,6 +83,7 @@ export const useAuthStore = create<AuthStore>()(
             localStorage.setItem('authToken', session.token);
             localStorage.setItem('refreshToken', session.refreshToken);
             localStorage.setItem('tenantId', session.user.tenantId);
+            localStorage.setItem('user', JSON.stringify(session.user));
           }
         },
 
@@ -127,6 +129,33 @@ export const useAuthStore = create<AuthStore>()(
               },
             };
             set({ user: updatedUser }, false, 'updateUserPreferences');
+          }
+        },
+
+        initialize: () => {
+          if (typeof window !== 'undefined') {
+            const token = localStorage.getItem('authToken');
+            const refreshToken = localStorage.getItem('refreshToken');
+            const userStr = localStorage.getItem('user');
+            
+            if (token && userStr) {
+              try {
+                const user = JSON.parse(userStr);
+                set({
+                  token,
+                  refreshToken,
+                  user,
+                  isAuthenticated: true,
+                  isLoading: false,
+                }, false, 'initialize');
+              } catch (error) {
+                console.error('Failed to parse user from localStorage:', error);
+                // Clear invalid data
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
+              }
+            }
           }
         },
 
@@ -176,6 +205,7 @@ export const useAuthActions = () =>
     setUser: state.setUser,
     setLoading: state.setLoading,
     updateUserPreferences: state.updateUserPreferences,
+    initialize: state.initialize,
   }));
 
 export const useAuthHelpers = () =>

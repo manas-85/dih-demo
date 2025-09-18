@@ -158,10 +158,11 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
           },
         }}
       >
-        {menuItems.map((item, index) => (
-          <React.Fragment key={index}>
-            {item.title !== 'divider' && item.title !== 'custom' ? (
+        {menuItems.map((item, index) => {
+          if (item.title !== 'divider' && item.title !== 'custom') {
+            return (
               <MenuItem
+                key={index}
                 onClick={() => {
                   if (!item.disabled) {
                     item.onClick();
@@ -202,13 +203,13 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
                   </Stack>
                 </Stack>
               </MenuItem>
-            ) : item.title === 'divider' ? (
-              <Divider />
-            ) : (
-              item.content
-            )}
-          </React.Fragment>
-        ))}
+            );
+          } else if (item.title === 'divider') {
+            return <Divider key={index} />;
+          } else {
+            return <React.Fragment key={index}>{item.content}</React.Fragment>;
+          }
+        })}
       </Menu>
     </>
   );

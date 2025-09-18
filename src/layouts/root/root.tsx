@@ -26,6 +26,7 @@ import { useAnalytics } from 'src/lib/hooks/use-analytics';
 import { createTheme } from 'src/theme';
 import type { Settings } from 'src/types/settings';
 import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';
+import { AuthInitializer } from 'src/components/auth-initializer';
 
 const SETTINGS_STORAGE_KEY = 'app.settings';
 
@@ -181,6 +182,7 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
       <UiProvider>
           <LocalizationProvider dateAdapter={AdapterDateFns}>
             <AuthProvider>
+              <AuthInitializer />
               <AuthConsumer>
                 {(auth) => {
                   return (

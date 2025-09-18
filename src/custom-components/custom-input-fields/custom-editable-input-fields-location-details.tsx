@@ -69,7 +69,7 @@ export const CustomEditableInputFieldsLocationDetails: React.FC<CustomEditableIn
               fullWidth
               label={inputLabel}
               required={required}
-              defaultValue={value}
+              value={value || ''}
               name={inputFieldName}
               error={required && !value ? error : false}
               onChange={handleChange}

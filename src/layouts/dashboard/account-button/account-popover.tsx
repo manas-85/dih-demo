@@ -16,6 +16,7 @@ import Typography from '@mui/material/Typography';
 
 import { RouterLink } from 'src/components/router-link';
 import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuthActions } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { Issuer } from 'src/lib/utils/auth';
@@ -36,6 +37,7 @@ export const AccountPopover: FC<AccountPopoverProps> = (props) => {
   const router = useRouter();
   const auth = useAuth();
   const { user } = auth;
+  const { clearAuth } = useAuthActions();
   const { changeMenu, toggleMenu } = useUI();
   //const [navMenu, setNavMenu] = React.useState<Boolean>(false);
 
@@ -48,26 +50,64 @@ export const AccountPopover: FC<AccountPopoverProps> = (props) => {
     try {
       onClose?.();
 
-      switch (auth.issuer) {
-        case Issuer.JWT: {
-          await auth.signOut();
-          break;
-        }
+      // Clear new auth store first (Zustand store + localStorage)
+      clearAuth();
 
-        default: {
-          console.warn('Using an unknown Auth Issuer, did not log out');
+      // Clear legacy auth system
+      try {
+        switch (auth.issuer) {
+          case Issuer.JWT: {
+            await auth.signOut();
+            break;
+          }
+          default: {
+            console.warn('Using an unknown Auth Issuer, did not log out');
+          }
         }
+      } catch (legacyError) {
+        console.warn('Legacy auth signOut failed:', legacyError);
+        // Continue with logout even if legacy auth fails
       }
 
+      // Comprehensive cleanup of all storage mechanisms
+      if (typeof window !== 'undefined') {
+        // Clear cookies for middleware (server-side auth)
+        document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
+        document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=strict';
+        
+        // Clear sessionStorage (legacy auth system)
+        sessionStorage.removeItem('accessToken');
+        sessionStorage.removeItem('user');
+        sessionStorage.removeItem('role');
+        
+        // Clear localStorage (new auth store + additional app data)
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('tenantId');
+        localStorage.removeItem('user');
+        localStorage.removeItem('Banner');
+        localStorage.removeItem('Switch');
+        localStorage.removeItem('Summary');
+        localStorage.removeItem('changeMenu');
+        
+        // Clear Zustand store persistence
+        localStorage.removeItem('auth-store');
+      }
+
+      // Redirect to home page
       router.push(paths.index);
+      
+      // Show success message
+      toast.success('Logged out successfully');
+      
     } catch (err) {
-      console.error(err);
-      toast.error('Something went wrong!');
+      console.error('Logout error:', err);
+      toast.error('Something went wrong during logout!');
+      
+      // Force redirect even if logout fails
+      router.push(paths.index);
     }
-    localStorage.removeItem('Banner');
-    localStorage.removeItem('Switch');
-    localStorage.removeItem('Summary');
-  }, [auth, router, onClose]);
+  }, [auth, router, onClose, clearAuth]);
 
   const handleChangeRole = useCallback(() => {
     setTimeout(() => {

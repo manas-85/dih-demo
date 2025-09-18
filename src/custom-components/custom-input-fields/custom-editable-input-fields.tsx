@@ -264,7 +264,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 fullWidth
                 label={inputLabel}
                 required={required}
-                defaultValue={value}
+                value={value || ''}
                 name={inputFieldName}
                 error={required && !value ? error : false}
                 helperText={helperText}
