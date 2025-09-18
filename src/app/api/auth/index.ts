@@ -2,6 +2,7 @@ import type {User} from 'src/types/user';
 import {createResourceId} from 'src/lib/utils/create-resource-id';
 import {decode, JWT_EXPIRES_IN, JWT_SECRET, sign} from 'src/lib/utils/jwt';
 import {wait} from 'src/lib/utils/wait';
+import {throwAxiosError} from 'src/lib/utils/axios-error-handler';
 import axios from 'axios';
 
 import {users} from './data';
@@ -192,20 +193,7 @@ class AuthApi {
 
             } catch (error) {
                 console.error('[Auth Api - getClientList]: ', error);
-
-                if (axios.isAxiosError(error)) {
-                    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-                        reject(new Error('Unable to connect to the server. Please check your connection.'));
-                    } else if (error.response) {
-                        reject(new Error(`Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`));
-                    } else if (error.request) {
-                        reject(new Error('No response from server. Please try again.'));
-                    } else {
-                        reject(new Error('An unexpected error occurred. Please try again.'));
-                    }
-                } else {
-                    reject(new Error('An unexpected error occurred. Please try again.'));
-                }
+                reject(throwAxiosError(error, 'Auth Api - getClientList'));
             }
         });
     }
@@ -227,21 +215,8 @@ class AuthApi {
                 });
 
             } catch (error) {
-                console.error('[Auth Api - getClientList]: ', error);
-
-                if (axios.isAxiosError(error)) {
-                    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-                        reject(new Error('Unable to connect to the server. Please check your connection.'));
-                    } else if (error.response) {
-                        reject(new Error(`Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`));
-                    } else if (error.request) {
-                        reject(new Error('No response from server. Please try again.'));
-                    } else {
-                        reject(new Error('An unexpected error occurred. Please try again.'));
-                    }
-                } else {
-                    reject(new Error('An unexpected error occurred. Please try again.'));
-                }
+                console.error('[Auth Api - login]: ', error);
+                reject(throwAxiosError(error, 'Auth Api - login'));
             }
         });
     }
@@ -268,20 +243,7 @@ class AuthApi {
 
             } catch (error) {
                 console.error('[Auth Api - refreshToken]: ', error);
-
-                if (axios.isAxiosError(error)) {
-                    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-                        reject(new Error('Unable to connect to the server. Please check your connection.'));
-                    } else if (error.response) {
-                        reject(new Error(`Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`));
-                    } else if (error.request) {
-                        reject(new Error('No response from server. Please try again.'));
-                    } else {
-                        reject(new Error('An unexpected error occurred. Please try again.'));
-                    }
-                } else {
-                    reject(new Error('An unexpected error occurred. Please try again.'));
-                }
+                reject(throwAxiosError(error, 'Auth Api - refreshToken'));
             }
         });
     }
