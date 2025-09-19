@@ -26,6 +26,7 @@ import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { authApi } from 'src/app/api/auth';
+import { useAuthActions } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faCheck, faTimes } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -66,10 +67,13 @@ const Page = () => {
   const searchParams = useSearchParams();
   const theme = useTheme();
   const { signUp } = useAuth();
+  const { setAuth } = useAuthActions();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
   const userId = searchParams.get('userId') || '';
+  const email = searchParams.get('email') || '';
+  const tenantId = searchParams.get('tenantId') || '';
 
   const formik = useFormik({
     initialValues,
@@ -91,8 +95,52 @@ const Page = () => {
 
         console.log('Password updated successfully:', response);
 
-        // Redirect to login page with success message
-        await router.push(paths.auth.login);
+        // If we have email and tenantId, proceed with automatic login
+        if (email && tenantId) {
+          try {
+            // Call the login API with the new password
+            const loginResponse = await authApi.login({
+              rememberMe: true,
+              email: email,
+              password: values.password,
+              tenantId: tenantId,
+              submit: null,
+            });
+
+            console.log('Login successful:', loginResponse);
+
+            // Extract user data from login response
+            const loginData = (loginResponse as any).LoginResponseDTO;
+            if (loginData && loginData.user) {
+              // Set auth data in the store
+              setAuth({
+                token: loginData.accessToken || '',
+                refreshToken: loginData.refreshToken || '',
+                expiresAt: new Date(loginData.expiresAt || Date.now() + 24 * 60 * 60 * 1000), // Default 24 hours
+                user: {
+                  id: loginData.user.id || userId,
+                  email: loginData.user.email || email,
+                  name: loginData.user.name || 'User',
+                  role: loginData.user.role || 'user',
+                  tenantId: loginData.user.tenantId || tenantId,
+                  tenantName: loginData.user.tenantName || '',
+                },
+              });
+
+              // Redirect to account page
+              await router.push(paths.dashboard.account);
+            } else {
+              throw new Error('Invalid login response data');
+            }
+          } catch (loginError) {
+            console.error('Auto-login failed:', loginError);
+            // If auto-login fails, redirect to login page
+            await router.push(paths.auth.login);
+          }
+        } else {
+          // If no email/tenantId, redirect to login page
+          await router.push(paths.auth.login);
+        }
         // Don't set loading to false here as we're navigating away
       } catch (err) {
         console.error('Password creation error:', err);

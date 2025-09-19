@@ -118,7 +118,7 @@ class UserApi {
         // Add correlation ID for request tracing
         headers['X-Correlation-ID'] = correlationId;
 
-        const response = await axios.get(`https://localhost:7064/api/v1/users/details/${userId}`, {
+        const response = await axios.get(`https://localhost:7064/api/v1/users/${userId}`, {
           timeout: 20000, // 20 second timeout
           headers,
         });

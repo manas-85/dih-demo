@@ -8,6 +8,7 @@ import axios from 'axios';
 import {users} from './data';
 import {ClientListResponseDTO} from '@/types/auth';
 import {createAPIString, createMultiOptionAPIString} from '@/lib/utils/api-url-create';
+import {useAuthStore} from 'src/lib/stores/auth-store';
 
 const STORAGE_KEY = 'users';
 
@@ -84,6 +85,18 @@ type ResetPasswordRequest = {
 type ResetPasswordResponse = Promise<{
   message: string;
   updatedAt: string;
+}>;
+
+type VerifyEmailRequest = {
+  token: string;
+  tenantId?: string;
+};
+
+type VerifyEmailResponse = Promise<{
+  userId: string;
+  email: string;
+  verifiedAt: string;
+  message: string;
 }>;
 
 type GetClientListRequest = {
@@ -202,9 +215,13 @@ class AuthApi {
   async getClientList(incomingParameters: { email: string }): Promise<ClientListResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
-        const response = await axios.get(`https://localhost:7064/api/v1/auth/get-client-list?email=${incomingParameters.email}`, {
-          timeout: 20000, // 20 second timeout
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+        
+        const apiURL = createAPIString(environmentPassing, 'auth', 'get-client-list', true, apiVersion);
+        const response = await axios.get(`${apiURL}?email=${incomingParameters.email}`, {
+          timeout: parseInt(environmentTimeout),
           headers: {
             'Content-Type': 'application/json',
           },
@@ -215,41 +232,14 @@ class AuthApi {
         });
       } catch (error) {
         console.error('[Auth Api - getClientList]: ', error);
-
-    async getClientList(incomingParameters: { email: string; }): Promise<ClientListResponseDTO> {
-        return new Promise(async (resolve, reject) => {
-            try {
-                debugger;
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
-                const Parameters: { Key: string; Value: string | number | boolean | null }[] = [{
-                    Key: 'email',
-                    Value: incomingParameters.email,
-                }];
-                const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'get-client-list', apiVersion, "GET", Parameters);
-                const response = await axios.get(apiURL, {
-                    timeout: parseInt(environmentTimeout), // 20 second timeout
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                });
-
-                resolve({
-                    clientInfoList: response.data?.clientInfoList || [],
-                });
-
-            } catch (error) {
-                console.error('[Auth Api - getClientList]: ', error);
-                reject(throwAxiosError(error, 'Auth Api - getClientList'));
-            }
-        });
+        reject(throwAxiosError(error, 'Auth Api - getClientList'));
+      }
+    });
+  }
 
     async login(values: { rememberMe: boolean; email: string; password: string; tenantId: string; submit: null }) {
         return new Promise(async (resolve, reject) => {
             try {
-                
-                debugger;
                 const environmentPassing = env.api().baseUrl;
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
@@ -271,15 +261,12 @@ class AuthApi {
                 reject(throwAxiosError(error, 'Auth Api - login'));
             }
         });
-      } catch (error) {
-        console.error('[Auth Api - getClientList]: ', error);
+  }
 
-    async refreshToken(incomingPreviousRefreshToken?:string) {
+  async refreshToken(incomingPreviousRefreshToken?: string) {
         return new Promise(async (resolve, reject) => {
             try {
                 console.log('🔄 Calling refresh token API...');
-
-                debugger;
                 const environmentPassing = env.api().baseUrl;
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
@@ -300,33 +287,19 @@ class AuthApi {
                 });
 
             } catch (error) {
-                // console.error('[Auth Api - refreshToken]: ', error);
+                console.error('[Auth Api - refreshToken]: ', error);
                 reject(throwAxiosError(error, 'Auth Api - refreshToken'));
             }
         });
-      } catch (error) {
-        console.error('[Auth Api - refreshToken]: ', error);
-
-        if (axios.isAxiosError(error)) {
-          if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-            reject(new Error('Unable to connect to the server. Please check your connection.'));
-          } else if (error.response) {
-            reject(new Error(`Server error: ${error.response.status} - ${error.response.data?.message || 'Unknown error'}`));
-          } else if (error.request) {
-            reject(new Error('No response from server. Please try again.'));
-          } else {
-            reject(new Error('An unexpected error occurred. Please try again.'));
-          }
-        } else {
-          reject(new Error('An unexpected error occurred. Please try again.'));
-        }
-      }
-    });
   }
 
   async verifyPassword(request: VerifyPasswordRequest): VerifyPasswordResponse {
     return new Promise(async (resolve, reject) => {
       try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+        
         // Get authentication data from auth store
         const authStore = useAuthStore.getState();
         const { token, user } = authStore;
@@ -354,8 +327,9 @@ class AuthApi {
         // Add correlation ID for request tracing
         headers['X-Correlation-ID'] = correlationId;
 
-        const response = await axios.post(`https://localhost:7064/api/v1/auth/verify-password`, request, {
-          timeout: 20000, // 20 second timeout
+        const apiURL = createAPIString(environmentPassing, 'auth', 'verify-password', true, apiVersion);
+        const response = await axios.post(apiURL, request, {
+          timeout: parseInt(environmentTimeout),
           headers,
         });
 
@@ -363,9 +337,9 @@ class AuthApi {
           message: response.data?.message,
           updatedAt: response.data?.updatedAt,
         });
-      } catch (err) {
-        console.error('[Auth Api]: ', err);
-        reject(new Error('Internal server error'));
+      } catch (error) {
+        console.error('[Auth Api - verifyPassword]: ', error);
+        reject(throwAxiosError(error, 'Auth Api - verifyPassword'));
       }
     });
   }
@@ -373,7 +347,10 @@ class AuthApi {
   async resetPassword(request: ResetPasswordRequest): ResetPasswordResponse {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+        
         // Get authentication data from auth store
         const authStore = useAuthStore.getState();
         const { token, user } = authStore;
@@ -401,8 +378,9 @@ class AuthApi {
         // Add correlation ID for request tracing
         headers['X-Correlation-ID'] = correlationId;
 
-        const response = await axios.post(`https://localhost:7064/api/v1/auth/reset-password`, request, {
-          timeout: 20000, // 20 second timeout
+        const apiURL = createAPIString(environmentPassing, 'auth', 'reset-password', true, apiVersion);
+        const response = await axios.post(apiURL, request, {
+          timeout: parseInt(environmentTimeout),
           headers,
         });
 
@@ -410,12 +388,56 @@ class AuthApi {
           message: response.data?.message,
           updatedAt: response.data?.updatedAt,
         });
-      } catch (err) {
-        console.error('[Auth Api]: ', err);
-        reject(new Error('Internal server error'));
+      } catch (error) {
+        console.error('[Auth Api - resetPassword]: ', error);
+        reject(throwAxiosError(error, 'Auth Api - resetPassword'));
       }
     });
   }
+
+  async verifyEmail(request: VerifyEmailRequest): VerifyEmailResponse {
+    return new Promise(async (resolve, reject) => {
+      try {
+        debugger;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+        
+        // Generate correlation ID for request tracing
+        const correlationId = crypto.randomUUID();
+
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+
+        // Add optional tenant header if provided
+        if (request.tenantId) {
+          headers['X-Tenant-Id'] = request.tenantId;
+        }
+
+        // Add correlation ID for request tracing
+        headers['X-Correlation-ID'] = correlationId;
+
+        const apiURL = createAPIString(environmentPassing, 'auth', 'verify-email', true, apiVersion);
+        const response = await axios.get(`${apiURL}?token=${encodeURIComponent(request.token)}`, {
+          timeout: parseInt(environmentTimeout),
+          headers,
+        });
+
+        resolve({
+          userId: response.data?.userId,
+          email: response.data?.email,
+          verifiedAt: response.data?.verifiedAt,
+          message: response.data?.message,
+        });
+      } catch (error) {
+        console.error('[Auth Api - verifyEmail]: ', error);
+        reject(throwAxiosError(error, 'Auth Api - verifyEmail'));
+      }
+    });
+  }
+
+  
 }
 
 export const authApi = new AuthApi();

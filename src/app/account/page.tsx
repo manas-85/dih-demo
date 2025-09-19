@@ -1,11 +1,14 @@
 'use client';
 
 import type { ChangeEvent } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { Seo } from 'src/components/seo';
 import { usePageView } from 'src/hooks/use-page-view';
@@ -23,8 +26,7 @@ const Page = () => {
   const { user } = authStore;
   const { showSnackbar } = useUI();
   const router = useRouter();
-  
-    debugger;
+
   // Form state management
   const [formData, setFormData] = useState({
     firstName: user?.firstName || '',
@@ -36,8 +38,53 @@ const Page = () => {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingUserDetails, setIsLoadingUserDetails] = useState(true);
+  const isFetchingRef = useRef(false);
 
   usePageView();
+
+  // Handle case when user is not available
+  useEffect(() => {
+    if (!user) {
+      setIsLoadingUserDetails(false);
+    }
+  }, [user]);
+
+  // Fetch user details when user ID becomes available
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      if (!user?.id) {
+        return;
+      }
+      
+      if (isFetchingRef.current) {
+        return;
+      }
+
+      isFetchingRef.current = true;
+      try {
+        const userDetails = await userApi.getUserDetails(user.id);
+        
+        // Set form data from API response
+        setFormData({
+          firstName: userDetails.firstName || '',
+          lastName: userDetails.lastName || '',
+          phoneNo: userDetails.phoneNo || '',
+          team: userDetails.team || '',
+          jobTitle: userDetails.jobTitle || '',
+          profilePicture: userDetails.profilePicture || '',
+        });
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+        showSnackbar('error', 'Failed to load user details', '0');
+      } finally {
+        setIsLoadingUserDetails(false);
+        isFetchingRef.current = false;
+      }
+    };
+
+    fetchUserDetails();
+  }, [user?.id]); // Only depend on user?.id
 
   // Handle form field updates
   const handleFormChange = (field: string, value: string) => {
@@ -121,17 +168,49 @@ const Page = () => {
               Provide your details to personalize your account
             </Typography>
           </Stack>
-          <AccountGeneralSettings
-            avatar={formData.profilePicture}
-            email={user.email || ''}
-            name={user.name || ''}
-            firstName={formData.firstName}
-            lastName={formData.lastName}
-            phoneNo={formData.phoneNo}
-            team={formData.team}
-            jobTitle={formData.jobTitle}
-            onFormChange={handleFormChange}
-          />
+          {isLoadingUserDetails ? (
+            <Card>
+              <CardContent>
+                <Stack
+                  spacing={3}
+                  alignItems="center"
+                  justifyContent="center"
+                  sx={{ py: 8, minHeight: 400 }}
+                >
+                  <CircularProgress 
+                    size={48} 
+                    thickness={4}
+                    sx={{ 
+                      color: 'primary.main',
+                      '& .MuiCircularProgress-circle': {
+                        strokeLinecap: 'round',
+                      }
+                    }} 
+                  />
+                  <Stack spacing={1} alignItems="center">
+                    <Typography variant="h6" color="text.primary">
+                      Loading your profile
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" textAlign="center">
+                      Please wait while we fetch your account details...
+                    </Typography>
+                  </Stack>
+                </Stack>
+              </CardContent>
+            </Card>
+          ) : (
+            <AccountGeneralSettings
+              avatar={formData.profilePicture}
+              email={user.email || ''}
+              name={user.name || ''}
+              firstName={formData.firstName}
+              lastName={formData.lastName}
+              phoneNo={formData.phoneNo}
+              team={formData.team}
+              jobTitle={formData.jobTitle}
+              onFormChange={handleFormChange}
+            />
+          )}
           <Stack spacing={3} direction='row' justifyContent='flex-end' alignItems='center' sx={{ mt: 3 }}>
             <Button variant='text' color='primary' component={RouterLink} href={paths.dashboard.index}>
               Skip for Now
@@ -139,7 +218,7 @@ const Page = () => {
             <Button
               variant='contained'
               color='primary'
-              disabled={isLoading}
+              disabled={isLoading || isLoadingUserDetails}
               onClick={handleUpdateUser}
             >
               {isLoading ? 'Saving...' : 'Save & Continue'}
