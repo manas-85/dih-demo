@@ -75,7 +75,7 @@ const Page = () => {
     const returnTo = searchParams.get('returnTo');
     const {signIn} = useAuth<AuthContextType>();
     const {setAuth} = useAuthActions();
-    const {setUser}=useAuthActions();
+    const {setUser} = useAuthActions();
     const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
     const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -116,12 +116,13 @@ const Page = () => {
                 } else {
                     console.log('Proceeding with password authentication');
                     try {
-                        let signInResponse:LoginResponsePassBy = await authApi.login(formik.values);
+                        debugger;
+                        let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
                         const passingJWT = signInResponse?.LoginResponseDTO.accessToken;
-                        const passingJWTExpiry = signInResponse?.LoginResponseDTO.expiresAt;
+                        const passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
                         const passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
                         const userDetailSet = signInResponse?.LoginResponseDTO.user;
-                        const refreshToken=signInResponse?.LoginResponseDTO.refreshToken;
+                        const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
 
                         // Store JWT token and user data in auth store
                         if (passingJWT && userDetailSet && passingJWTExpiry) {
@@ -134,6 +135,7 @@ const Page = () => {
                                 tenantName: userDetailSet.tenantName,
                             };
 
+                            debugger;
                             setAuth({
                                 token: passingJWT,
                                 refreshToken: refreshToken || '',
@@ -141,6 +143,7 @@ const Page = () => {
                                 user: userData
                             });
 
+                            debugger;
                             // Set user data separately as well
                             setUser(userData);
 
@@ -148,7 +151,7 @@ const Page = () => {
                             if (typeof window !== 'undefined') {
                                 // Set cookie for middleware (server-side auth)
                                 document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
-                                
+
                                 // Note: Removed sessionStorage - it's redundant with localStorage in auth store
                                 // The auth store already handles localStorage persistence
                             }
