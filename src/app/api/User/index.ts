@@ -71,6 +71,7 @@ class UserApi {
   async createUser(request: CreateUserRequest): CreateUserResponse {
     return new Promise(async (resolve, reject) => {
       try {
+        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -102,7 +103,8 @@ class UserApi {
         // Add correlation ID for request tracing
         headers['X-Correlation-ID'] = correlationId;
 
-        const apiURL = createAPIString(environmentPassing, 'users', '', true, apiVersion);
+        // const apiURL = createAPIString(environmentPassing, 'users', '', true, apiVersion);
+        const apiURL = `${environmentPassing}/api/${apiVersion}/users`;
         const response = await axios.post(apiURL, request, {
           timeout: parseInt(environmentTimeout),
           headers,
@@ -154,7 +156,9 @@ class UserApi {
         // Add correlation ID for request tracing
         headers['X-Correlation-ID'] = correlationId;
 
-        const apiURL = createAPIString(environmentPassing, 'workspaces', '', true, apiVersion);
+        // Try different endpoint patterns
+        const apiURL = `${environmentPassing}/api/${apiVersion}/workspaces`;
+        
         const response = await axios.get(apiURL, {
           timeout: parseInt(environmentTimeout),
           headers,

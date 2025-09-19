@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FC } from 'react';
-import { useState } from 'react';
+import { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import toast from 'react-hot-toast';
 import * as Yup from 'yup';
 import { useFormik } from 'formik';
@@ -17,10 +17,11 @@ import { paths } from 'src/paths';
 import { Chip, Divider, Checkbox, FormControlLabel } from '@mui/material';
 import { AddOption } from './add-option';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { userApi } from 'src/app/api/User';
 
 interface Values {
   email: string;
-  role: string;
+  systemDefined: boolean;
   firstName: string;
   lastName: string;
   workspace: string;
@@ -30,7 +31,7 @@ interface Values {
 
 const initialValues: Values = {
   email: '',
-  role: '',
+  systemDefined: false,
   firstName: '',
   lastName: '',
   workspace: '',
@@ -40,36 +41,19 @@ const initialValues: Values = {
 
 interface UserCreateFormProps {
   handleCancel?: () => void;
+  onFormSubmit?: (values: Values) => Promise<void>;
+  isSubmitting?: boolean;
 }
 
-const Role = [
-  {
-    id: 0,
-    name: 'System Admin',
-    description: 'Full administrative control. Manages all users, roles, security, and system settings.',
-  },
-  {
-    id: 1,
-    name: 'Admin',
-    description: 'Workspace-level administration. Manages settings, roles, and features within assigned workspace.',
-  },
-  {
-    id: 2,
-    name: 'User',
-    description: 'Standard access. Uses assigned workspaces without administrative permissions.',
-  },
-];
+export interface UserCreateFormRef {
+  submitForm: () => void;
+  resetForm: () => void;
+}
 
-const Workspace = [
-  {
-    id: 0,
-    name: 'Tickets',
-  },
-  {
-    id: 1,
-    name: 'Projects',
-  },
-];
+interface Workspace {
+  id: number;
+  name: string;
+}
 
 // Mock data for duplicate email checking
 const emails = [
@@ -94,7 +78,7 @@ const validationSchema = Yup.object({
       'Enter a valid email address'
     )
     .required('Enter a valid email address'),
-  role: Yup.string().required('Role must be selected'),
+  systemDefined: Yup.boolean(),
   firstName: Yup.string()
     .matches(
       /^[a-zA-Z\s\-']+$/,
@@ -111,9 +95,44 @@ const validationSchema = Yup.object({
   sendInvite: Yup.boolean(),
 });
 
-export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
+export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>(({ handleCancel, onFormSubmit, isSubmitting = false }, ref) => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspacesLoading, setWorkspacesLoading] = useState(true);
+  const hasFetchedWorkspaces = useRef(false);
+
+  console.log('UserCreateForm component mounted');
+
+  // Fetch workspaces on component mount
+  useEffect(() => {
+    // Prevent duplicate calls
+    if (hasFetchedWorkspaces.current) {
+      console.log('Workspaces already fetched, skipping...');
+      return;
+    }
+
+    const fetchWorkspaces = async () => {
+      try {
+        console.log('Starting to fetch workspaces...');
+        hasFetchedWorkspaces.current = true;
+        setWorkspacesLoading(true);
+        const response = await userApi.getWorkspaces();
+        console.log('Workspaces response:', response);
+        setWorkspaces(response.workspaces);
+      } catch (error) {
+        console.error('Failed to fetch workspaces:', error);
+        toast.error('Failed to load workspaces');
+        // Reset the flag on error so it can be retried
+        hasFetchedWorkspaces.current = false;
+      } finally {
+        setWorkspacesLoading(false);
+      }
+    };
+
+    fetchWorkspaces();
+  }, []);
+
   const formik = useFormik({
     initialValues,
     validationSchema,
@@ -131,21 +150,25 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
           return;
         }
 
-        // Create user logic here
-        toast.success('User invited successfully.');
-        
-        // Reset form for "Create another" functionality
-        helpers.resetForm({
-          values: {
-            email: '',
-            role: values.role, // Retain last selected role
-            firstName: '',
-            lastName: '',
-            workspace: values.workspace, // Retain last selected workspace
-            sendInvite: true, // Retain invite checkbox state
-            submit: null,
-          },
-        });
+        // If external submission handler is provided, use it
+        if (onFormSubmit) {
+          await onFormSubmit(values);
+        } else {
+          // Fallback to internal API call
+          const selectedWorkspace = workspaces.find(w => w.name === values.workspace);
+          const createUserRequest = {
+            firstName: values.firstName,
+            lastName: values.lastName,
+            email: values.email,
+            isSystemAdmin: values.systemDefined,
+            workspace: values.workspace || null,
+            isInvite: values.sendInvite,
+            workspaces: selectedWorkspace ? [selectedWorkspace.id] : null,
+          };
+
+          await userApi.createUser(createUserRequest);
+          toast.success('User created successfully.');
+        }
         
       } catch (err) {
         console.error(err);
@@ -156,6 +179,16 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
       }
     },
   });
+
+  // Expose form methods to parent component
+  useImperativeHandle(ref, () => ({
+    submitForm: () => {
+      formik.handleSubmit();
+    },
+    resetForm: () => {
+      formik.resetForm();
+    },
+  }));
 
   const [isOpen, setIsOpen] = React.useState(false);
   const [isHeader, setHeader] = React.useState<string>('');
@@ -182,7 +215,7 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
   };
 
   // Check if form is valid for submit button
-  const isFormValid = formik.values.email && formik.values.role && !formik.errors.email && !formik.errors.role;
+  const isFormValid = formik.values.email && !formik.errors.email;
 
   return (
     <>
@@ -361,31 +394,16 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
                             />
                           ) : (
                             <>
-                              <Autocomplete
-                                fullWidth
-                                options={Role}
-                                getOptionLabel={(option) => option.name}
-                                value={Role.find(role => role.name === formik.values.role) || null}
-                                onChange={(event, newValue) => {
-                                  formik.setFieldValue('role', newValue?.name || '');
-                                }}
-                                renderInput={(params) => (
-                                  <TextField
-                                    {...params}
-                                    required
-                                    label="Role*"
-                                    error={!!(formik.touched.role && formik.errors.role)}
-                                    helperText={formik.touched.role && formik.errors.role ? formik.errors.role : ''}
+                              <FormControlLabel
+                                control={
+                                  <Checkbox
+                                    checked={formik.values.systemDefined}
+                                    onChange={(e) => formik.setFieldValue('systemDefined', e.target.checked)}
+                                    name="systemDefined"
                                   />
-                                )}
-                                renderOption={(props, option) => (
-                                  <li {...props}>
-                                    <div>
-                                      <div style={{ fontWeight: 'bold' }}>{option.name}</div>
-                                      <div style={{ fontSize: '0.875rem', color: '#666' }}>{option.description}</div>
-                                    </div>
-                                  </li>
-                                )}
+                                }
+                                label="System Defined"
+                                sx={{ mt: 1 }}
                               />
                             </>
                           )}
@@ -406,15 +424,16 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
                             <>
                               <Autocomplete
                                 fullWidth
-                                options={Workspace}
+                                options={workspaces}
                                 getOptionLabel={(option) => option.name}
-                                value={Workspace.find(workspace => workspace.name === formik.values.workspace) || null}
+                                value={workspaces.find(workspace => workspace.name === formik.values.workspace) || null}
                                 onChange={(event, newValue) => {
                                   formik.setFieldValue('workspace', newValue?.name || '');
-                              }}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
+                                }}
+                                loading={workspacesLoading}
+                                renderInput={(params) => (
+                                  <TextField
+                                    {...params}
                                     label="Workspace"
                                     placeholder="Select workspace"
                                   />
@@ -450,4 +469,6 @@ export const UserCreateForm: FC<UserCreateFormProps> = (props) => {
       />
     </>
   );
-};
+});
+
+UserCreateForm.displayName = 'UserCreateForm';
