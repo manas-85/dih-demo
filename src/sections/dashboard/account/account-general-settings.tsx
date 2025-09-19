@@ -7,6 +7,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Unstable_Grid2';
 import Stack from '@mui/material/Stack';
@@ -28,10 +29,12 @@ interface AccountGeneralSettingsProps {
   team?: string;
   jobTitle?: string;
   onFormChange?: (field: string, value: string) => void;
+  onFileUpload?: (file: File) => void;
+  isUploadingFile?: boolean;
 }
 
 export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) => {
-  const { avatar, email, name, firstName, lastName, phoneNo, team, jobTitle, onFormChange, ...otherProps } = props;
+  const { avatar, email, name, firstName, lastName, phoneNo, team, jobTitle, onFormChange, onFileUpload, isUploadingFile, ...otherProps } = props;
 
   const [contactValue, setContactValue] = useState("");
   const [contactError, setContactError] = useState(false);
@@ -58,9 +61,14 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
   const handleFileChange = (event: any) => {
     const file = event.target.files[0];
     if (file) {
+      // Show preview immediately
       const imageUrl = URL.createObjectURL(file);
       setProfileAvatar(imageUrl);
-      onFormChange?.('profilePicture', imageUrl);
+      
+      // Upload file to storage
+      if (onFileUpload) {
+        onFileUpload(file);
+      }
     }
   };
   const handleClick = () => {
@@ -183,34 +191,38 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                     <Box sx={{ position: 'relative', height: 100, width: 100 }}>
                         {/* Overlay clickable area */}
                         <Box
-                          onClick={handleClick}
+                          onClick={isUploadingFile ? undefined : handleClick}
                           sx={{
                             alignItems: 'center',
                             backgroundColor: (theme) => alpha(theme.palette.grey[700], 0.5),
                             borderRadius: '50%',
                             color: 'common.white',
-                            cursor: 'pointer',
+                            cursor: isUploadingFile ? 'not-allowed' : 'pointer',
                             display: 'flex',
                             height: '100%',
                             justifyContent: 'center',
                             left: 0,
-                            opacity: 0,
+                            opacity: isUploadingFile ? 1 : 0,
                             position: 'absolute',
                             top: 0,
                             width: '100%',
                             zIndex: 1,
                             transition: 'opacity 0.3s',
                             '&:hover': {
-                              opacity: 1,
+                              opacity: isUploadingFile ? 1 : 1,
                             },
                           }}
                         >
                           <Stack alignItems="center" direction="row" spacing={1}>
-                            <SvgIcon color="inherit">
-                              <Camera01Icon />
-                            </SvgIcon>
-                            <Typography color="inherit" variant="subtitle2" sx={{ fontWeight: 700 }}>
-                              Select
+                            {isUploadingFile ? (
+                              <CircularProgress size={20} color="inherit" />
+                            ) : (
+                              <SvgIcon color="inherit">
+                                <Camera01Icon />
+                              </SvgIcon>
+                            )}
+                            <Typography color="inherit" variant="caption" sx={{ fontWeight: 700 }}>
+                              {isUploadingFile ? 'Uploading...' : 'Select'}
                             </Typography>
                           </Stack>
                         </Box>
@@ -242,6 +254,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                           ref={fileInputRef}
                           style={{ display: 'none' }}
                           onChange={handleFileChange}
+                          disabled={isUploadingFile}
                         />
                     </Box>
                   </Box>

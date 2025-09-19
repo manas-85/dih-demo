@@ -19,6 +19,7 @@ import { useUI } from 'src/hooks/use-ui';
 import { RouterLink } from 'src/components/router-link';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { userApi } from '@/app/api/User';
+import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
 
 const Page = () => {
@@ -39,6 +40,8 @@ const Page = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingUserDetails, setIsLoadingUserDetails] = useState(true);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [uploadedFileObjectPath, setUploadedFileObjectPath] = useState<string>('');
   const isFetchingRef = useRef(false);
 
   usePageView();
@@ -94,6 +97,25 @@ const Page = () => {
     }));
   };
 
+  // Handle file upload
+  const handleFileUpload = async (file: File) => {
+    setIsUploadingFile(true);
+    try {
+      const uploadResponse = await storageApi.uploadFile(file);
+      setUploadedFileObjectPath(uploadResponse.objectPath);
+      setFormData(prev => ({
+        ...prev,
+        profilePicture: uploadResponse.objectPath
+      }));
+      showSnackbar('success', 'Profile picture uploaded successfully', '0');
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      showSnackbar('error', 'Failed to upload profile picture. Please try again.', '0');
+    } finally {
+      setIsUploadingFile(false);
+    }
+  };
+
   // Handle user update
   const handleUpdateUser = async () => {
     if (!user?.id) {
@@ -109,7 +131,7 @@ const Page = () => {
         phoneNo: formData.phoneNo,
         team: formData.team,
         jobTitle: formData.jobTitle,
-        profilePicture: formData.profilePicture,
+        profilePicture: uploadedFileObjectPath || formData.profilePicture,
       };
 
       const response = await userApi.updateUser(user.id, updateData);
@@ -209,6 +231,8 @@ const Page = () => {
               team={formData.team}
               jobTitle={formData.jobTitle}
               onFormChange={handleFormChange}
+              onFileUpload={handleFileUpload}
+              isUploadingFile={isUploadingFile}
             />
           )}
           <Stack spacing={3} direction='row' justifyContent='flex-end' alignItems='center' sx={{ mt: 3 }}>
@@ -218,10 +242,10 @@ const Page = () => {
             <Button
               variant='contained'
               color='primary'
-              disabled={isLoading || isLoadingUserDetails}
+              disabled={isLoading || isLoadingUserDetails || isUploadingFile}
               onClick={handleUpdateUser}
             >
-              {isLoading ? 'Saving...' : 'Save & Continue'}
+              {isLoading ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save & Continue'}
             </Button>
           </Stack>
         </Container>
