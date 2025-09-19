@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Box,
@@ -16,16 +16,9 @@ import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { api } from 'src/lib/api/client';
-import axios from 'axios';
+import { authApi } from 'src/app/api/auth';
+import { useAuthActions } from 'src/lib/stores/auth-store';
 
-interface VerificationResponse {
-  success: boolean;
-  message: string;
-  data?: {
-    email?: string;
-    userId?: string;
-  };
-}
 
 const Page = () => {
   const router = useRouter();
@@ -33,6 +26,8 @@ const Page = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+  const { setVerificationData } = useAuthActions();
+  const hasVerified = useRef(false);
 
   // Extract JWT token from URL parameters
   const token = searchParams.get('token');
@@ -46,19 +41,24 @@ const Page = () => {
       return;
     }
 
-    // Wrap verifyToken in a try-catch to prevent unhandled errors
+    // Prevent duplicate verification calls
+    if (hasVerified.current) {
+      return;
+    }
+
+    // Start verification process
     const handleVerification = async () => {
-      try {
-        await verifyToken();
-      } catch (error) {
-        console.error('Unhandled verification error:', error);
-        setError('An unexpected error occurred. Please try again.');
-        setIsVerifying(false);
-        setIsLoading(false);
-      }
+      hasVerified.current = true;
+      await verifyToken();
     };
 
-    handleVerification();
+    handleVerification().catch((error) => {
+      console.error('Unhandled verification error:', error);
+      setError('An unexpected error occurred. Please try again.');
+      setIsVerifying(false);
+      setIsLoading(false);
+      hasVerified.current = false;
+    });
   }, [token]);
 
   const verifyToken = async (): Promise<void> => {
@@ -68,70 +68,27 @@ const Page = () => {
     setError(null);
 
     try {
-      // Make API call to verify the JWT token
-      // Use direct axios call to Next.js API route to avoid external API client issues
-      const response = await axios.post<VerificationResponse>('/api/auth/verify-token', {
-        token: token,
-      }, {
-        timeout: 10000, // 10 second timeout
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      debugger;
+      // Use authApi.verifyEmail to verify the JWT token
+      const response = await authApi.verifyEmail({ token });
+
+      // Store verification data in auth store
+      setVerificationData({
+        userId: response.userId,
+        email: response.email,
+        verifiedAt: response.verifiedAt,
+        message: response.message,
+        accessToken: response.accessToken,
+        tenantId: response.tenantId,
       });
 
-      if (response.data.success) {
-        // On success, redirect to create-password page with email if available
-        const email = response.data.data?.email || '';
-        const redirectUrl = email 
-          ? `${paths.auth.createPassword}?email=${encodeURIComponent(email)}`
-          : paths.auth.createPassword;
-        
-        await router.push(redirectUrl);
-      } else {
-        setError(response.data.message || 'Token verification failed');
-      }
-    } catch (err: any) {
-      console.error('Token verification error:', err);
+      const redirectUrl = paths.auth.createPassword;
       
-      // Handle different types of errors more comprehensively
-      let errorMessage = 'An unexpected error occurred during verification';
-      
-      try {
-        // Handle 400 Bad Request specifically
-        if (err.response?.status === 400) {
-          errorMessage = err.response?.data?.message || 'Invalid verification token. Please check your link and try again.';
-        } else if (err.code === 'NETWORK_ERROR' || err.message === 'Network Error' || err.code === 'ECONNREFUSED') {
-          errorMessage = 'Unable to connect to verification service. Please check your internet connection and try again.';
-        } else if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
-          errorMessage = 'Request timed out. Please try again.';
-        } else if (err.response?.status === 404) {
-          errorMessage = 'Verification service is currently unavailable. Please try again later.';
-        } else if (err.response?.status >= 500) {
-          errorMessage = 'Server error occurred. Please try again later.';
-        } else if (err.response?.data?.message) {
-          errorMessage = err.response.data.message;
-        } else if (err.message && !err.message.includes('Network Error')) {
-          errorMessage = err.message;
-        }
-        
-        // For development/demo purposes, if the API is not available, 
-        // we can still allow basic token validation
-        if (process.env.NODE_ENV === 'development' && (err.code === 'ECONNREFUSED' || err.response?.status === 404)) {
-          console.warn('API endpoint not available, using fallback validation for development');
-          // Basic token validation for development
-          if (token && token.length > 10) {
-            // Simulate successful verification for development
-            const redirectUrl = `${paths.auth.createPassword}?email=${encodeURIComponent('demo@example.com')}`;
-            await router.push(redirectUrl);
-            return;
-          }
-        }
-      } catch (errorHandlingError) {
-        console.error('Error in error handling:', errorHandlingError);
-        errorMessage = 'An unexpected error occurred during verification';
-      }
-      
+      await router.push(redirectUrl);
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || 'Invalid verification token. Please check your link and try again.';
       setError(errorMessage);
+      hasVerified.current = false; // Reset on error to allow retry
     } finally {
       setIsVerifying(false);
       setIsLoading(false);
@@ -140,6 +97,7 @@ const Page = () => {
 
   const handleRetry = () => {
     if (token) {
+      hasVerified.current = false; // Reset verification flag to allow retry
       verifyToken();
     }
   };

@@ -69,6 +69,8 @@ type VerifyPasswordRequest = {
   userId: string;
   newPassword: string;
   confirmPassword: string;
+  accessToken: string;
+  tenantId: string;
 };
 
 type VerifyPasswordResponse = Promise<{
@@ -97,6 +99,8 @@ type VerifyEmailResponse = Promise<{
   email: string;
   verifiedAt: string;
   message: string;
+  accessToken: string;
+  tenantId: string;
 }>;
 
 type GetClientListRequest = {
@@ -279,7 +283,6 @@ class AuthApi {
                     },
                 });
                 
-                debugger;
                 resolve({
                     accessToken: response.data?.accessToken,
                     refreshToken: response.data?.refreshToken,
@@ -300,13 +303,6 @@ class AuthApi {
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
         
-        // Get authentication data from auth store
-        const authStore = useAuthStore.getState();
-        const { token, user } = authStore;
-        
-        // Get tenant ID from user object in auth store
-        const tenantId = user?.tenantId || null;
-        
         // Generate correlation ID for request tracing
         const correlationId = crypto.randomUUID();
 
@@ -315,13 +311,13 @@ class AuthApi {
         };
 
         // Add Authorization header if token is available
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
+        if (request.accessToken) {
+          headers['Authorization'] = `Bearer ${request.accessToken}`;
         }
 
         // Add optional tenant header if available
-        if (tenantId) {
-          headers['X-Tenant-Id'] = tenantId;
+        if (request.tenantId) {
+          headers['X-Tenant-Id'] = request.tenantId;
         }
 
         // Add correlation ID for request tracing
@@ -398,7 +394,6 @@ class AuthApi {
   async verifyEmail(request: VerifyEmailRequest): VerifyEmailResponse {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -429,6 +424,8 @@ class AuthApi {
           email: response.data?.email,
           verifiedAt: response.data?.verifiedAt,
           message: response.data?.message,
+          accessToken: response.data?.accessToken,
+          tenantId: response.data?.tenantId,
         });
       } catch (error) {
         console.error('[Auth Api - verifyEmail]: ', error);

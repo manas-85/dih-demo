@@ -26,7 +26,7 @@ import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { authApi } from 'src/app/api/auth';
-import { useAuthActions } from 'src/lib/stores/auth-store';
+import { useAuthActions, useAuthStore } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faCheck, faTimes } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -71,9 +71,13 @@ const Page = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
-  const userId = searchParams.get('userId') || '';
-  const email = searchParams.get('email') || '';
-  const tenantId = searchParams.get('tenantId') || '';
+  
+  // Get verification data from auth store
+  const verificationData = useAuthStore(state => state.verificationData);
+  const userId = verificationData?.userId || '';
+  const email = verificationData?.email || '';
+  const tenantId = verificationData?.tenantId || '';
+  const accessToken = verificationData?.accessToken || '';
 
   const formik = useFormik({
     initialValues,
@@ -81,9 +85,12 @@ const Page = () => {
     onSubmit: async (values, helpers): Promise<void> => {
       setButtonLoading(true);
       try {
-        // Validate userId is present
+        // Validate required data is present
         if (!userId) {
           throw new Error('User ID is required');
+        }
+        if (!accessToken) {
+          throw new Error('Access token is required');
         }
 
         // Call the verifyPassword API
@@ -91,6 +98,8 @@ const Page = () => {
           userId: userId,
           newPassword: values.password,
           confirmPassword: values.confirmPassword,
+          accessToken: accessToken,
+          tenantId: tenantId,
         });
 
         console.log('Password updated successfully:', response);
