@@ -322,7 +322,6 @@ const Page = () => {
                         <Stack
                             direction={{xs: 'column', md: 'row'}}
                             spacing={4}
-                            pb={2}
                             gap={2}
                             alignItems="center"
                             justifyContent="center"
