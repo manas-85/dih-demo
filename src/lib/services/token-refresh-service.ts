@@ -146,10 +146,7 @@ class TokenRefreshService {
         // Clear cookies (simplified cleanup)
         if (typeof window !== 'undefined') {
             document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
-            // Note: Removed sessionStorage cleanup - no longer used
-            // sessionStorage.removeItem('accessToken');
-            // sessionStorage.removeItem('user');
-            // sessionStorage.removeItem('role');
+            
         }
 
         // Redirect to login

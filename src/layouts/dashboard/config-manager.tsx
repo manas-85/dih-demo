@@ -39,7 +39,7 @@ export const useSectionsManager = () => {
       {
         items: [
           {
-            title: t(tokens.nav.dashboard),
+            title: 'Dashboard',
             path: paths.dashboard.index,
             icon: (
               <SvgIcon fontSize="small">
@@ -48,7 +48,7 @@ export const useSectionsManager = () => {
             ),
           },
           {
-            title: t(tokens.nav.myProjects),
+            title: 'Projects',
             path: paths.dashboard.myprojects.index,
             icon: (
               <SvgIcon fontSize="small">
@@ -93,15 +93,7 @@ export const useSectionsManager = () => {
             //   },
             // ],
           },
-          {
-            title: t(tokens.nav.myTasks),
-            path: paths.dashboard.mytasks.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faListCheck} />
-              </SvgIcon>
-            ),
-          },
+          
           {
             title: 'Messages',
             path: paths.dashboard.mail,
