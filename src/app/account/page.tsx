@@ -23,7 +23,8 @@ const Page = () => {
   const { user } = authStore;
   const { showSnackbar } = useUI();
   const router = useRouter();
-
+  
+    debugger;
   // Form state management
   const [formData, setFormData] = useState({
     firstName: user?.firstName || '',
@@ -33,7 +34,7 @@ const Page = () => {
     jobTitle: (user as any)?.jobTitle || '',
     profilePicture: user?.profileImage || '',
   });
-  
+
   const [isLoading, setIsLoading] = useState(false);
 
   usePageView();
