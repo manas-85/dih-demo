@@ -288,6 +288,9 @@ export const paths = {
       projects: '/dashboard/batches/batch-details/projects',
       locations: '/dashboard/batches/batch-details/locations',
     },
+    auditLog: {
+      index: '/dashboard/audit-log',
+    },
     aiPage: {
       index: '/dashboard/ai-page',
     },

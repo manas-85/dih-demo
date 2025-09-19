@@ -90,6 +90,10 @@ const reduceChildRoutes = ({
       parentMatch = true;
       break;
     }
+    case pathname?.split('/')[2] === 'audit-log' && item.title === 'Audit Log': {
+      parentMatch = true;
+      break;
+    }
     case pathname?.split('/')[2] === 'role-permission' && item.title === 'Roles and Permissions': {
       parentMatch = true;
       break;

@@ -54,6 +54,7 @@ export const tokens = {
     myTasks: 'My Tasks',
     myProjects: 'My Projects',
     users: 'Users & Groups',
+    auditLog: 'Audit Log',
     rolePermission: 'Roles And Permissions',
     licenses: 'Licenses',
     batches: 'Batches',
