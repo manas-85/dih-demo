@@ -112,8 +112,7 @@ const Page = () => {
       ></Box>
       <Scrollbar
         sx={{
-          maxHeight: 'calc(100vh - 180px)',
-          minHeight: 'calc(100vh - 180px)',
+          height: 'calc(100vh - 180px)',
           overflowX: 'hidden',
         }}
         autoHide={true}
