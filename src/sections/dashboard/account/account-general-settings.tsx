@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import { useRef, useState, type FC, type ChangeEvent } from 'react';
 import Camera01Icon from '@untitled-ui/icons-react/build/esm/Camera01';
 import User01Icon from '@untitled-ui/icons-react/build/esm/User01';
 import { alpha } from '@mui/system/colorManipulator';
@@ -14,20 +14,72 @@ import SvgIcon from '@mui/material/SvgIcon';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { getInitials } from 'src/utils/get-initials';
+import MuiPhoneNumber from 'mui-phone-number';
+import { margin } from '@mui/system';
 
 interface AccountGeneralSettingsProps {
   avatar: string;
   email: string;
   name: string;
+  firstName: string;
+  lastName: string;
+  phoneNo?: string;
+  team?: string;
+  jobTitle?: string;
+  onFormChange?: (field: string, value: string) => void;
 }
 
 export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) => {
-  const { avatar, email, name } = props;
+  const { avatar, email, name, firstName, lastName, phoneNo, team, jobTitle, onFormChange, ...otherProps } = props;
+
+  const [contactValue, setContactValue] = useState("");
+  const [contactError, setContactError] = useState(false);
+  const [profileAvatar, setProfileAvatar] = useState(avatar);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
+
+  const validatePhone = (phone: string) => {
+    const regex = /^[+]?[\d]{0,15}$/; // + optional, up to 15 digits
+    return regex.test(phone);
+  };
+
+  const handleContactChange = (e: any) => {
+    const newValue = e.target.value;
+    setContactValue(newValue);
+
+    if (newValue === "" || validatePhone(newValue)) {
+      setContactError(false);
+    } else {
+      setContactError(true);
+    }
+  };
+
+  const handleFileChange = (event: any) => {
+    const file = event.target.files[0];
+    if (file) {
+      const imageUrl = URL.createObjectURL(file);
+      setProfileAvatar(imageUrl);
+      onFormChange?.('profilePicture', imageUrl);
+    }
+  };
+  const handleClick = () => {
+    const input = fileInputRef.current;
+    if (input) {
+      input.click();
+    }
+  };
+  
+
+  const handleOnChange = (value: string | ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const phoneValue = typeof value === 'string' ? value : value.target.value;
+    setPhoneNumber(phoneValue);
+  };
 
   return (
     <Stack
       spacing={4}
-      {...props}
+      {...otherProps}
     >
       <Card>
         <CardContent>
@@ -35,23 +87,23 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
             container
             spacing={3}
           >
-            <Grid
+            {/* <Grid
               xs={12}
               md={4}
             >
               <Typography variant="h6">Basic details</Typography>
-            </Grid>
+            </Grid> */}
             <Grid
               xs={12}
-              md={8}
+              md={12}
             >
-              <Stack spacing={3}>
+              <Stack spacing={3} alignItems="center">
                 <Stack
                   alignItems="center"
                   direction="row"
                   spacing={2}
                 >
-                  <Box
+                  {/* <Box
                     sx={{
                       borderColor: 'neutral.300',
                       borderRadius: '50%',
@@ -118,61 +170,237 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                         </SvgIcon>
                       </Avatar>
                     </Box>
+                  </Box> */}
+                  <Box
+                    sx={{
+                      borderColor: 'neutral.300',
+                      borderRadius: '50%',
+                      borderStyle: 'dashed',
+                      borderWidth: 1,
+                      p: '4px',
+                    }}
+                  >
+                    <Box sx={{ position: 'relative', height: 100, width: 100 }}>
+                        {/* Overlay clickable area */}
+                        <Box
+                          onClick={handleClick}
+                          sx={{
+                            alignItems: 'center',
+                            backgroundColor: (theme) => alpha(theme.palette.grey[700], 0.5),
+                            borderRadius: '50%',
+                            color: 'common.white',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            height: '100%',
+                            justifyContent: 'center',
+                            left: 0,
+                            opacity: 0,
+                            position: 'absolute',
+                            top: 0,
+                            width: '100%',
+                            zIndex: 1,
+                            transition: 'opacity 0.3s',
+                            '&:hover': {
+                              opacity: 1,
+                            },
+                          }}
+                        >
+                          <Stack alignItems="center" direction="row" spacing={1}>
+                            <SvgIcon color="inherit">
+                              <Camera01Icon />
+                            </SvgIcon>
+                            <Typography color="inherit" variant="subtitle2" sx={{ fontWeight: 700 }}>
+                              Select
+                            </Typography>
+                          </Stack>
+                        </Box>
+
+                        {/* Avatar */}
+                        <Avatar
+                          src={profileAvatar}
+                          sx={{
+                            height: 100,
+                            width: 100,
+                            img: {
+                              objectFit: 'contain',
+                            }
+                          }}
+                        >
+
+                          {/* <SvgIcon>
+                            <User01Icon />
+                          </SvgIcon> */}
+                          <Typography variant="h5">
+                            {getInitials(name)}
+                          </Typography>
+                        </Avatar>
+
+                        {/* Hidden file input */}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          ref={fileInputRef}
+                          style={{ display: 'none' }}
+                          onChange={handleFileChange}
+                        />
+                    </Box>
                   </Box>
-                  <Button
+                  {/* <Button
                     color="inherit"
                     size="small"
                   >
                     Change
-                  </Button>
+                  </Button> */}
                 </Stack>
                 <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
+                  direction={"row"}
+                  spacing={3}
+                  width={"100%"}
                 >
-                  <TextField
-                    defaultValue={name}
-                    label="Full Name"
-                    sx={{ flexGrow: 1 }}
-                  />
-                  <Button
+                  <Stack
+                    direction={"column"}
+                    spacing={3}
+                    width={"50%"}
+                  >
+                    <Stack
+                    alignItems="center"
+                    direction="row"
+                  >
+                    <TextField
+                      value={firstName}
+                      onChange={(e) => onFormChange?.('firstName', e.target.value)}
+                      label="First Name"
+                      sx={{ flexGrow: 1 }}
+                    />
+                  {/* <Button
                     color="inherit"
                     size="small"
                   >
                     Save
-                  </Button>
-                </Stack>
-                <Stack
+                  </Button> */}
+                    </Stack>
+                    <Stack
+                      alignItems="center"
+                      direction="row"
+                    >
+                      <TextField
+                        defaultValue={email}
+                        disabled
+                        label="Email Address"
+                        sx={{
+                          flexGrow: 1,
+                          '& .MuiOutlinedInput-notchedOutline': {
+                            borderStyle: 'dashed',
+                          },
+                        }}
+                      />
+                      {/* <Button
+                        color="inherit"
+                        size="small"
+                      >
+                        Edit
+                      </Button> */}
+                    </Stack>
+                    <Stack
+                        alignItems="center"
+                        direction="row"
+                      >
+                        {/* <TextField
+                          label="Phone Number"
+                          type="tel"
+                          value={contactValue}
+                          onChange={handleContactChange}
+                          sx={{ flexGrow: 1 }}
+                          error={contactError}
+                          helperText={contactError ? "Enter a valid phone number (e.g. +1234567890)" : ""}
+                          inputProps={{
+                            inputMode: "tel",
+                            maxLength: 16, // + plus 15 digits
+                          }}
+                        /> */}
+                        <MuiPhoneNumber
+                          defaultCountry={'us'} // Set a default country, e.g., 'us' for United States
+                          value={phoneNo || ''}
+                          onChange={(value) => onFormChange?.('phoneNo', value || '')}
+                          disableAreaCodes={true}
+                          dropdownClass="phone-dropdown"
+                          label="Phone Number" // Label for the input field
+                          variant="filled" // MUI TextField variant
+                          fullWidth // Make the input take full width
+                        />
+                    </Stack>
+                  </Stack>
+
+                  <Stack
+                    direction={"column"}
+                    spacing={3}
+                    width={"50%"}
+                  >
+                    <Stack
                   alignItems="center"
                   direction="row"
                   spacing={2}
                 >
                   <TextField
-                    defaultValue={email}
-                    disabled
-                    label="Email Address"
-                    required
-                    sx={{
-                      flexGrow: 1,
-                      '& .MuiOutlinedInput-notchedOutline': {
-                        borderStyle: 'dashed',
-                      },
-                    }}
+                    value={lastName}
+                    onChange={(e) => onFormChange?.('lastName', e.target.value)}
+                    label="Last Name"
+                    sx={{ flexGrow: 1 }}
                   />
-                  <Button
-                    color="inherit"
-                    size="small"
-                  >
-                    Edit
-                  </Button>
+                    </Stack>
+
+                    <Stack
+                      alignItems="center"
+                      direction="row"
+                      spacing={2}
+                    >
+                      <TextField
+                        defaultValue="Team Lead"
+                        disabled
+                        label="Role"
+                        sx={{
+                          flexGrow: 1,
+                          '& .MuiOutlinedInput-notchedOutline': {
+                            borderStyle: 'dashed',
+                          },
+                        }}
+                      />
+                    </Stack>
+
+                    <Stack
+                      alignItems="center"
+                      direction="row"
+                      spacing={2}
+                    >
+                      <TextField
+                        value={team || ''}
+                        onChange={(e) => onFormChange?.('team', e.target.value)}
+                        label="Team"
+                        sx={{ flexGrow: 1 }}
+                      />
+                    </Stack>
+                  </Stack>
+                    
+                </Stack>
+                <Stack
+                  alignItems="center"
+                  direction="row"
+                  spacing={2}
+                  width={"100%"}
+                >
+                  <TextField
+                    value={jobTitle || ''}
+                    onChange={(e) => onFormChange?.('jobTitle', e.target.value)}
+                    label="Job Title"
+                    sx={{ flexGrow: 1 }}
+                  />
                 </Stack>
               </Stack>
             </Grid>
           </Grid>
         </CardContent>
       </Card>
-      <Card>
+      {/* <Card>
         <CardContent>
           <Grid
             container
@@ -267,7 +495,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
             </Grid>
           </Grid>
         </CardContent>
-      </Card>
+      </Card> */}
     </Stack>
   );
 };
