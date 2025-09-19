@@ -200,33 +200,24 @@ const Page = () => {
                             alignItems="flex-start"
                             justifyContent="center"
                             mx="auto"
-                            sx={{
-                                width: '50%',
+                            /* sx={{
                                 minHeight: '400px',
-                                textAlign: 'center',
-                            }}
+                            }} */
                         >
-                            <Stack gap={2} alignItems="flex-start" justifyContent="center" sx={{pl: '4px'}}>
-                                <Typography
-                                    variant="h3"
-                                    sx={{
-                                        fontWeight: 400,
-                                        color: 'text.primary',
-                                    }}
-                                >
-                                    Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
-                                </Typography>
-
-                                <Typography
-                                    variant="h6"
-                                    sx={{
-                                        color: 'text.secondary',
-                                        mb: 4,
-                                    }}
-                                >
-                                    Come back to where you left your work, just enter your password.
-                                </Typography>
-                            </Stack>
+                            <Stack gap={0.5}>
+                                    <Typography
+                                        variant="h5"
+                                        sx={{fontWeight: 600, color: 'text.primary'}}
+                                    >
+                                        Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
+                                    </Typography>
+                                    <Typography
+                                        variant="body1"
+                                        sx={{color: 'text.secondary'}}
+                                    >
+                                        Come back to where you left your work, just enter your password.
+                                    </Typography>
+                                </Stack> 
 
 
                             <Stack
@@ -336,7 +327,6 @@ const Page = () => {
                             alignItems="center"
                             justifyContent="center"
                             mx="auto"
-                            sx={{width: '50%'}}
                         >
                             {/* Left Side - Email Authentication */}
                             <Box
@@ -348,86 +338,20 @@ const Page = () => {
                                     minWidth: {xs: '100%', md: '300px'},
                                 }}
                             >
-                                <Stack gap={2}>
+                                <Stack gap={0.5}>
                                     <Typography
-                                        variant="h4"
-                                        sx={{fontWeight: 400, color: 'text.primary'}}
+                                        variant="h5"
+                                        sx={{fontWeight: 600, color: 'text.primary'}}
                                     >
                                         Sign in to your account
                                     </Typography>
                                     <Typography
-                                        variant="subtitle1"
+                                        variant="body1"
                                         sx={{color: 'text.secondary'}}
                                     >
                                         Enter your email and password to sign in to your account
                                     </Typography>
-                                </Stack>
-                                <Stack gap={2}>
-                                    {/* Google Sign In */}
-                                    <Button
-                                        fullWidth
-                                        size="large"
-                                        variant="outlined"
-                                        startIcon={
-                                            <Box
-                                                component="img"
-                                                src="/assets/accounts-logo/google.png"
-                                                alt="Google"
-                                                sx={{width: 20, height: 20}}
-                                            />
-                                        }
-                                        sx={{
-                                            justifyContent: 'center',
-                                            textTransform: 'none',
-                                            py: 1.5,
-                                            borderColor: 'grey.300',
-                                            position: 'relative',
-                                            '&:hover': {
-                                                borderColor: 'grey.400',
-                                                backgroundColor: 'grey.50',
-                                            },
-                                            '& .MuiButton-startIcon': {
-                                                position: 'absolute',
-                                                left: 16,
-                                            },
-                                        }}
-                                    >
-                                        Continue with Google
-                                    </Button>
-
-                                    {/* Microsoft Sign In */}
-                                    <Button
-                                        fullWidth
-                                        size="large"
-                                        variant="outlined"
-                                        startIcon={
-                                            <Box
-                                                component="img"
-                                                src="/assets/accounts-logo/microsoft.png"
-                                                alt="Microsoft"
-                                                sx={{width: 20, height: 20}}
-                                            />
-                                        }
-                                        sx={{
-                                            justifyContent: 'center',
-                                            textTransform: 'none',
-                                            py: 1.5,
-                                            borderColor: 'grey.300',
-                                            position: 'relative',
-                                            '&:hover': {
-                                                borderColor: 'grey.400',
-                                                backgroundColor: 'grey.50',
-                                            },
-                                            '& .MuiButton-startIcon': {
-                                                position: 'absolute',
-                                                left: 16,
-                                            },
-                                        }}
-                                    >
-                                        Continue with Microsoft
-                                    </Button>
-                                </Stack>
-                                <Divider sx={{borderColor: (theme) => theme.palette.grey[300]}}/>
+                                </Stack>                                
                                 <Stack gap={2}>
                                     <Stack>
                                         <TextField
@@ -466,11 +390,23 @@ const Page = () => {
                                             {formik.errors.email}
                                         </FormHelperText>
                                     </Stack>
-                                </Stack>
-
-                                <Stack gap={2} alignItems="center" justifyContent="center">
-                                    {!showWelcomeScreen && (
-                                        <>
+                                    <Stack>
+                                    <FormControlLabel
+                                        sx={{color: 'text.secondary'}}
+                                        control={
+                                            <Checkbox
+                                                checked={formik.values.rememberMe}
+                                                onChange={formik.handleChange}
+                                                name="rememberMe"
+                                                aria-label="remember me"
+                                                color="default"
+                                            />
+                                        }
+                                        label="Remember me for 30 days"
+                                    />
+                                    </Stack>
+                                    <Stack>
+                                        {!showWelcomeScreen && (
                                             <Fade in={!showWelcomeScreen}>
                                                 <LoadingButton
                                                     id="email-button-continue"
@@ -491,9 +427,123 @@ const Page = () => {
                                                     <span>Continue with Email</span>
                                                 </LoadingButton>
                                             </Fade>
-                                            <Link sx={{fontSize: '16px', cursor: 'pointer'}}>Login with SSO</Link>
-                                        </>
-                                    )}
+                                        )}
+                                    </Stack>
+                                </Stack>
+                                <Stack sx={{position: 'relative'}}>
+                                    <Divider sx={{borderColor: (theme) => theme.palette.grey[300]}}/>
+                                    <Box sx={{position:'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', backgroundColor: 'background.default', px: 1, zIndex: 2}}>
+                                        <Typography sx={{color: 'text.secondary'}}>OR</Typography>
+                                    </Box>
+                                    
+                                </Stack>                                
+                                <Stack gap={2}>
+                                    {/* Google Sign In */}
+                                    <Button
+                                        fullWidth
+                                        size="large"
+                                        variant="outlined"
+                                        startIcon={
+                                            <Box
+                                                component="img"
+                                                src="/assets/accounts-logo/google.png"
+                                                alt="Google"
+                                                sx={{width: 20, height: 20}}
+                                            />
+                                        }
+                                        sx={{
+                                            justifyContent: 'center',
+                                            textTransform: 'none',
+                                            color: 'text.secondary',
+                                            py: 1.5,
+                                            borderColor: 'grey.300',
+                                            position: 'relative',
+                                            backgroundColor: 'common.white',
+                                            '&:hover': {
+                                                color: theme.palette.primary.main,
+                                                borderColor: theme.palette.primary.main,
+                                                backgroundColor: 'common.white',
+                                            },
+                                            /* '& .MuiButton-startIcon': {
+                                                position: 'absolute',
+                                                left: 16,
+                                            }, */
+                                        }}
+                                    >
+                                        Continue with Google
+                                    </Button>
+
+                                    {/* Microsoft Sign In */}
+                                    <Button
+                                        fullWidth
+                                        size="large"
+                                        variant="outlined"
+                                        startIcon={
+                                            <Box
+                                                component="img"
+                                                src="/assets/accounts-logo/microsoft.png"
+                                                alt="Microsoft"
+                                                sx={{width: 20, height: 20}}
+                                            />
+                                        }
+                                        sx={{
+                                            justifyContent: 'center',
+                                            textTransform: 'none',
+                                            color: 'text.secondary',
+                                            py: 1.5,
+                                            borderColor: 'grey.300',
+                                            position: 'relative',
+                                            backgroundColor: 'common.white',
+                                            '&:hover': {
+                                                color: theme.palette.primary.main,
+                                                borderColor: theme.palette.primary.main,
+                                                backgroundColor: 'common.white',
+                                            },
+                                            /* '& .MuiButton-startIcon': {
+                                                position: 'absolute',
+                                                left: 16,
+                                            }, */
+                                        }}
+                                    >
+                                        Continue with Microsoft
+                                    </Button>
+
+                                    {/* Login with SSO */}
+                                    {!showWelcomeScreen && (     
+                                        <Button
+                                            fullWidth
+                                            size="large"
+                                            variant="outlined"
+                                            startIcon={
+                                                <Box
+                                                    component="img"
+                                                    src="/assets/accounts-logo/person.png"
+                                                    alt="user"
+                                                    sx={{width: 20, height: 20,}}
+                                                />
+                                            }
+                                            sx={{
+                                                justifyContent: 'center',
+                                                textTransform: 'none',
+                                                color: 'text.secondary',
+                                                py: 1.5,
+                                                borderColor: 'grey.300',
+                                                position: 'relative',
+                                                backgroundColor: 'common.white',
+                                                '&:hover': {
+                                                    color: theme.palette.primary.main,
+                                                    borderColor: theme.palette.primary.main,
+                                                    backgroundColor: 'common.white',
+                                                },
+                                                /* '& .MuiButton-startIcon': {
+                                                    position: 'absolute',
+                                                    left: 16,
+                                                }, */
+                                            }}
+                                        >
+                                            Login with SSO
+                                        </Button>
+                                     )}
                                 </Stack>
                             </Box>
                         </Stack>
