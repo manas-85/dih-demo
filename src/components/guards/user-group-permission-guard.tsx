@@ -19,34 +19,22 @@ export const UserGroupPermissionGuard: FC<UserGroupPermissionGuardProps> = (prop
   const { children, fallback = null, redirectOnDeny = true } = props;
   const router = useRouter();
   const authStore = useAuthStore();
-  const [hasAccess, setHasAccess] = useState<boolean | null>(null);
+  const { user, isAuthenticated } = useAuthStore();
   const [isChecking, setIsChecking] = useState(true);
+
+  // Calculate hasAccess based on current auth state
+  const hasAccess = isAuthenticated && user?.isSystemAdmin === true;
 
   useEffect(() => {
     // Initialize the permission service
     userGroupPermissionService.initialize(router, authStore);
-    
-    // Check permissions
-    const checkPermissions = () => {
-      const access = userGroupPermissionService.hasUserGroupAccess();
-      setHasAccess(access);
-      setIsChecking(false);
+    setIsChecking(false);
 
-      // Redirect if access is denied and redirectOnDeny is enabled
-      if (!access && redirectOnDeny) {
-        router.replace(paths.notFound);
-      }
-    };
-
-    checkPermissions();
-
-    // Subscribe to auth state changes
-    const unsubscribe = authStore.subscribe((state: any) => {
-      checkPermissions();
-    });
-
-    return unsubscribe;
-  }, [router, authStore, redirectOnDeny]);
+    // Redirect if access is denied and redirectOnDeny is enabled
+    if (!hasAccess && redirectOnDeny) {
+      router.replace(paths.notAuthorized);
+    }
+  }, [router, authStore, redirectOnDeny, hasAccess]);
 
   // Show loading state while checking permissions
   if (isChecking) {

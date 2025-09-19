@@ -708,7 +708,7 @@ export const SideNav: FC<SideNavProps> = (props) => {
                     ) : (
                         <Box sx={{p: 1.5}}>
                             <Stack>
-                                {!changeMenu && isManager && (
+                                {!changeMenu && isManager && userSystemAdmin && (
                                     <Button
                                         onClick={() => {
                                             toggleMenu();

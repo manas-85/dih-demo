@@ -19,33 +19,22 @@ export interface UseUserGroupPermissionsReturn {
 export const useUserGroupPermissions = (autoRedirect: boolean = true): UseUserGroupPermissionsReturn => {
   const router = useRouter();
   const authStore = useAuthStore();
-  const [hasAccess, setHasAccess] = useState<boolean>(false);
+  const { user, isAuthenticated } = useAuthStore();
   const [isLoading, setIsLoading] = useState(true);
+
+  // Calculate hasAccess based on current auth state
+  const hasAccess = isAuthenticated && user?.isSystemAdmin === true;
 
   useEffect(() => {
     // Initialize the permission service
     userGroupPermissionService.initialize(router, authStore);
-    
-    // Get current permissions
-    const currentPermissions = userGroupPermissionService.getPermissionConfig();
-    setHasAccess(currentPermissions.hasUserGroupAccess);
     setIsLoading(false);
 
     // Auto-redirect if access is denied and autoRedirect is enabled
-    if (autoRedirect && !currentPermissions.hasUserGroupAccess) {
+    if (autoRedirect && !hasAccess) {
       userGroupPermissionService.checkPermissionAndRedirect();
     }
-  }, [router, authStore, autoRedirect]);
-
-  // Update permissions when auth state changes
-  useEffect(() => {
-    const unsubscribe = authStore.subscribe((state: any) => {
-      const newPermissions = userGroupPermissionService.getPermissionConfig();
-      setHasAccess(newPermissions.hasUserGroupAccess);
-    });
-
-    return unsubscribe;
-  }, [authStore]);
+  }, [router, authStore, autoRedirect, hasAccess]);
 
   const checkPermissionAndRedirect = (): boolean => {
     return userGroupPermissionService.checkPermissionAndRedirect();
