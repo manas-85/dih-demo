@@ -10,7 +10,7 @@ class TokenRefreshService {
     /**
      * Start the background token refresh service
      */
-    start(): void {
+    start = (): void => {
         if (this.refreshTimer) {
             this.stop(); // Stop existing timer if any
         }
@@ -29,8 +29,8 @@ class TokenRefreshService {
         }, this.CHECK_INTERVAL_MS);
 
         // Initial check
-        this.checkAndRefreshToken().then(r => console);
-    }
+        this.checkAndRefreshToken(true).then(r => console);
+    };
 
     /**
      * Stop the background token refresh service
@@ -46,14 +46,34 @@ class TokenRefreshService {
     /**
      * Check if token needs refresh and refresh if necessary
      */
-    private checkAndRefreshToken = async (): Promise<void> => {
+    private checkAndRefreshToken = async (incomingFirst=false): Promise<void> => {
         if (this.isRefreshing) {
             return; // Prevent multiple simultaneous refresh attempts
         }
 
-        const authStore = useAuthStore.getState();
-        const {token, refreshToken, sessionExpiry, isAuthenticated, expiresAt} = authStore;
+        let authStore = useAuthStore.getState();
+        let {token, refreshToken, sessionExpiry, isAuthenticated, expiresAt} = authStore;
+        
+        // Fallback: If store state is incomplete after refresh, try to get from localStorage
+        if (!token || !sessionExpiry || !expiresAt || !refreshToken) {
 
+            console.log('🔄 Store state incomplete, attempting to restore from localStorage...');
+            const fallbackToken = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+            const fallbackRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
+            const fallbackExpiresAtStr = typeof window !== 'undefined' ? localStorage.getItem('expiresAt') : null;
+            const fallbackSessionExpiryStr = typeof window !== 'undefined' ? localStorage.getItem('sessionExpiry') : null;
+            
+            if (fallbackToken && fallbackExpiresAtStr) {
+                token = fallbackToken;
+                refreshToken = fallbackRefreshToken;
+                expiresAt = new Date(fallbackExpiresAtStr);
+                sessionExpiry = fallbackSessionExpiryStr ? new Date(fallbackSessionExpiryStr) : expiresAt;
+                isAuthenticated = true;
+                console.log('✅ Restored token data from localStorage');
+            }
+        }
+
+        console.log("Loading First Time", incomingFirst);
         // Skip if user is logged out or not authenticated
         if (!isAuthenticated) {
             console.log('🚪 User not authenticated, stopping token refresh service');
@@ -73,7 +93,8 @@ class TokenRefreshService {
         let dateExpiry = sessionExpiry || expiresAt;
         console.info('⌛ Expiry Date:', dateExpiry);
         console.info('⌚ Buffer Time', bufferTime);
-
+        
+        console.log("Current RT", token);
         if (dateExpiry <= bufferTime) {
             console.log('🔄 Token expires soon, refreshing...');
             await this.refreshToken(refreshToken);
@@ -103,10 +124,14 @@ class TokenRefreshService {
                 // Update auth store with new tokens
                 authStore.setAuth({
                     token: refreshResponse.accessToken,
-                    refreshToken: '', // Refresh token is in httpOnly cookie, not in state
+                    refreshToken: refreshResponse.refreshToken, // Refresh token is in httpOnly cookie, not in state
                     expiresAt: new Date(refreshResponse.expiresAt || new Date(Date.now() + 15 * 60 * 1000)), // Default 15 min if not provided
                     user: authStore.user!, // Keep existing user data
                 });
+
+                console.log('✅ New AT', refreshResponse.accessToken);
+                console.log('✅ New RT', refreshResponse.refreshToken);
+
 
                 // Update cookies for middleware
                 if (typeof window !== 'undefined') {
@@ -114,9 +139,7 @@ class TokenRefreshService {
                     const maxAge = Math.floor((expiresAt.getTime() - Date.now()) / 1000);
 
                     document.cookie = `auth-token=${refreshResponse.accessToken}; path=/; max-age=${maxAge}; secure; samesite=strict`;
-
-                    // Note: Removed sessionStorage update - no longer used
-                    // sessionStorage.setItem('accessToken', refreshResponse.accessToken);
+                   
                 }
 
                 console.log('✅ JWT token refreshed successfully');

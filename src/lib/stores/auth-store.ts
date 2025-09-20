@@ -88,6 +88,9 @@ export const useAuthStore = create<AuthStore>()(
                         localStorage.setItem('authToken', session.token);
                         localStorage.setItem('tenantId', session.user.tenantId);
                         localStorage.setItem('user', JSON.stringify(session.user));
+                        localStorage.setItem('refreshToken', JSON.stringify(session.refreshToken));
+                        localStorage.setItem('expiresAt', session.expiresAt.toISOString());
+                        localStorage.setItem('sessionExpiry', session.expiresAt.toISOString());
                         // Note: Refresh token will be stored in httpOnly cookie by server
                         // localStorage.setItem('refreshToken', session.refreshToken);
                     }
@@ -121,6 +124,8 @@ export const useAuthStore = create<AuthStore>()(
                         localStorage.removeItem('authToken');
                         localStorage.removeItem('tenantId');
                         localStorage.removeItem('user');
+                        localStorage.removeItem('expiresAt');
+                        localStorage.removeItem('sessionExpiry');
                         // Note: Refresh token in httpOnly cookie will be cleared by server
                         // localStorage.removeItem('refreshToken');
                     }
@@ -153,23 +158,37 @@ export const useAuthStore = create<AuthStore>()(
                         const token = localStorage.getItem('authToken');
                         const refreshToken = localStorage.getItem('refreshToken');
                         const userStr = localStorage.getItem('user');
+                        const expiresAtStr = localStorage.getItem('expiresAt');
+                        const sessionExpiryStr = localStorage.getItem('sessionExpiry');
 
                         if (token && userStr) {
                             try {
                                 const user = JSON.parse(userStr);
+                                const expiresAt = expiresAtStr ? new Date(expiresAtStr) : null;
+                                const sessionExpiry = sessionExpiryStr ? new Date(sessionExpiryStr) : expiresAt;
+
                                 set({
                                     token,
                                     refreshToken,
                                     user,
+                                    expiresAt,
+                                    sessionExpiry,
                                     isAuthenticated: true,
                                     isLoading: false,
                                 }, false, 'initialize');
+
+                                // Start token refresh service after proper initialization
+                                if (token && user) {
+                                    tokenRefreshService.start();
+                                }
                             } catch (error) {
                                 console.error('Failed to parse user from localStorage:', error);
                                 // Clear invalid data
                                 localStorage.removeItem('authToken');
                                 localStorage.removeItem('refreshToken');
                                 localStorage.removeItem('user');
+                                localStorage.removeItem('expiresAt');
+                                localStorage.removeItem('sessionExpiry');
                             }
                         }
                     }
