@@ -82,9 +82,6 @@ class UserApi {
         
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
@@ -99,9 +96,6 @@ class UserApi {
         if (tenantId) {
           headers['X-Tenant-Id'] = tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         // const apiURL = createAPIString(environmentPassing, 'users', '', true, apiVersion);
         const apiURL = `${environmentPassing}/api/${apiVersion}/users`;
@@ -137,9 +131,6 @@ class UserApi {
         
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {};
 
@@ -152,9 +143,6 @@ class UserApi {
         if (tenantId) {
           headers['X-Tenant-Id'] = tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         // Try different endpoint patterns
         const apiURL = `${environmentPassing}/api/${apiVersion}/workspaces`;
@@ -187,9 +175,6 @@ class UserApi {
         
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
@@ -204,9 +189,6 @@ class UserApi {
         if (tenantId) {
           headers['X-Tenant-Id'] = tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         const apiURL = createAPIString(environmentPassing, 'users', userId, true, apiVersion);
         const response = await axios.patch(apiURL, request, {
@@ -244,9 +226,6 @@ class UserApi {
         
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {};
 
@@ -259,9 +238,6 @@ class UserApi {
         if (tenantId) {
           headers['X-Tenant-Id'] = tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         const apiURL = createAPIString(environmentPassing, 'users', userId, true, apiVersion);
         const response = await axios.get(apiURL, {

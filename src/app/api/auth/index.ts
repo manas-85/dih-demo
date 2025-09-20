@@ -302,9 +302,6 @@ class AuthApi {
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
@@ -319,9 +316,6 @@ class AuthApi {
         if (request.tenantId) {
           headers['X-Tenant-Id'] = request.tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         const apiURL = createAPIString(environmentPassing, 'auth', 'verify-password', true, apiVersion);
         const response = await axios.post(apiURL, request, {
@@ -353,9 +347,6 @@ class AuthApi {
         
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
@@ -370,9 +361,6 @@ class AuthApi {
         if (tenantId) {
           headers['X-Tenant-Id'] = tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         const apiURL = createAPIString(environmentPassing, 'auth', 'reset-password', true, apiVersion);
         const response = await axios.post(apiURL, request, {
@@ -397,9 +385,6 @@ class AuthApi {
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
-        
-        // Generate correlation ID for request tracing
-        const correlationId = crypto.randomUUID();
 
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
@@ -409,9 +394,6 @@ class AuthApi {
         if (request.tenantId) {
           headers['X-Tenant-Id'] = request.tenantId;
         }
-
-        // Add correlation ID for request tracing
-        headers['X-Correlation-ID'] = correlationId;
 
         const apiURL = createAPIString(environmentPassing, 'auth', 'verify-email', true, apiVersion);
         const response = await axios.get(`${apiURL}?token=${encodeURIComponent(request.token)}`, {
