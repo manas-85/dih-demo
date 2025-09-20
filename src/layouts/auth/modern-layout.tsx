@@ -62,8 +62,11 @@ export const Layout: FC<LayoutProps> = (props) => {
   const isVerifyPage = pathname?.includes('/verify');
   const isCreatePasswordPage = pathname?.includes('/create-password');
   const isProfileSetupPage = pathname?.includes('/profile-setup');
-  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1420));
-  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(431));
+  const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
+  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
+  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
+  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
 
   return (
     <Box
@@ -210,13 +213,14 @@ export const Layout: FC<LayoutProps> = (props) => {
             {/* Left Panel - Form Section */}
             <Box
               sx={{
-                width: '600px',
+                width: TabletSize ? '100%' : '32%',
+                textAlign: TabletSize ? 'center' : 'left',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
                 alignItems: 'center',
-                px: 8,
-                py: 4,
+                px: smallLaptop ? 2.5 : baseLaptopSize ? 4 : 8,
+                py: smallLaptop ? 2.5 : 4,
                 overflow: 'auto',
                 zIndex: 1,
                 position: 'relative',
@@ -231,18 +235,47 @@ export const Layout: FC<LayoutProps> = (props) => {
                 <Box mb={4}>
                   <img
                     src="/assets/augment-logo/augment-logo.svg"
-                    style={{ width: macDown ? '100px' : '160px' }}
+                    style={{ width: macDown ? '120px' : '160px' }}
                     alt="Augment Logo"
                   />
                 </Box>
                 {children}
               </Stack>
+
+              {TabletSize && (
+                <>
+                  {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
+                    <Stack sx={{ position: 'absolute',
+                      bottom: 30,
+                      width: 'calc(100% - 40px)',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      zIndex: 10,
+                      }}>
+                      <Typography
+                        variant="caption"
+                        sx={{                      
+                          color: (theme) => theme.palette.grey[800],
+                          fontSize: '14px',
+                          textAlign: 'center',
+                          fontWeight: 400,                      
+                        }}
+                      >
+                          © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.grey[800], }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.grey[800], }}>Manage Cookies</Link>
+                        </Typography>
+                  </Stack>
+                  )}
+                </>
+              )}
+
+              
             </Box>
 
             {/* Right Panel - Branded Section */}
             <Box
               sx={{
-                width: 'calc(100vw - 600px)',
+                width: '68%',
+                display: TabletSize ? 'none' : 'flex',
                 height: '100vh',
                 backgroundImage: 'url(/assets/login-images/login-bg.png)',
                 backgroundSize: 'cover',
@@ -262,6 +295,7 @@ export const Layout: FC<LayoutProps> = (props) => {
 
                       '& .slick-slide img' : {
                         margin: '0 auto',
+                        maxWidth: '100%',
                       },
 
                       '& .arrow-next': {
@@ -306,7 +340,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                           <img
                             src="/assets/login-images/login-slider-1.png"
                           />
-                          <Stack sx={{ width: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
+                          <Stack sx={{ maxWidth: '580px', margin: '0 auto', textAlign: 'center', color: 'common.white' }}>
                             <Typography variant="h5" sx={{ fontWeight: 600, marginTop: 3, marginBottom: 1 }}>
                               Introducing AutoReports 2.0®
                             </Typography>
@@ -349,6 +383,7 @@ export const Layout: FC<LayoutProps> = (props) => {
               {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
                 <Stack sx={{ position: 'absolute',
                   bottom: 30,
+                  width: 'calc(100% - 40px)',
                   left: '50%',
                   transform: 'translateX(-50%)',
                   zIndex: 10,
