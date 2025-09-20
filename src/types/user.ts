@@ -8,3 +8,29 @@ export interface User {
 
   [key: string]: any;
 }
+
+
+
+export interface UserGridResponseDTO {
+  data:       UserGridDTO[];
+  totalCount: number;
+  page:       number;
+  pageSize:   number;
+  totalPages: number;
+}
+
+export interface UserGridDTO {
+  id:            string;
+  firstName:     string;
+  lastName:      string;
+  phoneNo:       string;
+  email:         string;
+  jobTitle:      string;
+  team:          string;
+  isSystemAdmin: string;
+  createdAt:     Date;
+  updatedAt:     Date;
+  createdBy:     string;
+  updatedBy:     string;
+  isDeleted:     boolean;
+}
