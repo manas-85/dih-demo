@@ -8,6 +8,7 @@ import axios from 'axios';
 import {users} from './data';
 import {ClientListResponseDTO} from '@/types/auth';
 import {createAPIString, createMultiOptionAPIString} from '@/lib/utils/api-url-create';
+import {useAuthStore} from "@/stores/auth-store";
 
 const STORAGE_KEY = 'users';
 
@@ -210,14 +211,14 @@ class AuthApi {
     async login(values: { rememberMe: boolean; email: string; password: string; tenantId: string; submit: null }) {
         return new Promise(async (resolve, reject) => {
             try {
-                
+
                 debugger;
                 const environmentPassing = env.api().baseUrl;
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
                 const apiURL = createAPIString(environmentPassing, 'auth', 'login', true, apiVersion);
                 const response = await axios.post(apiURL, values, {
-                    timeout: parseInt(environmentTimeout),  
+                    timeout: parseInt(environmentTimeout),
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Tenant-Id': values.tenantId
@@ -235,7 +236,7 @@ class AuthApi {
         });
     }
 
-    async refreshToken(incomingPreviousRefreshToken?:string) {
+    async refreshToken(incomingPreviousRefreshToken?: string) {
         return new Promise(async (resolve, reject) => {
             try {
                 console.log('🔄 Calling refresh token API...');
@@ -244,15 +245,21 @@ class AuthApi {
                 const environmentPassing = env.api().baseUrl;
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
+
+                // Get authentication data from auth store
+                const authStore = useAuthStore.getState();
+                const {user} = authStore;
+
+
                 const apiURL = createAPIString(environmentPassing, 'auth', 'refresh-token', true, apiVersion);
                 const response = await axios.post(apiURL, {"refreshToken": incomingPreviousRefreshToken}, {
                     timeout: parseInt(environmentTimeout),
-                    withCredentials: true,
                     headers: {
                         'Content-Type': 'application/json',
+                        'X-Tenant-Id': user.tenantId
                     },
                 });
-                
+
                 debugger;
                 resolve({
                     accessToken: response.data?.accessToken,
