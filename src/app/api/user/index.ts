@@ -88,7 +88,7 @@ class UserApi {
     }
 
 
-    async GetUserGridData() {
+    async GetUserGridData(incomingParams?:any) {
         return new Promise(async (resolve, reject) => {
             try {
                 console.log('🔄 Calling refresh token API...');
@@ -106,8 +106,8 @@ class UserApi {
                 const tenantId = user?.tenantId || null;
 
                 const searchParams = {
-                    "page": 1,
-                    "pageSize": 1000,
+                    "page": (incomingParams?.page + 1) || 1,
+                    "pageSize": incomingParams?.pageSize || 100,
                     "sortModel": [
                         {
                             "field": "createdAt",
@@ -120,7 +120,7 @@ class UserApi {
                 const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'grid', apiVersion);
                 const response = await axios.post(apiURL, searchParams, {
                     timeout: parseInt(environmentTimeout),
-                    withCredentials: true,
+                  
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`,

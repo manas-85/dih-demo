@@ -78,6 +78,7 @@ import {userApi} from '@/app/api/user';
 import {FilterResponseDTO} from "@/types/fiter-shared";
 import {UserGridDTO, UserGridResponseDTO} from "@/types/user";
 import dayjs from "dayjs";
+import {GridRenderCellParams} from "@mui/x-data-grid-premium";
 
 const Role = [
     {
@@ -866,7 +867,16 @@ const Page = () => {
     const [isDisableDialogOpen, setDisableDialogOpen] = React.useState(false);
     const [Filteropen, setFilteropen] = useState<boolean>(false);
 
+    const [paginationModel, setPaginationModel] = React.useState({
+        page: 0,
+        pageSize: 100,
+    });
+
+
     const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]);
+    const [rowCount, setRowCount] = useState(0);
+
+    const [isDataLoading, setIsDataLoading] = useState<boolean>(false);
 
     const [openDrawer, setOpenDrawer] = React.useState(false);
     const [expanded, setExpanded] = React.useState<string | false>(false);
@@ -882,7 +892,7 @@ const Page = () => {
     const [isFilterActive, setFilterActive] = React.useState(true);
 
     const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-    const showPagination = rows.length >= 100; // Determine if pagination should be shown
+    const showPagination = true; // Determine if pagination should be shown
 
     interface StyledBadgeProps {
         bgColor?: string;
@@ -939,53 +949,53 @@ const Page = () => {
         }));
     };
     // Mapping column header names to corresponding data and state setters
-    const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-        Supervisor: {
-            name: 'Supervisor',
-            items: supervisor,
-            onChange: setSupervisor,
-            selectedDropdownValue: selectedDropdownValue['Supervisor'], // Use selectedValues state
-            setSelectedDropdownValue: handleDropdownValueChange('Supervisor'), // Use the generic handler
-            isExpanded: true,
-            fieldType: 'dropdown', // Add field type
-        },
-        Role: {
-            name: 'Role',
-            items: roles,
-            onChange: setRoles,
-            isExpanded: true,
-            selectedDropdownValue: selectedDropdownValue['Role'], // Use selectedValues state
-            setSelectedDropdownValue: handleDropdownValueChange('Role'), // Use the generic handler
-            fieldType: 'dropdown',
-        },
-        License: {
-            name: 'license',
-            items: license,
-            onChange: setLicense,
-            isExpanded: true,
-            fieldType: 'text',
-        },
-        Organization: {
-            name: 'Organization',
-            items: organization,
-            onChange: setOrganization,
-            isExpanded: true,
-            fieldType: 'text',
-        },
-        Status: {
-            name: 'Status',
-            items: status,
-            onChange: setStatus,
-            isExpanded: true,
-            fieldType: 'text',
-        },
-        'Last Login': {
-            name: 'Last Login',
-            value: dateFilters['Last Login'], // Use dateFilters for this field
-            onChange: handleDateChange('Last Login'), // Use generic date change handler
-            fieldType: 'dateTime', // Date field
-        },
-    };
+    // const categoryMapping: { [key: string]: FilterCategoryMapping } = {
+    //     Supervisor: {
+    //         name: 'Supervisor',
+    //         items: supervisor,
+    //         onChange: setSupervisor,
+    //         selectedDropdownValue: selectedDropdownValue['Supervisor'], // Use selectedValues state
+    //         setSelectedDropdownValue: handleDropdownValueChange('Supervisor'), // Use the generic handler
+    //         isExpanded: true,
+    //         fieldType: 'dropdown', // Add field type
+    //     },
+    //     Role: {
+    //         name: 'Role',
+    //         items: roles,
+    //         onChange: setRoles,
+    //         isExpanded: true,
+    //         selectedDropdownValue: selectedDropdownValue['Role'], // Use selectedValues state
+    //         setSelectedDropdownValue: handleDropdownValueChange('Role'), // Use the generic handler
+    //         fieldType: 'dropdown',
+    //     },
+    //     License: {
+    //         name: 'license',
+    //         items: license,
+    //         onChange: setLicense,
+    //         isExpanded: true,
+    //         fieldType: 'text',
+    //     },
+    //     Organization: {
+    //         name: 'Organization',
+    //         items: organization,
+    //         onChange: setOrganization,
+    //         isExpanded: true,
+    //         fieldType: 'text',
+    //     },
+    //     Status: {
+    //         name: 'Status',
+    //         items: status,
+    //         onChange: setStatus,
+    //         isExpanded: true,
+    //         fieldType: 'text',
+    //     },
+    //     'Last Login': {
+    //         name: 'Last Login',
+    //         value: dateFilters['Last Login'], // Use dateFilters for this field
+    //         onChange: handleDateChange('Last Login'), // Use generic date change handler
+    //         fieldType: 'dateTime', // Date field
+    //     },
+    // };
 
     // Memoize customFilteredRows to avoid unnecessary recalculations
     // const customFilteredRows = useMemo(() => {
@@ -1850,34 +1860,85 @@ const Page = () => {
 
 
     const columns = [
-        
+
         {
-            field: "fullName",
-            headerName: "Complete Name",
-            flex: 1,
-            valueGetter: (params) =>
-                `${params?.row?.firstName || ""} ${params?.row?.lastName || ""}`,
+            field: 'name',
+            headerName: 'Name',
+            flex: 1.5,
+            renderCell: (params: any) => (
+                <Box sx={{py: 1}}>
+                    <Typography variant="body1" sx={{fontWeight: 500}}>
+                        {`${params?.row?.fullName || "--"} `}
+                    </Typography>
+                    <Typography variant="subtitle2" color="text.secondary" sx={{mt: 0.5}}>
+                        {params?.row?.email}
+                    </Typography>
+                </Box>
+            ),
         },
+
         {
-            field: "email",
-            headerName: "Email",
+            field: "role",
+            headerName: "Role",
             flex: 1.5,
             renderCell: (params) => (
-                <Link href={`mailto:${params.value}`} className="text-blue-600 underline">
-                    {params.value}
-                </Link>
+
+                <span> {params?.value || "--"}</span>
+
             ),
+        },
+
+
+        {
+            field: "status",
+            headerName: "Status",
+            flex: 1.5,
+            renderCell: (params) => (
+
+                <span> {params?.value || "--"}</span>
+
+            ),
+        },
+
+
+        {
+            field: "lastActive",
+            headerName: "Last Active",
+            flex: 1.5,
+
+            valueFormatter: (params) =>
+                dayjs(params?.value).format("YYYY-MM-DD"),
+        },
+        {
+            field: "jobTitle",
+            headerName: "Job Title",
+            flex: 1.5,
+            hideable: true,
+            renderCell: (params) => (
+
+                <span> {params?.value || "--"}</span>
+
+            ),
+        },
+
+        {
+            field: "team",
+            headerName: "Team",
+            flex: 1,
+            hideable: true,
+            renderCell: (params) => (<span> {params?.value || "--"}</span>),
         },
         {
             field: "createdAt",
-            headerName: "Create Date & Time",
+            headerName: "Created Date",
             flex: 1.5,
+            hideable: true,
             valueFormatter: (params) =>
-                dayjs(params.value).format("YYYY-MM-DD HH:mm:ss"),
+                dayjs(params?.value).format("YYYY-MM-DD"),
         },
     ];
-    
-    
+
+
     // Function to create filterCategories based on columns order
     // const filterCategories: FilterCategoryMapping[] = (isManager ? managerColumns : technicianColumns)
     //     .map((column) => {
@@ -1901,22 +1962,73 @@ const Page = () => {
     //   ----------------------------------------------------------------------------------------------------------------
 
     // Function to fetch user grid data
-    const fetchUserGridData = async () => {
+    const fetchUserGridData = async (incomingParams?: any) => {
         try {
-            const response = await userApi.GetUserGridData();
+            setIsDataLoading(true);
+            const response = await userApi.GetUserGridData(incomingParams);
             console.log('User grid data response:', response);
             // Handle the response data here if needed
             return response;
         } catch (error) {
             console.error('Error fetching user grid data:', error);
             throw error;
+        } finally {
+            setIsDataLoading(false);
         }
     };
 
+    /**
+     *
+     * @param page
+     * @param pageSize
+     */
+    const loadGridData = async (page: number, pageSize: number) => {
+        var resultSet = await fetchUserGridData(paginationModel) as UserGridResponseDTO;
+        resultSet.data.forEach(x => {
+            x.fullName = x.firstName + " " + x.lastName;
+        })
+        const totalRows = resultSet.totalCount;
+        const totalPages = resultSet.totalPages;
+        setRowCount(totalRows);
+        setAllUsersList(resultSet.data);
+    };
+
+
+    useEffect(() => {
+        loadGridData(paginationModel.page, paginationModel.pageSize);
+    }, [paginationModel.page, paginationModel.pageSize]);
+
+    // Handle pagination model change
+    const handlePaginationModelChange = (newPaginationModel) => {
+
+        // If page size changed, reset page to 0
+        if (newPaginationModel.pageSize !== paginationModel.pageSize) {
+            setPaginationModel({
+                page: 0,
+                pageSize: newPaginationModel.pageSize
+            });
+        } else {
+            setPaginationModel(newPaginationModel);
+        }
+        
+        
+        // setPaginationModel(newPaginationModel);
+    };
+
+    // Add ref to track if data has been fetched
+    const hasFetchedData = useRef(false);
+
     // Network call to get filter options before grid renders
     useEffect(() => {
+        // Prevent double execution in development mode
+        if (hasFetchedData.current) {
+            return;
+        }
+
         const fetchFilterOptions = async () => {
             try {
+                hasFetchedData.current = true;
+                setIsDataLoading(true);
                 debugger;
                 const response: FilterResponseDTO = await userApi.GetFilterOptions() as FilterResponseDTO;
 
@@ -1924,12 +2036,19 @@ const Page = () => {
 
                 // After filter options are successfully fetched, call GetUserGridData
                 const userResponse = await fetchUserGridData() as UserGridResponseDTO;
+                userResponse.data.forEach(x => {
+                    x.fullName = x.firstName + " " + x.lastName;
+                })
+                const totalRows = userResponse.totalCount;
+                const totalPages = userResponse.totalPages;
                 setAllUsersList(userResponse.data);
 
                 return response;
 
             } catch (error) {
                 console.error('Error fetching filter options:', error);
+                hasFetchedData.current = false; // Reset on error to allow retry
+                setIsDataLoading(false); // Reset loading state on error
                 return null;
             }
         };
@@ -2131,19 +2250,13 @@ const Page = () => {
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesListView}
                         pagination={showPagination}
-                        hideFooterRowCount
-                        hideFooter
-                        hideFooterSelectedRowCount
-                        initialState={{
-                            pagination: {
-                                paginationModel: {
-                                    pageSize: 1000,
-                                },
-                            },
-                        }}
-                        disableVirtualization
+                        paginationMode="server"
+                        paginationModel={paginationModel}
+                        onPaginationModelChange={handlePaginationModelChange}
+                        loading={isDataLoading}
+                        rowCount={rowCount}
                         getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-                        pageSizeOptions={[100, 250, 1000]}
+                        pageSizeOptions={[100, 250, 500]}
                         checkboxSelection
                         disableRowSelectionOnClick
                         disableAggregation
@@ -2165,7 +2278,7 @@ const Page = () => {
                                 setFilterButtonEl,
                                 setColumnsButtonEl,
                                 setFilterActive,
-                                loadingState: loading,
+                                loadingState: isDataLoading || loading,
                                 showCustomMenuButton: true,
                                 showFilterButton: false,
                                 onCustomFilterButtonClick,
@@ -2789,8 +2902,8 @@ const Page = () => {
                 onApplyFilters={handleApplyFilters}
                 onDockChange={handleDockChange}
                 handleDateChange={handleDateChange}
-                appliedFilters={appliedFilters} 
-                filterCategories={[]}            />
+                appliedFilters={appliedFilters}
+                filterCategories={[]}/>
         </UserGroupPermissionGuard>
     );
 };
