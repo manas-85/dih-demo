@@ -11,8 +11,8 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { UiProvider } from 'src/providers//ui';
 
-// Remove if locales are not used
-//import 'src/locales/i18n';
+// Initialize i18n
+import 'src/locales/i18n';
 
 import { RTL } from 'src/components/rtl';
 import { SplashScreen } from 'src/components/splash-screen';

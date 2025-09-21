@@ -83,11 +83,10 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
   const anchorMenu = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (customMenuOpen) {
-      setOpenMenu(false); // If the parent passed the prop, set it
+    if (customMenuOpen !== undefined) {
+      setOpenMenu(customMenuOpen);
     }
-    console.log('customMenuOpen:', customMenuOpen);
-  }, [customMenuOpen, openMenu]);
+  }, [customMenuOpen]);
   return (
     <>
       {!isIconButton ? (
