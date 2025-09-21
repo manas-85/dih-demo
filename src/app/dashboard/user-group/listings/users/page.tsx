@@ -1914,6 +1914,7 @@ const Page = () => {
             headerName: "Job Title",
             flex: 1.5,
             hideable: true,
+            hide: true,
             renderCell: (params) => (
 
                 <span> {params?.value || "--"}</span>
@@ -1926,6 +1927,7 @@ const Page = () => {
             headerName: "Team",
             flex: 1,
             hideable: true,
+            hide: true,
             renderCell: (params) => (<span> {params?.value || "--"}</span>),
         },
         {
@@ -1933,6 +1935,7 @@ const Page = () => {
             headerName: "Created Date",
             flex: 1.5,
             hideable: true,
+            hide: true,
             valueFormatter: (params) =>
                 dayjs(params?.value).format("YYYY-MM-DD"),
         },
