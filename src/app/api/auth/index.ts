@@ -182,10 +182,10 @@ class AuthApi {
         return new Promise(async (resolve, reject) => {
             try {
                 debugger;
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
-                const Parameters: { Key: string; Value: string | number | boolean | null }[] = [{
+                let environmentPassing = env.api().baseUrl;
+                let environmentTimeout = env.config().timeout;
+                let apiVersion = env.config().apiVersion;
+                let Parameters: { Key: string; Value: string | number | boolean | null }[] = [{
                     Key: 'email',
                     Value: incomingParameters.email,
                 }];

@@ -4,7 +4,7 @@ import {env} from '@/lib/utils/environment';
 import axios from 'axios';
 import {useAuthStore} from 'src/lib/stores/auth-store';
 import {FilterResponseDTO} from "@/types/fiter-shared";
-import {UserGridResponseDTO} from "@/types/user";
+import {CreateUsersQueueRequest, UserGridResponseDTO} from "@/types/user";
 
 type UpdateUserRequest = {
     firstName?: string;
@@ -134,6 +134,41 @@ class UserApi {
             } catch (error) {
                 // console.error('[Auth Api - refreshToken]: ', error);
                 reject(throwAxiosError(error, 'Auth Api - refreshToken'));
+            }
+        });
+    }
+
+
+    async CreateUsersQueue(userData: CreateUsersQueueRequest) {
+        return new Promise(async (resolve, reject) => {
+            try {
+                console.log('🔄 Creating user in queue...');
+
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+
+                // Get authentication data from auth store
+                const authStore = useAuthStore.getState();
+                const {token, user} = authStore;
+
+                // Get tenant ID from user object in auth store
+                const tenantId = user?.tenantId || null;
+
+                const apiURL = createMultiOptionAPIString(environmentPassing, 'users', null, apiVersion);
+                const response = await axios.post(apiURL, userData, {
+                    timeout: parseInt(environmentTimeout),
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                        'X-Tenant-Id': tenantId,
+                    },
+                });
+
+                resolve(response.data);
+
+            } catch (error) {
+                reject(throwAxiosError(error, 'User Api - CreateUsersQueue'));
             }
         });
     }
