@@ -2365,7 +2365,7 @@ const Page = () => {
                                                 title: 'Bulk User',
                                                 text: 'Set up accounts for multiple users',
                                                 onClick: () => {
-                                                    router.push(paths.dashboard.users.createUser.index);
+                                                    router.push(paths.dashboard.users.bulkUsers.index);
                                                     handleClose();
                                                 },
                                             },

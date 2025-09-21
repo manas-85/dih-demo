@@ -42,6 +42,12 @@ import {CreateUsersQueueRequest} from '@/types/user';
 import {
     StyledDataGrid,
 } from 'src/custom-components/reusable-functions/functions';
+import {useMounted} from "@/hooks/use-mounted";
+import {useUI} from "@/hooks/use-ui";
+import {UiContextType} from "@/providers/ui";
+import {useLoadingDelay} from "@/custom-hooks/useLoadingDelay";
+import {HttpStatusCode} from "axios";
+
 
 // Define the row data structure
 interface UserRow extends GridValidRowModel {
@@ -192,6 +198,12 @@ export default function CreateUserBulkPage() {
         errors: string[];
     }>({success: 0, failed: 0, errors: []});
 
+    // Hooks
+    const isMounted = useMounted();
+    const { setComponent } = useUI<UiContextType>();
+    const loading = useLoadingDelay();
+    const { showSnackbar } = useUI();
+
     // Initialize with 10 empty rows
     React.useEffect(() => {
         const initialRows: UserRow[] = Array.from({length: 10}, (_, index) => ({
@@ -260,11 +272,10 @@ export default function CreateUserBulkPage() {
         return rows.map(row => validateRow(row));
     }, [rows, validateRow]);
 
-    // Check if all required fields are valid
+    // Check if at least one row has valid required fields
     const isSaveEnabled = useMemo(() => {
-        debugger;
         const validatedRows = validateAllRows();
-        return validatedRows.every(row =>
+        return validatedRows.some(row =>
             !row.errors?.email &&
             !row.errors?.role &&
             row.email.trim() !== '' &&
@@ -274,7 +285,6 @@ export default function CreateUserBulkPage() {
 
     // Handle cell edit commit
     const handleCellEditCommit = useCallback((params: any) => {
-        debugger;
         const {id, field, value} = params;
 
         setRows(prevRows => {
@@ -287,6 +297,15 @@ export default function CreateUserBulkPage() {
             });
             return updatedRows;
         });
+    }, [validateRow]);
+
+    // Process row update (recommended approach for MUI DataGrid)
+    const processRowUpdate = useCallback((newRow: UserRow, oldRow: UserRow) => {
+        const updatedRow = validateRow(newRow);
+        setRows(prevRows => 
+            prevRows.map(row => row.id === newRow.id ? updatedRow : row)
+        );
+        return updatedRow;
     }, [validateRow]);
 
     // Add new row
@@ -326,6 +345,7 @@ export default function CreateUserBulkPage() {
         }));
         setRows(initialRows);
         setSaveResults({success: 0, failed: 0, errors: []});
+        setIsSaving(false); // Reset saving state
     }, []);
 
     // Save all rows
@@ -340,7 +360,8 @@ export default function CreateUserBulkPage() {
             !row.errors?.email &&
             !row.errors?.role &&
             row.email.trim() !== '' &&
-            row.role.trim() !== ''
+            row.role.trim() !== '' &&
+            (row.saveStatus === 'pending' || row.saveStatus === 'error') // Process pending and error rows
         );
 
         let successCount = 0;
@@ -348,62 +369,133 @@ export default function CreateUserBulkPage() {
         const errors: string[] = [];
         const updatedRows: UserRow[] = [];
 
-        // Update all rows to show they're being processed
+        // Update pending and error rows to show they're being processed
         setRows(prevRows =>
             prevRows.map(row => {
                 const isValidRow = validRows.find(vr => vr.id === row.id);
-                if (isValidRow) {
-                    return {...row, saveStatus: 'pending' as const};
+                if (isValidRow && (row.saveStatus === 'pending' || row.saveStatus === 'error')) {
+                    return {...row, saveStatus: 'pending' as const}; // Mark as pending during processing
                 }
                 return row;
             })
         );
 
         for (const row of validRows) {
+            const userData: CreateUsersQueueRequest = {
+                firstName: row.firstName || '',
+                lastName: row.lastName || '',
+                email: row.email,
+                isSystemAdmin: row.role === 'System Admin',
+                workspace: row.workspace || '',
+                shouldInvite: true,
+                workspaces: [],
+            };
+
             try {
-                const userData: CreateUsersQueueRequest = {
-                    firstName: row.firstName || '',
-                    lastName: row.lastName || '',
-                    email: row.email,
-                    isSystemAdmin: row.role === 'System Admin',
-                    workspace: row.workspace || '',
-                    shouldInvite: true,
-                    workspaces: [],
-                };
-
-                await userApi.CreateUsersQueue(userData);
-                successCount++;
-
-                // Update row status to saved
-                setRows(prevRows =>
-                    prevRows.map(r =>
-                        r.id === row.id
-                            ? {...r, saveStatus: 'saved' as const}
-                            : r
-                    )
-                );
+                const response = await userApi.CreateUsersQueue(userData);
+                
+                debugger;
+                // Check if response indicates success (status 200, 201, 202)
+                if (response && (response?.status === HttpStatusCode.Ok || response?.status === HttpStatusCode.Created || response?.status === HttpStatusCode.Accepted)) {
+                    successCount++;
+                    
+                    // Update row status to saved
+                    setRows(prevRows =>
+                        prevRows.map(r =>
+                            r.id === row.id
+                                ? {...r, saveStatus: 'saved' as const}
+                                : r
+                        )
+                    );
+                } else {
+                    // Handle unexpected success status codes
+                    failedCount++;
+                    setRows(prevRows =>
+                        prevRows.map(r =>
+                            r.id === row.id
+                                ? {
+                                    ...r,
+                                    saveStatus: 'error' as const,
+                                    saveError: 'Unexpected response status'
+                                }
+                                : r
+                        )
+                    );
+                }
             } catch (error: any) {
-                failedCount++;
-                const errorMessage = error?.response?.data?.message || error?.message || 'Unknown error';
-                errors.push(`Row ${row.id}: ${errorMessage}`);
-
-                // Update row status to error
-                setRows(prevRows =>
-                    prevRows.map(r =>
-                        r.id === row.id
-                            ? {
-                                ...r,
-                                saveStatus: 'error' as const,
-                                saveError: errorMessage
-                            }
-                            : r
-                    )
-                );
+                // Handle errors from the API call
+                const statusCode = error?.status;
+                const errorData = error?.error || error?.message;
+                
+                if (statusCode === HttpStatusCode.TooManyRequests) {
+                    // Rate limit exceeded
+                    const message = errorData?.message || 'Too many requests. Please try again later.';
+                    showSnackbar('error', message);
+                    failedCount++;
+                    
+                    // Update row status to error
+                    setRows(prevRows =>
+                        prevRows.map(r =>
+                            r.id === row.id
+                                ? {
+                                    ...r,
+                                    saveStatus: 'error' as const,
+                                    saveError: message
+                                }
+                                : r
+                        )
+                    );
+                } else if (statusCode === HttpStatusCode.BadRequest) {
+                    // 400 Bad Request - show validation errors
+                    let errorMessage = 'Bad Request - Invalid data provided';
+                    
+                    if (errorData?.errors && Array.isArray(errorData.errors)) {
+                        errorMessage = errorData.errors.join(', ');
+                    } else if (errorData?.message) {
+                        errorMessage = errorData.message;
+                    } else if (typeof errorData === 'string') {
+                        errorMessage = errorData;
+                    }
+                    
+                    showSnackbar('error', errorMessage);
+                    failedCount++;
+                    
+                    // Update row status to error
+                    setRows(prevRows =>
+                        prevRows.map(r =>
+                            r.id === row.id
+                                ? {
+                                    ...r,
+                                    saveStatus: 'error' as const,
+                                    saveError: errorMessage
+                                }
+                                : r
+                        )
+                    );
+                } else {
+                    // Other errors
+                    const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
+                    failedCount++;
+                    
+                    // Update row status to error
+                    setRows(prevRows =>
+                        prevRows.map(r =>
+                            r.id === row.id
+                                ? {
+                                    ...r,
+                                    saveStatus: 'error' as const,
+                                    saveError: errorMessage
+                                }
+                                : r
+                        )
+                    );
+                }
             }
         }
 
         setSaveResults({success: successCount, failed: failedCount, errors});
         setIsSaving(false);
+        
     }, [isSaveEnabled, validateAllRows]);
 
     // Calculate stats
@@ -706,7 +798,7 @@ export default function CreateUserBulkPage() {
                     editMode="cell"
                     rowModesModel={rowModesModel}
                     onRowModesModelChange={setRowModesModel}
-                    onCellEditStop={handleCellEditCommit}
+                    processRowUpdate={processRowUpdate}
                     disableRowSelectionOnClick
                     hideFooter
                     autoHeight={false}

@@ -270,6 +270,7 @@ export const paths = {
       },
       bulkUsers:{
         index: '/dashboard/user-group/create-user-bulk',
+        
       }
     },
     preferences: {
