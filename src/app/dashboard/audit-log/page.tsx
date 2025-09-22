@@ -30,6 +30,9 @@ import {
   Tabs,
   Tab,
   Typography,
+  alpha,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import React, { useState, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -70,6 +73,10 @@ import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro
 import { auditApi } from 'src/app/api/audit';
 import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
 import { UserGroupPermissionGuard } from '@/components/guards/user-group-permission-guard';
+import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui';
 
 type Severity = 'Critical' | 'Low' | 'Medium' | 'High';
 
@@ -104,6 +111,10 @@ const Page = () => {
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(false);
+  const isMounted = useMounted();
+  const { setComponent } = useUI<UiContextType>();
+  const theme = useTheme(); 
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   function stringAvatar(name: string) {
     if (!name || typeof name !== 'string') {
@@ -301,6 +312,19 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
   }, [auditData]);
 
+
+  useEffect(() => {
+    if (isMounted()) {
+      setComponent(
+        <NavInfo
+          title="Audit Log"
+          showProjectInfo={false}
+          subTitle="Efficiently manage and monitor all ticket data within a centralized system"
+        />
+      );
+    }
+  }, [isMounted, setComponent]);
+
   // Export functionality
   const handleExport = () => {
     // Create CSV content
@@ -380,37 +404,50 @@ const Page = () => {
   return (
     <>
       <UserGroupPermissionGuard>
-        <Card
+
+      <Box
+        sx={(theme) => ({
+          borderBottom: 1,
+          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+          backdropFilter: 'blur(6px)',
+          backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
+          position: 'sticky',
+          top: tabletSize ? '120px' : '58px',
+          zIndex: (theme) => theme.zIndex.appBar,
+        })}
+      >
+        <Tabs
+          value={activeTab}
+          onChange={handleTabChange}
           sx={{
-            minHeight: 'calc(100vh - 142px)',
+            '& .MuiTab-root': {
+              textTransform: 'none',
+              fontWeight: 500,
+              fontSize: '14px',
+              minHeight: '48px',
+            },
+            '& .Mui-selected': {
+              color: 'primary.main',
+              fontWeight: 600,
+            },
           }}
         >
-          {/* Tabs Section */}
-          <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-            <Tabs
-              value={activeTab}
-              onChange={handleTabChange}
-              sx={{
-                '& .MuiTab-root': {
-                  textTransform: 'none',
-                  fontWeight: 500,
-                  fontSize: '14px',
-                  minHeight: '48px',
-                },
-                '& .Mui-selected': {
-                  color: 'primary.main',
-                  fontWeight: 600,
-                },
-              }}
-            >
-              <Tab label='All Logs' />
-              <Tab label='Login History' />
-              <Tab label='Security Activity' />
-            </Tabs>
-          </Box>
+          <Tab label='All Logs' />
+          <Tab label='Login History' />
+          <Tab label='Security Activity' />
+        </Tabs>
+      </Box>
 
-          <div style={{ height: 'calc(100vh - 263px)' }}>
-            <StyledDataGrid
+
+
+
+        <Card
+          sx={{
+            height: 'calc(100vh - 142px)',
+            mt: 2,
+          }}
+        >
+          <StyledDataGrid
               rows={auditData}
               columns={columns}
               density={density}
@@ -471,7 +508,6 @@ const Page = () => {
                   : setRowSelectionModel(false);
               }}
             />
-          </div>
         </Card>
 
         <Drawer
