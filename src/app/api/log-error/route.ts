@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
         url: request.url,
         method: request.method,
         userAgent: request.headers.get('user-agent'),
-        ip: request.ip || request.headers.get('x-forwarded-for') || 'unknown',
+        ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
       },
       request: {
         url: request.url,
