@@ -253,7 +253,7 @@ export function useDevComponentLogging(
     return () => {
       DevLogger.component(componentName, 'unmounted', props);
     };
-  }, []);
+  }, [componentName, props]);
 
   React.useEffect(() => {
     DevLogger.component(componentName, 'updated', props);

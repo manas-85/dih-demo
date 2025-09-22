@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api/client';
 import { createRateLimiter } from '@/lib/utils/rateLimiter';
 import { Button } from '@/components/ui/button';
@@ -35,15 +35,15 @@ export const RateLimitingDemo: React.FC = () => {
     setLogs(prev => [`[${timestamp}] ${message}`, ...prev.slice(0, 9)]);
   };
 
-  const updateStatus = () => {
+  const updateStatus = useCallback(() => {
     const limiterStatus = customLimiter.getQueueStatus();
     setStatus(limiterStatus);
-  };
+  }, [customLimiter]);
 
   useEffect(() => {
     const interval = setInterval(updateStatus, 1000);
     return () => clearInterval(interval);
-  }, [customLimiter, updateStatus]);
+  }, [updateStatus]);
 
   const testDefaultRateLimit = async () => {
     setIsLoading(true);
