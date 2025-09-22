@@ -203,6 +203,7 @@ class UserApi {
                         },
                     ],
                     filterModel: {},
+                    globalSearch: incomingParams?.searchQuery || ""
                 };
 
                 const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'grid', apiVersion);

@@ -2112,7 +2112,7 @@ const Page = () => {
             // Include search query in the parameters
             const params = {
                 ...paginationModel,
-                searchQuery: searchQuery || undefined, // Only include if search query exists
+                searchQuery: searchQuery || incomingsearchQuery || undefined, // Only include if search query exists
             };
             
             var resultSet = await fetchUserGridData(params) as UserGridResponseDTO;
