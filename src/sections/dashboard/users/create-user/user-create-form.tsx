@@ -17,7 +17,7 @@ import { paths } from 'src/paths';
 import { Chip, Divider, Checkbox, FormControlLabel } from '@mui/material';
 import { AddOption } from './add-option';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { userApi } from 'src/app/api/User';
+import {userApi} from '@/app/api/Users';
 
 interface Values {
   email: string;

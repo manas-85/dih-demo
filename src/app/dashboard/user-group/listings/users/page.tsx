@@ -74,7 +74,7 @@ import AdvancedFiltersPanel, {
     filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import {UserGroupPermissionGuard} from 'src/components/guards/user-group-permission-guard';
-import {userApi} from '@/app/api/user';
+import {userApi} from '@/app/api/Users';
 import {FilterResponseDTO} from "@/types/fiter-shared";
 import {UserGridDTO, UserGridResponseDTO} from "@/types/user";
 import dayjs from "dayjs";

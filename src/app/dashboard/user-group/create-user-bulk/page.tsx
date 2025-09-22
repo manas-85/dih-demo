@@ -37,7 +37,7 @@ import {
     Pending as PendingIcon,
     Refresh as RefreshIcon
 } from '@mui/icons-material';
-import {userApi} from '@/app/api/user';
+import {userApi} from '@/app/api/Users';
 import {CreateUsersQueueRequest} from '@/types/user';
 import {
     StyledDataGrid,
@@ -177,7 +177,7 @@ const ErrorCellRenderer = (params: GridCellParams) => {
             textAlign: 'center'
         }}>
             <Typography variant="body2" color={error ? 'error' : 'inherit'}>
-                {params.value || ''}
+                {String(params.value || '')}
             </Typography>
             {error && (
                 <Typography variant="caption" color="error" display="block">
@@ -392,7 +392,7 @@ export default function CreateUserBulkPage() {
             };
 
             try {
-                const response = await userApi.CreateUsersQueue(userData);
+                const response = await userApi.CreateUsersQueue(userData) as { data: any; status: number };
                 
                 debugger;
                 // Check if response indicates success (status 200, 201, 202)

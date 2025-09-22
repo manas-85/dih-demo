@@ -19,7 +19,7 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
-import { userApi } from 'src/app/api/User';
+import { userApi } from '@/app/api/Users';
 import toast from 'react-hot-toast';
 
 const Page = () => {

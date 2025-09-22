@@ -18,7 +18,7 @@ import { paths } from 'src/paths';
 import { useUI } from 'src/hooks/use-ui';
 import { RouterLink } from 'src/components/router-link';
 import { useAuthStore } from '@/lib/stores/auth-store';
-import { userApi } from '@/app/api/User';
+import {userApi} from '@/app/api/Users';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
 
