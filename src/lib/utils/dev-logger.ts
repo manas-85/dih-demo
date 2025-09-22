@@ -12,8 +12,8 @@
 // Import the development logger (will be no-op in production and browser)
 let devLogger: any = null;
 
-// Only import the logger on the server side
-if (typeof window === 'undefined' && typeof process !== 'undefined') {
+// Only import the logger on the server side and in development
+if (typeof window === 'undefined' && typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
   try {
     devLogger = require('../../../log/dev-logging-handler');
   } catch (error) {
