@@ -72,6 +72,9 @@ const Page = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
   
+  // Get action parameter from URL
+  const action = searchParams.get('action');
+  
   // Get verification data from auth store
   const verificationData = useAuthStore(state => state.verificationData);
   const userId = verificationData?.userId || '';
@@ -185,9 +188,15 @@ const Page = () => {
   const isPasswordValid = hasMinLength && hasLowercase && hasUppercase && hasNumberSymbol && hasNoSpaces;
   const isFormValid = isPasswordValid && passwordsMatch;
 
+  // Determine text content based on action
+  const isResetPassword = action === 'reset';
+  const pageTitle = isResetPassword ? 'Reset your password' : 'Create your password';
+  const buttonText = isResetPassword ? 'Reset Password' : 'Create Password';
+  const seoTitle = isResetPassword ? 'Reset your password' : 'Create your password';
+
   return (
     <>
-      <Seo title="Create your password" />
+      <Seo title={seoTitle} />
 
       <form
         onSubmit={formik.handleSubmit}
@@ -211,7 +220,7 @@ const Page = () => {
               variant="h4"
               sx={{ textAlign: 'center', fontWeight: 'bold' }}
             >
-              Create your password
+              {pageTitle}
             </Typography>
           </Stack>
 
@@ -463,7 +472,7 @@ const Page = () => {
                   },
                 }}
               >
-                Create Password
+                {buttonText}
               </LoadingButton>
             </Stack>
           </Stack>
