@@ -11,11 +11,11 @@ import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { Seo } from 'src/components/seo';
-import { usePageView } from 'src/hooks/use-page-view';
+import { usePageView } from 'src/lib/hooks/use-page-view';
 import { AccountGeneralSettings } from 'src/sections/dashboard/account/account-general-settings';
 import { Button } from '@mui/material';
 import { paths } from 'src/paths';
-import { useUI } from 'src/hooks/use-ui';
+import { useUI } from 'src/lib/hooks/use-ui';
 import { RouterLink } from 'src/components/router-link';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import {userApi} from '@/app/api/Users';

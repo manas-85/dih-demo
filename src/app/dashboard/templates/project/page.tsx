@@ -42,7 +42,6 @@ import {
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
-  DataGridPro,
   GridColDef,
   GridToolbarColumnsButton,
   GridToolbarContainer,

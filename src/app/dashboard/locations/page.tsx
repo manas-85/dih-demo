@@ -42,12 +42,9 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
-
   GridRowSelectionModel,
   GridPaginationModel,
   GridDensity,
-  GridExceljsProcessInput,
-  gridClasses,
   GridPrintExportOptions,
 } from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
@@ -2447,7 +2444,7 @@ const Page = () => {
 
     return `${localDate} ${localTime}`;
   };
-  const exceljsPreProcess = ({ workbook, worksheet }: GridExceljsProcessInput) => {
+  const exceljsPreProcess = ({ workbook, worksheet }: any) => {
     // Set document meta data
     workbook.creator = 'MUI-X team';
     workbook.created = new Date();
@@ -2487,7 +2484,7 @@ const Page = () => {
       fgColor: { argb: 'FF0077C0' }, // Fill color blue
     };
   };
-  const exceljsPostProcess = ({ workbook, worksheet }: GridExceljsProcessInput) => {
+  const exceljsPostProcess = ({ workbook, worksheet }) => {
     // Get the header row
     const headerRow = worksheet.getRow(3);
 

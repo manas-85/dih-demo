@@ -865,7 +865,7 @@ class UserApi {
     }
 
 
-    async DeleteUserIndividual(userId: string): Promise<void> {
+    async DeleteUserIndividual(userId: string): Promise<any> {
         return new Promise(async (resolve, reject) => {
             try {
                 console.log('🔄 Creating user in queue...');
