@@ -1,12 +1,14 @@
 /**
  * Development Logging Demo Page
- * 
+ *
  * This page demonstrates the development logging functionality.
  * It includes interactive examples and API testing capabilities.
- * 
+ *
  * @author Augment-UI Team
  * @version 1.0.0
  */
+
+'use client';
 
 import dynamic from 'next/dynamic';
 
