@@ -181,7 +181,7 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
                   logClick('increment-button');
                 }}
                 variant='outlined'
-                size='sm'
+                size='small'
               >
                 Increment Count
               </Button>
