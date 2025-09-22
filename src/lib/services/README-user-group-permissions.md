@@ -22,7 +22,7 @@ The User Group Permission Service is designed to:
 The easiest way to protect a page is to wrap it with the `UserGroupPermissionGuard` component:
 
 ```tsx
-import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
+import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
 
 const MyPage = () => {
   return (
