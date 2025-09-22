@@ -13,6 +13,9 @@ COPY package.json pnpm-lock.yaml* .npmrc* ./
 # Install dependencies
 RUN pnpm install --frozen-lockfile
 
+# Run quality checks
+RUN pnpm run type-check && pnpm run lint
+
 # Stage 2: Builder
 FROM node:20-alpine AS builder
 RUN apk add --no-cache libc6-compat
