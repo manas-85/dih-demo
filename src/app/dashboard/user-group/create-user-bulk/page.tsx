@@ -37,7 +37,7 @@ import {
     Pending as PendingIcon,
     Refresh as RefreshIcon
 } from '@mui/icons-material';
-import {userApi} from '@/app/api/user';
+import {userApi} from '@/app/api/Users';
 import {CreateUsersQueueRequest} from '@/types/user';
 import {WorkspacesApiInstance} from '@/app/api/workspaces';
 import {

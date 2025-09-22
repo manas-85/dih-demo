@@ -69,7 +69,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
 import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
-import { UserGroupPermissionGuard } from '@/components/guards/user-group-permission-guard';
+import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
 
 type Severity = 'Critical' | 'Low' | 'Medium' | 'High';
 
