@@ -1173,6 +1173,7 @@ const Page = () => {
         };
 
         const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
+        const [selectedRowIds, setSelectedRowIds] = React.useState<string[]>([]);
 
         const [anchorActiveBtn, setAnchorActiveBtn] = React.useState<null | HTMLElement>(null);
         const openActiveBtn = Boolean(anchorActiveBtn);
@@ -2124,9 +2125,63 @@ const Page = () => {
             setAllUsersList(resultSet.data);
         };
 
+        // Function to delete selected users
+        const handleDeleteUsers = async () => {
+            if (selectedRowIds.length === 0) {
+                showSnackbar('error', 'No users selected for deletion');
+                return;
+            }
+
+            try {
+                setIsDataLoading(true);
+                let successCount = 0;
+                let errorCount = 0;
+                const errors: string[] = [];
+
+                // Delete each user individually
+                for (const userId of selectedRowIds) {
+                    try {
+                        await userApi.DeleteUserIndividual(userId);
+                        successCount++;
+                    } catch (error: any) {
+                        errorCount++;
+                        const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+                        errors.push(`User ID ${userId}: ${errorMessage}`);
+                        console.error(`Failed to delete user ${userId}:`, error);
+                    }
+                }
+
+                // Show appropriate snackbar based on results
+                if (successCount > 0 && errorCount === 0) {
+                    showSnackbar(
+                        'success', 
+                        successCount === 1 ? 'User deleted successfully' : `${successCount} users deleted successfully`
+                    );
+                } else if (successCount > 0 && errorCount > 0) {
+                    showSnackbar(
+                        'warning', 
+                        `${successCount} users deleted successfully, ${errorCount} failed. Check console for details.`
+                    );
+                } else {
+                    showSnackbar('error', 'Failed to delete users. Check console for details.');
+                }
+
+                // Clear selection and refresh grid data
+                setSelectedRowIds([]);
+                setRowSelectionModel(false);
+                await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery);
+
+            } catch (error) {
+                console.error('Error during bulk delete operation:', error);
+                showSnackbar('error', 'An unexpected error occurred during deletion');
+            } finally {
+                setIsDataLoading(false);
+            }
+        };
+
 
         useEffect(() => {
-            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery);
+            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery).then(r => console.log(r));
         }, [paginationModel.page, paginationModel.pageSize, searchQuery]);
 
 // Handle pagination model change
@@ -2481,11 +2536,8 @@ const Page = () => {
                             }}
 
                             onRowSelectionModelChange={(newRowSelectionModel) => {
-                                {
-                                    newRowSelectionModel.length > 0
-                                        ? setRowSelectionModel(true)
-                                        : setRowSelectionModel(false);
-                                }
+                                setSelectedRowIds(newRowSelectionModel as string[]);
+                                setRowSelectionModel(newRowSelectionModel.length > 0);
                             }}
                         />
                     </div>
@@ -2913,6 +2965,7 @@ const Page = () => {
                     }
                 />
                 <CustomDialog
+                    id="dialog-deletion"
                     isOpen={isDeleteDialogOpen}
                     onClose={handleDialogClose}
                     icon={faTrash}
@@ -2931,12 +2984,9 @@ const Page = () => {
                             setRowLevelAction(false);
                         }, 1000);
                     }}
-                    Button2={() => {
-                        showSnackbar(
-                            'success',
-                            isRowLevelAction ? 'User deleted successfully	' : 'User(s) deleted successfully	'
-                        );
+                    Button2={async () => {
                         setDeleteDialogOpen(false);
+                        await handleDeleteUsers();
                         setTimeout(() => {
                             setRowLevelAction(false);
                         }, 1000);
