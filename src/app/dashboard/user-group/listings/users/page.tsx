@@ -73,8 +73,8 @@ import AdvancedFiltersPanel, {
     QuickFilterType,
     filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import {UserGroupPermissionGuard} from 'src/components/guards/user-group-permission-guard';
 import {userApi} from '@/app/api/Users';
+import {UserGroupPermissionGuard} from 'src/components/guards/admin-permission-guard';
 import {FilterResponseDTO} from "@/types/fiter-shared";
 import {UserGridDTO, UserGridResponseDTO} from "@/types/user";
 import dayjs from "dayjs";
@@ -1865,6 +1865,7 @@ const Page = () => {
                     field: 'name',
                     headerName: 'Name',
                     flex: 1.5,
+                    hideable:false,
                     type: "string",
                     renderCell: (params: any) => (
                         <>
@@ -1888,12 +1889,12 @@ const Page = () => {
                         </>
                     ),
                 },
-
                 {
                     field: "role",
                     headerName: "Role",
                     type: "string",
                     flex: 1.5,
+                    hideable:false,
                     renderCell: (params) => (
 
                         <>
@@ -1912,12 +1913,11 @@ const Page = () => {
 
                     ),
                 },
-
-
                 {
                     field: "status",
                     headerName: "Status",
                     flex: 1.5,
+                    hideable:false,
                     renderCell: (params) => (
 
                         <>
@@ -1935,14 +1935,27 @@ const Page = () => {
 
                     ),
                 },
-
-
                 {
                     field: "lastActive",
                     headerName: "Last Active",
                     flex: 1.5,
-                    valueFormatter: (params) =>
-                        dayjs(params).format("YYYY-MMM-DD"),
+                    hideable:false,
+                    renderCell: (params) => (
+
+                        <>
+                            {isDataLoading ? (
+                                <Skeleton
+                                    width={30}
+                                    height={30}
+                                    animation="wave"
+                                    variant="rounded"
+                                />
+                            ) : (
+                                <span> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</span>
+                            )}
+                        </>
+
+                    ),
 
                 },
                 {
@@ -1968,7 +1981,6 @@ const Page = () => {
 
                     ),
                 },
-
                 {
                     field: "team",
                     headerName: "Team",
@@ -1989,15 +2001,28 @@ const Page = () => {
                         </>
                     ),
                 },
-
                 {
                     field: "createdAt",
                     headerName: "Created Date",
                     flex: 1.5,
                     hideable: true,
-                    type: "date",
-                    valueFormatter: (params) =>
-                        dayjs(params).format("YYYY-MMM-DD"),
+                    
+                    renderCell: (params) => (
+
+                        <>
+                            {isDataLoading ? (
+                                <Skeleton
+                                    width={30}
+                                    height={30}
+                                    animation="wave"
+                                    variant="rounded"
+                                />
+                            ) : (
+                                <span> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</span>
+                            )}
+                        </>
+
+                    ),
                 },
             ]
         ;

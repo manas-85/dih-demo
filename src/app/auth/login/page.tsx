@@ -151,7 +151,7 @@ const Page = () => {
                             // Store in cookies for middleware access (simplified storage)
                             if (typeof window !== 'undefined') {
                                 // Set cookie for middleware (server-side auth)
-                                document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
+                                // document.cookie = `auth-token=${passingJWT}; path=/; max-age=${Math.floor((new Date(passingJWTExpiry).getTime() - Date.now()) / 1000)}; secure; samesite=strict`;
 
                                 // Note: Removed sessionStorage - it's redundant with localStorage in auth store
                                 // The auth store already handles localStorage persistence

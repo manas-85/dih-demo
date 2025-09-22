@@ -129,7 +129,7 @@ export function EnvironmentDemo() {
                     Auth Endpoint
                   </Typography>
                   <Typography variant="body1" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
-                    {apiEndpoints.auth}
+                    {/*{apiEndpoints.baseUrl}*/}
                   </Typography>
                 </Box>
                 <Box>
@@ -137,7 +137,7 @@ export function EnvironmentDemo() {
                     Users Endpoint
                   </Typography>
                   <Typography variant="body1" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
-                    {apiEndpoints.users}
+                    {/*{apiEndpoints.users}*/}
                   </Typography>
                 </Box>
               </Box>

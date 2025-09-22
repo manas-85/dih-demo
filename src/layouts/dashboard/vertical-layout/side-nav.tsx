@@ -668,7 +668,7 @@ export const SideNav: FC<SideNavProps> = (props) => {
                     {openDrawer || hovered ? (
                         <Box sx={{p: 3}}>
                             <Stack>
-                                {!changeMenu && isManager && userSystemAdmin && (
+                                {!changeMenu && userSystemAdmin && (
                                     <Button
                                         onClick={() => {
                                             toggleMenu();
