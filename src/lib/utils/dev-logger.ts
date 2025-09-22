@@ -9,8 +9,18 @@
  * @version 1.0.0
  */
 
-// Import the development logger (will be no-op in production)
-const devLogger = require('../../../log/dev-logging-handler');
+// Import the development logger (will be no-op in production and browser)
+let devLogger: any = null;
+
+// Only import the logger on the server side
+if (typeof window === 'undefined' && typeof process !== 'undefined') {
+  try {
+    devLogger = require('../../../log/dev-logging-handler');
+  } catch (error) {
+    // Fallback if logger is not available
+    devLogger = null;
+  }
+}
 
 /**
  * Log levels for type safety
@@ -93,49 +103,73 @@ export class DevLogger {
    * Log an error message
    */
   static error(message: string, context: LogContext = {}, error?: Error): void {
-    devLogger.error(message, context, error);
+    if (devLogger?.error) {
+      devLogger.error(message, context, error);
+    } else if (typeof console !== 'undefined') {
+      console.error(message, context, error);
+    }
   }
 
   /**
    * Log a warning message
    */
   static warn(message: string, context: LogContext = {}): void {
-    devLogger.warn(message, context);
+    if (devLogger?.warn) {
+      devLogger.warn(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.warn(message, context);
+    }
   }
 
   /**
    * Log an info message
    */
   static info(message: string, context: LogContext = {}): void {
-    devLogger.info(message, context);
+    if (devLogger?.info) {
+      devLogger.info(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.info(message, context);
+    }
   }
 
   /**
    * Log a debug message
    */
   static debug(message: string, context: LogContext = {}): void {
-    devLogger.debug(message, context);
+    if (devLogger?.debug) {
+      devLogger.debug(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.debug(message, context);
+    }
   }
 
   /**
    * Log a success message
    */
   static success(message: string, context: LogContext = {}): void {
-    devLogger.success(message, context);
+    if (devLogger?.success) {
+      devLogger.success(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.log(message, context);
+    }
   }
 
   /**
    * Log API request/response details
    */
   static api(method: string, url: string, options: Partial<ApiContext> = {}, response?: any): void {
-    devLogger.api(method, url, options, response);
+    if (devLogger?.api) {
+      devLogger.api(method, url, options, response);
+    }
   }
 
   /**
    * Log component lifecycle events
    */
   static component(component: string, event: ComponentContext['event'], props: Record<string, any> = {}): void {
-    devLogger.component(component, event, props);
+    if (devLogger?.component) {
+      devLogger.component(component, event, props);
+    }
   }
 
   /**
