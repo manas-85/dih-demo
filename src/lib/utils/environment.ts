@@ -1,6 +1,6 @@
 /**
  * Environment Utility Functions
- * 
+ *
  * Provides type-safe access to environment variables and environment-specific
  * configuration for the Augment-UI application.
  */
@@ -56,7 +56,7 @@ export function isProduction(): boolean {
  */
 export function getEnvironmentConfig(): EnvironmentConfig {
   const env = getEnvironment();
-  
+
   return {
     env,
     isDevelopment: env === 'development',
@@ -77,7 +77,7 @@ export function getEnvironmentConfig(): EnvironmentConfig {
  */
 export function getApiEndpoints() {
   const config = getEnvironmentConfig();
-  
+
   return {
     baseUrl: config.apiUrl,
     auth: `${config.apiUrl}/api/auth`,
@@ -93,7 +93,7 @@ export function getApiEndpoints() {
  */
 export function getWebSocketEndpoints() {
   const config = getEnvironmentConfig();
-  
+
   return {
     baseUrl: config.wsUrl,
     notifications: `${config.wsUrl}/notifications`,
@@ -106,11 +106,11 @@ export function getWebSocketEndpoints() {
  */
 export function getFeatureFlags() {
   const config = getEnvironmentConfig();
-  
+
   if (!config.featureFlagsEnabled) {
     return {};
   }
-  
+
   return {
     // Add feature flags here
     enableNewDashboard: process.env.NEXT_PUBLIC_FEATURE_NEW_DASHBOARD === 'true',
@@ -124,7 +124,7 @@ export function getFeatureFlags() {
  */
 export function getLoggingConfig() {
   const config = getEnvironmentConfig();
-  
+
   return {
     level: process.env.LOG_LEVEL || (config.isProduction ? 'error' : 'debug'),
     enableConsole: process.env.ENABLE_CONSOLE_LOGGING === 'true' || config.isDevelopment,
@@ -139,16 +139,16 @@ export function getLoggingConfig() {
  */
 export function getSecurityConfig() {
   const config = getEnvironmentConfig();
-  
+
   return {
     enableCSP: true,
     enableHSTS: config.isProduction,
     enableCORS: true,
-    allowedOrigins: config.isProduction 
+    allowedOrigins: config.isProduction
       ? ['https://app.augmentgroup.ai']
       : config.isQA
-      ? ['https://qa.augmentgroup.ai', 'http://localhost:3000']
-      : ['http://localhost:3000', 'http://localhost:3002'],
+        ? ['https://qa.augmentgroup.ai', 'http://localhost:3000']
+        : ['http://localhost:3000', 'http://localhost:3002'],
   };
 }
 
@@ -158,39 +158,36 @@ export function getSecurityConfig() {
 export function validateEnvironment(): { isValid: boolean; errors: string[] } {
   const errors: string[] = [];
   const config = getEnvironmentConfig();
-  
+
   // Check required environment variables
-  const requiredVars = [
-    'NEXT_PUBLIC_API_URL',
-    'NEXT_PUBLIC_APP_URL',
-  ];
-  
+  const requiredVars = ['NEXT_PUBLIC_API_URL', 'NEXT_PUBLIC_APP_URL'];
+
   requiredVars.forEach(varName => {
     if (!process.env[varName]) {
       errors.push(`Missing required environment variable: ${varName}`);
     }
   });
-  
+
   // Validate URLs
   if (config.apiUrl && !config.apiUrl.match(/^https?:\/\//)) {
     errors.push('NEXT_PUBLIC_API_URL must be a valid HTTP/HTTPS URL');
   }
-  
+
   if (config.wsUrl && !config.wsUrl.match(/^wss?:\/\//)) {
     errors.push('NEXT_PUBLIC_WS_URL must be a valid WS/WSS URL');
   }
-  
+
   // Environment-specific validations
   if (config.isProduction) {
     if (config.debugMode) {
       errors.push('Debug mode should be disabled in production');
     }
-    
+
     if (config.enableDevTools) {
       errors.push('Dev tools should be disabled in production');
     }
   }
-  
+
   return {
     isValid: errors.length === 0,
     errors,
@@ -202,7 +199,7 @@ export function validateEnvironment(): { isValid: boolean; errors: string[] } {
  */
 export function getBuildConfig() {
   const config = getEnvironmentConfig();
-  
+
   return {
     analyze: process.env.ANALYZE === 'true',
     sourceMaps: config.isDevelopment || config.isQA,
@@ -218,11 +215,11 @@ export function getBuildConfig() {
  */
 export function envLog(level: 'log' | 'warn' | 'error', ...args: any[]) {
   const config = getEnvironmentConfig();
-  
+
   if (config.isProduction && level === 'log') {
     return; // Don't log in production
   }
-  
+
   if (config.debugMode || config.isDevelopment) {
     console[level](`[${config.env.toUpperCase()}]`, ...args);
   }
@@ -247,4 +244,3 @@ export const env = {
 
 // Default export
 export default env;
-

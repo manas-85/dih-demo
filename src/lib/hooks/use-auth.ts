@@ -10,7 +10,8 @@ export function useAuth() {
 
   // Login mutation
   const loginMutation = useMutation({
-    mutationFn: (credentials: LoginCredentials) => authService.login(credentials, credentials.tenantId),
+    mutationFn: (credentials: LoginCredentials) =>
+      authService.login(credentials, credentials.tenantId),
     onMutate: () => {
       setLoading(true);
     },

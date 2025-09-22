@@ -43,7 +43,7 @@ export const RateLimitingDemo: React.FC = () => {
   useEffect(() => {
     const interval = setInterval(updateStatus, 1000);
     return () => clearInterval(interval);
-  }, [customLimiter]);
+  }, [customLimiter, updateStatus]);
 
   const testDefaultRateLimit = async () => {
     setIsLoading(true);

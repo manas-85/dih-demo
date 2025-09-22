@@ -26,7 +26,9 @@ export class HttpTimeoutError extends Error {
   public readonly method: string;
 
   constructor(timeout: number, url: string, method: string) {
-    super(`Request timeout: ${(method || 'UNKNOWN')?.toUpperCase()} ${url} - exceeded ${timeout}ms`);
+    super(
+      `Request timeout: ${(method || 'UNKNOWN')?.toUpperCase()} ${url} - exceeded ${timeout}ms`
+    );
     this.name = 'HttpTimeoutError';
     this.timeout = timeout;
     this.url = url;
@@ -41,7 +43,9 @@ export class HttpNetworkError extends Error {
   public readonly originalError: Error;
 
   constructor(url: string, method: string, originalError: Error) {
-    super(`Network error: ${(method || 'UNKNOWN')?.toUpperCase()} ${url} - ${originalError.message}`);
+    super(
+      `Network error: ${(method || 'UNKNOWN')?.toUpperCase()} ${url} - ${originalError.message}`
+    );
     this.name = 'HttpNetworkError';
     this.url = url;
     this.method = method;
@@ -259,4 +263,3 @@ export async function httpRequest<T = any>(
   const response = await makeRequest<T>(config, options);
   return response.data;
 }
-

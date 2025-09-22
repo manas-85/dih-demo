@@ -1,5 +1,10 @@
 import { api, apiClient } from './client';
-import type { AuthResponse, LoginCredentials, RegisterData, ClientListResponse } from '@/types/auth';
+import type {
+  AuthResponse,
+  LoginCredentials,
+  RegisterData,
+  ClientListResponse,
+} from '@/types/auth';
 import type { User } from '@/lib/stores/auth-store';
 
 export interface AuthService {
@@ -11,9 +16,11 @@ class ApiAuthService implements AuthService {
   async getClientList(email: string): Promise<ClientListResponse> {
     console.log('Making API call to get client list for email:', email);
     console.log('Base URL:', process.env.NEXT_PUBLIC_API_URL);
-    
+
     try {
-      const response = await apiClient.get<ClientListResponse>(`/api/v1/auth/get-client-list?email=${email}`);
+      const response = await apiClient.get<ClientListResponse>(
+        `/api/v1/auth/get-client-list?email=${email}`
+      );
       console.log('Client list response:', response.data);
       debugger;
       return response.data;
@@ -27,7 +34,7 @@ class ApiAuthService implements AuthService {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-    
+
     if (tenantId) {
       headers['X-Tenant-Id'] = tenantId;
     }
@@ -40,7 +47,7 @@ class ApiAuthService implements AuthService {
       },
       { headers }
     );
-    
+
     // Store tokens in localStorage
     if (typeof window !== 'undefined') {
       localStorage.setItem('authToken', response.data.accessToken);
@@ -48,10 +55,9 @@ class ApiAuthService implements AuthService {
       localStorage.setItem('tenantId', response.data.user.tenantId);
       localStorage.setItem('user', JSON.stringify(response.data.user));
     }
-    
+
     return response.data;
   }
-
 }
 
 // Export singleton instance
