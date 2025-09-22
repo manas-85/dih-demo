@@ -255,13 +255,12 @@ export const Layout: FC<LayoutProps> = (props) => {
                       <Typography
                         variant="caption"
                         sx={{                      
-                          color: (theme) => theme.palette.grey[800],
+                          color: (theme) => theme.palette.text.secondary,
                           fontSize: '14px',
-                          textAlign: 'center',
-                          fontWeight: 400,                      
+                          textAlign: 'center',                   
                         }}
                       >
-                          © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.grey[800], }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.grey[800], }}>Manage Cookies</Link>
+                          © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Manage Cookies</Link>
                         </Typography>
                   </Stack>
                   )}
