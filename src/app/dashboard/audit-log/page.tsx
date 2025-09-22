@@ -82,12 +82,12 @@ const Page = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(0);
-  const [pageSize, setPageSize] = useState<number>(500);
+  const [pageSize, setPageSize] = useState<number>(100);
 
   // Filter state
   const [filters, setFilters] = useState<AuditHistoryParams>({
     pageNumber: 1,
-    pageSize: 500,
+    pageSize: 100,
   });
 
   // Tab state
@@ -96,7 +96,7 @@ const Page = () => {
   // DataGrid state
   const [paginationModel, setPaginationModel] = useState({
     page: 0,
-    pageSize: 500,
+    pageSize: 100,
   });
   
   const [density, setDensity] = useState<GridDensity>('comfortable');
