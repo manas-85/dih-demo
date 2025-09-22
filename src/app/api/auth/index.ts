@@ -8,7 +8,7 @@ import axios from 'axios';
 import {users} from './data';
 import {ClientListResponseDTO} from '@/types/auth';
 import {createAPIString, createMultiOptionAPIString} from '@/lib/utils/api-url-create';
-import {useAuthStore} from 'src/lib/stores/auth-store';
+import {useAuthStore} from "@/stores/auth-store";
 
 const STORAGE_KEY = 'users';
 
@@ -216,20 +216,24 @@ class AuthApi {
     });
   }
 
-  async getClientList(incomingParameters: { email: string }): Promise<ClientListResponseDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-        
-        const apiURL = createAPIString(environmentPassing, 'auth', 'get-client-list', true, apiVersion);
-        const response = await axios.get(`${apiURL}?email=${incomingParameters.email}`, {
-          timeout: parseInt(environmentTimeout),
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
+    async getClientList(incomingParameters: { email: string; }): Promise<ClientListResponseDTO> {
+        return new Promise(async (resolve, reject) => {
+            try {
+                debugger;
+                let environmentPassing = env.api().baseUrl;
+                let environmentTimeout = env.config().timeout;
+                let apiVersion = env.config().apiVersion;
+                let Parameters: { Key: string; Value: string | number | boolean | null }[] = [{
+                    Key: 'email',
+                    Value: incomingParameters.email,
+                }];
+                const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'get-client-list', apiVersion, "GET", Parameters);
+                const response = await axios.get(apiURL, {
+                    timeout: parseInt(environmentTimeout), // 20 second timeout
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
 
         resolve({
           clientInfoList: response.data?.clientInfoList || [],
@@ -249,7 +253,7 @@ class AuthApi {
                 const apiVersion = env.config().apiVersion;
                 const apiURL = createAPIString(environmentPassing, 'auth', 'login', true, apiVersion);
                 const response = await axios.post(apiURL, values, {
-                    timeout: parseInt(environmentTimeout),  
+                    timeout: parseInt(environmentTimeout),
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Tenant-Id': values.tenantId
@@ -274,12 +278,18 @@ class AuthApi {
                 const environmentPassing = env.api().baseUrl;
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
+
+                // Get authentication data from auth store
+                const authStore = useAuthStore.getState();
+                const {user} = authStore;
+
+
                 const apiURL = createAPIString(environmentPassing, 'auth', 'refresh-token', true, apiVersion);
                 const response = await axios.post(apiURL, {"refreshToken": incomingPreviousRefreshToken}, {
                     timeout: parseInt(environmentTimeout),
-                    withCredentials: true,
                     headers: {
                         'Content-Type': 'application/json',
+                        'X-Tenant-Id': user.tenantId
                     },
                 });
                 

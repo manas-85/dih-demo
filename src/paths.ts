@@ -268,6 +268,10 @@ export const paths = {
         general: '/dashboard/user-group/create-group/general',
         user: '/dashboard/user-group/create-group/user',
       },
+      bulkUsers:{
+        index: '/dashboard/user-group/create-user-bulk',
+        
+      }
     },
     preferences: {
       index: '/dashboard/preferences',

@@ -8,29 +8,52 @@ class TokenRefreshService {
     private readonly CHECK_INTERVAL_MS = 30000; // Check every 30 seconds
 
     /**
+     * Safely get auth store state with proper error handling
+     */
+    private getAuthStoreState() {
+        try {
+            if (!useAuthStore || typeof useAuthStore.getState !== 'function') {
+                return null;
+            }
+            return useAuthStore.getState();
+        } catch (error) {
+            console.error('Failed to get auth store state:', error);
+            return null;
+        }
+    }
+
+    /**
      * Start the background token refresh service
      */
-    start(): void {
+    start = (): void => {
         if (this.refreshTimer) {
             this.stop(); // Stop existing timer if any
         }
 
-        // Check if user is authenticated before starting
-        const authStore = useAuthStore.getState();
-        if (!authStore.isAuthenticated) {
-            console.log('🚪 User not authenticated, skipping token refresh service start');
-            return;
+        // Check if store is available and user is authenticated before starting
+        try {
+            const authStore = this.getAuthStoreState();
+            if (!authStore || !authStore.isAuthenticated) {
+                console.log('🚪 User not authenticated, skipping token refresh service start');
+                return;
+            }
+
+            console.log('🔄 Token refresh service started');
+
+            this.refreshTimer = setInterval(() => {
+                this.checkAndRefreshToken().catch(error => {
+                    console.error('Token refresh check failed:', error);
+                });
+            }, this.CHECK_INTERVAL_MS);
+
+            // Initial check
+            this.checkAndRefreshToken(true).catch(error => {
+                console.error('Initial token refresh check failed:', error);
+            });
+        } catch (error) {
+            console.error('Failed to start token refresh service:', error);
         }
-
-        console.log('🔄 Token refresh service started');
-
-        this.refreshTimer = setInterval(() => {
-            this.checkAndRefreshToken().then(r => console.log(r));
-        }, this.CHECK_INTERVAL_MS);
-
-        // Initial check
-        this.checkAndRefreshToken().then(r => console);
-    }
+    };
 
     /**
      * Stop the background token refresh service
@@ -46,14 +69,40 @@ class TokenRefreshService {
     /**
      * Check if token needs refresh and refresh if necessary
      */
-    private checkAndRefreshToken = async (): Promise<void> => {
+    private checkAndRefreshToken = async (incomingFirst = false): Promise<void> => {
         if (this.isRefreshing) {
             return; // Prevent multiple simultaneous refresh attempts
         }
 
-        const authStore = useAuthStore.getState();
-        const {token, refreshToken, sessionExpiry, isAuthenticated, expiresAt} = authStore;
+        // Get auth store state safely
+        const authStore = this.getAuthStoreState();
+        if (!authStore) {
+            console.log('⚠️ Auth store not available, skipping token refresh check');
+            return;
+        }
 
+        let {token, refreshToken, sessionExpiry, isAuthenticated, expiresAt} = authStore;
+
+        // Fallback: If store state is incomplete after refresh, try to get from localStorage
+        if (!token || !sessionExpiry || !expiresAt || !refreshToken) {
+
+            console.log('🔄 Store state incomplete, attempting to restore from localStorage...');
+            const fallbackToken = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
+            const fallbackRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
+            const fallbackExpiresAtStr = typeof window !== 'undefined' ? localStorage.getItem('expiresAt') : null;
+            const fallbackSessionExpiryStr = typeof window !== 'undefined' ? localStorage.getItem('sessionExpiry') : null;
+
+            if (fallbackToken && fallbackExpiresAtStr) {
+                token = fallbackToken;
+                refreshToken = fallbackRefreshToken;
+                expiresAt = new Date(fallbackExpiresAtStr);
+                sessionExpiry = fallbackSessionExpiryStr ? new Date(fallbackSessionExpiryStr) : expiresAt;
+                isAuthenticated = true;
+                console.log('✅ Restored token data from localStorage');
+            }
+        }
+
+        console.log("Loading First Time", incomingFirst);
         // Skip if user is logged out or not authenticated
         if (!isAuthenticated) {
             console.log('🚪 User not authenticated, stopping token refresh service');
@@ -74,6 +123,7 @@ class TokenRefreshService {
         console.info('⌛ Expiry Date:', dateExpiry);
         console.info('⌚ Buffer Time', bufferTime);
 
+        console.log("Current RT", token);
         if (dateExpiry <= bufferTime) {
             console.log('🔄 Token expires soon, refreshing...');
             await this.refreshToken(refreshToken);
@@ -83,7 +133,7 @@ class TokenRefreshService {
     /**
      * Refresh the JWT token using the refresh token
      */
-    private refreshToken = async (incomingToken?:string): Promise<void> => {
+    private refreshToken = async (incomingToken?: string): Promise<void> => {
         if (this.isRefreshing) {
             return;
         }
@@ -92,7 +142,12 @@ class TokenRefreshService {
 
         try {
             console.log('🔄 Refreshing JWT token...');
-            const authStore = useAuthStore.getState();
+
+            // Get auth store state safely
+            const authStore = this.getAuthStoreState();
+            if (!authStore) {
+                throw new Error('Auth store not available');
+            }
 
 
             // Call your refresh API endpoint (refresh token is in httpOnly cookie)
@@ -103,10 +158,14 @@ class TokenRefreshService {
                 // Update auth store with new tokens
                 authStore.setAuth({
                     token: refreshResponse.accessToken,
-                    refreshToken: '', // Refresh token is in httpOnly cookie, not in state
+                    refreshToken: refreshResponse.refreshToken, // Refresh token is in httpOnly cookie, not in state
                     expiresAt: new Date(refreshResponse.expiresAt || new Date(Date.now() + 15 * 60 * 1000)), // Default 15 min if not provided
                     user: authStore.user!, // Keep existing user data
                 });
+
+                console.log('✅ New AT', refreshResponse.accessToken);
+                console.log('✅ New RT', refreshResponse.refreshToken);
+
 
                 // Update cookies for middleware
                 if (typeof window !== 'undefined') {
@@ -115,8 +174,6 @@ class TokenRefreshService {
 
                     document.cookie = `auth-token=${refreshResponse.accessToken}; path=/; max-age=${maxAge}; secure; samesite=strict`;
 
-                    // Note: Removed sessionStorage update - no longer used
-                    // sessionStorage.setItem('accessToken', refreshResponse.accessToken);
                 }
 
                 console.log('✅ JWT token refreshed successfully');
@@ -140,16 +197,20 @@ class TokenRefreshService {
     private handleRefreshFailure(): void {
         console.log('🚪 Refresh failed, logging out user...');
 
-        const authStore = useAuthStore.getState();
-        authStore.clearAuth();
+        try {
+            // Get auth store state safely and clear auth
+            const authStore = this.getAuthStoreState();
+            if (authStore && typeof authStore.clearAuth === 'function') {
+                authStore.clearAuth();
+            }
+        } catch (error) {
+            console.error('Failed to clear auth during refresh failure:', error);
+        }
 
         // Clear cookies (simplified cleanup)
         if (typeof window !== 'undefined') {
             document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
-            // Note: Removed sessionStorage cleanup - no longer used
-            // sessionStorage.removeItem('accessToken');
-            // sessionStorage.removeItem('user');
-            // sessionStorage.removeItem('role');
+
         }
 
         // Redirect to login

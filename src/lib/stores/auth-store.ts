@@ -15,6 +15,7 @@ export interface User {
     isActive?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
+    isSystemAdmin?: boolean;
     profileImage?: string;
     preferences?: {
         theme: 'light' | 'dark';
@@ -95,15 +96,6 @@ export const useAuthStore = create<AuthStore>()(
                         'setAuth'
                     );
 
-                    // Store tokens in localStorage for API client (simplified storage)
-                    if (typeof window !== 'undefined') {
-                        localStorage.setItem('authToken', session.token);
-                        localStorage.setItem('tenantId', session.user.tenantId);
-                        localStorage.setItem('user', JSON.stringify(session.user));
-                        // Note: Refresh token will be stored in httpOnly cookie by server
-                        // localStorage.setItem('refreshToken', session.refreshToken);
-                    }
-
                     // Start token refresh service if we have a refresh token and user is authenticated
                     if (session.refreshToken && session.user) {
                         tokenRefreshService.start();
@@ -128,15 +120,6 @@ export const useAuthStore = create<AuthStore>()(
                         false,
                         'clearAuth'
                     );
-
-                    // Clear tokens from localStorage (simplified cleanup)
-                    if (typeof window !== 'undefined') {
-                        localStorage.removeItem('authToken');
-                        localStorage.removeItem('tenantId');
-                        localStorage.removeItem('user');
-                        // Note: Refresh token in httpOnly cookie will be cleared by server
-                        // localStorage.removeItem('refreshToken');
-                    }
                 },
 
                 setUser: user => {
@@ -170,29 +153,12 @@ export const useAuthStore = create<AuthStore>()(
                 },
 
                 initialize: () => {
-                    if (typeof window !== 'undefined') {
-                        const token = localStorage.getItem('authToken');
-                        const refreshToken = localStorage.getItem('refreshToken');
-                        const userStr = localStorage.getItem('user');
+                    // With persist middleware, state is automatically restored from localStorage
+                    // We just need to start the token refresh service if we have valid auth data
+                    const {token, user, isAuthenticated} = get();
 
-                        if (token && userStr) {
-                            try {
-                                const user = JSON.parse(userStr);
-                                set({
-                                    token,
-                                    refreshToken,
-                                    user,
-                                    isAuthenticated: true,
-                                    isLoading: false,
-                                }, false, 'initialize');
-                            } catch (error) {
-                                console.error('Failed to parse user from localStorage:', error);
-                                // Clear invalid data
-                                localStorage.removeItem('authToken');
-                                localStorage.removeItem('refreshToken');
-                                localStorage.removeItem('user');
-                            }
-                        }
+                    if (token && user && isAuthenticated) {
+                        tokenRefreshService.start();
                     }
                 },
 
@@ -213,14 +179,63 @@ export const useAuthStore = create<AuthStore>()(
             }),
             {
                 name: 'auth-store',
+                // Persist all necessary state for authentication
                 partialize: state => ({
                     user: state.user,
                     token: state.token,
                     refreshToken: state.refreshToken,
                     sessionExpiry: state.sessionExpiry,
+                    expiresAt: state.expiresAt,
                     isAuthenticated: state.isAuthenticated,
                     verificationData: state.verificationData,
                 }),
+                // Custom storage to handle Date objects properly
+                storage: {
+                    getItem: (name) => {
+                        const str = localStorage.getItem(name);
+                        if (!str) return null;
+                        try {
+                            const parsed = JSON.parse(str);
+                            // Convert date strings back to Date objects
+                            if (parsed.state) {
+                                if (parsed.state.sessionExpiry) {
+                                    parsed.state.sessionExpiry = new Date(parsed.state.sessionExpiry);
+                                }
+                                if (parsed.state.expiresAt) {
+                                    parsed.state.expiresAt = new Date(parsed.state.expiresAt);
+                                }
+                            }
+                            return parsed;
+                        } catch (error) {
+                            console.error('Failed to parse persisted auth state:', error);
+                            return null;
+                        }
+                    },
+                    setItem: (name, value) => {
+                        localStorage.setItem(name, JSON.stringify(value));
+                    },
+                    removeItem: (name) => {
+                        localStorage.removeItem(name);
+                    },
+                },
+                // Handle hydration errors gracefully
+                onRehydrateStorage: () => (state, error) => {
+                    if (error) {
+                        console.error('Failed to rehydrate auth store:', error);
+                        // Clear potentially corrupted data
+                        if (typeof window !== 'undefined') {
+                            localStorage.removeItem('auth-store');
+                        }
+                    } else if (state) {
+                        // Start token refresh service after successful rehydration
+                        // Use setTimeout to ensure store is fully initialized
+                        setTimeout(() => {
+                            if (state.token && state.user && state.isAuthenticated) {
+                                tokenRefreshService.start();
+                            }
+                        }, 100);
+                    }
+                },
             }
         ),
         {name: 'AuthStore'}
@@ -234,7 +249,7 @@ export const useAuth = () =>
         isAuthenticated: state.isAuthenticated,
         isLoading: state.isLoading,
         token: state.token,
-        expiresAt:state.expiresAt,
+        expiresAt: state.expiresAt,
         sessionExpiry: state.sessionExpiry
     }));
 

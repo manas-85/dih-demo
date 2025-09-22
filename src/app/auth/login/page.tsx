@@ -118,9 +118,9 @@ const Page = () => {
                     try {
                         debugger;
                         let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
-                        const passingJWT = signInResponse?.LoginResponseDTO.accessToken;
-                        const passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
-                        const passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
+                        let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
+                        let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
+                        let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
                         const userDetailSet = signInResponse?.LoginResponseDTO.user;
                         const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
 
@@ -133,6 +133,7 @@ const Page = () => {
                                 role: userDetailSet.role,
                                 tenantId: userDetailSet.tenantId,
                                 tenantName: userDetailSet.tenantName,
+                                isSystemAdmin:true
                             };
 
                             debugger;

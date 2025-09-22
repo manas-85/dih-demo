@@ -66,6 +66,25 @@ export function createAPIString(
     return `${baseUrl}?${OptionParams}=${OptionParamsValue}`;
 }
 
+
+export function createMultiOptionAPIStringNoMethodName(
+    APIReference: string,
+    ControllerName: string,
+    incomingAPIVersion?: number | string,
+    HttpMethod?: "GET" | "POST" | "PUT" | "DELETE",
+    Parameters: { Key: string; Value: string | number | boolean | null }[] = [])
+{
+    if (!APIReference || !ControllerName) {
+        throw new Error("There is an issue with URL");
+    }
+
+    const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}`;
+
+    const queryString = Parameters.map((param) => `${encodeURIComponent(param.Key)}=${param.Value}`).join("&");
+
+    return queryString ? `${baseUrl}?${queryString}` : baseUrl;
+}
+
 /**
  * Get the headers for the request.
  * @returns The headers for the request.

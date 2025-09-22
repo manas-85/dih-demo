@@ -39,31 +39,9 @@ export const useSectionsAdmin = () => {
       {
         // subheader: 'Management',
         items: [
+          
           {
-            title: 'Templates',
-            path: paths.dashboard.users.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faHouse} />
-              </SvgIcon>
-            ),
-            items: [
-              {
-                title: 'Project',
-                path: paths.dashboard.templates.project.index,
-              },
-              {
-                title: 'Location',
-                path: paths.dashboard.templates.location.index,
-              },
-              {
-                title: 'Task',
-                path: paths.dashboard.templates.task.index,
-              },
-            ],
-          },
-          {
-            title: t(tokens.nav.users),
+            title: 'Users & Group',
             path: paths.dashboard.users.index,
             icon: (
               <SvgIcon fontSize="small">
@@ -77,42 +55,6 @@ export const useSectionsAdmin = () => {
             icon: (
               <SvgIcon fontSize="small">
                 <FontAwesomeIcon icon={faListCheck} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: t(tokens.nav.rolePermission),
-            path: paths.dashboard.rolePermission.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faSquareKanban} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: t(tokens.nav.licenses),
-            path: paths.dashboard.licenses.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faFileCertificate} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: t(tokens.nav.batches),
-            path: paths.dashboard.batches.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faEnvelopesBulk} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: 'Preferences',
-            path: paths.dashboard.preferences.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faFolderGear} />
               </SvgIcon>
             ),
           },

@@ -248,8 +248,6 @@ const Page = () => {
   const [isTicketType, setTicketType] = useState<string>('');
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const [isDialogOpen, setDialogOpen] = useState(false);
-  const [isBulkSuccessDialogOpen, setBulkSuccessDialogOpen] = useState(false);
-  const [isBulkDiscardDialogOpen, setBulkDiscardDialogOpen] = useState(false);
   const [isUnarchiveOpen, setUnarchiveOpen] = useState(false);
   const [isUnarchiveSingleOpen, setUnarchiveSingleOpen] = useState(false);
   const [isArchiveSingleOpen, setArchiveSingleOpen] = useState(false);
@@ -298,15 +296,10 @@ const Page = () => {
   const [initialApprovalCategory, setInitialApprovalCategory] = useState<filterHeaderType[]>([]);
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
-  const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
-  const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
   const [filterTypes, setFilterTypes] = useState<string[]>([]);
   const [filteredRows, setFilteredRows] = useState(approvalsTicketRows);
-  const [activeRows, setActiveRows] = useState(filteredRows);
   const [useCustomFilters, setUseCustomFilters] = useState(false);
-  const [isShow, setShow] = useState(true);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-  const [buttonLoading, setButtonLoading] = React.useState(false);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
     AvatarBackgroundColor[]
@@ -3059,49 +3052,7 @@ const Page = () => {
                       questionsOptions={questionsOptions}
                     />
 
-                    {/* <Box
-                      sx={{
-                        padding: '10px',
-                        border: '1px solid #ccc',
-                        borderRadius: '12px',
-                        height: 'calc(100vh - 240px)',
-                      }}
-                    >
-                      <Typography>
-                        Verified that the{' '}
-                        <Chip
-                          label="Battery Test Result"
-                          sx={{
-                            backgroundColor: 'rgba(220, 226, 255, 1)',
-                            color: '#6366F1',
-                            fontSize: '12px',
-                            marginRight: '5px',
-                          }}
-                        />{' '}
-                        and{' '}
-                        <Chip
-                          label="Battery Health"
-                          sx={{
-                            backgroundColor: 'rgba(247, 144, 9, 0.12)',
-                            color: '#B54708',
-                            fontSize: '12px',
-                            marginRight: '5px',
-                          }}
-                        />{' '}
-                        are within acceptable ranges and that the manufacturer&apos;s documentation
-                        and the{' '}
-                        <Chip
-                          label="Battery Test Date"
-                          sx={{
-                            backgroundColor: 'rgba(220, 226, 255, 1)',
-                            color: '#6366F1',
-                            fontSize: '12px',
-                            marginRight: '5px',
-                          }}
-                        />{' '}
-                        aligns with our maintenance schedule. Hence, Approved.
-                      </Typography>
-                    </Box> */}
+
                   </>
                 )}
 
@@ -3112,88 +3063,7 @@ const Page = () => {
                       hashtagOptions={hashtagOptions}
                       questionsOptions={questionsOptions}
                     />
-                    {/* <Box
-                    sx={{
-                      padding: '10px',
-                      border: '1px solid #ccc',
-                      borderRadius: '12px',
-                      height: 'calc(100vh - 240px)',
-                    }}
-                  >
-                    <Typography>
-                      <Chip
-                        label="Battery Test Result"
-                        sx={{
-                          backgroundColor: 'rgba(220, 226, 255, 1)',
-                          color: '#6366F1',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />{' '}
-                      indicate that the{' '}
-                      <Chip
-                        label="Battery Health"
-                        sx={{
-                          backgroundColor: 'rgba(247, 144, 9, 0.12)',
-                          color: '#B54708',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />{' '}
-                      Battery Health is significantly below acceptable thresholds. Additionally, the{' '}
-                      <Chip
-                        label="Battery Condition"
-                        sx={{
-                          backgroundColor: 'rgba(247, 144, 9, 0.12)',
-                          color: '#B54708',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />{' '}
-                      is poor, showing signs of degradation that compromise its reliability and
-                      performance. Based on these factors, the battery does not meet the required
-                      standards for operation. Hence, rejecting the ticket{' '}
-                      <Chip
-                        label="Alice Spencer"
-                        sx={{
-                          backgroundColor: 'rgba(240, 68, 56, 0.2)',
-                          color: '#f04438',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />
-                      {'  '}
-                      <Chip
-                        label="Eva Willson"
-                        sx={{
-                          backgroundColor: 'rgba(240, 68, 56, 0.2)',
-                          color: '#f04438',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />
-                      {'  '}
-                      <Chip
-                        label="Mark Cooper"
-                        sx={{
-                          backgroundColor: 'rgba(240, 68, 56, 0.2)',
-                          color: '#f04438',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />
-                      {'  '}
-                      <Chip
-                        label="David Taylor"
-                        sx={{
-                          backgroundColor: 'rgba(240, 68, 56, 0.2)',
-                          color: '#f04438',
-                          fontSize: '12px',
-                          marginRight: '5px',
-                        }}
-                      />
-                    </Typography>
-                  </Box> */}
+
                   </>
                 )}
               </Box>
@@ -3380,99 +3250,7 @@ const Page = () => {
                             <Typography variant="subtitle2">5h 40m</Typography>
                           </TableCell>
                         </TableRow>
-
-                        {/* <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                              <TableCell>
-                                <Typography variant="body2">Created Date</Typography>
-                              </TableCell>
-                              <TableCell colSpan={2}>
-                                <Typography variant="subtitle2">13/09/2024</Typography>
-                              </TableCell>
-                            </TableRow>
-                            <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                              <TableCell>
-                                <Typography variant="body2">Created By</Typography>
-                              </TableCell>
-                              <TableCell colSpan={2}>
-                                <Stack
-                                  direction="row"
-                                  alignItems="center"
-                                  gap={1}
-                                >
-                                  <Avatar
-                                    sx={{
-                                      width: '28px',
-                                      height: '28px',
-                                      backgroundColor: '#BDFFDE',
-                                    }}
-                                    {...stringAvatar('Eva Wilson')}
-                                  />
-                                  <Typography variant="subtitle2">Eva Wilson</Typography>
-                                </Stack>
-                              </TableCell>
-                            </TableRow>
-                            <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                              <TableCell>
-                                <Typography variant="body2">Visit Purpose</Typography>
-                              </TableCell>
-                              <TableCell colSpan={2}>
-                                <Typography variant="subtitle2">
-                                  Safety site inspection visit - ALU159
-                                </Typography>
-                              </TableCell>
-                            </TableRow>
-                            <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                              <TableCell>
-                                <Typography variant="body2">Employee(s)</Typography>
-                              </TableCell>
-                              <TableCell colSpan={2}>
-                                <Stack
-                                  direction="row"
-                                  alignItems="center"
-                                  gap={1}
-                                >
-                                  <Avatar
-                                    sx={{
-                                      width: '28px',
-                                      height: '28px',
-                                      backgroundColor: '#BEDEFF',
-                                    }}
-                                    {...stringAvatar('David Taylor')}
-                                  />
-                                  <Typography variant="subtitle2">David Taylor</Typography>
-                                </Stack>
-                              </TableCell>
-                            </TableRow>
-                            <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                              <TableCell>
-                                <Typography variant="body2">Vehicle</Typography>
-                              </TableCell>
-                              <TableCell colSpan={2}>
-                                <Typography variant="subtitle2">GHT - 8670 | Ford F150</Typography>
-                              </TableCell>
-                            </TableRow>
-                            <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                              <TableCell>
-                                <Typography variant="body2">Driver</Typography>
-                              </TableCell>
-                              <TableCell colSpan={2}>
-                                <Stack
-                                  direction="row"
-                                  alignItems="center"
-                                  gap={1}
-                                >
-                                  <Avatar
-                                    sx={{
-                                      width: '28px',
-                                      height: '28px',
-                                      backgroundColor: '#F2D0FF',
-                                    }}
-                                    {...stringAvatar('Ross Pearson')}
-                                  />
-                                  <Typography variant="subtitle2">Ross Pearson</Typography>
-                                </Stack>
-                              </TableCell>
-                            </TableRow> */}
+                        
                       </TableBody>
                     </Table>
                   </Box>

@@ -77,6 +77,7 @@ export class User {
   role:       string;
   tenantId:   string;
   tenantName: string;
+  isSystemAdmin?:boolean;
 }
 
 export class LoginResponsePassBy {

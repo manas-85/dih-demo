@@ -10,9 +10,10 @@ import { useAuth } from 'src/lib/hooks/use-auth';
 import { usePopover } from 'src/lib/hooks/use-popover';
 
 import { AccountPopover } from './account-popover';
+import {useAuthStore} from "@/stores/auth-store";
 
 export const AccountButton: FC = () => {
-  const { user } = useAuth();
+  const { user } = useAuthStore();
   const popover = usePopover<HTMLDivElement>();
 
   // Function to generate user initials
@@ -57,7 +58,7 @@ export const AccountButton: FC = () => {
               backgroundColor: (theme) => theme.palette.primary.main,
               color: (theme) => theme.palette.primary.contrastText,
             }}
-            src={user?.avatar}
+            src={user?.profileImage}
           >
             {getUserInitials(user?.name)}
           </Avatar>

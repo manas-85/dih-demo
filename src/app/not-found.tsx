@@ -52,7 +52,7 @@ const NotFound = () => {
             align="center"
             variant={mdUp ? 'h1' : 'h4'}
           >
-            404: The page you are looking for isn’t here
+            401: The page you are looking for isn’t here
           </Typography>
           <Typography
             align="center"
