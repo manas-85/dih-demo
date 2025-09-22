@@ -934,6 +934,10 @@ const Page = () => {
             lastLogin: null,
         });
 
+        // Search functionality state
+        const [searchQuery, setSearchQuery] = useState<string>('');
+        const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
+
         // This function updates the specific date filter in the state
         const handleDateChange =
             (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
@@ -947,6 +951,28 @@ const Page = () => {
                 ...prevValues,
                 [categoryName]: newValue, // Update the selectedValue for the specific category
             }));
+        };
+
+        // Search handler function
+        const handleSearchSubmit = (searchValue: string) => {
+            console.log('Search submitted:', searchValue);
+            setSearchQuery(searchValue);
+            
+            // Reset pagination to first page when searching
+            setPaginationModel(prev => ({
+                ...prev,
+                page: 0
+            }));
+            
+            // Trigger data reload with search query
+            // The search will be handled in the loadGridData function
+        };
+
+        // Function to toggle search mode
+        const toggleSearchMode = () => {
+            setEnableRealTimeSearch(prev => !prev);
+            // Clear search when switching modes
+            setSearchQuery('');
         };
         // Mapping column header names to corresponding data and state setters
         // const categoryMapping: { [key: string]: FilterCategoryMapping } = {
@@ -2071,8 +2097,14 @@ const Page = () => {
          * @param page
          * @param pageSize
          */
-        const loadGridData = async (page: number, pageSize: number) => {
-            var resultSet = await fetchUserGridData(paginationModel) as UserGridResponseDTO;
+        const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?:string) => {
+            // Include search query in the parameters
+            const params = {
+                ...paginationModel,
+                searchQuery: searchQuery || undefined, // Only include if search query exists
+            };
+            
+            var resultSet = await fetchUserGridData(params) as UserGridResponseDTO;
             resultSet.data.forEach(x => {
                 x.fullName = x.firstName + " " + x.lastName;
             })
@@ -2084,8 +2116,8 @@ const Page = () => {
 
 
         useEffect(() => {
-            loadGridData(paginationModel.page, paginationModel.pageSize);
-        }, [paginationModel.page, paginationModel.pageSize]);
+            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery);
+        }, [paginationModel.page, paginationModel.pageSize, searchQuery]);
 
 // Handle pagination model change
         const handlePaginationModelChange = (newPaginationModel) => {
@@ -2371,6 +2403,11 @@ const Page = () => {
                                     inviteButtonText: 'Invite',
                                     inviteButtonIcon: faUser,
                                     onInviteButtonClick: userDrawerOpen,
+                                    // Search functionality props
+                                    showSearchBar: true,
+                                    searchPlaceholder: 'Search users...',
+                                    enableRealTimeFiltering: enableRealTimeSearch,
+                                    onSearchSubmit: handleSearchSubmit,
                                     customMenuButtonProps: {
                                         buttonText: 'Create',
                                         startIcon: faPlus,
