@@ -39,6 +39,7 @@ import {
     faUsersSlash,
     faUserSlash,
     faTrash,
+    faDownload,
 } from '@fortawesome/pro-light-svg-icons';
 import {faUsers, faUser, faPlus} from '@fortawesome/pro-light-svg-icons';
 import MuiAccordion, {AccordionProps} from '@mui/material/Accordion';
@@ -1160,6 +1161,15 @@ const Page = () => {
         const handleApplyFilters = (filters: any) => {
             console.log('Applied Filters:', filters);
             setAppliedFilters(filters);
+        };
+
+        // Export functionality
+        const handleExport = async () => {
+            try {
+                await userApi.logUserExport('CSV');
+            } catch (error) {
+                console.error('Error logging export or downloading file:', error);
+            }
         };
 
         const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -2510,6 +2520,10 @@ const Page = () => {
                                         },
                                     ],
                                     showEllipsisMenuButton: false,
+                                    showExportButton: true,
+                                    onExportButtonClick: handleExport,
+                                    exportButtonText: 'Export',
+                                    exportButtonIcon: faDownload,
                                 } as any,
                                 columnsPanel: {
                                     sx: {

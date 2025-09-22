@@ -1,151 +1,253 @@
 'use client';
 
 import type { ChangeEvent } from 'react';
-import { useCallback, useState } from 'react';
-import { subDays, subHours, subMinutes, subMonths } from 'date-fns';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
-import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { Seo } from 'src/components/seo';
-import { useMockedUser } from 'src/lib/hooks/use-mocked-user';
 import { usePageView } from 'src/lib/hooks/use-page-view';
-import { AccountBillingSettings } from 'src/sections/dashboard/account/account-billing-settings';
 import { AccountGeneralSettings } from 'src/sections/dashboard/account/account-general-settings';
-import { AccountNotificationsSettings } from 'src/sections/dashboard/account/account-notifications-settings';
-import { AccountTeamSettings } from 'src/sections/dashboard/account/account-team-settings';
-import { AccountSecuritySettings } from 'src/sections/dashboard/account/account-security-settings';
-
-const now = new Date();
-
-const tabs = [
-  { label: 'General', value: 'general' },
-  { label: 'Billing', value: 'billing' },
-  { label: 'Team', value: 'team' },
-  { label: 'Notifications', value: 'notifications' },
-  { label: 'Security', value: 'security' },
-];
+import { Button } from '@mui/material';
+import { paths } from 'src/paths';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { RouterLink } from 'src/components/router-link';
+import { useAuthStore } from '@/lib/stores/auth-store';
+import {userApi} from '@/app/api/Users';
+import { storageApi } from '@/app/api/storage';
+import { useRouter } from 'next/navigation';
 
 const Page = () => {
-  const user = useMockedUser();
-  const [currentTab, setCurrentTab] = useState<string>('general');
+  const authStore = useAuthStore.getState();
+  const { user } = authStore;
+  const { showSnackbar } = useUI();
+  const router = useRouter();
+
+  // Form state management
+  const [formData, setFormData] = useState({
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
+    phoneNo: (user as any)?.phoneNo || '',
+    team: (user as any)?.team || '',
+    jobTitle: (user as any)?.jobTitle || '',
+    profilePicture: user?.profileImage || '',
+  });
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingUserDetails, setIsLoadingUserDetails] = useState(true);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [uploadedFileObjectPath, setUploadedFileObjectPath] = useState<string>('');
+  const isFetchingRef = useRef(false);
 
   usePageView();
 
-  const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
-    setCurrentTab(value);
-  }, []);
+  // Handle case when user is not available
+  useEffect(() => {
+    if (!user) {
+      setIsLoadingUserDetails(false);
+    }
+  }, [user]);
+
+  // Fetch user details when user ID becomes available
+  useEffect(() => {
+    const fetchUserDetails = async () => {
+      if (!user?.id) {
+        return;
+      }
+      
+      if (isFetchingRef.current) {
+        return;
+      }
+
+      isFetchingRef.current = true;
+      try {
+        const userDetails = await userApi.getUserDetails(user.id);
+        
+        // Set form data from API response
+        setFormData({
+          firstName: userDetails.firstName || '',
+          lastName: userDetails.lastName || '',
+          phoneNo: userDetails.phoneNo || '',
+          team: userDetails.team || '',
+          jobTitle: userDetails.jobTitle || '',
+          profilePicture: userDetails.profilePicture || '',
+        });
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+        showSnackbar('error', 'Failed to load user details', '0');
+      } finally {
+        setIsLoadingUserDetails(false);
+        isFetchingRef.current = false;
+      }
+    };
+
+    fetchUserDetails();
+  }, [user?.id]); // Only depend on user?.id
+
+  // Handle form field updates
+  const handleFormChange = (field: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  // Handle file upload
+  const handleFileUpload = async (file: File) => {
+    setIsUploadingFile(true);
+    try {
+      const uploadResponse = await storageApi.uploadFile(file);
+      setUploadedFileObjectPath(uploadResponse.objectPath);
+      setFormData(prev => ({
+        ...prev,
+        profilePicture: uploadResponse.objectPath
+      }));
+      showSnackbar('success', 'Profile picture uploaded successfully', '0');
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      showSnackbar('error', 'Failed to upload profile picture. Please try again.', '0');
+    } finally {
+      setIsUploadingFile(false);
+    }
+  };
+
+  // Handle user update
+  const handleUpdateUser = async () => {
+    if (!user?.id) {
+      showSnackbar('error', 'User ID not found', '0');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const updateData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        phoneNo: formData.phoneNo,
+        team: formData.team,
+        jobTitle: formData.jobTitle,
+        profilePicture: uploadedFileObjectPath || formData.profilePicture,
+      };
+
+      const response = await userApi.updateUser(user.id, updateData);
+      
+      // Update the auth store with the new user data
+      const updatedUser = {
+        ...user,
+        firstName: response.firstName,
+        lastName: response.lastName,
+        profileImage: response.profilePicture,
+        updatedAt: new Date(response.updatedAt),
+      };
+      
+      // Add additional fields that might not be in the User type
+      (updatedUser as any).phoneNo = response.phoneNo;
+      (updatedUser as any).team = response.team;
+      (updatedUser as any).jobTitle = response.jobTitle;
+      
+      authStore.setUser(updatedUser);
+
+      showSnackbar('success', 'Profile updated successfully', '0');
+      
+      // Navigate to dashboard after successful update
+      setTimeout(() => {
+        router.push(paths.dashboard.index);
+      }, 1000);
+    } catch (error) {
+      console.error('Error updating user:', error);
+      showSnackbar('error', 'Failed to update profile. Please try again.', '0');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <>
-      <Seo title="Dashboard: Account" />
+      <Seo title='Dashboard: Account' />
       <Box
-        component="main"
+        component='main'
         sx={{
           flexGrow: 1,
+          height: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
           py: 8,
         }}
       >
-        <Container maxWidth="xl">
-          <Stack
-            spacing={3}
-            sx={{ mb: 3 }}
-          >
-            <Typography variant="h4">Account</Typography>
-            <div>
-              <Tabs
-                indicatorColor="primary"
-                onChange={handleTabsChange}
-                scrollButtons="auto"
-                textColor="primary"
-                value={currentTab}
-                variant="scrollable"
-              >
-                {tabs.map((tab) => (
-                  <Tab
-                    key={tab.value}
-                    label={tab.label}
-                    value={tab.value}
-                  />
-                ))}
-              </Tabs>
-              <Divider />
-            </div>
+        <Container maxWidth='md'>
+          <Stack width={'98px'} sx={{ position: 'absolute', top: '20px', left: '20px' }}>
+            <img src='/assets/augment-logo/augment-logo.svg' alt='Logo' />
           </Stack>
-          {currentTab === 'general' && (
+          <Stack spacing={3} sx={{ mb: 3 }}>
+            <Typography variant='h4'>Complete Your Profile</Typography>
+            <Typography variant='subtitle1' sx={{ marginTop: '8px !important' }} color='text.secondary'>
+              Provide your details to personalize your account
+            </Typography>
+          </Stack>
+          {isLoadingUserDetails ? (
+            <Card>
+              <CardContent>
+                <Stack
+                  spacing={3}
+                  alignItems="center"
+                  justifyContent="center"
+                  sx={{ py: 8, minHeight: 400 }}
+                >
+                  <CircularProgress 
+                    size={48} 
+                    thickness={4}
+                    sx={{ 
+                      color: 'primary.main',
+                      '& .MuiCircularProgress-circle': {
+                        strokeLinecap: 'round',
+                      }
+                    }} 
+                  />
+                  <Stack spacing={1} alignItems="center">
+                    <Typography variant="h6" color="text.primary">
+                      Loading your profile
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" textAlign="center">
+                      Please wait while we fetch your account details...
+                    </Typography>
+                  </Stack>
+                </Stack>
+              </CardContent>
+            </Card>
+          ) : (
             <AccountGeneralSettings
-              avatar={user.avatar || ''}
+              avatar={formData.profilePicture}
               email={user.email || ''}
               name={user.name || ''}
-              firstName={user.firstName || ''}
-              lastName={user.lastName || ''}
+              firstName={formData.firstName}
+              lastName={formData.lastName}
+              phoneNo={formData.phoneNo}
+              team={formData.team}
+              jobTitle={formData.jobTitle}
+              onFormChange={handleFormChange}
+              onFileUpload={handleFileUpload}
+              isUploadingFile={isUploadingFile}
             />
           )}
-          {currentTab === 'billing' && (
-            <AccountBillingSettings
-              plan="standard"
-              invoices={[
-                {
-                  id: '5547409069c59755261f5546',
-                  amount: 4.99,
-                  createdAt: subMonths(now, 1).getTime(),
-                },
-                {
-                  id: 'a3e17f4b551ff8766903f31f',
-                  amount: 4.99,
-                  createdAt: subMonths(now, 2).getTime(),
-                },
-                {
-                  id: '28ca7c66fc360d8203644256',
-                  amount: 4.99,
-                  createdAt: subMonths(now, 3).getTime(),
-                },
-              ]}
-            />
-          )}
-          {currentTab === 'team' && (
-            <AccountTeamSettings
-              members={[
-                {
-                  avatar: '/assets/avatars/avatar-cao-yu.png',
-                  email: 'cao.yu@devias.io',
-                  name: 'Cao Yu',
-                  role: 'Owner',
-                },
-                {
-                  avatar: '/assets/avatars/avatar-siegbert-gottfried.png',
-                  email: 'siegbert.gottfried@devias.io',
-                  name: 'Siegbert Gottfried',
-                  role: 'Standard',
-                },
-              ]}
-            />
-          )}
-          {currentTab === 'notifications' && <AccountNotificationsSettings />}
-          {currentTab === 'security' && (
-            <AccountSecuritySettings
-              loginEvents={[
-                {
-                  id: '1bd6d44321cb78fd915462fa',
-                  createdAt: subDays(subHours(subMinutes(now, 5), 7), 1).getTime(),
-                  ip: '95.130.17.84',
-                  type: 'Credential login',
-                  userAgent: 'Chrome, Mac OS 10.15.7',
-                },
-                {
-                  id: 'bde169c2fe9adea5d4598ea9',
-                  createdAt: subDays(subHours(subMinutes(now, 25), 9), 1).getTime(),
-                  ip: '95.130.17.84',
-                  type: 'Credential login',
-                  userAgent: 'Chrome, Mac OS 10.15.7',
-                },
-              ]}
-            />
-          )}
+          <Stack spacing={3} direction='row' justifyContent='flex-end' alignItems='center' sx={{ mt: 3 }}>
+            <Button variant='text' color='primary' component={RouterLink} href={paths.dashboard.index}>
+              Skip for Now
+            </Button>
+            <Button
+              variant='contained'
+              color='primary'
+              disabled={isLoading || isLoadingUserDetails || isUploadingFile}
+              onClick={handleUpdateUser}
+            >
+              {isLoading ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save & Continue'}
+            </Button>
+          </Stack>
         </Container>
       </Box>
     </>
