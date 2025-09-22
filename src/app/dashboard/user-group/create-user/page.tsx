@@ -38,17 +38,22 @@ const Page = () => {
     try {
       setIsSubmitting(true);
       
-      // Get workspace ID from the form values
-      const selectedWorkspace = values.workspace;
+      // Get workspace array from the form values
+      const selectedWorkspaces = values.workspace;
+      
+      // Format workspaces as array of objects with id property
+      let formattedWorkspaces = null;
+      if (selectedWorkspaces && selectedWorkspaces.length > 0) {
+        formattedWorkspaces = selectedWorkspaces.map(workspace => ({ id: workspace.id }));
+      }
       
       const createUserRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
         isSystemAdmin: values.systemDefined,
-        workspace: selectedWorkspace || null,
         isInvite: values.sendInvite,
-        workspaces: null, // Will be set based on workspace selection
+        workspaces: formattedWorkspaces,
       };
 
       await userApi.createUser(createUserRequest);

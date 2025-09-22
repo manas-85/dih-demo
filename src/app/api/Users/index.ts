@@ -46,9 +46,8 @@ type CreateUserRequest = {
   lastName: string;
   email: string;
   isSystemAdmin?: boolean;
-  workspace?: string | null;
   isInvite?: boolean;
-  workspaces?: number[] | null;
+  workspaces?: { id: number }[] | null;
 };
 
 type CreateUserResponse = Promise<{

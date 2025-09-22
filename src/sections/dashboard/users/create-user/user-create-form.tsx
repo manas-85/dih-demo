@@ -24,7 +24,7 @@ interface Values {
   systemDefined: boolean;
   firstName: string;
   lastName: string;
-  workspace: string;
+  workspace: Workspace[];
   sendInvite: boolean;
   submit: null;
 }
@@ -34,7 +34,7 @@ const initialValues: Values = {
   systemDefined: false,
   firstName: '',
   lastName: '',
-  workspace: '',
+  workspace: [],
   sendInvite: true,
   submit: null,
 };
@@ -91,7 +91,10 @@ const validationSchema = Yup.object({
       'Last name can only contain letters, spaces, hyphens, and apostrophes'
     )
     .max(50, 'Last name must be less than 50 characters'),
-  workspace: Yup.string(),
+  workspace: Yup.array().of(Yup.object().shape({
+    id: Yup.number().required(),
+    name: Yup.string().required(),
+  })),
   sendInvite: Yup.boolean(),
 });
 
@@ -155,15 +158,13 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
           await onFormSubmit(values);
         } else {
           // Fallback to internal API call
-          const selectedWorkspace = workspaces.find(w => w.name === values.workspace);
           const createUserRequest = {
             firstName: values.firstName,
             lastName: values.lastName,
             email: values.email,
             isSystemAdmin: values.systemDefined,
-            workspace: values.workspace || null,
             isInvite: values.sendInvite,
-            workspaces: selectedWorkspace ? [selectedWorkspace.id] : null,
+            workspaces: values.workspace.length > 0 ? values.workspace.map(w => ({ id: w.id })) : null,
           };
 
           await userApi.createUser(createUserRequest);
@@ -203,7 +204,11 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     if (value !== undefined) {
       switch (isHeader) {
         case 'Workspace': {
-          formik.setFieldValue('workspace', value);
+          // Find the workspace object by name and add it to the array
+          const workspaceToAdd = workspaces.find(w => w.name === value);
+          if (workspaceToAdd && !formik.values.workspace.find(w => w.id === workspaceToAdd.id)) {
+            formik.setFieldValue('workspace', [...formik.values.workspace, workspaceToAdd]);
+          }
           break;
         }
         default: {
@@ -402,7 +407,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                                     name="systemDefined"
                                   />
                                 }
-                                label="System Defined"
+                                label="System Admin"
                                 sx={{ mt: 1 }}
                               />
                             </>
@@ -424,18 +429,29 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
                             <>
                               <Autocomplete
                                 fullWidth
+                                multiple
                                 options={workspaces}
                                 getOptionLabel={(option) => option.name}
-                                value={workspaces.find(workspace => workspace.name === formik.values.workspace) || null}
+                                value={formik.values.workspace}
                                 onChange={(event, newValue) => {
-                                  formik.setFieldValue('workspace', newValue?.name || '');
+                                  formik.setFieldValue('workspace', newValue || []);
                                 }}
                                 loading={workspacesLoading}
+                                renderTags={(value, getTagProps) =>
+                                  value.map((option, index) => (
+                                    <Chip
+                                      variant="outlined"
+                                      label={option.name}
+                                      {...getTagProps({ index })}
+                                      key={option.id}
+                                    />
+                                  ))
+                                }
                                 renderInput={(params) => (
                                   <TextField
                                     {...params}
-                                    label="Workspace"
-                                    placeholder="Select workspace"
+                                    label="Workspaces"
+                                    placeholder="Select workspaces"
                                   />
                                 )}
                               />

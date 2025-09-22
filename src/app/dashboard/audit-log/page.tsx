@@ -82,12 +82,12 @@ const Page = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(0);
-  const [pageSize, setPageSize] = useState<number>(100);
+  const [pageSize, setPageSize] = useState<number>(500);
 
   // Filter state
   const [filters, setFilters] = useState<AuditHistoryParams>({
     pageNumber: 1,
-    pageSize: 100,
+    pageSize: 500,
   });
 
   // Tab state
@@ -96,32 +96,14 @@ const Page = () => {
   // DataGrid state
   const [paginationModel, setPaginationModel] = useState({
     page: 0,
-    pageSize: 100,
+    pageSize: 500,
   });
+  
   const [density, setDensity] = useState<GridDensity>('comfortable');
   const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(false);
-
-  const getColor = (severity: Severity) => {
-    switch (severity) {
-      case 'Critical':
-        return 'error';
-        break;
-      case 'Low':
-        return 'info';
-        break;
-      case 'Medium':
-        return 'primary';
-        break;
-      case 'High':
-        return 'warning';
-        break;
-      default:
-        return 'secondary';
-    }
-  };
 
   function stringAvatar(name: string) {
     if (!name || typeof name !== 'string') {
@@ -440,8 +422,8 @@ const Page = () => {
               onPaginationModelChange={handlePaginationModelChange}
               loading={loading}
               rowCount={totalCount}
-              pageSizeOptions={[10, 25, 50, 100]}
-              checkboxSelection
+              pageSizeOptions={[25, 50, 100, 500]}
+              checkboxSelection={false}
               disableRowSelectionOnClick
               disableAggregation
               disableRowGrouping
@@ -467,7 +449,7 @@ const Page = () => {
                   showFilterButton: false,
                   showCustomFilterButton: false,
                   showExportButton: true,
-                  onExportButtonClick: handleExport,
+                //   onExportButtonClick: handleExport,
                   exportButtonText: 'Export',
                   exportButtonIcon: faDownload,
                   showInviteButton: false,
