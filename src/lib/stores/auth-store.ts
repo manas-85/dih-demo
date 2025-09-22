@@ -1,6 +1,7 @@
 import {create} from 'zustand';
 import {devtools, persist} from 'zustand/middleware';
 import {tokenRefreshService} from 'src/lib/services/token-refresh-service';
+import {safeGetItem, safeSetItem, safeRemoveItem} from 'src/lib/utils/safe-storage';
 
 // Types
 export interface User {
@@ -169,7 +170,7 @@ export const useAuthStore = create<AuthStore>()(
                 // Custom storage to handle Date objects properly
                 storage: {
                     getItem: (name) => {
-                        const str = localStorage.getItem(name);
+                        const str = safeGetItem(name);
                         if (!str) return null;
                         try {
                             const parsed = JSON.parse(str);
@@ -189,10 +190,10 @@ export const useAuthStore = create<AuthStore>()(
                         }
                     },
                     setItem: (name, value) => {
-                        localStorage.setItem(name, JSON.stringify(value));
+                        safeSetItem(name, JSON.stringify(value));
                     },
                     removeItem: (name) => {
-                        localStorage.removeItem(name);
+                        safeRemoveItem(name);
                     },
                 },
                 // Handle hydration errors gracefully
@@ -200,9 +201,7 @@ export const useAuthStore = create<AuthStore>()(
                     if (error) {
                         console.error('Failed to rehydrate auth store:', error);
                         // Clear potentially corrupted data
-                        if (typeof window !== 'undefined') {
-                            localStorage.removeItem('auth-store');
-                        }
+                        safeRemoveItem('auth-store');
                     } else if (state) {
                         // Start token refresh service after successful rehydration
                         // Use setTimeout to ensure store is fully initialized
