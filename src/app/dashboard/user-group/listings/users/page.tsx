@@ -39,6 +39,7 @@ import {
     faUsersSlash,
     faUserSlash,
     faTrash,
+    faDownload,
 } from '@fortawesome/pro-light-svg-icons';
 import {faUsers, faUser, faPlus} from '@fortawesome/pro-light-svg-icons';
 import MuiAccordion, {AccordionProps} from '@mui/material/Accordion';
@@ -1160,6 +1161,15 @@ const Page = () => {
         const handleApplyFilters = (filters: any) => {
             console.log('Applied Filters:', filters);
             setAppliedFilters(filters);
+        };
+
+        // Export functionality
+        const handleExport = async () => {
+            try {
+                await userApi.logUserExport('CSV');
+            } catch (error) {
+                console.error('Error logging export or downloading file:', error);
+            }
         };
 
         const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -2290,109 +2300,109 @@ const Page = () => {
         return (
             <UserGroupPermissionGuard>
                 <Stack pb={2}>
-                    <Grid
-                        container
-                        disableEqualOverflow
-                        spacing={2}
-                    >
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                            <CustomWidgetCard
-                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                showTitleAndValue={true}
-                                showAmount={true}
-                                title="Total Users"
-                                amount="50"
-                                avatarIcon={faUsers}
-                                showAvatarLeft={true}
-                                cardHeight="88px"
-                                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                                avatarIconHeight={30}
-                                avatarIconWidth={30}
-                                iconColor="primary.main"
-                                showCardContent={false}
-                            />
-                        </Grid>
-                        {isManager && (
-                            <Grid
-                                xs={12}
-                                md={6}
-                                lg={3}
-                            >
-                                <CustomWidgetCard
-                                    widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                    showTitleAndValue={true}
-                                    showAmount={true}
-                                    title="Active"
-                                    amount="41"
-                                    avatarIcon={faUser}
-                                    showAvatarLeft={true}
-                                    cardHeight="88px"
-                                    avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                                    avatarIconHeight={30}
-                                    avatarIconWidth={30}
-                                    iconColor="primary.main"
-                                    showBadge={true}
-                                    badgeColor="#2ED61E"
-                                    showCardContent={false}
-                                />
-                            </Grid>
-                        )}
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                            <CustomWidgetCard
-                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                showTitleAndValue={true}
-                                showAmount={true}
-                                title="Pending"
-                                amount="4"
-                                avatarIcon={faUser}
-                                showAvatarLeft={true}
-                                cardHeight="88px"
-                                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                                avatarIconHeight={30}
-                                avatarIconWidth={30}
-                                iconColor="primary.main"
-                                showBadge={true}
-                                badgeColor="red"
-                                showCardContent={false}
-                            />
-                        </Grid>
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                            <CustomWidgetCard
-                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                showTitleAndValue={true}
-                                showAmount={true}
-                                cardBackgroundColor={(theme) =>
-                                    theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'
-                                }
-                                titleColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
-                                title="Deactive"
-                                amountColor="white"
-                                amount="5"
-                                avatarIcon={faUser}
-                                showAvatarLeft={true}
-                                cardHeight="88px"
-                                avatarColor={(theme) =>
-                                    theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'
-                                }
-                                avatarIconHeight={30}
-                                avatarIconWidth={30}
-                                iconColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
-                                showCardContent={false}
-                            />
-                        </Grid>
-                    </Grid>
+                    {/*<Grid*/}
+                    {/*    container*/}
+                    {/*    disableEqualOverflow*/}
+                    {/*    spacing={2}*/}
+                    {/*>*/}
+                    {/*    <Grid*/}
+                    {/*        xs={12}*/}
+                    {/*        md={6}*/}
+                    {/*        lg={3}*/}
+                    {/*    >*/}
+                    {/*        <CustomWidgetCard*/}
+                    {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*            showTitleAndValue={true}*/}
+                    {/*            showAmount={true}*/}
+                    {/*            title="Total Users"*/}
+                    {/*            amount="50"*/}
+                    {/*            avatarIcon={faUsers}*/}
+                    {/*            showAvatarLeft={true}*/}
+                    {/*            cardHeight="88px"*/}
+                    {/*            avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
+                    {/*            avatarIconHeight={30}*/}
+                    {/*            avatarIconWidth={30}*/}
+                    {/*            iconColor="primary.main"*/}
+                    {/*            showCardContent={false}*/}
+                    {/*        />*/}
+                    {/*    </Grid>*/}
+                    {/*    {isManager && (*/}
+                    {/*        <Grid*/}
+                    {/*            xs={12}*/}
+                    {/*            md={6}*/}
+                    {/*            lg={3}*/}
+                    {/*        >*/}
+                    {/*            <CustomWidgetCard*/}
+                    {/*                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*                showTitleAndValue={true}*/}
+                    {/*                showAmount={true}*/}
+                    {/*                title="Active"*/}
+                    {/*                amount="41"*/}
+                    {/*                avatarIcon={faUser}*/}
+                    {/*                showAvatarLeft={true}*/}
+                    {/*                cardHeight="88px"*/}
+                    {/*                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
+                    {/*                avatarIconHeight={30}*/}
+                    {/*                avatarIconWidth={30}*/}
+                    {/*                iconColor="primary.main"*/}
+                    {/*                showBadge={true}*/}
+                    {/*                badgeColor="#2ED61E"*/}
+                    {/*                showCardContent={false}*/}
+                    {/*            />*/}
+                    {/*        </Grid>*/}
+                    {/*    )}*/}
+                    {/*    <Grid*/}
+                    {/*        xs={12}*/}
+                    {/*        md={6}*/}
+                    {/*        lg={3}*/}
+                    {/*    >*/}
+                    {/*        <CustomWidgetCard*/}
+                    {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*            showTitleAndValue={true}*/}
+                    {/*            showAmount={true}*/}
+                    {/*            title="Pending"*/}
+                    {/*            amount="4"*/}
+                    {/*            avatarIcon={faUser}*/}
+                    {/*            showAvatarLeft={true}*/}
+                    {/*            cardHeight="88px"*/}
+                    {/*            avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
+                    {/*            avatarIconHeight={30}*/}
+                    {/*            avatarIconWidth={30}*/}
+                    {/*            iconColor="primary.main"*/}
+                    {/*            showBadge={true}*/}
+                    {/*            badgeColor="red"*/}
+                    {/*            showCardContent={false}*/}
+                    {/*        />*/}
+                    {/*    </Grid>*/}
+                    {/*    <Grid*/}
+                    {/*        xs={12}*/}
+                    {/*        md={6}*/}
+                    {/*        lg={3}*/}
+                    {/*    >*/}
+                    {/*        <CustomWidgetCard*/}
+                    {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*            showTitleAndValue={true}*/}
+                    {/*            showAmount={true}*/}
+                    {/*            cardBackgroundColor={(theme) =>*/}
+                    {/*                theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'*/}
+                    {/*            }*/}
+                    {/*            titleColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}*/}
+                    {/*            title="Deactive"*/}
+                    {/*            amountColor="white"*/}
+                    {/*            amount="5"*/}
+                    {/*            avatarIcon={faUser}*/}
+                    {/*            showAvatarLeft={true}*/}
+                    {/*            cardHeight="88px"*/}
+                    {/*            avatarColor={(theme) =>*/}
+                    {/*                theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'*/}
+                    {/*            }*/}
+                    {/*            avatarIconHeight={30}*/}
+                    {/*            avatarIconWidth={30}*/}
+                    {/*            iconColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}*/}
+                    {/*            showCardContent={false}*/}
+                    {/*        />*/}
+                    {/*    </Grid>*/}
+                    {/*</Grid>*/}
                 </Stack>
                 <Card
                     sx={{
@@ -2510,6 +2520,10 @@ const Page = () => {
                                         },
                                     ],
                                     showEllipsisMenuButton: false,
+                                    showExportButton: true,
+                                    onExportButtonClick: handleExport,
+                                    exportButtonText: 'Export',
+                                    exportButtonIcon: faDownload,
                                 } as any,
                                 columnsPanel: {
                                     sx: {
