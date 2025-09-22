@@ -89,6 +89,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
 
 const Role = [
   {
@@ -1937,7 +1938,7 @@ const Page = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   return (
-    <>
+    <UserGroupPermissionGuard>
       <Stack pb={2}>
         <Grid
           container
@@ -2791,7 +2792,7 @@ const Page = () => {
         handleDateChange={handleDateChange}
         appliedFilters={appliedFilters}
       />
-    </>
+    </UserGroupPermissionGuard>
   );
 };
 

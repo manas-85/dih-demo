@@ -16,6 +16,7 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
+import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
 
 const now = new Date();
 
@@ -79,10 +80,11 @@ const Page = () => {
     }
   }, [isMounted, setComponent]);
   return (
-    <Stack
-      spacing={3}
-      mx={-3}
-    >
+    <UserGroupPermissionGuard>
+      <Stack
+        spacing={3}
+        mx={-3}
+      >
       <Box
         sx={(theme) => ({
           borderBottom: '1px solid',
@@ -126,6 +128,7 @@ const Page = () => {
         {currentTab === 'activity' && <UserActivitySettings />}
       </Stack>
     </Stack>
+    </UserGroupPermissionGuard>
   );
 };
 

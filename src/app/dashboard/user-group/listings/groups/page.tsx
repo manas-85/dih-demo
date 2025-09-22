@@ -71,6 +71,7 @@ import {
   formatCustomCompleteDate,
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
 
 type DataRowModel = {
   name: string;
@@ -558,7 +559,7 @@ const Page = () => {
   ];
 
   return (
-    <>
+    <UserGroupPermissionGuard>
       <Card
         sx={{
           minHeight: 'calc(100vh - 142px)',
@@ -1020,7 +1021,7 @@ const Page = () => {
           }, 1000);
         }}
       />
-    </>
+    </UserGroupPermissionGuard>
   );
 };
 

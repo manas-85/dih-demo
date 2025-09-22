@@ -63,7 +63,7 @@ const CustomDateInputFields: React.FC<CustomDateInputFieldsProps> = ({
             <TextField
               fullWidth
               required={required}
-              defaultValue={value as Date | null}
+              value={value as Date | null}
               name={inputFieldName}
               error={required && !value ? error : false}
               helperText={helperText}

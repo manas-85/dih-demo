@@ -50,10 +50,11 @@ interface VerticalLayoutProps {
   children?: ReactNode;
   navColor?: NavColor;
   sections?: Section[];
+  userSystemAdmin?: boolean;
 }
 
 export const VerticalLayout: FC<VerticalLayoutProps> = (props) => {
-  const { children, sections, navColor } = props;
+  const { children, sections, navColor, userSystemAdmin} = props;
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const mobileNav = useMobileNav();
   const [open, setOpen] = React.useState(true);
@@ -174,7 +175,8 @@ export const VerticalLayout: FC<VerticalLayoutProps> = (props) => {
         // enableNotification={enableNotification}
       />
       {lgUp && !isAipage && (
-        <SideNav
+        <SideNav 
+            userSystemAdmin={userSystemAdmin}
           open={openDrawer}
           hovered={hovered}
           handleDrawerToggle={handleDrawerToggle}

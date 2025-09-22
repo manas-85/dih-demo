@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 
 import { Error } from 'src/components/error';
-import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuth } from 'src/lib/stores/auth-store';
 import { Issuer } from 'src/lib/utils/auth';
 
 interface IssuerGuardProps {
@@ -14,7 +14,8 @@ interface IssuerGuardProps {
 // will render an error.
 export const IssuerGuard: FC<IssuerGuardProps> = (props) => {
   const { children, issuer: expectedIssuer } = props;
-  const { issuer } = useAuth();
+  const { user } = useAuth();
+  const issuer = Issuer.JWT; // Default to JWT since we're using the new auth store
 
   if (expectedIssuer !== issuer) {
     return (

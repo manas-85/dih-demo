@@ -290,7 +290,7 @@ export const CustomEditableInputFieldsMoveRequest: React.FC<CustomEditableInputF
                 fullWidth
                 label={inputLabel}
                 required={required}
-                defaultValue={value}
+                value={value || ''}
                 name={inputFieldName}
                 error={required && !value ? error : false}
                 helperText={helperText}

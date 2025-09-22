@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuth } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { Issuer } from 'src/lib/utils/auth';
@@ -17,13 +17,13 @@ interface AuthGuardProps {
 export const AuthGuard: FC<AuthGuardProps> = (props) => {
   const { children } = props;
   const router = useRouter();
-  const { isAuthenticated, issuer } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [checked, setChecked] = useState<boolean>(false);
 
   const check = useCallback(() => {
     if (!isAuthenticated) {
       const searchParams = new URLSearchParams({ returnTo: window.location.pathname }).toString();
-      const href = loginPaths[Issuer.JWT] + `?${searchParams}`;
+      const href = paths.auth.login + `?${searchParams}`;
       router.replace(href);
     } else {
       setChecked(true);
