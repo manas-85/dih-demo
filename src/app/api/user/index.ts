@@ -6,42 +6,6 @@ import {useAuthStore} from 'src/lib/stores/auth-store';
 import {FilterResponseDTO} from "@/types/fiter-shared";
 import {CreateUsersQueueRequest, UserGridResponseDTO} from "@/types/user";
 
-type UpdateUserRequest = {
-    firstName?: string;
-    lastName?: string;
-    profilePicture?: string;
-    jobTitle?: string;
-    team?: string;
-    phoneNo?: string;
-};
-
-type UpdateUserResponse = Promise<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    profilePicture: string;
-    jobTitle: string;
-    team: string;
-    phoneNo: string;
-    updatedAt: string;
-}>;
-
-type GetUserDetailsResponse = Promise<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    fullName: string;
-    email: string;
-    profilePicture: string;
-    jobTitle: string;
-    team: string;
-    phoneNo: string;
-    workspaces: number[];
-    createdAt: string;
-    updatedAt: string;
-}>;
-
-
 class UserApi {
 
 
