@@ -738,6 +738,7 @@ class UserApi {
   async getUserDetails(userId: string): GetUserDetailsResponse {
     return new Promise(async (resolve, reject) => {
       try {
+        debugger;
         console.log('🔄 Getting user details...');
         
         const environmentPassing = env.api().baseUrl;
