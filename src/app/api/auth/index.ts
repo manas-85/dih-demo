@@ -416,7 +416,39 @@ class AuthApi {
     });
   }
 
-  
+  async forgetPassword(email: string, tenantId: string): Promise<{ message: string; success: boolean }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        debugger;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+
+        // Add optional tenant header if available
+        if (tenantId) {
+          headers['X-Tenant-Id'] = tenantId;
+        }
+
+        const apiURL = createAPIString(environmentPassing, 'auth', 'forgot-password', true, apiVersion);
+        const response = await axios.post(`${apiURL}`, { email }, {
+          timeout: parseInt(environmentTimeout),
+          headers,
+        });
+
+        resolve({
+          message: response.data?.message || 'Password reset email sent successfully',
+          success: true,
+        });
+      } catch (error) {
+        console.error('[Auth Api - forgetPassword]: ', error);
+        reject(throwAxiosError(error, 'Auth Api - forgetPassword'));
+      }
+    });
+  }
 }
 
 export const authApi = new AuthApi();

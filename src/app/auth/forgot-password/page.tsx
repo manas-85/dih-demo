@@ -15,6 +15,7 @@ import React, { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
+import { useSearchParams } from 'next/navigation';
 
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/providers/auth/jwt';
@@ -25,6 +26,7 @@ import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import LoadingButton from '@mui/lab/LoadingButton';
+import { authApi } from 'src/app/api/auth';
 
 interface Values {
   email: string;
@@ -32,7 +34,7 @@ interface Values {
 }
 
 const initialValues: Values = {
-  email: 'demo@augmentgroup.ai',
+  email: '',
   submit: null,
 };
 
@@ -43,9 +45,13 @@ const validationSchema = Yup.object({
 const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { forgotPassword } = useAuth<AuthContextType>();
   const [buttonLoading, setbuttonLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  
+  // Extract tenantId from URL query parameters
+  const tenantId = searchParams.get('tenantId');
 
   const formik = useFormik({
     initialValues,
@@ -54,20 +60,8 @@ const Page = () => {
       try {
         setbuttonLoading(true);
         
-        // Call the forgot password API
-        const response = await fetch('/api/auth/forgot-password', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ email: values.email }),
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-          throw new Error(data.message || 'Failed to send reset password email');
-        }
+        // Call the forgot password API using authService
+        await authApi.forgetPassword(values.email, tenantId);
 
         if (isMounted()) {
           setEmailSent(true);
@@ -80,7 +74,8 @@ const Page = () => {
         if (isMounted()) {
           setbuttonLoading(false);
           helpers.setStatus({ success: false });
-          helpers.setErrors({ submit: err.message, email: err.message });
+          const errorMessage = err instanceof Error ? err.message : 'Failed to send reset password email';
+          helpers.setErrors({ submit: errorMessage, email: errorMessage });
           helpers.setSubmitting(false);
         }
       }
@@ -172,7 +167,7 @@ const Page = () => {
                     loadingPosition="end"
                     disabled={!formik.values.email || !!formik.errors.email || formik.isSubmitting}
                   >
-                    <span>Send Verification Code</span>
+                    <span>Send Verification Email</span>
                   </LoadingButton>
                   <Button
                     disabled={formik.isSubmitting}

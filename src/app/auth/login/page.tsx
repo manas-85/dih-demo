@@ -291,7 +291,7 @@ const Page = () => {
 
                                 <Link
                                     component={RouterLink}
-                                    href={paths.auth.forgotPassword}
+                                    href={`${paths.auth.forgotPassword}${formik.values.tenantId ? `?tenantId=${formik.values.tenantId}` : ''}`}
                                     underline="hover"
                                     variant="subtitle2"
                                     sx={{textAlign: 'left', fontSize: '14px', mt: '4px', pl: '8px'}}
