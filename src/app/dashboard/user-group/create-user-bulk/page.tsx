@@ -235,6 +235,7 @@ const ErrorCellRenderer = (params: GridCellParams) => {
 };
 
 export default function CreateUserBulkPage() {
+    const loading = useLoadingDelay(1000);
     const [rows, setRows] = useState<UserRow[]>([]);
     const [allWorkSpacesList,setAllWorkSpacesList]=useState<Workspace[]>([]);
     const [rowModesModel, setRowModesModel] = useState<GridRowModesModel>({});
@@ -248,7 +249,6 @@ export default function CreateUserBulkPage() {
     // Hooks
     const isMounted = useMounted();
     const { setComponent } = useUI<UiContextType>();
-    const loading = useLoadingDelay();
     const { showSnackbar } = useUI();
 
     // Initialize with 10 empty rows
@@ -781,7 +781,7 @@ export default function CreateUserBulkPage() {
                         onClick={handleResetGrid}
                         color="secondary"
                     >
-                        Resetup Grid
+                        Reset
                     </Button>
 
                     <Button
