@@ -1,10 +1,10 @@
 /**
  * Development Logging Demo Component
- * 
+ *
  * This component demonstrates how to use the development logging utilities
  * in React components. It shows various logging scenarios and provides
  * interactive examples for testing the logging system.
- * 
+ *
  * @author Augment-UI Team
  * @version 1.0.0
  */
@@ -12,12 +12,12 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { 
-  DevLogger, 
-  useDevComponentLogging, 
-  useDevPerformance, 
+import {
+  DevLogger,
+  useDevComponentLogging,
+  useDevPerformance,
   useDevUserLogging,
-  useDevStateLogging 
+  useDevStateLogging,
 } from '@/lib/utils/dev-logger';
 import { Button } from '@/components/ui/button';
 
@@ -33,14 +33,14 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
   // Use development logging hooks
   useDevComponentLogging('DevLoggingDemo', { title, count });
   const { measureAsync } = useDevPerformance('DevLoggingDemo');
-  const { logClick, logInput, logNavigation } = useDevUserLogging('DevLoggingDemo');
+  const { logClick, logInput } = useDevUserLogging('DevLoggingDemo');
   const { logStateChange } = useDevStateLogging('DevLoggingDemo');
 
   // Log component mount
   useEffect(() => {
     DevLogger.info('DevLoggingDemo component mounted', {
       title,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }, [title]);
 
@@ -53,32 +53,35 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
   const simulateApiCall = async () => {
     setIsLoading(true);
     logClick('simulate-api-button');
-    
+
     try {
       const result = await measureAsync('simulate-api-call', async () => {
         // Simulate API delay
         await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
-        
+
         // Simulate potential error
         if (Math.random() < 0.3) {
           throw new Error('Simulated API error');
         }
-        
+
         return {
           id: Math.random().toString(36).substr(2, 9),
           timestamp: new Date().toISOString(),
-          data: `API Response ${count}`
+          data: `API Response ${count}`,
         };
       });
-      
+
       setData(prev => [...prev, result]);
       DevLogger.success('API call completed successfully', { result });
-      
     } catch (error) {
-      DevLogger.error('API call failed', { 
-        error: error instanceof Error ? error.message : String(error),
-        count 
-      }, error instanceof Error ? error : new Error(String(error)));
+      DevLogger.error(
+        'API call failed',
+        {
+          error: error instanceof Error ? error.message : String(error),
+          count,
+        },
+        error instanceof Error ? error : new Error(String(error))
+      );
     } finally {
       setIsLoading(false);
     }
@@ -93,23 +96,23 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
       DevLogger.debug('This is a debug message', { example: true });
       DevLogger.success('This is a success message', { example: true });
     });
-    
+
     logClick('log-messages-button');
   };
 
   // Log performance metrics
   const logPerformance = () => {
     const startTime = Date.now();
-    
+
     // Simulate some work
     setTimeout(() => {
       const duration = Date.now() - startTime;
       DevLogger.performance('Simulated Work', duration, {
         memoryUsage: process.memoryUsage ? process.memoryUsage() : undefined,
-        renderCount: count
+        renderCount: count,
       });
     }, 500);
-    
+
     logClick('log-performance-button');
   };
 
@@ -123,96 +126,80 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
     const tableData = [
       { id: 1, name: 'John Doe', email: 'john@example.com' },
       { id: 2, name: 'Jane Smith', email: 'jane@example.com' },
-      { id: 3, name: 'Bob Johnson', email: 'bob@example.com' }
+      { id: 3, name: 'Bob Johnson', email: 'bob@example.com' },
     ];
-    
+
     DevLogger.table('User Data', tableData);
     logClick('log-table-button');
   };
 
   // Log component lifecycle
   const logLifecycle = () => {
-    DevLogger.component('DevLoggingDemo', 'mounted', { 
-      title, 
+    DevLogger.component('DevLoggingDemo', 'mounted', {
+      title,
       count,
-      dataLength: data.length 
+      dataLength: data.length,
     });
     logClick('log-lifecycle-button');
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6">{title}</h2>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className='p-6 max-w-4xl mx-auto'>
+      <h2 className='text-2xl font-bold mb-6'>{title}</h2>
+
+      <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
         {/* Basic Logging */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold">Basic Logging</h3>
-          <div className="space-y-2">
-            <Button 
-              onClick={logMessages}
-              variant="outline"
-              className="w-full"
-            >
+        <div className='space-y-4'>
+          <h3 className='text-lg font-semibold'>Basic Logging</h3>
+          <div className='space-y-2'>
+            <Button onClick={logMessages} variant='outline' className='w-full'>
               Log Different Message Types
             </Button>
-            
-            <Button 
-              onClick={logPerformance}
-              variant="outline"
-              className="w-full"
-            >
+
+            <Button onClick={logPerformance} variant='outline' className='w-full'>
               Log Performance Metrics
             </Button>
-            
-            <Button 
-              onClick={logTableData}
-              variant="outline"
-              className="w-full"
-            >
+
+            <Button onClick={logTableData} variant='outline' className='w-full'>
               Log Table Data
             </Button>
-            
-            <Button 
-              onClick={logLifecycle}
-              variant="outline"
-              className="w-full"
-            >
+
+            <Button onClick={logLifecycle} variant='outline' className='w-full'>
               Log Component Lifecycle
             </Button>
           </div>
         </div>
 
         {/* Interactive Examples */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold">Interactive Examples</h3>
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Button 
+        <div className='space-y-4'>
+          <h3 className='text-lg font-semibold'>Interactive Examples</h3>
+          <div className='space-y-2'>
+            <div className='flex items-center gap-2'>
+              <Button
                 onClick={() => {
                   setCount(prev => prev + 1);
                   logClick('increment-button');
                 }}
-                variant="outline"
-                size="sm"
+                variant='outline'
+                size='sm'
               >
                 Increment Count
               </Button>
-              <span className="text-sm text-gray-600">Count: {count}</span>
+              <span className='text-sm text-gray-600'>Count: {count}</span>
             </div>
-            
+
             <input
-              type="text"
-              placeholder="Type something to log input..."
-              className="w-full p-2 border rounded"
-              onChange={(e) => handleInputChange(e.target.value)}
+              type='text'
+              placeholder='Type something to log input...'
+              className='w-full p-2 border rounded'
+              onChange={e => handleInputChange(e.target.value)}
             />
-            
-            <Button 
+
+            <Button
               onClick={simulateApiCall}
               disabled={isLoading}
-              variant="outline"
-              className="w-full"
+              variant='outline'
+              className='w-full'
             >
               {isLoading ? 'Loading...' : 'Simulate API Call'}
             </Button>
@@ -222,20 +209,18 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
 
       {/* API Results */}
       {data.length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-lg font-semibold mb-2">API Call Results</h3>
-          <div className="bg-gray-100 p-4 rounded">
-            <pre className="text-sm overflow-auto">
-              {JSON.stringify(data, null, 2)}
-            </pre>
+        <div className='mt-6'>
+          <h3 className='text-lg font-semibold mb-2'>API Call Results</h3>
+          <div className='bg-gray-100 p-4 rounded'>
+            <pre className='text-sm overflow-auto'>{JSON.stringify(data, null, 2)}</pre>
           </div>
         </div>
       )}
 
       {/* Instructions */}
-      <div className="mt-6 p-4 bg-blue-50 rounded">
-        <h4 className="font-semibold text-blue-900 mb-2">Instructions:</h4>
-        <ul className="text-sm text-blue-800 space-y-1">
+      <div className='mt-6 p-4 bg-blue-50 rounded'>
+        <h4 className='font-semibold text-blue-900 mb-2'>Instructions:</h4>
+        <ul className='text-sm text-blue-800 space-y-1'>
           <li>• Open your browser's developer console to see the logged messages</li>
           <li>• In development mode, you'll see colored, formatted log messages</li>
           <li>• In QA mode, logs will also be written to files in the log/ directory</li>

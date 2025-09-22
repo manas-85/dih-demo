@@ -17,7 +17,6 @@ import {
 import {
   Menu as MenuIcon,
   Notifications as NotificationsIcon,
-  AccountCircle,
   Dashboard as DashboardIcon,
   People as PeopleIcon,
   TrendingUp as TrendingUpIcon,
