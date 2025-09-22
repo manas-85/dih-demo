@@ -102,6 +102,9 @@ export interface CustomToolbarProps extends GridToolbarProps {
   inviteButtonIcon?: IconProp; // Button Icon
   onInviteButtonClick?: () => void;
   showSearchBar?: boolean;
+  searchPlaceholder?: string;
+  enableRealTimeFiltering?: boolean;
+  onSearchSubmit?: (searchValue: string) => void;
   toolbarSwitchView?: React.ReactElement<any> | React.ReactNode;
   // ==========================================================================================-- Event Module
   showRefreshButton?: boolean;
@@ -237,6 +240,9 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   inviteButtonIcon = faUser, // Button Icon
   onInviteButtonClick,
   showSearchBar = true,
+  searchPlaceholder = "Search",
+  enableRealTimeFiltering = true,
+  onSearchSubmit,
   toolbarSwitchView,
   // ==========================================================================================-- Event Module
   showRefreshButton = false,
@@ -342,6 +348,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   const [openOptions, setOpenOptions] = React.useState(false);
   const [openNestedOptions, setOpenNestedOptions] = React.useState(false);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [searchValue, setSearchValue] = useState<string>('');
   const theme = useTheme();
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
@@ -356,6 +363,35 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
 
   const handleNestedClose = () => {
     setOpenNestedOptions(false);
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    setSearchValue(value);
+    
+    // If real-time filtering is enabled, let the default behavior handle it
+    if (enableRealTimeFiltering) {
+      return;
+    }
+    
+    // If real-time filtering is disabled, prevent the default filtering
+    event.preventDefault();
+  };
+
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (onSearchSubmit) {
+        onSearchSubmit(searchValue);
+      }
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchValue('');
+    if (onSearchSubmit) {
+      onSearchSubmit(''); // Trigger search with empty value to clear results
+    }
   };
   useEffect(() => {
     console.log('RowSelectionModel', RowSelectionModel);
@@ -628,9 +664,12 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                   />
                 ) : (
                   <GridToolbarQuickFilter
-                    placeholder="Search"
+                    placeholder={searchPlaceholder}
                     variant="outlined"
                     size="small"
+                    value={enableRealTimeFiltering ? undefined : searchValue}
+                    onChange={enableRealTimeFiltering ? undefined : handleSearchChange}
+                    onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',
                       maxWidth: '300px',
@@ -648,6 +687,27 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                             icon={faMagnifyingGlass}
                             color="palette.neutral[500]"
                           />
+                        </InputAdornment>
+                      ),
+                      endAdornment: searchValue && (
+                        <InputAdornment position="end">
+                          <IconButton
+                            onClick={handleClearSearch}
+                            edge="end"
+                            size="small"
+                            sx={{
+                              padding: '4px',
+                              '&:hover': {
+                                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                              },
+                            }}
+                          >
+                            <FontAwesomeIcon
+                              icon={faTimes}
+                              fontSize="14px"
+                              color="palette.neutral[500]"
+                            />
+                          </IconButton>
                         </InputAdornment>
                       ),
                     }}
