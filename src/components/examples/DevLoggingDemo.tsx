@@ -152,19 +152,19 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
         <div className='space-y-4'>
           <h3 className='text-lg font-semibold'>Basic Logging</h3>
           <div className='space-y-2'>
-            <Button onClick={logMessages} variant='outline' className='w-full'>
+            <Button onClick={logMessages} variant='outlined' className='w-full'>
               Log Different Message Types
             </Button>
 
-            <Button onClick={logPerformance} variant='outline' className='w-full'>
+            <Button onClick={logPerformance} variant='outlined' className='w-full'>
               Log Performance Metrics
             </Button>
 
-            <Button onClick={logTableData} variant='outline' className='w-full'>
+            <Button onClick={logTableData} variant='outlined' className='w-full'>
               Log Table Data
             </Button>
 
-            <Button onClick={logLifecycle} variant='outline' className='w-full'>
+            <Button onClick={logLifecycle} variant='outlined' className='w-full'>
               Log Component Lifecycle
             </Button>
           </div>
@@ -180,7 +180,7 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
                   setCount(prev => prev + 1);
                   logClick('increment-button');
                 }}
-                variant='outline'
+                variant='outlined'
                 size='sm'
               >
                 Increment Count
@@ -198,7 +198,7 @@ export function DevLoggingDemo({ title = 'Development Logging Demo' }: DevLoggin
             <Button
               onClick={simulateApiCall}
               disabled={isLoading}
-              variant='outline'
+              variant='outlined'
               className='w-full'
             >
               {isLoading ? 'Loading...' : 'Simulate API Call'}
