@@ -41,7 +41,7 @@ export interface CreateUsersQueueRequest {
     lastName:      string;
     email:         string;
     isSystemAdmin: boolean;
-    workspace:     string;
+    workspace:     string | any;
     shouldInvite:  boolean;
     workspaces:    any;
 }

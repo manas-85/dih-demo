@@ -39,6 +39,7 @@ import {
 } from '@mui/icons-material';
 import {userApi} from '@/app/api/user';
 import {CreateUsersQueueRequest} from '@/types/user';
+import {WorkspacesApiInstance} from '@/app/api/workspaces';
 import {
     StyledDataGrid,
 } from 'src/custom-components/reusable-functions/functions';
@@ -47,6 +48,7 @@ import {useUI} from "@/hooks/use-ui";
 import {UiContextType} from "@/providers/ui";
 import {useLoadingDelay} from "@/custom-hooks/useLoadingDelay";
 import {HttpStatusCode} from "axios";
+import {Workspace, WorkspacesListDTO} from "@/types/workspaces";
 
 
 // Define the row data structure
@@ -142,6 +144,50 @@ const RoleEditCell = (props: GridRenderEditCellParams) => {
     );
 };
 
+// Custom Workspace Editor Component with Multi-Select
+const WorkspaceEditCell = (props: GridRenderEditCellParams & { workspaces: Workspace[] }) => {
+    const {id, value, hasFocus, error, workspaces} = props;
+
+    // Convert string value to array for multi-select
+    const selectedWorkspaces = React.useMemo(() => {
+        if (!value) return [];
+        if (Array.isArray(value)) return value;
+        // If it's a string, split by comma and trim
+        return value.split(',').map(w => w.trim()).filter(w => w);
+    }, [value]);
+
+    const handleChange = (event: any) => {
+        const selectedValues = event.target.value;
+        // Convert array back to comma-separated string for storage
+        const stringValue = Array.isArray(selectedValues) ? selectedValues.join(', ') : selectedValues;
+        props.api.setEditCellValue({id, field: 'workspace', value: stringValue});
+    };
+
+    return (
+        <FormControl fullWidth size="small" error={!!error}>
+            <Select
+                multiple
+                value={selectedWorkspaces}
+                onChange={handleChange}
+                autoFocus={hasFocus}
+                displayEmpty
+                renderValue={(selected) => {
+                    if (!selected || selected.length === 0) {
+                        return <em>Select Workspaces</em>;
+                    }
+                    return (selected as string[]).join(', ');
+                }}
+            >
+                {workspaces.map((workspace) => (
+                    <MenuItem key={workspace.id} value={workspace.name || ''}>
+                        {workspace.name}
+                    </MenuItem>
+                ))}
+            </Select>
+        </FormControl>
+    );
+};
+
 // Custom Text Editor Component
 const TextEditCell = (props: GridRenderEditCellParams) => {
     const {id, value, hasFocus, error, field} = props;
@@ -177,7 +223,7 @@ const ErrorCellRenderer = (params: GridCellParams) => {
             textAlign: 'center'
         }}>
             <Typography variant="body2" color={error ? 'error' : 'inherit'}>
-                {params.value || ''}
+                {String(params.value || '')}
             </Typography>
             {error && (
                 <Typography variant="caption" color="error" display="block">
@@ -190,6 +236,7 @@ const ErrorCellRenderer = (params: GridCellParams) => {
 
 export default function CreateUserBulkPage() {
     const [rows, setRows] = useState<UserRow[]>([]);
+    const [allWorkSpacesList,setAllWorkSpacesList]=useState<Workspace[]>([]);
     const [rowModesModel, setRowModesModel] = useState<GridRowModesModel>({});
     const [isSaving, setIsSaving] = useState(false);
     const [saveResults, setSaveResults] = useState<{
@@ -218,6 +265,24 @@ export default function CreateUserBulkPage() {
         }));
         setRows(initialRows);
     }, []);
+
+    // Load workspaces when component mounts
+    React.useEffect(() => {
+        const loadWorkspaces = async () => {
+            try {
+                debugger;
+                const response = await WorkspacesApiInstance.GetAllWorkspacesAsync();
+                if (response?.data && response?.data?.workspaces) {
+                    setAllWorkSpacesList(response?.data?.workspaces);
+                }
+            } catch (error: any) {
+                console.error('Failed to load workspaces:', error);
+                showSnackbar('error', 'Failed to load workspaces. Please try again.');
+            }
+        };
+
+        loadWorkspaces();
+    }, [showSnackbar]);
 
     // Validate a single row
     const validateRow = useCallback((row: UserRow): UserRow => {
@@ -259,12 +324,24 @@ export default function CreateUserBulkPage() {
 
         // Workspace validation
         if (row.workspace) {
-            const workspaceLengthError = validateLength(row.workspace, 100, 'Workspace');
-            if (workspaceLengthError) errors.workspace = workspaceLengthError;
+            // For multi-select workspaces, validate that all selected workspaces exist in the available list
+            const selectedWorkspaces = row.workspace.split(',').map(w => w.trim()).filter(w => w);
+            const availableWorkspaceNames = allWorkSpacesList.map(w => w.name).filter(name => name);
+            
+            const invalidWorkspaces = selectedWorkspaces.filter(selected => 
+                !availableWorkspaceNames.includes(selected)
+            );
+            
+            if (invalidWorkspaces.length > 0) {
+                errors.workspace = `Invalid workspace(s): ${invalidWorkspaces.join(', ')}`;
+            } else if (row.workspace.length > 500) {
+                // Increased length limit for multiple workspaces
+                errors.workspace = 'Workspace selection is too long';
+            }
         }
 
         return {...row, errors};
-    }, [rows]);
+    }, [rows, allWorkSpacesList]);
 
     // Validate all rows
     const validateAllRows = useCallback((): UserRow[] => {
@@ -381,6 +458,15 @@ export default function CreateUserBulkPage() {
         );
 
         for (const row of validRows) {
+            // Process workspace data - split comma-separated values and filter against available workspaces
+            let workspaces: Workspace[] = [];
+            if (row.workspace) {
+                const selectedWorkspaceNames = row.workspace.split(',').map(w => w.trim()).filter(w => w);
+                workspaces = allWorkSpacesList.filter(workspace => 
+                    workspace.name && selectedWorkspaceNames.includes(workspace.name)
+                );
+            }
+
             const userData: CreateUsersQueueRequest = {
                 firstName: row.firstName || '',
                 lastName: row.lastName || '',
@@ -388,11 +474,11 @@ export default function CreateUserBulkPage() {
                 isSystemAdmin: row.role === 'System Admin',
                 workspace: row.workspace || '',
                 shouldInvite: true,
-                workspaces: [],
+                workspaces: workspaces,
             };
 
             try {
-                const response = await userApi.CreateUsersQueue(userData);
+                const response = await userApi.CreateUsersQueue(userData) as any;
                 
                 debugger;
                 // Check if response indicates success (status 200, 201, 202)
@@ -652,7 +738,7 @@ export default function CreateUserBulkPage() {
             flex: 1.2,
             minWidth: 120,
             editable: true,
-            renderEditCell: (props) => <TextEditCell {...props} field="workspace"/>,
+            renderEditCell: (props) => <WorkspaceEditCell {...props} workspaces={allWorkSpacesList}/>,
             renderCell: ErrorCellRenderer,
             cellClassName: (params) => {
                 return params.row.errors?.workspace ? 'error-cell' : '';
