@@ -885,7 +885,7 @@ const Page = () => {
 
         const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);
 
-        const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
+        const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase(); // Default to 'standard' if null
         const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
         const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
@@ -2364,7 +2364,10 @@ const Page = () => {
                                                 icon: faUsers,
                                                 title: 'Bulk User',
                                                 text: 'Set up accounts for multiple users',
-                                                onClick: handleClose,
+                                                onClick: () => {
+                                                    router.push(paths.dashboard.users.bulkUsers.index);
+                                                    handleClose();
+                                                },
                                             },
                                         ],
                                     },
