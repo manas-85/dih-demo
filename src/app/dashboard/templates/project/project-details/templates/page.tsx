@@ -31,8 +31,6 @@ import {
 import { Box, color, Stack } from '@mui/system';
 import {
   GridColDef,
-  DataGridPremiumProps,
-  GRID_TREE_DATA_GROUPING_FIELD,
 } from '@mui/x-data-grid';
 import Link from '@mui/material/Link';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -66,6 +64,7 @@ import { CustomGridTreeDataGroupingCell } from 'src/custom-components/custom-gri
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
+import {DataGridPremiumProps, GRID_TREE_DATA_GROUPING_FIELD} from "@mui/x-data-grid-premium";
 
 const projectsList = [
   { id: 0, label: '5G RAN Deployment' },
@@ -87,7 +86,7 @@ const projectsList = [
 //   serialId: string;
 //   hierarchy: string[];
 // }
-const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = (row) => row.hierarchy;
+const getTreeDataPath: any['getTreeDataPath'] = (row) => row.hierarchy;
 // Convert template data to grid rows
 // const convertToGridRows = (data: TemplateType[]): GridRow[] => {
 //   return data.map((item) => ({
