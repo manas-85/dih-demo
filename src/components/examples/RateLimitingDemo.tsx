@@ -196,7 +196,7 @@ export const RateLimitingDemo: React.FC = () => {
             <Button
               onClick={testBypassRateLimit}
               disabled={isLoading}
-              variant='outline'
+              variant='outlined'
               className='w-full'
             >
               Test Bypass Rate Limit
@@ -205,7 +205,7 @@ export const RateLimitingDemo: React.FC = () => {
             <Button
               onClick={testCustomRateLimit}
               disabled={isLoading}
-              variant='secondary'
+              variant='outlined'
               className='w-full'
             >
               Test Custom Rate Limit
@@ -214,7 +214,7 @@ export const RateLimitingDemo: React.FC = () => {
             <Button
               onClick={testRapidRequests}
               disabled={isLoading}
-              variant='destructive'
+              variant='outlined'
               className='w-full'
             >
               Test Rapid Requests (8x)
@@ -231,8 +231,7 @@ export const RateLimitingDemo: React.FC = () => {
               <Input
                 type='number'
                 defaultValue={3}
-                min={1}
-                max={20}
+               
                 onChange={e => {
                   const maxRequests = parseInt(e.target.value) || 3;
                   const windowMs = 5000; // Keep window fixed for demo
@@ -246,9 +245,6 @@ export const RateLimitingDemo: React.FC = () => {
               <Input
                 type='number'
                 defaultValue={5000}
-                min={1000}
-                max={30000}
-                step={1000}
                 onChange={e => {
                   const windowMs = parseInt(e.target.value) || 5000;
                   const maxRequests = 3; // Keep max requests fixed for demo
@@ -257,7 +253,7 @@ export const RateLimitingDemo: React.FC = () => {
                 className='w-24'
               />
             </div>
-            <Button onClick={clearQueue} variant='outline' size='sm'>
+            <Button onClick={clearQueue} variant='outlined' >
               Clear Queue
             </Button>
           </div>
@@ -267,7 +263,7 @@ export const RateLimitingDemo: React.FC = () => {
         <div className='mt-6'>
           <div className='flex justify-between items-center mb-3'>
             <h3 className='text-lg font-semibold'>Activity Logs</h3>
-            <Button onClick={clearLogs} variant='outline' size='sm'>
+            <Button onClick={clearLogs} variant='outlined'>
               Clear Logs
             </Button>
           </div>

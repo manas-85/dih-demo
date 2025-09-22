@@ -9,17 +9,160 @@
  * @version 1.0.0
  */
 
-// Import the development logger (will be no-op in production and browser)
-let devLogger: any = null;
+import React from 'react';
 
-// Only import the logger on the server side
+// Client-safe import of the development logger
+let devLogger: any;
+
 if (typeof window === 'undefined') {
+  // Server-side: use the full development logger
   try {
     devLogger = require('../../../log/dev-logging-handler');
   } catch (error) {
-    // Fallback if logger is not available (e.g., in client-side builds)
-    devLogger = null;
+    // Fallback to no-op if loading fails
+    devLogger = createNoOpLogger();
   }
+} else {
+  // Client-side: use a browser-compatible logger
+  devLogger = createBrowserLogger();
+}
+
+/**
+ * Creates a no-op logger for fallback scenarios
+ */
+function createNoOpLogger() {
+  return {
+    error: () => {},
+    warn: () => {},
+    info: () => {},
+    debug: () => {},
+    success: () => {},
+    api: () => {},
+    component: () => {},
+    performance: () => {},
+    user: () => {},
+    state: () => {},
+    group: (title: string, fn: () => any) => fn(),
+    table: () => {},
+    getConfig: () => ({}),
+    updateConfig: () => {},
+  };
+}
+
+/**
+ * Creates a browser-compatible logger for client-side usage
+ */
+function createBrowserLogger() {
+  const isDev = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+  
+  if (!isDev) {
+    return createNoOpLogger();
+  }
+
+  // Color codes for console output
+  const COLORS = {
+    reset: '\x1b[0m',
+    bright: '\x1b[1m',
+    dim: '\x1b[2m',
+    red: '\x1b[31m',
+    green: '\x1b[32m',
+    yellow: '\x1b[33m',
+    blue: '\x1b[34m',
+    magenta: '\x1b[35m',
+    cyan: '\x1b[36m',
+    white: '\x1b[37m',
+    gray: '\x1b[90m'
+  };
+
+  const LEVEL_COLORS = {
+    error: COLORS.red,
+    warn: COLORS.yellow,
+    info: COLORS.blue,
+    debug: COLORS.gray,
+    success: COLORS.green
+  };
+
+  function formatTimestamp(date = new Date()) {
+    return date.toISOString().replace('T', ' ').replace('Z', '');
+  }
+
+  function formatConsoleMessage(level: string, message: string, context: any = {}) {
+    const timestamp = formatTimestamp();
+    const color = LEVEL_COLORS[level as keyof typeof LEVEL_COLORS] || COLORS.white;
+    const reset = COLORS.reset;
+    
+    let formattedMessage = `${COLORS.gray}${timestamp}${reset} ${color}${level.toUpperCase().padEnd(5)}${reset} ${color}${message}${reset}`;
+    
+    if (Object.keys(context).length > 0) {
+      formattedMessage += `\n${COLORS.dim}Context: ${JSON.stringify(context, null, 2)}${reset}`;
+    }
+    
+    return formattedMessage;
+  }
+
+  function browserLog(level: string, message: string, context: any = {}, error?: Error) {
+    const formattedMessage = formatConsoleMessage(level, message, context);
+    
+    if (error) {
+      console.error(formattedMessage);
+      console.error(error);
+    } else {
+      console.log(formattedMessage);
+    }
+  }
+
+  return {
+    error: (message: string, context: any = {}, error?: Error) => {
+      browserLog('error', message, context, error);
+    },
+    warn: (message: string, context: any = {}) => {
+      browserLog('warn', message, context);
+    },
+    info: (message: string, context: any = {}) => {
+      browserLog('info', message, context);
+    },
+    debug: (message: string, context: any = {}) => {
+      browserLog('debug', message, context);
+    },
+    success: (message: string, context: any = {}) => {
+      browserLog('success', message, context);
+    },
+    api: (method: string, url: string, options: any = {}, response?: any) => {
+      const context = { method, url, ...options, ...(response && { response }) };
+      browserLog('info', `API ${method} ${url}`, context);
+    },
+    component: (component: string, event: string, props: any = {}) => {
+      const context = { component, event, ...(Object.keys(props).length > 0 && { props }) };
+      browserLog('debug', `Component ${component} ${event}`, context);
+    },
+    performance: (operation: string, duration: number, metrics: any = {}) => {
+      const context = { operation, duration: `${duration}ms`, ...metrics };
+      const level = duration > 1000 ? 'warn' : 'info';
+      browserLog(level, `Performance: ${operation}`, context);
+    },
+    user: (action: string, details: any = {}) => {
+      const context = { action, ...details };
+      browserLog('info', `User Action: ${action}`, context);
+    },
+    state: (store: string, action: string, state: any = {}, prevState?: any) => {
+      const context = { store, action, state, ...(prevState && { prevState }) };
+      browserLog('debug', `State Change: ${store}`, context);
+    },
+    group: (title: string, fn: () => any) => {
+      console.group(`${COLORS.cyan}${title}${COLORS.reset}`);
+      try {
+        return fn();
+      } finally {
+        console.groupEnd();
+      }
+    },
+    table: (title: string, data: any) => {
+      console.log(`${COLORS.cyan}${title}${COLORS.reset}`);
+      console.table(data);
+    },
+    getConfig: () => ({}),
+    updateConfig: () => {},
+  };
 }
 
 /**
@@ -48,14 +191,18 @@ export interface PerformanceMetrics {
  * API request context
  */
 export interface ApiContext {
-  method: string;
-  url: string;
+  method?: string;
+  url?: string;
   statusCode?: number;
-  duration?: number;
+  duration?: number | string;
   requestId?: string;
   headers?: Record<string, string>;
   body?: any;
+  success?: boolean;
   response?: any;
+  result?: any;
+  error?: any;
+  args?: any[];
 }
 
 /**
@@ -79,6 +226,8 @@ export interface UserInteractionContext {
   timestamp?: number;
   userId?: string;
   sessionId?: string;
+  component?: string;
+  route?: string;
 }
 
 /**
@@ -344,12 +493,9 @@ export function useDevUserLogging(componentName: string) {
     [logInteraction]
   );
 
-  const logNavigation = React.useCallback(
-    (route: string) => {
-      logInteraction('navigation', { route });
-    },
-    [logInteraction]
-  );
+  const logNavigation = React.useCallback((route: string) => {
+    logInteraction('navigation', { action: 'navigate', route });
+  }, [logInteraction]);
 
   return {
     logInteraction,
@@ -445,15 +591,99 @@ export function withDevApiLogging<T extends any[], R>(
  * @param options - Error boundary options
  * @returns Error boundary component
  */
-export function createDevErrorBoundary(
-  options: {
-    fallback?: React.ComponentType<{ error: Error; errorInfo: any; onRetry: () => void }>;
-    onError?: (error: Error, context: LogContext) => void;
-    level?: LogLevel;
-  } = {}
-) {
-  const { createDevErrorBoundary: createBoundary } = require('../../../log/dev-nextjs-integration');
-  return createBoundary(options);
+export function createDevErrorBoundary(options: {
+  fallback?: React.ComponentType<{ error: Error; errorInfo: any; onRetry: () => void }>;
+  onError?: (error: Error, context: LogContext) => void;
+  level?: LogLevel;
+} = {}) {
+  // Only import server-side error boundary on server
+  if (typeof window === 'undefined') {
+    try {
+      const { createDevErrorBoundary: createBoundary } = require('../../../log/dev-nextjs-integration');
+      return createBoundary(options);
+    } catch (error) {
+      // Fallback to basic error boundary if server-side import fails
+      return createBasicErrorBoundary(options);
+    }
+  } else {
+    // Client-side: use basic error boundary
+    return createBasicErrorBoundary(options);
+  }
+}
+
+/**
+ * Basic error boundary for client-side usage
+ */
+function createBasicErrorBoundary(options: {
+  fallback?: React.ComponentType<{ error: Error; errorInfo: any; onRetry: () => void }>;
+  onError?: (error: Error, context: LogContext) => void;
+  level?: LogLevel;
+} = {}) {
+  return class BasicErrorBoundary extends React.Component<
+    { children: React.ReactNode },
+    { hasError: boolean; error?: Error }
+  > {
+    constructor(props: { children: React.ReactNode }) {
+      super(props);
+      this.state = { hasError: false };
+    }
+
+    static getDerivedStateFromError(error: Error) {
+      return { hasError: true, error };
+    }
+
+    componentDidCatch(error: Error, errorInfo: any) {
+      DevLogger.error('Error Boundary Caught Error', {
+        error: error.message,
+        stack: error.stack,
+        componentStack: errorInfo.componentStack
+      }, error);
+      
+      if (options.onError) {
+        options.onError(error, { errorInfo });
+      }
+    }
+
+    render() {
+      if (this.state.hasError) {
+        if (options.fallback) {
+          return React.createElement(options.fallback, {
+            error: this.state.error!,
+            errorInfo: {},
+            onRetry: () => this.setState({ hasError: false, error: undefined })
+          });
+        }
+        
+        return React.createElement('div', {
+          style: {
+            padding: '20px',
+            border: '1px solid #ff6b6b',
+            borderRadius: '4px',
+            backgroundColor: '#ffe0e0',
+            color: '#d63031'
+          }
+        }, [
+          React.createElement('h2', { key: 'title' }, 'Something went wrong.'),
+          React.createElement('p', { key: 'message' }, this.state.error?.message || 'An unexpected error occurred.'),
+          React.createElement('button', {
+            key: 'retry',
+            onClick: () => this.setState({ hasError: false, error: undefined }),
+            style: {
+              marginTop: '10px',
+              padding: '8px 16px',
+              backgroundColor: '#ff6b6b',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }
+          }, 'Try again')
+        ]);
+      }
+
+      return this.props.children;
+    }
+  };
 }
 
 /**

@@ -1,9 +1,32 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { RateLimiter, defaultRateLimiter } from '@/lib/utils/rateLimiter';
 
-// Extend AxiosRequestConfig to include rate limiting options
+// API Response types (copied from client.ts to avoid circular dependency)
+export interface ApiResponse<T> {
+  data: T;
+  meta?: {
+    pagination?: PaginationMeta;
+    timestamp: string;
+  };
+  errors?: ApiError[];
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
+  field?: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+// Extend InternalAxiosRequestConfig to include rate limiting options
 declare module 'axios' {
-  interface AxiosRequestConfig {
+  interface InternalAxiosRequestConfig {
     rateLimit?: boolean;
     rateLimiter?: RateLimiter;
   }
@@ -21,7 +44,7 @@ const createRateLimitedApiClient = (customRateLimiter?: RateLimiter): AxiosInsta
 
   // Request interceptor for rate limiting
   client.interceptors.request.use(
-    async (config: AxiosRequestConfig) => {
+    async (config: InternalAxiosRequestConfig) => {
       // Default rate limiting is enabled unless explicitly disabled
       const shouldRateLimit = config.rateLimit !== false;
 
@@ -30,17 +53,15 @@ const createRateLimitedApiClient = (customRateLimiter?: RateLimiter): AxiosInsta
         const rateLimiter = config.rateLimiter || customRateLimiter || defaultRateLimiter;
 
         try {
-          // This will either execute immediately or queue the request
-          const response = await rateLimiter.executeRequestWithRateLimit(config);
-          // Return the response directly, bypassing the normal axios flow
-          return Promise.resolve(response);
+          // Check rate limit and wait if necessary
+          await rateLimiter.checkRateLimit(config);
         } catch (error) {
           // If rate limiting fails, reject the request
           return Promise.reject(error);
         }
       }
 
-      // If rate limiting is disabled, proceed with normal request
+      // Return the config to proceed with normal request
       return config;
     },
     error => Promise.reject(error)
@@ -214,5 +235,3 @@ export const rateLimitedApi = {
       .then(() => undefined),
 };
 
-// Re-export types from original client
-export type { ApiResponse, ApiError, PaginationMeta } from './client';

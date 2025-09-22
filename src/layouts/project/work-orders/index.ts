@@ -1,0 +1,1 @@
+export { WorkOrdersLayout } from './layout';

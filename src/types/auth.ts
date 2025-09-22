@@ -49,3 +49,37 @@ export interface AuthError {
 }
 
 export type AuthState = 'idle' | 'loading' | 'authenticated' | 'unauthenticated' | 'error';
+
+
+export class ClientListResponseDTO {
+  clientInfoList: ClientInfoList[];
+}
+
+export class ClientInfoList {
+  tenantId:           string;
+  tenantName:         string;
+  isSSO:              boolean;
+  isTwoFactorEnabled: boolean;
+}
+
+
+export class LoginResponseDTO {
+  accessToken?:  string;
+  refreshToken?: string;
+  expiresAt?:    Date;
+  user?:         User;
+}
+
+export class User {
+  id:         string;
+  name:       string;
+  email:      string;
+  role:       string;
+  tenantId:   string;
+  tenantName: string;
+  isSystemAdmin?:boolean;
+}
+
+export class LoginResponsePassBy {
+  LoginResponseDTO?: LoginResponseDTO;
+}

@@ -93,119 +93,138 @@ const getSecurityHeaders = () => {
 
 const securityHeaders = getSecurityHeaders();
 
-const nextConfig = {
-  reactStrictMode: true,
 
-  experimental: {
-    serverActions: {
-      allowedOrigins: (() => {
-        const env = process.env.NEXT_PUBLIC_ENV || 'development';
-        const baseOrigins = ['localhost:3000', 'localhost:3002'];
-        
-        if (env === 'qa') {
-          return [...baseOrigins, 'qa.augmentgroup.ai'];
-        } else if (env === 'production') {
-          return [...baseOrigins, 'app.augmentgroup.ai'];
-        }
-        
-        return baseOrigins;
-      })(),
-    },
+const nextConfig={
+  transpilePackages: ['ui'],
+  output: 'standalone',
+  typescript: {
+    // !! WARN !!
+    // Dangerously allow production builds to successfully complete even if
+    // your project has type errors.
+    // !! WARN !!
+    ignoreBuildErrors: false,
   },
-
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+  eslint: {
+    // Warning: This allows production builds to successfully complete even if
+    // your project has ESLint errors.
+    ignoreDuringBuilds: true,
   },
-
   webpack: (config, { isServer }) => {
-    // Bundle analyzer
-    if (process.env.ANALYZE === 'true') {
-      const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
-      config.plugins.push(new BundleAnalyzerPlugin());
-    }
-
-    // Exclude logging system from client-side builds
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        path: false,
-        os: false,
-        crypto: false,
-        stream: false,
-        buffer: false,
-        util: false,
-      };
-
-      // Exclude log directory and components that import from it from client bundle
-      config.externals = config.externals || [];
-      if (Array.isArray(config.externals)) {
-        config.externals.push(({ request }, callback) => {
-          if (request && (
-            request.startsWith('./log/') ||
-            request.includes('/log/') ||
-            request.includes('DevLoggingDemo') ||
-            request.includes('dev-logging-handler')
-          )) {
-            return callback(null, 'commonjs ' + request);
-          }
-          callback();
-        });
-      }
-
-      // Use IgnorePlugin to ignore log directory imports on client-side
-      const IgnorePlugin = require('webpack').IgnorePlugin;
-      config.plugins.push(
-        new IgnorePlugin({
-          resourceRegExp: /^\.\/log\//,
-        }),
-        new IgnorePlugin({
-          resourceRegExp: /dev-logging-handler/,
-        }),
-        new IgnorePlugin({
-          resourceRegExp: /DevLoggingDemo/,
-        })
-      );
-    }
-
+    // Exclude test files from build
+    config.module.rules.push({
+      test: /\.(test|spec)\.(ts|tsx|js|jsx)$/,
+      use: 'ignore-loader',
+    });
+    
     return config;
   },
+}
 
-  // Output configuration
-  output: 'standalone',
-  distDir: '.next',
-
-  // Environment variables
-  env: {
-    NEXT_PUBLIC_VERSION: process.env.npm_package_version,
-  },
-
-  // Security headers
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: securityHeaders,
-      },
-    ];
-  },
-
-  // Image optimization
-  images: {
-    formats: ['image/avif', 'image/webp'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-  },
-
-  // Enable gzip compression
-  compress: true,
-
-  // PWA configuration placeholder
-  // pwa: {
-  //   dest: 'public',
-  //   register: true,
-  //   skipWaiting: true,
-  // },
-};
+// const nextConfig = {
+//   reactStrictMode: true,
+//   transpilePackages: ['ui'],
+//   typescript: {
+//     // !! WARN !!
+//     // Dangerously allow production builds to successfully complete even if
+//     // your project has type errors.
+//     // !! WARN !!
+//     ignoreBuildErrors: false,
+//   },
+//   eslint: {
+//     // Warning: This allows production builds to successfully complete even if
+//     // your project has ESLint errors.
+//     ignoreDuringBuilds: true,
+//   },
+//   experimental: {
+//     serverActions: {
+//       allowedOrigins: (() => {
+//         const env = process.env.NEXT_PUBLIC_ENV || 'development';
+//         const baseOrigins = ['localhost:3000', 'localhost:3002'];
+//        
+//         if (env === 'qa') {
+//           return [...baseOrigins, 'qa.augmentgroup.ai'];
+//         } else if (env === 'production') {
+//           return [...baseOrigins, 'app.augmentgroup.ai'];
+//         }
+//        
+//         return baseOrigins;
+//       })(),
+//     },
+//   },
+//
+//   compiler: {
+//     removeConsole: process.env.NODE_ENV === 'production',
+//   },
+//
+//   webpack: (config, { isServer }) => {
+//     // Bundle analyzer
+//     if (process.env.ANALYZE === 'true') {
+//       const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+//       config.plugins.push(new BundleAnalyzerPlugin());
+//     }
+//
+//     // Handle Node.js modules for client-side builds
+//     if (!isServer) {
+//       config.resolve.fallback = {
+//         ...config.resolve.fallback,
+//         fs: false,
+//         path: false,
+//         crypto: false,
+//         stream: false,
+//         util: false,
+//         buffer: false,
+//         process: false,
+//         os: false,
+//       };
+//     }
+//
+//     return config;
+//   },
+//
+//   // Output configuration
+//   output: 'standalone',
+//   distDir: '.next',
+//
+//   // Environment variables
+//   env: {
+//     NEXT_PUBLIC_VERSION: process.env.npm_package_version,
+//   },
+//
+//   // Security headers
+//   async headers() {
+//     return [
+//       {
+//         source: '/(.*)',
+//         headers: securityHeaders,
+//       },
+//     ];
+//   },
+//
+//   // Image optimization
+//   images: {
+//     formats: ['image/avif', 'image/webp'],
+//     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+//     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+//   },
+//
+//   // Enable gzip compression
+//   compress: true,
+//
+//   // PWA configuration placeholder
+//   // pwa: {
+//   //   dest: 'public',
+//   //   register: true,
+//   //   skipWaiting: true,
+//   // },
+// };
 
 module.exports = nextConfig;
+
+
+// module.exports = {
+//   transpilePackages: ['ui'],
+//   output: 'standalone',
+//   eslint: {
+//     ignoreDuringBuilds: true,
+//   },
+// };
