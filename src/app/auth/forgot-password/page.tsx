@@ -12,6 +12,10 @@ import ArrowLeftIcon from '@untitled-ui/icons-react/build/esm/ArrowLeft';
 import Typography from '@mui/material/Typography';
 import FormHelperText from '@mui/material/FormHelperText';
 import React, { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import ErrorIcon from '@mui/icons-material/Error';
+import { useSearchParams } from 'next/navigation';
 
 import { Seo } from 'src/components/seo';
 import type { AuthContextType } from 'src/providers/auth/jwt';
@@ -22,6 +26,7 @@ import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import LoadingButton from '@mui/lab/LoadingButton';
+import { authApi } from 'src/app/api/auth';
 
 interface Values {
   email: string;
@@ -29,7 +34,7 @@ interface Values {
 }
 
 const initialValues: Values = {
-  email: 'demo@augmentgroup.ai',
+  email: '',
   submit: null,
 };
 
@@ -40,33 +45,37 @@ const validationSchema = Yup.object({
 const Page = () => {
   const isMounted = useMounted();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { forgotPassword } = useAuth<AuthContextType>();
   const [buttonLoading, setbuttonLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  
+  // Extract tenantId from URL query parameters
+  const tenantId = searchParams.get('tenantId');
 
   const formik = useFormik({
     initialValues,
     validationSchema,
     onSubmit: async (values, helpers): Promise<void> => {
       try {
-        if (values.email !== initialValues.email) {
-          // Set an error if the email does not match initialValues.email
-          helpers.setErrors({ email: 'Invalid email address' });
-          return;
-        }
-        await forgotPassword(values.email);
+        setbuttonLoading(true);
+        
+        // Call the forgot password API using authService
+        await authApi.forgetPassword(values.email, tenantId);
 
         if (isMounted()) {
-          setbuttonLoading(true);
-          const searchParams = new URLSearchParams({ username: values.email }).toString();
-          const href = paths.auth.resetPassword + `?${searchParams}`;
-          router.push(href);
+          setEmailSent(true);
+          setbuttonLoading(false);
+          helpers.setStatus({ success: true });
         }
       } catch (err) {
         console.error(err);
 
         if (isMounted()) {
+          setbuttonLoading(false);
           helpers.setStatus({ success: false });
-          helpers.setErrors({ submit: err.message, email: err.message });
+          const errorMessage = err instanceof Error ? err.message : 'Failed to send reset password email';
+          helpers.setErrors({ submit: errorMessage, email: errorMessage });
           helpers.setSubmitting(false);
         }
       }
@@ -85,81 +94,138 @@ const Page = () => {
           mx="auto"
           sx={{ width: '50%' }}
         >
-          <Stack
-            spacing={1}
-            alignItems="flex-start"
-          >
-            <Typography
-              variant="h4"
-              sx={{ textAlign: 'left', fontWeight: 400 }}
-            >
-              Reset your password
-            </Typography>
-            <Typography
-              sx={{ textAlign: 'left' }}
-              variant="body1"
-            >
-              Enter your email address and we will send you a code to reset your password.
-            </Typography>
-          </Stack>
+          {!emailSent ? (
+            <>
+              <Stack
+                spacing={1}
+                alignItems="flex-start"
+              >
+                <Typography
+                  variant="h4"
+                  sx={{ textAlign: 'left', fontWeight: 400 }}
+                >
+                  Reset your password
+                </Typography>
+                <Typography
+                  sx={{ textAlign: 'left' }}
+                  variant="body1"
+                >
+                  Enter your email address and we will send you a code to reset your password.
+                </Typography>
+              </Stack>
 
-          <form
-            noValidate
-            onSubmit={formik.handleSubmit}
-            style={{ width: '100%' }}
-          >
-            <Stack
-              spacing={2}
-              sx={{ width: '100%' }}
-            >
-              <>
-                <TextField
-                  autoFocus
-                  variant="outlined"
-                  error={!!(formik.touched.email && formik.errors.email)}
-                  fullWidth
-                  // helperText={formik.touched.email && formik.errors.email}
-                  label="Email Address"
-                  name="email"
-                  onBlur={formik.handleBlur}
-                  onChange={formik.handleChange}
-                  type="email"
-                  value={formik.values.email}
-                />
-                {formik.errors.email && (
-                  <FormHelperText
-                    error
-                    sx={{ pl: 2 }}
+              <form
+                noValidate
+                onSubmit={formik.handleSubmit}
+                style={{ width: '100%' }}
+              >
+                <Stack
+                  spacing={2}
+                  sx={{ width: '100%' }}
+                >
+                  {formik.errors.submit && (
+                    <Alert 
+                      severity="error" 
+                      icon={<ErrorIcon />}
+                      sx={{ width: '100%' }}
+                    >
+                      {formik.errors.submit}
+                    </Alert>
+                  )}
+                  <>
+                    <TextField
+                      autoFocus
+                      variant="outlined"
+                      error={!!(formik.touched.email && formik.errors.email)}
+                      fullWidth
+                      // helperText={formik.touched.email && formik.errors.email}
+                      label="Email Address"
+                      name="email"
+                      onBlur={formik.handleBlur}
+                      onChange={formik.handleChange}
+                      type="email"
+                      value={formik.values.email}
+                    />
+                    {formik.errors.email && (
+                      <FormHelperText
+                        error
+                        sx={{ pl: 2 }}
+                      >
+                        Invalid email address
+                      </FormHelperText>
+                    )}
+                  </>
+                  <LoadingButton
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="contained"
+                    onClick={() => {
+                      formik.handleSubmit();
+                    }}
+                    loading={buttonLoading}
+                    loadingPosition="end"
+                    disabled={!formik.values.email || !!formik.errors.email || formik.isSubmitting}
                   >
-                    Invalid email address
-                  </FormHelperText>
-                )}
-              </>
-              <LoadingButton
-                fullWidth
-                size="large"
-                type="submit"
-                variant="contained"
-                onClick={() => {
-                  formik.handleSubmit();
-                }}
-                loading={buttonLoading}
-                loadingPosition="end"
+                    <span>Send Verification Email</span>
+                  </LoadingButton>
+                  <Button
+                    disabled={formik.isSubmitting}
+                    fullWidth
+                    size="large"
+                    type="submit"
+                    variant="text"
+                    href={paths.auth.login}
+                  >
+                    Back to login
+                  </Button>
+                </Stack>
+              </form>
+            </>
+          ) : (
+            <>
+              <Stack
+                spacing={3}
+                alignItems="center"
+                sx={{ width: '100%', textAlign: 'center' }}
               >
-                <span>Send Verification Code</span>
-              </LoadingButton>
-              <Button
-                disabled={formik.isSubmitting}
-                fullWidth
-                size="large"
-                type="submit"
-                variant="text"
-                href={paths.auth.login}
-              >
-                Back to login
-              </Button>
-            </Stack>
-          </form>
+                <CheckCircleIcon 
+                  sx={{ 
+                    fontSize: 64, 
+                    color: 'success.main' 
+                  }} 
+                />
+                <Stack spacing={1}>
+                  <Typography
+                    variant="h4"
+                    sx={{ fontWeight: 400 }}
+                  >
+                    Password reset email sent
+                  </Typography>
+                  <Typography
+                    variant="body1"
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    We've sent a password reset link to <strong>{formik.values.email}</strong>
+                  </Typography>
+                </Stack>
+                <Alert 
+                  severity="success" 
+                  sx={{ width: '100%' }}
+                >
+                  If an account exists for this email, we’ll send a reset link. Please check your inbox and spam folder.
+                </Alert>
+                <Button
+                  fullWidth
+                  size="large"
+                  variant="contained"
+                  href={paths.auth.login}
+                >
+                  Back to login
+                </Button>
+              </Stack>
+            </>
+          )}
         </Stack>
       </div>
     </>

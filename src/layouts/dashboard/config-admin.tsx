@@ -49,6 +49,15 @@ export const useSectionsAdmin = () => {
               </SvgIcon>
             ),
           },
+          {
+            title: t(tokens.nav.auditLog),
+            path: paths.dashboard.auditLog.index,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faListCheck} />
+              </SvgIcon>
+            ),
+          },
         ],
       },
     ];

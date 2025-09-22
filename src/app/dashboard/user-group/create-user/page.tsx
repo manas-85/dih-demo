@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import 'src/sections/dashboard/users/create-user/dialog.css';
 import Stack from '@mui/material/Stack';
 import { Box, Button, Breadcrumbs, Link, Skeleton } from '@mui/material';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import Grid from '@mui/material/Unstable_Grid2';
-import { UserCreateForm } from 'src/sections/dashboard/users/create-user/user-create-form';
+import { UserCreateForm, UserCreateFormRef } from 'src/sections/dashboard/users/create-user/user-create-form';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -19,6 +19,8 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
+import { userApi } from '@/app/api/Users';
+import toast from 'react-hot-toast';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -26,11 +28,62 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createAnother, setCreateAnother] = useState(false);
   const { showSnackbar } = useUI();
   const router = useRouter();
+  const formRef = useRef<UserCreateFormRef>(null);
 
-  const handleSaveDialogOpen = () => {
-    setDialogOpen(true);
+  const handleCreateUser = async (values: any) => {
+    try {
+      setIsSubmitting(true);
+      
+      // Get workspace array from the form values
+      const selectedWorkspaces = values.workspace;
+      
+      // Format workspaces as array of objects with id property
+      let formattedWorkspaces = null;
+      if (selectedWorkspaces && selectedWorkspaces.length > 0) {
+        formattedWorkspaces = selectedWorkspaces.map(workspace => ({ id: workspace.id }));
+      }
+      
+      const createUserRequest = {
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: values.email,
+        isSystemAdmin: values.systemDefined,
+        isInvite: values.sendInvite,
+        workspaces: formattedWorkspaces,
+      };
+
+      await userApi.createUser(createUserRequest);
+      
+      if (createAnother) {
+        // Reset form for "Create another" functionality
+        formRef.current?.resetForm();
+        setCreateAnother(false);
+        showSnackbar('success', 'User created successfully. You can create another user.');
+      } else {
+        // Show success dialog
+        setDialogOpen(true);
+      }
+      
+    } catch (error) {
+      console.error('Failed to create user:', error);
+      toast.error('Failed to create user. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSave = () => {
+    setCreateAnother(false);
+    formRef.current?.submitForm();
+  };
+
+  const handleSaveAndCreateAnother = () => {
+    setCreateAnother(true);
+    formRef.current?.submitForm();
   };
 
   const handleCancelDialogOpen = () => {
@@ -43,14 +96,12 @@ const Page = () => {
   };
 
   const handleOnOK = () => {
-    // showSnackbar('success', 'User Added Successfully!');
     handleDialogClose();
     router.push(paths.dashboard.users.index);
   };
 
   const handleCreateAnother = () => {
     handleDialogClose();
-    // showSnackbar('info', 'User Added Successfully, Assign Role to the user!');
     router.push(paths.dashboard.rolePermission.createRole.permissions);
   };
 
@@ -113,13 +164,16 @@ const Page = () => {
       ></Box>
       <Scrollbar
         sx={{
-          maxHeight: 'calc(100vh - 180px)',
-          minHeight: 'calc(100vh - 180px)',
+          height: 'calc(100vh - 180px)',
           overflowX: 'hidden',
         }}
         autoHide={true}
       >
-        <UserCreateForm />
+        <UserCreateForm 
+          ref={formRef}
+          onFormSubmit={handleCreateUser}
+          isSubmitting={isSubmitting}
+        />
       </Scrollbar>
       <Grid
         pt={2}
@@ -173,11 +227,10 @@ const Page = () => {
               <Button
                 type="submit"
                 variant="contained"
-                onClick={() => {
-                  handleSaveDialogOpen();
-                }}
+                onClick={handleSave}
+                disabled={isSubmitting}
               >
-                Save
+                {isSubmitting ? 'Saving...' : 'Save'}
               </Button>
             )}
             {loading ? (
@@ -191,13 +244,11 @@ const Page = () => {
               <Button
                 type="submit"
                 variant="contained"
-                onClick={() => {
-                  router.push(paths.dashboard.users.createUser.index);
-                  showSnackbar('success', 'User created successfully');
-                }}
+                onClick={handleSaveAndCreateAnother}
+                disabled={isSubmitting}
                 sx={{ width: { xs: '100%', lg: 'auto' } }}
               >
-                Save and Create Another
+                {isSubmitting ? 'Saving...' : 'Save and Create Another'}
               </Button>
             )}
           </Stack>

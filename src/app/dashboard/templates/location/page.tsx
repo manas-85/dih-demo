@@ -37,7 +37,7 @@ import {
   GridToolbarFilterButton,
   GridToolbarQuickFilter,
   gridClasses,
-} from '@mui/x-data-grid-pro';
+} from '@mui/x-data-grid';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';

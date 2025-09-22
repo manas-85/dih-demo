@@ -7,6 +7,9 @@ import { NextAppDirEmotionCacheProvider } from 'tss-react/next/appDir';
 import Cookies from 'js-cookie';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
+// MUI X Premium - Commented out due to expired license
+// import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+// import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { UiProvider } from 'src/providers//ui';

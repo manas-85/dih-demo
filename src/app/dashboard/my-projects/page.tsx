@@ -29,7 +29,7 @@ import {
   useGridApiRef,
   GridDensity,
   GRID_CHECKBOX_SELECTION_COL_DEF,
-} from '@mui/x-data-grid-pro';
+} from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {

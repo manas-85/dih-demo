@@ -73,8 +73,8 @@ import AdvancedFiltersPanel, {
     QuickFilterType,
     filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import {userApi} from '@/app/api/Users';
 import {UserGroupPermissionGuard} from 'src/components/guards/admin-permission-guard';
-import {userApi} from '@/app/api/user';
 import {FilterResponseDTO} from "@/types/fiter-shared";
 import {UserGridDTO, UserGridResponseDTO} from "@/types/user";
 import dayjs from "dayjs";

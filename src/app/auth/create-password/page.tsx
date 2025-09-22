@@ -25,6 +25,8 @@ import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import { useAuth } from 'src/lib/hooks/use-auth';
+import { authApi } from 'src/app/api/auth';
+import { useAuthActions, useAuthStore } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faEyeSlash, faCheck, faTimes } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';
@@ -47,8 +49,12 @@ const validationSchema = Yup.object({
     .matches(/[a-z]/, 'Password must contain at least one lowercase character')
     .matches(/[A-Z]/, 'Password must contain at least one uppercase character')
     .matches(
-      /[0-9\s\W]/,
-      'Password must contain at least one number, symbol or whitespace character'
+      /[0-9\W]/,
+      'Password must contain at least one number or symbol'
+    )
+    .matches(
+      /^\S+$/,
+      'Password cannot contain spaces'
     )
     .required('Password is required'),
   confirmPassword: Yup.string()
@@ -61,10 +67,20 @@ const Page = () => {
   const searchParams = useSearchParams();
   const theme = useTheme();
   const { signUp } = useAuth();
+  const { setAuth } = useAuthActions();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
-  const email = searchParams.get('email') || '';
+  
+  // Get action parameter from URL
+  const action = searchParams.get('action');
+  
+  // Get verification data from auth store
+  const verificationData = useAuthStore(state => state.verificationData);
+  const userId = verificationData?.userId || '';
+  const email = verificationData?.email || '';
+  const tenantId = verificationData?.tenantId || '';
+  const accessToken = verificationData?.accessToken || '';
 
   const formik = useFormik({
     initialValues,
@@ -72,18 +88,77 @@ const Page = () => {
     onSubmit: async (values, helpers): Promise<void> => {
       setButtonLoading(true);
       try {
-        // Here you would typically create the user account with the password
-        console.log('Creating password for email:', email);
-        console.log('Password:', values.password);
+        // Validate required data is present
+        if (!userId) {
+          throw new Error('User ID is required');
+        }
+        if (!accessToken) {
+          throw new Error('Access token is required');
+        }
 
-        // Redirect to login page
-        await router.push(paths.auth.login);
+        // Call the verifyPassword API
+        const response = await authApi.verifyPassword({
+          userId: userId,
+          newPassword: values.password,
+          confirmPassword: values.confirmPassword,
+          accessToken: accessToken,
+          tenantId: tenantId,
+        });
+
+        console.log('Password updated successfully:', response);
+
+        // If we have email and tenantId, proceed with automatic login
+        if (email && tenantId) {
+          try {
+            // Call the login API with the new password
+            const loginResponse = await authApi.login({
+              rememberMe: true,
+              email: email,
+              password: values.password,
+              tenantId: tenantId,
+              submit: null,
+            });
+
+            console.log('Login successful:', loginResponse);
+
+            // Extract user data from login response
+            const loginData = (loginResponse as any).LoginResponseDTO;
+            if (loginData && loginData.user) {
+              // Set auth data in the store
+              setAuth({
+                token: loginData.accessToken || '',
+                refreshToken: loginData.refreshToken || '',
+                expiresAt: new Date(loginData.expiresAt || Date.now() + 24 * 60 * 60 * 1000), // Default 24 hours
+                user: {
+                  id: loginData.user.id || userId,
+                  email: loginData.user.email || email,
+                  name: loginData.user.name || 'User',
+                  role: loginData.user.role || 'user',
+                  tenantId: loginData.user.tenantId || tenantId,
+                  tenantName: loginData.user.tenantName || '',
+                },
+              });
+
+              // Redirect to account page
+              await router.push(paths.dashboard.account);
+            } else {
+              throw new Error('Invalid login response data');
+            }
+          } catch (loginError) {
+            console.error('Auto-login failed:', loginError);
+            // If auto-login fails, redirect to login page
+            await router.push(paths.auth.login);
+          }
+        } else {
+          // If no email/tenantId, redirect to login page
+          await router.push(paths.auth.login);
+        }
         // Don't set loading to false here as we're navigating away
       } catch (err) {
-        console.error(err);
+        console.error('Password creation error:', err);
         setButtonLoading(false);
         helpers.setStatus({ success: false });
-        helpers.setErrors({ submit: 'Password creation failed. Please try again.' });
+        helpers.setErrors({ submit: err.message || 'Password creation failed. Please try again.' });
         helpers.setSubmitting(false);
       }
     },
@@ -106,15 +181,22 @@ const Page = () => {
   const hasMinLength = password.length >= 12;
   const hasLowercase = /[a-z]/.test(password);
   const hasUppercase = /[A-Z]/.test(password);
-  const hasNumberSymbol = /[0-9\s\W]/.test(password);
+  const hasNumberSymbol = /[0-9\W]/.test(password);
+  const hasNoSpaces = /^\S+$/.test(password);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
 
-  const isPasswordValid = hasMinLength && hasLowercase && hasUppercase && hasNumberSymbol;
+  const isPasswordValid = hasMinLength && hasLowercase && hasUppercase && hasNumberSymbol && hasNoSpaces;
   const isFormValid = isPasswordValid && passwordsMatch;
+
+  // Determine text content based on action
+  const isResetPassword = action === 'reset';
+  const pageTitle = isResetPassword ? 'Reset your password' : 'Create your password';
+  const buttonText = isResetPassword ? 'Reset Password' : 'Create Password';
+  const seoTitle = isResetPassword ? 'Reset your password' : 'Create your password';
 
   return (
     <>
-      <Seo title="Create your password" />
+      <Seo title={seoTitle} />
 
       <form
         onSubmit={formik.handleSubmit}
@@ -138,7 +220,7 @@ const Page = () => {
               variant="h4"
               sx={{ textAlign: 'center', fontWeight: 'bold' }}
             >
-              Create your password
+              {pageTitle}
             </Typography>
           </Stack>
 
@@ -357,7 +439,7 @@ const Page = () => {
                           : theme.palette.error.main,
                     }}
                   >
-                    One number, symbol or whitespace character
+                    One number, or symbol
                   </Typography>
                 </Box>
               </Stack>
@@ -390,7 +472,7 @@ const Page = () => {
                   },
                 }}
               >
-                Create Password
+                {buttonText}
               </LoadingButton>
             </Stack>
           </Stack>

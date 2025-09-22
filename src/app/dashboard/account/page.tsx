@@ -81,6 +81,8 @@ const Page = () => {
               avatar={user.avatar || ''}
               email={user.email || ''}
               name={user.name || ''}
+              firstName={user.firstName || ''}
+              lastName={user.lastName || ''}
             />
           )}
           {currentTab === 'billing' && (

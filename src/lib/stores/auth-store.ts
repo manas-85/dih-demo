@@ -32,6 +32,15 @@ export interface AuthSession {
     user: User;
 }
 
+interface VerificationData {
+    userId: string;
+    email: string;
+    verifiedAt: string;
+    message: string;
+    accessToken: string;
+    tenantId: string;
+}
+
 interface AuthStore {
     // State
     user: User | null;
@@ -41,6 +50,7 @@ interface AuthStore {
     isLoading: boolean;
     sessionExpiry: Date | null;
     expiresAt?: Date | string;
+    verificationData: VerificationData | null;
 
     // Actions
     setAuth: (session: AuthSession) => void;
@@ -48,6 +58,8 @@ interface AuthStore {
     setUser: (user: User) => void;
     setLoading: (loading: boolean) => void;
     updateUserPreferences: (preferences: Partial<User['preferences']>) => void;
+    setVerificationData: (data: VerificationData) => void;
+    clearVerificationData: () => void;
     initialize: () => void;
 
     // Computed
@@ -67,6 +79,7 @@ export const useAuthStore = create<AuthStore>()(
                 isLoading: false,
                 sessionExpiry: null,
                 expiresAt: null,
+                verificationData: null,
 
                 // Actions
                 setAuth: session => {
@@ -103,6 +116,7 @@ export const useAuthStore = create<AuthStore>()(
                             isAuthenticated: false,
                             isLoading: false,
                             expiresAt: null,
+                            verificationData: null,
                         },
                         false,
                         'clearAuth'
@@ -129,6 +143,14 @@ export const useAuthStore = create<AuthStore>()(
                         };
                         set({user: updatedUser}, false, 'updateUserPreferences');
                     }
+                },
+
+                setVerificationData: data => {
+                    set({verificationData: data}, false, 'setVerificationData');
+                },
+
+                clearVerificationData: () => {
+                    set({verificationData: null}, false, 'clearVerificationData');
                 },
 
                 initialize: () => {
@@ -166,6 +188,7 @@ export const useAuthStore = create<AuthStore>()(
                     sessionExpiry: state.sessionExpiry,
                     expiresAt: state.expiresAt,
                     isAuthenticated: state.isAuthenticated,
+                    verificationData: state.verificationData,
                 }),
                 // Custom storage to handle Date objects properly
                 storage: {
@@ -236,6 +259,8 @@ export const useAuthActions = () =>
         setUser: state.setUser,
         setLoading: state.setLoading,
         updateUserPreferences: state.updateUserPreferences,
+        setVerificationData: state.setVerificationData,
+        clearVerificationData: state.clearVerificationData,
         initialize: state.initialize,
     }));
 

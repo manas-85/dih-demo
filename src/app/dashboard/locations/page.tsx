@@ -49,7 +49,7 @@ import {
   GridExceljsProcessInput,
   gridClasses,
   GridPrintExportOptions,
-} from '@mui/x-data-grid-premium';
+} from '@mui/x-data-grid';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {

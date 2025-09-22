@@ -1,3 +1,6 @@
+import { useAuthStore } from "../stores/auth-store";
+import { env } from "./environment";
+
 /**
  * Creates an API URL string with multiple query parameters.
  *
@@ -81,3 +84,31 @@ export function createMultiOptionAPIStringNoMethodName(
 
     return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
+
+/**
+ * Get the headers for the request.
+ * @returns The headers for the request.
+ */
+export function getHeaders(): Record<string, string> {
+    // Get authentication data from auth store
+    const authStore = useAuthStore.getState();
+    const { token, user } = authStore;
+    
+    // Get tenant ID from user object in auth store
+    const tenantId = user?.tenantId || null;
+
+    const headers: Record<string, string> = {};
+
+    // Add Authorization header if token is available
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    // Add optional tenant header if available
+    if (tenantId) {
+      headers['X-Tenant-Id'] = tenantId;
+    }
+
+    return headers;
+  }
+

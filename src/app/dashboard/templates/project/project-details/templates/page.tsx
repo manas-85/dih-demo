@@ -33,7 +33,7 @@ import {
   GridColDef,
   DataGridPremiumProps,
   GRID_TREE_DATA_GROUPING_FIELD,
-} from '@mui/x-data-grid-premium';
+} from '@mui/x-data-grid';
 import Link from '@mui/material/Link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
