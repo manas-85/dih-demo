@@ -96,9 +96,6 @@ export function getHeaders(): Record<string, string> {
     
     // Get tenant ID from user object in auth store
     const tenantId = user?.tenantId || null;
-    
-    // Generate correlation ID for request tracing
-    const correlationId = crypto.randomUUID();
 
     const headers: Record<string, string> = {};
 
@@ -111,9 +108,6 @@ export function getHeaders(): Record<string, string> {
     if (tenantId) {
       headers['X-Tenant-Id'] = tenantId;
     }
-
-    // Add correlation ID for request tracing
-    headers['X-Correlation-ID'] = correlationId;
 
     return headers;
   }

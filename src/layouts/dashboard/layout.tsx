@@ -33,6 +33,7 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
         console.log('🚪 User not authenticated, skipping token refresh service start');
         return;
     }
+    
     const userRole = authStore.user.role;
     const userSystemAdmin = authStore.user.isSystemAdmin;
 

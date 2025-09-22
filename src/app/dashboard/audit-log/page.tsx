@@ -27,6 +27,8 @@ import {
   InputAdornment,
   Checkbox,
   Tooltip,
+  Tabs,
+  Tab,
 } from '@mui/material';
 import React, { useState, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -55,36 +57,34 @@ import {
   getLighterColorByIndex,
   AvatarBackgroundColor,
 } from 'src/custom-components/avatar-background-color/avatarBgColor';
-import { logsRowsData } from 'src/app/dashboard/audit-log/logs-row-data';
 import Grid from '@mui/system/Unstable_Grid';
 import CustomChecklistButton from 'src/custom-components/custom-checklist-button/custom-checklist-button';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
+import { auditApi } from 'src/app/api/audit';
+import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
 
 type Severity = 'Critical' | 'Low' | 'Medium' | 'High';
 
 const Page = () => {
-  const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
-  const openProjectBtn = Boolean(anchorProjectBtn);
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
-    setAnchorProjectBtn(event.currentTarget);
-    const currentRow = document.querySelector('[data-id="' + rowId + '"]');
-    setTimeout(() => {
-      if (currentRow) {
-        currentRow.classList.add('Mui-hovered');
-      }
-    }, 0);
-  };
+  // API state management
+  const [auditData, setAuditData] = useState<AuditHistoryItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [currentPage, setCurrentPage] = useState<number>(0);
+  const [pageSize, setPageSize] = useState<number>(100);
+  
+  // Filter state
+  const [filters, setFilters] = useState<AuditHistoryParams>({
+    pageNumber: 1,
+    pageSize: 100,
+  });
 
-  const handleClose = () => {
-    setAnchorProjectBtn(null);
-    const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
-      row.classList.remove('Mui-hovered');
-    });
-  };
+  // Tab state
+  const [activeTab, setActiveTab] = useState<number>(0);
+
 
   const getColor = (severity: Severity) => {
     switch (severity) {
@@ -106,74 +106,30 @@ const Page = () => {
   };
 
   function stringAvatar(name: string) {
-    return {
-      children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
-    };
+    if (!name || typeof name !== 'string') {
+      return { children: '??' };
+    }
+    
+    const nameParts = name.trim().split(' ').filter(part => part.length > 0);
+    
+    if (nameParts.length === 0) {
+      return { children: '??' };
+    } else if (nameParts.length === 1) {
+      return { children: nameParts[0][0].toUpperCase() };
+    } else {
+      return { 
+        children: `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase() 
+      };
+    }
   }
 
   const columns = [
-    { id: 'eventID', label: 'Event ID', minWidth: 208, align: 'left' },
-    { id: 'title', label: 'Title', minWidth: 180, align: 'left' },
-    {
-      id: 'status',
-      label: 'Status',
-      minWidth: 100,
-      align: 'left',
-    },
-    {
-      id: 'severity',
-      label: 'severity',
-      minWidth: 100,
-      align: 'left',
-    },
-    {
-      id: 'location',
-      label: 'location',
-      minWidth: 260,
-      align: 'left',
-    },
-    {
-      id: 'rmsDate',
-      label: 'Reported on RMS',
-      minWidth: 260,
-      align: 'left',
-    },
-    {
-      id: 'ffDate',
-      label: 'Received at FF',
-      minWidth: 260,
-      align: 'left',
-    },
-    {
-      id: 'lapsed',
-      label: 'ELAPSED TIME',
-      minWidth: 140,
-      align: 'left',
-    },
-    {
-      id: 'assign',
-      label: 'ASSIGNEE(S)',
-      minWidth: 180,
-      align: 'left',
-    },
-    {
-      id: 'tenant',
-      label: 'TENANT',
-      minWidth: 140,
-      align: 'left',
-    },
-    {
-      id: 'wo',
-      label: 'WORK ORDER',
-      minWidth: 160,
-      align: 'left',
-    },
-    {
-      id: 'action',
-      label: '',
-      minWidth: 60,
-      align: 'center',
-    },
+    { id: 'category', label: 'Category', minWidth: 150, align: 'left' },
+    { id: 'subcategory', label: 'Subcategory', minWidth: 150, align: 'left' },
+    { id: 'action', label: 'Action', minWidth: 120, align: 'left' },
+    { id: 'modifiedBy', label: 'Modified By', minWidth: 150, align: 'left' },
+    { id: 'dateOfChange', label: 'Date of Change', minWidth: 180, align: 'left' },
+    { id: 'source', label: 'Source', minWidth: 120, align: 'left' },
   ];
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
 
@@ -186,26 +142,69 @@ const Page = () => {
     setOpenDrawer(false);
   };
 
-  const [page, setPage] = React.useState(0);
-  const [rowsPerPage, setRowsPerPage] = React.useState(100);
+  // Fetch audit history data
+  const fetchAuditHistory = async (params: AuditHistoryParams = {}) => {
+    setLoading(true);
+    try {
+      const response = await auditApi.GetAuditHistory(params);
+      setAuditData(response.items);
+      setTotalCount(response.totalCount);
+      setCurrentPage(response.pageNumber - 1); // Convert to 0-based index
+      setPageSize(response.pageSize);
+    } catch (error) {
+      console.error('Error fetching audit history:', error);
+      setAuditData([]);
+      setTotalCount(0);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleChangePage = (event: unknown, newPage: number) => {
-    setPage(newPage);
+    const updatedFilters = {
+      ...filters,
+      pageNumber: newPage + 1, // Convert to 1-based index
+    };
+    setFilters(updatedFilters);
+    fetchAuditHistory(updatedFilters);
   };
 
   const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setRowsPerPage(+event.target.value);
-    setPage(0);
+    const newPageSize = +event.target.value;
+    const updatedFilters = {
+      ...filters,
+      pageSize: newPageSize,
+      pageNumber: 1, // Reset to first page
+    };
+    setFilters(updatedFilters);
+    fetchAuditHistory(updatedFilters);
   };
 
   useEffect(() => {
-    const initialColors = logsRowsData.map((row, index) => ({
-      id: row.id,
+    // Fetch initial data based on current tab
+    const tabIdMap = {
+      0: 1, // All logs
+      1: 3, // Login History
+      2: 2, // Security Activity
+    };
+    
+    const initialFilters = {
+      ...filters,
+      tabId: tabIdMap[activeTab as keyof typeof tabIdMap],
+    };
+    
+    fetchAuditHistory(initialFilters);
+  }, []);
+
+  useEffect(() => {
+    // Update avatar colors when audit data changes
+    const initialColors = auditData.map((row, index) => ({
+      id: index, // Use index as ID since AuditHistoryItem doesn't have an id field
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
     }));
     setAvatarBackgroundColors(initialColors);
-  }, []);
+  }, [auditData]);
 
   //Table Checkbox
 
@@ -215,7 +214,7 @@ const Page = () => {
 
   const handleSelectAllClick = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.checked) {
-      const newSelected = logsRowsData.map((n) => n.id);
+      const newSelected = auditData.map((_, index) => index);
       setSelected(newSelected);
       return;
     }
@@ -241,6 +240,51 @@ const Page = () => {
     setSelected(newSelected);
   };
 
+  // Filter functions
+  const handleDateFilter = (startDate?: string, endDate?: string) => {
+    const updatedFilters = {
+      ...filters,
+      startDate,
+      endDate,
+      pageNumber: 1, // Reset to first page
+    };
+    setFilters(updatedFilters);
+    fetchAuditHistory(updatedFilters);
+  };
+
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setActiveTab(newValue);
+    
+    // Map tab index to tabId
+    const tabIdMap = {
+      0: 1, // All logs
+      1: 3, // Login History
+      2: 2, // Security Activity
+    };
+    
+    const updatedFilters = {
+      ...filters,
+      tabId: tabIdMap[newValue as keyof typeof tabIdMap],
+      pageNumber: 1, // Reset to first page
+    };
+    setFilters(updatedFilters);
+    fetchAuditHistory(updatedFilters);
+  };
+
+  const handleTabFilter = (tabId?: number) => {
+    const updatedFilters = {
+      ...filters,
+      tabId,
+      pageNumber: 1, // Reset to first page
+    };
+    setFilters(updatedFilters);
+    fetchAuditHistory(updatedFilters);
+  };
+
+  const handleRefresh = () => {
+    fetchAuditHistory(filters);
+  };
+
   return (
     <>
       <Card
@@ -248,6 +292,30 @@ const Page = () => {
           minHeight: 'calc(100vh - 142px)',
         }}
       >
+        {/* Tabs Section */}
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs 
+            value={activeTab} 
+            onChange={handleTabChange}
+            sx={{
+              '& .MuiTab-root': {
+                textTransform: 'none',
+                fontWeight: 500,
+                fontSize: '14px',
+                minHeight: '48px',
+              },
+              '& .Mui-selected': {
+                color: 'primary.main',
+                fontWeight: 600,
+              },
+            }}
+          >
+            <Tab label="All Logs" />
+            <Tab label="Login History" />
+            <Tab label="Security Activity" />
+          </Tabs>
+        </Box>
+        
         <Box>
           <Grid
             container
@@ -266,15 +334,10 @@ const Page = () => {
                 spacing={2}
               >
                 <Button
-                  variant="contained"
-                  sx={{ ml: '1px' }}
-                  startIcon={<FontAwesomeIcon icon={faPlus} />}
-                >
-                  Create
-                </Button>
-                <Button
                   variant="outlined"
                   startIcon={<FontAwesomeIcon icon={faArrowRotateRight} />}
+                  onClick={handleRefresh}
+                  disabled={loading}
                 >
                   Refresh
                 </Button>
@@ -312,6 +375,10 @@ const Page = () => {
                     color: (theme) =>
                       theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
                   }}
+                  onClick={() => {
+                    // Refresh current tab data
+                    handleRefresh();
+                  }}
                 >
                   Filter
                 </Button>
@@ -324,16 +391,20 @@ const Page = () => {
                     {
                       title: 'Active',
                       onClick: () => {
-                        handleClose();
+                        // Handle active filter
                       },
                     },
                     {
                       title: 'Inactive',
-                      onClick: handleClose,
+                      onClick: () => {
+                        // Handle inactive filter
+                      },
                     },
                     {
                       title: 'Closed',
-                      onClick: handleClose,
+                      onClick: () => {
+                        // Handle closed filter
+                      },
                     },
                   ]}
                 />
@@ -348,13 +419,17 @@ const Page = () => {
                         icon: faThumbsUp,
                         title: 'Acknowledge',
                         text: 'One line description',
-                        onClick: handleClose,
+                        onClick: () => {
+                          // Handle acknowledge action
+                        },
                       },
                       {
                         icon: faBan,
                         title: 'Discard',
                         text: 'One line description',
-                        onClick: handleClose,
+                        onClick: () => {
+                          // Handle discard action
+                        },
                       },
                     ]}
                   />
@@ -392,8 +467,8 @@ const Page = () => {
               <TableRow>
                 <TableCell sx={{ width: '80px' }}>
                   <Checkbox
-                    indeterminate={selected.length > 0 && selected.length < logsRowsData.length}
-                    checked={selected.length == logsRowsData.length}
+                    indeterminate={selected.length > 0 && selected.length < auditData.length}
+                    checked={selected.length == auditData.length && auditData.length > 0}
                     onChange={handleSelectAllClick}
                   />
                 </TableCell>
@@ -415,139 +490,39 @@ const Page = () => {
                 },
               }}
             >
-              {logsRowsData
-                .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                .map((row) => {
-                  const isItemSelected = isSelected(row.id);
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length + 1} align="center">
+                    Loading...
+                  </TableCell>
+                </TableRow>
+              ) : auditData.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length + 1} align="center">
+                    No audit history found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                auditData.map((row, index) => {
+                  const isItemSelected = isSelected(index);
                   return (
                     <TableRow
                       hover
                       role="checkbox"
                       tabIndex={-1}
-                      key={row.id}
-                      className={'table-row-status-' + row.status}
+                      key={index}
                     >
                       <TableCell>
                         <Checkbox
                           checked={isItemSelected}
-                          onClick={(event) => handleClick(event, row.id)}
+                          onClick={(event) => handleClick(event, index)}
                         />
                       </TableCell>
+                      <TableCell>{row.category}</TableCell>
+                      <TableCell>{row.subcategory}</TableCell>
+                      <TableCell>{row.action}</TableCell>
                       <TableCell>
-                        <Box
-                          sx={{
-                            '& a': {
-                              color: 'text.primary',
-                              textDecoration: 'none',
-                              fontWeight: '500',
-                              '&:hover': {
-                                textDecoration: 'underline',
-                                cursor: 'pointer',
-                              },
-                            },
-                          }}
-                        >
-                          <Link>{row.eventID}</Link>
-                          {row.wo != '' && (
-                            <Box
-                              sx={{
-                                ml: 1,
-                                display: 'inline-flex',
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                              }}
-                            >
-                              <Tooltip
-                                title={
-                                  <>
-                                    <b>{'Word Order ID: '}</b> {row.wo}
-                                  </>
-                                }
-                              >
-                                <FontAwesomeIcon icon={faSheetPlastic} />
-                              </Tooltip>
-                            </Box>
-                          )}
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Box
-                          sx={{
-                            '& a': {
-                              color: 'text.primary',
-                              textDecoration: 'none',
-                              fontWeight: '500',
-                              '&:hover': {
-                                textDecoration: 'underline',
-                                cursor: 'pointer',
-                              },
-                            },
-                          }}
-                        >
-                          <Link>{row.title}</Link>
-                        </Box>
-                      </TableCell>
-                      <TableCell>{row.status}</TableCell>
-                      <TableCell>
-                        {(() => {
-                          let color = 'secondary'; // Default color
-                          switch (row.severity) {
-                            case 'Critical':
-                              color = 'error';
-                              break;
-                            case 'Low':
-                              color = 'info';
-                              break;
-                            case 'Medium':
-                              color = 'primary';
-                              break;
-                            case 'High':
-                              color = 'warning';
-                              break;
-                            default:
-                              color = 'secondary';
-                          }
-
-                          return (
-                            <SeverityPill
-                              sx={(theme) => ({
-                                color: theme.palette[getColor(row.severity as Severity)].main,
-                                backgroundColor:
-                                  theme.palette.mode === 'dark'
-                                    ? 'transparent'
-                                    : convertHexToRGBA(
-                                        theme.palette[getColor(row.severity as Severity)].main,
-                                        0.2
-                                      ),
-                                borderColor: theme.palette[getColor(row.severity as Severity)].main,
-                                borderStyle: 'solid',
-                                borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-                              })}
-                            >
-                              {row.severity}
-                            </SeverityPill>
-                          );
-                        })()}
-                      </TableCell>
-                      <TableCell>{row.location}</TableCell>
-
-                      <TableCell>
-                        <Box>
-                          {formatCustomCompleteDate(row.rmsDate, storedDateFormat)} -{' '}
-                          {formatCustomTime(row.rmsTime, storedTimeFormat)}
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Box>
-                          {formatCustomCompleteDate(row.ffDate, storedDateFormat)} -{' '}
-                          {formatCustomTime(row.ffTime, storedTimeFormat)}
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Box sx={{ color: 'red' }}>{row.lapsed}</Box>
-                      </TableCell>
-                      <TableCell>
-                        {row.assign && (
+                        {row.modifiedBy && (
                           <Box>
                             <Stack
                               direction="row"
@@ -560,79 +535,45 @@ const Page = () => {
                                   height: '25px',
                                   fontSize: '12px',
                                   backgroundColor:
-                                    avatarBackgroundColors.find((color) => color.id === row.id)
+                                    avatarBackgroundColors.find((color) => color.id === index)
                                       ?.color || '#FFFFFF',
                                 }}
-                                {...stringAvatar(row.assign)}
+                                {...stringAvatar(row.modifiedBy)}
                               />
-                              {row.assign}
+                              {row.modifiedBy}
                             </Stack>
                           </Box>
                         )}
                       </TableCell>
-                      <TableCell>{row.tenant}</TableCell>
                       <TableCell>
-                        {row.wo ? (
-                          <Box>{row.wo}</Box>
-                        ) : (
-                          <Button
-                            color="inherit"
-                            variant="text"
-                            endIcon={
-                              <SvgIcon sx={{ fontSize: '14px !important' }}>
-                                <FontAwesomeIcon icon={faPlus} />
-                              </SvgIcon>
-                            }
-                            size="small"
-                          >
-                            Create
-                          </Button>
-                        )}
+                        <Box>
+                          {formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat)} -{' '}
+                          {new Date(row.dateOfChange).toLocaleTimeString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: true
+                          })}
+                        </Box>
                       </TableCell>
-                      <TableCell>
-                        <IconButton
-                          aria-label="project-menu"
-                          sx={{ width: '34px' }}
-                          onClick={(e) => {
-                            handleProjectBtn(e, row.id);
-                          }}
-                        >
-                          <FontAwesomeIcon
-                            icon={faEllipsisStrokeVertical}
-                            fontSize="18px"
-                          />
-                        </IconButton>
-                      </TableCell>
+                      <TableCell>{row.source}</TableCell>
                     </TableRow>
                   );
-                })}
+                })
+              )}
             </TableBody>
           </Table>
         </TableContainer>
         <TablePagination
           rowsPerPageOptions={[25, 50, 100]}
           component="div"
-          count={logsRowsData.length}
-          rowsPerPage={rowsPerPage}
-          page={page}
+          count={totalCount}
+          rowsPerPage={pageSize}
+          page={currentPage}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
         />
       </Card>
-      <Menu
-        id="project-menu"
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
-        onClose={() => {
-          handleClose();
-        }}
-        MenuListProps={{
-          'aria-labelledby': 'project-menu',
-        }}
-      >
-        <MenuItem onClick={handleClose}>Acknowledge</MenuItem>
-        <MenuItem onClick={handleClose}>Discard</MenuItem>
-      </Menu>
 
       <Drawer
         anchor="right"
