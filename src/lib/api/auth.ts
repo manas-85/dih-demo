@@ -1,6 +1,7 @@
 import {api, apiClient} from './client';
 import type {AuthResponse, LoginCredentials, RegisterData, ClientListResponse} from '@/types/auth';
 import type {User} from '@/lib/stores/auth-store';
+import {safeSetItem} from 'src/lib/utils/safe-storage';
 
 export interface AuthService {
     getClientList(email: string): Promise<ClientListResponse>;
@@ -57,12 +58,10 @@ class ApiAuthService implements AuthService {
         );
 
         // Store tokens in localStorage
-        if (typeof window !== 'undefined') {
-            // localStorage.setItem('authToken', response.data.accessToken);
-            // localStorage.setItem('refreshToken', response.data.refreshToken);
-            localStorage.setItem('tenantId', response.data.user.tenantId);
-            localStorage.setItem('user', JSON.stringify(response.data.user));
-        }
+        // safeSetItem('authToken', response.data.accessToken);
+        // safeSetItem('refreshToken', response.data.refreshToken);
+        safeSetItem('tenantId', response.data.user.tenantId);
+        safeSetItem('user', JSON.stringify(response.data.user));
 
         return response.data;
     }
