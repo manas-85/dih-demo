@@ -32,6 +32,7 @@ interface CustomDialogProps {
     | 'warning.main'
     | string;
   title: string;
+  id?:string;
   content: string | React.ReactNode;
   button1Text: string;
   button2Text?: string;

@@ -1,5 +1,5 @@
-import { useAuthStore } from "../stores/auth-store";
-import { env } from "./environment";
+import {useAuthStore} from "../stores/auth-store";
+import {env} from "./environment";
 
 /**
  * Creates an API URL string with multiple query parameters.
@@ -63,7 +63,13 @@ export function createAPIString(
         return baseUrl;
     }
 
-    return `${baseUrl}?${OptionParams}=${OptionParamsValue}`;
+    if (OptionParams) {
+        return `${baseUrl}?${OptionParams}=${OptionParamsValue}`;
+
+    } else {
+        return `${baseUrl}`;
+
+    }
 }
 
 
@@ -72,15 +78,14 @@ export function createMultiOptionAPIStringNoMethodName(
     ControllerName: string,
     incomingAPIVersion?: number | string,
     HttpMethod?: "GET" | "POST" | "PUT" | "DELETE",
-    Parameters: { Key: string; Value: string | number | boolean | null }[] = [])
-{
+    Parameters: { Key: string; Value: string | number | boolean | null }[] = []) {
     if (!APIReference || !ControllerName) {
         throw new Error("There is an issue with URL");
     }
 
     const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}`;
 
-    const queryString = Parameters.map((param) => `${encodeURIComponent(param.Key)}=${param.Value}`).join("&");
+    const queryString = Parameters.map((param) => `${(param.Key)}=${param.Value}`).join("&");
 
     return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
@@ -92,8 +97,8 @@ export function createMultiOptionAPIStringNoMethodName(
 export function getHeaders(): Record<string, string> {
     // Get authentication data from auth store
     const authStore = useAuthStore.getState();
-    const { token, user } = authStore;
-    
+    const {token, user} = authStore;
+
     // Get tenant ID from user object in auth store
     const tenantId = user?.tenantId || null;
 
@@ -101,14 +106,14 @@ export function getHeaders(): Record<string, string> {
 
     // Add Authorization header if token is available
     if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+        headers['Authorization'] = `Bearer ${token}`;
     }
 
     // Add optional tenant header if available
     if (tenantId) {
-      headers['X-Tenant-Id'] = tenantId;
+        headers['X-Tenant-Id'] = tenantId;
     }
 
     return headers;
-  }
+}
 

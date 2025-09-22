@@ -401,7 +401,7 @@ export const SideNav: FC<SideNavProps> = (props) => {
                             />
                         </Box>
                         <ToggleNavButton
-                            disabled={macSize ? true : false}
+                            disabled={macSize}
                             onClick={() => {
                                 toggleDrawer();
                                 setMenuState();
