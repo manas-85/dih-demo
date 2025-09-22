@@ -1,0 +1,48 @@
+.banner {
+  position: relative;
+  background-color: white;
+  width: 100%;
+  padding: 4px 20px 16px 20px;
+  height: auto;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  border-left: 5px solid rgb(6, 174, 212);
+}
+
+.hint {
+  margin: 16px 0 8px 0;
+  display: flex;
+  align-items: center;
+  color: #06aed4;
+}
+
+.hint b {
+  color: #06aed4;
+}
+
+.close_hint {
+  color: black;
+}
+
+.hint span {
+  margin-left: 10px;
+}
+
+.close_hint {
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  cursor: pointer;
+}
+
+.banner_text {
+  align-items: center;
+  justify-content: center;
+  height: auto;
+}
+
+.buttons {
+  margin: 0px 0px 5px 0px;
+}

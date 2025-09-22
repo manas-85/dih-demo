@@ -1,15 +1,26 @@
-import type { Metadata, Viewport } from 'next';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'Authentication - Augment UI',
-  description: 'Authentication pages for Augment UI',
-};
+import type { ReactNode } from 'react';
 
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-};
+import { GuestGuard } from 'src/guards/guest-guard';
+import { IssuerGuard } from 'src/guards/issuer-guard';
+import { Layout as AuthLayout } from 'src/layouts/auth/modern-layout';
+import { Issuer } from 'src/lib/utils/auth';
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+interface LayoutProps {
+  children: ReactNode;
 }
+
+const Layout = (props: LayoutProps) => {
+  const { children } = props;
+
+  return (
+    <IssuerGuard issuer={Issuer.JWT}>
+      <GuestGuard>
+        <AuthLayout>{children}</AuthLayout>
+      </GuestGuard>
+    </IssuerGuard>
+  );
+};
+
+export default Layout;

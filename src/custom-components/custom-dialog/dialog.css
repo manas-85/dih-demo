@@ -1,0 +1,17 @@
+.custom-dialog-paper {
+  width: auto;
+  min-width: 43%;
+  min-height: 42%;
+  height: auto;
+  margin: auto;
+  justify-content: center;
+  padding: 20px 0px;
+  border-radius: 20px;
+}
+.iconBg
+{
+  color: white;
+  width: 120px;
+  height: 120px;
+  border-radius: 40px;
+}

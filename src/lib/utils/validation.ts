@@ -80,7 +80,7 @@ export const validateField = <T>(
     return { isValid: true };
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { isValid: false, error: error.errors[0]?.message };
+      return { isValid: false, error: error.issues[0]?.message };
     }
     return { isValid: false, error: 'Validation failed' };
   }
@@ -96,7 +96,7 @@ export const validateObject = <T>(
   } catch (error) {
     if (error instanceof z.ZodError) {
       const errors: Record<string, string> = {};
-      error.errors.forEach(err => {
+      error.issues.forEach(err => {
         if (err.path.length > 0) {
           errors[err.path.join('.')] = err.message;
         }

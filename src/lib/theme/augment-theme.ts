@@ -120,16 +120,16 @@ export const createAugmentTheme = () => {
     palette: {
       mode: 'light',
       primary: {
-        main: '#1976d2',
-        light: '#42a5f5',
-        dark: '#1565c0',
-        contrastText: '#ffffff',
+        main: '#6E0028', // Claret main color
+        light: '#E6B3C0', // Claret light color
+        dark: '#4A001B', // Claret dark color
+        contrastText: '#FFFFFF',
       },
       secondary: {
-        main: '#dc004e',
-        light: '#ff5983',
-        dark: '#9a0036',
-        contrastText: '#ffffff',
+        main: '#820064', // Byzantium color as secondary
+        light: '#E6B3D1',
+        dark: '#5A0045',
+        contrastText: '#FFFFFF',
       },
       background: {
         default: '#ffffff',

@@ -1,5 +1,10 @@
-import { redirect } from 'next/navigation';
+import Login from './auth/login/page';
+import Layout from './auth/layout';
 
-export default function HomePage() {
-  redirect('/auth/login');
+export default function Home() {
+  return (
+    <Layout>
+      <Login />
+    </Layout>
+  );
 }

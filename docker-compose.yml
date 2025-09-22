@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  augment-ui-qa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: augment-ui-qa
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - TARGET_ENV=qa
+      - NEXT_PUBLIC_ENV=qa
+    env_file:
+      - .env.qa
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - augment-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.augment-ui-qa.rule=Host(`qa.augmentgroup.ai`)"
+      - "traefik.http.routers.augment-ui-qa.tls=true"
+      - "traefik.http.routers.augment-ui-qa.tls.certresolver=letsencrypt"
+      - "traefik.http.services.augment-ui-qa.loadbalancer.server.port=3000"
+
+  # Optional: Add a reverse proxy for production-like setup
+  nginx:
+    image: nginx:alpine
+    container_name: augment-ui-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - augment-ui-qa
+    restart: unless-stopped
+    networks:
+      - augment-network
+    profiles:
+      - nginx
+
+networks:
+  augment-network:
+    driver: bridge
+
+volumes:
+  augment-ui-data:
+    driver: local

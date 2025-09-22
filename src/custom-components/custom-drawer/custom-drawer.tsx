@@ -1,0 +1,174 @@
+import React, { FC } from 'react';
+import {
+  Box,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Drawer,
+  IconButton,
+  Stack,
+  SvgIcon,
+  Typography,
+} from '@mui/material';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faTimes } from '@fortawesome/pro-light-svg-icons';
+
+interface CustomDrawerProps {
+  isOpen: boolean;
+  onClose?: () => void;
+  titleVariant?:
+    | 'body1'
+    | 'body2'
+    | 'button'
+    | 'caption'
+    | 'h1'
+    | 'h2'
+    | 'h3'
+    | 'h4'
+    | 'h5'
+    | 'h6'
+    | 'inherit'
+    | 'overline'
+    | 'subtitle1'
+    | 'subtitle2';
+  titleColor?: string | 'text.primary' | 'text.secondary';
+  title: string | React.ReactNode;
+  subTitleVariant?:
+    | 'body1'
+    | 'body2'
+    | 'button'
+    | 'caption'
+    | 'h1'
+    | 'h2'
+    | 'h3'
+    | 'h4'
+    | 'h5'
+    | 'h6'
+    | 'inherit'
+    | 'overline'
+    | 'subtitle1'
+    | 'subtitle2';
+  subTitleColor?: string | 'text.primary' | 'text.secondary';
+  subTitle: string | React.ReactNode;
+  showComponent?: boolean;
+  component?: React.ReactElement<any> | React.ReactNode;
+  actionButton?: React.ReactElement<any> | React.ReactNode;
+  content: string | React.ReactNode | React.ReactElement<any>;
+  drawerWidth?: string | number;
+  contentPadding?: string | number;
+  fullWidthDrawer?: boolean;
+  hideBackDrop?: boolean;
+  commentStyle?: boolean;
+  selectableBackground?: boolean;
+}
+
+const CustomDrawer: FC<CustomDrawerProps> = ({
+  isOpen,
+  onClose,
+  titleVariant = 'body1',
+  titleColor = 'text.secondary',
+  title = 'Title',
+  subTitleVariant = 'subtitle1',
+  subTitleColor = 'text.primary',
+  subTitle = 'Sub-Title',
+  showComponent = false,
+  component,
+  actionButton,
+  content = 'Content',
+  drawerWidth = 1000,
+  contentPadding = 2,
+  fullWidthDrawer = false,
+  hideBackDrop = false,
+  commentStyle = false,
+  selectableBackground = false,
+}) => {
+  return (
+    <Drawer
+      anchor="right"
+      open={isOpen}
+      onClose={onClose}
+      hideBackdrop={hideBackDrop}
+      sx={{
+        pointerEvents: selectableBackground ? 'none' : 'auto',
+      }}
+      PaperProps={{
+        sx: {
+          maxWidth: fullWidthDrawer ? '100%' : drawerWidth,
+          width: { xs: '100%', sm: '100%', lg: fullWidthDrawer ? 'calc(100vw - 60px)' : '100%' },
+          borderTopLeftRadius: { xs: 0, lg: 20 },
+          borderTopRightRadius: { xs: 0, lg: commentStyle ? 20 : 0 },
+          borderBottomLeftRadius: { xs: 0, lg: 20 },
+          borderBottomRightRadius: { xs: 0, lg: commentStyle ? 20 : 0 },
+          height: commentStyle ? 'calc(100% - 32px)' : '100%',
+          top: commentStyle ? '16px' : '0',
+          right: commentStyle ? '16px' : '0',
+          pointerEvents: 'auto',
+        },
+      }}
+    >
+      <Stack
+        direction="row"
+        gap={2}
+        justifyContent="space-between"
+        alignItems="center"
+        py={2}
+        px={2}
+      >
+        <DialogTitle
+          sx={{
+            padding: 0,
+            mt: 0,
+            maxWidth: { xs: 160, lg: 'none' },
+            lineHeight: { xs: 1.3, lg: 1.2 },
+          }}
+        >
+          <Box>
+            <Typography
+              variant={titleVariant}
+              color={titleColor}
+            >
+              {title}
+            </Typography>
+            {!commentStyle && (
+              <Typography
+                variant={subTitleVariant}
+                color={subTitleColor}
+              >
+                {subTitle}
+              </Typography>
+            )}
+          </Box>
+        </DialogTitle>
+        {showComponent && (
+          <>
+            <Stack alignItems="center">{component}</Stack>
+          </>
+        )}
+        <DialogActions sx={{ padding: 0 }}>
+          <Stack
+            direction="row"
+            spacing={2}
+          >
+            {actionButton ? (
+              actionButton
+            ) : (
+              <IconButton onClick={onClose}>
+                <SvgIcon fontSize="small">
+                  <FontAwesomeIcon icon={faTimes} />
+                </SvgIcon>
+              </IconButton>
+            )}
+          </Stack>
+        </DialogActions>
+      </Stack>
+      <DialogContent
+        dividers
+        sx={{ p: contentPadding }}
+      >
+        {content}
+      </DialogContent>
+    </Drawer>
+  );
+};
+
+export default CustomDrawer;

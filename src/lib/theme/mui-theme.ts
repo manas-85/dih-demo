@@ -6,15 +6,15 @@ const designTokens = {
   palette: {
     mode: 'light' as const,
     primary: {
-      main: '#1976d2',
-      light: '#42a5f5',
-      dark: '#1565c0',
+      main: '#6E0028', // Claret main color
+      light: '#E6B3C0', // Claret light color
+      dark: '#4A001B', // Claret dark color
       contrastText: '#ffffff',
     },
     secondary: {
-      main: '#dc004e',
-      light: '#ff5983',
-      dark: '#9a0036',
+      main: '#820064', // Byzantium color as secondary
+      light: '#E6B3D1',
+      dark: '#5A0045',
       contrastText: '#ffffff',
     },
     error: {
