@@ -71,13 +71,13 @@ export const Layout: FC<LayoutProps> = (props) => {
   return (
     <Box
       sx={{
-        backgroundColor: 'background.default',
+        backgroundColor: 'common.white',
         // margin: 'auto',
       }}
     >
       <Stack
         display="flex"
-        sx={{ height: '100vh' }}
+        sx={{ minHeight: '100vh' }}
       >
         {isRegisterPage || isVerifyPage || isCreatePasswordPage || isProfileSetupPage ? (
           // Register/Verify Page Layout (Typeform style)
@@ -208,7 +208,7 @@ export const Layout: FC<LayoutProps> = (props) => {
           // Login Page Layout (Typeform style with right panel)
           <Stack
             direction="row"
-            sx={{ height: '100%', width: '100%' }}
+            sx={{ height: '100vh', width: '100%' }}
           >
             {/* Left Panel - Form Section */}
             <Box

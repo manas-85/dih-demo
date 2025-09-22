@@ -432,7 +432,7 @@ const Page = () => {
                                 </Stack>
                                 <Stack sx={{position: 'relative'}}>
                                     <Divider sx={{borderColor: (theme) => theme.palette.grey[300]}}/>
-                                    <Box sx={{position:'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', backgroundColor: 'background.default', px: 1, zIndex: 2}}>
+                                    <Box sx={{position:'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', backgroundColor: 'common.white', px: 1, zIndex: 2}}>
                                         <Typography sx={{color: 'text.secondary'}}>OR</Typography>
                                     </Box>
                                     
