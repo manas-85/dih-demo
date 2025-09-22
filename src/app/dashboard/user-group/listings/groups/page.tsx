@@ -71,7 +71,7 @@ import {
   formatCustomCompleteDate,
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
+import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
 
 type DataRowModel = {
   name: string;

@@ -172,7 +172,7 @@ class TokenRefreshService {
                     const expiresAt = new Date(refreshResponse.expiresAt || new Date(Date.now() + 15 * 60 * 1000));
                     const maxAge = Math.floor((expiresAt.getTime() - Date.now()) / 1000);
 
-                    document.cookie = `auth-token=${refreshResponse.accessToken}; path=/; max-age=${maxAge}; secure; samesite=strict`;
+                    // document.cookie = `auth-token=${refreshResponse.accessToken}; path=/; max-age=${maxAge}; secure; samesite=strict`;
 
                 }
 
@@ -209,7 +209,7 @@ class TokenRefreshService {
 
         // Clear cookies (simplified cleanup)
         if (typeof window !== 'undefined') {
-            document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
+            // document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
 
         }
 

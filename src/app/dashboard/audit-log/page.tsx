@@ -51,9 +51,9 @@ import {
   faSheetPlastic,
   faDownload,
 } from '@fortawesome/pro-light-svg-icons';
-import { 
-  convertHexToRGBA, 
-  formatCustomCompleteDate, 
+import {
+  convertHexToRGBA,
+  formatCustomCompleteDate,
   formatCustomTime,
   StyledDataGrid,
   CustomNoResultOverlay,
@@ -72,7 +72,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
 import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
-import { UserGroupPermissionGuard } from '@/components/guards/user-group-permission-guard';
+import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -105,7 +105,7 @@ const Page = () => {
     page: 0,
     pageSize: 100,
   });
-  
+
   const [density, setDensity] = useState<GridDensity>('comfortable');
   const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
@@ -113,7 +113,7 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = useState(false);
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
-  const theme = useTheme(); 
+  const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   function stringAvatar(name: string) {
@@ -143,8 +143,8 @@ const Page = () => {
       headerName: 'Category',
       flex: 1,
       minWidth: 150,
-      renderCell: (params) => (
-        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+      renderCell: params => (
+        <Typography variant='body2' sx={{ fontWeight: 500 }}>
           {params.value || '--'}
         </Typography>
       ),
@@ -154,32 +154,24 @@ const Page = () => {
       headerName: 'Subcategory',
       flex: 1,
       minWidth: 150,
-      renderCell: (params) => (
-        <Typography variant="body2">
-          {params.value || '--'}
-        </Typography>
-      ),
+      renderCell: params => <Typography variant='body2'>{params.value || '--'}</Typography>,
     },
     {
       field: 'action',
       headerName: 'Action',
       flex: 1,
       minWidth: 120,
-      renderCell: (params) => (
-        <Typography variant="body2">
-          {params.value || '--'}
-        </Typography>
-      ),
+      renderCell: params => <Typography variant='body2'>{params.value || '--'}</Typography>,
     },
     {
       field: 'modifiedBy',
       headerName: 'Modified By',
       flex: 1.5,
       minWidth: 150,
-      renderCell: (params) => (
+      renderCell: params => (
         <Box>
           {params.value && (
-            <Stack direction="row" gap={0.5} alignItems="center">
+            <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
                 sx={{
                   width: '25px',
@@ -189,9 +181,7 @@ const Page = () => {
                 }}
                 {...stringAvatar(params.value)}
               />
-              <Typography variant="body2">
-                {params.value}
-              </Typography>
+              <Typography variant='body2'>{params.value}</Typography>
             </Stack>
           )}
         </Box>
@@ -202,9 +192,9 @@ const Page = () => {
       headerName: 'Date of Change',
       flex: 1.5,
       minWidth: 180,
-      renderCell: (params) => (
+      renderCell: params => (
         <Box>
-          <Typography variant="body2">
+          <Typography variant='body2'>
             {formatCustomCompleteDate(new Date(params.value), storedDateFormat)} -{' '}
             {new Date(params.value).toLocaleTimeString('en-US', {
               hour: '2-digit',
@@ -221,11 +211,7 @@ const Page = () => {
       headerName: 'Source',
       flex: 1,
       minWidth: 120,
-      renderCell: (params) => (
-        <Typography variant="body2">
-          {params.value || '--'}
-        </Typography>
-      ),
+      renderCell: params => <Typography variant='body2'>{params.value || '--'}</Typography>,
     },
   ];
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
@@ -269,7 +255,7 @@ const Page = () => {
     if (newPaginationModel.pageSize !== paginationModel.pageSize) {
       setPaginationModel({
         page: 0,
-        pageSize: newPaginationModel.pageSize
+        pageSize: newPaginationModel.pageSize,
       });
     } else {
       setPaginationModel(newPaginationModel);
@@ -312,14 +298,13 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
   }, [auditData]);
 
-
   useEffect(() => {
     if (isMounted()) {
       setComponent(
         <NavInfo
-          title="Audit Log"
+          title='Audit Log'
           showProjectInfo={false}
-          subTitle="Efficiently manage and monitor all ticket data within a centralized system"
+          subTitle='Efficiently manage and monitor all ticket data within a centralized system'
         />
       );
     }
@@ -331,14 +316,16 @@ const Page = () => {
     const headers = ['Category', 'Subcategory', 'Action', 'Modified By', 'Date of Change', 'Source'];
     const csvContent = [
       headers.join(','),
-      ...auditData.map(row => [
-        row.category || '',
-        row.subcategory || '',
-        row.action || '',
-        row.modifiedBy || '',
-        formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat),
-        row.source || ''
-      ].join(','))
+      ...auditData.map(row =>
+        [
+          row.category || '',
+          row.subcategory || '',
+          row.action || '',
+          row.modifiedBy || '',
+          formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat),
+          row.source || '',
+        ].join(',')
+      ),
     ].join('\n');
 
     // Create and download file
@@ -404,42 +391,38 @@ const Page = () => {
   return (
     <>
       <UserGroupPermissionGuard>
-
-      <Box
-        sx={(theme) => ({
-          borderBottom: 1,
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          backdropFilter: 'blur(6px)',
-          backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
-          position: 'sticky',
-          top: tabletSize ? '120px' : '58px',
-          zIndex: (theme) => theme.zIndex.appBar,
-        })}
-      >
-        <Tabs
-          value={activeTab}
-          onChange={handleTabChange}
-          sx={{
-            '& .MuiTab-root': {
-              textTransform: 'none',
-              fontWeight: 500,
-              fontSize: '14px',
-              minHeight: '48px',
-            },
-            '& .Mui-selected': {
-              color: 'primary.main',
-              fontWeight: 600,
-            },
-          }}
+        <Box
+          sx={theme => ({
+            borderBottom: 1,
+            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+            backdropFilter: 'blur(6px)',
+            backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
+            position: 'sticky',
+            top: tabletSize ? '120px' : '58px',
+            zIndex: theme => theme.zIndex.appBar,
+          })}
         >
-          <Tab label='All Logs' />
-          <Tab label='Login History' />
-          <Tab label='Security Activity' />
-        </Tabs>
-      </Box>
-
-
-
+          <Tabs
+            value={activeTab}
+            onChange={handleTabChange}
+            sx={{
+              '& .MuiTab-root': {
+                textTransform: 'none',
+                fontWeight: 500,
+                fontSize: '14px',
+                minHeight: '48px',
+              },
+              '& .Mui-selected': {
+                color: 'primary.main',
+                fontWeight: 600,
+              },
+            }}
+          >
+            <Tab label='All Logs' />
+            <Tab label='Login History' />
+            <Tab label='Security Activity' />
+          </Tabs>
+        </Box>
 
         <Card
           sx={{
@@ -448,66 +431,63 @@ const Page = () => {
           }}
         >
           <StyledDataGrid
-              rows={auditData}
-              columns={columns}
-              density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              sx={dataGridStylesListView}
-              pagination={true}
-              paginationMode="server"
-              paginationModel={paginationModel}
-              onPaginationModelChange={handlePaginationModelChange}
-              loading={loading}
-              rowCount={totalCount}
-              pageSizeOptions={[25, 50, 100, 500]}
-              checkboxSelection={false}
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              slots={{
-                toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
-              }}
-              slotProps={{
-                panel: {
-                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+            rows={auditData}
+            columns={columns}
+            density={density}
+            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+            sx={dataGridStylesListView}
+            pagination={true}
+            paginationMode='server'
+            paginationModel={paginationModel}
+            onPaginationModelChange={handlePaginationModelChange}
+            loading={loading}
+            rowCount={totalCount}
+            pageSizeOptions={[25, 50, 100, 500]}
+            checkboxSelection={false}
+            disableRowSelectionOnClick
+            disableAggregation
+            disableRowGrouping
+            slots={{
+              toolbar: CustomToolbar,
+              noRowsOverlay: CustomNoRowsOverlay,
+              noResultsOverlay: CustomNoResultOverlay,
+            }}
+            slotProps={{
+              panel: {
+                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                placement: 'bottom-end',
+                ...(isFilterActive === false && {
                   placement: 'bottom-end',
-                  ...(isFilterActive === false && {
-                    placement: 'bottom-end',
-                  }),
-                },
-                toolbar: {
-                  setFilterButtonEl,
-                  setColumnsButtonEl,
-                  setFilterActive,
-                  loadingState: loading,
-                  showCustomMenuButton: false,
-                  showFilterButton: false,
-                  showCustomFilterButton: false,
-                  showExportButton: true,
+                }),
+              },
+              toolbar: {
+                setFilterButtonEl,
+                setColumnsButtonEl,
+                setFilterActive,
+                loadingState: loading,
+                showCustomMenuButton: false,
+                showFilterButton: false,
+                showCustomFilterButton: false,
+                showExportButton: true,
                 //   onExportButtonClick: handleExport,
-                  exportButtonText: 'Export',
-                  exportButtonIcon: faDownload,
-                  showInviteButton: false,
-                  showEllipsisButton: false,
-                  showEllipsisMenuButton: false,
-                } as any,
-                columnsPanel: {
-                  sx: {
-                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                      {
-                        display: 'none',
-                      },
+                exportButtonText: 'Export',
+                exportButtonIcon: faDownload,
+                showInviteButton: false,
+                showEllipsisButton: false,
+                showEllipsisMenuButton: false,
+              } as any,
+              columnsPanel: {
+                sx: {
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                    display: 'none',
                   },
                 },
-              }}
-              onRowSelectionModelChange={(newRowSelectionModel) => {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
-              }}
-            />
+              },
+            }}
+            onRowSelectionModelChange={newRowSelectionModel => {
+              newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+            }}
+          />
         </Card>
 
         <Drawer

@@ -9,7 +9,7 @@ import { GroupCreateForm } from 'src/sections/dashboard/users/create-group/creat
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { UserGroupPermissionGuard } from 'src/components/guards/user-group-permission-guard';
+import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
 
 const Page = () => {
   const router = useRouter();

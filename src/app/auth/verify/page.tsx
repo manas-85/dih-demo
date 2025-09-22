@@ -29,8 +29,9 @@ const Page = () => {
   const { setVerificationData } = useAuthActions();
   const hasVerified = useRef(false);
 
-  // Extract JWT token from URL parameters
+  // Extract JWT token and action from URL parameters
   const token = searchParams.get('token');
+  const action = searchParams.get('action');
 
   usePageView();
 
@@ -70,7 +71,7 @@ const Page = () => {
     try {
       debugger;
       // Use authApi.verifyEmail to verify the JWT token
-      const response = await authApi.verifyEmail({ token });
+      const response = await authApi.verifyToken({ token });
 
       // Store verification data in auth store
       setVerificationData({
@@ -82,7 +83,10 @@ const Page = () => {
         tenantId: response.tenantId,
       });
 
-      const redirectUrl = paths.auth.createPassword;
+      // Build redirect URL with action parameter if present
+      const redirectUrl = action 
+        ? `${paths.auth.createPassword}?action=${action}`
+        : paths.auth.createPassword;
       
       await router.push(redirectUrl);
     } catch (err) {
