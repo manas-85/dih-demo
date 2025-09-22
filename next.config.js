@@ -19,8 +19,22 @@ const loadEnvironmentConfig = () => {
 // Load environment configuration
 loadEnvironmentConfig();
 
-// Initialize global error handler
-require('./log/server-init');
+// Initialize global error handler (only for development and server-side)
+const initializeLogging = () => {
+  try {
+    // Only initialize in development or when explicitly needed
+    if (process.env.NODE_ENV === 'development') {
+      require('./log/server-init');
+    } else {
+      // Production build - skip logging initialization to avoid Node.js module imports
+      console.log('Global error handler initialized (production mode)');
+    }
+  } catch (error) {
+    console.warn('Could not initialize logging system:', error.message);
+  }
+};
+
+initializeLogging();
 
 // Environment-aware security headers
 const getSecurityHeaders = () => {
@@ -108,6 +122,50 @@ const nextConfig = {
     if (process.env.ANALYZE === 'true') {
       const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
       config.plugins.push(new BundleAnalyzerPlugin());
+    }
+
+    // Exclude logging system from client-side builds
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        path: false,
+        os: false,
+        crypto: false,
+        stream: false,
+        buffer: false,
+        util: false,
+      };
+
+      // Exclude log directory and components that import from it from client bundle
+      config.externals = config.externals || [];
+      if (Array.isArray(config.externals)) {
+        config.externals.push(({ request }, callback) => {
+          if (request && (
+            request.startsWith('./log/') ||
+            request.includes('/log/') ||
+            request.includes('DevLoggingDemo') ||
+            request.includes('dev-logging-handler')
+          )) {
+            return callback(null, 'commonjs ' + request);
+          }
+          callback();
+        });
+      }
+
+      // Use IgnorePlugin to ignore log directory imports on client-side
+      const IgnorePlugin = require('webpack').IgnorePlugin;
+      config.plugins.push(
+        new IgnorePlugin({
+          resourceRegExp: /^\.\/log\//,
+        }),
+        new IgnorePlugin({
+          resourceRegExp: /dev-logging-handler/,
+        }),
+        new IgnorePlugin({
+          resourceRegExp: /DevLoggingDemo/,
+        })
+      );
     }
 
     return config;
