@@ -934,6 +934,32 @@ const Page = () => {
             lastLogin: null,
         });
 
+        // Search functionality state
+        const [searchQuery, setSearchQuery] = useState<string>('');
+        const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
+
+        // Search handler function
+        const handleSearchSubmit = (searchValue: string) => {
+            console.log('Search submitted:', searchValue);
+            setSearchQuery(searchValue);
+
+            // Reset pagination to first page when searching
+            setPaginationModel(prev => ({
+                ...prev,
+                page: 0
+            }));
+
+            // Trigger data reload with search query
+            // The search will be handled in the loadGridData function
+        };
+
+        // Function to toggle search mode
+        const toggleSearchMode = () => {
+            setEnableRealTimeSearch(prev => !prev);
+            // Clear search when switching modes
+            setSearchQuery('');
+        };
+
         // This function updates the specific date filter in the state
         const handleDateChange =
             (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
@@ -1865,6 +1891,7 @@ const Page = () => {
                     field: 'name',
                     headerName: 'Name',
                     flex: 1.5,
+                    hideable: false,
                     type: "string",
                     renderCell: (params: any) => (
                         <>
@@ -1894,6 +1921,7 @@ const Page = () => {
                     headerName: "Role",
                     type: "string",
                     flex: 1.5,
+                    hideable: false,
                     renderCell: (params) => (
 
                         <>
@@ -1918,6 +1946,7 @@ const Page = () => {
                     field: "status",
                     headerName: "Status",
                     flex: 1.5,
+                    hideable: false,
                     renderCell: (params) => (
 
                         <>
@@ -1941,9 +1970,23 @@ const Page = () => {
                     field: "lastActive",
                     headerName: "Last Active",
                     flex: 1.5,
-                    valueFormatter: (params) =>
-                        dayjs(params).format("YYYY-MMM-DD"),
+                    hideable: false,
+                    renderCell: (params) => (
 
+                        <>
+                            {isDataLoading ? (
+                                <Skeleton
+                                    width={30}
+                                    height={30}
+                                    animation="wave"
+                                    variant="rounded"
+                                />
+                            ) : (
+                                <span> {dayjs(params?.value).format("YYYY-MMM-DD") || "--"}</span>
+                            )}
+                        </>
+
+                    ),
                 },
                 {
                     field: "jobTitle",
@@ -1995,9 +2038,22 @@ const Page = () => {
                     headerName: "Created Date",
                     flex: 1.5,
                     hideable: true,
-                    type: "date",
-                    valueFormatter: (params) =>
-                        dayjs(params).format("YYYY-MMM-DD"),
+                    renderCell: (params) => (
+
+                        <>
+                            {isDataLoading ? (
+                                <Skeleton
+                                    width={30}
+                                    height={30}
+                                    animation="wave"
+                                    variant="rounded"
+                                />
+                            ) : (
+                                <span> {dayjs(params?.value).format("YYYY-MMM-DD") || "--"}</span>
+                            )}
+                        </>
+
+                    ),
                 },
             ]
         ;
@@ -2045,9 +2101,16 @@ const Page = () => {
          *
          * @param page
          * @param pageSize
+         * @param searchQuery
          */
-        const loadGridData = async (page: number, pageSize: number) => {
-            var resultSet = await fetchUserGridData(paginationModel) as UserGridResponseDTO;
+        const loadGridData = async (page: number, pageSize: number, searchQuery: string | any) => {
+            // Include search query in the parameters
+            const params = {
+                ...paginationModel,
+                searchQuery: searchQuery || undefined, // Only include if search query exists
+            };
+
+            var resultSet = await fetchUserGridData(params) as UserGridResponseDTO;
             resultSet.data.forEach(x => {
                 x.fullName = x.firstName + " " + x.lastName;
             })
@@ -2059,8 +2122,8 @@ const Page = () => {
 
 
         useEffect(() => {
-            loadGridData(paginationModel.page, paginationModel.pageSize);
-        }, [paginationModel.page, paginationModel.pageSize]);
+            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery);
+        }, [paginationModel.page, paginationModel.pageSize, searchQuery]);
 
 // Handle pagination model change
         const handlePaginationModelChange = (newPaginationModel) => {
@@ -2177,114 +2240,113 @@ const Page = () => {
         const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
         return (
             <UserGroupPermissionGuard>
-                <Stack pb={2}>
-                    <Grid
-                        container
-                        disableEqualOverflow
-                        spacing={2}
-                    >
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                            <CustomWidgetCard
-                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                showTitleAndValue={true}
-                                showAmount={true}
-                                title="Total Users"
-                                amount="50"
-                                avatarIcon={faUsers}
-                                showAvatarLeft={true}
-                                cardHeight="88px"
-                                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                                avatarIconHeight={30}
-                                avatarIconWidth={30}
-                                iconColor="primary.main"
-                                showCardContent={false}
-                            />
-                        </Grid>
-                        {isManager && (
-                            <Grid
-                                xs={12}
-                                md={6}
-                                lg={3}
-                            >
-                                <CustomWidgetCard
-                                    widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                    showTitleAndValue={true}
-                                    showAmount={true}
-                                    title="Active"
-                                    amount="41"
-                                    avatarIcon={faUser}
-                                    showAvatarLeft={true}
-                                    cardHeight="88px"
-                                    avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                                    avatarIconHeight={30}
-                                    avatarIconWidth={30}
-                                    iconColor="primary.main"
-                                    showBadge={true}
-                                    badgeColor="#2ED61E"
-                                    showCardContent={false}
-                                />
-                            </Grid>
-                        )}
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                            <CustomWidgetCard
-                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                showTitleAndValue={true}
-                                showAmount={true}
-                                title="Pending"
-                                amount="4"
-                                avatarIcon={faUser}
-                                showAvatarLeft={true}
-                                cardHeight="88px"
-                                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                                avatarIconHeight={30}
-                                avatarIconWidth={30}
-                                iconColor="primary.main"
-                                showBadge={true}
-                                badgeColor="red"
-                                showCardContent={false}
-                            />
-                        </Grid>
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                            <CustomWidgetCard
-                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                                showTitleAndValue={true}
-                                showAmount={true}
-                                cardBackgroundColor={(theme) =>
-                                    theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'
-                                }
-                                titleColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
-                                title="Deactive"
-                                amountColor="white"
-                                amount="5"
-                                avatarIcon={faUser}
-                                showAvatarLeft={true}
-                                cardHeight="88px"
-                                avatarColor={(theme) =>
-                                    theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'
-                                }
-                                avatarIconHeight={30}
-                                avatarIconWidth={30}
-                                iconColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
-                                showCardContent={false}
-                            />
-                        </Grid>
-                    </Grid>
+                <Stack pb={1}>
+                    {/*<Grid*/}
+                    {/*    container*/}
+                    {/*    disableEqualOverflow*/}
+                    {/*    spacing={2}*/}
+                    {/*>*/}
+                    {/*    <Grid*/}
+                    {/*        xs={12}*/}
+                    {/*        md={6}*/}
+                    {/*        lg={3}>*/}
+                    {/*        <CustomWidgetCard*/}
+                    {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*            showTitleAndValue={true}*/}
+                    {/*            showAmount={true}*/}
+                    {/*            title="Total Users"*/}
+                    {/*            amount="50"*/}
+                    {/*            avatarIcon={faUsers}*/}
+                    {/*            showAvatarLeft={true}*/}
+                    {/*            cardHeight="88px"*/}
+                    {/*            avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
+                    {/*            avatarIconHeight={30}*/}
+                    {/*            avatarIconWidth={30}*/}
+                    {/*            iconColor="primary.main"*/}
+                    {/*            showCardContent={false}*/}
+                    {/*        />*/}
+                    {/*    </Grid>*/}
+                    {/*    {isManager && (*/}
+                    {/*        <Grid*/}
+                    {/*            xs={12}*/}
+                    {/*            md={6}*/}
+                    {/*            lg={3}*/}
+                    {/*        >*/}
+                    {/*            <CustomWidgetCard*/}
+                    {/*                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*                showTitleAndValue={true}*/}
+                    {/*                showAmount={true}*/}
+                    {/*                title="Active"*/}
+                    {/*                amount="41"*/}
+                    {/*                avatarIcon={faUser}*/}
+                    {/*                showAvatarLeft={true}*/}
+                    {/*                cardHeight="88px"*/}
+                    {/*                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
+                    {/*                avatarIconHeight={30}*/}
+                    {/*                avatarIconWidth={30}*/}
+                    {/*                iconColor="primary.main"*/}
+                    {/*                showBadge={true}*/}
+                    {/*                badgeColor="#2ED61E"*/}
+                    {/*                showCardContent={false}*/}
+                    {/*            />*/}
+                    {/*        </Grid>*/}
+                    {/*    )}*/}
+                    {/*    <Grid*/}
+                    {/*        xs={12}*/}
+                    {/*        md={6}*/}
+                    {/*        lg={3}*/}
+                    {/*    >*/}
+                    {/*        <CustomWidgetCard*/}
+                    {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*            showTitleAndValue={true}*/}
+                    {/*            showAmount={true}*/}
+                    {/*            title="Pending"*/}
+                    {/*            amount="4"*/}
+                    {/*            avatarIcon={faUser}*/}
+                    {/*            showAvatarLeft={true}*/}
+                    {/*            cardHeight="88px"*/}
+                    {/*            avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
+                    {/*            avatarIconHeight={30}*/}
+                    {/*            avatarIconWidth={30}*/}
+                    {/*            iconColor="primary.main"*/}
+                    {/*            showBadge={true}*/}
+                    {/*            badgeColor="red"*/}
+                    {/*            showCardContent={false}*/}
+                    {/*        />*/}
+                    {/*    </Grid>*/}
+                    {/*    <Grid*/}
+                    {/*        xs={12}*/}
+                    {/*        md={6}*/}
+                    {/*        lg={3}*/}
+                    {/*    >*/}
+                    {/*        <CustomWidgetCard*/}
+                    {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
+                    {/*            showTitleAndValue={true}*/}
+                    {/*            showAmount={true}*/}
+                    {/*            cardBackgroundColor={(theme) =>*/}
+                    {/*                theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'*/}
+                    {/*            }*/}
+                    {/*            titleColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}*/}
+                    {/*            title="Deactive"*/}
+                    {/*            amountColor="white"*/}
+                    {/*            amount="5"*/}
+                    {/*            avatarIcon={faUser}*/}
+                    {/*            showAvatarLeft={true}*/}
+                    {/*            cardHeight="88px"*/}
+                    {/*            avatarColor={(theme) =>*/}
+                    {/*                theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'*/}
+                    {/*            }*/}
+                    {/*            avatarIconHeight={30}*/}
+                    {/*            avatarIconWidth={30}*/}
+                    {/*            iconColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}*/}
+                    {/*            showCardContent={false}*/}
+                    {/*        />*/}
+                    {/*    </Grid>*/}
+                    {/*</Grid>*/}
                 </Stack>
                 <Card
                     sx={{
-                        minHeight: 'calc(100vh - 240px)',
+                        minHeight: 'calc(100vh - 220px)',
                     }}
                 >
                     {/* <Box
@@ -2298,9 +2360,10 @@ const Page = () => {
             openDrawer={userDrawerOpen}
           /> 
         </Box> */}
-                    <div style={{height: 'calc(100vh - 263px)'}}>
+                    <div style={{height: 'calc(100vh - 152px)'}}>
 
                         <StyledDataGrid
+
                             rows={allUsersList}
                             columns={columns} //columns || []
                             density={density}
@@ -2346,6 +2409,11 @@ const Page = () => {
                                     inviteButtonText: 'Invite',
                                     inviteButtonIcon: faUser,
                                     onInviteButtonClick: userDrawerOpen,
+                                    // Search functionality props
+                                    showSearchBar: true,
+                                    searchPlaceholder: 'Search users...',
+                                    enableRealTimeFiltering: enableRealTimeSearch,
+                                    onSearchSubmit: handleSearchSubmit,
                                     customMenuButtonProps: {
                                         buttonText: 'Create',
                                         startIcon: faPlus,
