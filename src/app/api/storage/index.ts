@@ -3,7 +3,7 @@ import { useAuthStore } from 'src/lib/stores/auth-store';
 import { env } from 'src/lib/utils/environment';
 import { createAPIString } from '@/lib/utils/api-url-create';
 import { throwAxiosError } from 'src/lib/utils/axios-error-handler';
-import { UploadFileResponse, DownloadFileResponse } from 'src/types/storage';
+import { UploadFileResponse } from 'src/types/storage';
 import { getHeaders } from 'src/lib/utils/api-url-create';
 
 /**
@@ -83,7 +83,7 @@ class StorageApi {
    * Download the latest version of a file
    * GET /api/v1/storage/{objectName}
    */
-  async downloadFile(objectName: string): Promise<DownloadFileResponse> {
+  async downloadFile(objectName: string): Promise<string> {
     return new Promise(async (resolve, reject) => {
       try {
         const environmentTimeout = env.config().timeout;
@@ -93,9 +93,22 @@ class StorageApi {
         const response = await axios.get(apiURL, {
           timeout: parseInt(environmentTimeout),
           headers,
+          responseType: 'blob', // Important: Set responseType to 'blob' for file downloads
         });
 
-        resolve(response.data);
+        // Convert blob to base64 string
+        const base64String = await new Promise<string>((resolveBlob) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result as string;
+            // Remove data URL prefix to get just the base64 string
+            const base64 = result.split(',')[1];
+            resolveBlob(base64);
+          };
+          reader.readAsDataURL(response.data);
+        });
+
+        resolve(base64String);
       } catch (error) {
         console.error('[Storage Api - downloadFile]: ', error);
         reject(throwAxiosError(error, 'Storage Api - downloadFile'));
