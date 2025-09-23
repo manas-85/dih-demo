@@ -49,6 +49,7 @@ import {authApi} from 'src/app/api/auth';
 import type {User} from 'src/types/user';
 import Fade from '@mui/material/Fade';
 import {ClientInfoList, LoginResponseDTO, LoginResponsePassBy} from "@/types/auth";
+import { storageApi } from '@/app/api/storage';
 
 const initialValues = {
     rememberMe: true,
@@ -118,6 +119,14 @@ const Page = () => {
                     try {
                         debugger;
                         let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
+                        let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
+                        if(profilePicture) {
+                            let response = await storageApi.downloadFile(profilePicture);
+                            if (signInResponse?.LoginResponseDTO.user) {
+                                signInResponse.LoginResponseDTO.user.profilePicture = response;
+                            }
+                            console.log('Profile picture response:', response);
+                        }
                         let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
                         let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
                         let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
@@ -133,6 +142,7 @@ const Page = () => {
                                 role: userDetailSet.role,
                                 tenantId: userDetailSet.tenantId,
                                 tenantName: userDetailSet.tenantName,
+                                profilePicture: userDetailSet?.profilePicture,
                                 isSystemAdmin:true
                             };
 

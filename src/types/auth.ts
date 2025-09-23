@@ -78,6 +78,7 @@ export class User {
   tenantId:   string;
   tenantName: string;
   isSystemAdmin?:boolean;
+  profilePicture?: string;
 }
 
 export class LoginResponsePassBy {
