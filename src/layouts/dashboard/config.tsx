@@ -46,33 +46,33 @@ export const useSections = () => {
               </SvgIcon>
             ),
           },
-          {
-            title: t(tokens.nav.myTasks),
-            path: paths.dashboard.mytasks.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faListCheck} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: t(tokens.nav.myProjects),
-            path: paths.dashboard.myprojects.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faTowerObservation} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: 'Locations',
-            path: paths.dashboard.locations.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faLocationDot} />
-              </SvgIcon>
-            ),
-          },
+          // {
+          //   title: t(tokens.nav.myTasks),
+          //   path: paths.dashboard.mytasks.index,
+          //   icon: (
+          //     <SvgIcon fontSize="small">
+          //       <FontAwesomeIcon icon={faListCheck} />
+          //     </SvgIcon>
+          //   ),
+          // },
+          // {
+          //   title: t(tokens.nav.myProjects),
+          //   path: paths.dashboard.myprojects.index,
+          //   icon: (
+          //     <SvgIcon fontSize="small">
+          //       <FontAwesomeIcon icon={faTowerObservation} />
+          //     </SvgIcon>
+          //   ),
+          // },
+          // {
+          //   title: 'Locations',
+          //   path: paths.dashboard.locations.index,
+          //   icon: (
+          //     <SvgIcon fontSize="small">
+          //       <FontAwesomeIcon icon={faLocationDot} />
+          //     </SvgIcon>
+          //   ),
+          // },
           /* {
             title: 'Events',
             path: paths.dashboard.eventLogs.summary.index,
@@ -82,15 +82,15 @@ export const useSections = () => {
               </SvgIcon>
             ),
           }, */
-          {
-            title: 'Messages',
-            path: paths.dashboard.mail,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faEnvelope} />
-              </SvgIcon>
-            ),
-          },
+          // {
+          //   title: 'Messages',
+          //   path: paths.dashboard.mail,
+          //   icon: (
+          //     <SvgIcon fontSize="small">
+          //       <FontAwesomeIcon icon={faEnvelope} />
+          //     </SvgIcon>
+          //   ),
+          // },
           // {
           //   title: t(tokens.nav.myWorkOrders),
           //   path: paths.dashboard.ecommerce,

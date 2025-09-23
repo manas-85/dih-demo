@@ -52,7 +52,7 @@ const Page = () => {
         lastName: values.lastName,
         email: values.email,
         isSystemAdmin: values.systemDefined,
-        isInvite: values.sendInvite,
+        shouldInvite: values.sendInvite,
         workspaces: formattedWorkspaces,
       };
 

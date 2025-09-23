@@ -50,7 +50,7 @@ type CreateUserRequest = {
     lastName: string;
     email: string;
     isSystemAdmin?: boolean;
-    isInvite?: boolean;
+    shouldInvite?: boolean;
     workspaces?: { id: number }[] | null;
 };
 
