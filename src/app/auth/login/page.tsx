@@ -206,17 +206,23 @@ const Page = () => {
                             }} */
                         >
                             <Stack gap={0.5}>
-                                    <Typography
+                                    {/* <Typography
                                         variant="h5"
                                         sx={{fontWeight: 600, color: 'text.primary'}}
                                     >
                                         Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
+                                    </Typography> */}
+                                    <Typography
+                                        variant="h5"
+                                        sx={{fontWeight: 600, color: 'text.primary'}}
+                                    >
+                                        Welcome back
                                     </Typography>
                                     <Typography
                                         variant="body1"
                                         sx={{color: 'text.secondary'}}
                                     >
-                                        Come back to where you left your work, just enter your password.
+                                        Enter your password to continue
                                     </Typography>
                                 </Stack> 
 
@@ -343,13 +349,13 @@ const Page = () => {
                                         variant="h5"
                                         sx={{fontWeight: 600, color: 'text.primary'}}
                                     >
-                                        Sign in to your account
+                                        Sign in
                                     </Typography>
                                     <Typography
                                         variant="body1"
                                         sx={{color: 'text.secondary'}}
                                     >
-                                        Enter your email and password to sign in to your account
+                                        Enter your email to continue
                                     </Typography>
                                 </Stack>                                
                                 <Stack gap={2}>
@@ -402,7 +408,7 @@ const Page = () => {
                                                 color="default"
                                             />
                                         }
-                                        label="Remember me for 30 days"
+                                        label="Remember me"
                                     />
                                     </Stack>
                                     <Stack>

@@ -144,9 +144,11 @@ const Page = () => {
       flex: 1,
       minWidth: 150,
       renderCell: params => (
-        <Typography variant='body2' sx={{ fontWeight: 500 }}>
-          {params.value || '--'}
-        </Typography>
+        <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
+          <Typography variant='body2' sx={{ fontWeight: 500 }}>
+              {params.value || '--'}
+            </Typography>
+        </Box>
       ),
     },
     {
@@ -154,14 +156,14 @@ const Page = () => {
       headerName: 'Subcategory',
       flex: 1,
       minWidth: 150,
-      renderCell: params => <Typography variant='body2'>{params.value || '--'}</Typography>,
+      renderCell: params => <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"><Typography variant='body2'>{params.value || '--'}</Typography></Box>,
     },
     {
       field: 'action',
       headerName: 'Action',
       flex: 1,
       minWidth: 120,
-      renderCell: params => <Typography variant='body2'>{params.value || '--'}</Typography>,
+      renderCell: params => <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"><Typography variant='body2'>{params.value || '--'}</Typography></Box>,
     },
     {
       field: 'modifiedBy',
@@ -169,7 +171,7 @@ const Page = () => {
       flex: 1.5,
       minWidth: 150,
       renderCell: params => (
-        <Box>
+        <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
           {params.value && (
             <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
@@ -193,7 +195,7 @@ const Page = () => {
       flex: 1.5,
       minWidth: 180,
       renderCell: params => (
-        <Box>
+        <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
           <Typography variant='body2'>
             {formatCustomCompleteDate(new Date(params.value), storedDateFormat)} -{' '}
             {new Date(params.value).toLocaleTimeString('en-US', {
@@ -211,7 +213,7 @@ const Page = () => {
       headerName: 'Source',
       flex: 1,
       minWidth: 120,
-      renderCell: params => <Typography variant='body2'>{params.value || '--'}</Typography>,
+      renderCell: params => <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"><Typography variant='body2'>{params.value || '--'}</Typography></Box>,
     },
   ];
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);

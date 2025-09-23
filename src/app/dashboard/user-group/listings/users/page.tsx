@@ -59,6 +59,7 @@ import {
     StyledDataGrid,
     CustomNoResultOverlay,
     CustomNoRowsOverlay,
+    convertHexToRGBA,
     formatCustomCompleteDate,
     formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
@@ -1901,7 +1902,9 @@ const Page = () => {
                 {
                     field: 'name',
                     headerName: 'Name',
-                    flex: 1.5,
+                    flex: 1,
+                    display: 'flex',
+                    minWidth: 150,
                     hideable:false,
                     type: "string",
                     renderCell: (params: any) => (
@@ -1915,10 +1918,10 @@ const Page = () => {
                                 />
                             ) : (
                                 <Box sx={{py: 1}}>
-                                    <Typography variant="body1" sx={{fontWeight: 500}}>
+                                    <Typography variant="body1" sx={{fontWeight: 500, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap'}}>
                                         {`${params?.row?.fullName || "--"} `}
                                     </Typography>
-                                    <Typography variant="subtitle2" color="text.secondary" sx={{mt: 0.5}}>
+                                    <Typography variant="subtitle2" color="text.secondary" sx={{mt: 0.5, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap'}}>
                                         {params?.row?.email}
                                     </Typography>
                                 </Box>
@@ -1930,7 +1933,9 @@ const Page = () => {
                     field: "role",
                     headerName: "Role",
                     type: "string",
-                    flex: 1.5,
+                    flex: 1,
+                    display: 'flex',
+                    minWidth: 150,
                     hideable:false,
                     renderCell: (params) => (
 
@@ -1943,7 +1948,7 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> {params?.value || "--"}</span>
+                                <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> {params?.value || "--"}</Box>
                             )}
                         </>
 
@@ -1953,9 +1958,11 @@ const Page = () => {
                 {
                     field: "status",
                     headerName: "Status",
-                    flex: 1.5,
+                    flex: 1,
+                    display: 'flex',
                     hideable:false,
-                    renderCell: (params) => (
+                    minWidth: 150,
+                    /* renderCell: (params) => (
 
                         <>
                             {isDataLoading ? (
@@ -1966,17 +1973,74 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> {params?.value || "--"}</span>
+                                <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> {params?.value || "--"}</Box>
                             )}
                         </>
 
-                    ),
+                    ), */
+                    renderCell: (params: any) => {
+                        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+                        switch (params.value) {
+                          case 'Active':
+                            color = 'success';
+                            break;
+                          case 'In Progress':
+                            color = 'primary';
+                            break;
+                          case 'Pending Activation':
+                            color = 'warning';
+                            break;
+                          case 'Deactivated':
+                            color = 'info';
+                            break;
+                          case 'Disabled':
+                            color = 'error';
+                            break;
+                          default:
+                            color = 'secondary';
+                        }
+                
+                        return (
+                          <>
+                            {loading ? (
+                              <Skeleton
+                                animation="wave"
+                                variant="rounded"
+                                width={80}
+                              />
+                            ) : (
+                                <>
+                                {params?.value ? (
+                                <SeverityPill
+                                    sx={(theme) => ({
+                                    color: theme.palette[color].main,
+                                    backgroundColor:
+                                        theme.palette.mode === 'dark'
+                                        ? 'transparent'
+                                        : convertHexToRGBA(theme.palette[color].main, 0.2),
+                                    borderColor: theme.palette[color].main,
+                                    borderStyle: 'solid',
+                                    borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+                                    })}
+                                >
+                                    {params?.value}
+                                </SeverityPill>
+                              ) : (
+                                <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> {params?.value || "--"}</Box>
+                              )}
+                              </>
+                            )}
+                          </>
+                        );
+                      },
                 },
                 {
                     field: "lastActive",
                     headerName: "Last Active",
-                    flex: 1.5,
+                    flex: 1,
+                    display: 'flex',
                     hideable:false,
+                    minWidth: 150,
                     renderCell: (params) => (
 
                         <>
@@ -1988,7 +2052,7 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</span>
+                                <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</Box>
                             )}
                         </>
 
@@ -1998,8 +2062,10 @@ const Page = () => {
                 {
                     field: "jobTitle",
                     headerName: "Job Title",
-                    flex: 1.5,
+                    flex: 1,
+                    display: 'flex',
                     hideable: true,
+                    minWidth: 150,
                     type: "string",
                     renderCell: (params) => (
 
@@ -2012,17 +2078,19 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> {params?.value || "--"}</span>
+                                <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> {params?.value || "--"}</Box>
                             )}
                         </>
 
                     ),
                 },
-                {
+                {   
                     field: "team",
                     headerName: "Team",
                     flex: 1,
+                    display: 'flex',
                     hideable: true,
+                    minWidth: 150,
                     type: "string",
                     renderCell: (params) => (
 
@@ -2033,7 +2101,7 @@ const Page = () => {
                                     height={30}
                                     animation="wave"
                                     variant="rounded"
-                                />) : (<span> {params?.value || "--"}</span>)}
+                                />) : (<Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> {params?.value || "--"}</Box>)}
 
                         </>
                     ),
@@ -2041,9 +2109,10 @@ const Page = () => {
                 {
                     field: "createdAt",
                     headerName: "Created Date",
-                    flex: 1.5,
+                    flex: 1,
+                    display: 'flex',
                     hideable: true,
-                    
+                    minWidth: 150,
                     renderCell: (params) => (
 
                         <>
@@ -2055,7 +2124,7 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</span>
+                                <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</Box>
                             )}
                         </>
 
@@ -2299,7 +2368,7 @@ const Page = () => {
         const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
         return (
             <UserGroupPermissionGuard>
-                <Stack pb={2}>
+                {/* <Stack pb={2}> */}
                     {/*<Grid*/}
                     {/*    container*/}
                     {/*    disableEqualOverflow*/}
@@ -2403,7 +2472,7 @@ const Page = () => {
                     {/*        />*/}
                     {/*    </Grid>*/}
                     {/*</Grid>*/}
-                </Stack>
+                {/* </Stack> */}
                 <Card
                     sx={{
                         minHeight: 'calc(100vh - 240px)',
@@ -2420,7 +2489,7 @@ const Page = () => {
             openDrawer={userDrawerOpen}
           /> 
         </Box> */}
-                    <div style={{height: 'calc(100vh - 263px)'}}>
+                    <div style={{height: 'calc(100vh - 136px)'}}>
 
                         <StyledDataGrid
                             rows={allUsersList}
@@ -2439,6 +2508,7 @@ const Page = () => {
                             checkboxSelection
                             disableRowSelectionOnClick
                             disableAggregation
+                            getRowHeight={() => 'auto'}
                             disableRowGrouping
                             slots={{
                                 toolbar: CustomToolbar,
@@ -2464,7 +2534,7 @@ const Page = () => {
                                     showCustomFilterButton: true,
                                     appliedFilterCount, // Use memoized filter count here
                                     resetFilters,
-                                    showInviteButton: true,
+                                    showInviteButton: false,
                                     inviteButtonText: 'Invite',
                                     inviteButtonIcon: faUser,
                                     onInviteButtonClick: userDrawerOpen,

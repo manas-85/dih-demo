@@ -310,37 +310,26 @@ const Page = () => {
         style={{ width: '100%' }}
       >
         <Stack
-          display="flex"
-          direction="column"
-          spacing={3}
-          alignItems="flex-start"
-          justifyContent="center"
-          mx="auto"
-          sx={{ width: '70%' }}
+          spacing={4}
+          alignItems="center"
+          textAlign="center"
         >
           {/* Title */}
           <Stack
-            spacing={2}
-            alignItems="flex-start"
+            spacing={1}
+            alignItems="center"
           >
             {!showResendMessage ? (
               <>
                 <Typography
-                  variant="h4"
-                  sx={{
-                    fontWeight: 'bold',
-                    textAlign: 'center',
-                    color: 'text.primary',
-                  }}
+                  variant="h5"
+                  sx={{fontWeight: 600, color: 'text.primary'}}
                 >
                   Check your email
                 </Typography>
                 <Typography
                   variant="body1"
-                  sx={{
-                    textAlign: 'center',
-                    color: 'text.secondary',
-                  }}
+                  sx={{color: 'text.secondary'}}
                 >
                   We've sent your verification link to <strong>{email}</strong>
                 </Typography>
@@ -348,22 +337,14 @@ const Page = () => {
             ) : (
               <>
                 <Typography
-                  variant="h4"
-                  sx={{
-                    fontWeight: 'bold',
-                    textAlign: 'left',
-                    color: 'text.primary',
-                  }}
+                  variant="h5"
+                  sx={{fontWeight: 600, color: 'text.primary'}}
                 >
                   Don't see the confirmation email?
                 </Typography>
                 <Typography
                   variant="body1"
-                  sx={{
-                    textAlign: 'left',
-                    color: 'text.secondary',
-                    width: '90%',
-                  }}
+                  sx={{color: 'text.secondary'}}
                 >
                   We've sent it to <strong>{email}</strong>. Try checking again in a minute, check
                   your spam folder.
@@ -635,7 +616,7 @@ const Page = () => {
 
           {/* Action Links - Only show after countdown ends */}
 
-          <Divider sx={{ width: '100%' }} />
+         {/*  <Divider sx={{ width: '100%' }} /> */}
 
           <Stack
             direction="row"
