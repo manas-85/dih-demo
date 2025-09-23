@@ -17,6 +17,7 @@ export interface User {
     createdAt?: Date;
     updatedAt?: Date;
     isSystemAdmin?: boolean;
+    profilePicture?: string;
     profileImage?: string;
     preferences?: {
         theme: 'light' | 'dark';
