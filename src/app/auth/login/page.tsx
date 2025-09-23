@@ -354,8 +354,20 @@ const Page = () => {
                                     loadingPosition="end"
                                     sx={{mt: 2}}
                                 >
-                                    Log into Augment
+                                    Sign in
                                 </LoadingButton>
+                                <Button
+                                    onClick={() => {
+                                    setShowWelcomeScreen(false);
+                                    setCurrentUser(null);
+                                    }}
+                                    fullWidth
+                                    size="large"
+                                    type="button"
+                                    variant="text"
+                                >
+                                    Back to Email
+                                </Button>
                             </Stack>
                         </Stack>
                     ) : (
