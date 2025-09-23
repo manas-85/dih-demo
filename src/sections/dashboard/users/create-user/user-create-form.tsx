@@ -163,7 +163,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
             lastName: values.lastName,
             email: values.email,
             isSystemAdmin: values.systemDefined,
-            isInvite: values.sendInvite,
+            shouldInvite: values.sendInvite,
             workspaces: values.workspace.length > 0 ? values.workspace.map(w => ({ id: w.id })) : null,
           };
 

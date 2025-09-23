@@ -6,15 +6,12 @@ import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 
-import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/material';
+import {  Box } from '@mui/material';
 import NavInfo from 'src/sections/dashboard/role-permission/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import Link from '@mui/material/Link';
-import { RouterLink } from 'src/components/router-link';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
-import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+
 
 type UsersTabsValueType = 'summary' | 'logs' | 'availability';
 

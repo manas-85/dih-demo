@@ -7,7 +7,6 @@ import {
   faEnvelope,
   faFileChartColumn,
   faHouse,
-  faListCheck,
   faLocationDot,
   faTowerObservation,
   faBallotCheck,
