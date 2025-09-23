@@ -28,8 +28,9 @@ import { useAuth } from 'src/lib/hooks/use-auth';
 import { authApi } from 'src/app/api/auth';
 import { useAuthActions, useAuthStore } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faEyeSlash, faCheck, faTimes } from '@fortawesome/pro-light-svg-icons';
+import { faEye, faEyeSlash, faKey } from '@fortawesome/pro-light-svg-icons';
 import LoadingButton from '@mui/lab/LoadingButton';
+import { faCheckCircle, faTimesCircle } from '@fortawesome/pro-solid-svg-icons';
 
 interface Values {
   password: string;
@@ -208,22 +209,21 @@ const Page = () => {
         style={{ width: '100%' }}
       >
         <Stack
-          display="flex"
-          direction="column"
-          spacing={3}
-          alignItems="flex-start"
-          justifyContent="center"
-          mx="auto"
-          sx={{ width: '70%' }}
+          spacing={4}
+          alignItems="center"
+          textAlign="center"
         >
           {/* Title */}
           <Stack
             spacing={1}
-            alignItems="center"
+              alignItems="center"
           >
+            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
+              </Box>
             <Typography
-              variant="h4"
-              sx={{ textAlign: 'center', fontWeight: 'bold' }}
+              variant="h5"
+              sx={{fontWeight: 600, color: 'text.primary'}}
             >
               {pageTitle}
             </Typography>
@@ -245,6 +245,7 @@ const Page = () => {
                 value={formik.values.password}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
+                sx={{ backgroundColor: 'common.white' }}
                 error={!!(formik.touched.password && formik.errors.password)}
                 helperText={formik.touched.password && formik.errors.password}
                 InputProps={{
@@ -276,6 +277,7 @@ const Page = () => {
                 value={formik.values.confirmPassword}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
+                sx={{ backgroundColor: 'common.white' }}
                 error={!!(formik.touched.confirmPassword && formik.errors.confirmPassword)}
                 helperText={formik.touched.confirmPassword && formik.errors.confirmPassword}
                 InputProps={{
@@ -303,7 +305,7 @@ const Page = () => {
             >
               <Typography
                 variant="body1"
-                sx={{ fontWeight: 'medium', mb: 1 }}
+                sx={{ fontWeight: 'medium', mb: 1, textAlign: 'left' }}
               >
                 Password requirements:
               </Typography>
@@ -322,7 +324,7 @@ const Page = () => {
                     />
                   ) : (
                     <FontAwesomeIcon
-                      icon={hasMinLength ? faCheck : faTimes}
+                      icon={hasMinLength ? faCheckCircle : faTimesCircle}
                       style={{
                         color: hasMinLength ? theme.palette.success.main : theme.palette.error.main,
                         fontSize: '16px',
@@ -357,7 +359,7 @@ const Page = () => {
                     />
                   ) : (
                     <FontAwesomeIcon
-                      icon={hasLowercase ? faCheck : faTimes}
+                      icon={hasLowercase ? faCheckCircle : faTimesCircle}
                       style={{
                         color: hasLowercase ? theme.palette.success.main : theme.palette.error.main,
                         fontSize: '16px',
@@ -392,7 +394,7 @@ const Page = () => {
                     />
                   ) : (
                     <FontAwesomeIcon
-                      icon={hasUppercase ? faCheck : faTimes}
+                      icon={hasUppercase ? faCheckCircle : faTimesCircle}
                       style={{
                         color: hasUppercase ? theme.palette.success.main : theme.palette.error.main,
                         fontSize: '16px',
@@ -427,7 +429,7 @@ const Page = () => {
                     />
                   ) : (
                     <FontAwesomeIcon
-                      icon={hasNumberSymbol ? faCheck : faTimes}
+                      icon={hasNumberSymbol ? faCheckCircle : faTimesCircle}
                       style={{
                         color: hasNumberSymbol ? theme.palette.success.main : theme.palette.error.main,
                         fontSize: '16px',
@@ -453,7 +455,7 @@ const Page = () => {
             {/* Error Display */}
             {formik.errors.submit && <FormHelperText error>{formik.errors.submit}</FormHelperText>}
 
-            <Divider sx={{ width: '100%' }} />
+            {/* <Divider sx={{ width: '100%' }} /> */}
 
             {/* Submit Button */}
             <Stack
@@ -463,6 +465,8 @@ const Page = () => {
               sx={{ width: '100%' }}
             >
               <LoadingButton
+                fullWidth
+                size="large"
                 variant="contained"
                 type="submit"
                 loading={buttonLoading}
