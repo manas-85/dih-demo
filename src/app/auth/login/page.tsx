@@ -143,7 +143,7 @@ const Page = () => {
                                 tenantId: userDetailSet.tenantId,
                                 tenantName: userDetailSet.tenantName,
                                 profilePicture: userDetailSet?.profilePicture,
-                                isSystemAdmin:true
+                                isSystemAdmin:userDetailSet?.isSystemAdmin || false
                             };
 
                             debugger;
