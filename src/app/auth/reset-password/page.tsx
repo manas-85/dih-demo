@@ -41,13 +41,17 @@ import {
   Snackbar,
   Alert,
   useTheme,
+  useMediaQuery,
+  Theme,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faAsterisk,
   faEye,
   faEyeSlash,
   faInfo,
   faInfoCircle,
+  faKey,
   faSquareExclamation,
 } from '@fortawesome/pro-light-svg-icons';
 import { faCheckCircle, faCircle } from '@fortawesome/pro-solid-svg-icons';
@@ -141,6 +145,7 @@ const Page = () => {
   const [timeLeft, setTimeLeft] = useState(5);
   const [timerFinished, setTimerFinished] = useState(false);
   const [buttonLoading, setbuttonLoading] = React.useState(false);
+  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(900));
 
   // Find user by email when component mounts
   useEffect(() => {
@@ -244,48 +249,59 @@ const Page = () => {
       <Seo title="Reset Password" />
       <div>
         <Stack
-          mt={verifyCode ? '0' : '8px'}
-          alignItems="flex-start"
-          mx="auto"
-          sx={{ width: '50%' }}
+          spacing={4}
+          alignItems="center"
+          textAlign="center"
         >
-          {!verifyCode && (
-            <>
-              <Typography
-                variant="h4"
-                sx={{ mb: 1, textAlign: 'left', fontWeight: 400 }}
-              >
-                Check your email
-              </Typography>
-              <Typography
-                variant="body1"
-                sx={{ textAlign: 'left' }}
-              >
-                We've sent your verification link to{' '}
-                <strong>{currentUser?.email || formik.values.email}</strong>
-              </Typography>
-            </>
-          )}
-          {verifyCode && (
-            <>
-              <Typography variant="h4" sx={{mb: 1, textAlign: 'left', fontWeight: 400 }}  >Change your password</Typography>
-              <Typography
-                variant="body1"
-                sx={{ textAlign: 'left' }}
-              >
-                Enter a new password below to change your password
-              </Typography>
-            </>
-          )}
+          <Stack
+              spacing={1}
+              alignItems="center"
+            >
+            {!verifyCode && (
+              <>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
+                </Box>
+                <Typography
+                  variant="h5"
+                  sx={{fontWeight: 600, color: 'text.primary'}}
+                >
+                  Check your email
+                </Typography>
+                <Typography
+                  variant="body1"
+                  sx={{color: 'text.secondary'}}
+                >
+                  We've sent your verification link to{' '}
+                  <strong>{currentUser?.email || formik.values.email}</strong>
+                </Typography>
+              </>
+            )}
+            {verifyCode && (
+              <>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
+                </Box>
+                <Typography variant="h5"
+                      sx={{fontWeight: 600, color: 'text.primary'}}>Change your password</Typography>
+                <Typography
+                  variant="body1"
+                  sx={{color: 'text.secondary'}}
+                >
+                  Enter a new password below to change your password
+                </Typography>
+              </>
+            )}
+          </Stack>
         </Stack>
         <form
           noValidate
           onSubmit={formik.handleSubmit}
         >
           <Stack
-            spacing={3}
-            mx="auto"
-            width="50%"
+            spacing={2}
+            alignItems="center"
+            textAlign="center"
           >
             {!verifyCode && (
               <FormControl>
@@ -293,18 +309,20 @@ const Page = () => {
                   spacing={3}
                   my={3}
                 >
-                  <Stack spacing={2}>
+                  <Stack spacing={2}
+                   alignItems="flex-start">
                     <Typography
-                      variant="body1"
-                      sx={{ color: 'text.primary' }}
+                      variant="body2"
+                      sx={{ fontWeight: 500, color: 'text.primary' }}
                     >
                       Verification code
                     </Typography>
                     <Stack
                       direction="row"
                       spacing={2}
-                      justifyContent="flex-start"
-                      alignItems="flex-start"
+                      justifyContent="center"
+                      alignItems="center"
+                      sx={{ width: '100%' }}
                     >
                       {[0, 1, 2, 3, 4, 5].map((index) => (
                         <TextField
@@ -320,6 +338,7 @@ const Page = () => {
                           }}
                           sx={{
                             width: '50px',
+                            backgroundColor: 'common.white',
                             '& .MuiOutlinedInput-root': {
                               '& fieldset': {
                                 borderColor: 'grey.300',
@@ -408,16 +427,17 @@ const Page = () => {
                   </Stack>
 
                   {/* Divider */}
-                  <Divider sx={{ my: 2, width: '100%', borderColor: 'grey.200' }} />
+                  {/* <Divider sx={{ my: 2, width: '100%', borderColor: 'grey.200' }} /> */}
 
                   <Stack
-                    direction="row"
-                    justifyContent="flex-end"
-                    alignItems="center"
+                     spacing={2}
+                     alignItems="center"
+                     sx={{ width: '100%' }}
                   >
                     <Button
                       size="large"
                       type="button"
+                      fullWidth
                       variant="contained"
                       disabled={formik.values.code.length !== 6}
                       onClick={() => {
@@ -428,7 +448,6 @@ const Page = () => {
                           setVerifyCode(true);
                         }
                       }}
-                      sx={{ px: 4 }}
                     >
                       Next
                     </Button>
@@ -441,6 +460,7 @@ const Page = () => {
                 <Fade
                   in={verifyCode}
                   timeout={1000}
+                  style={{ width: '100%', marginTop: '32px' }}
                 >
                   <Stack
                     spacing={3}
@@ -448,7 +468,7 @@ const Page = () => {
                   >
                     <Tooltip
                       arrow
-                      placement="right-start"
+                      placement = {TabletSize ? "top-start" : "right-start"}
                       title={<PasswordTooltipContent requirement={passwordRequirements} />}
                       open={passwordTooltipOpen && formik.values.password.length >= 3}
                     >
@@ -459,6 +479,7 @@ const Page = () => {
                         helperText={formik.touched.password && formik.errors.password}
                         label="New Password"
                         name="password"
+                        sx={{ backgroundColor: 'common.white' }}
                         onBlur={(e) => {
                           formik.handleBlur(e);
                           setPasswordTooltipOpen(false);
@@ -492,6 +513,7 @@ const Page = () => {
                       helperText={formik.touched.passwordConfirm && formik.errors.passwordConfirm}
                       label="Confirm New Password"
                       name="passwordConfirm"
+                      sx={{ backgroundColor: 'common.white' }}
                       onBlur={formik.handleBlur}
                       onChange={formik.handleChange}
                       type={showConfirmPassword ? 'text' : 'password'}
@@ -515,7 +537,7 @@ const Page = () => {
                     <LoadingButton
                       fullWidth
                       size="large"
-                      sx={{ mt: 3 }}
+                      sx={{ mt: 2 }}
                       type="submit"
                       variant="contained"
                       color="primary"
@@ -550,7 +572,7 @@ const Page = () => {
                       variant="text"
                       href={paths.auth.login}
                     >
-                      Back to login
+                      Back to Login
                     </Button>
                   </Stack>
                 </Fade>

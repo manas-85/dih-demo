@@ -390,15 +390,11 @@ export const SideNav: FC<SideNavProps> = (props) => {
                     <>
                         <Box
                             sx={{
-                                filter: 'var(--nav-logo-color)',
                                 display: 'inline-flex',
                                 width: 98,
                             }}
                         >
-                            <img
-                                src="/assets/logos/netcom-logo-white.svg"
-                                width="100%"
-                            />
+                            <img src="/assets/augment-logo/augment-logo.svg" alt="Augment Logo"/>
                         </Box>
                         <ToggleNavButton
                             disabled={macSize}
@@ -683,7 +679,7 @@ export const SideNav: FC<SideNavProps> = (props) => {
                                         Admin Console
                                     </Button>
                                 )}
-                                <div style={{textAlign: 'center', marginBottom: '-10px', marginTop: '10px'}}>
+                                {/* <div style={{textAlign: 'center', marginBottom: '-10px', marginTop: '10px'}}>
                                     <p
                                         style={{
                                             color: 'var(--nav-item-color)',
@@ -702,7 +698,7 @@ export const SideNav: FC<SideNavProps> = (props) => {
                                     >
                                         <img src="/assets/augment-logo/augment-logo.svg" alt="Augment Logo"/>
                                     </Box>
-                                </div>
+                                </div> */}
                             </Stack>
                         </Box>
                     ) : (

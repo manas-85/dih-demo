@@ -41,7 +41,7 @@ export const useSectionsAdmin = () => {
         items: [
           
           {
-            title: 'Users & Group',
+            title: 'Users & Groups',
             path: paths.dashboard.users.index,
             icon: (
               <SvgIcon fontSize="small">
