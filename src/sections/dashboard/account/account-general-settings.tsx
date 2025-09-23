@@ -1,4 +1,4 @@
-import { useRef, useState, type FC, type ChangeEvent } from 'react';
+import { useRef, useState, useEffect, type FC, type ChangeEvent } from 'react';
 import Camera01Icon from '@untitled-ui/icons-react/build/esm/Camera01';
 import User01Icon from '@untitled-ui/icons-react/build/esm/User01';
 import { alpha } from '@mui/system/colorManipulator';
@@ -18,6 +18,7 @@ import Typography from '@mui/material/Typography';
 import { getInitials } from 'src/lib/utils/get-initials';
 import MuiPhoneNumber from 'mui-phone-number';
 import { margin } from '@mui/system';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 interface AccountGeneralSettingsProps {
   avatar: string;
@@ -31,16 +32,38 @@ interface AccountGeneralSettingsProps {
   onFormChange?: (field: string, value: string) => void;
   onFileUpload?: (file: File) => void;
   isUploadingFile?: boolean;
+  resetFileSelection?: boolean;
 }
 
 export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) => {
-  const { avatar, email, name, firstName, lastName, phoneNo, team, jobTitle, onFormChange, onFileUpload, isUploadingFile, ...otherProps } = props;
+  const { avatar, email, name, firstName, lastName, phoneNo, team, jobTitle, onFormChange, onFileUpload, isUploadingFile, resetFileSelection, ...otherProps } = props;
 
+  const { user } = useAuthStore();
   const [contactValue, setContactValue] = useState("");
   const [contactError, setContactError] = useState(false);
   const [profileAvatar, setProfileAvatar] = useState(avatar);
+  const [hasNewFileSelected, setHasNewFileSelected] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [phoneNumber, setPhoneNumber] = useState('');
+
+  // Update profile avatar when user's profile picture changes in auth store
+  // But only if no new file has been selected locally
+  useEffect(() => {
+    if (!hasNewFileSelected) {
+      if (user?.profilePicture) {
+        setProfileAvatar(user.profilePicture);
+      } else if (avatar) {
+        setProfileAvatar(avatar);
+      }
+    }
+  }, [user?.profilePicture, avatar, hasNewFileSelected]);
+
+  // Reset file selection when resetFileSelection prop changes
+  useEffect(() => {
+    if (resetFileSelection) {
+      setHasNewFileSelected(false);
+    }
+  }, [resetFileSelection]);
 
   const validatePhone = (phone: string) => {
     const regex = /^[+]?[\d]{0,15}$/; // + optional, up to 15 digits
@@ -64,6 +87,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
       // Show preview immediately
       const imageUrl = URL.createObjectURL(file);
       setProfileAvatar(imageUrl);
+      setHasNewFileSelected(true);
       
       // Upload file to storage
       if (onFileUpload) {

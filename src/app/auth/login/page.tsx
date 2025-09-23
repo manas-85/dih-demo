@@ -148,7 +148,6 @@ const Page = () => {
                                 user: userData
                             });
 
-                            debugger;
                             // Set user data separately as well
                             setUser(userData);
 

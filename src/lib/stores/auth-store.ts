@@ -18,7 +18,6 @@ export interface User {
     updatedAt?: Date;
     isSystemAdmin?: boolean;
     profilePicture?: string;
-    profileImage?: string;
     preferences?: {
         theme: 'light' | 'dark';
         notifications: boolean;

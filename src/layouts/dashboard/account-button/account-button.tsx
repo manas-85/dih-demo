@@ -15,7 +15,6 @@ import {useAuthStore} from "@/stores/auth-store";
 export const AccountButton: FC = () => {
   const { user } = useAuthStore();
   const popover = usePopover<HTMLDivElement>();
-
   // Function to generate user initials
   const getUserInitials = (name?: string): string => {
     if (!name) return 'U';

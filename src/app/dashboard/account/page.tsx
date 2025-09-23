@@ -35,13 +35,14 @@ const Page = () => {
     phoneNo: (user as any)?.phoneNo || '',
     team: (user as any)?.team || '',
     jobTitle: (user as any)?.jobTitle || '',
-    profilePicture: user?.profileImage || '',
+    profilePicture: user?.profilePicture || '',
   });
 
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingUserDetails, setIsLoadingUserDetails] = useState(true);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [uploadedFileObjectPath, setUploadedFileObjectPath] = useState<string>('');
+  const [resetFileSelection, setResetFileSelection] = useState(false);
   const isFetchingRef = useRef(false);
 
   usePageView();
@@ -52,6 +53,16 @@ const Page = () => {
       setIsLoadingUserDetails(false);
     }
   }, [user]);
+
+  // Listen for profile picture updates from auth store
+  useEffect(() => {
+    if (user?.profilePicture) {
+      setFormData(prev => ({
+        ...prev,
+        profilePicture: user.profilePicture
+      }));
+    }
+  }, [user?.profilePicture]);
 
   // Fetch user details when user ID becomes available
   useEffect(() => {
@@ -141,7 +152,7 @@ const Page = () => {
         ...user,
         firstName: response.firstName,
         lastName: response.lastName,
-        profileImage: response.profilePicture,
+        profilePicture: response.profilePicture,
         updatedAt: new Date(response.updatedAt),
       };
       
@@ -152,7 +163,31 @@ const Page = () => {
       
       authStore.setUser(updatedUser);
 
+      // Download the newly uploaded profile picture and update auth store
+      if (response.profilePicture) {
+        storageApi.downloadFile(response.profilePicture)
+          .then((profilePictureDataUrl) => {
+            // Update the user with the downloaded profile picture data URL
+            const userWithProfilePicture = {
+              ...updatedUser,
+              profilePicture: profilePictureDataUrl,
+            };
+            authStore.setUser(userWithProfilePicture);
+            console.log('Profile picture downloaded and updated in auth store');
+          })
+          .catch((error) => {
+            console.warn('Failed to download updated profile picture:', error);
+            // Keep the object name as fallback
+          });
+      }
+
       showSnackbar('success', 'Profile updated successfully', '0');
+      
+      // Reset file selection flag to allow auth store updates
+      setResetFileSelection(true);
+      setTimeout(() => {
+        setResetFileSelection(false);
+      }, 100);
       
       // Navigate to dashboard after successful update
       setTimeout(() => {
@@ -233,6 +268,7 @@ const Page = () => {
               onFormChange={handleFormChange}
               onFileUpload={handleFileUpload}
               isUploadingFile={isUploadingFile}
+              resetFileSelection={resetFileSelection}
             />
           )}
           <Stack spacing={3} direction='row' justifyContent='flex-end' alignItems='center' sx={{ mt: 3 }}>
