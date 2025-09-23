@@ -180,6 +180,7 @@ class UserApi {
     async GetUserGridData(incomingParams?: any) {
         return new Promise(async (resolve, reject) => {
             try {
+                debugger;
                 console.log('🔄 Getting user grid data...');
 
                 const environmentPassing = env.api().baseUrl;
@@ -202,7 +203,7 @@ class UserApi {
                             sort: 'desc',
                         },
                     ],
-                    filterModel: {},
+                    filterModel: incomingParams?.filterModel || {},
                     globalSearch: incomingParams?.searchQuery || ""
                 };
 
@@ -310,7 +311,7 @@ class UserApi {
                 // Get tenant ID from user object in auth store
                 const tenantId = user?.tenantId || null;
 
-                
+
                 const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users', apiVersion, 'POST');
                 const response = await axios.post(apiURL, userData, {
                     timeout: parseInt(environmentTimeout),
@@ -321,7 +322,6 @@ class UserApi {
                     },
                 });
 
-                
 
                 // Check if response status is success (200 or 201)
                 if (
@@ -882,7 +882,7 @@ class UserApi {
                 // Get tenant ID from user object in auth store
                 const tenantId = user?.tenantId || null;
 
-                
+
                 const apiURL = createAPIString(environmentPassing, 'users', userId, false, apiVersion);
                 const response = await axios.delete(apiURL, {
                     timeout: parseInt(environmentTimeout),
@@ -893,7 +893,6 @@ class UserApi {
                     },
                 });
 
-                
 
                 // Check if response status is success (200 or 201)
                 if (
@@ -957,119 +956,119 @@ class UserApi {
     }
 
 
-  async logUserExport(exportFormat: string): Promise<{ message: string; timestamp: string }> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        
-        console.log('🔄 Logging user export audit...');
-        
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
+    async logUserExport(exportFormat: string): Promise<{ message: string; timestamp: string }> {
+        return new Promise(async (resolve, reject) => {
+            try {
 
-        // Get authentication data from auth store
-        const authStore = useAuthStore.getState();
-        const { token, user } = authStore;
+                console.log('🔄 Logging user export audit...');
 
-        // Get tenant ID from user object in auth store
-        const tenantId = user?.tenantId || null;
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
 
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json'
-        };
+                // Get authentication data from auth store
+                const authStore = useAuthStore.getState();
+                const {token, user} = authStore;
 
-        // Add Authorization header if token is available
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-        }
+                // Get tenant ID from user object in auth store
+                const tenantId = user?.tenantId || null;
 
-        // Add optional tenant header if available
-        if (tenantId) {
-          headers['X-Tenant-Id'] = tenantId;
-        }
+                const headers: Record<string, string> = {
+                    'Content-Type': 'application/json'
+                };
 
-        // Create the API URL for the export audit endpoint
-        const apiURL = `${environmentPassing}/api/${apiVersion}/users/export/audit`;
-        
-        // Request body with exportFormat
-        const requestBody = {
-          exportFormat: exportFormat
-        };
+                // Add Authorization header if token is available
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
 
-        const response = await axios.post(apiURL, requestBody, {
-          timeout: parseInt(environmentTimeout),
-          headers,
+                // Add optional tenant header if available
+                if (tenantId) {
+                    headers['X-Tenant-Id'] = tenantId;
+                }
+
+                // Create the API URL for the export audit endpoint
+                const apiURL = `${environmentPassing}/api/${apiVersion}/users/export/audit`;
+
+                // Request body with exportFormat
+                const requestBody = {
+                    exportFormat: exportFormat
+                };
+
+                const response = await axios.post(apiURL, requestBody, {
+                    timeout: parseInt(environmentTimeout),
+                    headers,
+                });
+
+                // Check if response status is success
+                if (response.status === HttpStatusCode.Ok) {
+                    resolve({
+                        message: response.data?.message || 'Export audit logged successfully',
+                        timestamp: response.data?.timestamp || new Date().toISOString(),
+                    });
+                } else {
+                    // Handle unexpected success status codes
+                    reject({
+                        error: 'Unexpected response status',
+                        status: response.status,
+                        data: response.data,
+                    });
+                }
+            } catch (error) {
+                // Handle axios errors and other failures
+                const axiosError = error as any;
+                if (axiosError.response) {
+                    // Server responded with error status
+                    const status = axiosError.response.status;
+                    const errorData = axiosError.response.data || axiosError.message;
+
+                    // Handle specific error status codes
+                    if (status === HttpStatusCode.BadRequest) {
+                        // 400 Bad Request - return error with status
+                        reject({
+                            error: errorData,
+                            status: status,
+                            message: 'Bad Request - Invalid data provided',
+                        });
+                    } else if (status === HttpStatusCode.Unauthorized) {
+                        // 401 Unauthorized
+                        reject({
+                            error: errorData,
+                            status: status,
+                            message: 'Unauthorized - Please check your credentials',
+                        });
+                    } else if (status === HttpStatusCode.TooManyRequests) {
+                        // 429 Too Many Requests
+                        reject({
+                            error: errorData,
+                            status: status,
+                            message: 'Too Many Requests - Rate limit exceeded',
+                        });
+                    } else {
+                        // Other server errors
+                        reject({
+                            error: errorData,
+                            status: status,
+                        });
+                    }
+                } else if (axiosError.request) {
+                    // Request was made but no response received
+                    reject({
+                        error: 'No response received from server',
+                        status: 0,
+                        message: 'Network error - Unable to connect to server',
+                    });
+                } else {
+                    // Something else happened
+                    reject({
+                        error: axiosError.message || 'Unknown error occurred',
+                        status: 0,
+                        message: 'Unexpected error occurred',
+                    });
+                }
+            }
         });
-
-        // Check if response status is success
-        if (response.status === HttpStatusCode.Ok) {
-          resolve({
-            message: response.data?.message || 'Export audit logged successfully',
-            timestamp: response.data?.timestamp || new Date().toISOString(),
-          });
-        } else {
-          // Handle unexpected success status codes
-          reject({
-            error: 'Unexpected response status',
-            status: response.status,
-            data: response.data,
-          });
-        }
-      } catch (error) {
-        // Handle axios errors and other failures
-        const axiosError = error as any;
-        if (axiosError.response) {
-          // Server responded with error status
-          const status = axiosError.response.status;
-          const errorData = axiosError.response.data || axiosError.message;
-
-          // Handle specific error status codes
-          if (status === HttpStatusCode.BadRequest) {
-            // 400 Bad Request - return error with status
-            reject({
-              error: errorData,
-              status: status,
-              message: 'Bad Request - Invalid data provided',
-            });
-          } else if (status === HttpStatusCode.Unauthorized) {
-            // 401 Unauthorized
-            reject({
-              error: errorData,
-              status: status,
-              message: 'Unauthorized - Please check your credentials',
-            });
-          } else if (status === HttpStatusCode.TooManyRequests) {
-            // 429 Too Many Requests
-            reject({
-              error: errorData,
-              status: status,
-              message: 'Too Many Requests - Rate limit exceeded',
-            });
-          } else {
-            // Other server errors
-            reject({
-              error: errorData,
-              status: status,
-            });
-          }
-        } else if (axiosError.request) {
-          // Request was made but no response received
-          reject({
-            error: 'No response received from server',
-            status: 0,
-            message: 'Network error - Unable to connect to server',
-          });
-        } else {
-          // Something else happened
-          reject({
-            error: axiosError.message || 'Unknown error occurred',
-            status: 0,
-            message: 'Unexpected error occurred',
-          });
-        }
-      }
-    });
-  }
+    }
 }
 
 export const userApi = new UserApi();

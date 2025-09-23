@@ -6,7 +6,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSettings } from 'src/lib/hooks/use-settings';
 import {
   faEnvelope,
-  faFileChartColumn,
   faHouse,
   faListCheck,
   faLocationDot,

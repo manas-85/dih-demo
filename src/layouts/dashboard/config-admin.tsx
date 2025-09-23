@@ -1,65 +1,60 @@
-import type { ReactNode } from 'react';
-import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import type {ReactNode} from 'react';
+import {useMemo} from 'react';
+import {useTranslation} from 'react-i18next';
 import SvgIcon from '@mui/material/SvgIcon';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {
-  faEnvelopesBulk,
-  faFileCertificate,
-  faFolderGear,
-  faHouse,
-  faListCheck,
-  faSquareKanban,
-  faUserGroup,
+
+    faListCheck,
+    faUserGroup,
 } from '@fortawesome/pro-light-svg-icons';
-import { tokens } from 'src/locales/tokens';
-import { paths } from 'src/paths';
-import { faUsers } from '@fortawesome/pro-regular-svg-icons';
+import {tokens} from 'src/locales/tokens';
+import {paths} from 'src/paths';
 
 export interface Item {
-  disabled?: boolean;
-  external?: boolean;
-  icon?: ReactNode;
-  items?: Item[];
-  label?: ReactNode;
-  path?: string;
-  title: string;
+    disabled?: boolean;
+    external?: boolean;
+    icon?: ReactNode;
+    items?: Item[];
+    label?: ReactNode;
+    path?: string;
+    title: string;
 }
 
 export interface SectionAdmin {
-  items: Item[];
-  subheader?: string;
+    items: Item[];
+    subheader?: string;
 }
 
 export const useSectionsAdmin = () => {
-  const { t } = useTranslation();
+    const {t} = useTranslation();
 
-  return useMemo(() => {
-    return [
-      {
-        // subheader: 'Management',
-        items: [
-          
-          {
-            title: 'Users & Group',
-            path: paths.dashboard.users.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faUserGroup} />
-              </SvgIcon>
-            ),
-          },
-          {
-            title: t(tokens.nav.auditLog),
-            path: paths.dashboard.auditLog.index,
-            icon: (
-              <SvgIcon fontSize="small">
-                <FontAwesomeIcon icon={faListCheck} />
-              </SvgIcon>
-            ),
-          },
-        ],
-      },
-    ];
-  }, [t]);
+    return useMemo(() => {
+        return [
+            {
+                // subheader: 'Management',
+                items: [
+
+                    {
+                        title: t(tokens.nav.users),
+                        path: paths.dashboard.users.index,
+                        icon: (
+                            <SvgIcon fontSize="small">
+                                <FontAwesomeIcon icon={faUserGroup}/>
+                            </SvgIcon>
+                        ),
+                    },
+                    {
+                        title: t(tokens.nav.auditLog),
+                        path: paths.dashboard.auditLog.index,
+                        icon: (
+                            <SvgIcon fontSize="small">
+                                <FontAwesomeIcon icon={faListCheck}/>
+                            </SvgIcon>
+                        ),
+                    },
+                ],
+            },
+        ];
+    }, [t]);
 };

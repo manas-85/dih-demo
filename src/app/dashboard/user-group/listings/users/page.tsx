@@ -23,7 +23,7 @@ import {alpha} from '@mui/system/colorManipulator';
 import {
     GridColDef,
 
-    GridDensity,
+    GridDensity, GridFilterModel,
 } from '@mui/x-data-grid-pro';
 import Grid from '@mui/material/Unstable_Grid2';
 
@@ -873,6 +873,10 @@ const Page = () => {
             pageSize: 100,
         });
 
+
+        const [queryOptions, setQueryOptions] = React.useState({});
+
+
         const [sortModel, setSortModel] = React.useState([]);
 
 
@@ -960,13 +964,13 @@ const Page = () => {
         const handleSearchSubmit = (searchValue: string) => {
             console.log('Search submitted:', searchValue);
             setSearchQuery(searchValue);
-            
+
             // Reset pagination to first page when searching
             setPaginationModel(prev => ({
                 ...prev,
                 page: 0
             }));
-            
+
             // Trigger data reload with search query
             // The search will be handled in the loadGridData function
         };
@@ -1904,7 +1908,8 @@ const Page = () => {
                     field: 'firstName',
                     headerName: 'Name',
                     flex: 1.5,
-                    hideable:false,
+                    hideable: false,
+                    filterable: true,
                     type: "string",
                     renderCell: (params: any) => (
                         <>
@@ -1933,8 +1938,9 @@ const Page = () => {
                     headerName: "Role",
                     type: "string",
                     flex: 1.5,
-                    sortable:false,
-                    hideable:false,
+                    sortable: false,
+                    hideable: false,
+                    filterable: false,
                     renderCell: (params) => (
 
                         <>
@@ -1954,11 +1960,12 @@ const Page = () => {
                     ),
                 },
                 {
-                    sortable:false,
+                    sortable: false,
                     field: "status",
                     headerName: "Status",
                     flex: 1.5,
-                    hideable:false,
+                    hideable: false,
+                    filterable: false,
                     renderCell: (params) => (
 
                         <>
@@ -1980,7 +1987,8 @@ const Page = () => {
                     field: "lastLoginAt",
                     headerName: "Last Active",
                     flex: 1.5,
-                    hideable:false,
+                    hideable: false,
+                    filterable: true,
                     renderCell: (params) => (
 
                         <>
@@ -2005,6 +2013,7 @@ const Page = () => {
                     flex: 1.5,
                     hideable: true,
                     type: "string",
+                    filterable: true,
                     renderCell: (params) => (
 
                         <>
@@ -2047,7 +2056,7 @@ const Page = () => {
                     headerName: "Created Date",
                     flex: 1.5,
                     hideable: true,
-                    
+                    filterable: true,
                     renderCell: (params) => (
 
                         <>
@@ -2114,15 +2123,16 @@ const Page = () => {
          * @param incomingsearchQuery
          * @param incomingSortModel
          */
-        const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?:string, incomingSortModel?: any[]) => {
+        const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?: string, incomingSortModel?: any[], incomingFilterModel?: any) => {
             // Include search query and sort parameters
             const params = {
                 page: page,
+                filterModel: incomingFilterModel || queryOptions || {},
                 pageSize: pageSize,
                 searchQuery: incomingsearchQuery || searchQuery || undefined, // Only include if search query exists
                 sortModel: incomingSortModel || sortModel, // Include sort model if provided
             };
-            
+
             var resultSet = await fetchUserGridData(params) as UserGridResponseDTO;
             resultSet.data.forEach(x => {
                 x.firstName = x.firstName + " " + x.lastName;
@@ -2162,12 +2172,12 @@ const Page = () => {
                 // Show appropriate snackbar based on results
                 if (successCount > 0 && errorCount === 0) {
                     showSnackbar(
-                        'success', 
+                        'success',
                         successCount === 1 ? 'User deleted successfully' : `${successCount} users deleted successfully`
                     );
                 } else if (successCount > 0 && errorCount > 0) {
                     showSnackbar(
-                        'warning', 
+                        'warning',
                         `${successCount} users deleted successfully, ${errorCount} failed. Check console for details.`
                     );
                 } else {
@@ -2189,8 +2199,8 @@ const Page = () => {
 
 
         useEffect(() => {
-            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel).then(r => console.log(r));
-        }, [paginationModel.page, paginationModel.pageSize, searchQuery, sortModel]);
+            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, setQueryOptions).then(r => console.log(r));
+        }, [paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, setQueryOptions]);
 
 // Handle pagination model change
         const handlePaginationModelChange = (newPaginationModel) => {
@@ -2220,6 +2230,18 @@ const Page = () => {
             }));
         };
 
+        const onFilterChange = React.useCallback((filterModel: GridFilterModel) => {
+            debugger;
+            // Here you save the data you need from the filter model
+            setQueryOptions({filterModel: {...filterModel}});
+
+            // Reset to first page when sorting changes
+            setPaginationModel(prev => ({
+                ...prev,
+                page: 0
+            }));
+        }, []);
+
 // Add ref to track if data has been fetched
         const hasFetchedData = useRef(false);
 
@@ -2234,7 +2256,7 @@ const Page = () => {
                 try {
                     hasFetchedData.current = true;
                     setIsDataLoading(true);
-                    
+
                     const response: FilterResponseDTO = await userApi.GetFilterOptions() as FilterResponseDTO;
 
                     console.log('Filter options response:', response);
@@ -2448,12 +2470,19 @@ const Page = () => {
                             onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                             sx={dataGridStylesListView}
                             pagination={showPagination}
+
                             paginationMode="server"
                             paginationModel={paginationModel}
                             onPaginationModelChange={handlePaginationModelChange}
+
                             sortingMode="server"
                             sortModel={sortModel}
                             onSortModelChange={handleSortModelChange}
+
+                            filterMode="server"
+                            onFilterModelChange={onFilterChange}
+                            
+
                             loading={isDataLoading}
                             rowCount={rowCount}
                             getRowClassName={(params) => `super-app-theme--${params.row.status}`}
@@ -2549,10 +2578,8 @@ const Page = () => {
                                 } as any,
                                 columnsPanel: {
                                     sx: {
-                                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                            {
-                                                display: 'none',
-                                            },
+                                        [`& .MuiDataGrid-columnsManagement > label:first-child`]:
+                                            {display: 'none'},
                                     },
                                 },
                             }}
