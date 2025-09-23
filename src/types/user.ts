@@ -34,14 +34,15 @@ export interface UserGridDTO {
     updatedBy: string;
     isDeleted: boolean;
     lastActive: Date;
+    lastLoginAt: Date | string;
 }
 
 export interface CreateUsersQueueRequest {
-    firstName:     string;
-    lastName:      string;
-    email:         string;
+    firstName: string;
+    lastName: string;
+    email: string;
     isSystemAdmin: boolean;
-    workspace:     string | any;
-    shouldInvite:  boolean;
-    workspaces:    any;
+    workspace: string | any;
+    shouldInvite: boolean;
+    workspaces: any;
 }
