@@ -102,10 +102,10 @@ const Page = () => {
     setIsUploadingFile(true);
     try {
       const uploadResponse = await storageApi.uploadFile(file);
-      setUploadedFileObjectPath(uploadResponse.objectPath);
+      setUploadedFileObjectPath(uploadResponse.objectName);
       setFormData(prev => ({
         ...prev,
-        profilePicture: uploadResponse.objectPath
+        profilePicture: uploadResponse.objectName
       }));
       showSnackbar('success', 'Profile picture uploaded successfully', '0');
     } catch (error) {

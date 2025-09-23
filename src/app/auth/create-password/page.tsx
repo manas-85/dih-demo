@@ -139,8 +139,12 @@ const Page = () => {
                 },
               });
 
-              // Redirect to account page
-              await router.push(paths.dashboard.account);
+              // Redirect
+              if(action === 'reset'){
+                await router.push(paths.auth.login);
+              } else {
+                await router.push(paths.dashboard.account);
+              }
             } else {
               throw new Error('Invalid login response data');
             }
