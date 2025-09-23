@@ -69,7 +69,7 @@ const Page = () => {
     setError(null);
 
     try {
-      debugger;
+      
       // Use authApi.verifyEmail to verify the JWT token
       const response = await authApi.verifyToken({ token });
 

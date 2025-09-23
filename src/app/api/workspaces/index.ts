@@ -16,7 +16,7 @@ class WorkspacesApi {
         return new Promise(async (resolve, reject) => {
             try {
 
-                debugger;
+                
                 const environmentPassing = env.api().baseUrl;
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
@@ -28,7 +28,7 @@ class WorkspacesApi {
                 // Get tenant ID from user object in auth store
                 const tenantId = user?.tenantId || null;
 
-                debugger;
+                
                 const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'workspaces', apiVersion, 'GET');
                 const response = await axios.get(apiURL, {
                     timeout: parseInt(environmentTimeout),
@@ -39,7 +39,7 @@ class WorkspacesApi {
                     },
                 });
 
-                debugger;
+                
 
                 // Check if response status is success (200 or 201)
                 if (response.status === HttpStatusCode.Ok || response.status === HttpStatusCode.Accepted || response.status === HttpStatusCode.Created) {
