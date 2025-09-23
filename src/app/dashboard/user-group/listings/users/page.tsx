@@ -2234,7 +2234,7 @@ const Page = () => {
                 try {
                     hasFetchedData.current = true;
                     setIsDataLoading(true);
-                    debugger;
+                    
                     const response: FilterResponseDTO = await userApi.GetFilterOptions() as FilterResponseDTO;
 
                     console.log('Filter options response:', response);

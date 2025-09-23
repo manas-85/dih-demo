@@ -96,11 +96,11 @@ const Page = () => {
             console.log('showWelcomeScreen:', showWelcomeScreen);
             setButtonLoading(true);
 
-            debugger;
+            
             const response = await authApi.getClientList({'email': formik.values.email});
             console.log('Client list response:', response);
 
-            debugger;
+            
             if (response && response.clientInfoList.length == 0) {
                 helpers.setFieldError('email', 'Invalid email address');
                 setButtonLoading(false);
@@ -118,7 +118,7 @@ const Page = () => {
                 } else {
                     console.log('Proceeding with password authentication');
                     try {
-                        debugger;
+                        
                         let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
                         let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
                         let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
@@ -140,7 +140,7 @@ const Page = () => {
                                 isSystemAdmin:userDetailSet?.isSystemAdmin || false
                             };
 
-                            debugger;
+                            
                             setAuth({
                                 token: passingJWT,
                                 refreshToken: refreshToken || '',
@@ -148,7 +148,7 @@ const Page = () => {
                                 user: userData
                             });
 
-                            debugger;
+                            
                             // Set user data separately as well
                             setUser(userData);
 

@@ -22,15 +22,15 @@ export default function Error({
             error: {
               name: error.name,
               message: error.message,
-              stack: error.stack
+              stack: error.stack,
             },
             context: {
               page: 'error-boundary',
               digest: error.digest,
-              timestamp: new Date().toISOString()
+              timestamp: new Date().toISOString(),
             },
-            level: 'error'
-          })
+            level: 'error',
+          }),
         });
       } catch (logError) {
         console.error('Failed to log error to server:', logError);

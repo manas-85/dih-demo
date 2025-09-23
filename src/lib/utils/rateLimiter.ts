@@ -128,8 +128,11 @@ export class RateLimiter {
     // Check if we have tokens available
     if (!this.canMakeRequest()) {
       const delay = this.getNextTokenDelay();
-      if (delay > 5000) { // If delay is more than 5 seconds, reject immediately
-        throw new Error(`Rate limit exceeded. Please try again in ${Math.ceil(delay / 1000)} seconds.`);
+      if (delay > 5000) {
+        // If delay is more than 5 seconds, reject immediately
+        throw new Error(
+          `Rate limit exceeded. Please try again in ${Math.ceil(delay / 1000)} seconds.`
+        );
       }
     }
 

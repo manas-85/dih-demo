@@ -1,10 +1,10 @@
 /**
  * Development Logger Utilities
- * 
+ *
  * TypeScript utilities for development logging in React components and API routes.
  * This module provides type-safe logging functions that automatically adapt to
  * the current environment (development, QA, production).
- * 
+ *
  * @author Augment-UI Team
  * @version 1.0.0
  */
@@ -243,7 +243,7 @@ export interface StateChangeContext {
 
 /**
  * Development Logger Class
- * 
+ *
  * Provides type-safe logging methods for development and testing environments.
  * In production, all methods are no-ops to ensure zero performance impact.
  */
@@ -252,55 +252,87 @@ export class DevLogger {
    * Log an error message
    */
   static error(message: string, context: LogContext = {}, error?: Error): void {
-    devLogger.error(message, context, error);
+    if (devLogger?.error) {
+      devLogger.error(message, context, error);
+    } else if (typeof console !== 'undefined') {
+      console.error(message, context, error);
+    }
   }
 
   /**
    * Log a warning message
    */
   static warn(message: string, context: LogContext = {}): void {
-    devLogger.warn(message, context);
+    if (devLogger?.warn) {
+      devLogger.warn(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.warn(message, context);
+    }
   }
 
   /**
    * Log an info message
    */
   static info(message: string, context: LogContext = {}): void {
-    devLogger.info(message, context);
+    if (devLogger?.info) {
+      devLogger.info(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.info(message, context);
+    }
   }
 
   /**
    * Log a debug message
    */
   static debug(message: string, context: LogContext = {}): void {
-    devLogger.debug(message, context);
+    if (devLogger?.debug) {
+      devLogger.debug(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.debug(message, context);
+    }
   }
 
   /**
    * Log a success message
    */
   static success(message: string, context: LogContext = {}): void {
-    devLogger.success(message, context);
+    if (devLogger?.success) {
+      devLogger.success(message, context);
+    } else if (typeof console !== 'undefined') {
+      console.log(message, context);
+    }
   }
 
   /**
    * Log API request/response details
    */
   static api(method: string, url: string, options: Partial<ApiContext> = {}, response?: any): void {
-    devLogger.api(method, url, options, response);
+    if (devLogger?.api) {
+      devLogger.api(method, url, options, response);
+    }
   }
 
   /**
    * Log component lifecycle events
    */
-  static component(component: string, event: ComponentContext['event'], props: Record<string, any> = {}): void {
-    devLogger.component(component, event, props);
+  static component(
+    component: string,
+    event: ComponentContext['event'],
+    props: Record<string, any> = {}
+  ): void {
+    if (devLogger?.component) {
+      devLogger.component(component, event, props);
+    }
   }
 
   /**
    * Log performance metrics
    */
-  static performance(operation: string, duration: number, metrics: Partial<PerformanceMetrics> = {}): void {
+  static performance(
+    operation: string,
+    duration: number,
+    metrics: Partial<PerformanceMetrics> = {}
+  ): void {
     devLogger.performance(operation, duration, metrics);
   }
 
@@ -314,7 +346,12 @@ export class DevLogger {
   /**
    * Log state changes
    */
-  static state(store: string, action: string, state: Record<string, any> = {}, prevState?: Record<string, any>): void {
+  static state(
+    store: string,
+    action: string,
+    state: Record<string, any> = {},
+    prevState?: Record<string, any>
+  ): void {
     devLogger.state(store, action, state, prevState);
   }
 
@@ -349,20 +386,23 @@ export class DevLogger {
 
 /**
  * React Hook for Component Lifecycle Logging
- * 
+ *
  * Automatically logs component mount, unmount, and update events.
- * 
+ *
  * @param componentName - Name of the component
  * @param props - Component props to log
  */
-export function useDevComponentLogging(componentName: string, props: Record<string, any> = {}): void {
+export function useDevComponentLogging(
+  componentName: string,
+  props: Record<string, any> = {}
+): void {
   React.useEffect(() => {
     DevLogger.component(componentName, 'mounted', props);
-    
+
     return () => {
       DevLogger.component(componentName, 'unmounted', props);
     };
-  }, []);
+  }, [componentName, props]);
 
   React.useEffect(() => {
     DevLogger.component(componentName, 'updated', props);
@@ -371,77 +411,87 @@ export function useDevComponentLogging(componentName: string, props: Record<stri
 
 /**
  * React Hook for Performance Monitoring
- * 
+ *
  * Tracks component render performance and provides utilities for measuring async operations.
- * 
+ *
  * @param componentName - Name of the component
  * @returns Performance monitoring utilities
  */
 export function useDevPerformance(componentName: string) {
   const renderStartTime = React.useRef(Date.now());
   const renderCount = React.useRef(0);
-  
+
   React.useEffect(() => {
     const renderTime = Date.now() - renderStartTime.current;
     renderCount.current += 1;
-    
+
     DevLogger.performance(`${componentName} Render`, renderTime, {
-      renderCount: renderCount.current
+      renderCount: renderCount.current,
     });
-    
+
     renderStartTime.current = Date.now();
   });
-  
-  const measureAsync = React.useCallback(async <T>(
-    operation: string, 
-    fn: () => Promise<T>
-  ): Promise<T> => {
-    const startTime = Date.now();
-    try {
-      const result = await fn();
-      const duration = Date.now() - startTime;
-      DevLogger.performance(`${componentName} ${operation}`, duration);
-      return result;
-    } catch (error) {
-      const duration = Date.now() - startTime;
-      DevLogger.error(`${componentName} ${operation} Failed`, {
-        duration: `${duration}ms`,
-        error: error instanceof Error ? error.message : String(error)
-      }, error instanceof Error ? error : new Error(String(error)));
-      throw error;
-    }
-  }, [componentName]);
-  
+
+  const measureAsync = React.useCallback(
+    async <T>(operation: string, fn: () => Promise<T>): Promise<T> => {
+      const startTime = Date.now();
+      try {
+        const result = await fn();
+        const duration = Date.now() - startTime;
+        DevLogger.performance(`${componentName} ${operation}`, duration);
+        return result;
+      } catch (error) {
+        const duration = Date.now() - startTime;
+        DevLogger.error(
+          `${componentName} ${operation} Failed`,
+          {
+            duration: `${duration}ms`,
+            error: error instanceof Error ? error.message : String(error),
+          },
+          error instanceof Error ? error : new Error(String(error))
+        );
+        throw error;
+      }
+    },
+    [componentName]
+  );
+
   return { measureAsync };
 }
 
 /**
  * React Hook for User Interaction Logging
- * 
+ *
  * Provides utilities for logging user interactions with components.
- * 
+ *
  * @param componentName - Name of the component
  * @returns User interaction logging utilities
  */
 export function useDevUserLogging(componentName: string) {
-  const logInteraction = React.useCallback((
-    action: string, 
-    details: Partial<UserInteractionContext> = {}
-  ) => {
-    DevLogger.user(action, {
-      ...details,
-      component: componentName,
-      timestamp: Date.now()
-    });
-  }, [componentName]);
+  const logInteraction = React.useCallback(
+    (action: string, details: Partial<UserInteractionContext> = {}) => {
+      DevLogger.user(action, {
+        ...details,
+        component: componentName,
+        timestamp: Date.now(),
+      });
+    },
+    [componentName]
+  );
 
-  const logClick = React.useCallback((element: string, value?: any) => {
-    logInteraction('click', { element, value });
-  }, [logInteraction]);
+  const logClick = React.useCallback(
+    (element: string, value?: any) => {
+      logInteraction('click', { element, value });
+    },
+    [logInteraction]
+  );
 
-  const logInput = React.useCallback((element: string, value: any) => {
-    logInteraction('input', { element, value });
-  }, [logInteraction]);
+  const logInput = React.useCallback(
+    (element: string, value: any) => {
+      logInteraction('input', { element, value });
+    },
+    [logInteraction]
+  );
 
   const logNavigation = React.useCallback((route: string) => {
     logInteraction('navigation', { action: 'navigate', route });
@@ -451,35 +501,34 @@ export function useDevUserLogging(componentName: string) {
     logInteraction,
     logClick,
     logInput,
-    logNavigation
+    logNavigation,
   };
 }
 
 /**
  * React Hook for State Change Logging
- * 
+ *
  * Logs state changes in components or stores.
- * 
+ *
  * @param storeName - Name of the store/component
  * @returns State change logging utilities
  */
 export function useDevStateLogging(storeName: string) {
-  const logStateChange = React.useCallback((
-    action: string,
-    state: Record<string, any>,
-    prevState?: Record<string, any>
-  ) => {
-    DevLogger.state(storeName, action, state, prevState);
-  }, [storeName]);
+  const logStateChange = React.useCallback(
+    (action: string, state: Record<string, any>, prevState?: Record<string, any>) => {
+      DevLogger.state(storeName, action, state, prevState);
+    },
+    [storeName]
+  );
 
   return { logStateChange };
 }
 
 /**
  * API Client Wrapper with Development Logging
- * 
+ *
  * Wraps API calls with automatic request/response logging.
- * 
+ *
  * @param apiCall - The API call function
  * @param options - Logging options
  * @returns Wrapped API call function
@@ -495,35 +544,40 @@ export function withDevApiLogging<T extends any[], R>(
   return async (...args: T): Promise<R> => {
     const startTime = Date.now();
     const requestId = Math.random().toString(36).substr(2, 9);
-    
+
     DevLogger.api(options.method || 'REQUEST', options.url || 'Unknown', {
       requestId,
       args: sanitizeArgs(args),
-      ...options
+      ...options,
     });
-    
+
     try {
       const result = await apiCall(...args);
       const duration = Date.now() - startTime;
-      
+
       DevLogger.api(options.method || 'RESPONSE', options.url || 'Unknown', {
         requestId,
         duration: `${duration}ms`,
         success: true,
-        result: sanitizeResult(result)
+        result: sanitizeResult(result),
       });
-      
+
       return result;
     } catch (error) {
       const duration = Date.now() - startTime;
-      
-      DevLogger.api(options.method || 'ERROR', options.url || 'Unknown', {
-        requestId,
-        duration: `${duration}ms`,
-        success: false,
-        error: error instanceof Error ? error.message : String(error)
-      }, error instanceof Error ? error : new Error(String(error)));
-      
+
+      DevLogger.api(
+        options.method || 'ERROR',
+        options.url || 'Unknown',
+        {
+          requestId,
+          duration: `${duration}ms`,
+          success: false,
+          error: error instanceof Error ? error.message : String(error),
+        },
+        error instanceof Error ? error : new Error(String(error))
+      );
+
       throw error;
     }
   };
@@ -531,9 +585,9 @@ export function withDevApiLogging<T extends any[], R>(
 
 /**
  * Error Boundary Component with Development Logging
- * 
+ *
  * Creates an error boundary that logs errors with development-friendly details.
- * 
+ *
  * @param options - Error boundary options
  * @returns Error boundary component
  */
@@ -660,20 +714,20 @@ function sanitizeResult(result: any): any {
 function sanitizeObject(obj: Record<string, any>): Record<string, any> {
   const sensitive = ['password', 'token', 'secret', 'key', 'authorization', 'cookie'];
   const sanitized = { ...obj };
-  
+
   sensitive.forEach(key => {
     if (sanitized[key]) {
       sanitized[key] = '[REDACTED]';
     }
   });
-  
+
   // Recursively sanitize nested objects
   Object.keys(sanitized).forEach(key => {
     if (typeof sanitized[key] === 'object' && sanitized[key] !== null) {
       sanitized[key] = sanitizeObject(sanitized[key]);
     }
   });
-  
+
   return sanitized;
 }
 
