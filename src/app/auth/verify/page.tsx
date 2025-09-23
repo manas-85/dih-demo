@@ -18,6 +18,8 @@ import { usePageView } from 'src/lib/hooks/use-page-view';
 import { api } from 'src/lib/api/client';
 import { authApi } from 'src/app/api/auth';
 import { useAuthActions } from 'src/lib/stores/auth-store';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faAsterisk } from '@fortawesome/pro-light-svg-icons';
 
 
 const Page = () => {
@@ -69,7 +71,7 @@ const Page = () => {
     setError(null);
 
     try {
-      debugger;
+      
       // Use authApi.verifyEmail to verify the JWT token
       const response = await authApi.verifyToken({ token });
 
@@ -145,17 +147,18 @@ const Page = () => {
       >
         {/* Title */}
         <Stack spacing={1} alignItems="center">
+            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop:'80px !important', marginBottom:'32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+              <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
+            </Box>
           <Typography
-            variant="h4"
-            sx={{ textAlign: 'center', fontWeight: 'bold' }}
+            variant="h5"
+            sx={{fontWeight: 600, color: 'text.primary'}}
           >
             Account Verification
           </Typography>
         </Stack>
 
         {/* Content */}
-        <Card sx={{ width: '100%' }}>
-          <CardContent sx={{ p: 4 }}>
             {error ? (
               // Error State
               <Stack spacing={3} alignItems="center">
@@ -218,8 +221,6 @@ const Page = () => {
                 <CircularProgress />
               </Stack>
             )}
-          </CardContent>
-        </Card>
       </Stack>
     </>
   );

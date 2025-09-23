@@ -196,13 +196,14 @@ class UserApi {
                 const searchParams = {
                     page: incomingParams?.page + 1 || 1,
                     pageSize: incomingParams?.pageSize || 100,
-                    sortModel: [
+                    sortModel: incomingParams?.sortModel || [
                         {
                             field: 'createdAt',
                             sort: 'desc',
                         },
                     ],
                     filterModel: {},
+                    globalSearch: incomingParams?.searchQuery || ""
                 };
 
                 const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'grid', apiVersion);
@@ -309,7 +310,7 @@ class UserApi {
                 // Get tenant ID from user object in auth store
                 const tenantId = user?.tenantId || null;
 
-                debugger;
+                
                 const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users', apiVersion, 'POST');
                 const response = await axios.post(apiURL, userData, {
                     timeout: parseInt(environmentTimeout),
@@ -320,7 +321,7 @@ class UserApi {
                     },
                 });
 
-                debugger;
+                
 
                 // Check if response status is success (200 or 201)
                 if (
@@ -881,7 +882,7 @@ class UserApi {
                 // Get tenant ID from user object in auth store
                 const tenantId = user?.tenantId || null;
 
-                debugger;
+                
                 const apiURL = createAPIString(environmentPassing, 'users', userId, false, apiVersion);
                 const response = await axios.delete(apiURL, {
                     timeout: parseInt(environmentTimeout),
@@ -892,7 +893,7 @@ class UserApi {
                     },
                 });
 
-                debugger;
+                
 
                 // Check if response status is success (200 or 201)
                 if (
@@ -959,7 +960,7 @@ class UserApi {
   async logUserExport(exportFormat: string): Promise<{ message: string; timestamp: string }> {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
+        
         console.log('🔄 Logging user export audit...');
         
         const environmentPassing = env.api().baseUrl;

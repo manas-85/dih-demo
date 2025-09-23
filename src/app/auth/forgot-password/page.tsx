@@ -27,6 +27,8 @@ import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
 import LoadingButton from '@mui/lab/LoadingButton';
 import { authApi } from 'src/app/api/auth';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEnvelope, faKey } from '@fortawesome/pro-light-svg-icons';
 
 interface Values {
   email: string;
@@ -90,25 +92,27 @@ const Page = () => {
       <div style={{ width: '100%' }}>
         <Stack
           spacing={4}
-          alignItems="flex-start"
-          mx="auto"
-          sx={{ width: '50%' }}
+          alignItems="center"
+          textAlign="center"
         >
           {!emailSent ? (
             <>
               <Stack
                 spacing={1}
-                alignItems="flex-start"
+              alignItems="center"
               >
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
+                </Box>
                 <Typography
-                  variant="h4"
-                  sx={{ textAlign: 'left', fontWeight: 400 }}
+                  variant="h5"
+                  sx={{fontWeight: 600, color: 'text.primary'}}
                 >
                   Reset your password
                 </Typography>
                 <Typography
-                  sx={{ textAlign: 'left' }}
                   variant="body1"
+                  sx={{color: 'text.secondary'}}
                 >
                   Enter your email address and we will send you a code to reset your password.
                 </Typography>
@@ -137,6 +141,7 @@ const Page = () => {
                       autoFocus
                       variant="outlined"
                       error={!!(formik.touched.email && formik.errors.email)}
+                      sx={{ backgroundColor: 'common.white' }}
                       fullWidth
                       // helperText={formik.touched.email && formik.errors.email}
                       label="Email Address"
@@ -177,7 +182,7 @@ const Page = () => {
                     variant="text"
                     href={paths.auth.login}
                   >
-                    Back to login
+                    Back to Login
                   </Button>
                 </Stack>
               </form>
@@ -185,26 +190,23 @@ const Page = () => {
           ) : (
             <>
               <Stack
-                spacing={3}
+                spacing={4}
                 alignItems="center"
-                sx={{ width: '100%', textAlign: 'center' }}
+                textAlign="center"
               >
-                <CheckCircleIcon 
-                  sx={{ 
-                    fontSize: 64, 
-                    color: 'success.main' 
-                  }} 
-                />
-                <Stack spacing={1}>
+                <Stack spacing={1} alignItems="center">
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                    <FontAwesomeIcon icon={faEnvelope} color='primary.main' size='lg' />
+                  </Box>
                   <Typography
-                    variant="h4"
-                    sx={{ fontWeight: 400 }}
+                    variant="h5"
+                    sx={{fontWeight: 600, color: 'text.primary'}}
                   >
                     Password reset email sent
                   </Typography>
                   <Typography
                     variant="body1"
-                    sx={{ color: 'text.secondary' }}
+                    sx={{color: 'text.secondary'}}
                   >
                     We've sent a password reset link to <strong>{formik.values.email}</strong>
                   </Typography>
@@ -219,9 +221,19 @@ const Page = () => {
                   fullWidth
                   size="large"
                   variant="contained"
+                  sx={{ marginTop: '16px !important' }}
                   href={paths.auth.login}
                 >
-                  Back to login
+                 Back to Login
+                </Button>
+                <Button
+                  fullWidth
+                  size="large"
+                  type="submit"
+                  variant="text"
+                  sx={{ marginTop: '16px !important' }}
+                >
+                  Resend Email
                 </Button>
               </Stack>
             </>

@@ -675,6 +675,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                       maxWidth: '300px',
                       '& .MuiInputBase-input': {
                         py: 1.375,
+                        minWidth: '210px',
                       },
                       '&.MuiFormControl-root': {
                         pb: 0,

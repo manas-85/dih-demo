@@ -31,7 +31,7 @@ class ApiAuthService implements AuthService {
         try {
             const response = await apiClient.get<ClientListResponse>(`/api/v1/auth/get-client-list?email=${email}`);
             console.log('Client list response:', response.data);
-            debugger;
+            
             return response.data;
         } catch (error) {
             console.error('Error fetching client list:', error);

@@ -96,11 +96,11 @@ const Page = () => {
             console.log('showWelcomeScreen:', showWelcomeScreen);
             setButtonLoading(true);
 
-            debugger;
+            
             const response = await authApi.getClientList({'email': formik.values.email});
             console.log('Client list response:', response);
 
-            debugger;
+            
             if (response && response.clientInfoList.length == 0) {
                 helpers.setFieldError('email', 'Invalid email address');
                 setButtonLoading(false);
@@ -118,7 +118,7 @@ const Page = () => {
                 } else {
                     console.log('Proceeding with password authentication');
                     try {
-                        debugger;
+                        
                         let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
                         let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
                         let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
@@ -140,7 +140,7 @@ const Page = () => {
                                 isSystemAdmin:userDetailSet?.isSystemAdmin || false
                             };
 
-                            debugger;
+                            
                             setAuth({
                                 token: passingJWT,
                                 refreshToken: refreshToken || '',
@@ -148,6 +148,7 @@ const Page = () => {
                                 user: userData
                             });
 
+                            
                             // Set user data separately as well
                             setUser(userData);
 
@@ -239,17 +240,23 @@ const Page = () => {
                             }} */
                         >
                             <Stack gap={0.5}>
-                                    <Typography
+                                    {/* <Typography
                                         variant="h5"
                                         sx={{fontWeight: 600, color: 'text.primary'}}
                                     >
                                         Welcome back, {currentUser?.name?.split(' ')[0] || 'User'}
+                                    </Typography> */}
+                                    <Typography
+                                        variant="h5"
+                                        sx={{fontWeight: 600, color: 'text.primary'}}
+                                    >
+                                        Welcome back
                                     </Typography>
                                     <Typography
                                         variant="body1"
                                         sx={{color: 'text.secondary'}}
                                     >
-                                        Come back to where you left your work, just enter your password.
+                                        Enter your password to continue
                                     </Typography>
                                 </Stack> 
 
@@ -376,13 +383,13 @@ const Page = () => {
                                         variant="h5"
                                         sx={{fontWeight: 600, color: 'text.primary'}}
                                     >
-                                        Sign in to your account
+                                        Sign in
                                     </Typography>
                                     <Typography
                                         variant="body1"
                                         sx={{color: 'text.secondary'}}
                                     >
-                                        Enter your email and password to sign in to your account
+                                        Enter your email to continue
                                     </Typography>
                                 </Stack>                                
                                 <Stack gap={2}>
@@ -435,7 +442,7 @@ const Page = () => {
                                                 color="default"
                                             />
                                         }
-                                        label="Remember me for 30 days"
+                                        label="Remember me"
                                     />
                                     </Stack>
                                     <Stack>

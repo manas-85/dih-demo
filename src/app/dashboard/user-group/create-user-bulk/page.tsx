@@ -67,15 +67,14 @@ interface UserRow extends GridValidRowModel {
         workspace?: string;
     };
     isNew?: boolean;
-    saveStatus?: 'pending' | 'saved' | 'error';
+    saveStatus?: 'pending' | 'loading' | 'saved' | 'error';
     saveError?: string;
 }
 
 // Role options
 const ROLE_OPTIONS = [
-    {value: 'System Admin', label: 'System Admin'},
-    {value: 'Admin', label: 'Admin'},
-    {value: 'User', label: 'User'},
+    {value: 'Yes', label: 'Yes'},
+    {value: 'No', label: 'No'}
 ];
 
 // Validation functions
@@ -115,6 +114,7 @@ const EmailEditCell = (props: GridRenderEditCellParams) => {
             helperText={error}
             size="small"
             variant="outlined"
+            placeholder="Enter email address"
         />
     );
 };
@@ -131,9 +131,9 @@ const RoleEditCell = (props: GridRenderEditCellParams) => {
                 autoFocus={hasFocus}
                 displayEmpty
             >
-                <MenuItem value="" disabled>
-                    Select Role
-                </MenuItem>
+                {/* <MenuItem value="" disabled>
+                   System Admin
+                </MenuItem> */}
                 {ROLE_OPTIONS.map((option) => (
                     <MenuItem key={option.value} value={option.value}>
                         {option.label}
@@ -173,7 +173,7 @@ const WorkspaceEditCell = (props: GridRenderEditCellParams & { workspaces: Works
                 displayEmpty
                 renderValue={(selected) => {
                     if (!selected || selected.length === 0) {
-                        return <em>Select Workspaces</em>;
+                        return <em style={{ color: '#999' }}>Select workspace(s)</em>;
                     }
                     return (selected as string[]).join(', ');
                 }}
@@ -192,6 +192,17 @@ const WorkspaceEditCell = (props: GridRenderEditCellParams & { workspaces: Works
 const TextEditCell = (props: GridRenderEditCellParams) => {
     const {id, value, hasFocus, error, field} = props;
 
+    const getPlaceholder = () => {
+        switch (field) {
+            case 'firstName':
+                return 'Enter first name';
+            case 'lastName':
+                return 'Enter last name';
+            default:
+                return 'Enter value';
+        }
+    };
+
     return (
         <TextField
             fullWidth
@@ -202,6 +213,7 @@ const TextEditCell = (props: GridRenderEditCellParams) => {
             helperText={error}
             size="small"
             variant="outlined"
+            placeholder={getPlaceholder()}
         />
     );
 };
@@ -216,11 +228,12 @@ const ErrorCellRenderer = (params: GridCellParams) => {
         <Box sx={{
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             justifyContent: 'center',
             width: '100%',
             height: '100%',
-            textAlign: 'center'
+            textAlign: 'left',
+            paddingLeft: 1
         }}>
             <Typography variant="body2" color={error ? 'error' : 'inherit'}>
                 {String(params.value || '')}
@@ -270,7 +283,7 @@ export default function CreateUserBulkPage() {
     React.useEffect(() => {
         const loadWorkspaces = async () => {
             try {
-                debugger;
+                
                 const response = await WorkspacesApiInstance.GetAllWorkspacesAsync();
                 if (response?.data && response?.data?.workspaces) {
                     setAllWorkSpacesList(response?.data?.workspaces);
@@ -301,7 +314,8 @@ export default function CreateUserBulkPage() {
         }
 
         // Role validation
-        const roleError = validateRequired(row.role, 'Role');
+        
+        const roleError = validateRequired(row.role, 'System Admin');
         if (roleError) {
             errors.role = roleError;
         }
@@ -345,7 +359,7 @@ export default function CreateUserBulkPage() {
 
     // Validate all rows
     const validateAllRows = useCallback((): UserRow[] => {
-        debugger;
+        
         return rows.map(row => validateRow(row));
     }, [rows, validateRow]);
 
@@ -362,6 +376,7 @@ export default function CreateUserBulkPage() {
 
     // Handle cell edit commit
     const handleCellEditCommit = useCallback((params: any) => {
+        
         const {id, field, value} = params;
 
         setRows(prevRows => {
@@ -378,6 +393,7 @@ export default function CreateUserBulkPage() {
 
     // Process row update (recommended approach for MUI DataGrid)
     const processRowUpdate = useCallback((newRow: UserRow, oldRow: UserRow) => {
+        
         const updatedRow = validateRow(newRow);
         setRows(prevRows => 
             prevRows.map(row => row.id === newRow.id ? updatedRow : row)
@@ -387,6 +403,7 @@ export default function CreateUserBulkPage() {
 
     // Add new row
     const handleAddRow = useCallback(() => {
+        
         if (rows.length >= 50) return;
 
         const newRow: UserRow = {
@@ -451,7 +468,7 @@ export default function CreateUserBulkPage() {
             prevRows.map(row => {
                 const isValidRow = validRows.find(vr => vr.id === row.id);
                 if (isValidRow && (row.saveStatus === 'pending' || row.saveStatus === 'error')) {
-                    return {...row, saveStatus: 'pending' as const}; // Mark as pending during processing
+                    return {...row, saveStatus: 'loading' as const}; // Mark as loading during processing
                 }
                 return row;
             })
@@ -471,7 +488,7 @@ export default function CreateUserBulkPage() {
                 firstName: row.firstName || '',
                 lastName: row.lastName || '',
                 email: row.email,
-                isSystemAdmin: row.role === 'System Admin',
+                isSystemAdmin: row.role == '1' || row.role == 'Yes',
                 workspace: row.workspace || '',
                 shouldInvite: true,
                 workspaces: workspaces,
@@ -480,7 +497,7 @@ export default function CreateUserBulkPage() {
             try {
                 const response = await userApi.CreateUsersQueue(userData) as any;
                 
-                debugger;
+                
                 // Check if response indicates success (status 200, 201, 202)
                 if (response && (response?.status === HttpStatusCode.Ok || response?.status === HttpStatusCode.Created || response?.status === HttpStatusCode.Accepted)) {
                     successCount++;
@@ -589,9 +606,10 @@ export default function CreateUserBulkPage() {
         const total = rows.length;
         const saved = rows.filter(row => row.saveStatus === 'saved').length;
         const pending = rows.filter(row => row.saveStatus === 'pending').length;
+        const loading = rows.filter(row => row.saveStatus === 'loading').length;
         const error = rows.filter(row => row.saveStatus === 'error').length;
 
-        return {total, saved, pending, error};
+        return {total, saved, pending, loading, error};
     }, [rows]);
 
     // Status cell renderer
@@ -604,10 +622,12 @@ export default function CreateUserBulkPage() {
                 case 'saved':
                     return <CheckCircleIcon color="success"/>;
                 case 'error':
-                    return <ErrorIcon color="error"/>;
+                    return ;
+                case 'loading':
+                    return <RefreshIcon color="primary" sx={{ animation: 'spin 1s linear infinite' }}/>;
                 case 'pending':
                 default:
-                    return <PendingIcon color="action"/>;
+                    return null; // Don't show icon for pending
             }
         };
 
@@ -617,9 +637,11 @@ export default function CreateUserBulkPage() {
                     return 'Saved';
                 case 'error':
                     return 'Error';
+                case 'loading':
+                    return 'Loading...';
                 case 'pending':
                 default:
-                    return 'Pending';
+                    return ''; // Don't show text for pending
             }
         };
 
@@ -629,6 +651,8 @@ export default function CreateUserBulkPage() {
                     return 'success';
                 case 'error':
                     return 'error';
+                case 'loading':
+                    return 'primary';
                 case 'pending':
                 default:
                     return 'default';
@@ -639,10 +663,11 @@ export default function CreateUserBulkPage() {
             <Box sx={{
                 display: 'flex', 
                 alignItems: 'center', 
-                justifyContent: 'center',
+                justifyContent: 'flex-start',
                 gap: 1,
                 width: '100%',
-                height: '100%'
+                height: '100%',
+                paddingLeft: 1
             }}>
                 {getStatusIcon()}
                 <Typography variant="body2" color={getStatusColor()}>
@@ -673,9 +698,10 @@ export default function CreateUserBulkPage() {
                     <Box sx={{
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'center',
+                        justifyContent: 'flex-start',
                         width: '100%',
-                        height: '100%'
+                        height: '100%',
+                        paddingLeft: 1
                     }}>
                         <Typography variant="body2" sx={{fontWeight: 'medium'}}>
                             {rowIndex + 1}
@@ -698,7 +724,7 @@ export default function CreateUserBulkPage() {
         },
         {
             field: 'role',
-            headerName: 'Role',
+            headerName: 'System Admin',
             flex: 1,
             minWidth: 120,
             editable: true,
@@ -863,6 +889,20 @@ export default function CreateUserBulkPage() {
                         />
                     </Box>
 
+                    {stats.loading > 0 && (
+                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                            <Typography variant="body2" color="text.secondary">
+                                Loading:
+                            </Typography>
+                            <Chip
+                                label={stats.loading}
+                                size="small"
+                                color="primary"
+                                variant="outlined"
+                            />
+                        </Box>
+                    )}
+
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                         <Typography variant="body2" color="text.secondary">
                             Errors:
@@ -879,6 +919,8 @@ export default function CreateUserBulkPage() {
 
             <Box sx={{flex: 1, minHeight: 0, height: 'calc(100vh - 400px)'}}>
                 <StyledDataGrid
+                    className="editableDrawerTables"
+                    disableVirtualization
                     rows={rows}
                     columns={columns}
                     editMode="cell"
@@ -893,6 +935,12 @@ export default function CreateUserBulkPage() {
                         '& .error-cell': {
                             backgroundColor: 'rgba(211, 47, 47, 0.08)',
                             border: '1px solid #d32f2f',
+                        },
+                        '& .saved-row': {
+                            backgroundColor: 'rgba(76, 175, 80, 0.08)',
+                            border: '1px solid #4caf50',
+                            pointerEvents: 'none',
+                            cursor: 'not-allowed',
                         },
                         '& .MuiDataGrid-cell:focus': {
                             outline: 'none',
@@ -909,22 +957,33 @@ export default function CreateUserBulkPage() {
                         '& .MuiDataGrid-cell': {
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            textAlign: 'center',
+                            justifyContent: 'flex-start',
+                            textAlign: 'left',
                         },
                         '& .MuiDataGrid-cellContent': {
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center',
+                            justifyContent: 'flex-start',
                             width: '100%',
                             height: '100%',
                         },
                         '& .MuiDataGrid-cell--textLeft': {
-                            textAlign: 'center',
+                            textAlign: 'left',
                         },
                         '& .MuiDataGrid-cell--textRight': {
-                            textAlign: 'center',
+                            textAlign: 'left',
                         },
+                        '@keyframes spin': {
+                            '0%': {
+                                transform: 'rotate(0deg)',
+                            },
+                            '100%': {
+                                transform: 'rotate(360deg)',
+                            },
+                        },
+                    }}
+                    getRowClassName={(params) => {
+                        return params.row.saveStatus === 'saved' ? 'saved-row' : '';
                     }}
                 />
             </Box>
