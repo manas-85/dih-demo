@@ -873,6 +873,8 @@ const Page = () => {
             pageSize: 100,
         });
 
+        const [sortModel, setSortModel] = React.useState([]);
+
 
         const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]);
         const [rowCount, setRowCount] = useState(0);
@@ -1899,7 +1901,7 @@ const Page = () => {
         const columns: GridColDef[] = [
 
                 {
-                    field: 'name',
+                    field: 'firstName',
                     headerName: 'Name',
                     flex: 1.5,
                     hideable:false,
@@ -1916,7 +1918,7 @@ const Page = () => {
                             ) : (
                                 <Box sx={{py: 1}}>
                                     <Typography variant="body1" sx={{fontWeight: 500}}>
-                                        {`${params?.row?.fullName || "--"} `}
+                                        {`${params?.row?.firstName || "--"} `}
                                     </Typography>
                                     <Typography variant="subtitle2" color="text.secondary" sx={{mt: 0.5}}>
                                         {params?.row?.email}
@@ -1931,6 +1933,7 @@ const Page = () => {
                     headerName: "Role",
                     type: "string",
                     flex: 1.5,
+                    sortable:false,
                     hideable:false,
                     renderCell: (params) => (
 
@@ -1951,6 +1954,7 @@ const Page = () => {
                     ),
                 },
                 {
+                    sortable:false,
                     field: "status",
                     headerName: "Status",
                     flex: 1.5,
@@ -1973,7 +1977,7 @@ const Page = () => {
                     ),
                 },
                 {
-                    field: "lastActive",
+                    field: "lastLoginAt",
                     headerName: "Last Active",
                     flex: 1.5,
                     hideable:false,
@@ -1988,7 +1992,7 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</span>
+                                <span> {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format("YYYY-MMM-DD h:mm A") : "--"}</span>
                             )}
                         </>
 
@@ -2055,7 +2059,7 @@ const Page = () => {
                                     variant="rounded"
                                 />
                             ) : (
-                                <span> { dayjs(params?.value ).format("YYYY-MMM-DD") || "--"}</span>
+                                <span> {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format("YYYY-MMM-DD h:mm A") : "--"}</span>
                             )}
                         </>
 
@@ -2107,17 +2111,21 @@ const Page = () => {
          *
          * @param page
          * @param pageSize
+         * @param incomingsearchQuery
+         * @param incomingSortModel
          */
-        const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?:string) => {
-            // Include search query in the parameters
+        const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?:string, incomingSortModel?: any[]) => {
+            // Include search query and sort parameters
             const params = {
-                ...paginationModel,
-                searchQuery: searchQuery || incomingsearchQuery || undefined, // Only include if search query exists
+                page: page,
+                pageSize: pageSize,
+                searchQuery: incomingsearchQuery || searchQuery || undefined, // Only include if search query exists
+                sortModel: incomingSortModel || sortModel, // Include sort model if provided
             };
             
             var resultSet = await fetchUserGridData(params) as UserGridResponseDTO;
             resultSet.data.forEach(x => {
-                x.fullName = x.firstName + " " + x.lastName;
+                x.firstName = x.firstName + " " + x.lastName;
             })
             const totalRows = resultSet.totalCount;
             const totalPages = resultSet.totalPages;
@@ -2169,7 +2177,7 @@ const Page = () => {
                 // Clear selection and refresh grid data
                 setSelectedRowIds([]);
                 setRowSelectionModel(false);
-                await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery);
+                await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
 
             } catch (error) {
                 console.error('Error during bulk delete operation:', error);
@@ -2181,8 +2189,8 @@ const Page = () => {
 
 
         useEffect(() => {
-            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery).then(r => console.log(r));
-        }, [paginationModel.page, paginationModel.pageSize, searchQuery]);
+            loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel).then(r => console.log(r));
+        }, [paginationModel.page, paginationModel.pageSize, searchQuery, sortModel]);
 
 // Handle pagination model change
         const handlePaginationModelChange = (newPaginationModel) => {
@@ -2199,6 +2207,17 @@ const Page = () => {
 
 
             // setPaginationModel(newPaginationModel);
+        };
+
+        // Handle sort model change
+        const handleSortModelChange = (newSortModel: React.SetStateAction<any[]>) => {
+            debugger;
+            setSortModel(newSortModel);
+            // Reset to first page when sorting changes
+            setPaginationModel(prev => ({
+                ...prev,
+                page: 0
+            }));
         };
 
 // Add ref to track if data has been fetched
@@ -2223,7 +2242,7 @@ const Page = () => {
                     // After filter options are successfully fetched, call GetUserGridData
                     const userResponse = await fetchUserGridData() as UserGridResponseDTO;
                     userResponse.data.forEach(x => {
-                        x.fullName = x.firstName + " " + x.lastName;
+                        x.firstName = x.firstName + " " + x.lastName;
                     })
                     const totalRows = userResponse.totalCount;
                     const totalPages = userResponse.totalPages;
@@ -2432,6 +2451,9 @@ const Page = () => {
                             paginationMode="server"
                             paginationModel={paginationModel}
                             onPaginationModelChange={handlePaginationModelChange}
+                            sortingMode="server"
+                            sortModel={sortModel}
+                            onSortModelChange={handleSortModelChange}
                             loading={isDataLoading}
                             rowCount={rowCount}
                             getRowClassName={(params) => `super-app-theme--${params.row.status}`}
@@ -2470,7 +2492,7 @@ const Page = () => {
                                     onInviteButtonClick: userDrawerOpen,
                                     // Search functionality props
                                     showSearchBar: true,
-                                    searchPlaceholder: 'Search users...',
+                                    searchPlaceholder: 'Search name or email address',
                                     enableRealTimeFiltering: enableRealTimeSearch,
                                     onSearchSubmit: handleSearchSubmit,
                                     customMenuButtonProps: {
@@ -2535,7 +2557,7 @@ const Page = () => {
                                 },
                             }}
 
-                            onRowSelectionModelChange={(newRowSelectionModel) => {
+                            onRowSelectionModelChange={(newRowSelectionModel: string | any[]) => {
                                 setSelectedRowIds(newRowSelectionModel as string[]);
                                 setRowSelectionModel(newRowSelectionModel.length > 0);
                             }}

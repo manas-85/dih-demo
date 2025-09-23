@@ -196,7 +196,7 @@ class UserApi {
                 const searchParams = {
                     page: incomingParams?.page + 1 || 1,
                     pageSize: incomingParams?.pageSize || 100,
-                    sortModel: [
+                    sortModel: incomingParams?.sortModel || [
                         {
                             field: 'createdAt',
                             sort: 'desc',
