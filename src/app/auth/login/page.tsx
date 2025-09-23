@@ -18,6 +18,7 @@ import {useMounted} from 'src/lib/hooks/use-mounted';
 import {usePageView} from 'src/lib/hooks/use-page-view';
 import {useRouter} from 'src/lib/hooks/use-router';
 import {useSearchParams} from 'src/lib/hooks/use-search-params';
+import {useAuthStore} from 'src/lib/stores/auth-store';
 import {paths} from 'src/paths';
 import {useAuthActions} from 'src/lib/stores/auth-store';
 import SelectInput, {SelectChangeEvent} from '@mui/material/Select/SelectInput';
@@ -49,6 +50,7 @@ import {authApi} from 'src/app/api/auth';
 import type {User} from 'src/types/user';
 import Fade from '@mui/material/Fade';
 import {ClientInfoList, LoginResponseDTO, LoginResponsePassBy} from "@/types/auth";
+import { storageApi } from '@/app/api/storage';
 
 const initialValues = {
     rememberMe: true,
@@ -94,11 +96,11 @@ const Page = () => {
             console.log('showWelcomeScreen:', showWelcomeScreen);
             setButtonLoading(true);
 
-            debugger;
+            
             const response = await authApi.getClientList({'email': formik.values.email});
             console.log('Client list response:', response);
 
-            debugger;
+            
             if (response && response.clientInfoList.length == 0) {
                 helpers.setFieldError('email', 'Invalid email address');
                 setButtonLoading(false);
@@ -116,8 +118,9 @@ const Page = () => {
                 } else {
                     console.log('Proceeding with password authentication');
                     try {
-                        debugger;
+                        
                         let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
+                        let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
                         let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
                         let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
                         let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
@@ -133,10 +136,11 @@ const Page = () => {
                                 role: userDetailSet.role,
                                 tenantId: userDetailSet.tenantId,
                                 tenantName: userDetailSet.tenantName,
-                                isSystemAdmin:true
+                                profilePicture: userDetailSet?.profilePicture,
+                                isSystemAdmin:userDetailSet?.isSystemAdmin || false
                             };
 
-                            debugger;
+                            
                             setAuth({
                                 token: passingJWT,
                                 refreshToken: refreshToken || '',
@@ -144,9 +148,39 @@ const Page = () => {
                                 user: userData
                             });
 
-                            debugger;
+                            
                             // Set user data separately as well
                             setUser(userData);
+
+                            // Download profile picture asynchronously without blocking UI
+                            if(profilePicture) {
+                                // Fire and forget - don't await this
+                                storageApi.downloadFile(profilePicture)
+                                    .then((response) => {
+                                        // Update user data in auth store when download completes
+                                        const authStore = useAuthStore.getState();
+                                        const currentUser = authStore.user;
+                                        if (currentUser) {
+                                            authStore.setUser({
+                                                ...currentUser,
+                                                profilePicture: response
+                                            });
+                                        }
+                                        console.log('Profile picture downloaded successfully in background');
+                                    })
+                                    .catch((error) => {
+                                        console.warn('Failed to download profile picture in background:', error);
+                                        // Optionally update user with null profile picture
+                                        const authStore = useAuthStore.getState();
+                                        const currentUser = authStore.user;
+                                        if (currentUser) {
+                                            authStore.setUser({
+                                                ...currentUser,
+                                                profilePicture: null
+                                            });
+                                        }
+                                    });
+                            }
 
                             // Store in cookies for middleware access (simplified storage)
                             if (typeof window !== 'undefined') {

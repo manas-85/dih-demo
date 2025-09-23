@@ -13,10 +13,7 @@ export async function POST(request: NextRequest) {
     const { error, context, level = 'error', timestamp } = body;
 
     if (!error) {
-      return NextResponse.json(
-        { error: 'Error data is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Error data is required' }, { status: 400 });
     }
 
     // Create a structured error log entry
@@ -26,7 +23,7 @@ export async function POST(request: NextRequest) {
       error: {
         name: error.name,
         message: error.message,
-        stack: error.stack
+        stack: error.stack,
       },
       context: {
         ...context,
@@ -39,8 +36,8 @@ export async function POST(request: NextRequest) {
       request: {
         url: request.url,
         method: request.method,
-        headers: Object.fromEntries(request.headers.entries())
-      }
+        headers: Object.fromEntries(request.headers.entries()),
+      },
     };
 
     // Log to console for now (in production, this would go to our error handler)
@@ -52,9 +49,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error in log-error API route:', error);
-    return NextResponse.json(
-      { error: 'Failed to log error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to log error' }, { status: 500 });
   }
 }

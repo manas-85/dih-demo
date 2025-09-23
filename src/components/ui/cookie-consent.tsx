@@ -11,10 +11,10 @@ interface CookieConsentProps {
 }
 
 export function CookieConsent({
-  message = "We use cookies to improve your experience. By using our site, you agree to our use of cookies.",
-  acceptButtonText = "Accept",
-  storageKey = "cookieConsent",
-  className = "",
+  message = 'We use cookies to improve your experience. By using our site, you agree to our use of cookies.',
+  acceptButtonText = 'Accept',
+  storageKey = 'cookieConsent',
+  className = '',
 }: CookieConsentProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -22,7 +22,7 @@ export function CookieConsent({
   useEffect(() => {
     // Check if component is mounted (client-side)
     setIsMounted(true);
-    
+
     // Check for existing consent
     const hasConsent = localStorage.getItem(storageKey);
     if (!hasConsent) {
@@ -44,31 +44,25 @@ export function CookieConsent({
   return (
     <div
       className={`cookie-consent-banner ${className}`}
-      role="dialog"
-      aria-labelledby="cookie-consent-title"
-      aria-describedby="cookie-consent-message"
+      role='dialog'
+      aria-labelledby='cookie-consent-title'
+      aria-describedby='cookie-consent-message'
     >
-      <div className="cookie-consent-content">
-        <div className="cookie-consent-text">
-          <h3 
-            id="cookie-consent-title" 
-            className="cookie-consent-title"
-          >
+      <div className='cookie-consent-content'>
+        <div className='cookie-consent-text'>
+          <h3 id='cookie-consent-title' className='cookie-consent-title'>
             Cookie Notice
           </h3>
-          <p 
-            id="cookie-consent-message" 
-            className="cookie-consent-message"
-          >
+          <p id='cookie-consent-message' className='cookie-consent-message'>
             {message}
           </p>
         </div>
-        
-        <div className="cookie-consent-actions">
+
+        <div className='cookie-consent-actions'>
           <Button
             onClick={handleAccept}
-            className="cookie-consent-button"
-            aria-label="Accept cookies and close this notice"
+            className='cookie-consent-button'
+            aria-label='Accept cookies and close this notice'
           >
             {acceptButtonText}
           </Button>
@@ -80,10 +74,10 @@ export function CookieConsent({
 
 // Dark mode support
 export function CookieConsentDark({
-  message = "We use cookies to improve your experience. By using our site, you agree to our use of cookies.",
-  acceptButtonText = "Accept",
-  storageKey = "cookieConsent",
-  className = "",
+  message = 'We use cookies to improve your experience. By using our site, you agree to our use of cookies.',
+  acceptButtonText = 'Accept',
+  storageKey = 'cookieConsent',
+  className = '',
 }: CookieConsentProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -91,7 +85,7 @@ export function CookieConsentDark({
   useEffect(() => {
     // Check if component is mounted (client-side)
     setIsMounted(true);
-    
+
     // Check for existing consent
     const hasConsent = localStorage.getItem(storageKey);
     if (!hasConsent) {
@@ -113,31 +107,25 @@ export function CookieConsentDark({
   return (
     <div
       className={`cookie-consent-banner cookie-consent-banner--dark ${className}`}
-      role="dialog"
-      aria-labelledby="cookie-consent-title"
-      aria-describedby="cookie-consent-message"
+      role='dialog'
+      aria-labelledby='cookie-consent-title'
+      aria-describedby='cookie-consent-message'
     >
-      <div className="cookie-consent-content">
-        <div className="cookie-consent-text">
-          <h3 
-            id="cookie-consent-title" 
-            className="cookie-consent-title"
-          >
+      <div className='cookie-consent-content'>
+        <div className='cookie-consent-text'>
+          <h3 id='cookie-consent-title' className='cookie-consent-title'>
             Cookie Notice
           </h3>
-          <p 
-            id="cookie-consent-message" 
-            className="cookie-consent-message"
-          >
+          <p id='cookie-consent-message' className='cookie-consent-message'>
             {message}
           </p>
         </div>
-        
-        <div className="cookie-consent-actions">
+
+        <div className='cookie-consent-actions'>
           <Button
             onClick={handleAccept}
-            className="cookie-consent-button"
-            aria-label="Accept cookies and close this notice"
+            className='cookie-consent-button'
+            aria-label='Accept cookies and close this notice'
           >
             {acceptButtonText}
           </Button>
@@ -149,10 +137,10 @@ export function CookieConsentDark({
 
 // Auto-detecting theme version
 export function CookieConsentAuto({
-  message = "We use cookies to improve your experience. By using our site, you agree to our use of cookies.",
-  acceptButtonText = "Accept",
-  storageKey = "cookieConsent",
-  className = "",
+  message = 'We use cookies to improve your experience. By using our site, you agree to our use of cookies.',
+  acceptButtonText = 'Accept',
+  storageKey = 'cookieConsent',
+  className = '',
 }: CookieConsentProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -161,25 +149,25 @@ export function CookieConsentAuto({
   useEffect(() => {
     // Check if component is mounted (client-side)
     setIsMounted(true);
-    
+
     // Check for dark mode preference
     const checkDarkMode = () => {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       setIsDarkMode(prefersDark);
     };
-    
+
     checkDarkMode();
-    
+
     // Listen for theme changes
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     mediaQuery.addEventListener('change', checkDarkMode);
-    
+
     // Check for existing consent
     const hasConsent = localStorage.getItem(storageKey);
     if (!hasConsent) {
       setIsVisible(true);
     }
-    
+
     return () => {
       mediaQuery.removeEventListener('change', checkDarkMode);
     };
@@ -199,31 +187,25 @@ export function CookieConsentAuto({
   return (
     <div
       className={`cookie-consent-banner ${isDarkMode ? 'cookie-consent-banner--dark' : ''} ${className}`}
-      role="dialog"
-      aria-labelledby="cookie-consent-title"
-      aria-describedby="cookie-consent-message"
+      role='dialog'
+      aria-labelledby='cookie-consent-title'
+      aria-describedby='cookie-consent-message'
     >
-      <div className="cookie-consent-content">
-        <div className="cookie-consent-text">
-          <h3 
-            id="cookie-consent-title" 
-            className="cookie-consent-title"
-          >
+      <div className='cookie-consent-content'>
+        <div className='cookie-consent-text'>
+          <h3 id='cookie-consent-title' className='cookie-consent-title'>
             Cookie Notice
           </h3>
-          <p 
-            id="cookie-consent-message" 
-            className="cookie-consent-message"
-          >
+          <p id='cookie-consent-message' className='cookie-consent-message'>
             {message}
           </p>
         </div>
-        
-        <div className="cookie-consent-actions">
+
+        <div className='cookie-consent-actions'>
           <Button
             onClick={handleAccept}
-            className="cookie-consent-button"
-            aria-label="Accept cookies and close this notice"
+            className='cookie-consent-button'
+            aria-label='Accept cookies and close this notice'
           >
             {acceptButtonText}
           </Button>

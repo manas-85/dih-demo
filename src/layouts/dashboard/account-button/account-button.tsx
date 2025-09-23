@@ -58,7 +58,7 @@ export const AccountButton: FC = () => {
               backgroundColor: (theme) => theme.palette.primary.main,
               color: (theme) => theme.palette.primary.contrastText,
             }}
-            src={user?.profileImage}
+            src={user?.profilePicture}
           >
             {getUserInitials(user?.name)}
           </Avatar>
