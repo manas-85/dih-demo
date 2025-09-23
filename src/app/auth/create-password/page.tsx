@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTheme } from '@mui/material/styles';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -213,12 +214,35 @@ const Page = () => {
           alignItems="center"
           textAlign="center"
         >
+          {/* Security Notice Banner */}
+          <Alert 
+            severity="info" 
+            sx={{ 
+              marginTop: '28px !important',
+              marginBottom: '-10px !important',
+              width: '100%', 
+              maxWidth: '400px',
+              '& .MuiAlert-message': {
+                fontSize: '0.875rem',
+                lineHeight: 1.4
+              }
+            }}
+          >
+            <Typography variant="body2" sx={{ fontWeight: 500, mb: 0.5 }}>
+              Security Notice
+            </Typography>
+            <Typography variant="body2">
+              This secure link will expire in 15 minutes and can only be used once. 
+              If you need a new link, please request another one.
+            </Typography>
+          </Alert>
+
           {/* Title */}
           <Stack
             spacing={1}
               alignItems="center"
           >
-            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '5px !important', marginBottom: '16px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                 <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
               </Box>
             <Typography

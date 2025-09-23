@@ -251,7 +251,6 @@ class StorageApi {
   async downloadFile(objectName: string): Promise<string> {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
         console.log('🔄 Downloading file...');
         
         const environmentTimeout = env.config().timeout;
@@ -270,19 +269,17 @@ class StorageApi {
           response.status === HttpStatusCode.Accepted ||
           response.status === HttpStatusCode.Created
         ) {
-          // Convert blob to base64 string
-          const base64String = await new Promise<string>((resolveBlob) => {
+          // Convert blob to data URL for direct use in img src
+          const dataUrl = await new Promise<string>((resolveBlob) => {
             const reader = new FileReader();
             reader.onload = () => {
               const result = reader.result as string;
-              // Remove data URL prefix to get just the base64 string
-              const base64 = result.split(',')[1];
-              resolveBlob(base64);
+              resolveBlob(result);
             };
             reader.readAsDataURL(response.data);
           });
 
-          resolve(base64String);
+          resolve(dataUrl);
         } else {
           // Handle unexpected success status codes
           reject({
