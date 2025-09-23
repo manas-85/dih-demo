@@ -62,6 +62,7 @@ export const Layout: FC<LayoutProps> = (props) => {
   const isVerifyPage = pathname?.includes('/verify');
   const isCreatePasswordPage = pathname?.includes('/create-password');
   const isProfileSetupPage = pathname?.includes('/profile-setup');
+  const isResetPasswordPage = pathname?.includes('/reset-password');
   const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
   const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
   const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
@@ -79,131 +80,71 @@ export const Layout: FC<LayoutProps> = (props) => {
         display="flex"
         sx={{ minHeight: '100vh' }}
       >
-        {isRegisterPage || isVerifyPage || isCreatePasswordPage || isProfileSetupPage ? (
+        {isRegisterPage || isVerifyPage || isCreatePasswordPage || isProfileSetupPage || isForgotPasswordPage || isResetPasswordPage ? (
           // Register/Verify Page Layout (Typeform style)
-          <Stack
+          <>
+            <Stack
             direction="row"
             sx={{ height: '100%', width: '100%' }}
           >
-            {/* Left Panel - Branded Section */}
-            <Box
-              sx={{
-                width: '40%',
-                backgroundColor: (theme) =>
-                  theme.palette.mode === 'dark'
-                    ? theme.palette.primary.darkest
-                    : theme.palette.primary.light,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                position: 'relative',
-                px: 4,
-              }}
-            >
-              {/* Header with logo and sign in link */}
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                sx={{
-                  width: '100%',
-                  position: 'absolute',
-                  top: 30,
-                  left: 0,
-                  px: 4,
-                }}
-              >
-                <img
-                  src="/assets/augment-logo/augment-logo.svg"
-                  style={{ width: macDown ? '120px' : '180px' }}
-                />
-                {(!isVerifyPage || isCreatePasswordPage || isProfileSetupPage) && (
-                  <Typography
-                    variant="body1"
-                    sx={{ color: 'white' }}
-                  >
-                    Have an account?{' '}
-                    <Link
-                      href={paths.auth.login}
-                      sx={{ color: 'white', textDecoration: 'underline' }}
-                    >
-                      Sign In
-                    </Link>
-                  </Typography>
-                )}
-              </Stack>
-
-              {/* Main content for left panel */}
-              <Stack
-                spacing={4}
-                alignItems="center"
-                sx={{ textAlign: 'center', maxWidth: 400 }}
-              >
-                <Typography
-                  variant="h4"
-                  color={(theme) =>
-                    theme.palette.mode === 'dark'
-                      ? theme.palette.primary.light
-                      : theme.palette.primary.main
-                  }
-                  sx={{
-                    lineHeight: 1.2,
-                  }}
-                >
-                  Sign up and come on in
-                </Typography>
-              </Stack>
-
-              {/* Copyright */}
-              <Stack
-                textAlign="center"
-                bottom={30}
-                position="absolute"
-                left={0}
-                right={0}
-                direction="row"
-                justifyContent="center"
-                alignItems="center"
-                spacing={2}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{ color: (theme) => theme.palette.grey[700] }}
-                >
-                  © {new Date().getFullYear()} Augment Group All rights reserved.
-                </Typography>
-              </Stack>
-            </Box>
 
             {/* Right Panel - Form Section */}
             <Box
-              sx={{
-                width: '61%',
-                backgroundColor: 'background.paper',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                px: 4,
-                py: 6,
-                overflow: 'auto',
-                borderTopLeftRadius: 24,
-                borderBottomLeftRadius: 24,
-                zIndex: 1,
-                position: 'relative',
-                marginLeft: '-1%',
-              }}
-            >
-              <Stack
                 sx={{
-                  width: '100%',
+                  width: mobileSize ? '100%' : '576px',
+                  margin: '0 auto',
+                  backgroundImage: 'url("/assets/login-images/forgot-password-bg.png")',
+                  backgroundSize: 'contain',
+                  backgroundPosition: '0 142px',
+                  backgroundRepeat: 'no-repeat',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'flex-start',
+                  alignItems: 'center',
+                  height: 'calc(100% + 96px)',
+                  px: mobileSize ? 2.5 : 12,
+                  py: 12,
+                  zIndex: 1,
+                  position: 'relative',
                 }}
               >
-                {children}
-              </Stack>
-            </Box>
-          </Stack>
+                <Stack
+                  sx={{
+                    width: '100%',
+                  }}
+                >
+                  <Box sx={{ textAlign: 'center' }}>
+                    <img
+                      src="/assets/augment-logo/augment-logo.svg"
+                      style={{ width: macDown ? '120px' : '175px' }}
+                      alt="Augment Logo"
+                    />
+                  </Box>
+                  {children}
+                </Stack>
+              </Box>
+            </Stack>
+            
+              <Typography
+              variant="caption"
+              sx={{
+                position: 'fixed',
+                bottom: 0,
+                left: '50%',
+                width: '100%',
+                py: 3.75,
+                px: 2.5,
+                backgroundColor: 'common.white',
+                transform: 'translateX(-50%)',
+                color: (theme) => theme.palette.text.secondary,
+                fontSize: '14px',
+                textAlign: 'center',
+                zIndex: 10,
+              }}
+            >
+              © {new Date().getFullYear()} Augment Group, Inc. All Rights Reserved. <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Privacy Policy</Link>  |  <Link href="#" sx={{ color: (theme) => theme.palette.primary.main, }}>Manage Cookies</Link>
+            </Typography>
+          </>
         ) : (
           // Login Page Layout (Typeform style with right panel)
           <Stack
