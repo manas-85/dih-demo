@@ -136,6 +136,7 @@ const Page = () => {
                   role: loginData.user.role || 'user',
                   tenantId: loginData.user.tenantId || tenantId,
                   tenantName: loginData.user.tenantName || '',
+                  isSystemAdmin: loginData.user.isSystemAdmin || false,
                 },
               });
 
