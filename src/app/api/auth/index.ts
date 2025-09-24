@@ -1,14 +1,30 @@
-import type {User} from 'src/types/user';
-import {createResourceId} from 'src/lib/utils/create-resource-id';
-import {decode, JWT_EXPIRES_IN, JWT_SECRET, sign} from 'src/lib/utils/jwt';
-import {wait} from 'src/lib/utils/wait';
-import {throwAxiosError} from 'src/lib/utils/axios-error-handler';
-import {env} from 'src/lib/utils/environment';
+import type { User } from 'src/types/user';
+import { createResourceId } from 'src/lib/utils/create-resource-id';
+import { decode, JWT_EXPIRES_IN, JWT_SECRET, sign } from 'src/lib/utils/jwt';
+import { wait } from 'src/lib/utils/wait';
+import { throwAxiosError } from 'src/lib/utils/axios-error-handler';
+import { env } from 'src/lib/utils/environment';
 import axios, { HttpStatusCode } from 'axios';
-import {users} from './data';
-import {ClientListResponseDTO} from '@/types/auth';
-import {createAPIString, createMultiOptionAPIString} from '@/lib/utils/api-url-create';
-import {useAuthStore} from "@/stores/auth-store";
+import { users } from './data';
+import {
+  ClientListResponseDTO,
+  SignInRequest,
+  SignInResponse,
+  SignUpRequest,
+  SignUpResponse,
+  MeRequest,
+  MeResponse,
+  VerifyPasswordRequest,
+  VerifyPasswordResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+  VerifyEmailRequest,
+  VerifyEmailResponse,
+  GetClientListRequest,
+  GetClientListResponse,
+} from '@/types/auth';
+import { createAPIString, createMultiOptionAPIString } from '@/lib/utils/api-url-create';
+import { useAuthStore } from '@/stores/auth-store';
 
 const STORAGE_KEY = 'users';
 
@@ -40,81 +56,8 @@ const persistUser = (user: User): void => {
   }
 };
 
-type SignInRequest = {
-  email: string;
-  password: string;
-};
-
-type SignInResponse = Promise<{
-  accessToken: string;
-}>;
-
-type SignUpRequest = {
-  email: string;
-  name: string;
-  password: string;
-};
-
-type SignUpResponse = Promise<{
-  accessToken: string;
-}>;
-
-type MeRequest = {
-  accessToken: string;
-};
-
-type MeResponse = Promise<User>;
-
-type VerifyPasswordRequest = {
-  userId: string;
-  newPassword: string;
-  confirmPassword: string;
-  accessToken: string;
-  tenantId: string;
-};
-
-type VerifyPasswordResponse = Promise<{
-  message: string;
-  updatedAt: string;
-}>;
-
-type ResetPasswordRequest = {
-  oldPassword: string;
-  newPassword: string;
-  confirmPassword: string;
-};
-
-type ResetPasswordResponse = Promise<{
-  message: string;
-  updatedAt: string;
-}>;
-
-type VerifyEmailRequest = {
-  token: string;
-  tenantId?: string;
-};
-
-type VerifyEmailResponse = Promise<{
-  userId: string;
-  email: string;
-  verifiedAt: string;
-  message: string;
-  accessToken: string;
-  tenantId: string;
-}>;
-
-type GetClientListRequest = {
-  email: string;
-};
-
-type GetClientListResponse = Promise<{
-  clientInfoList: any[];
-  success: boolean;
-  message?: string;
-}>;
-
 class AuthApi {
-  async signIn(request: SignInRequest): SignInResponse {
+  async signIn(request: SignInRequest): Promise<SignInResponse> {
     const { email, password } = request;
 
     await wait(500);
@@ -143,7 +86,7 @@ class AuthApi {
     });
   }
 
-  async signUp(request: SignUpRequest): SignUpResponse {
+  async signUp(request: SignUpRequest): Promise<SignUpResponse> {
     const { email, name, password } = request;
 
     await wait(1000);
@@ -182,7 +125,7 @@ class AuthApi {
     });
   }
 
-  me(request: MeRequest): MeResponse {
+  me(request: MeRequest): Promise<MeResponse> {
     const { accessToken } = request;
 
     return new Promise((resolve, reject) => {
@@ -216,305 +159,311 @@ class AuthApi {
     });
   }
 
-    async getClientList(incomingParameters: { email: string; }): Promise<ClientListResponseDTO> {
-        return new Promise(async (resolve, reject) => {
-            try {
-                console.log('🔄 Getting client list...');
-                
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
-                const Parameters: { Key: string; Value: string | number | boolean | null }[] = [{
-                    Key: 'email',
-                    Value: incomingParameters.email,
-                }];
-                const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'get-client-list', apiVersion, "GET", Parameters);
-                const response = await axios.get(apiURL, {
-                    timeout: parseInt(environmentTimeout),
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                });
+  async getClientList(incomingParameters: { email: string }): Promise<ClientListResponseDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting client list...');
 
-                // Check if response status is success
-                if (
-                    response.status === HttpStatusCode.Ok ||
-                    response.status === HttpStatusCode.Accepted ||
-                    response.status === HttpStatusCode.Created
-                ) {
-                    resolve({
-                        clientInfoList: response.data?.clientInfoList || [],
-                    });
-                } else {
-                    // Handle unexpected success status codes
-                    reject({
-                        error: 'Unexpected response status',
-                        status: response.status,
-                        data: response.data,
-                    });
-                }
-            } catch (error) {
-                // Handle axios errors and other failures
-                const axiosError = error as any;
-                if (axiosError.response) {
-                    // Server responded with error status
-                    const status = axiosError.response.status;
-                    const errorData = axiosError.response.data || axiosError.message;
-
-                    // Handle specific error status codes
-                    if (status === HttpStatusCode.BadRequest) {
-                        // 400 Bad Request - return error with status
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Bad Request - Invalid data provided',
-                        });
-                    } else if (status === HttpStatusCode.Unauthorized) {
-                        // 401 Unauthorized
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Unauthorized - Please check your credentials',
-                        });
-                    } else if (status === HttpStatusCode.Forbidden) {
-                        // 403 Forbidden
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Forbidden - You do not have permission to access this resource',
-                        });
-                    } else if (status === HttpStatusCode.NotFound) {
-                        // 404 Not Found
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Not Found - The requested resource was not found',
-                        });
-                    } else {
-                        // Other server errors
-                        reject({
-                            error: errorData,
-                            status: status,
-                        });
-                    }
-                } else if (axiosError.request) {
-                    // Request was made but no response received
-                    reject({
-                        error: 'No response received from server',
-                        status: 0,
-                        message: 'Network error - Unable to connect to server',
-                    });
-                } else {
-                    // Something else happened
-                    reject({
-                        error: axiosError.message || 'Unknown error occurred',
-                        status: 0,
-                        message: 'Unexpected error occurred',
-                    });
-                }
-            }
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+        const Parameters: { Key: string; Value: string | number | boolean | null }[] = [
+          {
+            Key: 'email',
+            Value: incomingParameters.email,
+          },
+        ];
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'get-client-list', apiVersion, 'GET', Parameters);
+        const response = await axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: {
+            'Content-Type': 'application/json',
+          },
         });
-    }
 
-    async login(values: { rememberMe: boolean; email: string; password: string; tenantId: string; submit: null }) {
-        return new Promise(async (resolve, reject) => {
-            try {
-                console.log('🔄 Logging in...');
-                
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
-                const apiURL = createAPIString(environmentPassing, 'auth', 'login', true, apiVersion);
-                const response = await axios.post(apiURL, values, {
-                    timeout: parseInt(environmentTimeout),
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Tenant-Id': values.tenantId
-                    },
-                });
+        // Check if response status is success
+        if (
+          response.status === HttpStatusCode.Ok ||
+          response.status === HttpStatusCode.Accepted ||
+          response.status === HttpStatusCode.Created
+        ) {
+          resolve({
+            clientInfoList: response.data?.clientInfoList || [],
+          });
+        } else {
+          // Handle unexpected success status codes
+          reject({
+            error: 'Unexpected response status',
+            status: response.status,
+            data: response.data,
+          });
+        }
+      } catch (error) {
+        // Handle axios errors and other failures
+        const axiosError = error as any;
+        if (axiosError.response) {
+          // Server responded with error status
+          const status = axiosError.response.status;
+          const errorData = axiosError.response.data || axiosError.message;
 
-                // Check if response status is success
-                if (
-                    response.status === HttpStatusCode.Ok ||
-                    response.status === HttpStatusCode.Accepted ||
-                    response.status === HttpStatusCode.Created
-                ) {
-                    resolve({
-                        LoginResponseDTO: response.data || {},
-                    });
-                } else {
-                    // Handle unexpected success status codes
-                    reject({
-                        error: 'Unexpected response status',
-                        status: response.status,
-                        data: response.data,
-                    });
-                }
-            } catch (error) {
-                // Handle axios errors and other failures
-                const axiosError = error as any;
-                if (axiosError.response) {
-                    // Server responded with error status
-                    const status = axiosError.response.status;
-                    const errorData = axiosError.response.data || axiosError.message;
+          // Handle specific error status codes
+          if (status === HttpStatusCode.BadRequest) {
+            // 400 Bad Request - return error with status
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Bad Request - Invalid data provided',
+            });
+          } else if (status === HttpStatusCode.Unauthorized) {
+            // 401 Unauthorized
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Unauthorized - Please check your credentials',
+            });
+          } else if (status === HttpStatusCode.Forbidden) {
+            // 403 Forbidden
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Forbidden - You do not have permission to access this resource',
+            });
+          } else if (status === HttpStatusCode.NotFound) {
+            // 404 Not Found
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Not Found - The requested resource was not found',
+            });
+          } else {
+            // Other server errors
+            reject({
+              error: errorData,
+              status: status,
+            });
+          }
+        } else if (axiosError.request) {
+          // Request was made but no response received
+          reject({
+            error: 'No response received from server',
+            status: 0,
+            message: 'Network error - Unable to connect to server',
+          });
+        } else {
+          // Something else happened
+          reject({
+            error: axiosError.message || 'Unknown error occurred',
+            status: 0,
+            message: 'Unexpected error occurred',
+          });
+        }
+      }
+    });
+  }
 
-                    // Handle specific error status codes
-                    if (status === HttpStatusCode.BadRequest) {
-                        // 400 Bad Request - return error with status
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Bad Request - Invalid credentials provided',
-                        });
-                    } else if (status === HttpStatusCode.Unauthorized) {
-                        // 401 Unauthorized
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Unauthorized - Invalid email or password',
-                        });
-                    } else if (status === HttpStatusCode.Forbidden) {
-                        // 403 Forbidden
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Forbidden - Account access is restricted',
-                        });
-                    } else if (status === HttpStatusCode.NotFound) {
-                        // 404 Not Found
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Not Found - User account not found',
-                        });
-                    } else {
-                        // Other server errors
-                        reject({
-                            error: errorData,
-                            status: status,
-                        });
-                    }
-                } else if (axiosError.request) {
-                    // Request was made but no response received
-                    reject({
-                        error: 'No response received from server',
-                        status: 0,
-                        message: 'Network error - Unable to connect to server',
-                    });
-                } else {
-                    // Something else happened
-                    reject({
-                        error: axiosError.message || 'Unknown error occurred',
-                        status: 0,
-                        message: 'Unexpected error occurred',
-                    });
-                }
-            }
+  async login(values: { rememberMe: boolean; email: string; password: string; tenantId: string; submit: null }) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Logging in...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+        const apiURL = createAPIString(environmentPassing, 'auth', 'login', true, apiVersion);
+        const response = await axios.post(apiURL, values, {
+          timeout: parseInt(environmentTimeout),
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Tenant-Id': values.tenantId,
+          },
         });
+
+        // Check if response status is success
+        if (
+          response.status === HttpStatusCode.Ok ||
+          response.status === HttpStatusCode.Accepted ||
+          response.status === HttpStatusCode.Created
+        ) {
+          resolve({
+            LoginResponseDTO: response.data || {},
+          });
+        } else {
+          // Handle unexpected success status codes
+          reject({
+            error: 'Unexpected response status',
+            status: response.status,
+            data: response.data,
+          });
+        }
+      } catch (error) {
+        // Handle axios errors and other failures
+        const axiosError = error as any;
+        if (axiosError.response) {
+          // Server responded with error status
+          const status = axiosError.response.status;
+          const errorData = axiosError.response.data || axiosError.message;
+
+          // Handle specific error status codes
+          if (status === HttpStatusCode.BadRequest) {
+            // 400 Bad Request - return error with status
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Bad Request - Invalid credentials provided',
+            });
+          } else if (status === HttpStatusCode.Unauthorized) {
+            // 401 Unauthorized
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Unauthorized - Invalid email or password',
+            });
+          } else if (status === HttpStatusCode.Forbidden) {
+            // 403 Forbidden
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Forbidden - Account access is restricted',
+            });
+          } else if (status === HttpStatusCode.NotFound) {
+            // 404 Not Found
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Not Found - User account not found',
+            });
+          } else {
+            // Other server errors
+            reject({
+              error: errorData,
+              status: status,
+            });
+          }
+        } else if (axiosError.request) {
+          // Request was made but no response received
+          reject({
+            error: 'No response received from server',
+            status: 0,
+            message: 'Network error - Unable to connect to server',
+          });
+        } else {
+          // Something else happened
+          reject({
+            error: axiosError.message || 'Unknown error occurred',
+            status: 0,
+            message: 'Unexpected error occurred',
+          });
+        }
+      }
+    });
   }
 
   async refreshToken(incomingPreviousRefreshToken?: string) {
-        return new Promise(async (resolve, reject) => {
-            try {
-                console.log('🔄 Refreshing token...');
-                
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Refreshing token...');
 
-                // Get authentication data from auth store
-                const authStore = useAuthStore.getState();
-                const {user} = authStore;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
 
-                const apiURL = createAPIString(environmentPassing, 'auth', 'refresh-token', true, apiVersion);
-                const response = await axios.post(apiURL, {"refreshToken": incomingPreviousRefreshToken}, {
-                    timeout: parseInt(environmentTimeout),
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Tenant-Id': user.tenantId
-                    },
-                });
-                
-                // Check if response status is success
-                if (
-                    response.status === HttpStatusCode.Ok ||
-                    response.status === HttpStatusCode.Accepted ||
-                    response.status === HttpStatusCode.Created
-                ) {
-                    resolve({
-                        accessToken: response.data?.accessToken,
-                        refreshToken: response.data?.refreshToken,
-                        expiresAt: response.data?.expiresAt,
-                    });
-                } else {
-                    // Handle unexpected success status codes
-                    reject({
-                        error: 'Unexpected response status',
-                        status: response.status,
-                        data: response.data,
-                    });
-                }
-            } catch (error) {
-                // Handle axios errors and other failures
-                const axiosError = error as any;
-                if (axiosError.response) {
-                    // Server responded with error status
-                    const status = axiosError.response.status;
-                    const errorData = axiosError.response.data || axiosError.message;
+        // Get authentication data from auth store
+        const authStore = useAuthStore.getState();
+        const { user } = authStore;
 
-                    // Handle specific error status codes
-                    if (status === HttpStatusCode.BadRequest) {
-                        // 400 Bad Request - return error with status
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Bad Request - Invalid refresh token',
-                        });
-                    } else if (status === HttpStatusCode.Unauthorized) {
-                        // 401 Unauthorized
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Unauthorized - Refresh token expired or invalid',
-                        });
-                    } else if (status === HttpStatusCode.Forbidden) {
-                        // 403 Forbidden
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Forbidden - Token refresh not allowed',
-                        });
-                    } else {
-                        // Other server errors
-                        reject({
-                            error: errorData,
-                            status: status,
-                        });
-                    }
-                } else if (axiosError.request) {
-                    // Request was made but no response received
-                    reject({
-                        error: 'No response received from server',
-                        status: 0,
-                        message: 'Network error - Unable to connect to server',
-                    });
-                } else {
-                    // Something else happened
-                    reject({
-                        error: axiosError.message || 'Unknown error occurred',
-                        status: 0,
-                        message: 'Unexpected error occurred',
-                    });
-                }
-            }
-        });
+        const apiURL = createAPIString(environmentPassing, 'auth', 'refresh-token', true, apiVersion);
+        const response = await axios.post(
+          apiURL,
+          { refreshToken: incomingPreviousRefreshToken },
+          {
+            timeout: parseInt(environmentTimeout),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Tenant-Id': user.tenantId,
+            },
+          }
+        );
+
+        // Check if response status is success
+        if (
+          response.status === HttpStatusCode.Ok ||
+          response.status === HttpStatusCode.Accepted ||
+          response.status === HttpStatusCode.Created
+        ) {
+          resolve({
+            accessToken: response.data?.accessToken,
+            refreshToken: response.data?.refreshToken,
+            expiresAt: response.data?.expiresAt,
+          });
+        } else {
+          // Handle unexpected success status codes
+          reject({
+            error: 'Unexpected response status',
+            status: response.status,
+            data: response.data,
+          });
+        }
+      } catch (error) {
+        // Handle axios errors and other failures
+        const axiosError = error as any;
+        if (axiosError.response) {
+          // Server responded with error status
+          const status = axiosError.response.status;
+          const errorData = axiosError.response.data || axiosError.message;
+
+          // Handle specific error status codes
+          if (status === HttpStatusCode.BadRequest) {
+            // 400 Bad Request - return error with status
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Bad Request - Invalid refresh token',
+            });
+          } else if (status === HttpStatusCode.Unauthorized) {
+            // 401 Unauthorized
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Unauthorized - Refresh token expired or invalid',
+            });
+          } else if (status === HttpStatusCode.Forbidden) {
+            // 403 Forbidden
+            reject({
+              error: errorData,
+              status: status,
+              message: 'Forbidden - Token refresh not allowed',
+            });
+          } else {
+            // Other server errors
+            reject({
+              error: errorData,
+              status: status,
+            });
+          }
+        } else if (axiosError.request) {
+          // Request was made but no response received
+          reject({
+            error: 'No response received from server',
+            status: 0,
+            message: 'Network error - Unable to connect to server',
+          });
+        } else {
+          // Something else happened
+          reject({
+            error: axiosError.message || 'Unknown error occurred',
+            status: 0,
+            message: 'Unexpected error occurred',
+          });
+        }
+      }
+    });
   }
 
-  async verifyPassword(request: VerifyPasswordRequest): VerifyPasswordResponse {
+  async verifyPassword(request: VerifyPasswordRequest): Promise<VerifyPasswordResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Verifying password...');
-        
+
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -620,19 +569,19 @@ class AuthApi {
     });
   }
 
-  async resetPassword(request: ResetPasswordRequest): ResetPasswordResponse {
+  async resetPassword(request: ResetPasswordRequest): Promise<ResetPasswordResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Resetting password...');
-        
+
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
-        
+
         // Get authentication data from auth store
         const authStore = useAuthStore.getState();
         const { token, user } = authStore;
-        
+
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
 
@@ -737,11 +686,11 @@ class AuthApi {
     });
   }
 
-  async verifyToken(request: VerifyEmailRequest): VerifyEmailResponse {
+  async verifyToken(request: VerifyEmailRequest): Promise<VerifyEmailResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Verifying token...');
-        
+
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -850,7 +799,7 @@ class AuthApi {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Sending forgot password email...');
-        
+
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -865,10 +814,14 @@ class AuthApi {
         }
 
         const apiURL = createAPIString(environmentPassing, 'auth', 'forgot-password', true, apiVersion);
-        const response = await axios.post(`${apiURL}`, { email }, {
-          timeout: parseInt(environmentTimeout),
-          headers,
-        });
+        const response = await axios.post(
+          `${apiURL}`,
+          { email },
+          {
+            timeout: parseInt(environmentTimeout),
+            headers,
+          }
+        );
 
         // Check if response status is success
         if (

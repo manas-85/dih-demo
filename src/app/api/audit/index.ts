@@ -1,8 +1,13 @@
-import {createAPIString, createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName} from '@/lib/utils/api-url-create';
-import {throwAxiosError} from '@/lib/utils/axios-error-handler';
-import {env} from '@/lib/utils/environment';
+import {
+  createAPIString,
+  createMultiOptionAPIString,
+  createMultiOptionAPIStringNoMethodName,
+  getHeaders,
+} from '@/lib/utils/api-url-create';
+import { throwAxiosError } from '@/lib/utils/axios-error-handler';
+import { env } from '@/lib/utils/environment';
 import axios, { HttpStatusCode } from 'axios';
-import {useAuthStore} from 'src/lib/stores/auth-store';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { AuditHistoryParams, AuditHistoryResponse } from '@/types/audit-logs';
 
 class AuditApi {
@@ -19,7 +24,7 @@ class AuditApi {
 
         // Get tenant ID from user object in auth store
         const tenantId = user?.tenantId || null;
-        
+
         // Build query parameters
         const queryParams = new URLSearchParams();
         if (params.tabId) queryParams.append('tabId', params.tabId.toString());
@@ -29,17 +34,12 @@ class AuditApi {
         if (params.endDate) queryParams.append('endDate', params.endDate);
 
         const queryString = queryParams.toString();
-        const apiURL = createAPIString(environmentPassing, 'audit', 'history', true, apiVersion) + 
-                      (queryString ? `?${queryString}` : '');
+        const apiURL = createAPIString(environmentPassing, 'audit', 'history', true, apiVersion) + (queryString ? `?${queryString}` : '');
 
         const response = await axios.get(apiURL, {
           timeout: parseInt(environmentTimeout),
           withCredentials: true,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'X-Tenant-Id': tenantId,
-          },
+          headers: getHeaders(),
         });
 
         resolve(response.data as AuditHistoryResponse);
@@ -49,8 +49,6 @@ class AuditApi {
       }
     });
   }
-
 }
 
 export const auditApi = new AuditApi();
- 

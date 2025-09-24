@@ -33,6 +33,12 @@ import {
   alpha,
   useMediaQuery,
   useTheme,
+  TextField,
+  Paper,
+  Divider,
+  Select,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 import React, { useState, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -50,6 +56,7 @@ import {
   faBarsFilter,
   faSheetPlastic,
   faDownload,
+  faXmark,
 } from '@fortawesome/pro-light-svg-icons';
 import {
   convertHexToRGBA,
@@ -96,6 +103,20 @@ const Page = () => {
     pageNumber: 1,
     pageSize: 100,
   });
+
+  // Date filter state
+  const [dateFilter, setDateFilter] = useState<{
+    startDate: string;
+    endDate: string;
+    selectedRange: string;
+  }>({
+    startDate: '',
+    endDate: '',
+    selectedRange: 'today',
+  });
+
+  // Filter panel visibility state
+  const [showFilterPanel, setShowFilterPanel] = useState<boolean>(false);
 
   // Tab state
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -144,10 +165,10 @@ const Page = () => {
       flex: 1,
       minWidth: 150,
       renderCell: params => (
-        <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
+        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
           <Typography variant='body2' sx={{ fontWeight: 500 }}>
-              {params.value || '--'}
-            </Typography>
+            {params.value || '--'}
+          </Typography>
         </Box>
       ),
     },
@@ -156,14 +177,22 @@ const Page = () => {
       headerName: 'Subcategory',
       flex: 1,
       minWidth: 150,
-      renderCell: params => <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"><Typography variant='body2'>{params.value || '--'}</Typography></Box>,
+      renderCell: params => (
+        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+          <Typography variant='body2'>{params.value || '--'}</Typography>
+        </Box>
+      ),
     },
     {
       field: 'action',
       headerName: 'Action',
       flex: 1,
       minWidth: 120,
-      renderCell: params => <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"><Typography variant='body2'>{params.value || '--'}</Typography></Box>,
+      renderCell: params => (
+        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+          <Typography variant='body2'>{params.value || '--'}</Typography>
+        </Box>
+      ),
     },
     {
       field: 'modifiedBy',
@@ -171,7 +200,7 @@ const Page = () => {
       flex: 1.5,
       minWidth: 150,
       renderCell: params => (
-        <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
+        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
           {params.value && (
             <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
@@ -195,7 +224,7 @@ const Page = () => {
       flex: 1.5,
       minWidth: 180,
       renderCell: params => (
-        <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
+        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
           <Typography variant='body2'>
             {formatCustomCompleteDate(new Date(params.value), storedDateFormat)} -{' '}
             {new Date(params.value).toLocaleTimeString('en-US', {
@@ -213,7 +242,11 @@ const Page = () => {
       headerName: 'Source',
       flex: 1,
       minWidth: 120,
-      renderCell: params => <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"><Typography variant='body2'>{params.value || '--'}</Typography></Box>,
+      renderCell: params => (
+        <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+          <Typography variant='body2'>{params.value || '--'}</Typography>
+        </Box>
+      ),
     },
   ];
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
@@ -344,14 +377,89 @@ const Page = () => {
 
   // Filter functions
   const handleDateFilter = (startDate?: string, endDate?: string) => {
+    // Convert date strings to ISO 8601 format if provided
+    const startDateISO = startDate ? new Date(startDate + 'T00:00:00.000Z').toISOString() : undefined;
+    const endDateISO = endDate ? new Date(endDate + 'T23:59:59.999Z').toISOString() : undefined;
+
     const updatedFilters = {
       ...filters,
-      startDate,
-      endDate,
+      startDate: startDateISO,
+      endDate: endDateISO,
       pageNumber: 1, // Reset to first page
     };
     setFilters(updatedFilters);
     fetchAuditHistory(updatedFilters);
+  };
+
+  // Handle date filter changes
+  const handleDateFilterChange = (field: 'startDate' | 'endDate', value: string) => {
+    setDateFilter(prev => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  // Handle date range selection
+  const handleDateRangeChange = (range: string) => {
+    setDateFilter(prev => ({
+      ...prev,
+      selectedRange: range,
+    }));
+
+    if (range !== 'custom') {
+      const dateRange = getDateRange(range);
+      setDateFilter(prev => ({
+        ...prev,
+        startDate: dateRange.startDate,
+        endDate: dateRange.endDate,
+      }));
+    }
+  };
+
+  // Apply date filter
+  const applyDateFilter = () => {
+    let startDateISO: string | undefined;
+    let endDateISO: string | undefined;
+
+    if (dateFilter.selectedRange === 'custom') {
+      // For custom range, use the manually entered dates
+      startDateISO = dateFilter.startDate ? new Date(dateFilter.startDate + 'T00:00:00.000Z').toISOString() : undefined;
+      endDateISO = dateFilter.endDate ? new Date(dateFilter.endDate + 'T23:59:59.999Z').toISOString() : undefined;
+    } else {
+      // For predefined ranges, use the calculated dates
+      const dateRange = getDateRange(dateFilter.selectedRange);
+      startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined;
+      endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined;
+    }
+
+    const updatedFilters = {
+      ...filters,
+      startDate: startDateISO,
+      endDate: endDateISO,
+      pageNumber: 1, // Reset to first page
+    };
+    setFilters(updatedFilters);
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+    fetchAuditHistory(updatedFilters);
+  };
+
+  // Clear date filter
+  const clearDateFilter = () => {
+    setDateFilter({
+      startDate: '',
+      endDate: '',
+      selectedRange: 'today',
+    });
+    const updatedFilters = {
+      ...filters,
+      startDate: undefined,
+      endDate: undefined,
+      pageNumber: 1, // Reset to first page
+    };
+    setFilters(updatedFilters);
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+    fetchAuditHistory(updatedFilters);
+    // Don't hide the panel when clearing - let user decide
   };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -388,6 +496,60 @@ const Page = () => {
 
   const handleRefresh = () => {
     fetchAuditHistory(filters);
+  };
+
+  // Toggle filter panel visibility
+  const toggleFilterPanel = () => {
+    setShowFilterPanel(prev => !prev);
+  };
+
+  // Get predefined date ranges
+  const getDateRange = (range: string) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const last7Days = new Date(today);
+    last7Days.setDate(today.getDate() - 7);
+
+    const last14Days = new Date(today);
+    last14Days.setDate(today.getDate() - 14);
+
+    const last30Days = new Date(today);
+    last30Days.setDate(today.getDate() - 30);
+
+    switch (range) {
+      case 'today':
+        return {
+          startDate: today.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      case 'yesterday':
+        return {
+          startDate: yesterday.toISOString().split('T')[0],
+          endDate: yesterday.toISOString().split('T')[0],
+        };
+      case 'last7Days':
+        return {
+          startDate: last7Days.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      case 'last14Days':
+        return {
+          startDate: last14Days.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      case 'last30Days':
+        return {
+          startDate: last30Days.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      default:
+        return {
+          startDate: '',
+          endDate: '',
+        };
+    }
   };
 
   return (
@@ -432,6 +594,83 @@ const Page = () => {
             mt: 2,
           }}
         >
+          {/* Custom Toolbar with Date Filter */}
+          {showFilterPanel && (
+            <Box
+              sx={{
+                p: 2,
+                borderBottom: 1,
+                borderColor: 'divider',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 2,
+                flexWrap: 'wrap',
+              }}
+            >
+              {/* Date Range Dropdown */}
+              <FormControl sx={{ minWidth: 150 }}>
+                <InputLabel>Date Range</InputLabel>
+                <Select
+                  value={dateFilter.selectedRange}
+                  label='Date Range'
+                  onChange={e => handleDateRangeChange(e.target.value)}
+                  size='small'
+                >
+                  <MenuItem value='today'>Today</MenuItem>
+                  <MenuItem value='yesterday'>Yesterday</MenuItem>
+                  <MenuItem value='last7Days'>Last 7 days</MenuItem>
+                  <MenuItem value='last14Days'>Last 14 days</MenuItem>
+                  <MenuItem value='last30Days'>Last 30 days</MenuItem>
+                  <MenuItem value='custom'>Custom date range</MenuItem>
+                </Select>
+              </FormControl>
+
+              {/* Custom Date Fields - Only show when custom is selected */}
+              {dateFilter.selectedRange === 'custom' && (
+                <>
+                  <TextField
+                    label='Start Date'
+                    type='date'
+                    value={dateFilter.startDate}
+                    onChange={e => handleDateFilterChange('startDate', e.target.value)}
+                    InputLabelProps={{
+                      shrink: true,
+                    }}
+                    size='small'
+                    sx={{ minWidth: 150 }}
+                  />
+                  <TextField
+                    label='End Date'
+                    type='date'
+                    value={dateFilter.endDate}
+                    onChange={e => handleDateFilterChange('endDate', e.target.value)}
+                    InputLabelProps={{
+                      shrink: true,
+                    }}
+                    size='small'
+                    sx={{ minWidth: 150 }}
+                  />
+                </>
+              )}
+
+              {/* Action Buttons */}
+              <Button variant='contained' onClick={applyDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
+                Apply Filter
+              </Button>
+              <Button variant='outlined' onClick={clearDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
+                Clear
+              </Button>
+
+              {/* Active Filters Display */}
+              {(filters.startDate || filters.endDate) && (
+                <Typography variant='body2' color='text.secondary' sx={{ ml: 'auto' }}>
+                  Active: {filters.startDate && new Date(filters.startDate).toLocaleDateString()}
+                  {filters.endDate && ` - ${new Date(filters.endDate).toLocaleDateString()}`}
+                </Typography>
+              )}
+            </Box>
+          )}
+
           <StyledDataGrid
             rows={auditData}
             columns={columns}
@@ -440,11 +679,12 @@ const Page = () => {
             sx={dataGridStylesListView}
             pagination={true}
             paginationMode='server'
+            filterMode='server'
             paginationModel={paginationModel}
             onPaginationModelChange={handlePaginationModelChange}
             loading={loading}
             rowCount={totalCount}
-            pageSizeOptions={[25, 50, 100, 500]}
+            pageSizeOptions={[25, 50, 100]}
             checkboxSelection={false}
             disableRowSelectionOnClick
             disableAggregation
@@ -469,14 +709,18 @@ const Page = () => {
                 loadingState: loading,
                 showCustomMenuButton: false,
                 showFilterButton: false,
-                showCustomFilterButton: false,
+                showCustomFilterButton: true,
+                showSearchBar: false,
                 showExportButton: true,
-                //   onExportButtonClick: handleExport,
+                // onExportButtonClick: handleExport,
                 exportButtonText: 'Export',
                 exportButtonIcon: faDownload,
                 showInviteButton: false,
                 showEllipsisButton: false,
                 showEllipsisMenuButton: false,
+                onCustomFilterButtonClick: toggleFilterPanel,
+                appliedFilterCount: filters.startDate || filters.endDate ? 1 : 0,
+                resetFilters: clearDateFilter,
               } as any,
               columnsPanel: {
                 sx: {

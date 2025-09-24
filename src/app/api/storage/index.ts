@@ -25,9 +25,9 @@ class StorageApi {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Uploading file...');
-        
+
         const environmentTimeout = env.config().timeout;
-        const headers = getHeaders();
+        const headers = getHeaders('multipart/form-data');
 
         // Create FormData for multipart/form-data
         const formData = new FormData();
@@ -36,10 +36,7 @@ class StorageApi {
         const apiURL = getBaseUrl();
         const response = await axios.post(apiURL, formData, {
           timeout: parseInt(environmentTimeout),
-          headers: {
-            ...headers,
-            'Content-Type': 'multipart/form-data',
-          },
+          headers: headers,
         });
 
         // Check if response status is success
@@ -135,9 +132,9 @@ class StorageApi {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Uploading file version...');
-        
+
         const environmentTimeout = env.config().timeout;
-        const headers = getHeaders();
+        const headers = getHeaders('multipart/form-data');
 
         // Create FormData for multipart/form-data
         const formData = new FormData();
@@ -146,10 +143,7 @@ class StorageApi {
         const apiURL = `${getBaseUrl()}/${objectName}/versions`;
         const response = await axios.post(apiURL, formData, {
           timeout: parseInt(environmentTimeout),
-          headers: {
-            ...headers,
-            'Content-Type': 'multipart/form-data',
-          },
+          headers: headers,
         });
 
         // Check if response status is success
@@ -252,13 +246,13 @@ class StorageApi {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Downloading file...');
-        
+
         const environmentTimeout = env.config().timeout;
         const headers = getHeaders();
 
         const apiURL = `${getBaseUrl()}/${objectName}`;
         const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout), 
+          timeout: parseInt(environmentTimeout),
           headers,
           responseType: 'blob', // Important: Set responseType to 'blob' for file downloads
         });
@@ -270,7 +264,7 @@ class StorageApi {
           response.status === HttpStatusCode.Created
         ) {
           // Convert blob to data URL for direct use in img src
-          const dataUrl = await new Promise<string>((resolveBlob) => {
+          const dataUrl = await new Promise<string>(resolveBlob => {
             const reader = new FileReader();
             reader.onload = () => {
               const result = reader.result as string;
@@ -359,7 +353,7 @@ class StorageApi {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Deleting file...');
-        
+
         const environmentTimeout = env.config().timeout;
         const headers = getHeaders();
 

@@ -1,48 +1,108 @@
 export interface User {
-    id: string;
-    avatar?: string;
-    email?: string;
-    name?: string;
-    plan?: string;
-    password?: string;
+  id: string;
+  avatar?: string;
+  email?: string;
+  name?: string;
+  plan?: string;
+  password?: string;
 
-    [key: string]: any;
+  [key: string]: any;
 }
 
-
 export interface UserGridResponseDTO {
-    data: UserGridDTO[];
-    totalCount: number;
-    page: number;
-    pageSize: number;
-    totalPages: number;
+  data: UserGridDTO[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 export interface UserGridDTO {
-    id: string;
-    firstName: string;
-    fullName: string;
-    lastName: string;
-    phoneNo: string;
-    email: string;
-    jobTitle: string;
-    team: string;
-    isSystemAdmin: string;
-    createdAt: Date;
-    updatedAt: Date;
-    createdBy: string;
-    updatedBy: string;
-    isDeleted: boolean;
-    lastActive: Date;
-    lastLoginAt: Date | string;
+  id: string;
+  firstName: string;
+  fullName: string;
+  lastName: string;
+  phoneNo: string;
+  email: string;
+  jobTitle: string;
+  team: string;
+  isSystemAdmin: string;
+  createdAt: Date;
+  updatedAt: Date;
+  createdBy: string;
+  updatedBy: string;
+  isDeleted: boolean;
+  lastActive: Date;
+  lastLoginAt: Date | string;
 }
 
 export interface CreateUsersQueueRequest {
-    firstName: string;
-    lastName: string;
-    email: string;
-    isSystemAdmin: boolean;
-    workspace: string | any;
-    shouldInvite: boolean;
-    workspaces: any;
+  firstName: string;
+  lastName: string;
+  email: string;
+  isSystemAdmin: boolean;
+  workspace: string | any;
+  shouldInvite: boolean;
+  workspaces: any;
+}
+
+export interface UpdateUserRequest {
+  firstName?: string;
+  lastName?: string;
+  profilePicture?: string;
+  jobTitle?: string;
+  team?: string;
+  phoneNo?: string;
+}
+
+export interface UpdateUserResponse {
+  id: string;
+  firstName: string;
+  lastName: string;
+  profilePicture: string;
+  jobTitle: string;
+  team: string;
+  phoneNo: string;
+  updatedAt: string;
+}
+
+export interface GetUserDetailsResponse {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  email: string;
+  profilePicture: string;
+  jobTitle: string;
+  team: string;
+  phoneNo: string;
+  workspaces: number[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateUserRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  isSystemAdmin?: boolean;
+  shouldInvite?: boolean;
+  workspaces?: { id: number }[] | null;
+}
+
+export interface CreateUserResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  createdAt: string;
+}
+
+export interface Workspace {
+  id: number;
+  name: string;
+}
+
+export interface GetWorkspacesResponse {
+  workspaces: Workspace[];
 }
