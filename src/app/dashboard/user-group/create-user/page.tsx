@@ -37,16 +37,16 @@ const Page = () => {
   const handleCreateUser = async (values: any) => {
     try {
       setIsSubmitting(true);
-      
+
       // Get workspace array from the form values
       const selectedWorkspaces = values.workspace;
-      
+
       // Format workspaces as array of objects with id property
       let formattedWorkspaces = null;
       if (selectedWorkspaces && selectedWorkspaces.length > 0) {
         formattedWorkspaces = selectedWorkspaces.map(workspace => ({ id: workspace.id }));
       }
-      
+
       const createUserRequest = {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -57,7 +57,7 @@ const Page = () => {
       };
 
       await userApi.createUser(createUserRequest);
-      
+
       if (createAnother) {
         // Reset form for "Create another" functionality
         formRef.current?.resetForm();
@@ -67,10 +67,10 @@ const Page = () => {
         // Show success dialog
         setDialogOpen(true);
       }
-      
     } catch (error) {
+      debugger;
       console.error('Failed to create user:', error);
-      toast.error('Failed to create user. Please try again.');
+      showSnackbar('error', error?.error?.errors[0]);
     } finally {
       setIsSubmitting(false);
     }
@@ -116,25 +116,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                gap={1}
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.users.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.users.index} variant='h2'>
                     Users & Groups
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -146,7 +135,7 @@ const Page = () => {
               </Stack>
             </>
           }
-          subTitle="Initiate the user creation process by providing the required details below"
+          subTitle='Initiate the user creation process by providing the required details below'
           showProjectInfo={true}
         />
       );
@@ -156,7 +145,7 @@ const Page = () => {
   return (
     <UserGroupPermissionGuard>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: '1px solid',
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           marginTop: '8px',
@@ -169,11 +158,7 @@ const Page = () => {
         }}
         autoHide={true}
       >
-        <UserCreateForm 
-          ref={formRef}
-          onFormSubmit={handleCreateUser}
-          isSubmitting={isSubmitting}
-        />
+        <UserCreateForm ref={formRef} onFormSubmit={handleCreateUser} isSubmitting={isSubmitting} />
       </Scrollbar>
       <Grid
         pt={2}
@@ -184,66 +169,38 @@ const Page = () => {
           position: 'sticky',
           bottom: 0,
           width: '100%',
-          backgroundColor: (theme) => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
+          backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
           zIndex: 1,
         }}
       >
-        <Grid
-          xl={11}
-          lg={12}
-          sx={{ margin: '0 auto' }}
-        >
-          <Stack
-            direction="row"
-            spacing={2}
-            justifyContent="flex-end"
-          >
+        <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+          <Stack direction='row' spacing={2} justifyContent='flex-end'>
             {loading ? (
-              <Skeleton
-                width={80}
-                height={42}
-                animation="wave"
-                variant="rounded"
-              />
+              <Skeleton width={80} height={42} animation='wave' variant='rounded' />
             ) : (
               <Button
-                variant="text"
+                variant='text'
                 onClick={() => {
                   handleCancelDialogOpen();
                 }}
-                color="inherit"
+                color='inherit'
               >
                 Cancel
               </Button>
             )}
             {loading ? (
-              <Skeleton
-                width={80}
-                height={42}
-                animation="wave"
-                variant="rounded"
-              />
+              <Skeleton width={80} height={42} animation='wave' variant='rounded' />
             ) : (
-              <Button
-                type="submit"
-                variant="contained"
-                onClick={handleSave}
-                disabled={isSubmitting}
-              >
+              <Button type='submit' variant='contained' onClick={handleSave} disabled={isSubmitting}>
                 {isSubmitting ? 'Saving...' : 'Save'}
               </Button>
             )}
             {loading ? (
-              <Skeleton
-                width={209}
-                height={42}
-                animation="wave"
-                variant="rounded"
-              />
+              <Skeleton width={209} height={42} animation='wave' variant='rounded' />
             ) : (
               <Button
-                type="submit"
-                variant="contained"
+                type='submit'
+                variant='contained'
                 onClick={handleSaveAndCreateAnother}
                 disabled={isSubmitting}
                 sx={{ width: { xs: '100%', lg: 'auto' } }}
@@ -258,11 +215,11 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faMemoCircleCheck}
-        iconBackgroundColor="#16B364"
-        title="Success"
-        content="The new user account has been successfully created. You can now manage this account and assign relevant permission as needed."
-        button1Text="Assign Role & Permissions"
-        button2Text="OK"
+        iconBackgroundColor='#16B364'
+        title='Success'
+        content='The new user account has been successfully created. You can now manage this account and assign relevant permission as needed.'
+        button1Text='Assign Role & Permissions'
+        button2Text='OK'
         Button1={handleCreateAnother}
         Button2={handleOnOK}
       />
@@ -270,11 +227,11 @@ const Page = () => {
         isOpen={isCancelDialogOpen}
         onClose={handleDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="#f79009"
-        title="Discard"
-        content="Are you sure you want to discard this user creation. All entered information will be lost."
-        button1Text="No"
-        button2Text="Yes"
+        iconBackgroundColor='#f79009'
+        title='Discard'
+        content='Are you sure you want to discard this user creation. All entered information will be lost.'
+        button1Text='No'
+        button2Text='Yes'
         Button1={handleDialogClose}
         Button2={handleYesOnCancel}
       />

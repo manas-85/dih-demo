@@ -1,103 +1,70 @@
-﻿import {
-    createAPIString,
-    createMultiOptionAPIString,
-    createMultiOptionAPIStringNoMethodName
-} from '@/lib/utils/api-url-create';
-import {throwAxiosError} from '@/lib/utils/axios-error-handler';
-import {env} from '@/lib/utils/environment';
-import axios, {HttpStatusCode} from 'axios';
-import {useAuthStore} from 'src/lib/stores/auth-store';
-import {FilterResponseDTO} from "@/types/fiter-shared";
+﻿import { createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
+import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
+import { env } from '@/lib/utils/environment';
+import axios from 'axios';
+import { GetWorkspacesResponse } from '@/types/user';
 
 class WorkspacesApi {
+  /**
+   * Get all workspaces
+   * @returns {Promise<GetWorkspacesResponse>}
+   */
+  async getWorkspaces(): Promise<GetWorkspacesResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting workspaces...');
 
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
 
-    async GetAllWorkspacesAsync(): Promise<any> {
-        return new Promise(async (resolve, reject) => {
-            try {
+        const apiURL = `${environmentPassing}/api/${apiVersion}/workspaces`;
 
-                
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
+        const data = await handleApiCall<any>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
 
-                // Get authentication data from auth store
-                const authStore = useAuthStore.getState();
-                const {token, user} = authStore;
-
-                // Get tenant ID from user object in auth store
-                const tenantId = user?.tenantId || null;
-
-                
-                const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'workspaces', apiVersion, 'GET');
-                const response = await axios.get(apiURL, {
-                    timeout: parseInt(environmentTimeout),
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`,
-                        'X-Tenant-Id': tenantId,
-                    },
-                });
-
-                
-
-                // Check if response status is success (200 or 201)
-                if (response.status === HttpStatusCode.Ok || response.status === HttpStatusCode.Accepted || response.status === HttpStatusCode.Created) {
-                    resolve({
-                        data: response.data,
-                        status: response.status
-                    });
-                } else {
-                    // Handle unexpected success status codes
-                    reject({
-                        error: 'Unexpected response status',
-                        status: response.status,
-                        data: response.data
-                    });
-                }
-
-            } catch (error) {
-                // Handle axios errors and other failures
-                const axiosError = error as any;
-                if (axiosError.response) {
-                    // Server responded with error status
-                    const status = axiosError.response.status;
-                    const errorData = axiosError.response.data || axiosError.message;
-
-                    // Handle specific error status codes
-                    if (status === HttpStatusCode.BadRequest) {
-                        // 400 Bad Request - return error with status
-                        reject({
-                            error: errorData,
-                            status: status,
-                            message: 'Bad Request - Invalid data provided'
-                        });
-                    } else {
-                        // Other server errors
-                        reject({
-                            error: errorData,
-                            status: status
-                        });
-                    }
-                } else if (axiosError.request) {
-                    // Request was made but no response received
-                    reject({
-                        error: 'No response received from server',
-                        status: 0,
-                        message: 'Network error - Unable to connect to server'
-                    });
-                } else {
-                    // Something else happened
-                    reject({
-                        error: axiosError.message || 'Unknown error occurred',
-                        status: 0,
-                        message: 'Unexpected error occurred'
-                    });
-                }
-            }
+        resolve({
+          workspaces: data?.workspaces || [],
         });
-    }
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get all workspaces
+   * @returns {Promise<GetWorkspacesResponse>}
+   */
+  async GetAllWorkspacesAsync(): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'workspaces', apiVersion, 'GET');
+
+        const data = await handleApiCall<any>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve({
+          data: data,
+          status: 200,
+        });
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
 
 export const WorkspacesApiInstance = new WorkspacesApi();
- 
