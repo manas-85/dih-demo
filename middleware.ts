@@ -11,6 +11,9 @@ const publicRoutes = [
   '/api/auth/register',
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
+  '/api/auth/set-refresh-token',
+  '/api/auth/clear-refresh-token',
+  '/api/auth/get-refresh-token',
 ];
 
 // Routes that require authentication

@@ -1,5 +1,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { RateLimiter, defaultRateLimiter } from '@/lib/utils/rateLimiter';
+import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
+import { useAuthStore } from '@/lib/stores/auth-store';
 
 // API Response types (copied from client.ts to avoid circular dependency)
 export interface ApiResponse<T> {
@@ -42,9 +44,24 @@ const createRateLimitedApiClient = (customRateLimiter?: RateLimiter): AxiosInsta
     },
   });
 
-  // Request interceptor for rate limiting
+  // Request interceptor for rate limiting and auth
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
+      // Add auth token from auth store
+      const authStore = useAuthStore.getState();
+      if (authStore.token) {
+        config.headers.Authorization = `Bearer ${authStore.token}`;
+      }
+
+      // Add tenant header
+      const tenantId = authStore.user?.tenantId;
+      if (tenantId) {
+        config.headers['X-Tenant-Id'] = tenantId;
+      }
+
+      // Add correlation ID
+      config.headers['X-Correlation-ID'] = generateCorrelationId();
+
       // Default rate limiting is enabled unless explicitly disabled
       const shouldRateLimit = config.rateLimit !== false;
 
@@ -67,13 +84,15 @@ const createRateLimitedApiClient = (customRateLimiter?: RateLimiter): AxiosInsta
     error => Promise.reject(error)
   );
 
-  // Response interceptor (same as original client)
+  // Response interceptor with unified token refresh
   client.interceptors.response.use(
     (response: AxiosResponse) => response,
     async (error: AxiosError) => {
       if (error.response?.status === 401) {
-        // Handle token refresh
-        return handleTokenRefresh(error);
+        // Use the unified token refresh manager
+        if (error.config) {
+          return unifiedTokenRefreshManager.refreshTokenForRequest(error.config);
+        }
       }
       return Promise.reject(error);
     }
@@ -82,17 +101,7 @@ const createRateLimitedApiClient = (customRateLimiter?: RateLimiter): AxiosInsta
   return client;
 };
 
-// Helper functions (same as original client)
-const getAuthToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('authToken');
-};
-
-const getTenantId = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('tenantId');
-};
-
+// Helper functions
 const generateCorrelationId = (): string => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -103,39 +112,6 @@ const generateCorrelationId = (): string => {
     const v = c === 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
-};
-
-const handleTokenRefresh = async (error: AxiosError) => {
-  try {
-    const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) {
-      throw new Error('No refresh token available');
-    }
-
-    const response = await axios.post('/api/auth/refresh', {
-      refreshToken,
-    });
-
-    const { token } = response.data.data;
-    localStorage.setItem('authToken', token);
-
-    // Retry the original request
-    if (error.config) {
-      error.config.headers.Authorization = `Bearer ${token}`;
-      return axios.request(error.config);
-    }
-  } catch (refreshError) {
-    // Redirect to login
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-
-    if (typeof window !== 'undefined') {
-      window.location.href = '/auth/login';
-    }
-  }
-
-  return Promise.reject(error);
 };
 
 // Create the rate-limited client with auth interceptors
