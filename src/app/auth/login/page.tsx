@@ -239,7 +239,7 @@ const Page = () => {
                                 minHeight: '400px',
                             }} */
                         >
-                            <Stack gap={0.5}>
+                            <Stack gap={0.5} width='100%'>
                                     {/* <Typography
                                         variant="h5"
                                         sx={{fontWeight: 600, color: 'text.primary'}}

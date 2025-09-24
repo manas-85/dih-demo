@@ -1,6 +1,7 @@
 import {create} from 'zustand';
 import {devtools, persist} from 'zustand/middleware';
-import {tokenRefreshService} from 'src/lib/services/token-refresh-service';
+import {unifiedTokenRefreshManager} from 'src/lib/services/unified-token-refresh-manager';
+import {refreshTokenCookieService} from 'src/lib/services/refresh-token-cookie-service';
 import {safeGetItem, safeSetItem, safeRemoveItem} from 'src/lib/utils/safe-storage';
 
 // Types
@@ -45,7 +46,7 @@ interface AuthStore {
     // State
     user: User | null;
     token: string | null;
-    refreshToken: string | null;
+    refreshToken: string | null; // Keep for backward compatibility, but not persisted
     isAuthenticated: boolean;
     isLoading: boolean;
     sessionExpiry: Date | null;
@@ -53,14 +54,15 @@ interface AuthStore {
     verificationData: VerificationData | null;
 
     // Actions
-    setAuth: (session: AuthSession) => void;
-    clearAuth: () => void;
+    setAuth: (session: AuthSession) => Promise<void>;
+    clearAuth: () => Promise<void>;
     setUser: (user: User) => void;
     setLoading: (loading: boolean) => void;
     updateUserPreferences: (preferences: Partial<User['preferences']>) => void;
     setVerificationData: (data: VerificationData) => void;
     clearVerificationData: () => void;
-    initialize: () => void;
+    initialize: () => Promise<void>;
+    getRefreshToken: () => Promise<string | null>;
 
     // Computed
     isTokenExpired: () => boolean;
@@ -82,13 +84,21 @@ export const useAuthStore = create<AuthStore>()(
                 verificationData: null,
 
                 // Actions
-                setAuth: session => {
+                setAuth: async (session) => {
+                    // Store refresh token in httpOnly cookie
+                    if (session.refreshToken) {
+                        const cookieSetSuccess = await refreshTokenCookieService.setRefreshToken(session.refreshToken);
+                        if (!cookieSetSuccess) {
+                            console.error('Failed to set refresh token cookie');
+                        }
+                    }
+
                     set(
                         {
                             user: session.user,
                             token: session.token,
                             expiresAt: session.expiresAt,
-                            refreshToken: session.refreshToken,
+                            refreshToken: session.refreshToken, // Keep in memory for backward compatibility
                             sessionExpiry: session.expiresAt,
                             isAuthenticated: true,
                             isLoading: false,
@@ -99,13 +109,19 @@ export const useAuthStore = create<AuthStore>()(
 
                     // Start token refresh service if we have a refresh token and user is authenticated
                     if (session.refreshToken && session.user) {
-                        tokenRefreshService.start();
+                        unifiedTokenRefreshManager.start();
                     }
                 },
 
-                clearAuth: () => {
+                clearAuth: async () => {
                     // Stop token refresh service
-                    tokenRefreshService.stop();
+                    unifiedTokenRefreshManager.stop();
+
+                    // Clear refresh token from httpOnly cookie
+                    const cookieClearSuccess = await refreshTokenCookieService.clearRefreshToken();
+                    if (!cookieClearSuccess) {
+                        console.error('Failed to clear refresh token cookie');
+                    }
 
                     set(
                         {
@@ -153,14 +169,27 @@ export const useAuthStore = create<AuthStore>()(
                     set({verificationData: null}, false, 'clearVerificationData');
                 },
 
-                initialize: () => {
+                initialize: async () => {
                     // With persist middleware, state is automatically restored from localStorage
                     // We just need to start the token refresh service if we have valid auth data
                     const {token, user, isAuthenticated} = get();
 
                     if (token && user && isAuthenticated) {
-                        tokenRefreshService.start();
+                        // Check if refresh token cookie exists
+                        const hasRefreshToken = await refreshTokenCookieService.hasRefreshToken();
+                        if (hasRefreshToken) {
+                            unifiedTokenRefreshManager.start();
+                        } else {
+                            console.warn('No refresh token cookie found, clearing auth state');
+                            // Clear auth state if no refresh token cookie exists
+                            await get().clearAuth();
+                        }
                     }
+                },
+
+                getRefreshToken: async () => {
+                    // Get refresh token from httpOnly cookie
+                    return await refreshTokenCookieService.getRefreshToken();
                 },
 
                 // Computed methods
@@ -180,11 +209,11 @@ export const useAuthStore = create<AuthStore>()(
             }),
             {
                 name: 'auth-store',
-                // Persist all necessary state for authentication
+                // Persist all necessary state for authentication (excluding refresh token)
                 partialize: state => ({
                     user: state.user,
                     token: state.token,
-                    refreshToken: state.refreshToken,
+                    // refreshToken: state.refreshToken, // Not persisted - stored in httpOnly cookie
                     sessionExpiry: state.sessionExpiry,
                     expiresAt: state.expiresAt,
                     isAuthenticated: state.isAuthenticated,
@@ -226,12 +255,10 @@ export const useAuthStore = create<AuthStore>()(
                         // Clear potentially corrupted data
                         safeRemoveItem('auth-store');
                     } else if (state) {
-                        // Start token refresh service after successful rehydration
+                        // Initialize auth state after successful rehydration
                         // Use setTimeout to ensure store is fully initialized
-                        setTimeout(() => {
-                            if (state.token && state.user && state.isAuthenticated) {
-                                tokenRefreshService.start();
-                            }
+                        setTimeout(async () => {
+                            await state.initialize();
                         }, 100);
                     }
                 },
@@ -262,5 +289,6 @@ export const useAuthActions = () =>
         setVerificationData: state.setVerificationData,
         clearVerificationData: state.clearVerificationData,
         initialize: state.initialize,
+        getRefreshToken: state.getRefreshToken,
     }));
 
