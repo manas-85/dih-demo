@@ -147,7 +147,7 @@ const Page = () => {
       >
         {/* Title */}
         <Stack spacing={1} alignItems="center">
-            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop:'80px !important', marginBottom:'32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
               <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
             </Box>
           <Typography
