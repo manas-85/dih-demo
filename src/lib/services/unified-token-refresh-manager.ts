@@ -1,6 +1,7 @@
 import { authApi } from 'src/app/api/auth';
 import { useAuthStore } from 'src/lib/stores/auth-store';
 import { refreshTokenCookieService } from './refresh-token-cookie-service';
+import { requestQueueManager } from './request-queue-manager';
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 
 /**
@@ -140,29 +141,15 @@ class UnifiedTokenRefreshManager {
      * Handle token refresh for a specific request (used by HTTP interceptors)
      * This method coordinates with the unified refresh system to handle multiple simultaneous 401s
      */
-    async refreshTokenForRequest(config: AxiosRequestConfig): Promise<AxiosResponse> {
-        // If already refreshing, wait for it to complete
+    async refreshTokenForRequest(config: AxiosRequestConfig): Promise<any> {
+        // If already refreshing, queue the request and wait for refresh to complete
         if (this.isRefreshing && this.refreshPromise) {
-            console.log('🔄 Token refresh already in progress, waiting...');
+            console.log('🔄 Token refresh already in progress, queuing request...');
             try {
-                await this.refreshPromise;
-                
-                // Get the updated token and retry the request
-                const authStore = this.getAuthStoreState();
-                if (authStore?.token) {
-                    const updatedConfig = {
-                        ...config,
-                        headers: {
-                            ...config.headers,
-                            Authorization: `Bearer ${authStore.token}`,
-                        },
-                    };
-                    return axios.request(updatedConfig);
-                } else {
-                    throw new Error('Token refresh completed but no token available');
-                }
+                // Queue the request to be processed after refresh completes
+                return await requestQueueManager.addRequest(config);
             } catch (error) {
-                // If the refresh failed, throw the error
+                // If queuing fails, throw the error
                 throw error;
             }
         }
@@ -230,6 +217,9 @@ class UnifiedTokenRefreshManager {
                     user: authStore.user!, // Keep existing user data
                 });
 
+                // Process all queued requests with the new token
+                await requestQueueManager.processQueuedRequests(refreshResponse.accessToken);
+
                 // If this was triggered by a request, retry the original request
                 if (source === 'request' && config) {
                     const updatedConfig = {
@@ -251,6 +241,9 @@ class UnifiedTokenRefreshManager {
 
         } catch (error) {
             console.error('❌ Token refresh failed:', error);
+
+            // Reject all queued requests with the error
+            requestQueueManager.rejectAllRequests(error);
 
             // Handle refresh failure (logout user)
             this.handleRefreshFailure();
@@ -301,11 +294,17 @@ class UnifiedTokenRefreshManager {
         isRefreshing: boolean;
         hasActivePromise: boolean;
         isTimerActive: boolean;
+        queueStatus: {
+            size: number;
+            oldestRequestAge: number;
+            isActive: boolean;
+        };
     } {
         return {
             isRefreshing: this.isRefreshing,
             hasActivePromise: this.refreshPromise !== null,
             isTimerActive: this.refreshTimer !== null,
+            queueStatus: requestQueueManager.getQueueStatus(),
         };
     }
 
@@ -316,7 +315,8 @@ class UnifiedTokenRefreshManager {
         this.stop();
         this.isRefreshing = false;
         this.refreshPromise = null;
-        console.log('🛑 Force stopped all refresh operations');
+        requestQueueManager.clearQueue();
+        console.log('🛑 Force stopped all refresh operations and cleared request queue');
     }
 }
 
