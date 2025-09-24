@@ -10,6 +10,13 @@ export const dataGridStylesListView: SxProps = {
   },
   '& .MuiDataGrid-columnSeparator': {
     color: 'neutral.400',
+    visibility: 'hidden',
+    '& .MuiSvgIcon-root': {
+      fontSize: '1rem',
+    },
+  },
+  '& .MuiDataGrid-columnHeaders:hover .MuiDataGrid-columnSeparator': {
+    visibility: 'visible',
   },
   /* '& .MuiDataGrid-columnHeaders': {
     borderRadius: 0,

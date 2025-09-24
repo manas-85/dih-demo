@@ -68,6 +68,7 @@ export const Layout: FC<LayoutProps> = (props) => {
   const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
   const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
   const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
+  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
 
   return (
     <Box
@@ -95,7 +96,7 @@ export const Layout: FC<LayoutProps> = (props) => {
                   margin: '0 auto',
                   backgroundImage: 'url("/assets/login-images/forgot-password-bg.png")',
                   backgroundSize: 'contain',
-                  backgroundPosition: '0 142px',
+                  backgroundPosition: SmallMobileSize ? '0 82px' : '0 142px',
                   backgroundRepeat: 'no-repeat',
                   display: 'flex',
                   flexDirection: 'column',
@@ -103,7 +104,8 @@ export const Layout: FC<LayoutProps> = (props) => {
                   alignItems: 'center',
                   height: 'calc(100% + 96px)',
                   px: mobileSize ? 2.5 : 12,
-                  py: 12,
+                  pt: SmallMobileSize ? 6 : 12,
+                  pb: SmallMobileSize ? 14 : 12,
                   zIndex: 1,
                   position: 'relative',
                 }}
@@ -171,6 +173,7 @@ export const Layout: FC<LayoutProps> = (props) => {
               <Stack
                 sx={{
                   width: '100%',
+                  py: mobileSize ? '112px' : '0',
                 }}
               >
                 <Box mb={4}>
@@ -186,9 +189,12 @@ export const Layout: FC<LayoutProps> = (props) => {
               {TabletSize && (
                 <>
                   {!isRegisterPage && !isVerifyPage && !isCreatePasswordPage && !isProfileSetupPage && (
-                    <Stack sx={{ position: 'absolute',
-                      bottom: 30,
-                      width: 'calc(100% - 40px)',
+                    <Stack sx={{ position: 'fixed',
+                      bottom: 0,
+                      backgroundColor: 'common.white',
+                      py: 3.75,
+                      px: 2.5,
+                      width: '100%',
                       left: '50%',
                       transform: 'translateX(-50%)',
                       zIndex: 10,
