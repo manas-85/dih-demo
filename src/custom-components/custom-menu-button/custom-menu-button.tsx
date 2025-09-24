@@ -206,7 +206,7 @@ const CustomMenuButton: React.FC<CustomMenuButtonProps> = ({
           } else if (item.title === 'divider') {
             return <Divider key={index} />;
           } else {
-            return <React.Fragment key={index}>{item.content}</React.Fragment>;
+            return item?.content ? React.cloneElement(item?.content as React.ReactElement, { key: index }) : null;
           }
         })}
       </Menu>

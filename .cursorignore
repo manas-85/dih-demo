@@ -1,0 +1,91 @@
+# Cursor IDE ignore file for better indexing performance
+
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+.yarn/
+package-lock.json
+pnpm-lock.yaml
+
+# Build outputs
+.next/
+out/
+build/
+dist/
+
+# Environment files
+.env*
+!.env.example
+
+# Logs
+*.log
+log/
+logs/
+
+# Test coverage
+coverage/
+test-results/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Security reports
+security-reports/
+dependency-check-data/
+
+# Large binary files
+*.pdf
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Media files (keep only essential ones)
+public/assets/locationMedia/
+public/assets/augment-gifs/
+*.mp4
+*.avi
+*.mov
+*.wmv
+
+# Documentation build outputs
+docs/_build/
+docs/.doctrees/
+
+# Storybook build
+storybook-static/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Vercel
+.vercel/
+
+# Docker
+.dockerignore
+
+# CI/CD
+.gitlab-ci.yml
+.travis.yml
+.circleci/
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Lock files (keep package-lock.json for dependency resolution)
+yarn.lock
