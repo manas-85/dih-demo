@@ -1,5 +1,5 @@
-import {useAuthStore} from "../stores/auth-store";
-import {env} from "./environment";
+import { useAuthStore } from '../stores/auth-store';
+import { env } from './environment';
 
 /**
  * Creates an API URL string with multiple query parameters.
@@ -14,22 +14,22 @@ import {env} from "./environment";
  * @throws Will throw an error if any of the required parameters are missing.
  */
 export function createMultiOptionAPIString(
-    APIReference: string,
-    ControllerName: string,
-    methodName: string,
-    incomingAPIVersion?: number | string,
-    HttpMethod?: "GET" | "POST" | "PUT" | "DELETE",
-    Parameters: { Key: string; Value: string | number | boolean | null }[] = []
+  APIReference: string,
+  ControllerName: string,
+  methodName: string,
+  incomingAPIVersion?: number | string,
+  HttpMethod?: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  Parameters: { Key: string; Value: string | number | boolean | null }[] = []
 ): string {
-    if (!APIReference || !ControllerName || !methodName) {
-        throw new Error("There is an issue with URL");
-    }
+  if (!APIReference || !ControllerName || !methodName) {
+    throw new Error('There is an issue with URL');
+  }
 
-    const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}/${methodName}`;
+  const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}/${methodName}`;
 
-    const queryString = Parameters.map((param) => `${encodeURIComponent(param.Key)}=${param.Value}`).join("&");
+  const queryString = Parameters.map(param => `${encodeURIComponent(param.Key)}=${param.Value}`).join('&');
 
-    return queryString ? `${baseUrl}?${queryString}` : baseUrl;
+  return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
 
 /**
@@ -46,74 +46,81 @@ export function createMultiOptionAPIString(
  * @throws Will throw an error if any of the required parameters are missing.
  */
 export function createAPIString(
-    APIReference: string,
-    ControllerName: string,
-    methodName: string,
-    IsPost = true,
-    incomingAPIVersion?: number | string,
-    OptionParams?: string,
-    OptionParamsValue?: string | number | boolean | null
+  APIReference: string,
+  ControllerName: string,
+  methodName: string,
+  IsPost = true,
+  incomingAPIVersion?: number | string,
+  OptionParams?: string,
+  OptionParamsValue?: string | number | boolean | null
 ): string {
-    if (!APIReference || !ControllerName || !methodName) {
-        throw new Error("There is an issue with URL");
-    }
+  if (!APIReference || !ControllerName || !methodName) {
+    throw new Error('There is an issue with URL');
+  }
 
-    const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}/${methodName}`;
-    if (IsPost) {
-        return baseUrl;
-    }
+  const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}/${methodName}`;
+  if (IsPost) {
+    return baseUrl;
+  }
 
-    if (OptionParams) {
-        return `${baseUrl}?${OptionParams}=${OptionParamsValue}`;
-
-    } else {
-        return `${baseUrl}`;
-
-    }
+  if (OptionParams) {
+    return `${baseUrl}?${OptionParams}=${OptionParamsValue}`;
+  } else {
+    return `${baseUrl}`;
+  }
 }
 
-
 export function createMultiOptionAPIStringNoMethodName(
-    APIReference: string,
-    ControllerName: string,
-    incomingAPIVersion?: number | string,
-    HttpMethod?: "GET" | "POST" | "PUT" | "DELETE",
-    Parameters: { Key: string; Value: string | number | boolean | null }[] = []) {
-    if (!APIReference || !ControllerName) {
-        throw new Error("There is an issue with URL");
-    }
+  APIReference: string,
+  ControllerName: string,
+  incomingAPIVersion?: number | string,
+  HttpMethod?: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  Parameters: { Key: string; Value: string | number | boolean | null }[] = []
+) {
+  if (!APIReference || !ControllerName) {
+    throw new Error('There is an issue with URL');
+  }
 
-    const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}`;
+  const baseUrl = `${APIReference}/api/${incomingAPIVersion}/${ControllerName}`;
 
-    const queryString = Parameters.map((param) => `${(param.Key)}=${param.Value}`).join("&");
+  const queryString = Parameters.map(param => `${param.Key}=${param.Value}`).join('&');
 
-    return queryString ? `${baseUrl}?${queryString}` : baseUrl;
+  return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
 
 /**
- * Get the headers for the request.
- * @returns The headers for the request.
+ * Get the headers for the request with configurable options.
+ *
+ * @param contentType - The content type for the request. Defaults to 'application/json'.
+ * @param includeToken - Whether to include the authorization token in headers. Defaults to true.
+ * @param includeTenantId - Whether to include the tenant ID in headers. Defaults to true.
+ * @returns The headers for the request with the specified configuration.
  */
-export function getHeaders(): Record<string, string> {
-    // Get authentication data from auth store
-    const authStore = useAuthStore.getState();
-    const {token, user} = authStore;
+export function getHeaders(
+  contentType: 'application/json' | 'multipart/form-data' | 'application/x-www-form-urlencoded' | 'text/plain' = 'application/json',
+  includeToken: boolean = true,
+  includeTenantId: boolean = true
+): Record<string, string> {
+  // Get authentication data from auth store
+  const authStore = useAuthStore.getState();
+  const { token, user } = authStore;
 
-    // Get tenant ID from user object in auth store
-    const tenantId = user?.tenantId || null;
+  // Get tenant ID from user object in auth store
+  const tenantId = user?.tenantId || null;
 
-    const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    'Content-Type': contentType,
+  };
 
-    // Add Authorization header if token is available
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
+  // Add Authorization header if token is available and includeToken is true
+  if (token && includeToken) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
 
-    // Add optional tenant header if available
-    if (tenantId) {
-        headers['X-Tenant-Id'] = tenantId;
-    }
+  // Add optional tenant header if available and includeTenantId is true
+  if (tenantId && includeTenantId) {
+    headers['X-Tenant-Id'] = tenantId;
+  }
 
-    return headers;
+  return headers;
 }
-

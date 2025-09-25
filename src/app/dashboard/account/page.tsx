@@ -18,7 +18,7 @@ import { paths } from 'src/paths';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { RouterLink } from 'src/components/router-link';
 import { useAuthStore } from '@/lib/stores/auth-store';
-import {userApi} from '@/app/api/Users';
+import { userApi } from '@/app/api/Users';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
 
@@ -59,7 +59,7 @@ const Page = () => {
     if (user?.profilePicture) {
       setFormData(prev => ({
         ...prev,
-        profilePicture: user.profilePicture
+        profilePicture: user.profilePicture,
       }));
     }
   }, [user?.profilePicture]);
@@ -70,7 +70,7 @@ const Page = () => {
       if (!user?.id) {
         return;
       }
-      
+
       if (isFetchingRef.current) {
         return;
       }
@@ -78,7 +78,7 @@ const Page = () => {
       isFetchingRef.current = true;
       try {
         const userDetails = await userApi.getUserDetails(user.id);
-        
+
         // Set form data from API response
         setFormData({
           firstName: userDetails.firstName || '',
@@ -104,7 +104,7 @@ const Page = () => {
   const handleFormChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
@@ -116,7 +116,7 @@ const Page = () => {
       setUploadedFileObjectPath(uploadResponse.objectName);
       setFormData(prev => ({
         ...prev,
-        profilePicture: uploadResponse.objectName
+        profilePicture: uploadResponse.objectName,
       }));
       showSnackbar('success', 'Profile picture uploaded successfully', '0');
     } catch (error) {
@@ -146,7 +146,7 @@ const Page = () => {
       };
 
       const response = await userApi.updateUser(user.id, updateData);
-      
+
       // Update the auth store with the new user data
       const updatedUser = {
         ...user,
@@ -155,18 +155,19 @@ const Page = () => {
         profilePicture: response.profilePicture,
         updatedAt: new Date(response.updatedAt),
       };
-      
+
       // Add additional fields that might not be in the User type
       (updatedUser as any).phoneNo = response.phoneNo;
       (updatedUser as any).team = response.team;
       (updatedUser as any).jobTitle = response.jobTitle;
-      
+
       authStore.setUser(updatedUser);
 
       // Download the newly uploaded profile picture and update auth store
       if (response.profilePicture) {
-        storageApi.downloadFile(response.profilePicture)
-          .then((profilePictureDataUrl) => {
+        storageApi
+          .downloadFile(response.profilePicture)
+          .then(profilePictureDataUrl => {
             // Update the user with the downloaded profile picture data URL
             const userWithProfilePicture = {
               ...updatedUser,
@@ -175,20 +176,20 @@ const Page = () => {
             authStore.setUser(userWithProfilePicture);
             console.log('Profile picture downloaded and updated in auth store');
           })
-          .catch((error) => {
+          .catch(error => {
             console.warn('Failed to download updated profile picture:', error);
             // Keep the object name as fallback
           });
       }
 
       showSnackbar('success', 'Profile updated successfully', '0');
-      
+
       // Reset file selection flag to allow auth store updates
       setResetFileSelection(true);
       setTimeout(() => {
         setResetFileSelection(false);
       }, 100);
-      
+
       // Navigate to dashboard after successful update
       setTimeout(() => {
         router.push(paths.dashboard.index);
@@ -228,27 +229,22 @@ const Page = () => {
           {isLoadingUserDetails ? (
             <Card>
               <CardContent>
-                <Stack
-                  spacing={3}
-                  alignItems="center"
-                  justifyContent="center"
-                  sx={{ py: 8, minHeight: 400 }}
-                >
-                  <CircularProgress 
-                    size={48} 
+                <Stack spacing={3} alignItems='center' justifyContent='center' sx={{ py: 8, minHeight: 400 }}>
+                  <CircularProgress
+                    size={48}
                     thickness={4}
-                    sx={{ 
+                    sx={{
                       color: 'primary.main',
                       '& .MuiCircularProgress-circle': {
                         strokeLinecap: 'round',
-                      }
-                    }} 
+                      },
+                    }}
                   />
-                  <Stack spacing={1} alignItems="center">
-                    <Typography variant="h6" color="text.primary">
+                  <Stack spacing={1} alignItems='center'>
+                    <Typography variant='h6' color='text.primary'>
                       Loading your profile
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" textAlign="center">
+                    <Typography variant='body2' color='text.secondary' textAlign='center'>
                       Please wait while we fetch your account details...
                     </Typography>
                   </Stack>
