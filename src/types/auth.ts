@@ -140,6 +140,7 @@ export interface ResetPasswordResponse {
 
 export interface VerifyEmailRequest {
   token: string;
+  accessToken: string;
   tenantId?: string;
 }
 
