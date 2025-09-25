@@ -146,6 +146,7 @@ const Page = () => {
   const [timerFinished, setTimerFinished] = useState(false);
   const [buttonLoading, setbuttonLoading] = React.useState(false);
   const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(900));
+  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
 
   // Find user by email when component mounts
   useEffect(() => {
@@ -259,7 +260,7 @@ const Page = () => {
             >
             {!verifyCode && (
               <>
-                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
                 </Box>
                 <Typography
@@ -279,7 +280,7 @@ const Page = () => {
             )}
             {verifyCode && (
               <>
-                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', marginTop: '80px !important', marginBottom: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <FontAwesomeIcon icon={faKey} color='primary.main' size='xl' />
                 </Box>
                 <Typography variant="h5"
@@ -304,7 +305,7 @@ const Page = () => {
             textAlign="center"
           >
             {!verifyCode && (
-              <FormControl>
+              <FormControl sx={{ width: '100%' }}>
                 <Stack
                   spacing={3}
                   my={3}
@@ -393,6 +394,7 @@ const Page = () => {
                       <Typography
                         variant="body2"
                         color="text.secondary"
+                        sx={SmallMobileSize && { width: '100%', display: 'flex', justifyContent: 'center', flexDirection: 'column' }}
                       >
                         Didn't get the code?{' '}
                         <Link

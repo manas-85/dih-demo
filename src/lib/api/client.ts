@@ -1,5 +1,7 @@
 import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
 import { RateLimiter, defaultRateLimiter } from '@/lib/utils/rateLimiter';
+import { unifiedTokenRefreshManager } from '@/lib/services/unified-token-refresh-manager';
+import { useAuthStore } from '@/lib/stores/auth-store';
 
 // Extend AxiosRequestConfig to include rate limiting options
 declare module 'axios' {
@@ -50,10 +52,10 @@ const createApiClient = (): AxiosInstance => {
         config.method = 'GET';
       }
 
-      // Add auth token
-      const token = getAuthToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+      // Add auth token from auth store
+      const authStore = useAuthStore.getState();
+      if (authStore.token) {
+        config.headers.Authorization = `Bearer ${authStore.token}`;
       }
 
       // Add tenant header
@@ -91,8 +93,10 @@ const createApiClient = (): AxiosInstance => {
     (response: AxiosResponse) => response,
     async (error: AxiosError) => {
       if (error.response?.status === 401) {
-        // Handle token refresh
-        return handleTokenRefresh(error);
+        // Use the unified token refresh manager
+        if (error.config) {
+          return unifiedTokenRefreshManager.refreshTokenForRequest(error.config);
+        }
       }
       return Promise.reject(error);
     }
@@ -102,13 +106,16 @@ const createApiClient = (): AxiosInstance => {
 };
 
 // Helper functions
-const getAuthToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('authToken');
-};
-
 const getTenantId = (): string | null => {
   if (typeof window === 'undefined') return null;
+  
+  // Try to get tenant ID from auth store first
+  const authStore = useAuthStore.getState();
+  if (authStore.user?.tenantId) {
+    return authStore.user.tenantId;
+  }
+  
+  // Fallback to localStorage
   return localStorage.getItem('tenantId');
 };
 
@@ -124,38 +131,6 @@ const generateCorrelationId = (): string => {
   });
 };
 
-const handleTokenRefresh = async (error: AxiosError) => {
-  try {
-    const refreshToken = localStorage.getItem('refreshToken');
-    if (!refreshToken) {
-      throw new Error('No refresh token available');
-    }
-
-    const response = await axios.post('/api/auth/refresh', {
-      refreshToken,
-    });
-
-    const { token } = response.data.data;
-    localStorage.setItem('authToken', token);
-
-    // Retry the original request
-    if (error.config) {
-      error.config.headers.Authorization = `Bearer ${token}`;
-      return axios.request(error.config);
-    }
-  } catch (refreshError) {
-    // Redirect to login
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
-
-    if (typeof window !== 'undefined') {
-      window.location.href = '/auth/login';
-    }
-  }
-
-  return Promise.reject(error);
-};
 
 // Export singleton instance
 export const apiClient = createApiClient();

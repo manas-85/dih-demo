@@ -1,5 +1,5 @@
-import { CookieConsentDemo } from '@/components/examples/CookieConsentDemo';
+// import { CookieConsentDemo } from '@/components/examples/CookieConsentDemo';
 
-export default function CookieDemoPage() {
-  return <CookieConsentDemo />;
-}
+// export default function CookieDemoPage() {
+//   return <CookieConsentDemo />;
+// }
