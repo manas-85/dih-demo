@@ -157,12 +157,15 @@ const createRateLimitedClientWithAuth = (customRateLimiter?: RateLimiter): Axios
 
             // Add tenant header
             const tenantId = getTenantId();
-            if (tenantId) {
+            
+            
+            // @ts-ignore
+            if (tenantId && tenantId !== '') {
                 config.headers['X-Tenant-Id'] = tenantId;
             }
 
             // Add correlation ID
-            config.headers['X-Correlation-ID'] = generateCorrelationId();
+           // config.headers['X-Correlation-ID'] = generateCorrelationId();
 
             return config;
         },
