@@ -261,10 +261,24 @@ class AuthApi {
 
         const apiURL = createAPIString(environmentPassing, 'auth', 'update-password', true, apiVersion);
 
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+
+        // Add Authorization header if token is available
+        if (request.accessToken) {
+          headers['Authorization'] = `Bearer ${request.accessToken}`;
+        }
+
+        // Add optional tenant header if available
+        if (request.tenantId) {
+          headers['X-Tenant-Id'] = request.tenantId;
+        }
+
         const data = await handleApiCall<any>(() =>
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
+            headers: headers,
           })
         );
 
@@ -320,7 +334,10 @@ class AuthApi {
         const data = await handleApiCall<any>(() =>
           axios.get(`${apiURL}?token=${encodeURIComponent(request.token)}`, {
             timeout: parseInt(environmentTimeout),
-            headers: getHeaders('application/json', false, true),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Tenant-Id': request.tenantId,
+            },
           })
         );
 
@@ -355,7 +372,10 @@ class AuthApi {
             { email },
             {
               timeout: parseInt(environmentTimeout),
-              headers: getHeaders('application/json', false, true),
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Tenant-Id': tenantId,
+              },
             }
           )
         );
