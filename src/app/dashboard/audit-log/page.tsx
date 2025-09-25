@@ -44,37 +44,18 @@ import React, { useState, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faDownload } from '@fortawesome/pro-light-svg-icons';
 import {
-  faEllipsisStrokeVertical,
-  faPlus,
-  faAngleDown,
-  faPen,
-  faArrowRotateRight,
-  faThumbsUp,
-  faBan,
-  faMagnifyingGlass,
-  faBarsFilter,
-  faSheetPlastic,
-  faDownload,
-  faXmark,
-} from '@fortawesome/pro-light-svg-icons';
-import {
-  convertHexToRGBA,
   formatCustomCompleteDate,
-  formatCustomTime,
   StyledDataGrid,
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
 } from 'src/custom-components/reusable-functions/functions';
-import { SeverityPill } from 'src/components/severity-pill';
 import {
   getColorByIndex,
   getLighterColorByIndex,
   AvatarBackgroundColor,
 } from 'src/custom-components/avatar-background-color/avatarBgColor';
-import Grid from '@mui/system/Unstable_Grid';
-import CustomChecklistButton from 'src/custom-components/custom-checklist-button/custom-checklist-button';
-import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
@@ -684,7 +665,7 @@ const Page = () => {
             onPaginationModelChange={handlePaginationModelChange}
             loading={loading}
             rowCount={totalCount}
-            pageSizeOptions={[25, 50, 100]}
+            pageSizeOptions={[25, 50, 100, 500]}
             checkboxSelection={false}
             disableRowSelectionOnClick
             disableAggregation
