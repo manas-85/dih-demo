@@ -1,4 +1,13 @@
-import axios from 'axios';
+import axios, { HttpStatusCode } from 'axios';
+
+/**
+ * Interface for standardized error response
+ */
+export interface ApiErrorResponse {
+  error: any;
+  status: number;
+  message?: string;
+}
 
 /**
  * Shared utility function to handle Axios errors consistently across the application
@@ -7,27 +16,27 @@ import axios from 'axios';
  * @returns A standardized error message
  */
 export const handleAxiosError = (error: unknown, context?: string): string => {
-    const contextPrefix = context ? `[${context}]` : '[Axios Error]';
-    
-    if (axios.isAxiosError(error)) {
-        if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
-            return 'Unable to connect to the server. Please check your connection.';
-        } else if (error.response) {
-            // Server responded with error status
-            const status = error.response.status;
-            const message = error.response.data?.message || 'Unknown error';
-            return `Server error: ${status} - ${message}`;
-        } else if (error.request) {
-            // Request was made but no response received
-            return 'No response from server. Please try again.';
-        } else {
-            // Something else happened
-            return 'An unexpected error occurred. Please try again.';
-        }
+  const contextPrefix = context ? `[${context}]` : '[Axios Error]';
+
+  if (axios.isAxiosError(error)) {
+    if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
+      return 'Unable to connect to the server. Please check your connection.';
+    } else if (error.response) {
+      // Server responded with error status
+      const status = error.response.status;
+      const message = error.response.data?.message || 'Unknown error';
+      return `Server error: ${status} - ${message}`;
+    } else if (error.request) {
+      // Request was made but no response received
+      return 'No response from server. Please try again.';
     } else {
-        // Non-Axios error
-        return 'An unexpected error occurred. Please try again.';
+      // Something else happened
+      return 'An unexpected error occurred. Please try again.';
     }
+  } else {
+    // Non-Axios error
+    return 'An unexpected error occurred. Please try again.';
+  }
 };
 
 /**
@@ -37,6 +46,61 @@ export const handleAxiosError = (error: unknown, context?: string): string => {
  * @throws Error with standardized message
  */
 export const throwAxiosError = (error: unknown, context?: string): never => {
-    const errorMessage = handleAxiosError(error, context);
-    throw new Error(errorMessage);
+  const errorMessage = handleAxiosError(error, context);
+  throw new Error(errorMessage);
+};
+
+/**
+ * Generic error handler for API methods that returns a standardized error object
+ * This replaces the repetitive error handling pattern used across all API classes
+ * @param error - The error object from axios
+ * @param customMessages - Optional custom error messages for specific status codes
+ * @returns Standardized error response object
+ */
+export const handleApiError = (
+  error: any,
+  customMessages?: {
+    [key: number]: string;
+  }
+): ApiErrorResponse => {
+  debugger;
+  const axiosError = error as any;
+  // Server responded with error status
+  if (axiosError?.response) {
+    const status = axiosError?.response?.status;
+    const errorData = axiosError?.response?.data || axiosError?.message;
+    return {
+      error: errorData,
+      status: status,
+      message: customMessages?.[status] || 'Error Occured',
+    };
+  }
+};
+
+/**
+ * Generic function to handle API responses and errors in a consistent way
+ * This can be used to wrap axios calls and provide consistent error handling
+ * @param axiosCall - The axios call function
+ * @param customErrorMessages - Optional custom error messages for specific status codes
+ * @returns Promise that resolves with the response data or rejects with standardized error
+ */
+export const handleApiCall = async <T>(axiosCall: () => Promise<any>, customErrorMessages?: { [key: number]: string }): Promise<T> => {
+  const response = await axiosCall();
+
+  // Check if response status is success
+  if (
+    response.status === HttpStatusCode.Ok ||
+    response.status === HttpStatusCode.Accepted ||
+    response.status === HttpStatusCode.Created ||
+    response.status === HttpStatusCode.NoContent
+  ) {
+    return response.data;
+  } else {
+    // Handle unexpected success status codes
+    throw {
+      error: 'Unexpected response status',
+      status: response.status,
+      data: response.data,
+    };
+  }
 };

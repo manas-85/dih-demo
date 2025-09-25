@@ -1,8 +1,7 @@
-import {createAPIString, createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName} from '@/lib/utils/api-url-create';
-import {throwAxiosError} from '@/lib/utils/axios-error-handler';
-import {env} from '@/lib/utils/environment';
-import axios, { HttpStatusCode } from 'axios';
-import {useAuthStore} from 'src/lib/stores/auth-store';
+import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
+import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
+import { env } from '@/lib/utils/environment';
+import axios from 'axios';
 import { AuditHistoryParams, AuditHistoryResponse } from '@/types/audit-logs';
 
 class AuditApi {
@@ -13,13 +12,6 @@ class AuditApi {
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
-        // Get authentication data from auth store
-        const authStore = useAuthStore.getState();
-        const { token, user } = authStore;
-
-        // Get tenant ID from user object in auth store
-        const tenantId = user?.tenantId || null;
-        
         // Build query parameters
         const queryParams = new URLSearchParams();
         if (params.tabId) queryParams.append('tabId', params.tabId.toString());
@@ -29,28 +21,23 @@ class AuditApi {
         if (params.endDate) queryParams.append('endDate', params.endDate);
 
         const queryString = queryParams.toString();
-        const apiURL = createAPIString(environmentPassing, 'audit', 'history', true, apiVersion) + 
-                      (queryString ? `?${queryString}` : '');
+        const apiURL = createAPIString(environmentPassing, 'audit', 'history', true, apiVersion) + (queryString ? `?${queryString}` : '');
 
-        const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          withCredentials: true,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'X-Tenant-Id': tenantId,
-          },
-        });
+        const data = await handleApiCall<AuditHistoryResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            withCredentials: true,
+            headers: getHeaders(),
+          })
+        );
 
-        resolve(response.data as AuditHistoryResponse);
+        resolve(data);
       } catch (error) {
         console.error('[Audit Api - GetAuditHistory]: ', error);
-        reject(throwAxiosError(error, 'Audit Api - GetAuditHistory'));
+        reject(handleApiError(error));
       }
     });
   }
-
 }
 
 export const auditApi = new AuditApi();
- 
