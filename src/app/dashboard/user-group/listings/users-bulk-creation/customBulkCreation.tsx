@@ -64,6 +64,8 @@ import {
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import {GridCellParams} from "@mui/x-data-grid";
 import {CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon} from "@mui/icons-material";
+import {Workspace} from "@/types/workspaces";
+import {WorkspacesApiInstance} from "@/app/api/workspaces";
 
 
 export interface TaskRow {
@@ -183,6 +185,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const successfulRows = totalRows - errorRows.length;
     const maxRowCount = 50;
 
+    const [allWorkSpacesList, setAllWorkSpacesList] = useState<Workspace[]>([]);
 
 
     const handleDownload = () => {
@@ -191,6 +194,24 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         link.download = 'template-file.xlsx';
         link.click();
     };
+
+    React.useEffect(() => {
+        const loadWorkspaces = async () => {
+            try {
+
+                const response = await WorkspacesApiInstance.GetAllWorkspacesAsync();
+                if (response?.data && response?.data?.workspaces) {
+                    setAllWorkSpacesList(response?.data?.workspaces);
+                }
+                return response?.data?.workspaces;
+            } catch (error: any) {
+                console.error('Failed to load workspaces:', error);
+                showSnackbar('error', 'Failed to load workspaces. Please try again.');
+            }
+        };
+
+        loadWorkspaces().then(r => console.log(r));
+    }, [showSnackbar]);
 
     const generateAvatarInitials = (name: any): string => {
         if (Array.isArray(name)) {
@@ -683,6 +704,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             headerName: '',
             maxWidth: 50,
             flex: 0.3,
+            sortable:false,
             renderCell: (params: any) => (
                 <>
                     {loading ? (
@@ -709,6 +731,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             headerName: 'Email',
             minWidth: 200,
             flex: 1,
+            sortable:false,
             editable: true,
             renderHeader: () => (
                 <>
@@ -791,6 +814,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             flex: 1,
             display: 'flex',
             editable: true,
+            sortable:false,
             renderHeader: () => (
                 <>
                     {loading ? (
@@ -804,7 +828,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             variant="subtitle2"
                             fontWeight={600}
                         >
-                            Workspace
+                            System Admin
                         </Typography>
                     )}
                 </>
@@ -861,7 +885,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 variant="body2"
                                 color="text.secondary"
                             >
-                                Select Role
+                                Select Type
                             </Typography>
                         )}
                     </>
@@ -869,10 +893,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             },
             renderEditCell: (params) => (
                 <Select
-                    multiple
-                    displayEmpty
-                    value={Array.isArray(params.value) ? params.value : []}
-                    onChange={(e) => {
+                    value={params.value || ''}
+                    onChange={(e) => 
+                    {
                         const newValue = e.target.value;
                         params.api.setEditCellValue({id: params.id, field: params.field, value: newValue}, e);
                     }}
@@ -896,6 +919,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             minWidth: 255,
             flex: 0.5,
             display: 'flex',
+            sortable:false,
             editable: true,
             renderHeader: () => (
                 <>
@@ -979,6 +1003,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             minWidth: 200,
             flex: 0.3,
             editable: true,
+            sortable:false,
             renderHeader: () => (
                 <>
                     {loading ? (
@@ -1059,6 +1084,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             minWidth: 200,
             flex: 1,
             display: 'flex',
+            sortable:false,
             editable: true,
             renderHeader: () => (
                 <>
@@ -1148,14 +1174,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     fullWidth
                     sx={{width: '100%'}}
                 >
-                    {['Critical', 'High', 'Medium', 'Low'].map((priority) => (
-                        <MenuItem
-                            key={priority}
-                            value={priority}
-                        >
-                            {priority}
+                    {allWorkSpacesList.map((workspace) => (
+                        <MenuItem key={workspace.id} value={workspace.name || ''}>
+                            {workspace.name}
                         </MenuItem>
                     ))}
+
                 </Select>
             ),
         },
@@ -1164,6 +1188,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             headerName: 'Status',
             flex: 1,
             minWidth: 120,
+            
             renderCell: StatusCellRenderer,
             sortable: false,
             filterable: false,
