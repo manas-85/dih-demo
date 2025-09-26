@@ -195,6 +195,7 @@ const Page = () => {
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const { showSnackbar } = useUI();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [isDeleteIndividualDialogOpen, setDeleteIndividualDialogOpen] = React.useState(false);
   const [isRestoreDialogOpen, setRestoreDialogOpen] = React.useState(false);
   const [isDisableDialogOpen, setDisableDialogOpen] = React.useState(false);
   const [isDeactivateDialogOpen, setDeactivateDialogOpen] = React.useState(false);
@@ -432,6 +433,7 @@ const Page = () => {
 
   const handleDialogClose = () => {
     setDeleteDialogOpen(false);
+    setDeleteIndividualDialogOpen(false);
     setRestoreDialogOpen(false);
     setDisableDialogOpen(false);
     setDeactivateDialogOpen(false);
@@ -1237,7 +1239,7 @@ const Page = () => {
 
   const columns: GridColDef[] = [
     {
-      field: 'firstName',
+      field: 'fullName',
       headerName: 'Name',
       flex: 1,
       display: 'flex',
@@ -1259,7 +1261,7 @@ const Page = () => {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {`${params?.row?.firstName || '--'} `}
+                {`${params?.row?.fullName || '--'} `}
               </Typography>
               <Typography
                 variant='subtitle2'
@@ -1717,6 +1719,35 @@ const Page = () => {
     } catch (error) {
       console.error('Error during resend activation email operation:', error);
       showSnackbar('error', 'Unable to resend activation email. Please try again later.');
+    } finally {
+      setIsDataLoading(false);
+    }
+  };
+
+  // Function to delete individual user
+  const handleDeleteIndividualUser = async () => {
+    if (selectedRowIds.length === 0) {
+      showSnackbar('error', 'No user selected for deletion');
+      return;
+    }
+
+    const userId = selectedRowIds[0];
+    const selectedUser = allUsersList.find(user => user.id === userId);
+    const userName = selectedUser ? `${selectedUser.fullName}` : 'User';
+
+    try {
+      setIsDataLoading(true);
+      await userApi.DeleteUserIndividual(userId);
+      showSnackbar('success', `${userName} deleted successfully`);
+
+      // Clear selection and refresh grid data
+      setSelectedRowIds([]);
+      setRowSelectionModel(false);
+      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+      showSnackbar('error', `Failed to delete ${userName}: ${errorMessage}`);
     } finally {
       setIsDataLoading(false);
     }
@@ -2230,6 +2261,10 @@ const Page = () => {
                   },
                 ],
                 showEllipsisMenuButton: false,
+                showTrashButton: true,
+                onTrashButtonClick: () => {
+                  setDeleteDialogOpen(true);
+                },
                 showExportButton: true,
                 onExportButtonClick: handleExport,
                 exportButtonText: 'Export',
@@ -2274,7 +2309,7 @@ const Page = () => {
               <MenuItem
                 key='edit'
                 onClick={() => {
-                  router.push(paths.dashboard.users.userDetails.index);
+                  router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
                   handleClose();
                 }}
               >
@@ -2342,6 +2377,20 @@ const Page = () => {
               );
             }
 
+            // Delete - available for all users (last option)
+            menuItems.push(
+              <MenuItem
+                key='delete'
+                onClick={() => {
+                  setDeleteIndividualDialogOpen(true);
+                  handleClose();
+                }}
+                sx={{ color: 'error.main' }}
+              >
+                Delete
+              </MenuItem>
+            );
+
             return menuItems;
           })()}
       </Menu>
@@ -2391,7 +2440,10 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
-            router.push(paths.dashboard.users.userDetails.index);
+            const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
+            if (selectedUser) {
+              router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
+            }
           }}
         >
           Edit
@@ -2887,6 +2939,44 @@ const Page = () => {
         Button2={async () => {
           setPasswordResetDialogOpen(false);
           await handleResetUserPasswords();
+          setTimeout(() => {
+            setRowLevelAction(false);
+          }, 1000);
+        }}
+      />
+      <CustomDialog
+        isOpen={isDeleteIndividualDialogOpen}
+        onClose={handleDialogClose}
+        icon={faTrash}
+        iconBackgroundColor='error.main'
+        title='Delete User'
+        content={
+          <>
+            <Stack gap={1} alignItems='center'>
+              <Typography variant='body2'>Are you sure you want to delete the selected user?</Typography>
+              {selectedRowIds.length > 0 &&
+                (() => {
+                  const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
+                  return selectedUser ? (
+                    <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
+                      {selectedUser.firstName} {selectedUser.lastName} ({selectedUser.email})
+                    </Typography>
+                  ) : null;
+                })()}
+            </Stack>
+          </>
+        }
+        button1Text={'No'}
+        button2Text={'Yes'}
+        Button1={() => {
+          setDeleteIndividualDialogOpen(false);
+          setTimeout(() => {
+            setRowLevelAction(false);
+          }, 1000);
+        }}
+        Button2={async () => {
+          setDeleteIndividualDialogOpen(false);
+          await handleDeleteIndividualUser();
           setTimeout(() => {
             setRowLevelAction(false);
           }, 1000);
