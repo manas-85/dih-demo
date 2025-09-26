@@ -14,7 +14,7 @@ import {
     TextField,
     Skeleton,
     Tooltip,
-    styled,
+    styled, Stepper, Step, StepButton,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
@@ -29,8 +29,6 @@ import {Scrollbar} from 'src/components/scrollbar';
 import {useUI} from 'src/lib/hooks/use-ui';
 import {SeverityPill} from 'src/components/severity-pill';
 import {paths} from 'src/paths';
-import Link from 'next/link';
-import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {
     faEllipsisStrokeVertical,
     faArrowsRotate,
@@ -45,7 +43,7 @@ import MuiAccordionSummary, {AccordionSummaryProps} from '@mui/material/Accordio
 import MuiAccordionDetails from '@mui/material/AccordionDetails';
 import Typography from '@mui/material/Typography';
 import {useRouter} from 'src/lib/hooks/use-router';
-import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
+// import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import {useTheme} from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import type {Theme} from '@mui/material/styles/createTheme';
@@ -58,19 +56,15 @@ import {
     CustomNoResultOverlay,
     CustomNoRowsOverlay,
     convertHexToRGBA,
-    formatCustomCompleteDate,
-    formatCustomTime,
+
 } from 'src/custom-components/reusable-functions/functions';
 import {useLoadingDelay} from 'src/custom-hooks/useLoadingDelay';
 
 import {Roles} from 'src/providers/auth/jwt/auth-context';
 import {useAuth} from 'src/lib/hooks/use-auth';
-import {getDynamicData} from 'src/lib/utils/get-dynamic-data';
-import {CustomWidgetCard} from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {
     AdvancedFiltersPanelRef,
-    FilterCategoryMapping,
-    QuickFilterType,
+
     filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import {userApi} from '@/app/api/Users';
@@ -78,726 +72,11 @@ import {UserGroupPermissionGuard} from 'src/components/guards/admin-permission-g
 import {FilterResponseDTO} from '@/types/fiter-shared';
 import {UserGridDTO, UserGridResponseDTO} from '@/types/user';
 import dayjs from 'dayjs';
-import {GridRenderCellParams} from '@mui/x-data-grid-premium';
+import {
+    BulkCreationDrawer
+} from "../../listings/users-bulk-creation/customBulkCreation";
+import {TaskRow} from "@/app/dashboard/tickets/ticket-listings/listing/tickets-bulk-creation/customBulkCreation";
 
-const Role = [
-    {
-        id: 0,
-        name: 'Field Operations Manager',
-    },
-    {
-        id: 1,
-        name: 'Field Operations Engineer',
-    },
-    {
-        id: 2,
-        name: 'Implementation Manager',
-    },
-    {
-        id: 3,
-        name: 'Logistics Coordinator',
-    },
-    {
-        id: 4,
-        name: 'Inventory Control Manager',
-    },
-    {
-        id: 5,
-        name: 'Construction Vendor',
-    },
-    {
-        id: 6,
-        name: 'Supply Chain Manager',
-    },
-    {
-        id: 7,
-        name: 'Location Manager',
-    },
-    {
-        id: 8,
-        name: 'System Admin',
-    },
-    {
-        id: 9,
-        name: 'CEO',
-    },
-    {
-        id: 10,
-        name: 'COO',
-    },
-    {
-        id: 11,
-        name: 'Project Manager',
-    },
-];
-
-const License = [
-    {
-        id: 0,
-        name: 'Standard',
-    },
-    {
-        id: 1,
-        name: 'Premium',
-    },
-    {
-        id: 2,
-        name: 'Enterprise',
-    },
-];
-
-const rows = [
-    {
-        index: 0,
-        name: 'Olivia Thomas',
-        id: 'NTC1000',
-        supervisor: 'Max Harris',
-        role: 'Project Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 22, 2024 | 10:41 AM',
-    },
-    {
-        index: 1,
-        name: 'David Taylor',
-        id: 'NTC1001',
-        supervisor: 'Max Harris',
-        role: 'Project Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 24, 2024 | 10:30 AM',
-    },
-    {
-        index: 2,
-        name: 'Eva Wilson',
-        id: 'NTC1002',
-        supervisor: 'Simon Moore',
-        role: 'Project Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 18, 2024 | 11:41 AM',
-    },
-    {
-        index: 3,
-        name: 'Simon Moore',
-        id: 'NTC1003',
-        supervisor: 'Max Harris',
-        role: 'Location Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 22, 2024 | 09:41 AM',
-    },
-    {
-        index: 4,
-        name: 'Zoe Jackson',
-        id: 'NTC1004',
-        supervisor: 'Olivia Thomas',
-        role: 'Project Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 18, 2024 | 10:41 AM',
-    },
-    {
-        index: 5,
-        name: 'Nick Garcia',
-        id: 'NTC1005',
-        supervisor: 'Sara Miller',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 19, 2023 | 01:48 PM',
-    },
-    {
-        index: 6,
-        name: 'Sara Miller',
-        id: 'NTC1006',
-        supervisor: 'Eva Wilson',
-        role: 'System Admin',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 07, 2024 | 10:45 AM',
-    },
-    {
-        index: 7,
-        name: 'Jamie Anderson',
-        id: 'NTC1007',
-        supervisor: 'Olivia Thomas',
-        role: 'Field Operations Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 11, 2024 | 1:41 PM',
-    },
-    {
-        index: 8,
-        name: 'Max Harris',
-        id: 'NTC1008',
-        supervisor: 'Eva Wilson',
-        role: 'System Admin',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 12, 2024 | 3:41 PM',
-    },
-    {
-        index: 9,
-        name: 'Amy Clark',
-        id: 'NTC1009',
-        supervisor: 'Max Harris',
-        role: 'Field Operations Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 21, 2024 | 10:41 AM',
-    },
-    {
-        index: 10,
-        name: 'Isaac Daniel',
-        id: 'NTC1010',
-        supervisor: 'Olivia Thomas',
-        role: 'Field Operations Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 11, 2024 | 11:41 AM',
-    },
-    {
-        index: 11,
-        name: 'Wallace Hinnant',
-        id: 'NTC1011',
-        supervisor: 'Sara Miller',
-        role: 'Project Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Disabled',
-        statusColor: '#F20303',
-        statusBgOpacity: 0.2,
-        login: 'October 26, 2023 | 09:50 PM',
-    },
-    {
-        index: 12,
-        name: 'Mark Cooper',
-        id: 'NTC1012',
-        supervisor: 'Simon Moore',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 22, 2024 | 09:41 AM',
-    },
-    {
-        index: 13,
-        name: 'Sophia Bailey',
-        id: 'NTC1013',
-        supervisor: 'Zoe Jackson',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 22, 2024 | 10:41 AM',
-    },
-    {
-        index: 14,
-        name: 'Ethan Foster',
-        id: 'IB20125',
-        supervisor: 'Simon Moore',
-        role: 'Construction Vendor',
-        license: 'Standard',
-        organization: 'InfraBuild Solutions',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 24, 2024 | 10:30 AM',
-    },
-    {
-        index: 15,
-        name: 'Grace Russell',
-        id: 'NTC1015',
-        supervisor: 'Olivia Thomas',
-        role: 'Project Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 18, 2024 | 11:41 AM',
-    },
-    {
-        index: 16,
-        name: 'James Brooks',
-        id: 'NTC1016',
-        supervisor: 'Max Harris',
-        role: 'Project Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 22, 2024 | 09:41 AM',
-    },
-    {
-        index: 17,
-        name: 'Chloe Murphy',
-        id: 'NTC1017',
-        supervisor: 'Sara Miller',
-        role: 'Location Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 08, 2024 | 10:41 AM',
-    },
-    {
-        index: 18,
-        name: 'Alice Spencer',
-        id: 'NTC1018',
-        supervisor: 'Zoe Jackson',
-        role: 'Location Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Disabled',
-        statusColor: '#F20303',
-        statusBgOpacity: 0.2,
-        login: 'October 19, 2023 | 01:48 PM',
-    },
-    {
-        index: 19,
-        name: 'Calvin Armstrong',
-        id: 'IB20118',
-        supervisor: 'Simon Moore',
-        role: 'Construction Vendor',
-        license: 'Standard',
-        organization: 'InfraBuild Solutions',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 17, 2024 | 10:45 AM',
-    },
-    {
-        index: 20,
-        name: 'Nora Kennedy',
-        id: 'NTC1020',
-        supervisor: 'Olivia Thomas',
-        role: 'Project Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 15, 2024 | 1:41 PM',
-    },
-    {
-        index: 21,
-        name: 'Shane Butler',
-        id: 'NTC1021',
-        supervisor: 'David Taylor',
-        role: 'Supply Chain Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 18, 2024 | 3:41 PM',
-    },
-    {
-        index: 22,
-        name: 'Ross Pearson',
-        id: 'NTC1022',
-        supervisor: 'Max Harris',
-        role: 'Supply Chain Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 25, 2024 | 10:41 AM',
-    },
-    {
-        index: 23,
-        name: 'Matthew Pattison',
-        id: 'NTC1023',
-        supervisor: 'Eva Wilson',
-        role: 'Inventory Control Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 11, 2024 | 11:41 AM',
-    },
-    {
-        index: 24,
-        name: 'Jason Stewart',
-        id: 'NTC1024',
-        supervisor: 'Olivia Thomas',
-        role: 'Inventory Control Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Disabled',
-        statusColor: '#F20303',
-        statusBgOpacity: 0.2,
-        login: 'July 12, 2024 | 05:45 PM',
-    },
-    {
-        index: 25,
-        name: 'Laura Phillips',
-        id: 'NTC1025',
-        supervisor: 'Simon Moore',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Disabled',
-        statusColor: '#F20303',
-        statusBgOpacity: 0.2,
-        login: 'June 12, 2024 | 02:24 PM',
-    },
-    {
-        index: 26,
-        name: 'Aaron Johnson',
-        id: 'NTC1026',
-        supervisor: 'Zoe Jackson',
-        role: 'Supply Chain Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 12, 2024 | 09:41 AM',
-    },
-    {
-        index: 27,
-        name: 'Victoria Reed',
-        id: 'NTC1027',
-        supervisor: 'Eva Wilson',
-        role: 'Field Operations Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 14, 2024 | 10:41 AM',
-    },
-    {
-        index: 28,
-        name: 'Derek Adams',
-        id: 'NTC1028',
-        supervisor: 'Sara Miller',
-        role: 'Supply Chain Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 18, 2024 | 10:30 AM',
-    },
-    {
-        index: 29,
-        name: 'Daniel Martinez',
-        id: 'LLC1029',
-        supervisor: 'David Taylor',
-        role: 'SAQ Vendor',
-        license: 'Standard',
-        organization: 'LandLease Consultants',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 20, 2024 | 11:41 AM',
-    },
-    {
-        index: 30,
-        name: 'Natalie Evans',
-        id: 'NTC1030',
-        supervisor: 'Zoe Jackson',
-        role: 'Field Operations Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 12, 2024 | 09:41 AM',
-    },
-    {
-        index: 31,
-        name: 'Brandon Parker',
-        id: 'SSP1031',
-        supervisor: 'Max Harris',
-        role: 'SAQ Vendor',
-        license: 'Standard',
-        organization: 'SignalSite Partners',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 18, 2024 | 10:41 AM',
-    },
-    {
-        index: 32,
-        name: 'Megan Turner',
-        id: 'NTC1032',
-        supervisor: 'David Taylor',
-        role: 'Field Operations Engineer',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 20, 2023 | 01:48 PM',
-    },
-    {
-        index: 33,
-        name: 'Eric White',
-        id: 'NTC1033',
-        supervisor: 'Max Harris',
-        role: 'Field Operations Engineer',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 11, 2024 | 10:45 AM',
-    },
-    {
-        index: 34,
-        name: 'Rachel Lewis',
-        id: 'SSP1034',
-        supervisor: 'Simon Moore',
-        role: 'SAQ Vendor',
-        license: 'Standard',
-        organization: 'SignalSite Partners',
-        status: 'Pending Activation',
-        statusColor: '#B54708',
-        statusBgOpacity: 0.2,
-        login: '-',
-    },
-    {
-        index: 35,
-        name: 'Gregory Collins',
-        id: 'NTC1035',
-        supervisor: '',
-        role: 'CEO',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 27, 2024 | 1:41 PM',
-    },
-    {
-        index: 36,
-        name: 'Diana Hughes',
-        id: 'NTC1036',
-        supervisor: 'David Taylor',
-        role: 'Project Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 25, 2024 | 10:41 AM',
-    },
-    {
-        index: 37,
-        name: 'Peter Roberts',
-        id: 'NTC1037',
-        supervisor: 'Max Harris',
-        role: 'System Admin',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 15, 2024 | 11:41 AM',
-    },
-    {
-        index: 38,
-        name: 'Karen Green',
-        id: 'NTC1038',
-        supervisor: 'Zoe Jackson',
-        role: 'Logistics Coordinator',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'October 12, 2024 | 09:41 AM',
-    },
-    {
-        index: 39,
-        name: 'Charles King',
-        id: 'LLC1039',
-        supervisor: 'Max Harris',
-        role: 'SAQ Vendor',
-        license: 'Standard',
-        organization: 'LandLease Consultants',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 18, 2024 | 10:41 AM',
-    },
-    {
-        index: 40,
-        name: 'Jessica Wright',
-        id: 'NTC1040',
-        supervisor: 'Zoe Jackson',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Pending Activation',
-        statusColor: '#B54708',
-        statusBgOpacity: 0.2,
-        login: '-',
-    },
-    {
-        index: 41,
-        name: 'Benjamin Scott',
-        id: 'NTC1041',
-        supervisor: 'Olivia Thomas',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 18, 2024 | 3:41 PM',
-    },
-    {
-        index: 42,
-        name: 'Katherine Young',
-        id: 'NTC1042',
-        supervisor: '',
-        role: 'COO',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 25, 2024 | 10:41 AM',
-    },
-    {
-        index: 43,
-        name: 'Andrew Lee',
-        id: 'NTC1043',
-        supervisor: 'Max Harris',
-        role: 'Logistics Coordinator',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 18, 2024 | 3:41 PM',
-    },
-    {
-        index: 44,
-        name: 'Kimberly Hall',
-        id: 'NTC1044',
-        supervisor: 'Sara Miller',
-        role: 'Field Operations Engineer',
-        license: 'Standard',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 25, 2024 | 10:41 AM',
-    },
-    {
-        index: 45,
-        name: 'Justin Baker',
-        id: 'NTC1045',
-        supervisor: 'Zoe Jackson',
-        role: 'Location Manager',
-        license: 'Enterprise',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'August 15, 2024 | 11:41 AM',
-    },
-    {
-        index: 46,
-        name: 'Elizabeth Perez',
-        id: 'IB20119',
-        supervisor: 'Zoe Jackson',
-        role: 'Construction Vendor',
-        license: 'Standard',
-        organization: 'InfraBuild Solutions',
-        status: 'Pending Activation',
-        statusColor: '#B54708',
-        statusBgOpacity: 0.2,
-        login: '-',
-    },
-    {
-        index: 47,
-        name: 'Anthony Rivera',
-        id: 'IB20120',
-        supervisor: 'Eva Wilson',
-        role: 'Construction Vendor',
-        license: 'Standard',
-        organization: 'InfraBuild Solutions',
-        status: 'Pending Activation',
-        statusColor: '#B54708',
-        statusBgOpacity: 0.2,
-        login: '-',
-    },
-    {
-        index: 48,
-        name: 'Stephanie Cox',
-        id: 'NTC1048',
-        supervisor: 'Zoe Jackson',
-        role: 'Location Manager',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Disabled',
-        statusColor: '#F20303',
-        statusBgOpacity: 0.2,
-        login: 'June 08, 2024 | 10:11 AM',
-    },
-    {
-        index: 49,
-        name: 'Christopher Walker',
-        id: 'NTC1049',
-        supervisor: 'Sara Miller',
-        role: 'Logistics Coordinator',
-        license: 'Premium',
-        organization: 'Netcom',
-        status: 'Active',
-        statusColor: '#15B79E',
-        statusBgOpacity: 0.2,
-        login: 'September 07, 2024 | 10:45 AM',
-    },
-];
 
 type AppliedFilters = {
     supervisor: string[];
@@ -808,48 +87,11 @@ type AppliedFilters = {
     lastLogin: Date | null;
 };
 
-interface CustomAccordionProps {
-    expanded: boolean;
-}
 
-const Accordion = styled((props: AccordionProps) => <MuiAccordion disableGutters elevation={0}
-                                                                  square {...props} />)(() => ({
-    overflow: 'hidden',
-    '&:not(:last-child)': {
-        borderBottom: 2,
-    },
-    '&::before': {
-        display: 'none',
-    },
-}));
+const resetTheForm = () => {
 
-const AccordionSummary = styled((props: AccordionSummaryProps & CustomAccordionProps) => (
-    <MuiAccordionSummary {...props}>
-        <div
-            style={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                width: '100%',
-            }}
-        >
-            {props.children}
-            <ExpandMoreIcon
-                sx={{
-                    fontSize: '1.5rem',
-                    transform: props.expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                    transition: 'transform 0.3s ease',
-                    marginLeft: 'auto',
-                }}
-            />
-        </div>
-    </MuiAccordionSummary>
-))(({theme}) => ({}));
+};
 
-const AccordionDetails = styled(MuiAccordionDetails)(({theme}) => ({
-    padding: theme.spacing(2),
-    // borderTop: '1px solid rgba(0, 0, 0, .125)',
-}));
 
 const Page = () => {
     const router = useRouter();
@@ -936,6 +178,62 @@ const Page = () => {
     // Search functionality state
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
+
+    const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
+    const [activeStep, setActiveStep] = useState(0);
+
+
+    const [isUploadDone, setUploadDone] = useState<boolean>(false);
+    const [isImportDone, setImportDone] = useState<boolean>(false);
+    const [isValidateDone, setValidateDone] = useState<boolean>(false);
+    const [isReviewDone, setReviewDone] = useState<boolean>(false);
+    const [isImportSuccessful, setImportSuccessful] = useState<boolean>(false);
+    const [isErrorEditable, setErrorEditable] = useState(false);
+    const [rowWithErrors, setRowWithErrors] = useState<TaskRow[]>([]);
+    const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
+
+    const handleStepperUpdate = (type: string, workflow: string) => {
+        console.log('Type:', type);
+        console.log('Workflow:', workflow);
+
+        // Trim strings to avoid issues with extra spaces
+        const trimmedType = type.trim();
+        const trimmedWorkflow = workflow.trim();
+
+        // Add 'Select Location(s)' step only when Asset and Asset Decommissioning are selected
+        if (trimmedType === 'Assets' && trimmedWorkflow === 'Asset Decommissioning') {
+
+        } else if (trimmedType === 'Bulk Upload' && trimmedWorkflow === 'CSV') {
+        } else {
+            // Reset to the original steps if not selected
+        }
+    };
+
+    const handleNext = () => {
+        // const newActiveStep =
+        //     isLastStep() && !allStepsCompleted()
+        //         ? // It's the last step, but not all steps have been completed,
+        //           // find the first step that has not been completed
+        //         steps1.findIndex((step, i) => !(i in completed))
+        //         : activeStep + 1;
+        //
+        // // Set the new active step and reset bulkFormReset
+        // setActiveStep(newActiveStep);
+        // setBulkFormReset(false); // Ensure you reset bulkFormReset after setting the active step
+        //
+        // console.log('bulkFormReset', bulkFormReset);
+    };
+
+
+    const BulkCreationDrawerOpen = () => {
+        setOpenBulkCreationDrawer(true);
+    };
+    const BulkCreationDrawerClose = () => {
+        setOpenBulkCreationDrawer(false);
+
+        resetTheForm();
+    };
+
 
     // This function updates the specific date filter in the state
     const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
@@ -1893,7 +1191,7 @@ const Page = () => {
 
     const columns: GridColDef[] = [
         {
-            field: 'firstName',
+            field: 'fullName',
             headerName: 'Name',
             flex: 1,
             display: 'flex',
@@ -1912,7 +1210,7 @@ const Page = () => {
                                 overflow: 'hidden',
                                 whiteSpace: 'nowrap'
                             }}>
-                                {`${params?.row?.firstName || '--'} `}
+                                {`${params?.row?.fullName || '--'} `}
                             </Typography>
                             <Typography
                                 variant='subtitle2'
@@ -1934,7 +1232,7 @@ const Page = () => {
             display: 'flex',
             minWidth: 150,
             hideable: false,
-            sortable: false,
+           
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -1949,7 +1247,7 @@ const Page = () => {
             ),
         },
         {
-            sortable: false,
+           
             field: 'status',
             headerName: 'Status',
             flex: 1,
@@ -1996,7 +1294,7 @@ const Page = () => {
 
                 return (
                     <>
-                        {loading ? (
+                        {isDataLoading ? (
                             <Skeleton animation='wave' variant='rounded' width={80}/>
                         ) : (
                             <>
@@ -2162,11 +1460,10 @@ const Page = () => {
         };
 
         var resultSet = (await fetchUserGridData(params)) as UserGridResponseDTO;
-        resultSet.data.forEach(x => {
-            x.firstName = x.firstName + ' ' + x.lastName;
-        });
+        // resultSet.data.forEach(x => {
+        //     x.firstName = x.firstName + ' ' + x.lastName;
+        // });
         const totalRows = resultSet.totalCount;
-        const totalPages = resultSet.totalPages;
         setRowCount(totalRows);
         setAllUsersList(resultSet.data);
     };
@@ -2269,9 +1566,9 @@ const Page = () => {
 
                 // After filter options are successfully fetched, call GetUserGridData
                 const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
-                userResponse.data.forEach(x => {
-                    x.firstName = x.firstName + ' ' + x.lastName;
-                });
+                // userResponse.data.forEach(x => {
+                //     x.firstName = x.firstName + ' ' + x.lastName;
+                // });
                 const totalRows = userResponse.totalCount;
                 const totalPages = userResponse.totalPages;
                 setAllUsersList(userResponse.data);
@@ -2524,6 +1821,7 @@ const Page = () => {
                                 customMenuButtonProps: {
                                     buttonText: 'Create',
                                     startIcon: faPlus,
+                                    menuIconSizeLG: 20,
                                     buttonVariant: 'contained',
                                     menuItems: [
                                         {
@@ -2540,7 +1838,7 @@ const Page = () => {
                                             title: 'Bulk User',
                                             text: 'Set up accounts for multiple users',
                                             onClick: () => {
-                                                router.push(paths.dashboard.users.bulkUsers.index);
+                                                BulkCreationDrawerOpen();
                                                 handleClose();
                                             },
                                         },
@@ -2713,226 +2011,42 @@ const Page = () => {
                 </MenuItem>
             </Menu>
 
+
+            {/*Bulk Creation of User*/}
             <CustomDrawer
-                isOpen={openDrawer}
-                onClose={userDrawerClose}
-                title={'Users & Groups'}
-                subTitle={'Invite User(s)'}
-                drawerWidth={600}
-                actionButton={
+                isOpen={openBulkCreationDrawer}
+                onClose={BulkCreationDrawerClose}
+                title={'Users'}
+                subTitle={'Bulk Creation'}
+                showComponent={true}
+                fullWidthDrawer={true}
+                contentPadding={0}
+                content={
                     <>
-                        <Button onClick={userDrawerClose} variant='text' sx={{color: 'inherit'}}>
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={() => {
-                                userDrawerClose(), showSnackbar('success', 'Invite(s) sent successfully');
-                            }}
-                            variant='contained'
-                        >
-                            Send
-                        </Button>
+                        <Scrollbar sx={{maxHeight: 'calc(100vh - 90px)'}}>
+                            <BulkCreationDrawer
+                                currentStep={activeStep}
+                                setUploadDone={setUploadDone}
+                                setImportDone={setImportDone}
+                                isReviewDone={isReviewDone}
+                                setReviewDone={setReviewDone}
+                                isValidateDone={isValidateDone}
+                                setImportSuccessful={setImportSuccessful}
+                                resetForm={bulkFormReset}
+                                onNext={handleNext}
+                                closeDrawer={BulkCreationDrawerClose}
+                                onUpdateStepper={handleStepperUpdate} // Pass the callback function
+                                isErrorEditable={isErrorEditable}
+                                setErrorEditable={setErrorEditable}
+                                setRowWithErrors={setRowWithErrors}
+                            />
+                        </Scrollbar>
                     </>
                 }
-                content={
-                    <Scrollbar sx={{maxHeight: 'calc(100vh - 116px)'}}>
-                        <Box component='form' sx={{flexGrow: 1, height: 'auto'}}>
-                            <Typography variant='subtitle1' mb={1}>
-                                Choose Role
-                            </Typography>
-                            <Typography variant='body2' color='text.secondary' mb={1.5}>
-                                Select a role for the user(s)
-                            </Typography>
-                            <Stack gap={3} mb={3}>
-                                <TextField sx={{width: '100%', fontWeight: 500, fontSize: 20}} select label='Role'
-                                           variant='filled'>
-                                    {Role.map(option => (
-                                        <MenuItem key={option.id} value={option.id}>
-                                            {option.name}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
-                                <Accordion
-                                    expanded={expanded === 'panel1'}
-                                    onChange={handleChange('panel1')}
-                                    sx={{
-                                        borderRadius: '10px !important',
-                                    }}
-                                >
-                                    <AccordionSummary aria-controls='panel1d-content' id='panel1d-header'
-                                                      expanded={expanded === 'panel1'}>
-                                        <Typography>View Permissions</Typography>
-                                    </AccordionSummary>
-                                    <AccordionDetails>
-                                        <Stack gap={2}>
-                                            <Stack
-                                                gap={1.5}
-                                                sx={theme => ({
-                                                    flexWrap: 'wrap',
-                                                    '& > .MuiChip-root': {
-                                                        width: '180px',
-                                                        transition: 'background-color 0.3s ease',
-                                                        border: `1px solid ${alpha(theme.palette.neutral[100], 0.12)}`,
-                                                        '&:hover': {
-                                                            backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'rgba(0, 0, 0, 0.1)',
-                                                        },
-                                                    },
-                                                })}
-                                            >
-                                                <Typography variant='h6'>Projects</Typography>
-                                                <Stack
-                                                    gap={1}
-                                                    direction='row'
-                                                    sx={theme => ({
-                                                        flexWrap: 'wrap',
-                                                        '& > .MuiChip-root': {
-                                                            width: 'auto',
-                                                            transition: 'background-color 0.3s ease',
-                                                            border: `1px solid ${alpha(theme.palette.neutral[100], 0.12)}`,
-                                                            '&:hover': {
-                                                                backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'rgba(0, 0, 0, 0.1)',
-                                                            },
-                                                        },
-                                                    })}
-                                                >
-                                                    <Chip label='Manage Projects'/>
-                                                    <Chip label='View Projects'/>
-                                                    <Chip label='Configure Projects'/>
-                                                </Stack>
-                                            </Stack>
-                                            <Stack gap={1.5}>
-                                                <Typography variant='h6'>Locations</Typography>
-                                                <Stack
-                                                    gap={1}
-                                                    direction='row'
-                                                    sx={theme => ({
-                                                        flexWrap: 'wrap',
-                                                        '& > .MuiChip-root': {
-                                                            width: 'auto',
-                                                            transition: 'background-color 0.3s ease',
-                                                            border: `1px solid ${alpha(theme.palette.neutral[100], 0.12)}`,
-                                                            '&:hover': {
-                                                                backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'rgba(0, 0, 0, 0.1)',
-                                                            },
-                                                        },
-                                                    })}
-                                                >
-                                                    <Chip label='Manage Locations'/>
-                                                    <Chip label='View Locations'/>
-                                                    <Chip label='Configure Locations'/>
-                                                </Stack>
-                                            </Stack>
-                                            <Stack gap={1.5}>
-                                                <Typography variant='h6'>Tickets</Typography>
-                                                <Stack
-                                                    gap={1}
-                                                    direction='row'
-                                                    sx={theme => ({
-                                                        flexWrap: 'wrap',
-                                                        '& > .MuiChip-root': {
-                                                            width: 'auto',
-                                                            transition: 'background-color 0.3s ease',
-                                                            border: `1px solid ${alpha(theme.palette.neutral[100], 0.12)}`,
-                                                            '&:hover': {
-                                                                backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'rgba(0, 0, 0, 0.1)',
-                                                            },
-                                                        },
-                                                    })}
-                                                >
-                                                    <Chip label='Manage Tickets'/>
-                                                    <Chip label='View Tickets'/>
-                                                    <Chip label='Configure Tickets'/>
-                                                </Stack>
-                                            </Stack>
-                                            <Stack gap={1.5}>
-                                                <Typography variant='h6'>Users</Typography>
-                                                <Stack
-                                                    gap={1}
-                                                    direction='row'
-                                                    sx={theme => ({
-                                                        flexWrap: 'wrap',
-                                                        '& > .MuiChip-root': {
-                                                            width: 'auto',
-                                                            border: `1px solid ${alpha(theme.palette.neutral[100], 0.12)}`,
-                                                            '&:hover': {
-                                                                backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : 'rgba(0, 0, 0, 0.1)',
-                                                            },
-                                                        },
-                                                    })}
-                                                >
-                                                    <Chip label='Manage Users'/>
-                                                    <Chip label='View Users'/>
-                                                    <Chip label='Configure Users'/>
-                                                </Stack>
-                                            </Stack>
-                                        </Stack>
-                                    </AccordionDetails>
-                                </Accordion>
-                            </Stack>
-                            <Typography variant='subtitle1' mb={1}>
-                                Choose License
-                            </Typography>
-                            <Typography variant='body2' color='text.secondary' mb={1.5}>
-                                Select a License for team members that you are about to invite
-                            </Typography>
-                            <Stack gap={3} mb={3}>
-                                <TextField sx={{width: '100%', fontWeight: 500, fontSize: 20}} select label='License'
-                                           variant='filled'>
-                                    {License.map(option => (
-                                        <MenuItem key={option.id} value={option.id}>
-                                            {option.name}
-                                        </MenuItem>
-                                    ))}
-                                </TextField>
-                            </Stack>
-                            <Stack gap={2}>
-                                <Stack>
-                                    <Typography variant='subtitle1' mb={1}>
-                                        Send Invites
-                                    </Typography>
-                                    <Typography variant='body2' color='text.secondary' mb={0.5}>
-                                        Email invitations will be sent to the users. Once accepted, they will gain
-                                        access to the selected role.
-                                    </Typography>
-                                    <Typography variant='body2' color='text.secondary' mb={1.5}>
-                                        <strong>Note: </strong>Separate multiple email addresses with commas.
-                                    </Typography>
-                                    <TextField
-                                        fullWidth
-                                        label='Email'
-                                        placeholder='name@email.com'
-                                        name='sendInvites'
-                                        multiline
-                                        rows={3}
-                                        sx={{
-                                            mb: 3,
-                                        }}
-                                    />
-                                </Stack>
-                                <Stack>
-                                    <Typography variant='subtitle1' mb={1}>
-                                        Invitation Message
-                                    </Typography>
-                                    <Typography variant='body2' color='text.secondary' mb={1.5}>
-                                        Enter an invitation message to be sent to the users
-                                    </Typography>
-                                    <TextField
-                                        fullWidth
-                                        label='Message'
-                                        placeholder='Type your invitation message here'
-                                        name='inviteMessage'
-                                        multiline
-                                        rows={3}
-                                        sx={{
-                                            mb: 3,
-                                        }}
-                                    />
-                                </Stack>
-                            </Stack>
-                        </Box>
-                    </Scrollbar>
-                }
             />
+
+
+            {/*Delete Box Dialog*/}
             <CustomDialog
                 id='dialog-deletion'
                 isOpen={isDeleteDialogOpen}
