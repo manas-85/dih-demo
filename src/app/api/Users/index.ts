@@ -310,6 +310,108 @@ class UserApi {
       }
     });
   }
+
+  /**
+   * Resend activation email
+   * @param {string} userId
+   * @returns {Promise<any>}
+   */
+  async resendActivationEmail(userId: string): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Resending activation email...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/resend-activation`, apiVersion);
+
+        const data = await handleApiCall<any>(() =>
+          axios.post(
+            apiURL,
+            {},
+            {
+              timeout: parseInt(environmentTimeout),
+              headers: getHeaders(),
+            }
+          )
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Deactivate user
+   * @param {string} userId
+   * @returns {Promise<any>}
+   */
+  async deactivateUser(userId: string): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Deactivating user...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/deactivate`, apiVersion);
+
+        const data = await handleApiCall<any>(() =>
+          axios.post(
+            apiURL,
+            {},
+            {
+              timeout: parseInt(environmentTimeout),
+              headers: getHeaders(),
+            }
+          )
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Reactivate user
+   * @param {string} userId
+   * @returns {Promise<any>}
+   */
+  async reactivateUser(userId: string): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Reactivating user...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', `${userId}/activate`, apiVersion);
+
+        const data = await handleApiCall<any>(() =>
+          axios.post(
+            apiURL,
+            {},
+            {
+              timeout: parseInt(environmentTimeout),
+              headers: getHeaders(),
+            }
+          )
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
 
 export const userApi = new UserApi();
