@@ -124,6 +124,12 @@ interface EditedCells {
     };
 }
 
+interface TouchedCells {
+    [key: string]: {
+        [field: string]: boolean;
+    };
+}
+
 
 interface BulkUpdateDrawerProps {
     onNext?: () => void | any;
@@ -197,6 +203,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const [allWorkSpacesList, setAllWorkSpacesList] = useState<Workspace[]>([]);
     const [isSaving, setIsSaving] = useState(false);
     const [saveButtonDisabled, setSaveButtonDisabled] = useState(true);
+    const [touchedCells, setTouchedCells] = useState<TouchedCells>({});
 
 
     const handleDownload = () => {
@@ -234,35 +241,44 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
     const validateRow = (row: UsersRowType, allRows: UsersRowType[]): UsersRowType => {
         const errors: any = {};
+        const rowTouchedCells = touchedCells[row.id] || {};
         
-        // Validate email
-        const emailError = validateEmail(row.email);
-        if (emailError) {
-            errors.email = emailError;
-        } else {
-            // Check for duplicate emails
-            const duplicateEmails = allRows.filter(r => r.id !== row.id && r.email.toLowerCase() === row.email.toLowerCase());
-            if (duplicateEmails.length > 0) {
-                errors.email = 'This user already exists';
+        // Validate email only if touched or has content
+        if (rowTouchedCells.email || row.email.trim()) {
+            const emailError = validateEmail(row.email);
+            if (emailError) {
+                errors.email = emailError;
+            } else {
+                // Check for duplicate emails
+                const duplicateEmails = allRows.filter(r => r.id !== row.id && r.email.toLowerCase() === row.email.toLowerCase());
+                if (duplicateEmails.length > 0) {
+                    errors.email = 'This user already exists';
+                }
             }
         }
 
-        // Validate system admin
-        const systemAdminError = validateRequired(row.systemAdmin, 'System Admin');
-        if (systemAdminError) {
-            errors.systemAdmin = systemAdminError;
+        // Validate system admin only if touched or has content
+        if (rowTouchedCells.systemAdmin || row.systemAdmin.trim()) {
+            const systemAdminError = validateRequired(row.systemAdmin, 'System Admin');
+            if (systemAdminError) {
+                errors.systemAdmin = systemAdminError;
+            }
         }
 
-        // Validate first name
-        const firstNameError = validateName(row.firstName, 'First Name');
-        if (firstNameError) {
-            errors.firstName = firstNameError;
+        // Validate first name only if touched or has content
+        if (rowTouchedCells.firstName || row.firstName.trim()) {
+            const firstNameError = validateName(row.firstName, 'First Name');
+            if (firstNameError) {
+                errors.firstName = firstNameError;
+            }
         }
 
-        // Validate last name
-        const lastNameError = validateName(row.lastName, 'Last Name');
-        if (lastNameError) {
-            errors.lastName = lastNameError;
+        // Validate last name only if touched or has content
+        if (rowTouchedCells.lastName || row.lastName.trim()) {
+            const lastNameError = validateName(row.lastName, 'Last Name');
+            if (lastNameError) {
+                errors.lastName = lastNameError;
+            }
         }
 
         return {
@@ -280,7 +296,19 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     };
 
     const areAllRowsValid = (rows: UsersRowType[]): boolean => {
-        return rows.every(row => isRowValid(row));
+        return rows.every(row => {
+            // Only validate rows that have been touched or have content
+            const rowTouchedCells = touchedCells[row.id] || {};
+            const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+            const hasBeenTouched = Object.values(rowTouchedCells).some(touched => touched);
+            
+            // If row has no content and hasn't been touched, consider it valid
+            if (!hasContent && !hasBeenTouched) {
+                return true;
+            }
+            
+            return isRowValid(row);
+        });
     };
 
     // Helper function to get validation errors for a specific row
@@ -290,6 +318,17 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         
         const validatedRow = validateRow(row, rowsAssetDecom);
         return validatedRow.validationErrors || {};
+    };
+
+    // Function to mark a cell as touched
+    const markCellAsTouched = (rowId: number|string, field: string) => {
+        setTouchedCells(prev => ({
+            ...prev,
+            [rowId]: {
+                ...prev[rowId],
+                [field]: true
+            }
+        }));
     };
 
     // Save functionality
@@ -331,7 +370,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         if (isSaving) return;
         
         setIsSaving(true);
-        const validRows = rowsAssetDecom.filter(row => isRowValid(row));
+        
+        // Only save rows that have content
+        const rowsWithContent = rowsAssetDecom.filter(row => {
+            const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+            return hasContent;
+        });
+        
+        const validRows = rowsWithContent.filter(row => isRowValid(row));
         
         for (const row of validRows) {
             // Update row status to loading
@@ -779,8 +825,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     // Update save button state based on validation
     useEffect(() => {
         const validatedRows = validateAllRows(rowsAssetDecom);
-        setSaveButtonDisabled(!areAllRowsValid(validatedRows));
-    }, [rowsAssetDecom]);
+        const hasRowsWithContent = rowsAssetDecom.some(row => {
+            const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+            return hasContent;
+        });
+        
+        // Only enable save button if there are rows with content and all are valid
+        setSaveButtonDisabled(!hasRowsWithContent || !areAllRowsValid(validatedRows));
+    }, [rowsAssetDecom, touchedCells]);
 
     const handleAddAssetDecomRows = (event: React.KeyboardEvent<HTMLDivElement>) => {
         if (event.key === 'Enter') {
@@ -920,7 +972,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             variant="subtitle2"
                             fontWeight={600}
                         >
-                            Email
+                            Email*
                         </Typography>
                     )}
                 </>
@@ -983,6 +1035,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 value={params.value || ''}
                                 onChange={(e) => {
                                     const newValue = e.target.value;
+                                    markCellAsTouched(params.id, 'email');
                                     params.api.setEditCellValue({id: params.id, field: params.field, value: newValue}, e);
                                 }}
                                 fullWidth
@@ -1018,7 +1071,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             variant="subtitle2"
                             fontWeight={600}
                         >
-                            System Admin
+                            System Admin *
                         </Typography>
                     )}
                 </>
@@ -1082,6 +1135,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     onChange={(e) => 
                     {
                         const newValue = e.target.value;
+                        markCellAsTouched(params.id, 'systemAdmin');
                         params.api.setEditCellValue({id: params.id, field: params.field, value: newValue}, e);
                     }}
                     fullWidth
@@ -1119,7 +1173,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             variant="subtitle2"
                             fontWeight={600}
                         >
-                            First Name
+                            First Name *
                         </Typography>
                     )}
                 </>
@@ -1187,6 +1241,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 value={params.value || ''}
                                 onChange={(e) => {
                                     const newValue = e.target.value;
+                                    markCellAsTouched(params.id, 'firstName');
                                     params.api.setEditCellValue({id: params.id, field: params.field, value: newValue}, e);
                                 }}
                                 fullWidth
@@ -1221,7 +1276,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                             variant="subtitle2"
                             fontWeight={600}
                         >
-                            Last Name
+                            Last Name*
                         </Typography>
                     )}
                 </>
@@ -1289,6 +1344,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                 value={params.value || ''}
                                 onChange={(e) => {
                                     const newValue = e.target.value;
+                                    markCellAsTouched(params.id, 'lastName');
                                     params.api.setEditCellValue({id: params.id, field: params.field, value: newValue}, e);
                                 }}
                                 fullWidth
@@ -1373,6 +1429,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     value={Array.isArray(params.value) ? params.value : []}
                     onChange={(e) => {
                         const newValue = e.target.value;
+                        markCellAsTouched(params.id, 'workspace');
                         params.api.setEditCellValue({id: params.id, field: params.field, value: newValue}, e);
                     }}
                     fullWidth
