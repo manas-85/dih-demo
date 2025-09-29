@@ -30,6 +30,7 @@ const Page = () => {
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createAnother, setCreateAnother] = useState(false);
+  const [isFormValid, setIsFormValid] = useState(false);
   const { showSnackbar } = useUI();
   const router = useRouter();
   const formRef = useRef<UserCreateFormRef>(null);
@@ -142,6 +143,23 @@ const Page = () => {
     }
   }, [isMounted, setComponent]);
 
+  // Monitor form validity
+  useEffect(() => {
+    const checkFormValidity = () => {
+      if (formRef.current) {
+        setIsFormValid(formRef.current.isFormValid);
+      }
+    };
+
+    // Check validity immediately
+    checkFormValidity();
+
+    // Set up interval to check validity periodically
+    const interval = setInterval(checkFormValidity, 500);
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <UserGroupPermissionGuard>
       <Box
@@ -191,7 +209,7 @@ const Page = () => {
             {loading ? (
               <Skeleton width={80} height={42} animation='wave' variant='rounded' />
             ) : (
-              <Button type='submit' variant='contained' onClick={handleSave} disabled={isSubmitting}>
+              <Button type='submit' variant='contained' onClick={handleSave} disabled={isSubmitting || !isFormValid}>
                 {isSubmitting ? 'Saving...' : 'Save'}
               </Button>
             )}
@@ -202,7 +220,7 @@ const Page = () => {
                 type='submit'
                 variant='contained'
                 onClick={handleSaveAndCreateAnother}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !isFormValid}
                 sx={{ width: { xs: '100%', lg: 'auto' } }}
               >
                 {isSubmitting ? 'Saving...' : 'Save and Create Another'}
