@@ -51,6 +51,7 @@ import type { User } from 'src/types/user';
 import Fade from '@mui/material/Fade';
 import { ClientInfoList, LoginResponseDTO, LoginResponsePassBy } from '@/types/auth';
 import { storageApi } from '@/app/api/storage';
+import CountdownTimer from 'src/components/countdown-timer';
 
 const initialValues = {
   rememberMe: true,
@@ -76,11 +77,18 @@ const Page = () => {
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const { toggleMenu } = useUI();
+  const { toggleMenu, showSnackbar } = useUI();
   const theme = useTheme();
   const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1420));
   const [showPassword, setShowPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = React.useState(false);
+  const [accountLocked, setAccountLocked] = useState(false);
+  const [lockoutData, setLockoutData] = useState<{
+    lockoutEndTime: string;
+    message: string;
+    remainingMinutes: number;
+    remainingSeconds: number;
+  } | null>(null);
 
   const formik = useFormik({
     initialValues,
@@ -184,12 +192,30 @@ const Page = () => {
             if (isMounted()) {
               router.push(returnTo || paths.dashboard.index);
             }
-          } catch (err) {
+          } catch (err: any) {
             console.error(err);
             if (isMounted()) {
-              helpers.setStatus({ success: false });
-              helpers.setErrors({ password: 'Wrong password' });
-              helpers.setSubmitting(false);
+              // Check if it's a 423 error (account locked)
+              if (err?.status === 423 && err?.error) {
+                const lockoutInfo = err.error;
+                setAccountLocked(true);
+                setLockoutData({
+                  lockoutEndTime: lockoutInfo.lockoutEndTime,
+                  message: lockoutInfo.message,
+                  remainingMinutes: lockoutInfo.remainingMinutes,
+                  remainingSeconds: lockoutInfo.remainingSeconds,
+                });
+
+                // Show snackbar with lockout message
+                showSnackbar('error', lockoutInfo.message || 'Account is locked. Please try again later.');
+
+                // Clear password field
+                helpers.setFieldValue('password', '');
+              } else {
+                helpers.setStatus({ success: false });
+                helpers.setErrors({ password: 'Wrong password' });
+                helpers.setSubmitting(false);
+              }
             }
           }
           setButtonLoading(false);
@@ -205,6 +231,12 @@ const Page = () => {
     localStorage.setItem('changeMenu', JSON.stringify(true));
     localStorage.setItem('Summary', 'true');
     localStorage.setItem('Switch', 'true');
+  };
+
+  const handleTimerComplete = () => {
+    setAccountLocked(false);
+    setLockoutData(null);
+    showSnackbar('success', 'Account lockout has expired. You can now try logging in again.');
   };
 
   return (
@@ -251,6 +283,7 @@ const Page = () => {
                       onChange={formik.handleChange}
                       label='Tenant'
                       fullWidth
+                      disabled={accountLocked}
                       sx={{
                         '& .MuiSelect-select': {
                           textAlign: 'left',
@@ -277,6 +310,7 @@ const Page = () => {
                   type={showPassword ? 'text' : 'password'}
                   value={formik.values.password}
                   placeholder='Enter your password'
+                  disabled={accountLocked}
                   InputProps={{
                     endAdornment: (
                       <InputAdornment position='end'>
@@ -284,6 +318,7 @@ const Page = () => {
                           onClick={() => {
                             setShowPassword(!showPassword);
                           }}
+                          disabled={accountLocked}
                         >
                           <SvgIcon>
                             <FontAwesomeIcon icon={showPassword ? faEye : faEyeSlash} />
@@ -309,13 +344,53 @@ const Page = () => {
                   Forgot password?
                 </Link>
 
+                {/* Account Lockout Timer */}
+                {accountLocked && lockoutData && (
+                  <Box
+                    sx={{
+                      mt: 2,
+                      p: 2,
+                      border: '1px solid',
+                      borderColor: 'error.main',
+                      borderRadius: 1,
+                      backgroundColor: 'error.light',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 1,
+                    }}
+                  >
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        color: 'error.main',
+                        fontWeight: 600,
+                        textAlign: 'center',
+                      }}
+                    >
+                      Account Locked
+                    </Typography>
+                    <Typography
+                      variant='caption'
+                      sx={{
+                        color: 'text.secondary',
+                        textAlign: 'center',
+                        mb: 1,
+                      }}
+                    >
+                      {lockoutData.message}
+                    </Typography>
+                    <CountdownTimer lockoutEndTime={lockoutData.lockoutEndTime} onTimerComplete={handleTimerComplete} size='small' />
+                  </Box>
+                )}
+
                 <LoadingButton
                   fullWidth
                   id='password-client-submission-btn'
                   size='large'
                   type='submit'
                   variant='contained'
-                  disabled={!formik.values.email || !formik.values.tenantId || !formik.values.password}
+                  disabled={!formik.values.email || !formik.values.tenantId || !formik.values.password || accountLocked}
                   onClick={() => {
                     setLocalStorage(), toggleMenu();
                   }}
@@ -323,12 +398,14 @@ const Page = () => {
                   loadingPosition='end'
                   sx={{ mt: 2 }}
                 >
-                  Sign in
+                  {accountLocked ? 'Account Locked' : 'Sign in'}
                 </LoadingButton>
                 <Button
                   onClick={() => {
                     setShowWelcomeScreen(false);
                     setCurrentUser(null);
+                    setAccountLocked(false);
+                    setLockoutData(null);
                   }}
                   fullWidth
                   size='large'
@@ -381,6 +458,8 @@ const Page = () => {
                               onClick={() => {
                                 setShowWelcomeScreen(false);
                                 setCurrentUser(null);
+                                setAccountLocked(false);
+                                setLockoutData(null);
                               }}
                             >
                               <SvgIcon sx={{ fontSize: '16px' }}>
