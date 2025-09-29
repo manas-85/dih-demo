@@ -202,6 +202,7 @@ const Page = () => {
   const [isReactivateDialogOpen, setReactivateDialogOpen] = React.useState(false);
   const [isResendActivationDialogOpen, setResendActivationDialogOpen] = React.useState(false);
   const [isPasswordResetDialogOpen, setPasswordResetDialogOpen] = React.useState(false);
+  const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
   const [Filteropen, setFilteropen] = useState<boolean>(false);
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -440,6 +441,7 @@ const Page = () => {
     setReactivateDialogOpen(false);
     setResendActivationDialogOpen(false);
     setPasswordResetDialogOpen(false);
+    setUnlockDialogOpen(false);
     setTimeout(() => {
       setRowLevelAction(false);
     }, 1000);
@@ -1339,6 +1341,9 @@ const Page = () => {
           case 'Disabled':
             color = 'error';
             break;
+          case 'Locked':
+            color = 'error';
+            break;
           default:
             color = 'secondary';
         }
@@ -1477,6 +1482,25 @@ const Page = () => {
         // Get available actions based on user status
         const getAvailableActions = () => {
           const actions = [];
+
+          // Edit - available for all users including locked users
+          actions.push({
+            label: 'Edit',
+            onClick: () => {
+              router.push(`${paths.dashboard.users.userDetails.index}?userId=${user.id}`);
+            },
+          });
+
+          // Unlock - only for Locked users
+          if (statusId === UserStatus.Locked) {
+            actions.push({
+              label: 'Unlock',
+              onClick: () => {
+                setSelectedRowIds([user.id]);
+                setUnlockDialogOpen(true);
+              },
+            });
+          }
 
           // Resend Activation Email - only for Pending Activation
           if (statusId === UserStatus.PendingActivation) {
@@ -1618,15 +1642,17 @@ const Page = () => {
     var resultSet = (await fetchUserGridData(params)) as UserGridResponseDTO;
     resultSet.data.forEach(x => {
       x.firstName = x.firstName + ' ' + x.lastName;
-      if (x.statusId === undefined || x.statusId === null || x.statusId === 0) {
-        if (x.status === 'Pending Activation') {
-          x.statusId = 1;
-        } else if (x.status === 'Active') {
-          x.statusId = 2;
-        } else if (x.status === 'Disabled') {
-          x.statusId = 3;
-        }
-      }
+      //   if (x.statusId === undefined || x.statusId === null || x.statusId === 0) {
+      //     if (x.status === 'Pending Activation') {
+      //       x.statusId = 1;
+      //     } else if (x.status === 'Active') {
+      //       x.statusId = 2;
+      //     } else if (x.status === 'Disabled') {
+      //       x.statusId = 3;
+      //     } else if (x.status === 'Locked') {
+      //       x.statusId = 4;
+      //     }
+      //   }
     });
     const totalRows = resultSet.totalCount;
     const totalPages = resultSet.totalPages;
@@ -1840,6 +1866,50 @@ const Page = () => {
     } catch (error) {
       console.error('Error during reactivate operation:', error);
       showSnackbar('error', 'Failed to reactivate users. Please try again later.');
+    } finally {
+      setIsDataLoading(false);
+    }
+  };
+
+  // Function to unlock users
+  const handleUnlockUsers = async () => {
+    if (selectedRowIds.length === 0) {
+      showSnackbar('error', 'No users selected for unlocking');
+      return;
+    }
+
+    try {
+      setIsDataLoading(true);
+      let successCount = 0;
+      let errorCount = 0;
+
+      // Unlock each user individually
+      for (const userId of selectedRowIds) {
+        try {
+          await userApi.unlockUser(userId);
+          successCount++;
+        } catch (error: any) {
+          errorCount++;
+          console.error(`Failed to unlock user ${userId}:`, error);
+        }
+      }
+
+      // Show appropriate snackbar based on results
+      if (successCount > 0 && errorCount === 0) {
+        showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
+      } else if (successCount > 0 && errorCount > 0) {
+        showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
+      } else {
+        showSnackbar('error', 'Failed to unlock users. Please try again later.');
+      }
+
+      // Clear selection and refresh grid data
+      setSelectedRowIds([]);
+      setRowSelectionModel(false);
+      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+    } catch (error) {
+      console.error('Error during unlock operation:', error);
+      showSnackbar('error', 'Failed to unlock users. Please try again later.');
     } finally {
       setIsDataLoading(false);
     }
@@ -2308,92 +2378,136 @@ const Page = () => {
             const statusId = selectedUser.statusId;
             const menuItems = [];
 
-            // Edit - available for all users (first option)
-            menuItems.push(
-              <MenuItem
-                key='edit'
-                onClick={() => {
-                  router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
-                  handleClose();
-                }}
-              >
-                Edit
-              </MenuItem>
-            );
-
-            // Resend Activation Email - only for Pending Activation
-            if (statusId === UserStatus.PendingActivation) {
+            // For locked users, show Edit, Unlock and Delete options
+            if (statusId === UserStatus.Locked) {
+              // Edit - available for locked users
               menuItems.push(
                 <MenuItem
-                  key='resend-activation'
+                  key='edit'
                   onClick={() => {
-                    setResendActivationDialogOpen(true);
+                    router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
                     handleClose();
                   }}
                 >
-                  Resend Activation Email
+                  Edit
                 </MenuItem>
               );
-            }
 
-            // Deactivate - only for Active users
-            if (statusId === UserStatus.Active) {
+              // Unlock - only for Locked users
               menuItems.push(
                 <MenuItem
-                  key='deactivate'
+                  key='unlock'
                   onClick={() => {
-                    setDeactivateDialogOpen(true);
+                    setUnlockDialogOpen(true);
                     handleClose();
                   }}
                 >
-                  Deactivate
+                  Unlock
                 </MenuItem>
               );
-            }
 
-            // Reactivate - only for Disabled users
-            if (statusId === UserStatus.Disabled) {
+              // Delete - for locked users with black color
               menuItems.push(
                 <MenuItem
-                  key='reactivate'
+                  key='delete'
                   onClick={() => {
-                    setReactivateDialogOpen(true);
+                    setDeleteIndividualDialogOpen(true);
+                    handleClose();
+                  }}
+                  sx={{ color: 'black' }}
+                >
+                  Delete
+                </MenuItem>
+              );
+            } else {
+              // For non-locked users, show all other options
+              // Edit - available for all users (first option)
+              menuItems.push(
+                <MenuItem
+                  key='edit'
+                  onClick={() => {
+                    router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
                     handleClose();
                   }}
                 >
-                  Reactivate
+                  Edit
                 </MenuItem>
               );
-            }
 
-            // Reset Password - for Active and Pending Activation users (System Admins only)
-            if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && selectedUser.isSystemAdmin === 'true') {
+              // Resend Activation Email - only for Pending Activation
+              if (statusId === UserStatus.PendingActivation) {
+                menuItems.push(
+                  <MenuItem
+                    key='resend-activation'
+                    onClick={() => {
+                      setResendActivationDialogOpen(true);
+                      handleClose();
+                    }}
+                  >
+                    Resend Activation Email
+                  </MenuItem>
+                );
+              }
+
+              // Deactivate - only for Active users
+              if (statusId === UserStatus.Active) {
+                menuItems.push(
+                  <MenuItem
+                    key='deactivate'
+                    onClick={() => {
+                      setDeactivateDialogOpen(true);
+                      handleClose();
+                    }}
+                  >
+                    Deactivate
+                  </MenuItem>
+                );
+              }
+
+              // Reactivate - only for Disabled users
+              if (statusId === UserStatus.Disabled) {
+                menuItems.push(
+                  <MenuItem
+                    key='reactivate'
+                    onClick={() => {
+                      setReactivateDialogOpen(true);
+                      handleClose();
+                    }}
+                  >
+                    Reactivate
+                  </MenuItem>
+                );
+              }
+
+              // Reset Password - for Active and Pending Activation users (System Admins only)
+              if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && selectedUser.isSystemAdmin === 'true') {
+                menuItems.push(
+                  <MenuItem
+                    key='reset-password'
+                    onClick={() => {
+                      setPasswordResetDialogOpen(true);
+                      handleClose();
+                    }}
+                  >
+                    Reset Password
+                  </MenuItem>
+                );
+              }
+
+              // Delete - available for all users (last option)
               menuItems.push(
                 <MenuItem
-                  key='reset-password'
+                  key='delete'
                   onClick={() => {
-                    setPasswordResetDialogOpen(true);
+                    setDeleteIndividualDialogOpen(true);
                     handleClose();
                   }}
+                  sx={{ color: 'error.main' }}
                 >
-                  Reset Password
+                  Delete
                 </MenuItem>
               );
             }
-
-            // Delete - available for all users (last option)
-            menuItems.push(
-              <MenuItem
-                key='delete'
-                onClick={() => {
-                  setDeleteIndividualDialogOpen(true);
-                  handleClose();
-                }}
-                sx={{ color: 'error.main' }}
-              >
-                Delete
-              </MenuItem>
-            );
 
             return menuItems;
           })()}
@@ -2943,6 +3057,37 @@ const Page = () => {
         Button2={async () => {
           setPasswordResetDialogOpen(false);
           await handleResetUserPasswords();
+          setTimeout(() => {
+            setRowLevelAction(false);
+          }, 1000);
+        }}
+      />
+      <CustomDialog
+        isOpen={isUnlockDialogOpen}
+        onClose={handleDialogClose}
+        icon={faArrowsRotate}
+        iconBackgroundColor='success.main'
+        title={isRowLevelAction ? 'Unlock User' : 'Unlock User(s)'}
+        content={
+          <>
+            <Stack gap={1} alignItems='center'>
+              <Typography variant='body2'>
+                {isRowLevelAction ? 'Are you sure you want to unlock this user?' : 'Are you sure you want to unlock the selected user(s)?'}
+              </Typography>
+            </Stack>
+          </>
+        }
+        button1Text={'No'}
+        button2Text={'Yes'}
+        Button1={() => {
+          setUnlockDialogOpen(false);
+          setTimeout(() => {
+            setRowLevelAction(false);
+          }, 1000);
+        }}
+        Button2={async () => {
+          setUnlockDialogOpen(false);
+          await handleUnlockUsers();
           setTimeout(() => {
             setRowLevelAction(false);
           }, 1000);
