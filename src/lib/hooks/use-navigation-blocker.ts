@@ -1,0 +1,97 @@
+import { useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { useAuthStore } from '@/lib/stores/auth-store';
+
+export const useNavigationBlocker = () => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { passwordExpiringSoon, daysUntilPasswordExpiry, isAuthenticated } = useAuthStore();
+
+  useEffect(() => {
+    // Only block navigation if user is authenticated and password is expired
+    if (!isAuthenticated || !passwordExpiringSoon || daysUntilPasswordExpiry !== 0) {
+      return;
+    }
+
+    // Allow access to forced password reset page and login page
+    if (pathname === '/forced-password-reset' || pathname === '/auth/login') {
+      return;
+    }
+
+    // Block all other navigation
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = 'Your password has expired. You must change it before continuing.';
+      return 'Your password has expired. You must change it before continuing.';
+    };
+
+    // Block browser back/forward navigation
+    const handlePopState = (event: PopStateEvent) => {
+      if (pathname !== '/forced-password-reset') {
+        // Push the forced reset page to history to prevent going back
+        window.history.pushState(null, '', '/forced-password-reset');
+        router.replace('/forced-password-reset');
+      }
+    };
+
+    // Intercept all link clicks
+    const handleLinkClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      const link = target.closest('a');
+
+      if (link && link.href) {
+        const url = new URL(link.href);
+        const targetPath = url.pathname;
+
+        // Allow forced password reset page
+        if (targetPath === '/forced-password-reset') {
+          return;
+        }
+
+        // Block all other navigation
+        event.preventDefault();
+        event.stopPropagation();
+        router.replace('/forced-password-reset');
+        return false;
+      }
+    };
+
+    // Intercept programmatic navigation
+    const originalPushState = window.history.pushState;
+    const originalReplaceState = window.history.replaceState;
+
+    window.history.pushState = function (...args) {
+      const url = new URL(args[2] as string, window.location.origin);
+      if (url.pathname !== '/forced-password-reset') {
+        router.replace('/forced-password-reset');
+        return;
+      }
+      return originalPushState.apply(this, args);
+    };
+
+    window.history.replaceState = function (...args) {
+      const url = new URL(args[2] as string, window.location.origin);
+      if (url.pathname !== '/forced-password-reset') {
+        router.replace('/forced-password-reset');
+        return;
+      }
+      return originalReplaceState.apply(this, args);
+    };
+
+    // Add event listeners
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('popstate', handlePopState);
+    document.addEventListener('click', handleLinkClick, true);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('popstate', handlePopState);
+      document.removeEventListener('click', handleLinkClick, true);
+
+      // Restore original history methods
+      window.history.pushState = originalPushState;
+      window.history.replaceState = originalReplaceState;
+    };
+  }, [isAuthenticated, passwordExpiringSoon, daysUntilPasswordExpiry, pathname, router]);
+};

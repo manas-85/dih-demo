@@ -31,6 +31,7 @@ import type { Settings } from 'src/types/settings';
 import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';
 import { AuthInitializer } from 'src/components/auth-initializer';
 import { PasswordExpiryManager } from 'src/components/password-expiry-manager';
+import { PasswordExpiryGuard } from 'src/components/guards/password-expiry-guard';
 
 const SETTINGS_STORAGE_KEY = 'app.settings';
 
@@ -148,7 +149,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
         {showSlashScreen ? (
           <SplashScreen />
         ) : (
-          <>
+          <PasswordExpiryGuard>
             {children}
             {/* <SettingsButton onClick={settings.handleDrawerOpen} /> */}
             <SettingsDrawer
@@ -168,7 +169,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
                 navColor: settings.navColor,
               }}
             />
-          </>
+          </PasswordExpiryGuard>
         )}
         <Toaster />
         <CustomSnackbar />
