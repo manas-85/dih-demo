@@ -17,7 +17,9 @@ import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission
 import { useSearchParams } from 'next/navigation';
 import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
-import { GetUserDetailsResponse } from '@/types/user';
+import { WorkspacesApiInstance } from '@/app/api/workspaces';
+import { GetUserDetailsResponse, Workspace } from '@/types/user';
+import { useAuthStore } from '@/lib/stores/auth-store';
 
 const tabs = [
   { label: 'General', value: 'general' },
@@ -30,8 +32,16 @@ const Page = () => {
   const searchParams = useSearchParams();
   const userId = searchParams.get('userId');
   const [user, setUser] = useState<GetUserDetailsResponse | null>(null);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentTab, setCurrentTab] = useState<string>('general');
   const [loading, setLoading] = useState<boolean>(true);
+
+  // Get current user from auth store
+  const currentUser = useAuthStore(state => state.user);
+  const currentUserId = currentUser?.id;
+
+  // Check if current user is viewing their own profile
+  const isViewingOwnProfile = currentUserId && userId && currentUserId === userId;
 
   usePageView();
 
@@ -44,6 +54,16 @@ const Page = () => {
     try {
       const response = await userApi.getUserDetails(userId);
       setUser(response);
+
+      // Fetch workspaces after getting user details
+      try {
+        const workspacesResponse = await WorkspacesApiInstance.getWorkspaces();
+        setWorkspaces(workspacesResponse.workspaces);
+      } catch (workspaceError) {
+        console.error('Error fetching workspaces:', workspaceError);
+        // Don't throw error for workspaces, just log it
+      }
+
       return response;
     } catch (error) {
       console.error('Error fetching user details:', error);
@@ -112,50 +132,63 @@ const Page = () => {
       );
     }
   }, [isMounted, setComponent]);
-  return (
-    <UserGroupPermissionGuard>
-      <Stack spacing={3} mx={-3}>
-        <Box
-          sx={theme => ({
-            borderBottom: '1px solid',
-            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-            mx: 3,
-          })}
+  // Content component to avoid duplication
+  const PageContent = () => (
+    <Stack spacing={3} mx={-3}>
+      <Box
+        sx={theme => ({
+          borderBottom: '1px solid',
+          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+          mx: 3,
+        })}
+      >
+        <Tabs
+          indicatorColor='primary'
+          onChange={handleTabsChange}
+          scrollButtons='auto'
+          textColor='primary'
+          value={currentTab}
+          variant='scrollable'
+          sx={{
+            minHeight: '36px',
+            marginLeft: 2,
+          }}
         >
-          <Tabs
-            indicatorColor='primary'
-            onChange={handleTabsChange}
-            scrollButtons='auto'
-            textColor='primary'
-            value={currentTab}
-            variant='scrollable'
-            sx={{
-              minHeight: '36px',
-              marginLeft: 2,
-            }}
-          >
-            {tabs.map(tab => (
-              <Tab
-                key={tab.value}
-                label={tab.label}
-                value={tab.value}
-                sx={{
-                  minHeight: '36px',
-                  paddingTop: 0,
-                  paddingBottom: 1,
-                }}
-              />
-            ))}
-          </Tabs>
-        </Box>
-        <Stack px={3} pt={2} sx={{ marginTop: '0 !important' }}>
-          {currentTab === 'general' && <UserGeneralSettings user={user} loading={loading} onUserUpdate={getUserDetails} />}
-          {/* {currentTab === 'license' && <UserLicenseSettings user={user} loading={loading} />} */}
-          {currentTab === 'security' && <UserSecuritySettings user={user} loading={loading} onResetPassword={resetPassword} />}
-          {/* {currentTab === 'activity' && <UserActivitySettings user={user} loading={loading} />} */}
-        </Stack>
+          {tabs.map(tab => (
+            <Tab
+              key={tab.value}
+              label={tab.label}
+              value={tab.value}
+              sx={{
+                minHeight: '36px',
+                paddingTop: 0,
+                paddingBottom: 1,
+              }}
+            />
+          ))}
+        </Tabs>
+      </Box>
+      <Stack px={3} pt={2} sx={{ marginTop: '0 !important' }}>
+        {currentTab === 'general' && (
+          <UserGeneralSettings user={user} workspaces={workspaces} loading={loading} onUserUpdate={getUserDetails} />
+        )}
+        {/* {currentTab === 'license' && <UserLicenseSettings user={user} loading={loading} />} */}
+        {currentTab === 'security' && <UserSecuritySettings user={user} loading={loading} onResetPassword={resetPassword} />}
+        {/* {currentTab === 'activity' && <UserActivitySettings user={user} loading={loading} />} */}
       </Stack>
-    </UserGroupPermissionGuard>
+    </Stack>
+  );
+
+  return (
+    <>
+      {isViewingOwnProfile ? (
+        <PageContent />
+      ) : (
+        <UserGroupPermissionGuard>
+          <PageContent />
+        </UserGroupPermissionGuard>
+      )}
+    </>
   );
 };
 

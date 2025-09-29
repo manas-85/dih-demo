@@ -188,6 +188,8 @@ class UserApi {
           jobTitle: data?.jobTitle,
           team: data?.team,
           phoneNo: data?.phoneNo,
+          workspaces: data?.workspaces || [],
+          isSystemAdmin: data?.isSystemAdmin || false,
           updatedAt: data?.updatedAt,
         });
       } catch (error) {
@@ -230,6 +232,7 @@ class UserApi {
           team: data?.team,
           phoneNo: data?.phoneNo,
           workspaces: data?.workspaces || [],
+          isSystemAdmin: data?.isSystemAdmin || false,
           createdAt: data?.createdAt,
           updatedAt: data?.updatedAt,
         });
