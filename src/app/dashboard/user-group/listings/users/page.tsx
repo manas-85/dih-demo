@@ -2035,14 +2035,7 @@ const Page = () => {
                                 sx={{color: 'inherit'}}>
                             Save
                         </Button>
-
-
-                        <Button
-                            id="back-slider-btn"
-                            variant="text"
-                            sx={{color: 'inherit'}}>
-                            Back
-                        </Button>
+                        
 
                     </>
                 }
