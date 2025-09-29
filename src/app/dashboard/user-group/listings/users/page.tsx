@@ -1900,6 +1900,7 @@ const Page = () => {
             minWidth: 150,
             hideable: false,
             type: 'string',
+             sortable: true,
             renderCell: (params: any) => (
                 <>
                     {isDataLoading ? (
@@ -1934,7 +1935,7 @@ const Page = () => {
             display: 'flex',
             minWidth: 150,
             hideable: false,
-            sortable: false,
+            sortable: true,
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -1953,6 +1954,7 @@ const Page = () => {
             field: 'status',
             headerName: 'Status',
             flex: 1,
+             sortable: true,
             display: 'flex',
             hideable: false,
             minWidth: 150,
@@ -2031,6 +2033,7 @@ const Page = () => {
             display: 'flex',
             hideable: false,
             minWidth: 150,
+             sortable: true,
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -2052,6 +2055,7 @@ const Page = () => {
             hideable: true,
             minWidth: 150,
             type: 'string',
+             sortable: true,
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -2072,6 +2076,7 @@ const Page = () => {
             display: 'flex',
             hideable: true,
             minWidth: 150,
+             sortable: true,
             type: 'string',
             renderCell: params => (
                 <>
@@ -2093,6 +2098,7 @@ const Page = () => {
             display: 'flex',
             hideable: true,
             minWidth: 150,
+             sortable: true,
             renderCell: params => (
                 <>
                     {isDataLoading ? (
