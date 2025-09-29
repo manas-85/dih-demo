@@ -1,3 +1,9 @@
+export enum UserStatus {
+  PendingActivation = 1,
+  Active = 2,
+  Disabled = 3,
+}
+
 export interface User {
   id: string;
   avatar?: string;
@@ -29,6 +35,8 @@ export interface UserGridDTO {
   isSystemAdmin: string;
   createdAt: Date;
   updatedAt: Date;
+  status: string;
+  statusId: number;
   createdBy: string;
   updatedBy: string;
   isDeleted: boolean;

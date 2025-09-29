@@ -23,6 +23,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { GetUserDetailsResponse } from '@/types/user';
 
 type AppliedFilters = {
   loginType: string[];
@@ -56,8 +57,13 @@ const rows = [
   },
 ];
 
-export const UserActivitySettings = () => {
-  const loading = useLoadingDelay(1000);
+interface UserActivitySettingsProps {
+  user?: GetUserDetailsResponse | null;
+  loading?: boolean;
+}
+
+export const UserActivitySettings = ({ user, loading: propLoading = false }: UserActivitySettingsProps) => {
+  const loading = useLoadingDelay(1000) || propLoading;
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
 
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
@@ -84,9 +90,8 @@ export const UserActivitySettings = () => {
     [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
   }>({
     'Login Type': [], // Initially empty
-    'IP Address': [], 
-    'Client': [],
-
+    'IP Address': [],
+    Client: [],
   });
   const [appliedFilters, setAppliedFilters] = useState({
     loginType: [],
@@ -95,19 +100,18 @@ export const UserActivitySettings = () => {
     lastLogin: null,
   });
   // This function updates the specific date filter in the state
-  const handleDateChange =
-    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-      setDateFilters((prevFilters) => ({
-        ...prevFilters,
-        [categoryName]: date, // Update the date or date range in the filters
-      }));
-    };
-    const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-      setSelectedDropdownValue((prevValues) => ({
-        ...prevValues,
-        [categoryName]: newValue, // Update the selectedValue for the specific category
-      }));
-    };
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters(prevFilters => ({
+      ...prevFilters,
+      [categoryName]: date, // Update the date or date range in the filters
+    }));
+  };
+  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
+    setSelectedDropdownValue(prevValues => ({
+      ...prevValues,
+      [categoryName]: newValue, // Update the selectedValue for the specific category
+    }));
+  };
 
   // Mapping column header names to corresponding data and state setters
   const categoryMapping: { [key: string]: FilterCategoryMapping } = {
@@ -148,25 +152,25 @@ export const UserActivitySettings = () => {
   // Memoize customFilteredRows to avoid unnecessary recalculations
   const customFilteredRows = useMemo(() => {
     console.log('appliedFilters', appliedFilters);
-    return rows.filter((row) => {
+    return rows.filter(row => {
       let matches = true;
 
       if (appliedFilters?.loginType?.length > 0) {
-        matches = matches && appliedFilters.loginType?.some((type) => row.type === type);
+        matches = matches && appliedFilters.loginType?.some(type => row.type === type);
       }
 
       if (appliedFilters?.iPAddress?.length > 0) {
-        matches = matches && appliedFilters.iPAddress?.some((ip) => row.ip === ip);
+        matches = matches && appliedFilters.iPAddress?.some(ip => row.ip === ip);
       }
 
       if (appliedFilters?.client?.length > 0) {
-        matches = matches && appliedFilters.client?.some((client) => row.client === client);
+        matches = matches && appliedFilters.client?.some(client => row.client === client);
       }
 
       if (appliedFilters?.lastLogin) {
         const rowDate = row?.last;
         // Split the rowDate into date and time parts
-        const [datePart, timePart] = rowDate.split('|').map((part) => part.trim());
+        const [datePart, timePart] = rowDate.split('|').map(part => part.trim());
 
         const timeString = String(timePart); // Ensure it's a string
 
@@ -224,7 +228,7 @@ export const UserActivitySettings = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -270,16 +274,9 @@ export const UserActivitySettings = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={160}
-              />
+              <Skeleton animation='wave' variant='rounded' width={160} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Login Type
               </Typography>
             )}
@@ -287,19 +284,7 @@ export const UserActivitySettings = () => {
         );
       },
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
     },
     {
@@ -316,16 +301,9 @@ export const UserActivitySettings = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={140}
-              />
+              <Skeleton animation='wave' variant='rounded' width={140} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 IP Address
               </Typography>
             )}
@@ -333,19 +311,7 @@ export const UserActivitySettings = () => {
         );
       },
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
     },
     {
@@ -360,16 +326,9 @@ export const UserActivitySettings = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={160}
-              />
+              <Skeleton animation='wave' variant='rounded' width={160} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Client
               </Typography>
             )}
@@ -377,19 +336,7 @@ export const UserActivitySettings = () => {
         );
       },
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
     },
     {
@@ -404,16 +351,9 @@ export const UserActivitySettings = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={160}
-              />
+              <Skeleton animation='wave' variant='rounded' width={160} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Last Login
               </Typography>
             )}
@@ -421,19 +361,7 @@ export const UserActivitySettings = () => {
         );
       },
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
     },
   ];
@@ -442,7 +370,7 @@ export const UserActivitySettings = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
       if (category) {
         return {
@@ -468,7 +396,7 @@ export const UserActivitySettings = () => {
     const clientCountMap: { [key: string]: number } = {};
 
     // Iterate over the ticketRows to count occurrences of both projects and statuses
-    rows.forEach((rows) => {
+    rows.forEach(rows => {
       const { type, ip, client } = rows;
 
       typeCountMap[type] = (typeCountMap[type] || 0) + 1;
@@ -501,17 +429,13 @@ export const UserActivitySettings = () => {
   return (
     <Stack spacing={4}>
       <Grid container>
-        <Grid
-          xl={12}
-          lg={12}
-          sx={{ margin: '0 auto' }}
-        >
+        <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
           <Card>
             <div style={{ height: 'calc(100vh - 142px)' }}>
               <StyledDataGrid
                 rows={customFilteredRows}
                 columns={columns}
-                density="compact"
+                density='compact'
                 sx={dataGridStylesListView}
                 initialState={{
                   pagination: {
