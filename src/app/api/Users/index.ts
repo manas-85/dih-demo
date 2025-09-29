@@ -415,6 +415,40 @@ class UserApi {
       }
     });
   }
+
+  /**
+   * Unlock user
+   * @param {string} userId
+   * @returns {Promise<any>}
+   */
+  async unlockUser(userId: string): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Unlocking user...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'unlock-account', apiVersion);
+
+        const data = await handleApiCall<any>(() =>
+          axios.post(
+            apiURL,
+            { userId },
+            {
+              timeout: parseInt(environmentTimeout),
+              headers: getHeaders(),
+            }
+          )
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
 
 export const userApi = new UserApi();
