@@ -86,7 +86,7 @@ const validateEmail = (email: string): string | null => {
 };
 
 const validateRequired = (value: string, fieldName: string): string | null => {
-    if (!value || value.trim() === '') return 'Input required';
+    if (!value || value.trim() === '') return ';';
     return null;
 };
 

@@ -1232,7 +1232,7 @@ const Page = () => {
             display: 'flex',
             minWidth: 150,
             hideable: false,
-           
+
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -1247,7 +1247,7 @@ const Page = () => {
             ),
         },
         {
-           
+
             field: 'status',
             headerName: 'Status',
             flex: 1,
@@ -2021,6 +2021,31 @@ const Page = () => {
                 showComponent={true}
                 fullWidthDrawer={true}
                 contentPadding={0}
+                actionButton={
+                    <>
+
+                        <Button id="cancel-slider-btn"
+                                variant="text"
+                                sx={{color: 'inherit'}}>
+                            Cancel
+                        </Button>
+
+                        <Button id="save-slider-btn"
+                                variant="text"
+                                sx={{color: 'inherit'}}>
+                            Save
+                        </Button>
+
+
+                        <Button
+                            id="back-slider-btn"
+                            variant="text"
+                            sx={{color: 'inherit'}}>
+                            Back
+                        </Button>
+
+                    </>
+                }
                 content={
                     <>
                         <Scrollbar sx={{maxHeight: 'calc(100vh - 90px)'}}>
@@ -2161,4 +2186,5 @@ const Page = () => {
         </UserGroupPermissionGuard>
     );
 };
+// @ts-ignore
 export default Page;
