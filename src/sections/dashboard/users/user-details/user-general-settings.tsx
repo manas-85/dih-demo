@@ -143,7 +143,6 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
       setEdit(false);
       handleClose();
     } catch (error) {
-      debugger;
       console.error('Error updating user:', error);
       showSnackbar('error', error?.error?.error);
     } finally {
