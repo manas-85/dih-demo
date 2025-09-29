@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { paths } from 'src/paths';
 
 export const useNavigationBlocker = () => {
   const router = useRouter();
@@ -14,7 +15,7 @@ export const useNavigationBlocker = () => {
     }
 
     // Allow access to forced password reset page and login page
-    if (pathname === '/forced-password-reset' || pathname === '/auth/login') {
+    if (pathname === paths.forcedPasswordReset || pathname === paths.auth.login) {
       return;
     }
 
@@ -27,10 +28,10 @@ export const useNavigationBlocker = () => {
 
     // Block browser back/forward navigation
     const handlePopState = (event: PopStateEvent) => {
-      if (pathname !== '/forced-password-reset') {
+      if (pathname !== paths.forcedPasswordReset) {
         // Push the forced reset page to history to prevent going back
-        window.history.pushState(null, '', '/forced-password-reset');
-        router.replace('/forced-password-reset');
+        window.history.pushState(null, '', paths.forcedPasswordReset);
+        router.replace(paths.forcedPasswordReset);
       }
     };
 
@@ -44,14 +45,14 @@ export const useNavigationBlocker = () => {
         const targetPath = url.pathname;
 
         // Allow forced password reset page
-        if (targetPath === '/forced-password-reset') {
+        if (targetPath === paths.forcedPasswordReset) {
           return;
         }
 
         // Block all other navigation
         event.preventDefault();
         event.stopPropagation();
-        router.replace('/forced-password-reset');
+        router.replace(paths.forcedPasswordReset);
         return false;
       }
     };
@@ -62,8 +63,8 @@ export const useNavigationBlocker = () => {
 
     window.history.pushState = function (...args) {
       const url = new URL(args[2] as string, window.location.origin);
-      if (url.pathname !== '/forced-password-reset') {
-        router.replace('/forced-password-reset');
+      if (url.pathname !== paths.forcedPasswordReset) {
+        router.replace(paths.forcedPasswordReset);
         return;
       }
       return originalPushState.apply(this, args);
@@ -71,8 +72,8 @@ export const useNavigationBlocker = () => {
 
     window.history.replaceState = function (...args) {
       const url = new URL(args[2] as string, window.location.origin);
-      if (url.pathname !== '/forced-password-reset') {
-        router.replace('/forced-password-reset');
+      if (url.pathname !== paths.forcedPasswordReset) {
+        router.replace(paths.forcedPasswordReset);
         return;
       }
       return originalReplaceState.apply(this, args);

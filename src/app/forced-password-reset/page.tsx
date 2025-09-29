@@ -10,6 +10,7 @@ import { Box, Card, CardContent, Typography, TextField, Button, Stack, InputAdor
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import LockIcon from '@mui/icons-material/Lock';
+import { paths } from 'src/paths';
 
 const ForcedPasswordResetPage = () => {
   const router = useRouter();
@@ -28,7 +29,7 @@ const ForcedPasswordResetPage = () => {
   // Redirect if user is not authenticated
   useEffect(() => {
     if (!user || !token) {
-      router.push('/auth/login');
+      router.push(paths.auth.login);
       return;
     }
 
@@ -42,7 +43,7 @@ const ForcedPasswordResetPage = () => {
       // Only redirect if password is not expiring soon OR if it's expiring but not expired (days > 0)
       if (!passwordExpiringSoon || (passwordExpiringSoon && daysUntilPasswordExpiry !== 0)) {
         console.log('🔄 Forced Reset Page - Redirecting to dashboard');
-        router.push('/dashboard');
+        router.push(paths.dashboard.index);
         return;
       }
 
@@ -104,7 +105,7 @@ const ForcedPasswordResetPage = () => {
       showSnackbar('success', result?.message || 'Password updated successfully');
 
       // Redirect to dashboard after successful password change
-      router.push('/dashboard');
+      router.push(paths.dashboard.index);
     } catch (error) {
       console.error('Error updating password:', error);
       showSnackbar('error', error?.error?.error || 'Failed to update password');

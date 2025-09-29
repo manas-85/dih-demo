@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { PasswordExpiryPopup } from './password-expiry-popup';
 import { useRouter } from 'src/lib/hooks/use-router';
+import { paths } from 'src/paths';
 
 export const PasswordExpiryManager: FC = () => {
   const [showPopup, setShowPopup] = useState(false);
@@ -53,7 +54,7 @@ export const PasswordExpiryManager: FC = () => {
     if (passwordExpiringSoon && daysUntilPasswordExpiry === 0) {
       console.log('🚨 Password Expiry Manager - Password expired, redirecting to forced reset');
       // Redirect to forced password reset page
-      router.push('/forced-password-reset');
+      router.push(paths.forcedPasswordReset);
       return;
     }
 

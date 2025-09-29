@@ -3,6 +3,7 @@ import type { FC, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useNavigationBlocker } from '@/lib/hooks/use-navigation-blocker';
+import { paths } from 'src/paths';
 
 interface PasswordExpiryGuardProps {
   children: ReactNode;
@@ -32,14 +33,14 @@ export const PasswordExpiryGuard: FC<PasswordExpiryGuardProps> = ({ children }) 
     }
 
     // Allow access to forced password reset page
-    if (pathname === '/forced-password-reset') {
+    if (pathname === paths.forcedPasswordReset) {
       console.log('🛡️ Password Expiry Guard - On forced reset page, allowing access');
       setIsRedirecting(false);
       return;
     }
 
     // Allow access to login page
-    if (pathname === '/auth/login') {
+    if (pathname === paths.auth.login) {
       console.log('🛡️ Password Expiry Guard - On login page, allowing access');
       setIsRedirecting(false);
       return;
@@ -47,10 +48,10 @@ export const PasswordExpiryGuard: FC<PasswordExpiryGuardProps> = ({ children }) 
 
     // Only redirect to forced password reset if password has expired (days === 0)
     // and we're not already on the forced reset page
-    if (passwordExpiringSoon && daysUntilPasswordExpiry === 0 && pathname !== '/forced-password-reset') {
+    if (passwordExpiringSoon && daysUntilPasswordExpiry === 0 && pathname !== paths.forcedPasswordReset) {
       console.log('🛡️ Password Expiry Guard - Password expired, redirecting to forced reset');
       setIsRedirecting(true);
-      router.replace('/forced-password-reset'); // Use replace instead of push to prevent back navigation
+      router.replace(paths.forcedPasswordReset); // Use replace instead of push to prevent back navigation
       return;
     }
 
@@ -76,7 +77,7 @@ export const PasswordExpiryGuard: FC<PasswordExpiryGuardProps> = ({ children }) 
   }
 
   // Don't render children if password is expired and user is not on the forced reset page
-  if (isAuthenticated && passwordExpiringSoon && daysUntilPasswordExpiry === 0 && pathname !== '/forced-password-reset') {
+  if (isAuthenticated && passwordExpiringSoon && daysUntilPasswordExpiry === 0 && pathname !== paths.forcedPasswordReset) {
     return null;
   }
 
