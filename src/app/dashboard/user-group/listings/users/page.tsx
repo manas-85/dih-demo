@@ -1377,6 +1377,7 @@ const Page = () => {
       field: 'lastLoginAt',
       headerName: 'Last Active',
       flex: 1,
+      sortable: true,
       display: 'flex',
       hideable: false,
       minWidth: 150,
@@ -1401,6 +1402,7 @@ const Page = () => {
       hideable: true,
       minWidth: 150,
       type: 'string',
+      sortable: true,
       renderCell: params => (
         <>
           {isDataLoading ? (
@@ -1419,6 +1421,7 @@ const Page = () => {
       headerName: 'Team',
       flex: 1,
       display: 'flex',
+      sortable: true,
       hideable: true,
       minWidth: 150,
       type: 'string',
@@ -1442,6 +1445,7 @@ const Page = () => {
       display: 'flex',
       hideable: true,
       minWidth: 150,
+      sortable: true,
       renderCell: params => (
         <>
           {isDataLoading ? (
