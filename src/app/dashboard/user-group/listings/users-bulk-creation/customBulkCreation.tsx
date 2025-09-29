@@ -243,41 +243,57 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         const errors: any = {};
         const rowTouchedCells = touchedCells[row.id] || {};
         
-        // Validate email only if touched or has content
-        if (rowTouchedCells.email || row.email.trim()) {
-            const emailError = validateEmail(row.email);
-            if (emailError) {
-                errors.email = emailError;
+        // Validate email only if touched
+        if (rowTouchedCells.email) {
+            if (!row.email.trim()) {
+                errors.email = 'Input required';
             } else {
-                // Check for duplicate emails
-                const duplicateEmails = allRows.filter(r => r.id !== row.id && r.email.toLowerCase() === row.email.toLowerCase());
-                if (duplicateEmails.length > 0) {
-                    errors.email = 'This user already exists';
+                const emailError = validateEmail(row.email);
+                if (emailError) {
+                    errors.email = emailError;
+                } else {
+                    // Check for duplicate emails
+                    const duplicateEmails = allRows.filter(r => r.id !== row.id && r.email.toLowerCase() === row.email.toLowerCase());
+                    if (duplicateEmails.length > 0) {
+                        errors.email = 'This user already exists';
+                    }
                 }
             }
         }
 
-        // Validate system admin only if touched or has content
-        if (rowTouchedCells.systemAdmin || row.systemAdmin.trim()) {
-            const systemAdminError = validateRequired(row.systemAdmin, 'System Admin');
-            if (systemAdminError) {
-                errors.systemAdmin = systemAdminError;
+        // Validate system admin only if touched
+        if (rowTouchedCells.systemAdmin) {
+            if (!row.systemAdmin.trim()) {
+                errors.systemAdmin = 'Input required';
+            } else {
+                const systemAdminError = validateRequired(row.systemAdmin, 'System Admin');
+                if (systemAdminError) {
+                    errors.systemAdmin = systemAdminError;
+                }
             }
         }
 
-        // Validate first name only if touched or has content
-        if (rowTouchedCells.firstName || row.firstName.trim()) {
-            const firstNameError = validateName(row.firstName, 'First Name');
-            if (firstNameError) {
-                errors.firstName = firstNameError;
+        // Validate first name only if touched
+        if (rowTouchedCells.firstName) {
+            if (!row.firstName.trim()) {
+                errors.firstName = 'Input required';
+            } else {
+                const firstNameError = validateName(row.firstName, 'First Name');
+                if (firstNameError) {
+                    errors.firstName = firstNameError;
+                }
             }
         }
 
-        // Validate last name only if touched or has content
-        if (rowTouchedCells.lastName || row.lastName.trim()) {
-            const lastNameError = validateName(row.lastName, 'Last Name');
-            if (lastNameError) {
-                errors.lastName = lastNameError;
+        // Validate last name only if touched
+        if (rowTouchedCells.lastName) {
+            if (!row.lastName.trim()) {
+                errors.lastName = 'Input required';
+            } else {
+                const lastNameError = validateName(row.lastName, 'Last Name');
+                if (lastNameError) {
+                    errors.lastName = lastNameError;
+                }
             }
         }
 
@@ -297,7 +313,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
     const areAllRowsValid = (rows: UsersRowType[]): boolean => {
         return rows.every(row => {
-            // Only validate rows that have been touched or have content
             const rowTouchedCells = touchedCells[row.id] || {};
             const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
             const hasBeenTouched = Object.values(rowTouchedCells).some(touched => touched);
@@ -307,7 +322,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 return true;
             }
             
-            return isRowValid(row);
+            // If row has content or has been touched, validate it
+            if (hasContent || hasBeenTouched) {
+                return isRowValid(row);
+            }
+            
+            return true;
         });
     };
 
