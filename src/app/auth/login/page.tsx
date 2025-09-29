@@ -72,7 +72,7 @@ const Page = () => {
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
   const { signIn } = useAuth<AuthContextType>();
-  const { setAuth } = useAuthActions();
+  const { setAuth, setPasswordExpiry } = useAuthActions();
   const { setUser } = useAuthActions();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
@@ -125,6 +125,8 @@ const Page = () => {
             let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
             const userDetailSet = signInResponse?.LoginResponseDTO.user;
             const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
+            const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
+            const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || null;
 
             // Store JWT token and user data in auth store
             if (passingJWT && userDetailSet && passingJWTExpiry) {
@@ -148,6 +150,9 @@ const Page = () => {
 
               // Set user data separately as well
               setUser(userData);
+
+              // Set password expiry data
+              setPasswordExpiry(passwordExpiringSoon, daysUntilPasswordExpiry);
 
               // Download profile picture asynchronously without blocking UI
               if (profilePicture) {

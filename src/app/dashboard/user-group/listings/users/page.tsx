@@ -1886,7 +1886,8 @@ const Page = () => {
       // Unlock each user individually
       for (const userId of selectedRowIds) {
         try {
-          await userApi.unlockUser(userId);
+          const result = await userApi.unlockUser(userId);
+          showSnackbar('success', result?.message);
           successCount++;
         } catch (error: any) {
           errorCount++;
@@ -1895,13 +1896,13 @@ const Page = () => {
       }
 
       // Show appropriate snackbar based on results
-      if (successCount > 0 && errorCount === 0) {
-        showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
-      } else if (successCount > 0 && errorCount > 0) {
-        showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
-      } else {
-        showSnackbar('error', 'Failed to unlock users. Please try again later.');
-      }
+      //   if (successCount > 0 && errorCount === 0) {
+      //     showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
+      //   } else if (successCount > 0 && errorCount > 0) {
+      //     showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
+      //   } else {
+      //     showSnackbar('error', 'Failed to unlock users. Please try again later.');
+      //   }
 
       // Clear selection and refresh grid data
       setSelectedRowIds([]);
@@ -2502,7 +2503,7 @@ const Page = () => {
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
                   }}
-                  sx={{ color: 'error.main' }}
+                  sx={{ color: 'black' }}
                 >
                   Delete
                 </MenuItem>
