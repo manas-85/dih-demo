@@ -188,6 +188,8 @@ class UserApi {
           jobTitle: data?.jobTitle,
           team: data?.team,
           phoneNo: data?.phoneNo,
+          workspaces: data?.workspaces || [],
+          isSystemAdmin: data?.isSystemAdmin || false,
           updatedAt: data?.updatedAt,
         });
       } catch (error) {
@@ -230,6 +232,7 @@ class UserApi {
           team: data?.team,
           phoneNo: data?.phoneNo,
           workspaces: data?.workspaces || [],
+          isSystemAdmin: data?.isSystemAdmin || false,
           createdAt: data?.createdAt,
           updatedAt: data?.updatedAt,
         });
@@ -399,6 +402,40 @@ class UserApi {
           axios.post(
             apiURL,
             {},
+            {
+              timeout: parseInt(environmentTimeout),
+              headers: getHeaders(),
+            }
+          )
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Unlock user
+   * @param {string} userId
+   * @returns {Promise<any>}
+   */
+  async unlockUser(userId: string): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Unlocking user...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'users', 'unlock-account', apiVersion);
+
+        const data = await handleApiCall<any>(() =>
+          axios.post(
+            apiURL,
+            { userId },
             {
               timeout: parseInt(environmentTimeout),
               headers: getHeaders(),

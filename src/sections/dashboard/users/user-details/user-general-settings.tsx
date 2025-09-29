@@ -21,19 +21,22 @@ import { faPenToSquare } from '@fortawesome/pro-regular-svg-icons';
 import { useEffect, useState, useRef } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { GetUserDetailsResponse, UpdateUserRequest } from '@/types/user';
+import { GetUserDetailsResponse, UpdateUserRequest, Workspace, WorkspaceChange } from '@/types/user';
 import { userApi } from '@/app/api/Users';
 import { useUI } from '@/lib/hooks/use-ui';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
+import { MultiSelect } from '@/components/multi-select';
+import { useAuthStore } from '@/lib/stores/auth-store';
 
 interface UserGeneralSettingsProps {
   user?: GetUserDetailsResponse | null;
+  workspaces?: Workspace[];
   loading?: boolean;
   onUserUpdate?: (userId: string) => Promise<GetUserDetailsResponse>;
 }
 
-export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: UserGeneralSettingsProps) => {
+export const UserGeneralSettings = ({ user, workspaces = [], loading = false, onUserUpdate }: UserGeneralSettingsProps) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [isEdit, setEdit] = useState<Boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -46,6 +49,10 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
   const router = useRouter();
   const { showSnackbar } = useUI();
 
+  // Get current user's system admin status
+  const currentUser = useAuthStore(state => state.user);
+  const isCurrentUserSystemAdmin = currentUser?.isSystemAdmin || false;
+
   // Form state
   const [formData, setFormData] = useState<UpdateUserRequest>({
     firstName: '',
@@ -54,6 +61,8 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
     team: '',
     phoneNo: '',
     profilePicture: '',
+    workspaces: [],
+    isSystemAdmin: false,
   });
 
   const handleClose = () => {
@@ -74,6 +83,8 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
         team: user.team || '',
         phoneNo: user.phoneNo || '',
         profilePicture: user.profilePicture || '',
+        workspaces: user.workspaces || [],
+        isSystemAdmin: user.isSystemAdmin || false,
       });
     }
     setEdit(true);
@@ -104,7 +115,24 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
 
     try {
       setIsSaving(true);
-      await userApi.updateUser(user.id, formData);
+
+      // Calculate workspace changes (only if current user is system admin)
+      const workspaceChanges = isCurrentUserSystemAdmin ? getWorkspaceChanges() : [];
+      console.log('Workspace changes:', workspaceChanges);
+
+      // Prepare update data - exclude workspaces and isSystemAdmin from formData if not system admin
+      const { workspaces, isSystemAdmin, ...otherFormData } = formData;
+      const updateData = {
+        ...otherFormData,
+        // Only include workspace changes if current user is system admin
+        ...(isCurrentUserSystemAdmin && workspaceChanges.length > 0 && { workspaces: workspaceChanges }),
+        // Only include isSystemAdmin if current user is system admin
+        ...(isCurrentUserSystemAdmin && { isSystemAdmin }),
+      };
+
+      console.log('Saving user with updateData:', updateData);
+      const response = await userApi.updateUser(user.id, updateData);
+      console.log('User update response:', response);
       showSnackbar('success', 'User updated successfully');
 
       // Refetch user details to get the updated data
@@ -116,7 +144,7 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
       handleClose();
     } catch (error) {
       console.error('Error updating user:', error);
-      showSnackbar('error', 'Failed to update user');
+      showSnackbar('error', error?.error?.error);
     } finally {
       setIsSaving(false);
     }
@@ -135,6 +163,8 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
         team: user.team || '',
         phoneNo: user.phoneNo || '',
         profilePicture: user.profilePicture || '',
+        workspaces: user.workspaces || [],
+        isSystemAdmin: user.isSystemAdmin || false,
       });
       // Reset profile picture to original
       if (user.profilePicture) {
@@ -148,6 +178,47 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
       ...prev,
       [field]: value,
     }));
+  };
+
+  const handleCheckboxChange = (field: keyof UpdateUserRequest, value: boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const handleWorkspaceChange = (selectedWorkspaces: number[]) => {
+    console.log('Workspace selection changed:', selectedWorkspaces);
+    setFormData(prev => ({
+      ...prev,
+      workspaces: selectedWorkspaces,
+    }));
+  };
+
+  // Helper function to calculate workspace changes
+  const getWorkspaceChanges = (): WorkspaceChange[] => {
+    if (!user?.workspaces) return [];
+
+    const originalWorkspaces = user.workspaces;
+    const currentWorkspaces = (formData.workspaces as number[]) || [];
+
+    const changes: WorkspaceChange[] = [];
+
+    // Find removed workspaces (in original but not in current)
+    originalWorkspaces.forEach(workspaceId => {
+      if (!currentWorkspaces.includes(workspaceId)) {
+        changes.push({ id: workspaceId, isDeleted: true });
+      }
+    });
+
+    // Find added workspaces (in current but not in original)
+    currentWorkspaces.forEach(workspaceId => {
+      if (!originalWorkspaces.includes(workspaceId)) {
+        changes.push({ id: workspaceId, isDeleted: false });
+      }
+    });
+
+    return changes;
   };
 
   const handleFileChange = async (event: any) => {
@@ -733,7 +804,7 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
                   <Grid xs={12} md={8}>
                     <Stack spacing={2}>
                       <Grid container spacing={3}>
-                        <Grid lg={6} md={12} xs={12}>
+                        {/* <Grid lg={6} md={12} xs={12}>
                           {!isEdit && (
                             <>
                               {loading ? (
@@ -788,7 +859,7 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
                               )}
                             </>
                           )}
-                        </Grid>
+                        </Grid> */}
                         <Grid lg={6} md={12} xs={12}>
                           {!isEdit && (
                             <>
@@ -798,7 +869,7 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
                                 <TextField
                                   fullWidth
                                   defaultValue={user?.jobTitle || ''}
-                                  label='Role'
+                                  label='Job Title'
                                   name='role'
                                   InputProps={{ readOnly: true }}
                                   sx={{
@@ -829,7 +900,7 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
                                   fullWidth
                                   value={formData.jobTitle}
                                   onChange={e => handleInputChange('jobTitle', e.target.value)}
-                                  label='Role'
+                                  label='Job Title'
                                   name='role'
                                   InputProps={{ readOnly: false }}
                                   sx={{
@@ -948,6 +1019,135 @@ export const UserGeneralSettings = ({ user, loading = false, onUserUpdate }: Use
                             </>
                           )}
                         </Grid>
+
+                        {/* Workspaces Multi-Select */}
+                        <Grid lg={8} md={12} xs={12} sx={{ marginLeft: 1 }}>
+                          {!isEdit && (
+                            <>
+                              {loading ? (
+                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
+                              ) : (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                  <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
+                                    Workspaces
+                                  </Typography>
+                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, minHeight: 40, alignItems: 'center' }}>
+                                    {user?.workspaces && user.workspaces.length > 0 ? (
+                                      user.workspaces.map(workspaceId => {
+                                        const workspace = workspaces.find(w => w.id === workspaceId);
+                                        return workspace ? (
+                                          <Chip
+                                            key={workspaceId}
+                                            label={workspace.name}
+                                            size='small'
+                                            variant='outlined'
+                                            sx={{
+                                              borderStyle: 'dashed',
+                                              borderColor: 'neutral.300',
+                                              backgroundColor: 'transparent',
+                                            }}
+                                          />
+                                        ) : null;
+                                      })
+                                    ) : (
+                                      <Typography variant='body2' sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+                                        No workspaces assigned
+                                      </Typography>
+                                    )}
+                                  </Box>
+                                </Box>
+                              )}
+                            </>
+                          )}
+                          {isEdit && (
+                            <>
+                              {loading ? (
+                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
+                              ) : (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                  <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
+                                    Workspaces
+                                    {!isCurrentUserSystemAdmin && (
+                                      <Typography component='span' variant='caption' sx={{ color: 'text.disabled', marginLeft: 1 }}>
+                                        (System Admin only)
+                                      </Typography>
+                                    )}
+                                  </Typography>
+                                  <MultiSelect
+                                    label='Select Workspaces'
+                                    options={workspaces.map(workspace => ({
+                                      label: workspace.name,
+                                      value: workspace.id,
+                                    }))}
+                                    value={formData.workspaces || []}
+                                    onChange={handleWorkspaceChange}
+                                    disabled={!isCurrentUserSystemAdmin}
+                                  />
+                                </Box>
+                              )}
+                            </>
+                          )}
+                        </Grid>
+
+                        {/* System Admin Checkbox */}
+                        <Grid lg={4} md={12} xs={12}>
+                          {!isEdit && (
+                            <>
+                              {loading ? (
+                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
+                              ) : (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                  <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
+                                    System Admin
+                                  </Typography>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 40 }}>
+                                    <Chip
+                                      label={user?.isSystemAdmin ? 'Yes' : 'No'}
+                                      size='small'
+                                      variant='outlined'
+                                      color={user?.isSystemAdmin ? 'success' : 'default'}
+                                      sx={{
+                                        borderStyle: 'dashed',
+                                        borderColor: 'neutral.300',
+                                        backgroundColor: 'transparent',
+                                      }}
+                                    />
+                                  </Box>
+                                </Box>
+                              )}
+                            </>
+                          )}
+                          {isEdit && (
+                            <>
+                              {loading ? (
+                                <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
+                              ) : (
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                  <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
+                                    System Admin
+                                    {!isCurrentUserSystemAdmin && (
+                                      <Typography component='span' variant='caption' sx={{ color: 'text.disabled', marginLeft: 1 }}>
+                                        (System Admin only)
+                                      </Typography>
+                                    )}
+                                  </Typography>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 40 }}>
+                                    <Switch
+                                      checked={formData.isSystemAdmin || false}
+                                      onChange={e => handleCheckboxChange('isSystemAdmin', e.target.checked)}
+                                      color='primary'
+                                      disabled={!isCurrentUserSystemAdmin}
+                                    />
+                                    <Typography variant='body2' sx={{ marginLeft: 1 }}>
+                                      {formData.isSystemAdmin ? 'Yes' : 'No'}
+                                    </Typography>
+                                  </Box>
+                                </Box>
+                              )}
+                            </>
+                          )}
+                        </Grid>
+
                         {/* Organization Name field commented out as requested
                         <Grid lg={6} md={12} xs={12}>
                           {!isEdit && (

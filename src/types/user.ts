@@ -2,6 +2,7 @@ export enum UserStatus {
   PendingActivation = 1,
   Active = 2,
   Disabled = 3,
+  Locked = 4,
 }
 
 export interface User {
@@ -54,6 +55,11 @@ export interface CreateUsersQueueRequest {
   workspaces: any;
 }
 
+export interface WorkspaceChange {
+  id: number;
+  isDeleted: boolean;
+}
+
 export interface UpdateUserRequest {
   firstName?: string;
   lastName?: string;
@@ -61,6 +67,8 @@ export interface UpdateUserRequest {
   jobTitle?: string;
   team?: string;
   phoneNo?: string;
+  workspaces?: number[] | WorkspaceChange[];
+  isSystemAdmin?: boolean;
 }
 
 export interface UpdateUserResponse {
@@ -71,6 +79,8 @@ export interface UpdateUserResponse {
   jobTitle: string;
   team: string;
   phoneNo: string;
+  workspaces: number[];
+  isSystemAdmin: boolean;
   updatedAt: string;
 }
 
@@ -85,6 +95,7 @@ export interface GetUserDetailsResponse {
   team: string;
   phoneNo: string;
   workspaces: number[];
+  isSystemAdmin: boolean;
   createdAt: string;
   updatedAt: string;
 }
