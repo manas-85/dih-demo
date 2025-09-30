@@ -24,24 +24,15 @@ const protectedApiRoutes = ['/api/users', '/api/dashboard', '/api/reports', '/ap
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token =
-    request.cookies.get('auth-token')?.value ||
-    request.headers.get('authorization')?.replace('Bearer ', '');
+  const token = request.cookies.get('auth-token')?.value || request.headers.get('authorization')?.replace('Bearer ', '');
 
   // Skip middleware for static files and Next.js internals
-  if (
-    pathname.startsWith('/_next/') ||
-    pathname.startsWith('/api/_') ||
-    pathname.includes('.') ||
-    pathname === '/favicon.ico'
-  ) {
+  if (pathname.startsWith('/_next/') || pathname.startsWith('/api/_') || pathname.includes('.') || pathname === '/favicon.ico') {
     return NextResponse.next();
   }
 
   // Check if route is public
-  const isPublicRoute = publicRoutes.some(
-    route => pathname === route || pathname.startsWith(`${route}/`)
-  );
+  const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`));
 
   // Check if route is protected
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
@@ -120,8 +111,7 @@ export async function middleware(request: NextRequest) {
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
 async function handleRateLimit(request: NextRequest): Promise<NextResponse | null> {
-  const ip =
-    request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'anonymous';
+  const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'anonymous';
   const now = Date.now();
   const windowMs = 15 * 60 * 1000; // 15 minutes
   const maxRequests = 100; // 100 requests per window

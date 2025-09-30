@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FC } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import ArrowRightIcon from '@untitled-ui/icons-react/build/esm/ArrowRight';
 import Box from '@mui/material/Box';
@@ -25,20 +25,34 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { GetUserDetailsResponse } from '@/types/user';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { authApi } from '@/app/api/auth';
+import { VerifyPasswordRequest } from '@/types/auth';
 
 interface UserSecuritySettingsProps {
   user?: GetUserDetailsResponse | null;
   loading?: boolean;
   onResetPassword?: (email: string, tenantId: string) => Promise<void>;
+  highlightPassword?: boolean;
 }
 
-export const UserSecuritySettings = ({ user, loading = false, onResetPassword }: UserSecuritySettingsProps) => {
+export const UserSecuritySettings = ({ user, loading = false, onResetPassword, highlightPassword = false }: UserSecuritySettingsProps) => {
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isDisabledDialogOpen, setDisabledDialogOpen] = React.useState(false);
   const [isPasswordEdit, setPasswordEdit] = React.useState<Boolean>(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
+
+  // Password form state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordErrors, setPasswordErrors] = useState<{
+    current?: string;
+    new?: string;
+    confirm?: string;
+  }>({});
 
   const { showSnackbar } = useUI();
   const router = useRouter();
@@ -60,6 +74,23 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
 
   const handlePasswordEdit = () => {
     setPasswordEdit(!isPasswordEdit);
+  };
+
+  const handleCancelPasswordEdit = () => {
+    setPasswordEdit(false);
+    // Clear form data when canceling
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordErrors({});
+
+    // Remove highlight and tab parameters from URL when canceling
+    if (highlightPassword) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('highlight');
+      url.searchParams.delete('tab');
+      window.history.replaceState({}, '', url.toString());
+    }
   };
 
   const handleTogglePasswordVisibility = () => {
@@ -85,12 +116,110 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
     }
   };
 
+  const validatePasswordForm = () => {
+    const errors: { current?: string; new?: string; confirm?: string } = {};
+
+    if (!currentPassword.trim()) {
+      errors.current = 'Current password is required';
+    }
+
+    if (!newPassword.trim()) {
+      errors.new = 'New password is required';
+    } else if (newPassword.length < 8) {
+      errors.new = 'New password must be at least 8 characters long';
+    }
+
+    if (!confirmPassword.trim()) {
+      errors.confirm = 'Please confirm your new password';
+    } else if (newPassword !== confirmPassword) {
+      errors.confirm = 'Passwords do not match';
+    }
+
+    setPasswordErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSavePassword = async () => {
+    if (!validatePasswordForm()) {
+      return;
+    }
+
+    if (!user?.id) {
+      showSnackbar('error', 'User ID not available');
+      return;
+    }
+
+    try {
+      setIsSavingPassword(true);
+      const { token, user: authUser } = authStore;
+
+      if (!token || !authUser.tenantId) {
+        showSnackbar('error', 'Authentication token or tenant ID not available');
+        return;
+      }
+
+      const request: VerifyPasswordRequest = {
+        userId: user.id,
+        newPassword,
+        confirmPassword,
+        accessToken: token,
+        tenantId: authUser.tenantId,
+      };
+
+      const result = await authApi.verifyPassword(request);
+
+      // Clear form and close edit mode
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordErrors({});
+      setPasswordEdit(false);
+
+      // Remove highlight and tab parameters from URL after successful password change
+      if (highlightPassword) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('highlight');
+        url.searchParams.delete('tab');
+        window.history.replaceState({}, '', url.toString());
+      }
+
+      showSnackbar('success', result?.message);
+    } catch (error) {
+      console.error('Error updating password:', error);
+      showSnackbar('error', error?.error?.error);
+    } finally {
+      setIsSavingPassword(false);
+    }
+  };
+
   return (
     <>
       <Stack spacing={2}>
         <Grid container spacing={2}>
           <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
-            <Card>
+            <Card
+              sx={
+                highlightPassword
+                  ? {
+                      border: '2px solid',
+                      borderColor: 'warning.main',
+                      boxShadow: '0 0 0 1px rgba(255, 152, 0, 0.2)',
+                      animation: 'pulse 2s infinite',
+                      '@keyframes pulse': {
+                        '0%': {
+                          boxShadow: '0 0 0 0 rgba(255, 152, 0, 0.4)',
+                        },
+                        '70%': {
+                          boxShadow: '0 0 0 10px rgba(255, 152, 0, 0)',
+                        },
+                        '100%': {
+                          boxShadow: '0 0 0 0 rgba(255, 152, 0, 0)',
+                        },
+                      },
+                    }
+                  : {}
+              }
+            >
               <CardContent>
                 <Grid container spacing={2}>
                   <Grid xs={12} md={4}>
@@ -123,7 +252,7 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
                           onClick={handleResetPassword}
                           disabled={isResettingPassword || loading}
                         >
-                          {isResettingPassword ? 'Sending...' : 'Reset Password'}
+                          {isResettingPassword ? 'Sending...' : 'Send Reset Password Email'}
                         </Button>
                       </Stack>
                     )}
@@ -134,6 +263,10 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
                           placeholder='Password'
                           type={showPassword ? 'text' : 'password'}
                           fullWidth
+                          value={currentPassword}
+                          onChange={e => setCurrentPassword(e.target.value)}
+                          error={!!passwordErrors.current}
+                          helperText={passwordErrors.current}
                           InputProps={{
                             endAdornment: (
                               <InputAdornment position='end'>
@@ -148,6 +281,10 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
                           fullWidth={true}
                           label='New Password *'
                           type={showPassword ? 'text' : 'password'}
+                          value={newPassword}
+                          onChange={e => setNewPassword(e.target.value)}
+                          error={!!passwordErrors.new}
+                          helperText={passwordErrors.new}
                           InputProps={{
                             endAdornment: (
                               <InputAdornment position='end'>
@@ -162,6 +299,10 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
                           fullWidth={true}
                           label='Confirm New Password *'
                           type={showPassword ? 'text' : 'password'}
+                          value={confirmPassword}
+                          onChange={e => setConfirmPassword(e.target.value)}
+                          error={!!passwordErrors.confirm}
+                          helperText={passwordErrors.confirm}
                           InputProps={{
                             endAdornment: (
                               <InputAdornment position='end'>
@@ -173,14 +314,12 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword }:
                           }}
                         />
                         <Grid xl={12} lg={12} xs={12} sx={{ margin: '0 auto', padding: 0 }}>
-                          <Stack direction='row' justifyContent='flex-end'>
-                            <Button
-                              variant='contained'
-                              onClick={() => {
-                                handlePasswordEdit();
-                              }}
-                            >
-                              Save
+                          <Stack direction='row' justifyContent='flex-end' spacing={2}>
+                            <Button variant='outlined' onClick={handleCancelPasswordEdit} disabled={isSavingPassword}>
+                              Cancel
+                            </Button>
+                            <Button variant='contained' onClick={handleSavePassword} disabled={isSavingPassword}>
+                              {isSavingPassword ? 'Saving...' : 'Save'}
                             </Button>
                           </Stack>
                         </Grid>

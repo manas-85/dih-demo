@@ -31,9 +31,10 @@ const tabs = [
 const Page = () => {
   const searchParams = useSearchParams();
   const userId = searchParams.get('userId');
+  const tabParam = searchParams.get('tab');
   const [user, setUser] = useState<GetUserDetailsResponse | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [currentTab, setCurrentTab] = useState<string>('general');
+  const [currentTab, setCurrentTab] = useState<string>(tabParam || 'general');
   const [loading, setLoading] = useState<boolean>(true);
 
   // Get current user from auth store
@@ -173,7 +174,14 @@ const Page = () => {
           <UserGeneralSettings user={user} workspaces={workspaces} loading={loading} onUserUpdate={getUserDetails} />
         )}
         {/* {currentTab === 'license' && <UserLicenseSettings user={user} loading={loading} />} */}
-        {currentTab === 'security' && <UserSecuritySettings user={user} loading={loading} onResetPassword={resetPassword} />}
+        {currentTab === 'security' && (
+          <UserSecuritySettings
+            user={user}
+            loading={loading}
+            onResetPassword={resetPassword}
+            highlightPassword={searchParams.get('highlight') === 'password'}
+          />
+        )}
         {/* {currentTab === 'activity' && <UserActivitySettings user={user} loading={loading} />} */}
       </Stack>
     </Stack>

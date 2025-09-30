@@ -9,6 +9,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Grid from '@mui/material/Unstable_Grid2';
 import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
@@ -29,17 +30,33 @@ interface AccountGeneralSettingsProps {
   phoneNo?: string;
   team?: string;
   jobTitle?: string;
+  isSystemAdmin?: boolean;
   onFormChange?: (field: string, value: string) => void;
   onFileUpload?: (file: File) => void;
   isUploadingFile?: boolean;
   resetFileSelection?: boolean;
 }
 
-export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) => {
-  const { avatar, email, name, firstName, lastName, phoneNo, team, jobTitle, onFormChange, onFileUpload, isUploadingFile, resetFileSelection, ...otherProps } = props;
+export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => {
+  const {
+    avatar,
+    email,
+    name,
+    firstName,
+    lastName,
+    phoneNo,
+    team,
+    jobTitle,
+    isSystemAdmin,
+    onFormChange,
+    onFileUpload,
+    isUploadingFile,
+    resetFileSelection,
+    ...otherProps
+  } = props;
 
   const { user } = useAuthStore();
-  const [contactValue, setContactValue] = useState("");
+  const [contactValue, setContactValue] = useState('');
   const [contactError, setContactError] = useState(false);
   const [profileAvatar, setProfileAvatar] = useState(avatar);
   const [hasNewFileSelected, setHasNewFileSelected] = useState(false);
@@ -74,7 +91,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
     const newValue = e.target.value;
     setContactValue(newValue);
 
-    if (newValue === "" || validatePhone(newValue)) {
+    if (newValue === '' || validatePhone(newValue)) {
       setContactError(false);
     } else {
       setContactError(true);
@@ -88,7 +105,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
       const imageUrl = URL.createObjectURL(file);
       setProfileAvatar(imageUrl);
       setHasNewFileSelected(true);
-      
+
       // Upload file to storage
       if (onFileUpload) {
         onFileUpload(file);
@@ -101,7 +118,6 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
       input.click();
     }
   };
-  
 
   const handleOnChange = (value: string | ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const phoneValue = typeof value === 'string' ? value : value.target.value;
@@ -109,32 +125,19 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
   };
 
   return (
-    <Stack
-      spacing={4}
-      {...otherProps}
-    >
+    <Stack spacing={4} {...otherProps}>
       <Card>
         <CardContent>
-          <Grid
-            container
-            spacing={3}
-          >
+          <Grid container spacing={3}>
             {/* <Grid
               xs={12}
               md={4}
             >
               <Typography variant="h6">Basic details</Typography>
             </Grid> */}
-            <Grid
-              xs={12}
-              md={12}
-            >
-              <Stack spacing={3} alignItems="center">
-                <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
-                >
+            <Grid xs={12} md={12}>
+              <Stack spacing={3} alignItems='center'>
+                <Stack alignItems='center' direction='row' spacing={2}>
                   {/* <Box
                     sx={{
                       borderColor: 'neutral.300',
@@ -213,73 +216,70 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                     }}
                   >
                     <Box sx={{ position: 'relative', height: 100, width: 100 }}>
-                        {/* Overlay clickable area */}
-                        <Box
-                          onClick={isUploadingFile ? undefined : handleClick}
-                          sx={{
-                            alignItems: 'center',
-                            backgroundColor: (theme) => alpha(theme.palette.grey[700], 0.5),
-                            borderRadius: '50%',
-                            color: 'common.white',
-                            cursor: isUploadingFile ? 'not-allowed' : 'pointer',
-                            display: 'flex',
-                            height: '100%',
-                            justifyContent: 'center',
-                            left: 0,
-                            opacity: isUploadingFile ? 1 : 0,
-                            position: 'absolute',
-                            top: 0,
-                            width: '100%',
-                            zIndex: 1,
-                            transition: 'opacity 0.3s',
-                            '&:hover': {
-                              opacity: isUploadingFile ? 1 : 1,
-                            },
-                          }}
-                        >
-                          <Stack alignItems="center" direction="row" spacing={1}>
-                            {isUploadingFile ? (
-                              <CircularProgress size={20} color="inherit" />
-                            ) : (
-                              <SvgIcon color="inherit">
-                                <Camera01Icon />
-                              </SvgIcon>
-                            )}
-                            <Typography color="inherit" variant="caption" sx={{ fontWeight: 700 }}>
-                              {isUploadingFile ? 'Uploading...' : 'Select'}
-                            </Typography>
-                          </Stack>
-                        </Box>
+                      {/* Overlay clickable area */}
+                      <Box
+                        onClick={isUploadingFile ? undefined : handleClick}
+                        sx={{
+                          alignItems: 'center',
+                          backgroundColor: theme => alpha(theme.palette.grey[700], 0.5),
+                          borderRadius: '50%',
+                          color: 'common.white',
+                          cursor: isUploadingFile ? 'not-allowed' : 'pointer',
+                          display: 'flex',
+                          height: '100%',
+                          justifyContent: 'center',
+                          left: 0,
+                          opacity: isUploadingFile ? 1 : 0,
+                          position: 'absolute',
+                          top: 0,
+                          width: '100%',
+                          zIndex: 1,
+                          transition: 'opacity 0.3s',
+                          '&:hover': {
+                            opacity: isUploadingFile ? 1 : 1,
+                          },
+                        }}
+                      >
+                        <Stack alignItems='center' direction='row' spacing={1}>
+                          {isUploadingFile ? (
+                            <CircularProgress size={20} color='inherit' />
+                          ) : (
+                            <SvgIcon color='inherit'>
+                              <Camera01Icon />
+                            </SvgIcon>
+                          )}
+                          <Typography color='inherit' variant='caption' sx={{ fontWeight: 700 }}>
+                            {isUploadingFile ? 'Uploading...' : 'Select'}
+                          </Typography>
+                        </Stack>
+                      </Box>
 
-                        {/* Avatar */}
-                        <Avatar
-                          src={profileAvatar}
-                          sx={{
-                            height: 100,
-                            width: 100,
-                            img: {
-                              objectFit: 'contain',
-                            }
-                          }}
-                        >
-
-                          {/* <SvgIcon>
+                      {/* Avatar */}
+                      <Avatar
+                        src={profileAvatar}
+                        sx={{
+                          height: 100,
+                          width: 100,
+                          img: {
+                            objectFit: 'contain',
+                          },
+                        }}
+                      >
+                        {/* <SvgIcon>
                             <User01Icon />
                           </SvgIcon> */}
-                          <Typography variant="h5">
-                            {getInitials(name)}
-                          </Typography>
-                        </Avatar>
+                        <Typography variant='h5'>{getInitials(name)}</Typography>
+                      </Avatar>
 
-                        {/* Hidden file input */}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          ref={fileInputRef}
-                          style={{ display: 'none' }}
-                          onChange={handleFileChange}
-                          disabled={isUploadingFile}
-                        />
+                      {/* Hidden file input */}
+                      <input
+                        type='file'
+                        accept='image/*'
+                        ref={fileInputRef}
+                        style={{ display: 'none' }}
+                        onChange={handleFileChange}
+                        disabled={isUploadingFile}
+                      />
                     </Box>
                   </Box>
                   {/* <Button
@@ -289,41 +289,27 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                     Change
                   </Button> */}
                 </Stack>
-                <Stack
-                  direction={"row"}
-                  spacing={3}
-                  width={"100%"}
-                >
-                  <Stack
-                    direction={"column"}
-                    spacing={3}
-                    width={"50%"}
-                  >
-                    <Stack
-                    alignItems="center"
-                    direction="row"
-                  >
-                    <TextField
-                      value={firstName}
-                      onChange={(e) => onFormChange?.('firstName', e.target.value)}
-                      label="First Name"
-                      sx={{ flexGrow: 1 }}
-                    />
-                  {/* <Button
+                <Stack direction={'row'} spacing={3} width={'100%'}>
+                  <Stack direction={'column'} spacing={3} width={'50%'}>
+                    <Stack alignItems='center' direction='row'>
+                      <TextField
+                        value={firstName}
+                        onChange={e => onFormChange?.('firstName', e.target.value)}
+                        label='First Name'
+                        sx={{ flexGrow: 1 }}
+                      />
+                      {/* <Button
                     color="inherit"
                     size="small"
                   >
                     Save
                   </Button> */}
                     </Stack>
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                    >
+                    <Stack alignItems='center' direction='row'>
                       <TextField
                         defaultValue={email}
                         disabled
-                        label="Email Address"
+                        label='Email Address'
                         sx={{
                           flexGrow: 1,
                           '& .MuiOutlinedInput-notchedOutline': {
@@ -338,11 +324,8 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                         Edit
                       </Button> */}
                     </Stack>
-                    <Stack
-                        alignItems="center"
-                        direction="row"
-                      >
-                        {/* <TextField
+                    <Stack alignItems='center' direction='row'>
+                      {/* <TextField
                           label="Phone Number"
                           type="tel"
                           value={contactValue}
@@ -355,80 +338,57 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = (props) =
                             maxLength: 16, // + plus 15 digits
                           }}
                         /> */}
-                        <MuiPhoneNumber
-                          defaultCountry={'us'} // Set a default country, e.g., 'us' for United States
-                          value={phoneNo || ''}
-                          onChange={(value) => onFormChange?.('phoneNo', value || '')}
-                          disableAreaCodes={true}
-                          dropdownClass="phone-dropdown"
-                          label="Phone Number" // Label for the input field
-                          variant="filled" // MUI TextField variant
-                          fullWidth // Make the input take full width
-                        />
+                      <MuiPhoneNumber
+                        defaultCountry={'us'} // Set a default country, e.g., 'us' for United States
+                        value={phoneNo || ''}
+                        onChange={value => onFormChange?.('phoneNo', value || '')}
+                        disableAreaCodes={true}
+                        dropdownClass='phone-dropdown'
+                        label='Phone Number' // Label for the input field
+                        variant='filled' // MUI TextField variant
+                        fullWidth // Make the input take full width
+                      />
                     </Stack>
                   </Stack>
 
-                  <Stack
-                    direction={"column"}
-                    spacing={3}
-                    width={"50%"}
-                  >
-                    <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
-                >
-                  <TextField
-                    value={lastName}
-                    onChange={(e) => onFormChange?.('lastName', e.target.value)}
-                    label="Last Name"
-                    sx={{ flexGrow: 1 }}
-                  />
+                  <Stack direction={'column'} spacing={3} width={'50%'}>
+                    <Stack alignItems='center' direction='row' spacing={2}>
+                      <TextField
+                        value={lastName}
+                        onChange={e => onFormChange?.('lastName', e.target.value)}
+                        label='Last Name'
+                        sx={{ flexGrow: 1 }}
+                      />
                     </Stack>
 
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                      spacing={2}
-                    >
-                      <TextField
-                        defaultValue="Team Lead"
-                        disabled
-                        label="Role"
+                    <Stack alignItems='center' direction='row' spacing={2} sx={{ flexGrow: 1, marginTop: 1 }}>
+                      <FormControlLabel
+                        control={<Switch checked={isSystemAdmin || false} disabled color='primary' />}
+                        label='System Admin'
                         sx={{
-                          flexGrow: 1,
-                          '& .MuiOutlinedInput-notchedOutline': {
-                            borderStyle: 'dashed',
+                          '& .MuiFormControlLabel-label': {
+                            fontSize: '0.875rem',
+                            fontWeight: 500,
                           },
                         }}
                       />
                     </Stack>
 
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                      spacing={2}
-                    >
+                    <Stack alignItems='center' direction='row' spacing={2}>
                       <TextField
                         value={team || ''}
-                        onChange={(e) => onFormChange?.('team', e.target.value)}
-                        label="Team"
+                        onChange={e => onFormChange?.('team', e.target.value)}
+                        label='Team'
                         sx={{ flexGrow: 1 }}
                       />
                     </Stack>
                   </Stack>
-                    
                 </Stack>
-                <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
-                  width={"100%"}
-                >
+                <Stack alignItems='center' direction='row' spacing={2} width={'100%'}>
                   <TextField
                     value={jobTitle || ''}
-                    onChange={(e) => onFormChange?.('jobTitle', e.target.value)}
-                    label="Job Title"
+                    onChange={e => onFormChange?.('jobTitle', e.target.value)}
+                    label='Job Title'
                     sx={{ flexGrow: 1 }}
                   />
                 </Stack>
