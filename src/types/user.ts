@@ -127,9 +127,9 @@ export interface GetWorkspacesResponse {
 }
 
 export interface UserStatsWidgetDTO {
-    totalUsers:             number;
-    activeCount:            number;
-    pendingActivationCount: number;
-    deactivatedCount:       number;
-    generatedAt:            Date;
+    totalUsers?:             number;
+    activeCount?:            number;
+    pendingActivationCount?: number;
+    deactivatedCount?:       number;
+    generatedAt?:            Date;
 }
