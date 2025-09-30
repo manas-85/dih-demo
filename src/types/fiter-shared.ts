@@ -9,6 +9,7 @@ export interface Column {
     field:           string;
     headerName:      string;
     FilterField?: string;
+    filterField?:       string;
     dataType:        number | string ;
     filterable:      boolean;
     sortable:        boolean;

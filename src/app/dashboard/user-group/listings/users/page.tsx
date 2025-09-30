@@ -65,6 +65,7 @@ import {
     formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import {useLoadingDelay} from 'src/custom-hooks/useLoadingDelay';
+import {dataset} from './data';
 
 // Custom debounce hook for filter operations
 const useDebouncedCallback = (callback: Function, delay: number) => {
@@ -1434,6 +1435,23 @@ const Page = () => {
         return columnForNewFilter?.field ?? null;
     };
 
+    // Function to get filterOperators for a column by matching field name
+    const getFilterOperators = (fieldName: string) => {
+        const filterData = dataset.columns.find(
+            col => col.field.toLowerCase() === fieldName.toLowerCase() ||
+                   col.filterField?.toLowerCase() === fieldName.toLowerCase()
+        );
+        return filterData?.filterOperators;
+    };
+
+    // Function to get filterOptions for a column by matching field name
+    const getFilterOptions = (fieldName: string) => {
+        const filterData = dataset.columns.find(
+            col => col.field.toLowerCase() === fieldName.toLowerCase() ||
+                   col.filterField?.toLowerCase() === fieldName.toLowerCase()
+        );
+        return filterData?.filterOptions;
+    };
 
     const columns: GridColDef[] = [
         {
