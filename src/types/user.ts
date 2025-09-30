@@ -2,6 +2,7 @@ export enum UserStatus {
   PendingActivation = 1,
   Active = 2,
   Disabled = 3,
+  Locked = 4,
 }
 
 export interface User {
