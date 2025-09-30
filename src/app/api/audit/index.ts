@@ -26,7 +26,6 @@ class AuditApi {
         const data = await handleApiCall<AuditHistoryResponse>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
-            withCredentials: true,
             headers: getHeaders(),
           })
         );

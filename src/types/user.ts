@@ -124,3 +124,11 @@ export interface Workspace {
 export interface GetWorkspacesResponse {
   workspaces: Workspace[];
 }
+
+export interface UserStatsWidgetDTO {
+    totalUsers:             number;
+    activeCount:            number;
+    pendingActivationCount: number;
+    deactivatedCount:       number;
+    generatedAt:            Date;
+}

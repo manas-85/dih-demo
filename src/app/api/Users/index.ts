@@ -8,7 +8,7 @@ import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import { FilterResponseDTO } from '@/types/fiter-shared';
-import { CreateUsersQueueRequest, UserGridResponseDTO } from '@/types/user';
+import {CreateUsersQueueRequest, UserGridResponseDTO, UserStatsWidgetDTO} from '@/types/user';
 import { CreateUserRequest, CreateUserResponse, GetUserDetailsResponse, UpdateUserRequest, UpdateUserResponse } from '@/types/user';
 
 class UserApi {
@@ -16,7 +16,7 @@ class UserApi {
    * Get filter options
    * @returns {Promise<FilterResponseDTO>}
    */
-  async GetFilterOptions() {
+  async GetFilterOptions(): Promise<FilterResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting filter options...');
@@ -30,7 +30,6 @@ class UserApi {
         const data = await handleApiCall<FilterResponseDTO>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
-            withCredentials: true,
             headers: getHeaders(),
           })
         );
@@ -40,6 +39,31 @@ class UserApi {
         reject(handleApiError(error));
       }
     });
+  }
+  
+  async GetUserCount(): Promise<any> {
+      return new Promise(async (resolve, reject) => {
+          try {
+
+              const environmentPassing = env.api().baseUrl;
+              const environmentTimeout = env.config().timeout;
+              const apiVersion = env.config().apiVersion;
+
+              const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users/counts', apiVersion);
+
+              const data = await handleApiCall<UserStatsWidgetDTO>(() =>
+                  axios.get(apiURL, {
+                      timeout: parseInt(environmentTimeout),
+                      
+                      headers: getHeaders(),
+                  })
+              );
+
+              resolve(data);
+          } catch (error) {
+              reject(handleApiError(error));
+          }
+      });
   }
 
   /**
@@ -65,7 +89,7 @@ class UserApi {
               sort: 'desc',
             },
           ],
-          filterModel: incomingParams?.filterModel || {},
+          filterModel: incomingParams?.filterModel || incomingParams.filterQuery ||{},
           globalSearch: incomingParams?.searchQuery || '',
         };
 
