@@ -1,5 +1,4 @@
 'use client';
-
 import {
   Avatar,
   Badge,
@@ -17,7 +16,14 @@ import {
   styled,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { GridColDef, GridDensity, GridFilterModel } from '@mui/x-data-grid-pro';
+import {
+  FilterColumnsArgs,
+  GetColumnForNewFilterArgs,
+  GridColDef,
+  GridDensity,
+  GridFilterModel,
+  GridLogicOperator,
+} from '@mui/x-data-grid-pro';
 import React, { ElementRef, useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { alpha } from '@mui/system/colorManipulator';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -53,6 +59,41 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 
+// Custom debounce hook for filter operations
+const useDebouncedCallback = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
+
+  // Update callback ref when callback changes
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+};
+
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { getDynamicData } from 'src/lib/utils/get-dynamic-data';
@@ -67,10 +108,11 @@ import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
 import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { FilterResponseDTO } from '@/types/fiter-shared';
-import { UserGridDTO, UserGridResponseDTO, UserStatus } from '@/types/user';
+import { UserGridDTO, UserGridResponseDTO, UserStatsWidgetDTO, UserStatus } from '@/types/user';
 import dayjs from 'dayjs';
 import { GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { useAuthStore } from '@/lib/stores/auth-store';
+import { dataset } from '@/app/dashboard/user-group/listings/users/data';
 
 const Role = [
   {
@@ -189,6 +231,20 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
   // borderTop: '1px solid rgba(0, 0, 0, .125)',
 }));
 
+const findColumnOperators = (fieldName: string, headerName: string) => {
+  const allColumnFilters = dataset.columns.find(
+    x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
+  );
+  return allColumnFilters.filterOperators;
+};
+
+const findColumnOptions = (fieldName: string, headerName: string) => {
+  const allColumnFilters = dataset.columns.find(
+    x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
+  );
+  return allColumnFilters.filterOptions;
+};
+
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
@@ -202,8 +258,9 @@ const Page = () => {
   const [isReactivateDialogOpen, setReactivateDialogOpen] = React.useState(false);
   const [isResendActivationDialogOpen, setResendActivationDialogOpen] = React.useState(false);
   const [isPasswordResetDialogOpen, setPasswordResetDialogOpen] = React.useState(false);
-  const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
   const [Filteropen, setFilteropen] = useState<boolean>(false);
+  const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
+  const [filterOptions, setFilterOptions] = useState<FilterResponseDTO>();
 
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
@@ -216,8 +273,14 @@ const Page = () => {
 
   const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]);
   const [rowCount, setRowCount] = useState(0);
+  const [userCountData, setUserCountData] = useState<UserStatsWidgetDTO>(null);
 
   const [isDataLoading, setIsDataLoading] = useState<boolean>(false);
+
+  // Debounced filtering states
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [isFiltering, setIsFiltering] = useState<boolean>(false);
+  const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
 
   const [openDrawer, setOpenDrawer] = React.useState(false);
   const [expanded, setExpanded] = React.useState<string | false>(false);
@@ -230,7 +293,7 @@ const Page = () => {
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
+  const [isFilterActive, setFilterActive] = React.useState(false);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const showPagination = true; // Determine if pagination should be shown
@@ -279,6 +342,50 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
 
+  // Widget card click handlers
+
+  const handleWidgetClick = (data: any) => {
+    console.log('Widget clicked:', data);
+
+    debugger;
+
+    // If no filter data is provided (like for Total Users), clear all filters
+    if (!data.filter || data.filter.length === 0) {
+      setFilterModel({ items: [] });
+      setQueryOptions({});
+      // Reload data with no filters
+      loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, {});
+      return;
+    }
+
+    // Convert the filter data to the format expected by the grid
+    const filterItems = data.filter.map((filterItem: any) => ({
+      field: filterItem.field,
+      operator: filterItem.operator,
+      value: filterItem.id,
+    }));
+
+    // Create the new filter model
+    const newFilterModel = {
+      items: filterItems,
+      logicOperator: 'and' as GridLogicOperator,
+    };
+
+    // Apply the filter
+    //setFilterModel(newFilterModel);
+
+    // Convert filter to query options format for the API
+    const queryOptions = {};
+    data.filter.forEach((filterItem: any) => {
+      queryOptions[filterItem.field] = filterItem.id;
+    });
+
+    setQueryOptions(newFilterModel);
+
+    // Reload data with the new filter
+    loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+  };
+
   // This function updates the specific date filter in the state
   const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
     setDateFilters(prevFilters => ({
@@ -313,6 +420,57 @@ const Page = () => {
     setEnableRealTimeSearch(prev => !prev);
     // Clear search when switching modes
     setSearchQuery('');
+  };
+
+  // Debounced filter change handler
+  const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
+    debugger;
+    try {
+      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel);
+      setPendingFilters(newFilterModel);
+    } catch (error) {
+      // console.error('Filter error:', error);
+    }
+  }, 1000); // 500ms delay for filters
+
+  // Debounced search change handler
+  const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
+    debugger;
+    setIsFiltering(true);
+    try {
+      await loadGridData(paginationModel.page, paginationModel.pageSize, query, sortModel, filterModel);
+    } catch (error) {
+      console.error('Search error:', error);
+    } finally {
+      setIsFiltering(false);
+    }
+  }, 300); // 300ms delay for search
+
+  // Filter change handler
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      // Only trigger if filters have actually changed
+      const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+
+      setFilterModel(newFilterModel);
+
+      if (hasFiltersChanged) {
+        debouncedFilterChange(newFilterModel);
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  // Enhanced search handler with debouncing
+  const handleSearchSubmitDebounced = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    debouncedSearchChange(searchValue);
+
+    // Reset pagination to first page when searching
+    setPaginationModel(prev => ({
+      ...prev,
+      page: 0,
+    }));
   };
   // Mapping column header names to corresponding data and state setters
   // const categoryMapping: { [key: string]: FilterCategoryMapping } = {
@@ -441,7 +599,6 @@ const Page = () => {
     setReactivateDialogOpen(false);
     setResendActivationDialogOpen(false);
     setPasswordResetDialogOpen(false);
-    setUnlockDialogOpen(false);
     setTimeout(() => {
       setRowLevelAction(false);
     }, 1000);
@@ -462,6 +619,11 @@ const Page = () => {
     setLicense(initialLicense);
     setOrganization(initialOrganization);
     setStatus(initialStatus);
+
+    // Reset debounced filter states
+    setFilterModel({ items: [] });
+    setPendingFilters({ items: [] });
+    setSearchQuery('');
 
     if (advancedFiltersPanelRef.current) {
       console.log('clear all clicked');
@@ -1239,15 +1401,29 @@ const Page = () => {
   // ];
   //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
 
+  const filterColumns = ({ field, columns, currentFilters }: FilterColumnsArgs) => {
+    // Allow multiple filters on the same column by removing the restriction
+    // that prevents already filtered fields from being used again
+    return columns.filter(colDef => colDef.filterable).map(column => column.field);
+  };
+
+  const getColumnForNewFilter = ({ currentFilters, columns }: GetColumnForNewFilterArgs) => {
+    // Allow multiple filters on the same column by removing the restriction
+    // that prevents already filtered fields from being used again
+    const columnForNewFilter = columns
+      .filter(colDef => colDef.filterable && colDef.filterOperators?.length)
+      .find(colDef => colDef.filterOperators?.length);
+    return columnForNewFilter?.field ?? null;
+  };
+
   const columns: GridColDef[] = [
     {
       field: 'fullName',
-      headerName: 'Name',
       flex: 1,
-      display: 'flex',
-      minWidth: 150,
+      headerName: 'Name',
       hideable: false,
-      type: 'string',
+      sortable: true,
+      minWidth: 150,
       renderCell: (params: any) => (
         <>
           {isDataLoading ? (
@@ -1276,6 +1452,7 @@ const Page = () => {
           )}
         </>
       ),
+      type: 'string',
     },
     {
       field: 'role',
@@ -1285,7 +1462,7 @@ const Page = () => {
       display: 'flex',
       minWidth: 150,
       hideable: false,
-      sortable: false,
+      sortable: true,
       renderCell: params => (
         <>
           {isDataLoading ? (
@@ -1300,29 +1477,14 @@ const Page = () => {
       ),
     },
     {
-      sortable: false,
+      sortable: true,
       field: 'status',
       headerName: 'Status',
       flex: 1,
       display: 'flex',
       hideable: false,
       minWidth: 150,
-      /* renderCell: (params) => (
-      
-                              <>
-                                  {isDataLoading ? (
-                                      <Skeleton
-                                          width={30}
-                                          height={30}
-                                          animation="wave"
-                                          variant="rounded"
-                                      />
-                                  ) : (
-                                      <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%"> {params?.value || "--"}</Box>
-                                  )}
-                              </>
-      
-                          ), */
+      type: 'singleSelect',
       renderCell: (params: any) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
@@ -1386,6 +1548,13 @@ const Page = () => {
       display: 'flex',
       hideable: false,
       minWidth: 150,
+      type: 'dateTime',
+      valueGetter: params => {
+        // Transform string value to Date object for MUI X dateTime column type
+        if (!params) return null;
+        const date = new Date(params);
+        return isNaN(date.getTime()) ? null : date;
+      },
       renderCell: params => (
         <>
           {isDataLoading ? (
@@ -1408,6 +1577,7 @@ const Page = () => {
       minWidth: 150,
       type: 'string',
       sortable: true,
+
       renderCell: params => (
         <>
           {isDataLoading ? (
@@ -1430,6 +1600,7 @@ const Page = () => {
       hideable: true,
       minWidth: 150,
       type: 'string',
+
       renderCell: params => (
         <>
           {isDataLoading ? (
@@ -1451,6 +1622,13 @@ const Page = () => {
       hideable: true,
       minWidth: 150,
       sortable: true,
+      type: 'dateTime',
+      valueGetter: params => {
+        // Transform string value to Date object for MUI X dateTime column type
+        if (!params) return null;
+        const date = new Date(params);
+        return isNaN(date.getTime()) ? null : date;
+      },
       renderCell: params => (
         <>
           {isDataLoading ? (
@@ -1483,25 +1661,6 @@ const Page = () => {
         const getAvailableActions = () => {
           const actions = [];
 
-          // Edit - available for all users including locked users
-          actions.push({
-            label: 'Edit',
-            onClick: () => {
-              router.push(`${paths.dashboard.users.userDetails.index}?userId=${user.id}`);
-            },
-          });
-
-          // Unlock - only for Locked users
-          if (statusId === UserStatus.Locked) {
-            actions.push({
-              label: 'Unlock',
-              onClick: () => {
-                setSelectedRowIds([user.id]);
-                setUnlockDialogOpen(true);
-              },
-            });
-          }
-
           // Resend Activation Email - only for Pending Activation
           if (statusId === UserStatus.PendingActivation) {
             actions.push({
@@ -1531,6 +1690,24 @@ const Page = () => {
               onClick: () => {
                 setSelectedRowIds([user.id]);
                 setReactivateDialogOpen(true);
+              },
+            });
+          }
+
+          actions.push({
+            label: 'Edit',
+            onClick: () => {
+              router.push(`${paths.dashboard.users.userDetails.index}?userId=${user.id}`);
+            },
+          });
+
+          // Unlock - only for Locked users
+          if (statusId === UserStatus.Locked) {
+            actions.push({
+              label: 'Unlock',
+              onClick: () => {
+                setSelectedRowIds([user.id]);
+                setUnlockDialogOpen(true);
               },
             });
           }
@@ -1617,7 +1794,7 @@ const Page = () => {
       // Handle the response data here if needed
       return response;
     } catch (error) {
-      console.error('Error fetching user grid data:', error);
+      //console.error('Error fetching user grid data:', error);
       throw error;
     } finally {
       setIsDataLoading(false);
@@ -1631,28 +1808,33 @@ const Page = () => {
    * @param incomingsearchQuery
    * @param incomingSortModel
    */
-  const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?: string, incomingSortModel?: any[]) => {
+  const loadGridData = async (
+    page: number,
+    pageSize: number,
+    incomingsearchQuery?: string,
+    incomingSortModel?: any[],
+    incomingQueryOptions?: any
+  ) => {
     // Include search query and sort parameters
     const params = {
       page: page,
       pageSize: pageSize,
+      filterQuery: incomingQueryOptions || queryOptions || undefined,
       searchQuery: incomingsearchQuery || searchQuery || undefined, // Only include if search query exists
       sortModel: incomingSortModel || sortModel, // Include sort model if provided
     };
     var resultSet = (await fetchUserGridData(params)) as UserGridResponseDTO;
     resultSet.data.forEach(x => {
       x.firstName = x.firstName + ' ' + x.lastName;
-      //   if (x.statusId === undefined || x.statusId === null || x.statusId === 0) {
-      //     if (x.status === 'Pending Activation') {
-      //       x.statusId = 1;
-      //     } else if (x.status === 'Active') {
-      //       x.statusId = 2;
-      //     } else if (x.status === 'Disabled') {
-      //       x.statusId = 3;
-      //     } else if (x.status === 'Locked') {
-      //       x.statusId = 4;
-      //     }
-      //   }
+      if (x.statusId === undefined || x.statusId === null || x.statusId === 0) {
+        if (x.status === 'Pending Activation') {
+          x.statusId = 1;
+        } else if (x.status === 'Active') {
+          x.statusId = 2;
+        } else if (x.status === 'Disabled') {
+          x.statusId = 3;
+        }
+      }
     });
     const totalRows = resultSet.totalCount;
     const totalPages = resultSet.totalPages;
@@ -1974,10 +2156,11 @@ const Page = () => {
   };
 
   useEffect(() => {
+    debugger;
     setTimeout(() => {
-      loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+      loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, queryOptions);
     }, 10); // Wait 0.01 second after initial load
-  }, [paginationModel.page, paginationModel.pageSize, searchQuery, sortModel]);
+  }, [paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, queryOptions]);
 
   // Handle pagination model change
   const handlePaginationModelChange = newPaginationModel => {
@@ -2005,6 +2188,10 @@ const Page = () => {
     }));
   };
 
+  // const onFilterChange = (newFilterApplied: React.SetStateAction<any[]>) => {
+  //     setQueryOptions(newFilterApplied);
+  // };
+
   // Add ref to track if data has been fetched
   const hasFetchedData = useRef(false);
 
@@ -2021,8 +2208,18 @@ const Page = () => {
         setIsDataLoading(true);
 
         const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
+        // setFilterOptions(dataset as any);
 
         console.log('Filter options response:', response);
+
+        // Call GetUserCount API
+        try {
+          const userCountResponse = await userApi.GetUserCount();
+          console.log('User count response:', userCountResponse);
+          setUserCountData(userCountResponse);
+        } catch (userCountError) {
+          console.error('Error fetching user count:', userCountError);
+        }
 
         // After filter options are successfully fetched, call GetUserGridData
         const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
@@ -2101,111 +2298,137 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   return (
     <UserGroupPermissionGuard>
-      {/* <Stack pb={2}> */}
-      {/*<Grid*/}
-      {/*    container*/}
-      {/*    disableEqualOverflow*/}
-      {/*    spacing={2}*/}
-      {/*>*/}
-      {/*    <Grid*/}
-      {/*        xs={12}*/}
-      {/*        md={6}*/}
-      {/*        lg={3}*/}
-      {/*    >*/}
-      {/*        <CustomWidgetCard*/}
-      {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
-      {/*            showTitleAndValue={true}*/}
-      {/*            showAmount={true}*/}
-      {/*            title="Total Users"*/}
-      {/*            amount="50"*/}
-      {/*            avatarIcon={faUsers}*/}
-      {/*            showAvatarLeft={true}*/}
-      {/*            cardHeight="88px"*/}
-      {/*            avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
-      {/*            avatarIconHeight={30}*/}
-      {/*            avatarIconWidth={30}*/}
-      {/*            iconColor="primary.main"*/}
-      {/*            showCardContent={false}*/}
-      {/*        />*/}
-      {/*    </Grid>*/}
-      {/*    {isManager && (*/}
-      {/*        <Grid*/}
-      {/*            xs={12}*/}
-      {/*            md={6}*/}
-      {/*            lg={3}*/}
-      {/*        >*/}
-      {/*            <CustomWidgetCard*/}
-      {/*                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
-      {/*                showTitleAndValue={true}*/}
-      {/*                showAmount={true}*/}
-      {/*                title="Active"*/}
-      {/*                amount="41"*/}
-      {/*                avatarIcon={faUser}*/}
-      {/*                showAvatarLeft={true}*/}
-      {/*                cardHeight="88px"*/}
-      {/*                avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
-      {/*                avatarIconHeight={30}*/}
-      {/*                avatarIconWidth={30}*/}
-      {/*                iconColor="primary.main"*/}
-      {/*                showBadge={true}*/}
-      {/*                badgeColor="#2ED61E"*/}
-      {/*                showCardContent={false}*/}
-      {/*            />*/}
-      {/*        </Grid>*/}
-      {/*    )}*/}
-      {/*    <Grid*/}
-      {/*        xs={12}*/}
-      {/*        md={6}*/}
-      {/*        lg={3}*/}
-      {/*    >*/}
-      {/*        <CustomWidgetCard*/}
-      {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
-      {/*            showTitleAndValue={true}*/}
-      {/*            showAmount={true}*/}
-      {/*            title="Pending"*/}
-      {/*            amount="4"*/}
-      {/*            avatarIcon={faUser}*/}
-      {/*            showAvatarLeft={true}*/}
-      {/*            cardHeight="88px"*/}
-      {/*            avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}*/}
-      {/*            avatarIconHeight={30}*/}
-      {/*            avatarIconWidth={30}*/}
-      {/*            iconColor="primary.main"*/}
-      {/*            showBadge={true}*/}
-      {/*            badgeColor="red"*/}
-      {/*            showCardContent={false}*/}
-      {/*        />*/}
-      {/*    </Grid>*/}
-      {/*    <Grid*/}
-      {/*        xs={12}*/}
-      {/*        md={6}*/}
-      {/*        lg={3}*/}
-      {/*    >*/}
-      {/*        <CustomWidgetCard*/}
-      {/*            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}*/}
-      {/*            showTitleAndValue={true}*/}
-      {/*            showAmount={true}*/}
-      {/*            cardBackgroundColor={(theme) =>*/}
-      {/*                theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'*/}
-      {/*            }*/}
-      {/*            titleColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}*/}
-      {/*            title="Deactive"*/}
-      {/*            amountColor="white"*/}
-      {/*            amount="5"*/}
-      {/*            avatarIcon={faUser}*/}
-      {/*            showAvatarLeft={true}*/}
-      {/*            cardHeight="88px"*/}
-      {/*            avatarColor={(theme) =>*/}
-      {/*                theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'*/}
-      {/*            }*/}
-      {/*            avatarIconHeight={30}*/}
-      {/*            avatarIconWidth={30}*/}
-      {/*            iconColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}*/}
-      {/*            showCardContent={false}*/}
-      {/*        />*/}
-      {/*    </Grid>*/}
-      {/*</Grid>*/}
-      {/* </Stack> */}
+      <Stack pb={2}>
+        <Grid container disableEqualOverflow spacing={2}>
+          <Grid xs={12} md={6} lg={3}>
+            <CustomWidgetCard
+              onClick={() =>
+                handleWidgetClick({
+                  type: 'total',
+                  count: userCountData?.totalUsers,
+                  data: userCountData,
+                  filter: [], // Empty filter to show all users
+                })
+              }
+              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+              showTitleAndValue={true}
+              showAmount={true}
+              title='Total Users'
+              amount={userCountData?.totalUsers?.toLocaleString()}
+              avatarIcon={faUsers}
+              showAvatarLeft={true}
+              cardHeight='88px'
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor='primary.main'
+              showCardContent={false}
+            />
+          </Grid>
+          {isManager && (
+            <Grid xs={12} md={6} lg={3}>
+              <CustomWidgetCard
+                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                showTitleAndValue={true}
+                showAmount={true}
+                title='Active'
+                amount={userCountData?.activeCount?.toLocaleString()}
+                avatarIcon={faUser}
+                showAvatarLeft={true}
+                cardHeight='88px'
+                avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+                avatarIconHeight={30}
+                avatarIconWidth={30}
+                iconColor='primary.main'
+                showBadge={true}
+                badgeColor='#2ED61E'
+                showCardContent={false}
+                onClick={() =>
+                  handleWidgetClick({
+                    type: 'active',
+                    count: userCountData?.activeCount,
+                    data: userCountData,
+                    filter: [
+                      {
+                        field: 'statusId',
+                        operator: 'is',
+                        id: 'Active',
+                      },
+                    ],
+                  })
+                }
+              />
+            </Grid>
+          )}
+          <Grid xs={12} md={6} lg={3}>
+            <CustomWidgetCard
+              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+              showTitleAndValue={true}
+              showAmount={true}
+              title='Pending'
+              amount={userCountData?.pendingActivationCount?.toLocaleString()}
+              avatarIcon={faUser}
+              showAvatarLeft={true}
+              cardHeight='88px'
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor='primary.main'
+              showBadge={true}
+              badgeColor='red'
+              showCardContent={false}
+              onClick={() =>
+                handleWidgetClick({
+                  type: 'pending',
+                  count: userCountData?.pendingActivationCount,
+                  data: userCountData,
+                  filter: [
+                    {
+                      field: 'statusId',
+                      operator: 'is',
+                      id: 'ActivationPending',
+                    },
+                  ],
+                })
+              }
+            />
+          </Grid>
+          <Grid xs={12} md={6} lg={3}>
+            <CustomWidgetCard
+              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+              showTitleAndValue={true}
+              showAmount={true}
+              cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
+              titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
+              title='Deactive'
+              amountColor='white'
+              amount={userCountData?.deactivatedCount?.toLocaleString()}
+              avatarIcon={faUser}
+              showAvatarLeft={true}
+              cardHeight='88px'
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
+              avatarIconHeight={30}
+              avatarIconWidth={30}
+              iconColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
+              showCardContent={false}
+              onClick={() =>
+                handleWidgetClick({
+                  type: 'deactive',
+                  count: userCountData?.deactivatedCount,
+                  data: userCountData,
+                  filter: [
+                    {
+                      field: 'statusId',
+                      operator: 'is',
+                      id: 'Deactivated',
+                    },
+                  ],
+                })
+              }
+            />
+          </Grid>
+        </Grid>
+      </Stack>
       <Card
         sx={{
           minHeight: 'calc(100vh - 240px)',
@@ -2236,7 +2459,10 @@ const Page = () => {
             sortingMode='server'
             sortModel={sortModel}
             onSortModelChange={handleSortModelChange}
-            loading={isDataLoading}
+            filterMode='server'
+            filterModel={filterModel}
+            onFilterModelChange={onFilterChange}
+            loading={isDataLoading || isFiltering}
             rowCount={rowCount}
             getRowClassName={params => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[100, 250, 500]}
@@ -2251,6 +2477,42 @@ const Page = () => {
               noResultsOverlay: CustomNoResultOverlay,
             }}
             slotProps={{
+              filterPanel: {
+                filterFormProps: {
+                  filterColumns,
+                },
+                getColumnForNewFilter,
+              },
+
+              logicOperators: [GridLogicOperator.And, GridLogicOperator.Or],
+              filterFormProps: {
+                // Customize inputs by passing props
+                logicOperatorInputProps: {
+                  variant: 'outlined',
+                  size: 'small',
+                },
+                columnInputProps: {
+                  variant: 'outlined',
+                  size: 'small',
+                  sx: { mt: 'auto' },
+                },
+                operatorInputProps: {
+                  variant: 'outlined',
+                  size: 'small',
+                  sx: { mt: 'auto' },
+                },
+                valueInputProps: {
+                  InputComponentProps: {
+                    variant: 'outlined',
+                    size: 'small',
+                  },
+                },
+                deleteIconProps: {
+                  sx: {
+                    '& .MuiSvgIcon-root': { color: '#d32f2f' },
+                  },
+                },
+              },
               panel: {
                 anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                 placement: 'bottom-end',
@@ -2259,16 +2521,16 @@ const Page = () => {
                 }),
               },
               toolbar: {
-                setFilterButtonEl,
                 setColumnsButtonEl,
-                setFilterActive,
-                loadingState: isDataLoading || loading,
+                loadingState: isDataLoading || loading || isFiltering,
                 showCustomMenuButton: true,
                 showFilterButton: false,
                 onCustomFilterButtonClick,
-                showCustomFilterButton: true,
+                showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
                 resetFilters,
+                isFiltering, // Pass filtering state to toolbar
+                pendingFilters, // Pass pending filters for visual feedback
                 showInviteButton: false,
                 inviteButtonText: 'Invite',
                 inviteButtonIcon: faUser,
@@ -2277,7 +2539,7 @@ const Page = () => {
                 showSearchBar: true,
                 searchPlaceholder: 'Search name or email address',
                 enableRealTimeFiltering: enableRealTimeSearch,
-                onSearchSubmit: handleSearchSubmit,
+                onSearchSubmit: handleSearchSubmitDebounced,
                 customMenuButtonProps: {
                   buttonText: 'Create',
                   startIcon: faPlus,
@@ -2344,6 +2606,7 @@ const Page = () => {
                 onExportButtonClick: handleExport,
                 exportButtonText: 'Export',
                 exportButtonIcon: faDownload,
+                // Filter panel configuration from dataset
               } as any,
               columnsPanel: {
                 sx: {
@@ -2360,6 +2623,116 @@ const Page = () => {
           />
         </div>
       </Card>
+      {/*<Menu*/}
+      {/*    id='user-actions-menu'*/}
+      {/*    anchorEl={anchorActiveBtn}*/}
+      {/*    open={openActiveBtn}*/}
+      {/*    onClose={() => {*/}
+      {/*        handleClose();*/}
+      {/*    }}*/}
+      {/*    MenuListProps={{*/}
+      {/*        'aria-labelledby': 'user-actions-menu',*/}
+      {/*    }}*/}
+      {/*>*/}
+      {/*    {selectedRowIds.length > 0 &&*/}
+      {/*        (() => {*/}
+      {/*            const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);*/}
+      {/*            if (!selectedUser) return null;*/}
+
+      {/*            const statusId = selectedUser.statusId;*/}
+      {/*            const menuItems = [];*/}
+
+      {/*            // Edit - available for all users (first option)*/}
+      {/*            menuItems.push(*/}
+      {/*                <MenuItem*/}
+      {/*                    key='edit'*/}
+      {/*                    onClick={() => {*/}
+      {/*                        router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);*/}
+      {/*                        handleClose();*/}
+      {/*                    }}*/}
+      {/*                >*/}
+      {/*                    Edit*/}
+      {/*                </MenuItem>*/}
+      {/*            );*/}
+
+      {/*            // Resend Activation Email - only for Pending Activation*/}
+      {/*            if (statusId === UserStatus.PendingActivation) {*/}
+      {/*                menuItems.push(*/}
+      {/*                    <MenuItem*/}
+      {/*                        key='resend-activation'*/}
+      {/*                        onClick={() => {*/}
+      {/*                            setResendActivationDialogOpen(true);*/}
+      {/*                            handleClose();*/}
+      {/*                        }}*/}
+      {/*                    >*/}
+      {/*                        Resend Activation Email*/}
+      {/*                    </MenuItem>*/}
+      {/*                );*/}
+      {/*            }*/}
+
+      {/*            // Deactivate - only for Active users*/}
+      {/*            if (statusId === UserStatus.Active) {*/}
+      {/*                menuItems.push(*/}
+      {/*                    <MenuItem*/}
+      {/*                        key='deactivate'*/}
+      {/*                        onClick={() => {*/}
+      {/*                            setDeactivateDialogOpen(true);*/}
+      {/*                            handleClose();*/}
+      {/*                        }}*/}
+      {/*                    >*/}
+      {/*                        Deactivate*/}
+      {/*                    </MenuItem>*/}
+      {/*                );*/}
+      {/*            }*/}
+
+      {/*            // Reactivate - only for Disabled users*/}
+      {/*            if (statusId === UserStatus.Disabled) {*/}
+      {/*                menuItems.push(*/}
+      {/*                    <MenuItem*/}
+      {/*                        key='reactivate'*/}
+      {/*                        onClick={() => {*/}
+      {/*                            setReactivateDialogOpen(true);*/}
+      {/*                            handleClose();*/}
+      {/*                        }}*/}
+      {/*                    >*/}
+      {/*                        Reactivate*/}
+      {/*                    </MenuItem>*/}
+      {/*                );*/}
+      {/*            }*/}
+
+      {/*            // Reset Password - for Active and Pending Activation users (System Admins only)*/}
+      {/*            if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && selectedUser.isSystemAdmin === 'true') {*/}
+      {/*                menuItems.push(*/}
+      {/*                    <MenuItem*/}
+      {/*                        key='reset-password'*/}
+      {/*                        onClick={() => {*/}
+      {/*                            setPasswordResetDialogOpen(true);*/}
+      {/*                            handleClose();*/}
+      {/*                        }}*/}
+      {/*                    >*/}
+      {/*                        Reset Password*/}
+      {/*                    </MenuItem>*/}
+      {/*                );*/}
+      {/*            }*/}
+
+      {/*            // Delete - available for all users (last option)*/}
+      {/*            menuItems.push(*/}
+      {/*                <MenuItem*/}
+      {/*                    key='delete'*/}
+      {/*                    onClick={() => {*/}
+      {/*                        setDeleteIndividualDialogOpen(true);*/}
+      {/*                        handleClose();*/}
+      {/*                    }}*/}
+      {/*                    sx={{color: 'error.main'}}*/}
+      {/*                >*/}
+      {/*                    Delete*/}
+      {/*                </MenuItem>*/}
+      {/*            );*/}
+
+      {/*            return menuItems;*/}
+      {/*        })()}*/}
+      {/*</Menu>*/}
+
       <Menu
         id='user-actions-menu'
         anchorEl={anchorActiveBtn}
@@ -3063,6 +3436,7 @@ const Page = () => {
           }, 1000);
         }}
       />
+
       <CustomDialog
         isOpen={isUnlockDialogOpen}
         onClose={handleDialogClose}
@@ -3094,6 +3468,7 @@ const Page = () => {
           }, 1000);
         }}
       />
+
       <CustomDialog
         isOpen={isDeleteIndividualDialogOpen}
         onClose={handleDialogClose}
@@ -3133,16 +3508,6 @@ const Page = () => {
         }}
       />
       {/* Use the AdvancedFiltersPanel component */}
-      <AdvancedFiltersPanel
-        ref={advancedFiltersPanelRef}
-        open={openAdvanceFilters}
-        onClose={handleCloseAdvanceFilters}
-        onApplyFilters={handleApplyFilters}
-        onDockChange={handleDockChange}
-        handleDateChange={handleDateChange}
-        appliedFilters={appliedFilters}
-        filterCategories={[]}
-      />
     </UserGroupPermissionGuard>
   );
 };
