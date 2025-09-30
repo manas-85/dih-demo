@@ -1432,6 +1432,7 @@ const Page = () => {
             flex: 1,
             headerName: 'Name',
             hideable: false,
+            sortable: true,
             minWidth: 150,
             renderCell: (params: any) => (
                 <>
@@ -1471,7 +1472,7 @@ const Page = () => {
             display: 'flex',
             minWidth: 150,
             hideable: false,
-            sortable: false,
+            sortable: true,
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -1486,7 +1487,7 @@ const Page = () => {
             ),
         },
         {
-            sortable: false,
+            sortable: true,
             field: 'status',
             headerName: 'Status',
             flex: 1,
