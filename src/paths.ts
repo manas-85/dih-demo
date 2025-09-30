@@ -1,10 +1,9 @@
-
-
 export const paths = {
   index: '/',
   checkout: '/checkout',
   contact: '/contact',
   pricing: '/pricing',
+  forcedPasswordReset: '/forced-password-reset',
   auth: {
     login: '/auth/login',
     register: '/auth/register',
@@ -17,9 +16,7 @@ export const paths = {
       callback: '/auth/auth0/callback',
       login: '/auth/auth0/login',
     },
-    jwt: {
-      
-    },
+    jwt: {},
     firebase: {
       login: '/auth/firebase/login',
       register: '/auth/firebase/register',
@@ -231,7 +228,7 @@ export const paths = {
         details: {
           index: '/dashboard/assets/asset-listing/movement-details/details',
         },
-       'asset-details': {
+        'asset-details': {
           index: '/dashboard/assets/asset-listing/movement-details/asset-details',
         },
         media: {
@@ -268,10 +265,9 @@ export const paths = {
         general: '/dashboard/user-group/create-group/general',
         user: '/dashboard/user-group/create-group/user',
       },
-      bulkUsers:{
+      bulkUsers: {
         index: '/dashboard/user-group/create-user-bulk',
-        
-      }
+      },
     },
     preferences: {
       index: '/dashboard/preferences',
