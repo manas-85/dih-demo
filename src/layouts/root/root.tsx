@@ -30,6 +30,8 @@ import { createTheme } from 'src/theme';
 import type { Settings } from 'src/types/settings';
 import { CustomSnackbar } from 'src/sections/components/custom-snackbar/custom-snackbar';
 import { AuthInitializer } from 'src/components/auth-initializer';
+import { PasswordExpiryManager } from 'src/components/password-expiry-manager';
+import { PasswordExpiryGuard } from 'src/components/guards/password-expiry-guard';
 
 const SETTINGS_STORAGE_KEY = 'app.settings';
 
@@ -57,25 +59,27 @@ interface LayoutProps {
 }
 
 interface ThemeWrapperProps {
-  settings: Settings & { 
-    isCustom: boolean; 
-    handleDrawerClose: () => void; 
-    handleReset: () => void; 
-    handleUpdate: (settings: Settings) => void; 
-    openDrawer: boolean; 
+  settings: Settings & {
+    isCustom: boolean;
+    handleDrawerClose: () => void;
+    handleReset: () => void;
+    handleUpdate: (settings: Settings) => void;
+    openDrawer: boolean;
   };
   auth: { isInitialized: boolean };
   children: ReactNode;
 }
 
 const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
-  const themeRef = useRef(createTheme({
-    colorPreset: settings.colorPreset,
-    contrast: settings.contrast,
-    direction: settings.direction,
-    paletteMode: settings.paletteMode,
-    responsiveFontSizes: settings.responsiveFontSizes,
-  }));
+  const themeRef = useRef(
+    createTheme({
+      colorPreset: settings.colorPreset,
+      contrast: settings.contrast,
+      direction: settings.direction,
+      paletteMode: settings.paletteMode,
+      responsiveFontSizes: settings.responsiveFontSizes,
+    })
+  );
 
   const theme = useMemo(() => {
     const newTheme = createTheme({
@@ -93,7 +97,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
   useEffect(() => {
     const root = document.documentElement;
     const body = document.body;
-    
+
     // Update CSS custom properties for smooth theme transitions
     root.style.setProperty('--nav-scrollbar-color', theme.palette.divider);
     root.style.setProperty('--background-color', theme.palette.background.default);
@@ -102,17 +106,17 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
     root.style.setProperty('--primary-color', theme.palette.primary.main);
     root.style.setProperty('--secondary-color', theme.palette.text.secondary);
     root.style.setProperty('--contrast-mode', settings.contrast || 'high');
-    
+
     // Add smooth transitions for theme changes
     root.style.setProperty('--theme-transition', 'all 0.2s ease-in-out');
-    
+
     // Force body background update
     body.style.backgroundColor = theme.palette.background.default;
     body.style.color = theme.palette.text.primary;
-    
+
     // Update data attribute for theme tracking
     root.setAttribute('data-theme', `${settings.paletteMode}-${settings.colorPreset}-${settings.contrast}`);
-    
+
     // Update specific elements that might not be using theme context
     const elementsToUpdate = document.querySelectorAll('[data-theme-aware]');
     elementsToUpdate.forEach(element => {
@@ -129,11 +133,10 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
         paletteMode: settings.paletteMode,
         colorPreset: settings.colorPreset,
         contrast: settings.contrast,
-        theme
-      }
+        theme,
+      },
     });
     window.dispatchEvent(themeChangeEvent);
-    
   }, [theme, settings.paletteMode, settings.colorPreset, settings.contrast]);
 
   // Prevent guards from redirecting
@@ -146,7 +149,7 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
         {showSlashScreen ? (
           <SplashScreen />
         ) : (
-          <>
+          <PasswordExpiryGuard>
             {children}
             {/* <SettingsButton onClick={settings.handleDrawerOpen} /> */}
             <SettingsDrawer
@@ -166,10 +169,11 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
                 navColor: settings.navColor,
               }}
             />
-          </>
+          </PasswordExpiryGuard>
         )}
         <Toaster />
         <CustomSnackbar />
+        <PasswordExpiryManager />
       </RTL>
     </ThemeProvider>
   );
@@ -183,33 +187,21 @@ export const Layout: FC<LayoutProps> = (props: LayoutProps) => {
   return (
     <NextAppDirEmotionCacheProvider options={{ key: 'css' }}>
       <UiProvider>
-          <LocalizationProvider dateAdapter={AdapterDateFns}>
-            <AuthProvider>
-              <AuthInitializer />
-              <AuthConsumer>
-                {(auth) => {
-                  return (
-                    <SettingsProvider
-                      onReset={resetSettings}
-                      onUpdate={updateSettings}
-                      settings={settings}
-                    >
-                      <SettingsConsumer>
-                        {(settings) => (
-                          <ThemeWrapper 
-                            settings={settings} 
-                            auth={auth} 
-                            children={children} 
-                          />
-                        )}
-                      </SettingsConsumer>
-                    </SettingsProvider>
-                  );
-                }}
-              </AuthConsumer>
-            </AuthProvider>
-          </LocalizationProvider>
-        </UiProvider>
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <AuthProvider>
+            <AuthInitializer />
+            <AuthConsumer>
+              {auth => {
+                return (
+                  <SettingsProvider onReset={resetSettings} onUpdate={updateSettings} settings={settings}>
+                    <SettingsConsumer>{settings => <ThemeWrapper settings={settings} auth={auth} children={children} />}</SettingsConsumer>
+                  </SettingsProvider>
+                );
+              }}
+            </AuthConsumer>
+          </AuthProvider>
+        </LocalizationProvider>
+      </UiProvider>
     </NextAppDirEmotionCacheProvider>
   );
 };

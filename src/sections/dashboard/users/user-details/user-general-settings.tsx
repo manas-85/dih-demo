@@ -1021,13 +1021,13 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                         </Grid>
 
                         {/* Workspaces Multi-Select */}
-                        <Grid lg={8} md={12} xs={12} sx={{ marginLeft: 1 }}>
+                        <Grid lg={6} md={12} xs={12} >
                           {!isEdit && (
                             <>
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     Workspaces
                                   </Typography>
@@ -1064,7 +1064,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '350px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     Workspaces
                                     {!isCurrentUserSystemAdmin && (
@@ -1090,13 +1090,13 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                         </Grid>
 
                         {/* System Admin Checkbox */}
-                        <Grid lg={4} md={12} xs={12}>
+                        <Grid lg={6} md={12} xs={12}>
                           {!isEdit && (
                             <>
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5}}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     System Admin
                                   </Typography>
@@ -1122,7 +1122,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     System Admin
                                     {!isCurrentUserSystemAdmin && (
@@ -1131,7 +1131,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                                       </Typography>
                                     )}
                                   </Typography>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 40 }}>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 40, transform: 'translateX(-12px)' }}>
                                     <Switch
                                       checked={formData.isSystemAdmin || false}
                                       onChange={e => handleCheckboxChange('isSystemAdmin', e.target.checked)}
@@ -1364,7 +1364,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
               <Skeleton width={86} height={42} animation='wave' variant='rounded' />
             ) : (
               <Button variant='outlined' onClick={handleCancel}>
-                cancel
+                Cancel
               </Button>
             )}
             {loading ? (

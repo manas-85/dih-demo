@@ -72,7 +72,7 @@ const Page = () => {
   const searchParams = useSearchParams();
   const returnTo = searchParams.get('returnTo');
   const { signIn } = useAuth<AuthContextType>();
-  const { setAuth } = useAuthActions();
+  const { setAuth, setPasswordExpiry } = useAuthActions();
   const { setUser } = useAuthActions();
   const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
   const [allClientList, setAllClientList] = useState([] as ClientInfoList[]);
@@ -125,6 +125,8 @@ const Page = () => {
             let passingAccessToken = signInResponse?.LoginResponseDTO.accessToken;
             const userDetailSet = signInResponse?.LoginResponseDTO.user;
             const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
+            const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
+            const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || null;
 
             // Store JWT token and user data in auth store
             if (passingJWT && userDetailSet && passingJWTExpiry) {
@@ -149,35 +151,40 @@ const Page = () => {
               // Set user data separately as well
               setUser(userData);
 
+              // Set password expiry data
+              setPasswordExpiry(passwordExpiringSoon, daysUntilPasswordExpiry);
+
               // Download profile picture asynchronously without blocking UI
               if (profilePicture) {
                 // Fire and forget - don't await this
-                storageApi
-                  .downloadFile(profilePicture)
-                  .then(response => {
-                    // Update user data in auth store when download completes
-                    const authStore = useAuthStore.getState();
-                    const currentUser = authStore.user;
-                    if (currentUser) {
-                      authStore.setUser({
-                        ...currentUser,
-                        profilePicture: response,
-                      });
-                    }
-                    console.log('Profile picture downloaded successfully in background');
-                  })
-                  .catch(error => {
-                    console.warn('Failed to download profile picture in background:', error);
-                    // Optionally update user with null profile picture
-                    const authStore = useAuthStore.getState();
-                    const currentUser = authStore.user;
-                    if (currentUser) {
-                      authStore.setUser({
-                        ...currentUser,
-                        profilePicture: null,
-                      });
-                    }
-                  });
+                setTimeout(() => {
+                  storageApi
+                    .downloadFile(profilePicture, passingJWT) // Pass token directly
+                    .then(response => {
+                      // Update user data in auth store when download completes
+                      const authStore = useAuthStore.getState();
+                      const currentUser = authStore.user;
+                      if (currentUser) {
+                        authStore.setUser({
+                          ...currentUser,
+                          profilePicture: response,
+                        });
+                      }
+                      console.log('Profile picture downloaded successfully in background');
+                    })
+                    .catch(error => {
+                      console.warn('Failed to download profile picture in background:', error);
+                      // Optionally update user with null profile picture
+                      const authStore = useAuthStore.getState();
+                      const currentUser = authStore.user;
+                      if (currentUser) {
+                        authStore.setUser({
+                          ...currentUser,
+                          profilePicture: null,
+                        });
+                      }
+                    });
+                }, 1000);
               }
 
               // Store in cookies for middleware access (simplified storage)
