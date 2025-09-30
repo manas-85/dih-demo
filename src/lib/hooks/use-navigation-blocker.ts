@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { paths } from 'src/paths';
+import { isPasswordExpiryAllowedPath } from 'src/lib/config/password-expiry-allowed-paths';
 
 export const useNavigationBlocker = () => {
   const router = useRouter();
@@ -14,8 +15,8 @@ export const useNavigationBlocker = () => {
       return;
     }
 
-    // Allow access to forced password reset page and login page
-    if (pathname === paths.forcedPasswordReset || pathname === paths.auth.login) {
+    // Allow access to allowed pages
+    if (isPasswordExpiryAllowedPath(pathname)) {
       return;
     }
 
@@ -44,8 +45,8 @@ export const useNavigationBlocker = () => {
         const url = new URL(link.href);
         const targetPath = url.pathname;
 
-        // Allow forced password reset page
-        if (targetPath === paths.forcedPasswordReset) {
+        // Allow allowed pages
+        if (isPasswordExpiryAllowedPath(targetPath)) {
           return;
         }
 
@@ -63,7 +64,7 @@ export const useNavigationBlocker = () => {
 
     window.history.pushState = function (...args) {
       const url = new URL(args[2] as string, window.location.origin);
-      if (url.pathname !== paths.forcedPasswordReset) {
+      if (!isPasswordExpiryAllowedPath(url.pathname)) {
         router.replace(paths.forcedPasswordReset);
         return;
       }
@@ -72,7 +73,7 @@ export const useNavigationBlocker = () => {
 
     window.history.replaceState = function (...args) {
       const url = new URL(args[2] as string, window.location.origin);
-      if (url.pathname !== paths.forcedPasswordReset) {
+      if (!isPasswordExpiryAllowedPath(url.pathname)) {
         router.replace(paths.forcedPasswordReset);
         return;
       }

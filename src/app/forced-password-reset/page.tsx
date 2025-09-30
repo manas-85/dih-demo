@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useAuthStore } from 'src/lib/stores/auth-store';
+import { useAuth } from 'src/lib/hooks/use-auth';
 import { authApi } from '@/app/api/auth';
 import { VerifyPasswordRequest } from '@/types/auth';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -10,11 +11,15 @@ import { Box, Card, CardContent, Typography, TextField, Button, Stack, InputAdor
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import LockIcon from '@mui/icons-material/Lock';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { paths } from 'src/paths';
+import toast from 'react-hot-toast';
+import { Issuer } from 'src/lib/utils/auth';
 
 const ForcedPasswordResetPage = () => {
   const router = useRouter();
   const { user, token, clearAuth } = useAuthStore();
+  const auth = useAuth();
   const { showSnackbar } = useUI();
 
   const [newPassword, setNewPassword] = useState('');
@@ -75,6 +80,60 @@ const ForcedPasswordResetPage = () => {
   const handleTogglePasswordVisibility = () => {
     setShowPassword(prev => !prev);
   };
+
+  const handleLogout = useCallback(async (): Promise<void> => {
+    try {
+      // Clear new auth store first (Zustand store + localStorage)
+      clearAuth();
+
+      // Clear legacy auth system
+      try {
+        switch (auth.issuer) {
+          case Issuer.JWT: {
+            await auth.signOut();
+            break;
+          }
+          default: {
+            console.warn('Using an unknown Auth Issuer, did not log out');
+          }
+        }
+      } catch (legacyError) {
+        console.error('Legacy auth logout error:', legacyError);
+        // Continue with logout even if legacy auth fails
+      }
+
+      // Comprehensive cleanup of all storage mechanisms (simplified)
+      if (typeof window !== 'undefined') {
+        // Clear cookies for middleware (server-side auth)
+        document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; secure; samesite=strict';
+        document.cookie = 'auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=strict';
+
+        // Clear localStorage (simplified - auth store handles most cleanup)
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('tenantId');
+        localStorage.removeItem('user');
+        localStorage.removeItem('Banner');
+        localStorage.removeItem('Switch');
+        localStorage.removeItem('Summary');
+        localStorage.removeItem('changeMenu');
+
+        // Clear Zustand store persistence
+        localStorage.removeItem('auth-store');
+      }
+
+      // Redirect to home page
+      router.push(paths.index);
+
+      // Show success message
+      toast.success('Logged out successfully');
+    } catch (err) {
+      console.error('Logout error:', err);
+      toast.error('Something went wrong during logout!');
+
+      // Force redirect even if logout fails
+      router.push(paths.index);
+    }
+  }, [auth, router, clearAuth]);
 
   const handleSavePassword = async () => {
     if (!validatePasswordForm()) {
@@ -140,7 +199,26 @@ const ForcedPasswordResetPage = () => {
           <CardContent sx={{ p: 4 }}>
             <Stack spacing={3} alignItems='center'>
               {/* Header */}
-              <Box sx={{ textAlign: 'center' }}>
+              <Box sx={{ textAlign: 'center', position: 'relative', width: '100%' }}>
+                {/* Logout Button */}
+                <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
+                  <Button
+                    variant='outlined'
+                    color='error'
+                    startIcon={<LogoutIcon />}
+                    onClick={handleLogout}
+                    size='small'
+                    sx={{
+                      minWidth: 'auto',
+                      px: 2,
+                      py: 1,
+                      fontSize: '0.875rem',
+                    }}
+                  >
+                    Logout
+                  </Button>
+                </Box>
+
                 <LockIcon
                   sx={{
                     fontSize: 48,

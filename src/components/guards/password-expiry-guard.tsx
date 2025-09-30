@@ -4,6 +4,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useNavigationBlocker } from '@/lib/hooks/use-navigation-blocker';
 import { paths } from 'src/paths';
+import { isPasswordExpiryAllowedPath } from 'src/lib/config/password-expiry-allowed-paths';
 
 interface PasswordExpiryGuardProps {
   children: ReactNode;
@@ -39,9 +40,9 @@ export const PasswordExpiryGuard: FC<PasswordExpiryGuardProps> = ({ children }) 
       return;
     }
 
-    // Allow access to login page
-    if (pathname === paths.auth.login) {
-      console.log('🛡️ Password Expiry Guard - On login page, allowing access');
+    // Allow access to allowed pages
+    if (isPasswordExpiryAllowedPath(pathname)) {
+      console.log('🛡️ Password Expiry Guard - On allowed page, allowing access');
       setIsRedirecting(false);
       return;
     }
@@ -76,8 +77,8 @@ export const PasswordExpiryGuard: FC<PasswordExpiryGuardProps> = ({ children }) 
     );
   }
 
-  // Don't render children if password is expired and user is not on the forced reset page
-  if (isAuthenticated && passwordExpiringSoon && daysUntilPasswordExpiry === 0 && pathname !== paths.forcedPasswordReset) {
+  // Don't render children if password is expired and user is not on allowed pages
+  if (isAuthenticated && passwordExpiringSoon && daysUntilPasswordExpiry === 0 && !isPasswordExpiryAllowedPath(pathname)) {
     return null;
   }
 
