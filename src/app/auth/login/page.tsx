@@ -158,7 +158,7 @@ const Page = () => {
               if (profilePicture) {
                 // Fire and forget - don't await this
                 storageApi
-                  .downloadFile(profilePicture)
+                  .downloadFile(profilePicture, passingJWT) // Pass token directly
                   .then(response => {
                     // Update user data in auth store when download completes
                     const authStore = useAuthStore.getState();
