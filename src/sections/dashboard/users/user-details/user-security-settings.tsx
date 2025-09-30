@@ -59,13 +59,6 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
 
   const authStore = useAuthStore.getState();
 
-  // Auto-open password edit form when coming from password expiry popup
-  useEffect(() => {
-    if (highlightPassword) {
-      setPasswordEdit(true);
-    }
-  }, [highlightPassword]);
-
   const handleEdit = useCallback((): void => {
     setIsEditing(prevState => !prevState);
   }, []);
