@@ -14,6 +14,9 @@ import {
     Skeleton,
     Tooltip,
     styled,
+    Select,
+    FormControl,
+    InputLabel,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
@@ -264,11 +267,34 @@ const Page = () => {
     const [Filteropen, setFilteropen] = useState<boolean>(false);
     const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
     const [filterOptions, setFilterOptions] = useState<FilterResponseDTO>();
+    const [showFilterPanel, setShowFilterPanel] = useState<boolean>(false);
 
+
+
+    // Date filter state
+    const [dateFilter, setDateFilter] = useState<{
+        startDate: string;
+        endDate: string;
+        selectedRange: string;
+    }>({
+        startDate: '',
+        endDate: '',
+        selectedRange: 'today',
+    });
 
     const [paginationModel, setPaginationModel] = React.useState({
         page: 0,
         pageSize: 100,
+    });
+    
+    const [filters,setFilters]=useState<{
+        startDate: string;
+        endDate: string;
+        selectedRange: string;
+    }>({
+        startDate: '',
+        endDate: '',
+        selectedRange: 'today',
     });
 
     const [queryOptions, setQueryOptions] = React.useState({});
@@ -349,6 +375,10 @@ const Page = () => {
     // Widget card click handlers
 
 
+    const toggleFilterPanel = () => {
+        setShowFilterPanel(prev => !prev);
+    };
+
     const handleWidgetClick = (data: any) => {
         console.log('Widget clicked:', data);
         
@@ -392,6 +422,121 @@ const Page = () => {
     };
 
 
+
+    const handleDateFilterChange = (field: 'startDate' | 'endDate', value: string) => {
+        setDateFilter(prev => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    // Handle date range selection
+    const handleDateRangeChange = (range: string) => {
+        setDateFilter(prev => ({
+            ...prev,
+            selectedRange: range,
+        }));
+
+        if (range !== 'custom') {
+            const dateRange = getDateRange(range);
+            setDateFilter(prev => ({
+                ...prev,
+                startDate: dateRange.startDate,
+                endDate: dateRange.endDate,
+            }));
+        }
+    };
+
+    // Get predefined date ranges
+    const getDateRange = (range: string) => {
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const last7Days = new Date(today);
+        last7Days.setDate(today.getDate() - 7);
+
+        const last14Days = new Date(today);
+        last14Days.setDate(today.getDate() - 14);
+
+        const last30Days = new Date(today);
+        last30Days.setDate(today.getDate() - 30);
+
+        switch (range) {
+            case 'today':
+                return {
+                    startDate: today.toISOString().split('T')[0],
+                    endDate: today.toISOString().split('T')[0],
+                };
+            case 'yesterday':
+                return {
+                    startDate: yesterday.toISOString().split('T')[0],
+                    endDate: yesterday.toISOString().split('T')[0],
+                };
+            case 'last7Days':
+                return {
+                    startDate: last7Days.toISOString().split('T')[0],
+                    endDate: today.toISOString().split('T')[0],
+                };
+            case 'last14Days':
+                return {
+                    startDate: last14Days.toISOString().split('T')[0],
+                    endDate: today.toISOString().split('T')[0],
+                };
+            case 'last30Days':
+                return {
+                    startDate: last30Days.toISOString().split('T')[0],
+                    endDate: today.toISOString().split('T')[0],
+                };
+            default:
+                return {
+                    startDate: '',
+                    endDate: '',
+                };
+        }
+    };
+
+    // Apply date filter
+    const applyDateFilter = async () => {
+        debugger;
+        let startDateISO: string | undefined;
+        let endDateISO: string | undefined;
+
+        if (dateFilter.selectedRange === 'custom') {
+            // For custom range, use the manually entered dates
+            startDateISO = dateFilter.startDate ? new Date(dateFilter.startDate + 'T00:00:00.000Z').toISOString() : undefined;
+            endDateISO = dateFilter.endDate ? new Date(dateFilter.endDate + 'T23:59:59.999Z').toISOString() : undefined;
+        } else {
+            // For predefined ranges, use the calculated dates
+            const dateRange = getDateRange(dateFilter.selectedRange);
+            startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined;
+            endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined;
+        }
+
+        const updatedFilters = {
+            ...filters,
+            startDate: startDateISO,
+            endDate: endDateISO,
+            pageNumber: 1, // Reset to first page
+        };
+         setFilters(updatedFilters);
+         
+         const passingFilter={
+             "items": [
+                 {
+                     "field": "lastLoginAt",
+                     "operator": "onOrAfter",
+                     "value": endDateISO
+                 }
+             ],
+             "linkOperator": "And"
+         }
+
+        await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, passingFilter);
+
+        // setPaginationModel(prev => ({ ...prev, page: 0 }));
+        // fetchAuditHistory(updatedFilters);
+    };
 
     // This function updates the specific date filter in the state
     const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
@@ -636,6 +781,33 @@ const Page = () => {
         }
     };
 
+    const clearDateFilter = async () => {
+        setDateFilter({
+            startDate: '',
+            endDate: '',
+            selectedRange: 'today',
+        });
+        const updatedFilters = {
+            ...filters,
+            startDate: undefined,
+            endDate: undefined,
+            pageNumber: 1, // Reset to first page
+        };
+        setFilters(updatedFilters);
+
+
+        const passingFilter = {
+            "items": [],
+            "linkOperator": "And"
+        }
+
+        await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, passingFilter);
+
+        // setPaginationModel(prev => ({ ...prev, page: 0 }));
+        // fetchAuditHistory(updatedFilters);
+        // Don't hide the panel when clearing - let user decide
+    };
+
     const appliedFilterCount = useMemo(() => {
         let count = 0;
 
@@ -653,6 +825,7 @@ const Page = () => {
 
     const onCustomFilterButtonClick = () => {
         console.log('Custom button clicked');
+        toggleFilterPanel();
         setOpenAdvanceFilters(true); // Open the advanced filters panel
     };
 
@@ -2449,17 +2622,82 @@ const Page = () => {
                     minHeight: 'calc(100vh - 240px)',
                 }}
             >
-                {/* <Box
-          sx={{
-            py: 2,
-            px: 2,
-          }}
-        >
-          <UserFilterBar
-            placeHolderText="Search Users"
-            openDrawer={userDrawerOpen}
-          /> 
-        </Box> */}
+                {/* Custom Toolbar with Date Filter */}
+                {showFilterPanel && (
+                    <Box
+                        sx={{
+                            p: 2,
+                            borderBottom: 1,
+                            borderColor: 'divider',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 2,
+                            flexWrap: 'wrap',
+                        }}
+                    >
+                        {/* Date Range Dropdown */}
+                        <FormControl sx={{ minWidth: 150 }}>
+                            <InputLabel>Date Range</InputLabel>
+                            <Select
+                                value={dateFilter.selectedRange}
+                                label='Date Range'
+                                onChange={e => handleDateRangeChange(e.target.value)}
+                                size='small'
+                            >
+                                <MenuItem value='today'>Today</MenuItem>
+                                <MenuItem value='yesterday'>Yesterday</MenuItem>
+                                <MenuItem value='last7Days'>Last 7 days</MenuItem>
+                                <MenuItem value='last14Days'>Last 14 days</MenuItem>
+                                <MenuItem value='last30Days'>Last 30 days</MenuItem>
+                                {/*<MenuItem value='custom'>Custom date range</MenuItem>*/}
+                            </Select>
+                        </FormControl>
+
+                        {/* Custom Date Fields - Only show when custom is selected */}
+                        {dateFilter.selectedRange === 'custom' && (
+                            <>
+                                <TextField
+                                    label='Start Date'
+                                    type='date'
+                                    value={dateFilter.startDate}
+                                    onChange={e => handleDateFilterChange('startDate', e.target.value)}
+                                    InputLabelProps={{
+                                        shrink: true,
+                                    }}
+                                    size='small'
+                                    sx={{ minWidth: 150 }}
+                                />
+                                <TextField
+                                    label='End Date'
+                                    type='date'
+                                    value={dateFilter.endDate}
+                                    onChange={e => handleDateFilterChange('endDate', e.target.value)}
+                                    InputLabelProps={{
+                                        shrink: true,
+                                    }}
+                                    size='small'
+                                    sx={{ minWidth: 150 }}
+                                />
+                            </>
+                        )}
+
+                        {/* Action Buttons */}
+                        <Button variant='contained' onClick={applyDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
+                            Apply Filter
+                        </Button>
+                        <Button variant='outlined' onClick={clearDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
+                            Clear
+                        </Button>
+
+                        {/* Active Filters Display */}
+                        {(filters.startDate || filters.endDate) && (
+                            <Typography variant='body2' color='text.secondary' sx={{ ml: 'auto' }}>
+                                Active: {filters.startDate && new Date(filters.startDate).toLocaleDateString()}
+                                {filters.endDate && ` - ${new Date(filters.endDate).toLocaleDateString()}`}
+                            </Typography>
+                        )}
+                    </Box>
+                )}
                 <div style={{height: 'calc(100vh - 136px)'}}>
                     <StyledDataGrid
                         rows={allUsersList}
@@ -2548,11 +2786,11 @@ const Page = () => {
                                 setColumnsButtonEl,
                                 loadingState: isDataLoading || loading || isFiltering,
                                 showCustomMenuButton: true,
-                                showFilterButton: false,
+                                showFilterButton: true,
                                 onCustomFilterButtonClick,
-                                showCustomFilterButton: false,
-                                appliedFilterCount, // Use memoized filter count here
-                                resetFilters,
+                                showCustomFilterButton: true,
+                                appliedFilterCount: filters.startDate || filters.endDate ? 1 : 0,
+                                resetFilters: clearDateFilter,
                                 isFiltering, // Pass filtering state to toolbar
                                 pendingFilters, // Pass pending filters for visual feedback
                                 showInviteButton: false,
