@@ -460,7 +460,16 @@ const Page = () => {
 
         setFilterModel(newFilterModel);
 
-        if (hasFiltersChanged) {
+        // Only trigger API call if filters have changed AND have actual values
+        // This prevents API calls when just opening the filter panel
+        const hasFilterValues = newFilterModel.items.some(
+            item => item.value !== undefined && item.value !== null && item.value !== ''
+        );
+
+        if (hasFiltersChanged && hasFilterValues) {
+            debouncedFilterChange(newFilterModel);
+        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+            // If all filters are cleared (no values), reload data without filters
             debouncedFilterChange(newFilterModel);
         }
     }, [debouncedFilterChange, filterModel]);
