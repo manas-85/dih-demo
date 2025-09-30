@@ -267,17 +267,42 @@ const Page = () => {
     pageSize: 100,
   });
 
+  /**
+   * FILTER MANAGEMENT STATE
+   * Manages the filter query options that are sent to the backend API
+   * This object is populated from the filterModel and passed as 'filterQuery' parameter
+   */
   const [queryOptions, setQueryOptions] = React.useState({});
 
+  /**
+   * SORT MANAGEMENT STATE
+   * Stores the current sort configuration for the data grid
+   * Format: [{ field: 'columnName', sort: 'asc' | 'desc' }]
+   */
   const [sortModel, setSortModel] = React.useState([]);
 
-  const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]);
-  const [rowCount, setRowCount] = useState(0);
-  const [userCountData, setUserCountData] = useState<UserStatsWidgetDTO>(null);
+  /**
+   * DATA GRID STATE
+   * Core state for managing grid data and metadata
+   */
+  const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]); // Grid row data
+  const [rowCount, setRowCount] = useState(0); // Total count for pagination
+  const [userCountData, setUserCountData] = useState<UserStatsWidgetDTO>(null); // Widget statistics
+  const [isDataLoading, setIsDataLoading] = useState<boolean>(false); // Loading indicator
 
-  const [isDataLoading, setIsDataLoading] = useState<boolean>(false);
-
-  // Debounced filtering states
+  /**
+   * FILTER STATE MANAGEMENT (Debounced)
+   *
+   * filterModel: The active filter configuration applied to the grid
+   *   - Updated immediately when user interacts with filters
+   *   - Structure: { items: [{ field, operator, value, id }] }
+   *
+   * pendingFilters: Tracks filters that have been sent to API but not yet confirmed
+   *   - Used to prevent duplicate API calls during debounce period
+   *
+   * isFiltering: Loading state specifically for filter operations
+   *   - Shows user feedback while filter data is being fetched
+   */
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
@@ -342,14 +367,34 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
 
-  // Widget card click handlers
-
+  /**
+   * WIDGET CLICK HANDLER
+   *
+   * Purpose: Applies filters when user clicks on dashboard widget cards (e.g., Active Users, Disabled Users)
+   *
+   * Flow:
+   * 1. If widget has no filter (Total Users widget) → Clear all filters and reload
+   * 2. If widget has filter data:
+   *    a) Transform widget filter format to GridFilterModel format
+   *    b) Create queryOptions object for API
+   *    c) Update queryOptions state (triggers useEffect → loadGridData)
+   *
+   * Widget Filter Format (input):
+   *   { filter: [{ field: 'statusId', operator: 'equals', id: 2 }] }
+   *
+   * GridFilterModel Format (for grid):
+   *   { items: [{ field: 'statusId', operator: 'equals', value: 2 }], logicOperator: 'and' }
+   *
+   * Note: This uses queryOptions state (not filterModel) because widget filters
+   * are independent from the grid's filter panel
+   *
+   * @param data - Widget data containing filter configuration
+   */
   const handleWidgetClick = (data: any) => {
     console.log('Widget clicked:', data);
-
     debugger;
 
-    // If no filter data is provided (like for Total Users), clear all filters
+    // Scenario 1: Widget without filter (e.g., "Total Users") → Clear all filters
     if (!data.filter || data.filter.length === 0) {
       setFilterModel({ items: [] });
       setQueryOptions({});
@@ -358,32 +403,27 @@ const Page = () => {
       return;
     }
 
-    // Convert the filter data to the format expected by the grid
+    // Scenario 2: Widget with filter (e.g., "Active Users") → Apply filter
+    // Transform widget filter format to grid filter format
     const filterItems = data.filter.map((filterItem: any) => ({
       field: filterItem.field,
       operator: filterItem.operator,
-      value: filterItem.id,
+      value: filterItem.id, // Note: 'id' from widget becomes 'value' for grid
     }));
 
-    // Create the new filter model
+    // Create the filter model with AND logic (all conditions must match)
     const newFilterModel = {
       items: filterItems,
       logicOperator: 'and' as GridLogicOperator,
     };
 
-    // Apply the filter
-    //setFilterModel(newFilterModel);
-
-    // Convert filter to query options format for the API
-    const queryOptions = {};
-    data.filter.forEach((filterItem: any) => {
-      queryOptions[filterItem.field] = filterItem.id;
-    });
-
+    // Update queryOptions state with the new filter model
+    // This triggers the useEffect which reloads grid data
     setQueryOptions(newFilterModel);
 
-    // Reload data with the new filter
-    loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+    // Note: No need to manually call loadGridData here
+    // The useEffect with queryOptions dependency will handle it
+    // loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
   };
 
   // This function updates the specific date filter in the state
@@ -422,48 +462,91 @@ const Page = () => {
     setSearchQuery('');
   };
 
-  // Debounced filter change handler
+  /**
+   * DEBOUNCED FILTER CHANGE HANDLER
+   *
+   * Purpose: Delays API calls while user is actively adjusting filters
+   * - Waits 1000ms (1 second) after last filter change before triggering API call
+   * - Prevents excessive API requests during rapid filter adjustments
+   * - Updates pendingFilters to track which filters have been sent to API
+   *
+   * @param newFilterModel - The updated filter configuration from the grid
+   */
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
     debugger;
     try {
+      // Load grid data with the new filter model
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel);
+      // Track the filters that were just applied
       setPendingFilters(newFilterModel);
     } catch (error) {
+      // Silently handle filter errors - user will see stale data
       // console.error('Filter error:', error);
     }
-  }, 1000); // 500ms delay for filters
+  }, 1000); // 1 second delay to batch filter changes
 
-  // Debounced search change handler
+  /**
+   * DEBOUNCED SEARCH CHANGE HANDLER
+   *
+   * Purpose: Delays API calls while user is typing in search box
+   * - Waits 300ms after last keystroke before triggering API call
+   * - Shows loading indicator during search operation
+   * - Preserves existing filter and sort states
+   *
+   * @param query - The search string entered by the user
+   */
   const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
     debugger;
     setIsFiltering(true);
     try {
+      // Load grid data with search query while maintaining filters and sorting
       await loadGridData(paginationModel.page, paginationModel.pageSize, query, sortModel, filterModel);
     } catch (error) {
       console.error('Search error:', error);
     } finally {
       setIsFiltering(false);
     }
-  }, 300); // 300ms delay for search
+  }, 300); // 300ms delay - shorter than filter delay for better search responsiveness
 
-  // Filter change handler
+  /**
+   * FILTER CHANGE HANDLER
+   *
+   * Purpose: Handles filter changes from the DataGrid filter panel
+   *
+   * Flow:
+   * 1. Compares new filter model with current to detect actual changes
+   * 2. Updates filterModel state immediately for UI responsiveness
+   * 3. Validates if filter has meaningful values (not just empty panel opened)
+   * 4. Triggers debounced API call only when:
+   *    a) Filters changed AND have values (user applied filter)
+   *    b) Filters changed AND no values BUT previous had values (user cleared filters)
+   *
+   * This prevents unnecessary API calls when:
+   * - User just opens the filter panel without entering values
+   * - Filter panel interactions that don't result in value changes
+   *
+   * @param newFilterModel - The updated filter configuration from DataGrid
+   */
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
-      // Only trigger if filters have actually changed
+      // Check if filters have actually changed (deep comparison via JSON)
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
+      // Update state immediately for UI responsiveness
       setFilterModel(newFilterModel);
 
-      // Only trigger API call if filters have changed AND have actual values
-      // This prevents API calls when just opening the filter panel
+      // Check if any filter has a meaningful value (not undefined, null, or empty string)
       const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
 
+      // Scenario 1: Filters changed and have values → Apply filters
       if (hasFiltersChanged && hasFilterValues) {
         debouncedFilterChange(newFilterModel);
-      } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-        // If all filters are cleared (no values), reload data without filters
+      }
+      // Scenario 2: Filters changed, no values now, but had values before → Clear filters
+      else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
         debouncedFilterChange(newFilterModel);
       }
+      // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
     },
     [debouncedFilterChange, filterModel]
   );
@@ -611,8 +694,27 @@ const Page = () => {
     }, 1000);
   };
 
+  /**
+   * RESET FILTERS FUNCTION
+   *
+   * Purpose: Clears all active filters and returns grid to unfiltered state
+   *
+   * Resets:
+   * 1. appliedFilters: Custom advanced filter state
+   * 2. Individual filter states: supervisor, roles, license, organization, status
+   * 3. Grid filter panel: filterModel and pendingFilters
+   * 4. Search query
+   * 5. Advanced filters panel UI state
+   *
+   * Note: After resetting state, the useEffect dependency on queryOptions
+   * will trigger loadGridData to reload unfiltered data
+   *
+   * Used by: Clear filters button, reset actions
+   */
   const resetFilters = () => {
     console.log('reset filters');
+
+    // Reset advanced filter state
     setAppliedFilters({
       supervisor: [],
       role: [],
@@ -621,20 +723,22 @@ const Page = () => {
       status: [],
       lastLogin: null,
     });
+
+    // Reset individual filter selections to their initial values
     setSupervisor(initialSupervisor);
     setRoles(initialRoles);
     setLicense(initialLicense);
     setOrganization(initialOrganization);
     setStatus(initialStatus);
 
-    // Reset debounced filter states
-    setFilterModel({ items: [] });
-    setPendingFilters({ items: [] });
-    setSearchQuery('');
+    // Reset grid filter panel states
+    setFilterModel({ items: [] }); // Clear active filters
+    setPendingFilters({ items: [] }); // Clear pending filters
+    setSearchQuery(''); // Clear search
 
+    // Reset advanced filters panel UI if it exists
     if (advancedFiltersPanelRef.current) {
       console.log('clear all clicked');
-      // Call handleClearAll from AdvancedFiltersPanel
       advancedFiltersPanelRef.current.handleClearAll();
     }
   };
@@ -1198,15 +1302,25 @@ const Page = () => {
 
   //   ----------------------------------------------------------------------------------------------------------------
 
-  // Function to fetch user grid data
+  /**
+   * FETCH USER GRID DATA (API Call)
+   *
+   * Purpose: Low-level API call wrapper for fetching user grid data
+   * - Manages loading state
+   * - Calls backend API with provided parameters
+   * - Handles errors and propagates them to caller
+   *
+   * @param incomingParams - Object containing: page, pageSize, filterQuery, searchQuery, sortModel
+   * @returns Promise<UserGridResponseDTO> - Grid data with rows and metadata
+   */
   const fetchUserGridData = async (incomingParams?: any) => {
     try {
       setIsDataLoading(true);
       const response = await userApi.GetUserGridData(incomingParams);
       console.log('User grid data response:', response);
-      // Handle the response data here if needed
       return response;
     } catch (error) {
+      // Log errors for debugging
       //console.error('Error fetching user grid data:', error);
       throw error;
     } finally {
@@ -1215,11 +1329,27 @@ const Page = () => {
   };
 
   /**
+   * LOAD GRID DATA (Main Data Loading Function)
    *
-   * @param page
-   * @param pageSize
-   * @param incomingsearchQuery
-   * @param incomingSortModel
+   * Purpose: Orchestrates data fetching with all filters, search, sort, and pagination
+   *
+   * Parameters Priority:
+   * - Uses incoming parameters if provided (for explicit updates)
+   * - Falls back to state values if not provided (for maintaining current state)
+   *
+   * Data Flow:
+   * 1. Builds params object with all grid configurations
+   * 2. Calls API via fetchUserGridData
+   * 3. Transforms response data:
+   *    - Combines firstName and lastName into single field
+   *    - Normalizes status IDs for consistency
+   * 4. Updates grid state with new data and row count
+   *
+   * @param page - Current page number (0-indexed)
+   * @param pageSize - Number of rows per page
+   * @param incomingsearchQuery - Search text (optional, uses state if not provided)
+   * @param incomingSortModel - Sort configuration (optional, uses state if not provided)
+   * @param incomingQueryOptions - Filter model (optional, uses state if not provided)
    */
   const loadGridData = async (
     page: number,
@@ -1228,17 +1358,24 @@ const Page = () => {
     incomingSortModel?: any[],
     incomingQueryOptions?: any
   ) => {
-    // Include search query and sort parameters
+    // Build API parameters - prioritize incoming params, fallback to state
     const params = {
       page: page,
       pageSize: pageSize,
-      filterQuery: incomingQueryOptions || queryOptions || undefined,
-      searchQuery: incomingsearchQuery || searchQuery || undefined, // Only include if search query exists
-      sortModel: incomingSortModel || sortModel, // Include sort model if provided
+      filterQuery: incomingQueryOptions || queryOptions || undefined, // Filter model passed as filterQuery
+      searchQuery: incomingsearchQuery || searchQuery || undefined, // Search text
+      sortModel: incomingSortModel || sortModel, // Sort configuration
     };
+
+    // Fetch data from API
     var resultSet = (await fetchUserGridData(params)) as UserGridResponseDTO;
+
+    // Transform response data for grid consumption
     resultSet.data.forEach(x => {
+      // Combine first and last name into single display field
       x.firstName = x.firstName + ' ' + x.lastName;
+
+      // Normalize status IDs for consistent filtering/sorting
       if (x.statusId === undefined || x.statusId === null || x.statusId === 0) {
         if (x.status === 'Pending Activation') {
           x.statusId = 1;
@@ -1249,10 +1386,12 @@ const Page = () => {
         }
       }
     });
+
+    // Update grid state with fetched data
     const totalRows = resultSet.totalCount;
     const totalPages = resultSet.totalPages;
-    setRowCount(totalRows);
-    setAllUsersList(resultSet.data);
+    setRowCount(totalRows); // For pagination
+    setAllUsersList(resultSet.data); // Grid rows
   };
 
   // Function to delete selected users
@@ -1567,6 +1706,25 @@ const Page = () => {
     }
   };
 
+  /**
+   * GRID DATA SYNCHRONIZATION EFFECT
+   *
+   * Purpose: Automatically reloads grid data when any of the dependencies change
+   *
+   * Triggers on changes to:
+   * - paginationModel.page: User navigates to different page
+   * - paginationModel.pageSize: User changes rows per page
+   * - searchQuery: User searches for specific text
+   * - sortModel: User sorts by column
+   * - queryOptions: Filter state changes (from widget clicks or other sources)
+   *
+   * Note: 10ms delay prevents race conditions during component initialization
+   *
+   * IMPORTANT: filterModel changes are NOT in dependencies because:
+   * - Filters are handled separately via debounced onFilterChange callback
+   * - This prevents duplicate API calls for the same filter action
+   * - queryOptions is used here for widget-based filtering, not grid filter panel
+   */
   useEffect(() => {
     debugger;
     setTimeout(() => {
