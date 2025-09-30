@@ -16,7 +16,7 @@ import {useTheme} from '@mui/material/styles';
 import {IconProp} from '@fortawesome/fontawesome-svg-core';
 import {useLoadingDelay} from 'src/custom-hooks/useLoadingDelay';
 import {boolean, number} from "yup";
-import {Theme} from "@mui/material/styles/createTheme";
+// import {Theme} from "@mui/material/styles/createTheme";
 
 export interface StyledBadgeProps {
     bgColor?: string;
