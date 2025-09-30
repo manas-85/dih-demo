@@ -22,7 +22,7 @@ import {
     GridColDef,
     GridDensity,
     GridFilterModel,
-    GridLogicOperator
+    GridLogicOperator,
 } from '@mui/x-data-grid-pro';
 import React, {ElementRef, useCallback, useMemo, useState, useEffect, useRef} from 'react';
 import {alpha} from '@mui/system/colorManipulator';
@@ -65,7 +65,6 @@ import {
     formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import {useLoadingDelay} from 'src/custom-hooks/useLoadingDelay';
-import {dataset} from './data';
 
 // Custom debounce hook for filter operations
 const useDebouncedCallback = (callback: Function, delay: number) => {
@@ -77,15 +76,18 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
         callbackRef.current = callback;
     }, [callback]);
 
-    const debouncedCallback = useCallback((...args: any[]) => {
-        if (timeoutRef.current) {
-            clearTimeout(timeoutRef.current);
-        }
+    const debouncedCallback = useCallback(
+        (...args: any[]) => {
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
 
-        timeoutRef.current = setTimeout(() => {
-            callbackRef.current(...args);
-        }, delay);
-    }, [delay]);
+            timeoutRef.current = setTimeout(() => {
+                callbackRef.current(...args);
+            }, delay);
+        },
+        [delay]
+    );
 
     // Cleanup on unmount
     useEffect(() => {
@@ -117,7 +119,7 @@ import {UserGridDTO, UserGridResponseDTO, UserStatsWidgetDTO, UserStatus} from '
 import dayjs from 'dayjs';
 import {GridRenderCellParams} from '@mui/x-data-grid-premium';
 import {useAuthStore} from '@/lib/stores/auth-store';
-import {dataset} from "@/app/dashboard/user-group/listings/users/data";
+import {dataset} from '@/app/dashboard/user-group/listings/users/data';
 
 const Role = [
     {
@@ -238,16 +240,18 @@ const AccordionDetails = styled(MuiAccordionDetails)(({theme}) => ({
 }));
 
 const findColumnOperators = (fieldName: string, headerName: string) => {
-
-    const allColumnFilters = dataset.columns.find(x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase()));
+    const allColumnFilters = dataset.columns.find(
+        x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
+    );
     return allColumnFilters.filterOperators;
 };
 
 const findColumnOptions = (fieldName: string, headerName: string) => {
-    const allColumnFilters = dataset.columns.find(x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase()));
+    const allColumnFilters = dataset.columns.find(
+        x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
+    );
     return allColumnFilters.filterOptions;
 };
-
 
 const Page = () => {
     const router = useRouter();
@@ -265,7 +269,6 @@ const Page = () => {
     const [Filteropen, setFilteropen] = useState<boolean>(false);
     const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
     const [filterOptions, setFilterOptions] = useState<FilterResponseDTO>();
-
 
     const [paginationModel, setPaginationModel] = React.useState({
         page: 0,
@@ -349,50 +352,47 @@ const Page = () => {
 
     // Widget card click handlers
 
-
     const handleWidgetClick = (data: any) => {
         console.log('Widget clicked:', data);
-        
+
         debugger;
-        
+
         // If no filter data is provided (like for Total Users), clear all filters
         if (!data.filter || data.filter.length === 0) {
-            setFilterModel({ items: [] });
+            setFilterModel({items: []});
             setQueryOptions({});
             // Reload data with no filters
             loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, {});
             return;
         }
-        
+
         // Convert the filter data to the format expected by the grid
         const filterItems = data.filter.map((filterItem: any) => ({
             field: filterItem.field,
             operator: filterItem.operator,
-            value: filterItem.id
+            value: filterItem.id,
         }));
-        
+
         // Create the new filter model
         const newFilterModel = {
             items: filterItems,
-            logicOperator: 'and' as GridLogicOperator
+            logicOperator: 'and' as GridLogicOperator,
         };
-        
+
         // Apply the filter
         //setFilterModel(newFilterModel);
-        
+
         // Convert filter to query options format for the API
         const queryOptions = {};
         data.filter.forEach((filterItem: any) => {
             queryOptions[filterItem.field] = filterItem.id;
         });
-        
+
         setQueryOptions(newFilterModel);
-        
+
         // Reload data with the new filter
         loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     };
-
-
 
     // This function updates the specific date filter in the state
     const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
@@ -455,25 +455,26 @@ const Page = () => {
     }, 300); // 300ms delay for search
 
     // Filter change handler
-    const onFilterChange = useCallback((newFilterModel: GridFilterModel) => {
-        // Only trigger if filters have actually changed
-        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+    const onFilterChange = useCallback(
+        (newFilterModel: GridFilterModel) => {
+            // Only trigger if filters have actually changed
+            const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
-        setFilterModel(newFilterModel);
+            setFilterModel(newFilterModel);
 
-        // Only trigger API call if filters have changed AND have actual values
-        // This prevents API calls when just opening the filter panel
-        const hasFilterValues = newFilterModel.items.some(
-            item => item.value !== undefined && item.value !== null && item.value !== ''
-        );
+            // Only trigger API call if filters have changed AND have actual values
+            // This prevents API calls when just opening the filter panel
+            const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
 
-        if (hasFiltersChanged && hasFilterValues) {
-            debouncedFilterChange(newFilterModel);
-        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-            // If all filters are cleared (no values), reload data without filters
-            debouncedFilterChange(newFilterModel);
-        }
-    }, [debouncedFilterChange, filterModel]);
+            if (hasFiltersChanged && hasFilterValues) {
+                debouncedFilterChange(newFilterModel);
+            } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+                // If all filters are cleared (no values), reload data without filters
+                debouncedFilterChange(newFilterModel);
+            }
+        },
+        [debouncedFilterChange, filterModel]
+    );
 
     // Enhanced search handler with debouncing
     const handleSearchSubmitDebounced = (searchValue: string) => {
@@ -771,675 +772,26 @@ const Page = () => {
     const userDrawerClose = () => {
         setOpenDrawer(false);
     };
-
-    // const managerColumns: GridColDef[] = [
-    //     {
-    //         field: 'name',
-    //         headerName: 'Name',
-    //         minWidth: 150,
-    //         flex: 0.2,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             NAME
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton
-    //                         animation="wave"
-    //                         variant="rounded"
-    //                         width={150}
-    //                     />
-    //                 ) : (
-    //                     <Tooltip title={params.value}>
-    //                         <Box
-    //                             sx={{
-    //                                 '& a': {
-    //                                     color: 'text.primary',
-    //                                     textDecoration: 'none',
-    //                                     fontWeight: '500',
-    //                                     '&:hover': {
-    //                                         textDecoration: 'underline',
-    //                                     },
-    //                                 },
-    //                             }}
-    //                         >
-    //                             {/*<Link href={paths.dashboard.users.userDetails.index}>{params.value}</Link>*/}
-    //                             <span>{{params.row.}}</span>
-    //                         </Box>
-    //                     </Tooltip>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'id',
-    //         headerName: 'Employee ID',
-    //         editable: false,
-    //         minWidth: 100,
-    //         flex: 0.2,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={170}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             EMPLOYEE ID
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton
-    //                         animation="wave"
-    //                         variant="rounded"
-    //                         width={150}
-    //                     />
-    //                 ) : (
-    //                     <Tooltip title={params.value}>
-    //                         <span className="table-cell-trucate">{params.value}</span>
-    //                     </Tooltip>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'supervisor',
-    //         headerName: 'Supervisor',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 140,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             SUPERVISOR
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'role',
-    //         headerName: 'Role',
-    //         sortable: false,
-    //         minWidth: 90,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             ROLE
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'license',
-    //         headerName: 'License',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 100,
-    //         flex: 0.2,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             LICENSE
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'organization',
-    //         headerName: 'Organization',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 140,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             ORGANIZATION
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'status',
-    //         headerName: 'Status',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 160,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             STATUS
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton width={130}/>
-    //                 ) : (
-    //                     <SeverityPill
-    //                         sx={(theme) => ({
-    //                             color: params.row.statusColor,
-    //                             backgroundColor:
-    //                                 theme.palette.mode === 'dark'
-    //                                     ? 'transparent'
-    //                                     : alpha(params.row.statusColor, params.row.statusBgOpacity),
-    //                             borderColor: params.row.statusColor,
-    //                             borderStyle: 'solid',
-    //                             borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-    //                         })}
-    //                     >
-    //                         {params.value}
-    //                     </SeverityPill>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'login',
-    //         headerName: 'Last Login',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 160,
-    //         flex: 0.4,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             LAST LOGIN
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton width={130}/>
-    //                 ) : (
-    //                     <Tooltip title={params.value}>
-    //                         <span style={{overflow: 'hidden', textOverflow: 'ellipsis'}}>{params.value}</span>
-    //                     </Tooltip>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'Actions',
-    //         filterable: false,
-    //         headerName: '',
-    //         hideable: false,
-    //         type: 'string',
-    //         editable: false,
-    //         disableColumnMenu: true,
-    //         sortable: false,
-    //         minWidth: 60,
-    //         flex: 0.1,
-    //         align: 'center',
-    //         cellClassName: 'option-cell',
-    //         display: 'flex',
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton
-    //                         width={30}
-    //                         height={30}
-    //                         animation="wave"
-    //                         variant="rounded"
-    //                     />
-    //                 ) : (
-    //                     <IconButton
-    //                         aria-label="project-menu"
-    //                         sx={{width: '34px'}}
-    //                         onClick={(e) => {
-    //                             if (params.row.status === 'Active') {
-    //                                 handleActiveBtn(e, params.row.index);
-    //                             } else if (params.row.status === 'Disabled') {
-    //                                 handleDisabledBtn(e, params.row.index);
-    //                             } else if (params.row.status === 'Pending Activation') {
-    //                                 handlePendingBtn(e, params.row.index);
-    //                             }
-    //                         }}
-    //                     >
-    //                         <FontAwesomeIcon
-    //                             icon={faEllipsisStrokeVertical}
-    //                             fontSize="18px"
-    //                         />
-    //                     </IconButton>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    // ];
-
-    // const technicianColumns: GridColDef[] = [
-    //     {
-    //         field: 'name',
-    //         headerName: 'Name',
-    //         minWidth: 150,
-    //         flex: 0.2,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={170}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             NAME
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton
-    //                         animation="wave"
-    //                         variant="rounded"
-    //                         width={130}
-    //                     />
-    //                 ) : (
-    //                     <Tooltip title={params.value}>
-    //                         <Box
-    //                             sx={{
-    //                                 '& a': {
-    //                                     color: 'text.primary',
-    //                                     textDecoration: 'none',
-    //                                     fontWeight: '500',
-    //                                     '&:hover': {
-    //                                         textDecoration: 'underline',
-    //                                     },
-    //                                 },
-    //                             }}
-    //                         >
-    //                             <Link href={paths.dashboard.users.userDetails.index}>{params.value}</Link>
-    //                         </Box>
-    //                     </Tooltip>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'supervisor',
-    //         headerName: 'Supervisor',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 140,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             SUPERVISOR
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'role',
-    //         headerName: 'Role',
-    //         sortable: false,
-    //         minWidth: 90,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             ROLE
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'organization',
-    //         headerName: 'Organization',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 140,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             ORGANIZATION
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-    //     },
-    //     {
-    //         field: 'status',
-    //         headerName: 'Status',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 160,
-    //         flex: 0.3,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             STATUS
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton width={130}/>
-    //                 ) : (
-    //                     <SeverityPill
-    //                         sx={(theme) => ({
-    //                             color: params.row.statusColor,
-    //                             backgroundColor:
-    //                                 theme.palette.mode === 'dark'
-    //                                     ? 'transparent'
-    //                                     : alpha(params.row.statusColor, params.row.statusBgOpacity),
-    //                             borderColor: params.row.statusColor,
-    //                             borderStyle: 'solid',
-    //                             borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-    //                         })}
-    //                     >
-    //                         {params.value}
-    //                     </SeverityPill>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'login',
-    //         headerName: 'Last Login',
-    //         type: 'string',
-    //         editable: false,
-    //         minWidth: 160,
-    //         flex: 0.4,
-    //         display: 'flex',
-    //         renderHeader: () => {
-    //             return (
-    //                 <>
-    //                     {loading ? (
-    //                         <Skeleton
-    //                             animation="wave"
-    //                             variant="rounded"
-    //                             width={150}
-    //                         />
-    //                     ) : (
-    //                         <Typography
-    //                             variant="subtitle2"
-    //                             fontWeight={600}
-    //                         >
-    //                             LAST LOGIN
-    //                         </Typography>
-    //                     )}
-    //                 </>
-    //             );
-    //         },
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton width={130}/>
-    //                 ) : (
-    //                     <Tooltip title={params.value}>
-    //                         <span style={{overflow: 'hidden', textOverflow: 'ellipsis'}}>{params.value}</span>
-    //                     </Tooltip>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    //     {
-    //         field: 'Actions',
-    //         filterable: false,
-    //         headerName: '',
-    //         hideable: false,
-    //         type: 'string',
-    //         editable: false,
-    //         disableColumnMenu: true,
-    //         sortable: false,
-    //         minWidth: 60,
-    //         flex: 0.1,
-    //         align: 'center',
-    //         cellClassName: 'option-cell',
-    //         display: 'flex',
-    //         renderCell: (params: any) => (
-    //             <>
-    //                 {loading ? (
-    //                     <Skeleton
-    //                         width={30}
-    //                         height={30}
-    //                         animation="wave"
-    //                         variant="rounded"
-    //                     />
-    //                 ) : (
-    //                     <IconButton
-    //                         aria-label="project-menu"
-    //                         sx={{width: '34px'}}
-    //                         onClick={(e) => {
-    //                             if (params.row.status === 'Active') {
-    //                                 handleActiveBtn(e, params.row.index);
-    //                             } else if (params.row.status === 'Disabled') {
-    //                                 handleDisabledBtn(e, params.row.index);
-    //                             } else if (params.row.status === 'Pending Activation') {
-    //                                 handlePendingBtn(e, params.row.index);
-    //                             }
-    //                         }}
-    //                     >
-    //                         <FontAwesomeIcon
-    //                             icon={faEllipsisStrokeVertical}
-    //                             fontSize="18px"
-    //                         />
-    //                     </IconButton>
-    //                 )}
-    //             </>
-    //         ),
-    //     },
-    // ];
-    //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
+    
     const filterColumns = ({field, columns, currentFilters}: FilterColumnsArgs) => {
         // Allow multiple filters on the same column by removing the restriction
         // that prevents already filtered fields from being used again
-        return columns
-            .filter((colDef) => colDef.filterable)
-            .map((column) => column.field);
+        return columns.filter(colDef => colDef.filterable).map(column => column.field);
     };
 
-    const getColumnForNewFilter = ({
-                                       currentFilters,
-                                       columns,
-                                   }: GetColumnForNewFilterArgs) => {
+    const getColumnForNewFilter = ({currentFilters, columns}: GetColumnForNewFilterArgs) => {
         // Allow multiple filters on the same column by removing the restriction
         // that prevents already filtered fields from being used again
         const columnForNewFilter = columns
-            .filter((colDef) => colDef.filterable && colDef.filterOperators?.length)
-            .find((colDef) => colDef.filterOperators?.length);
+            .filter(colDef => colDef.filterable && colDef.filterOperators?.length)
+            .find(colDef => colDef.filterOperators?.length);
         return columnForNewFilter?.field ?? null;
     };
 
     // Function to get filterOperators for a column by matching field name
     const getFilterOperators = (fieldName: string) => {
         const filterData = dataset.columns.find(
-            col => col.field.toLowerCase() === fieldName.toLowerCase() ||
-                   col.filterField?.toLowerCase() === fieldName.toLowerCase()
+            col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
         );
         return filterData?.filterOperators;
     };
@@ -1447,21 +799,20 @@ const Page = () => {
     // Function to get filterOptions for a column by matching field name
     const getFilterOptions = (fieldName: string) => {
         const filterData = dataset.columns.find(
-            col => col.field.toLowerCase() === fieldName.toLowerCase() ||
-                   col.filterField?.toLowerCase() === fieldName.toLowerCase()
+            col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
         );
         return filterData?.filterOptions;
     };
 
     const columns: GridColDef[] = [
         {
-
-            field: 'fullName',
+            field: 'fullName ',
             flex: 1,
             headerName: 'Name',
             hideable: false,
             sortable: true,
             minWidth: 150,
+            filterOperators:getFilterOperators('fullName'),
             renderCell: (params: any) => (
                 <>
                     {isDataLoading ? (
@@ -1501,6 +852,7 @@ const Page = () => {
             minWidth: 150,
             hideable: false,
             sortable: true,
+            filterOperators:getFilterOperators('role'),
             renderCell: params => (
                 <>
                     {isDataLoading ? (
@@ -1523,6 +875,8 @@ const Page = () => {
             hideable: false,
             minWidth: 150,
             type: 'singleSelect',
+            filterOperators:getFilterOperators('status'),
+            
             renderCell: (params: any) => {
                 let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
                 switch (params.value) {
@@ -1587,7 +941,9 @@ const Page = () => {
             hideable: false,
             minWidth: 150,
             type: 'dateTime',
-            valueGetter: (params) => {
+            filterOperators:getFilterOperators('lastLoginAt'),
+
+            valueGetter: params => {
                 // Transform string value to Date object for MUI X dateTime column type
                 if (!params) return null;
                 const date = new Date(params);
@@ -1615,6 +971,7 @@ const Page = () => {
             minWidth: 150,
             type: 'string',
             sortable: true,
+            filterOperators:getFilterOperators('jobTitle'),
 
             renderCell: params => (
                 <>
@@ -1638,6 +995,7 @@ const Page = () => {
             hideable: true,
             minWidth: 150,
             type: 'string',
+            filterOperators:getFilterOperators('team'),
 
             renderCell: params => (
                 <>
@@ -1661,7 +1019,9 @@ const Page = () => {
             minWidth: 150,
             sortable: true,
             type: 'dateTime',
-            valueGetter: (params) => {
+            filterOperators:getFilterOperators('createdAt'),
+
+            valueGetter: params => {
                 // Transform string value to Date object for MUI X dateTime column type
                 if (!params) return null;
                 const date = new Date(params);
@@ -1846,7 +1206,13 @@ const Page = () => {
      * @param incomingsearchQuery
      * @param incomingSortModel
      */
-    const loadGridData = async (page: number, pageSize: number, incomingsearchQuery?: string, incomingSortModel?: any[], incomingQueryOptions?: any) => {
+    const loadGridData = async (
+        page: number,
+        pageSize: number,
+        incomingsearchQuery?: string,
+        incomingSortModel?: any[],
+        incomingQueryOptions?: any
+    ) => {
         // Include search query and sort parameters
         const params = {
             page: page,
@@ -1919,7 +1285,7 @@ const Page = () => {
         } finally {
             setIsDataLoading(false);
         }
-    }
+    };
 
     // Function to unlock users
     const handleUnlockUsers = async () => {
@@ -2219,7 +1585,6 @@ const Page = () => {
         }));
     };
 
-
     // const onFilterChange = (newFilterApplied: React.SetStateAction<any[]>) => {
     //     setQueryOptions(newFilterApplied);
     // };
@@ -2331,143 +1696,133 @@ const Page = () => {
     return (
         <UserGroupPermissionGuard>
             <Stack pb={2}>
-                <Grid
-                    container
-                    disableEqualOverflow
-                    spacing={2}
-                >
-                     <Grid
-                         xs={12}
-                         md={6}
-                         lg={3}
-                     >
-                         <CustomWidgetCard
-                             onClick={() => handleWidgetClick({
-                                 type: 'total',
-                                 count: userCountData?.totalUsers,
-                                 data: userCountData,
-                                 filter: [] // Empty filter to show all users
-                             })}
-                             widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                             showTitleAndValue={true}
-                             showAmount={true}
-                             title="Total Users"
-                             amount={userCountData?.totalUsers?.toLocaleString()}
-                             avatarIcon={faUsers}
-                             showAvatarLeft={true}
-                             cardHeight="88px"
-                             avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                             avatarIconHeight={30}
-                             avatarIconWidth={30}
-                             iconColor="primary.main"
-                             showCardContent={false}
-                         />
-                     </Grid>
+                <Grid container disableEqualOverflow spacing={2}>
+                    <Grid xs={12} md={6} lg={3}>
+                        <CustomWidgetCard
+                            onClick={() =>
+                                handleWidgetClick({
+                                    type: 'total',
+                                    count: userCountData?.totalUsers,
+                                    data: userCountData,
+                                    filter: [], // Empty filter to show all users
+                                })
+                            }
+                            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                            showTitleAndValue={true}
+                            showAmount={true}
+                            title='Total Users'
+                            amount={userCountData?.totalUsers?.toLocaleString()}
+                            avatarIcon={faUsers}
+                            showAvatarLeft={true}
+                            cardHeight='88px'
+                            avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+                            avatarIconHeight={30}
+                            avatarIconWidth={30}
+                            iconColor='primary.main'
+                            showCardContent={false}
+                        />
+                    </Grid>
                     {isManager && (
-                        <Grid
-                            xs={12}
-                            md={6}
-                            lg={3}
-                        >
-                         <CustomWidgetCard
-                             widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                             showTitleAndValue={true}
-                             showAmount={true}
-                             title="Active"
-                             amount={userCountData?.activeCount?.toLocaleString()}
-                             avatarIcon={faUser}
-                             showAvatarLeft={true}
-                             cardHeight="88px"
-                             avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                             avatarIconHeight={30}
-                             avatarIconWidth={30}
-                             iconColor="primary.main"
-                             showBadge={true}
-                             badgeColor="#2ED61E"
-                             showCardContent={false}
-                             onClick={() => handleWidgetClick({
-                                 type: 'active',
-                                 count: userCountData?.activeCount,
-                                 data: userCountData,
-                                 filter:[{
-                                     'field':'statusId',
-                                     'operator':'is',
-                                     'id':'Active'
-                                 }]
-                             })}
-                         />
+                        <Grid xs={12} md={6} lg={3}>
+                            <CustomWidgetCard
+                                widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                                showTitleAndValue={true}
+                                showAmount={true}
+                                title='Active'
+                                amount={userCountData?.activeCount?.toLocaleString()}
+                                avatarIcon={faUser}
+                                showAvatarLeft={true}
+                                cardHeight='88px'
+                                avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+                                avatarIconHeight={30}
+                                avatarIconWidth={30}
+                                iconColor='primary.main'
+                                showBadge={true}
+                                badgeColor='#2ED61E'
+                                showCardContent={false}
+                                onClick={() =>
+                                    handleWidgetClick({
+                                        type: 'active',
+                                        count: userCountData?.activeCount,
+                                        data: userCountData,
+                                        filter: [
+                                            {
+                                                field: 'statusId',
+                                                operator: 'is',
+                                                id: 'Active',
+                                            },
+                                        ],
+                                    })
+                                }
+                            />
                         </Grid>
                     )}
-                    <Grid
-                        xs={12}
-                        md={6}
-                        lg={3}
-                    >
-                         <CustomWidgetCard
-                             widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                             showTitleAndValue={true}
-                             showAmount={true}
-                             title="Pending"
-                             amount={userCountData?.pendingActivationCount?.toLocaleString()}
-                             avatarIcon={faUser}
-                             showAvatarLeft={true}
-                             cardHeight="88px"
-                             avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-                             avatarIconHeight={30}
-                             avatarIconWidth={30}
-                             iconColor="primary.main"
-                             showBadge={true}
-                             badgeColor="red"
-                             showCardContent={false}
-                             onClick={() => handleWidgetClick({
-                                 type: 'pending',
-                                 count: userCountData?.pendingActivationCount,
-                                 data: userCountData,
-                                 filter:[{
-                                     'field':'statusId',
-                                     'operator':'is',
-                                     'id':'ActivationPending'
-                                 }]
-                             })}
-                         />
+                    <Grid xs={12} md={6} lg={3}>
+                        <CustomWidgetCard
+                            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                            showTitleAndValue={true}
+                            showAmount={true}
+                            title='Pending'
+                            amount={userCountData?.pendingActivationCount?.toLocaleString()}
+                            avatarIcon={faUser}
+                            showAvatarLeft={true}
+                            cardHeight='88px'
+                            avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+                            avatarIconHeight={30}
+                            avatarIconWidth={30}
+                            iconColor='primary.main'
+                            showBadge={true}
+                            badgeColor='red'
+                            showCardContent={false}
+                            onClick={() =>
+                                handleWidgetClick({
+                                    type: 'pending',
+                                    count: userCountData?.pendingActivationCount,
+                                    data: userCountData,
+                                    filter: [
+                                        {
+                                            field: 'statusId',
+                                            operator: 'is',
+                                            id: 'ActivationPending',
+                                        },
+                                    ],
+                                })
+                            }
+                        />
                     </Grid>
-                    <Grid
-                        xs={12}
-                        md={6}
-                        lg={3}
-                    >
-                         <CustomWidgetCard
-                             widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-                             showTitleAndValue={true}
-                             showAmount={true}
-                             cardBackgroundColor={(theme) =>
-                                 theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'
-                             }
-                             titleColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
-                             title="Deactive"
-                             amountColor="white"
-                             amount={userCountData?.deactivatedCount?.toLocaleString()}
-                             avatarIcon={faUser}
-                             showAvatarLeft={true}
-                             cardHeight="88px"
-                             avatarColor={(theme) =>
-                                 theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main'
-                             }
-                             avatarIconHeight={30}
-                             avatarIconWidth={30}
-                             iconColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
-                             showCardContent={false}
-                             onClick={() => handleWidgetClick({
-                                 type: 'deactive',
-                                 count: userCountData?.deactivatedCount,
-                                 data: userCountData,
-                                 filter:[{
-                                     'field':'statusId',
-                                     'operator':'is',
-                                     'id':'Deactivated'
-                                 }]
-                             })}
-                         />
+                    <Grid xs={12} md={6} lg={3}>
+                        <CustomWidgetCard
+                            widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
+                            showTitleAndValue={true}
+                            showAmount={true}
+                            cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
+                            titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
+                            title='Deactive'
+                            amountColor='white'
+                            amount={userCountData?.deactivatedCount?.toLocaleString()}
+                            avatarIcon={faUser}
+                            showAvatarLeft={true}
+                            cardHeight='88px'
+                            avatarColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
+                            avatarIconHeight={30}
+                            avatarIconWidth={30}
+                            iconColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
+                            showCardContent={false}
+                            onClick={() =>
+                                handleWidgetClick({
+                                    type: 'deactive',
+                                    count: userCountData?.deactivatedCount,
+                                    data: userCountData,
+                                    filter: [
+                                        {
+                                            field: 'statusId',
+                                            operator: 'is',
+                                            id: 'Deactivated',
+                                        },
+                                    ],
+                                })
+                            }
+                        />
                     </Grid>
                 </Grid>
             </Stack>
@@ -2494,23 +1849,16 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesListView}
-
                         pagination={showPagination}
                         paginationMode='server'
                         paginationModel={paginationModel}
                         onPaginationModelChange={handlePaginationModelChange}
-
-
                         sortingMode='server'
                         sortModel={sortModel}
                         onSortModelChange={handleSortModelChange}
-
-
-                        filterMode="server"
+                        filterMode='server'
                         filterModel={filterModel}
                         onFilterModelChange={onFilterChange}
-
-
                         loading={isDataLoading || isFiltering}
                         rowCount={rowCount}
                         getRowClassName={params => `super-app-theme--${params.row.status}`}
@@ -2526,7 +1874,6 @@ const Page = () => {
                             noResultsOverlay: CustomNoResultOverlay,
                         }}
                         slotProps={{
-
                             filterPanel: {
                                 filterFormProps: {
                                     filterColumns,
@@ -2536,7 +1883,6 @@ const Page = () => {
 
                             logicOperators: [GridLogicOperator.And, GridLogicOperator.Or],
                             filterFormProps: {
-
                                 // Customize inputs by passing props
                                 logicOperatorInputProps: {
                                     variant: 'outlined',
@@ -2658,7 +2004,6 @@ const Page = () => {
                                 exportButtonText: 'Export',
                                 exportButtonIcon: faDownload,
                                 // Filter panel configuration from dataset
-
                             } as any,
                             columnsPanel: {
                                 sx: {
@@ -2690,10 +2035,10 @@ const Page = () => {
             {/*        (() => {*/}
             {/*            const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);*/}
             {/*            if (!selectedUser) return null;*/}
-            
+
             {/*            const statusId = selectedUser.statusId;*/}
             {/*            const menuItems = [];*/}
-            
+
             {/*            // Edit - available for all users (first option)*/}
             {/*            menuItems.push(*/}
             {/*                <MenuItem*/}
@@ -2706,7 +2051,7 @@ const Page = () => {
             {/*                    Edit*/}
             {/*                </MenuItem>*/}
             {/*            );*/}
-            
+
             {/*            // Resend Activation Email - only for Pending Activation*/}
             {/*            if (statusId === UserStatus.PendingActivation) {*/}
             {/*                menuItems.push(*/}
@@ -2721,7 +2066,7 @@ const Page = () => {
             {/*                    </MenuItem>*/}
             {/*                );*/}
             {/*            }*/}
-            
+
             {/*            // Deactivate - only for Active users*/}
             {/*            if (statusId === UserStatus.Active) {*/}
             {/*                menuItems.push(*/}
@@ -2736,7 +2081,7 @@ const Page = () => {
             {/*                    </MenuItem>*/}
             {/*                );*/}
             {/*            }*/}
-            
+
             {/*            // Reactivate - only for Disabled users*/}
             {/*            if (statusId === UserStatus.Disabled) {*/}
             {/*                menuItems.push(*/}
@@ -2751,7 +2096,7 @@ const Page = () => {
             {/*                    </MenuItem>*/}
             {/*                );*/}
             {/*            }*/}
-            
+
             {/*            // Reset Password - for Active and Pending Activation users (System Admins only)*/}
             {/*            if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && selectedUser.isSystemAdmin === 'true') {*/}
             {/*                menuItems.push(*/}
@@ -2766,7 +2111,7 @@ const Page = () => {
             {/*                    </MenuItem>*/}
             {/*                );*/}
             {/*            }*/}
-            
+
             {/*            // Delete - available for all users (last option)*/}
             {/*            menuItems.push(*/}
             {/*                <MenuItem*/}
@@ -2780,7 +2125,7 @@ const Page = () => {
             {/*                    Delete*/}
             {/*                </MenuItem>*/}
             {/*            );*/}
-            
+
             {/*            return menuItems;*/}
             {/*        })()}*/}
             {/*</Menu>*/}
@@ -2840,7 +2185,7 @@ const Page = () => {
                                         setDeleteIndividualDialogOpen(true);
                                         handleClose();
                                     }}
-                                    sx={{ color: 'black' }}
+                                    sx={{color: 'black'}}
                                 >
                                     Delete
                                 </MenuItem>
@@ -2928,7 +2273,7 @@ const Page = () => {
                                         setDeleteIndividualDialogOpen(true);
                                         handleClose();
                                     }}
-                                    sx={{ color: 'error.main' }}
+                                    sx={{color: 'error.main'}}
                                 >
                                     Delete
                                 </MenuItem>
@@ -3493,8 +2838,6 @@ const Page = () => {
                 }}
             />
 
-
-
             <CustomDialog
                 isOpen={isUnlockDialogOpen}
                 onClose={handleDialogClose}
@@ -3526,9 +2869,7 @@ const Page = () => {
                     }, 1000);
                 }}
             />
-            
-            
-            
+
             <CustomDialog
                 isOpen={isDeleteIndividualDialogOpen}
                 onClose={handleDialogClose}
