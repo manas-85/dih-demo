@@ -40,6 +40,8 @@ export interface AuthResponse {
   refreshToken: string;
   expiresAt: string;
   user: import('@/lib/stores/auth-store').User;
+  passwordExpiringSoon: boolean;
+  daysUntilPasswordExpiry: number | null;
 }
 
 export interface AuthError {
@@ -66,6 +68,8 @@ export class LoginResponseDTO {
   refreshToken?: string;
   expiresAt?: Date;
   user?: User;
+  passwordExpiringSoon?: boolean;
+  daysUntilPasswordExpiry?: number | null;
 }
 
 export class User {

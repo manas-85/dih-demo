@@ -38,6 +38,9 @@ const Page = () => {
     profilePicture: user?.profilePicture || '',
   });
 
+  // Separate state for display-only admin status
+  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingUserDetails, setIsLoadingUserDetails] = useState(true);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
@@ -88,6 +91,9 @@ const Page = () => {
           jobTitle: userDetails.jobTitle || '',
           profilePicture: userDetails.profilePicture || '',
         });
+
+        // Set admin status separately for display
+        setIsSystemAdmin(userDetails.isSystemAdmin || false);
       } catch (error) {
         console.error('Error fetching user details:', error);
         showSnackbar('error', 'Failed to load user details', '0');
@@ -160,6 +166,7 @@ const Page = () => {
       (updatedUser as any).phoneNo = response.phoneNo;
       (updatedUser as any).team = response.team;
       (updatedUser as any).jobTitle = response.jobTitle;
+      (updatedUser as any).isSystemAdmin = response.isSystemAdmin;
 
       authStore.setUser(updatedUser);
 
@@ -261,6 +268,7 @@ const Page = () => {
               phoneNo={formData.phoneNo}
               team={formData.team}
               jobTitle={formData.jobTitle}
+              isSystemAdmin={isSystemAdmin}
               onFormChange={handleFormChange}
               onFileUpload={handleFileUpload}
               isUploadingFile={isUploadingFile}

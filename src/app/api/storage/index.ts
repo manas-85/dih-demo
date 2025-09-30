@@ -84,9 +84,10 @@ class StorageApi {
    * Download the latest version of a file
    * GET /api/v1/storage/{objectName}
    * @param {string} objectName
+   * @param {string} token - Optional token to use instead of getting from auth store
    * @returns {Promise<string>}
    */
-  async downloadFile(objectName: string): Promise<string> {
+  async downloadFile(objectName: string, token?: string): Promise<string> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Downloading file...');
@@ -98,7 +99,7 @@ class StorageApi {
         const response = await handleApiCall<any>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
-            headers: getHeaders('multipart/form-data'),
+            headers: getHeaders('multipart/form-data', true, true, token),
             responseType: 'blob', // Important: Set responseType to 'blob' for file downloads
           })
         );
