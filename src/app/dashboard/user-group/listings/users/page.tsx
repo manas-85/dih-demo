@@ -228,7 +228,6 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
   // borderTop: '1px solid rgba(0, 0, 0, .125)',
 }));
 
-
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
@@ -311,14 +310,11 @@ const Page = () => {
     bgColor?: string;
   }
 
-
-
   const [dateFilters, setDateFilters] = useState<{
     [key: string]: Date | [Date | null, Date | null] | null;
   }>({
     'Last Login': null,
   });
-  
 
   const [appliedFilters, setAppliedFilters] = useState({
     supervisor: [],
@@ -556,7 +552,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-  
 
   // Export functionality
   const handleExport = async () => {
