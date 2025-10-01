@@ -1530,49 +1530,87 @@ const Page = () => {
 
   const hasFetchedData = useRef(false);
 
+  /**
+   * Fetches filter options for dropdowns and filter panels
+   * @returns FilterResponseDTO containing available filter options
+   */
+  const fetchFilterOptions = async () => {
+    try {
+      const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
+      setFilterOptions(response);
+      console.log('Filter options response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching filter options:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Fetches user count statistics for dashboard widgets
+   * @returns User statistics including total, active, and inactive counts
+   */
+  const fetchUserCount = async () => {
+    try {
+      const userCountResponse = await userApi.GetUserCount();
+      console.log('User count response:', userCountResponse);
+      setUserCountData(userCountResponse);
+      return userCountResponse;
+    } catch (error) {
+      console.error('Error fetching user count:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Fetches initial user grid data and processes first/last names
+   * @returns UserGridResponseDTO containing user data for the grid
+   */
+  const fetchInitialUserData = async () => {
+    try {
+      const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
+      // Combine first and last names for display
+      userResponse.data.forEach(x => {
+        x.firstName = x.firstName + ' ' + x.lastName;
+      });
+      setAllUsersList(userResponse.data);
+      return userResponse;
+    } catch (error) {
+      console.error('Error fetching initial user data:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Initial data load on component mount
+   * Fetches filter options, user counts, and initial grid data independently
+   */
   useEffect(() => {
     if (hasFetchedData.current) {
       return;
     }
 
-    const fetchFilterOptions = async () => {
+    const initializeData = async () => {
       try {
         hasFetchedData.current = true;
         setIsDataLoading(true);
 
-        const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
-        setFilterOptions(response);
+        // Fetch all initial data independently - they don't depend on each other
+        await Promise.all([
+          fetchFilterOptions(),
+          fetchUserCount(),
+          fetchInitialUserData()
+        ]);
 
-        console.log('Filter options response:', response);
-
-        // Call GetUserCount API
-        try {
-          const userCountResponse = await userApi.GetUserCount();
-          console.log('User count response:', userCountResponse);
-          setUserCountData(userCountResponse);
-        } catch (userCountError) {
-          console.error('Error fetching user count:', userCountError);
-        }
-
-        // After filter options are successfully fetched, call GetUserGridData
-        const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
-        userResponse.data.forEach(x => {
-          x.firstName = x.firstName + ' ' + x.lastName;
-        });
-        // const totalRows = userResponse.totalCount;
-        // const totalPages = userResponse.totalPages;
-        setAllUsersList(userResponse.data);
-
-        return response;
       } catch (error) {
-        console.error('Error fetching filter options:', error);
+        console.error('Error initializing data:', error);
         hasFetchedData.current = false; // Reset on error to allow retry
-        setIsDataLoading(false); // Reset loading state on error
-        return null;
+      } finally {
+        setIsDataLoading(false);
       }
     };
 
-    fetchFilterOptions().then(r => console.log(r));
+    initializeData();
   }, []);
 
   //const columns = useMemo(() => getDynamicData(role, managerColumns, technicianColumns), [role]);
