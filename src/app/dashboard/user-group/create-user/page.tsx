@@ -60,8 +60,8 @@ const Page = () => {
       await userApi.createUser(createUserRequest);
 
       if (createAnother) {
-        // Reset form for "Create another" functionality
-        formRef.current?.resetForm();
+        // Reset form for "Create another" functionality, retaining systemDefined and workspace values
+        formRef.current?.resetForm({ systemDefined: true, workspace: true });
         setCreateAnother(false);
         showSnackbar('success', 'User created successfully. You can create another user.');
       } else {

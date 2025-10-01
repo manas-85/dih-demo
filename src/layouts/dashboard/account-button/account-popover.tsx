@@ -90,6 +90,7 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
         localStorage.removeItem('Switch');
         localStorage.removeItem('Summary');
         localStorage.removeItem('changeMenu');
+        localStorage.removeItem('passwordExpiryDismissed');
 
         // Clear Zustand store persistence
         localStorage.removeItem('auth-store');

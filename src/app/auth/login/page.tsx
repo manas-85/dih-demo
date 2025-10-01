@@ -126,7 +126,7 @@ const Page = () => {
             const userDetailSet = signInResponse?.LoginResponseDTO.user;
             const refreshToken = signInResponse?.LoginResponseDTO.refreshToken;
             const passwordExpiringSoon = signInResponse?.LoginResponseDTO.passwordExpiringSoon || false;
-            const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || null;
+            const daysUntilPasswordExpiry = signInResponse?.LoginResponseDTO.daysUntilPasswordExpiry || 0;
 
             // Store JWT token and user data in auth store
             if (passingJWT && userDetailSet && passingJWTExpiry) {

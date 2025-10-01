@@ -7,12 +7,39 @@ import { usePathname } from 'next/navigation';
 import { paths } from 'src/paths';
 import { isPasswordExpiryAllowedPath } from 'src/lib/config/password-expiry-allowed-paths';
 
+// Helper functions for localStorage
+const getIsDismissedFromStorage = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    const stored = localStorage.getItem('passwordExpiryDismissed');
+    // Return false if item doesn't exist (null) or if it's not 'true'
+    return stored !== null && stored === 'true';
+  } catch {
+    return false;
+  }
+};
+
+const setIsDismissedInStorage = (value: boolean): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem('passwordExpiryDismissed', value.toString());
+  } catch {
+    // Silently fail if localStorage is not available
+  }
+};
+
 export const PasswordExpiryManager: FC = () => {
   const [showPopup, setShowPopup] = useState(false);
-  const [dismissedUntil, setDismissedUntil] = useState<Date | null>(null);
+  const [isDismissed, setIsDismissed] = useState(getIsDismissedFromStorage);
   const { passwordExpiringSoon, daysUntilPasswordExpiry, clearPasswordExpiry, setPasswordExpiry } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
+
+  // Custom setter that updates both state and localStorage
+  const updateIsDismissed = (value: boolean) => {
+    setIsDismissed(value);
+    setIsDismissedInStorage(value);
+  };
 
   // For testing purposes - set password expiry to true with 7 days
   // useEffect(() => {
@@ -32,8 +59,7 @@ export const PasswordExpiryManager: FC = () => {
           event.preventDefault();
           console.log('🧪 Manual trigger: Setting password expiry test data (7 days)');
           setPasswordExpiry(true, 7);
-          setDismissedUntil(null); // Reset dismissal
-          setShowPopup(true);
+          updateIsDismissed(false); // Reset dismissal
         }
 
         // Ctrl+Shift+O: Test password expired (0 days)
@@ -41,7 +67,7 @@ export const PasswordExpiryManager: FC = () => {
           event.preventDefault();
           console.log('🧪 Manual trigger: Setting password expired test data (0 days)');
           setPasswordExpiry(true, 0);
-          setDismissedUntil(null); // Reset dismissal
+          updateIsDismissed(false); // Reset dismissal
         }
       }
     };
@@ -52,6 +78,7 @@ export const PasswordExpiryManager: FC = () => {
 
   useEffect(() => {
     console.log('🔍 Password Expiry Manager - State:', { passwordExpiringSoon, daysUntilPasswordExpiry, pathname });
+    debugger;
 
     // Check if password has expired (daysUntilPasswordExpiry === 0)
     if (passwordExpiringSoon && daysUntilPasswordExpiry === 0) {
@@ -67,29 +94,28 @@ export const PasswordExpiryManager: FC = () => {
       return;
     }
 
-    // Show popup if password is expiring soon and not recently dismissed
+    // Show popup if password is expiring soon and not dismissed
     if (passwordExpiringSoon && daysUntilPasswordExpiry !== 0) {
-      const now = new Date();
-      const shouldShow = !dismissedUntil || now > dismissedUntil;
+      let shouldShow = true;
+      shouldShow = !getIsDismissedFromStorage();
 
       if (shouldShow) {
         console.log('⚠️ Password Expiry Manager - Showing expiry popup');
         setShowPopup(true);
       }
     }
-  }, [passwordExpiringSoon, daysUntilPasswordExpiry, dismissedUntil, pathname, router]);
+  }, [passwordExpiringSoon, daysUntilPasswordExpiry, isDismissed, pathname, router]);
 
   const handleClosePopup = () => {
     setShowPopup(false);
-    // Dismiss for 1 hour to avoid being too annoying
-    const dismissUntil = new Date(Date.now() + 60 * 60 * 1000);
-    setDismissedUntil(dismissUntil);
+    // Dismiss until next login session
+    updateIsDismissed(true);
   };
 
   const handleChangePassword = () => {
     setShowPopup(false);
     // Clear the dismissed state when user takes action
-    setDismissedUntil(null);
+    updateIsDismissed(false);
   };
 
   return (
