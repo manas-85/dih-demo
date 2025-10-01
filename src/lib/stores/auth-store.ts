@@ -129,6 +129,11 @@ export const useAuthStore = create<AuthStore>()(
             console.error('Failed to clear refresh token cookie');
           }
 
+          // Clear password expiry dismissal from localStorage
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('passwordExpiryDismissed');
+          }
+
           set(
             {
               user: null,
