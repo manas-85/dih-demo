@@ -1849,10 +1849,13 @@ const Page = () => {
   const smallLaptopSize = useMediaQuery(theme.breakpoints.down(1367));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+
   return (
     <UserGroupPermissionGuard>
+      {/* ========== SECTION: Statistics Widget Cards ========== */}
       <Stack pb={2}>
         <Grid container disableEqualOverflow spacing={2}>
+          {/* Widget: Total Users */}
           <Grid xs={12} md={6} lg={3}>
             <CustomWidgetCard
               onClick={() =>
@@ -1879,6 +1882,8 @@ const Page = () => {
               showCardContent={false}
             />
           </Grid>
+
+          {/* Widget: Active Users (Manager Only) */}
           {isManager && (
             <Grid xs={12} md={6} lg={3}>
               <CustomWidgetCard
@@ -1915,6 +1920,8 @@ const Page = () => {
               />
             </Grid>
           )}
+
+          {/* Widget: Pending Activation */}
           <Grid xs={12} md={6} lg={3}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -1949,6 +1956,8 @@ const Page = () => {
               }
             />
           </Grid>
+
+          {/* Widget: Deactivated Users */}
           <Grid xs={12} md={6} lg={3}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -1986,6 +1995,9 @@ const Page = () => {
           </Grid>
         </Grid>
       </Stack>
+      {/* ========== END SECTION: Statistics Widget Cards ========== */}
+
+      {/* ========== SECTION: Users Data Grid ========== */}
       <Card
         sx={{
           minHeight: 'calc(100vh - 240px)',
@@ -2000,7 +2012,7 @@ const Page = () => {
           <UserFilterBar
             placeHolderText="Search Users"
             openDrawer={userDrawerOpen}
-          /> 
+          />
         </Box> */}
         <div style={{ height: 'calc(100vh - 239px)' }}>
           <StyledDataGrid
@@ -2168,6 +2180,9 @@ const Page = () => {
           />
         </div>
       </Card>
+      {/* ========== END SECTION: Users Data Grid ========== */}
+
+      {/* ========== SECTION: Context Menus & Dialogs ========== */}
       {/*<Menu*/}
       {/*    id='user-actions-menu'*/}
       {/*    anchorEl={anchorActiveBtn}*/}
@@ -3079,8 +3094,7 @@ const Page = () => {
           }
         />
       </Snackbar>
-
-      {/* Use the AdvancedFiltersPanel component */}
+      {/* ========== END SECTION: Context Menus & Dialogs ========== */}
     </UserGroupPermissionGuard>
   );
 };
