@@ -17,6 +17,10 @@ import {
   Select,
   FormControl,
   InputLabel,
+  Snackbar,
+  SnackbarContent,
+  LinearProgress,
+  SvgIcon,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
@@ -862,6 +866,14 @@ const Page = () => {
   const [anchorPendingBtn, setAnchorPendingBtn] = React.useState<null | HTMLElement>(null);
   const openPendingBtn = Boolean(anchorPendingBtn);
 
+  const [anchorMultiSelectBtn, setAnchorMultiSelectBtn] = React.useState<null | HTMLElement>(null);
+  const openMultiSelectBtn = Boolean(anchorMultiSelectBtn);
+
+  // Progress snackbar state
+  const [openSnackbar, setOpenSnackbar] = React.useState(false);
+  const [deleteProgress, setDeleteProgress] = React.useState(0);
+  const [progressMessage, setProgressMessage] = React.useState('');
+
   const handleActiveBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorActiveBtn(event.currentTarget);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
@@ -894,10 +906,93 @@ const Page = () => {
     setAnchorActiveBtn(null);
     setAnchorDisabledBtn(null);
     setAnchorPendingBtn(null);
+    setAnchorMultiSelectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
+  };
+
+  // Function to get available multi-select actions based on selected users' status
+  const getMultiSelectActions = () => {
+    if (selectedRowIds.length === 0) return [];
+
+    const selectedUsers = allUsersList.filter(user => selectedRowIds.includes(user.id));
+    if (selectedUsers.length === 0) return [];
+
+    const actions = [];
+    const statusCounts = selectedUsers.reduce(
+      (acc, user) => {
+        acc[user.statusId] = (acc[user.statusId] || 0) + 1;
+        return acc;
+      },
+      {} as Record<number, number>
+    );
+
+    const totalSelected = selectedUsers.length;
+    const hasAllSameStatus = Object.keys(statusCounts).length === 1;
+    const commonStatusId = hasAllSameStatus ? parseInt(Object.keys(statusCounts)[0]) : null;
+
+    // Resend Activation Email - only if all selected users are Pending Activation
+    if (hasAllSameStatus && commonStatusId === UserStatus.PendingActivation) {
+      actions.push({
+        text: 'Resend Activation Email',
+        onClick: () => {
+          handleClose();
+          setResendActivationDialogOpen(true);
+        },
+      });
+    }
+
+    // Deactivate - only if all selected users are Active
+    if (hasAllSameStatus && commonStatusId === UserStatus.Active) {
+      actions.push({
+        text: 'Deactivate',
+        onClick: () => {
+          handleClose();
+          setDeactivateDialogOpen(true);
+        },
+      });
+    }
+
+    // Reactivate - only if all selected users are Disabled
+    if (hasAllSameStatus && commonStatusId === UserStatus.Disabled) {
+      actions.push({
+        text: 'Reactivate',
+        onClick: () => {
+          handleClose();
+          setReactivateDialogOpen(true);
+        },
+      });
+    }
+
+    // Unlock - only if all selected users are Locked
+    if (hasAllSameStatus && commonStatusId === UserStatus.Locked) {
+      actions.push({
+        text: 'Unlock',
+        onClick: () => {
+          handleClose();
+          setUnlockDialogOpen(true);
+        },
+      });
+    }
+
+    // Reset Password - only if all selected users are Active or Pending Activation AND are System Admins
+    const eligibleForPasswordReset = selectedUsers.every(
+      user => (user.statusId === UserStatus.Active || user.statusId === UserStatus.PendingActivation) && user.isSystemAdmin === 'true'
+    );
+
+    if (eligibleForPasswordReset && selectedUsers.length > 0) {
+      actions.push({
+        text: 'Reset Password',
+        onClick: () => {
+          handleClose();
+          setPasswordResetDialogOpen(true);
+        },
+      });
+    }
+
+    return actions;
   };
 
   const StyledBadge = styled(Badge)<StyledBadgeProps>(({ theme, bgColor }) => ({
@@ -2022,12 +2117,18 @@ const Page = () => {
 
     try {
       setIsDataLoading(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Deleting...');
+
       let successCount = 0;
       let errorCount = 0;
       const errors: string[] = [];
+      const totalUsers = selectedRowIds.length;
 
       // Delete each user individually
-      for (const userId of selectedRowIds) {
+      for (let i = 0; i < selectedRowIds.length; i++) {
+        const userId = selectedRowIds[i];
         try {
           await userApi.DeleteUserIndividual(userId);
           successCount++;
@@ -2037,7 +2138,15 @@ const Page = () => {
           errors.push(`User ID ${userId}: ${errorMessage}`);
           console.error(`Failed to delete user ${userId}:`, error);
         }
+
+        // Update progress
+        const progress = ((i + 1) / totalUsers) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Deleting... ${i + 1}/${totalUsers}`);
       }
+
+      // Close progress snackbar
+      setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
@@ -2054,6 +2163,7 @@ const Page = () => {
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during bulk delete operation:', error);
+      setOpenSnackbar(false);
       showSnackbar('error', 'An unexpected error occurred during deletion');
     } finally {
       setIsDataLoading(false);
@@ -2069,11 +2179,17 @@ const Page = () => {
 
     try {
       setIsDataLoading(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Sending activation emails...');
+
       let successCount = 0;
       let errorCount = 0;
+      const totalUsers = selectedRowIds.length;
 
       // Resend activation email for each user individually
-      for (const userId of selectedRowIds) {
+      for (let i = 0; i < selectedRowIds.length; i++) {
+        const userId = selectedRowIds[i];
         try {
           await userApi.resendActivationEmail(userId);
           successCount++;
@@ -2081,7 +2197,15 @@ const Page = () => {
           errorCount++;
           console.error(`Failed to resend activation email for user ${userId}:`, error);
         }
+
+        // Update progress
+        const progress = ((i + 1) / totalUsers) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Sending activation emails... ${i + 1}/${totalUsers}`);
       }
+
+      // Close progress snackbar
+      setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
@@ -2101,6 +2225,7 @@ const Page = () => {
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during resend activation email operation:', error);
+      setOpenSnackbar(false);
       showSnackbar('error', 'Unable to resend activation email. Please try again later.');
     } finally {
       setIsDataLoading(false);
@@ -2145,11 +2270,17 @@ const Page = () => {
 
     try {
       setIsDataLoading(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Deactivating users...');
+
       let successCount = 0;
       let errorCount = 0;
+      const totalUsers = selectedRowIds.length;
 
       // Deactivate each user individually
-      for (const userId of selectedRowIds) {
+      for (let i = 0; i < selectedRowIds.length; i++) {
+        const userId = selectedRowIds[i];
         try {
           await userApi.deactivateUser(userId);
           successCount++;
@@ -2157,7 +2288,15 @@ const Page = () => {
           errorCount++;
           console.error(`Failed to deactivate user ${userId}:`, error);
         }
+
+        // Update progress
+        const progress = ((i + 1) / totalUsers) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Deactivating users... ${i + 1}/${totalUsers}`);
       }
+
+      // Close progress snackbar
+      setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
@@ -2174,6 +2313,7 @@ const Page = () => {
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during deactivate operation:', error);
+      setOpenSnackbar(false);
       showSnackbar('error', 'Failed to deactivate users. Please try again later.');
     } finally {
       setIsDataLoading(false);
@@ -2189,11 +2329,17 @@ const Page = () => {
 
     try {
       setIsDataLoading(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Reactivating users...');
+
       let successCount = 0;
       let errorCount = 0;
+      const totalUsers = selectedRowIds.length;
 
       // Reactivate each user individually
-      for (const userId of selectedRowIds) {
+      for (let i = 0; i < selectedRowIds.length; i++) {
+        const userId = selectedRowIds[i];
         try {
           await userApi.reactivateUser(userId);
           successCount++;
@@ -2201,7 +2347,15 @@ const Page = () => {
           errorCount++;
           console.error(`Failed to reactivate user ${userId}:`, error);
         }
+
+        // Update progress
+        const progress = ((i + 1) / totalUsers) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Reactivating users... ${i + 1}/${totalUsers}`);
       }
+
+      // Close progress snackbar
+      setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
@@ -2218,6 +2372,7 @@ const Page = () => {
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during reactivate operation:', error);
+      setOpenSnackbar(false);
       showSnackbar('error', 'Failed to reactivate users. Please try again later.');
     } finally {
       setIsDataLoading(false);
@@ -2233,29 +2388,42 @@ const Page = () => {
 
     try {
       setIsDataLoading(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Unlocking users...');
+
       let successCount = 0;
       let errorCount = 0;
+      const totalUsers = selectedRowIds.length;
 
       // Unlock each user individually
-      for (const userId of selectedRowIds) {
+      for (let i = 0; i < selectedRowIds.length; i++) {
+        const userId = selectedRowIds[i];
         try {
           const result = await userApi.unlockUser(userId);
-          showSnackbar('success', result?.message);
           successCount++;
         } catch (error: any) {
           errorCount++;
           console.error(`Failed to unlock user ${userId}:`, error);
         }
+
+        // Update progress
+        const progress = ((i + 1) / totalUsers) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Unlocking users... ${i + 1}/${totalUsers}`);
       }
 
+      // Close progress snackbar
+      setOpenSnackbar(false);
+
       // Show appropriate snackbar based on results
-      //   if (successCount > 0 && errorCount === 0) {
-      //     showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
-      //   } else if (successCount > 0 && errorCount > 0) {
-      //     showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
-      //   } else {
-      //     showSnackbar('error', 'Failed to unlock users. Please try again later.');
-      //   }
+      if (successCount > 0 && errorCount === 0) {
+        showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
+      } else if (successCount > 0 && errorCount > 0) {
+        showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
+      } else {
+        showSnackbar('error', 'Failed to unlock users. Please try again later.');
+      }
 
       // Clear selection and refresh grid data
       setSelectedRowIds([]);
@@ -2263,6 +2431,7 @@ const Page = () => {
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during unlock operation:', error);
+      setOpenSnackbar(false);
       showSnackbar('error', 'Failed to unlock users. Please try again later.');
     } finally {
       setIsDataLoading(false);
@@ -2278,11 +2447,17 @@ const Page = () => {
 
     try {
       setIsDataLoading(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Sending password reset emails...');
+
       let successCount = 0;
       let errorCount = 0;
+      const totalUsers = selectedRowIds.length;
 
       // Reset password for each user individually
-      for (const userId of selectedRowIds) {
+      for (let i = 0; i < selectedRowIds.length; i++) {
+        const userId = selectedRowIds[i];
         try {
           // Find the user to get their email
           const user = allUsersList.find(u => u.id === userId);
@@ -2300,7 +2475,15 @@ const Page = () => {
           errorCount++;
           console.error(`Failed to reset password for user ${userId}:`, error);
         }
+
+        // Update progress
+        const progress = ((i + 1) / totalUsers) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Sending password reset emails... ${i + 1}/${totalUsers}`);
       }
+
+      // Close progress snackbar
+      setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
@@ -2320,6 +2503,7 @@ const Page = () => {
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during password reset operation:', error);
+      setOpenSnackbar(false);
       showSnackbar('error', 'Failed to send password reset emails. Please try again later.');
     } finally {
       setIsDataLoading(false);
@@ -2803,37 +2987,14 @@ const Page = () => {
                 },
                 RowSelectionModel: rowSelectionModel,
                 showEllipsisButton: false,
-                menuItems: [
-                  {
-                    text: 'Deactivate',
-                    onClick: () => {
-                      handleClose();
-                      setDeactivateDialogOpen(true);
-                    },
-                  },
-                  {
-                    text: 'Reactivate',
-                    onClick: () => {
-                      handleClose();
-                      setReactivateDialogOpen(true);
-                    },
-                  },
-                  {
-                    text: 'Resend Activation Email',
-                    onClick: () => {
-                      handleClose();
-                      setResendActivationDialogOpen(true);
-                    },
-                  },
-                  {
-                    text: 'Reset Password',
-                    onClick: () => {
-                      handleClose();
-                      setPasswordResetDialogOpen(true);
-                    },
-                  },
-                ],
+                menuItems: getMultiSelectActions(),
                 showEllipsisMenuButton: false,
+                showButtonOnSelect: rowSelectionModel && getMultiSelectActions().length > 0,
+                customButtonIcon: faEllipsisStrokeVertical,
+                customButtonText: 'Actions',
+                onCustomButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+                  setAnchorMultiSelectBtn(event.currentTarget);
+                },
                 showTrashButton: true,
                 onTrashButtonClick: () => {
                   setDeleteDialogOpen(true);
@@ -2852,6 +3013,7 @@ const Page = () => {
                 },
               },
             }}
+            rowSelectionModel={selectedRowIds}
             onRowSelectionModelChange={(newRowSelectionModel: string | any[]) => {
               setSelectedRowIds(newRowSelectionModel as string[]);
               setRowSelectionModel(newRowSelectionModel.length > 0);
@@ -3202,6 +3364,23 @@ const Page = () => {
         >
           Resend Activation Email
         </MenuItem>
+      </Menu>
+
+      {/* Multi-select Actions Menu */}
+      <Menu
+        id='multi-select-actions-menu'
+        anchorEl={anchorMultiSelectBtn}
+        open={openMultiSelectBtn}
+        onClose={handleClose}
+        MenuListProps={{
+          'aria-labelledby': 'multi-select-actions-menu',
+        }}
+      >
+        {getMultiSelectActions().map((action, index) => (
+          <MenuItem key={index} onClick={action.onClick}>
+            {action.text}
+          </MenuItem>
+        ))}
       </Menu>
 
       <CustomDrawer
@@ -3710,6 +3889,50 @@ const Page = () => {
           }, 1000);
         }}
       />
+
+      {/* Progress Snackbar */}
+      <Snackbar
+        open={openSnackbar}
+        onClose={() => setOpenSnackbar(false)}
+        autoHideDuration={null}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            backgroundColor: theme.palette.warning.main,
+            color: 'white',
+          },
+        }}
+      >
+        <SnackbarContent
+          message={
+            <Box sx={{ width: '100%', minWidth: 200 }}>
+              <Typography variant='body1' sx={{ mb: 1, color: 'white' }}>
+                {progressMessage} {Math.round(deleteProgress)}%
+              </Typography>
+              <LinearProgress
+                variant='determinate'
+                value={deleteProgress}
+                sx={{
+                  '& .MuiLinearProgress-bar': {
+                    backgroundColor: 'white',
+                  },
+                  '& .MuiLinearProgress-root': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+                  },
+                }}
+              />
+            </Box>
+          }
+          action={
+            <IconButton size='small' aria-label='close' color='inherit' onClick={() => setOpenSnackbar(false)}>
+              <SvgIcon>
+                <path d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z' />
+              </SvgIcon>
+            </IconButton>
+          }
+        />
+      </Snackbar>
+
       {/* Use the AdvancedFiltersPanel component */}
     </UserGroupPermissionGuard>
   );

@@ -138,6 +138,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   onDownloadButtonClick?: () => void; // Function for onClick Download Icon Button
   showEllipsisButton?: boolean; // Generic Ellipsis icon button used to create menu while calling the props using menuItems
   menuItems?: MenuItemInfo[]; // This MenuItems is used to add menu items on the showEllipsisButton
+  onEllipsisButtonClick?: (event: React.MouseEvent<HTMLButtonElement>) => void; // Function for onClick Ellipsis Button
   showEllipsisMenuButton?: boolean; // Hard coded Ellipsis icon button with multi level menu
   menuButton1?: () => void;
   menuButton2?: () => void;
@@ -271,6 +272,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   onDownloadButtonClick, // Function for onClick Download Icon Button
   showEllipsisButton = true, // Generic Ellipsis icon button used to create menu while calling the props using menuItems
   menuItems = [], // This MenuItems is used to add menu items on the showEllipsisButton
+  onEllipsisButtonClick, // Function for onClick Ellipsis Button
   showEllipsisMenuButton = true, // Hard coded Ellipsis icon button with multi level menu
   menuButton1,
   menuButton2,
@@ -955,29 +957,33 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                               width: '34px',
                               color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                             }}
-                            ref={anchorOptions}
-                            onClick={() => {
-                              setOpenOptions(x => !x);
-                            }}
+                            onClick={
+                              onEllipsisButtonClick ||
+                              (() => {
+                                setOpenOptions(x => !x);
+                              })
+                            }
                           >
                             <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                           </IconButton>
                         )}
-                        <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={() => setOpenOptions(false)}>
-                          {menuItems.map(item => (
-                            <MenuItem
-                              key={item.text}
-                              onClick={event => {
-                                item.onClick();
-                                setOpenOptions(false);
-                              }}
-                            >
-                              <Typography variant='body2' sx={{ fontWeight: 500, fontSize: { xs: 14, lg: 16 } }}>
-                                {item.text}
-                              </Typography>
-                            </MenuItem>
-                          ))}
-                        </Menu>
+                        {!onEllipsisButtonClick && (
+                          <Menu anchorEl={anchorOptions.current} open={openOptions} onClose={() => setOpenOptions(false)}>
+                            {menuItems.map(item => (
+                              <MenuItem
+                                key={item.text}
+                                onClick={event => {
+                                  item.onClick();
+                                  setOpenOptions(false);
+                                }}
+                              >
+                                <Typography variant='body2' sx={{ fontWeight: 500, fontSize: { xs: 14, lg: 16 } }}>
+                                  {item.text}
+                                </Typography>
+                              </MenuItem>
+                            ))}
+                          </Menu>
+                        )}
                       </>
                     )}
                     {showEllipsisMenuButton && (
