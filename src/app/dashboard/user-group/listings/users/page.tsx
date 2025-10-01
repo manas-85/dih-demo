@@ -1884,7 +1884,7 @@ const Page = () => {
           </Grid>
 
           {/* Widget: Active Users (Manager Only) */}
-          {isManager && (
+          { (
             <Grid xs={12} md={6} lg={3}>
               <CustomWidgetCard
                 widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
