@@ -405,15 +405,15 @@ const Page = () => {
    */
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
     try {
-      // Load grid data with the new filter model
-      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel);
+      // Load grid data with the new filter model without showing loading overlay
+      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel, false);
       // Track the filters that were just applied
       setPendingFilters(newFilterModel);
     } catch (error) {
       // Silently handle filter errors - user will see stale data
       // console.error('Filter error:', error);
     }
-  }, 1500); // 1 second delay to batch filter changes
+  }, 1000); // 1 second delay to batch filter changes
 
   /**
    * DEBOUNCED SEARCH CHANGE HANDLER
@@ -426,16 +426,13 @@ const Page = () => {
    * @param query - The search string entered by the user
    */
   const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
-    setIsFiltering(true);
     try {
-      // Load grid data with search query while maintaining filters and sorting
-      await loadGridData(paginationModel.page, paginationModel.pageSize, query, sortModel, filterModel);
+      // Load grid data with search query while maintaining filters and sorting without showing loading overlay
+      await loadGridData(paginationModel.page, paginationModel.pageSize, query, sortModel, filterModel, false);
     } catch (error) {
       console.error('Search error:', error);
-    } finally {
-      setIsFiltering(false);
     }
-  }, 500); // 300ms delay - shorter than filter delay for better search responsiveness
+  }, 250); // 300ms delay - shorter than filter delay for better search responsiveness
 
   /**
    * FILTER CHANGE HANDLER
@@ -1072,9 +1069,11 @@ const Page = () => {
    * @param incomingParams - Object containing: page, pageSize, filterQuery, searchQuery, sortModel
    * @returns Promise<UserGridResponseDTO> - Grid data with rows and metadata
    */
-  const fetchUserGridData = async (incomingParams?: any, incomingFilterOptionsParams?: any) => {
+  const fetchUserGridData = async (incomingParams?: any, incomingFilterOptionsParams?: any, showLoading: boolean = true) => {
     try {
-      setIsDataLoading(true);
+      if (showLoading) {
+        setIsDataLoading(true);
+      }
       var passingParams = deepClone(incomingParams);
       if (filterOptions && passingParams.filterQuery) {
         passingParams.filterQuery?.items?.forEach((filterItem: any) => {
@@ -1133,7 +1132,8 @@ const Page = () => {
     pageSize: number,
     incomingsearchQuery?: string,
     incomingSortModel?: any[],
-    incomingQueryOptions?: any
+    incomingQueryOptions?: any,
+    showLoading: boolean = true
   ) => {
     // Build API parameters - prioritize incoming params, fallback to state
     const params = {
@@ -1145,7 +1145,7 @@ const Page = () => {
     };
 
     // Fetch data from API
-    let resultSet = (await fetchUserGridData(params, filterOptions)) as UserGridResponseDTO;
+    let resultSet = (await fetchUserGridData(params, filterOptions, showLoading)) as UserGridResponseDTO;
 
     // Transform response data for grid consumption
     resultSet.data.forEach(x => {
@@ -1762,7 +1762,7 @@ const Page = () => {
             filterMode='server'
             filterModel={filterModel}
             onFilterModelChange={onFilterChange}
-            loading={isDataLoading || isFiltering}
+            loading={isDataLoading}
             rowCount={rowCount}
             getRowClassName={params => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[100, 250, 500]}
@@ -1822,10 +1822,11 @@ const Page = () => {
               },
               toolbar: {
                 setColumnsButtonEl,
+                setFilterButtonEl,
+                setFilterActive,
                 loadingState: isDataLoading || loading || isFiltering,
                 showCustomMenuButton: true,
-                showFilterButton: false,
-                onCustomFilterButtonClick,
+                showFilterButton: true,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
                 resetFilters,
