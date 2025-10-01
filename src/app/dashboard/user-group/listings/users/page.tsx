@@ -414,10 +414,6 @@ const Page = () => {
     // Update queryOptions state with the new filter model
     // This triggers the useEffect which reloads grid data
     setQueryOptions(newFilterModel);
-
-    // Note: No need to manually call loadGridData here
-    // The useEffect with queryOptions dependency will handle it
-    // loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
   };
 
   // This function updates the specific date filter in the state
@@ -576,34 +572,6 @@ const Page = () => {
    */
   const resetFilters = () => {
     console.log('reset filters');
-
-    // Reset advanced filter state
-    setAppliedFilters({
-      supervisor: [],
-      role: [],
-      license: [],
-      organization: [],
-      status: [],
-      lastLogin: null,
-    });
-
-    // Reset individual filter selections to their initial values
-    setSupervisor(initialSupervisor);
-    setRoles(initialRoles);
-    setLicense(initialLicense);
-    setOrganization(initialOrganization);
-    setStatus(initialStatus);
-
-    // Reset grid filter panel states
-    setFilterModel({ items: [] }); // Clear active filters
-    setPendingFilters({ items: [] }); // Clear pending filters
-    setSearchQuery(''); // Clear search
-
-    // Reset advanced filters panel UI if it exists
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      advancedFiltersPanelRef.current.handleClearAll();
-    }
   };
 
   const appliedFilterCount = useMemo(() => {
@@ -1155,7 +1123,7 @@ const Page = () => {
    * @param incomingParams - Object containing: page, pageSize, filterQuery, searchQuery, sortModel
    * @returns Promise<UserGridResponseDTO> - Grid data with rows and metadata
    */
-  const fetchUserGridData = async (incomingParams?: any) => {
+  const fetchUserGridData = async (incomingParams?: any, incomingFilterOptionsParams?: any) => {
     try {
       setIsDataLoading(true);
       var passingParams = deepClone(incomingParams);
@@ -1647,8 +1615,8 @@ const Page = () => {
         userResponse.data.forEach(x => {
           x.firstName = x.firstName + ' ' + x.lastName;
         });
-        const totalRows = userResponse.totalCount;
-        const totalPages = userResponse.totalPages;
+        // const totalRows = userResponse.totalCount;
+        // const totalPages = userResponse.totalPages;
         setAllUsersList(userResponse.data);
 
         return response;
@@ -1663,53 +1631,6 @@ const Page = () => {
     fetchFilterOptions().then(r => console.log(r));
   }, []);
 
-  useEffect(() => {
-    // const supervisorCountMap: { [key: string]: number } = {};
-    // const rolesCountMap: { [key: string]: number } = {};
-    // const licenseCountMap: { [key: string]: number } = {};
-    // const organizationCountMap: { [key: string]: number } = {};
-    // const statusCountMap: { [key: string]: number } = {};
-    //
-    // // Iterate over the ticketRows to count occurrences of both projects and statuses
-    // rows.forEach((userRows) => {
-    //     const {supervisor, role, license, organization, status} = userRows;
-    //
-    //     // Count projects
-    //     if (supervisor) {
-    //         supervisorCountMap[supervisor] = (supervisorCountMap[supervisor] || 0) + 1;
-    //     }
-    //
-    //     rolesCountMap[role] = (rolesCountMap[role] || 0) + 1;
-    //
-    //     licenseCountMap[license] = (licenseCountMap[license] || 0) + 1;
-    //     organizationCountMap[organization] = (organizationCountMap[organization] || 0) + 1;
-    //     statusCountMap[status] = (statusCountMap[status] || 0) + 1;
-    // });
-    //
-    // // Helper function to convert count map to array of objects and sort alphabetically
-    // const mapToArray = (countMap: { [key: string]: number }) =>
-    //     Object.keys(countMap)
-    //         .map((key, index) => ({
-    //             id: index + 1, // Assign a unique id based on the index
-    //             label: key,
-    //             count: countMap[key],
-    //             checked: false, // Default value for checked
-    //         }))
-    //         .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
-    //
-    // setSupervisor(mapToArray(supervisorCountMap));
-    // setRoles(mapToArray(rolesCountMap));
-    // setLicense(mapToArray(licenseCountMap));
-    // setOrganization(mapToArray(organizationCountMap));
-    // setStatus(mapToArray(statusCountMap));
-    //
-    // // Store initial states
-    // setInitialSupervisor(mapToArray(supervisorCountMap));
-    // setInitialRoles(mapToArray(rolesCountMap));
-    // setInitialLicense(mapToArray(licenseCountMap));
-    // setInitialOrganization(mapToArray(organizationCountMap));
-    // setInitialStatus(mapToArray(statusCountMap));
-  }, []);
   //const columns = useMemo(() => getDynamicData(role, managerColumns, technicianColumns), [role]);
   const theme = useTheme();
   const macUp = useMediaQuery((theme: Theme) => theme.breakpoints.down(1400));
@@ -1786,7 +1707,7 @@ const Page = () => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              title='Pending'
+              title='Pending Activation'
               amount={userCountData?.pendingActivationCount?.toLocaleString()}
               avatarIcon={faUser}
               showAvatarLeft={true}
@@ -1821,7 +1742,7 @@ const Page = () => {
               showAmount={true}
               cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
               titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
-              title='Deactive'
+              title='Deactivated'
               amountColor='white'
               amount={userCountData?.deactivatedCount?.toLocaleString()}
               avatarIcon={faUser}
