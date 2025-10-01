@@ -219,20 +219,27 @@ const Page = () => {
           height: '100vh',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'center',
+          justifyContent: 'flex-start',
           py: 8,
         }}
       >
-        <Container maxWidth='md'>
-          <Stack width={'98px'} sx={{ position: 'absolute', top: '20px', left: '20px' }}>
+        <Container maxWidth='xl'>
+          <Stack width={'170px'} sx={{ margin: '0 auto 40px' }}>
             <img src='/assets/augment-logo/augment-logo.svg' alt='Logo' />
           </Stack>
-          <Stack spacing={3} sx={{ mb: 3 }}>
-            <Typography variant='h4'>Complete Your Profile</Typography>
-            <Typography variant='subtitle1' sx={{ marginTop: '8px !important' }} color='text.secondary'>
+          {/* <Stack
+            spacing={3}
+            sx={{ mb: 3 }}
+          >
+            <Typography variant="h4">Complete Your Profile</Typography>
+            <Typography
+              variant="subtitle1"
+              sx={{ marginTop: '8px !important' }}
+              color="text.secondary"
+            >
               Provide your details to personalize your account
             </Typography>
-          </Stack>
+          </Stack> */}
           {isLoadingUserDetails ? (
             <Card>
               <CardContent>
@@ -260,6 +267,7 @@ const Page = () => {
             </Card>
           ) : (
             <AccountGeneralSettings
+              isInitialProfile={true}
               avatar={formData.profilePicture}
               email={user.email || ''}
               name={user.name || ''}
@@ -275,17 +283,27 @@ const Page = () => {
               resetFileSelection={resetFileSelection}
             />
           )}
-          <Stack spacing={3} direction='row' justifyContent='flex-end' alignItems='center' sx={{ mt: 3 }}>
-            <Button variant='text' color='primary' component={RouterLink} href={paths.dashboard.index}>
-              Skip for Now
-            </Button>
+          <Stack
+            spacing={3}
+            direction='column'
+            justifyContent='center'
+            alignItems='center'
+            sx={{ my: 3 }}
+            maxWidth={'400px'}
+            width={'100%'}
+            margin={'0 auto'}
+          >
             <Button
+              fullWidth
               variant='contained'
               color='primary'
               disabled={isLoading || isLoadingUserDetails || isUploadingFile}
               onClick={handleUpdateUser}
             >
               {isLoading ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save & Continue'}
+            </Button>
+            <Button fullWidth variant='text' color='primary' component={RouterLink} href={paths.dashboard.index}>
+              Skip for Now
             </Button>
           </Stack>
         </Container>

@@ -48,7 +48,7 @@ interface UserCreateFormProps {
 
 export interface UserCreateFormRef {
   submitForm: () => void;
-  resetForm: () => void;
+  resetForm: (retainFields?: { systemDefined?: boolean; workspace?: boolean }) => void;
   isFormValid: boolean;
 }
 
@@ -179,8 +179,26 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
       submitForm: () => {
         formik.handleSubmit();
       },
-      resetForm: () => {
-        formik.resetForm();
+      resetForm: (retainFields?: { systemDefined?: boolean; workspace?: boolean }) => {
+        if (retainFields) {
+          // Store current values for fields to retain
+          const currentSystemDefined = retainFields.systemDefined ? formik.values.systemDefined : initialValues.systemDefined;
+          const currentWorkspace = retainFields.workspace ? formik.values.workspace : initialValues.workspace;
+
+          // Reset form to initial values
+          formik.resetForm();
+
+          // Restore retained field values
+          if (retainFields.systemDefined) {
+            formik.setFieldValue('systemDefined', currentSystemDefined);
+          }
+          if (retainFields.workspace) {
+            formik.setFieldValue('workspace', currentWorkspace);
+          }
+        } else {
+          // Default behavior - reset all fields
+          formik.resetForm();
+        }
       },
       isFormValid: isFormValid,
     }));
