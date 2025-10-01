@@ -61,6 +61,7 @@ export interface CustomWidgetCardProps {
     showCardContent?: boolean,
     cardContent?: React.ReactElement<any> | React.ReactNode,
     spacingPadding?: number,
+    clickable?: boolean,
     onClick?: () => void
 }
 
@@ -89,6 +90,7 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
                                                                       showCardContent = false,
                                                                       cardContent,
                                                                       spacingPadding = 0,
+                                                                      clickable = false,
                                                                       onClick
                                                                   }) => {
     const loading = useLoadingDelay(1000);
@@ -117,7 +119,11 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
     const resolvedIconColor = typeof iconColor === 'function' ? iconColor(theme) : iconColor;
 
     return (
-        <Card onClick={onClick} sx={{ cursor: onClick ? 'pointer' : 'default' }}>
+        
+        
+        <Card onClick={onClick} sx={{ cursor: clickable ? 'pointer' : 'default' }}>
+            
+            
             {!showOnlyContent && (
                 <>
                     {!showCardContent && (

@@ -1642,6 +1642,7 @@ const Page = () => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
+              clickable={true}
               title='Total Users'
               amount={userCountData?.totalUsers?.toLocaleString()}
               avatarIcon={faUsers}
@@ -1669,6 +1670,7 @@ const Page = () => {
                 avatarIconHeight={30}
                 avatarIconWidth={30}
                 iconColor='primary.main'
+                clickable={true}
                 showBadge={true}
                 badgeColor='#2ED61E'
                 showCardContent={false}
@@ -1702,6 +1704,7 @@ const Page = () => {
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
+              clickable={true}
               iconColor='primary.main'
               showBadge={true}
               badgeColor='red'
@@ -1740,6 +1743,7 @@ const Page = () => {
               avatarIconWidth={30}
               iconColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
               showCardContent={false}
+              clickable={true}
               onClick={() =>
                 handleWidgetClick({
                   type: 'deactive',
