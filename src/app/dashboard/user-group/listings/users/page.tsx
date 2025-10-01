@@ -96,12 +96,9 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
-import { getDynamicData } from 'src/lib/utils/get-dynamic-data';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { userApi } from '@/app/api/Users';
@@ -110,7 +107,6 @@ import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission
 import { FilterResponseDTO } from '@/types/fiter-shared';
 import { UserGridDTO, UserGridResponseDTO, UserStatsWidgetDTO, UserStatus } from '@/types/user';
 import dayjs from 'dayjs';
-import { GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { dataset } from '@/app/dashboard/user-group/listings/users/data';
 import { deepClone } from '@/utils/helpers';
@@ -232,19 +228,6 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
   // borderTop: '1px solid rgba(0, 0, 0, .125)',
 }));
 
-const findColumnOperators = (fieldName: string, headerName: string) => {
-  const allColumnFilters = dataset.columns.find(
-    x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
-  );
-  return allColumnFilters.filterOperators;
-};
-
-const findColumnOptions = (fieldName: string, headerName: string) => {
-  const allColumnFilters = dataset.columns.find(
-    x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
-  );
-  return allColumnFilters.filterOptions;
-};
 
 const Page = () => {
   const router = useRouter();
@@ -328,25 +311,14 @@ const Page = () => {
     bgColor?: string;
   }
 
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-  const [supervisor, setSupervisor] = useState<filterHeaderType[]>([]);
-  const [roles, setRoles] = useState<filterHeaderType[]>([]);
-  const [license, setLicense] = useState<filterHeaderType[]>([]);
-  const [organization, setOrganization] = useState<filterHeaderType[]>([]);
-  const [status, setStatus] = useState<filterHeaderType[]>([]);
+
 
   const [dateFilters, setDateFilters] = useState<{
     [key: string]: Date | [Date | null, Date | null] | null;
   }>({
     'Last Login': null,
   });
-
-  const [initialSupervisor, setInitialSupervisor] = useState<filterHeaderType[]>([]);
-  const [initialRoles, setInitialRoles] = useState<filterHeaderType[]>([]);
-  const [initialLicense, setInitialLicense] = useState<filterHeaderType[]>([]);
-  const [initialOrganization, setInitialOrganization] = useState<filterHeaderType[]>([]);
-  const [initialStatus, setInitialStatus] = useState<filterHeaderType[]>([]);
+  
 
   const [appliedFilters, setAppliedFilters] = useState({
     supervisor: [],
@@ -392,8 +364,7 @@ const Page = () => {
     if (!data.filter || data.filter.length === 0) {
       setFilterModel({ items: [] });
       setQueryOptions({});
-      // Reload data with no filters
-      loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, {});
+      // useEffect will handle reloading data when queryOptions changes
       return;
     }
 
