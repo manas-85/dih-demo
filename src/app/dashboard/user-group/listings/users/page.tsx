@@ -401,8 +401,8 @@ const Page = () => {
    */
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
     try {
-      // Load grid data with the new filter model without showing loading overlay
-      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel, false);
+      // Load grid data with the new filter model with loading overlay
+      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel, true);
       // Track the filters that were just applied
       setPendingFilters(newFilterModel);
     } catch (error) {
@@ -415,7 +415,7 @@ const Page = () => {
    * DEBOUNCED SEARCH CHANGE HANDLER
    *
    * Purpose: Delays API calls while user is typing in search box
-   * - Waits 300ms after last keystroke before triggering API call
+   * - Waits 250ms after last keystroke before triggering API call
    * - Shows loading indicator during search operation
    * - Preserves existing filter and sort states
    *
@@ -428,7 +428,7 @@ const Page = () => {
     } catch (error) {
       console.error('Search error:', error);
     }
-  }, 250); // 300ms delay - shorter than filter delay for better search responsiveness
+  }, 250); // 250ms delay - shorter than filter delay for better search responsiveness
 
   /**
    * FILTER CHANGE HANDLER
@@ -674,7 +674,7 @@ const Page = () => {
 
   const columns: GridColDef[] = [
     {
-      field: 'fullName ',
+      field: 'fullName',
       flex: 1,
       headerName: 'Name',
       hideable: false,
@@ -1062,6 +1062,8 @@ const Page = () => {
    * - Handles errors and propagates them to caller
    *
    * @param incomingParams - Object containing: page, pageSize, filterQuery, searchQuery, sortModel
+   * @param incomingFilterOptionsParams
+   * @param showLoading
    * @returns Promise<UserGridResponseDTO> - Grid data with rows and metadata
    */
   const fetchUserGridData = async (incomingParams?: any, incomingFilterOptionsParams?: any, showLoading: boolean = true) => {
@@ -1121,6 +1123,7 @@ const Page = () => {
    * @param incomingsearchQuery - Search text (optional, uses state if not provided)
    * @param incomingSortModel - Sort configuration (optional, uses state if not provided)
    * @param incomingQueryOptions - Filter model (optional, uses state if not provided)
+   * @param showLoading
    */
   const loadGridData = async (
     page: number,
@@ -1369,6 +1372,7 @@ const Page = () => {
       setSelectedRowIds([]);
       setRowSelectionModel(false);
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+      await fetchUserCount();
     } catch (error) {
       console.error('Error during deactivate operation:', error);
       showSnackbar('error', 'Failed to deactivate users. Please try again later.');
@@ -1412,6 +1416,7 @@ const Page = () => {
       // Clear selection and refresh grid data
       setSelectedRowIds([]);
       setRowSelectionModel(false);
+      await fetchUserCount();
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during reactivate operation:', error);
@@ -1530,49 +1535,87 @@ const Page = () => {
 
   const hasFetchedData = useRef(false);
 
+  /**
+   * Fetches filter options for dropdowns and filter panels
+   * @returns FilterResponseDTO containing available filter options
+   */
+  const fetchFilterOptions = async () => {
+    try {
+      const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
+      setFilterOptions(response);
+      console.log('Filter options response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching filter options:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Fetches user count statistics for dashboard widgets
+   * @returns User statistics including total, active, and inactive counts
+   */
+  const fetchUserCount = async () => {
+    try {
+      const userCountResponse = await userApi.GetUserCount();
+      console.log('User count response:', userCountResponse);
+      setUserCountData(userCountResponse);
+      return userCountResponse;
+    } catch (error) {
+      console.error('Error fetching user count:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Fetches initial user grid data and processes first/last names
+   * @returns UserGridResponseDTO containing user data for the grid
+   */
+  const fetchInitialUserData = async () => {
+    try {
+      const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
+      // Combine first and last names for display
+      userResponse.data.forEach(x => {
+        x.firstName = x.firstName + ' ' + x.lastName;
+      });
+      setAllUsersList(userResponse.data);
+      return userResponse;
+    } catch (error) {
+      console.error('Error fetching initial user data:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Initial data load on component mount
+   * Fetches filter options, user counts, and initial grid data independently
+   */
   useEffect(() => {
     if (hasFetchedData.current) {
       return;
     }
 
-    const fetchFilterOptions = async () => {
+    const initializeData = async () => {
       try {
         hasFetchedData.current = true;
         setIsDataLoading(true);
 
-        const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
-        setFilterOptions(response);
+        // Fetch all initial data independently - they don't depend on each other
+        await Promise.all([
+          fetchFilterOptions(),
+          fetchUserCount(),
+          fetchInitialUserData()
+        ]);
 
-        console.log('Filter options response:', response);
-
-        // Call GetUserCount API
-        try {
-          const userCountResponse = await userApi.GetUserCount();
-          console.log('User count response:', userCountResponse);
-          setUserCountData(userCountResponse);
-        } catch (userCountError) {
-          console.error('Error fetching user count:', userCountError);
-        }
-
-        // After filter options are successfully fetched, call GetUserGridData
-        const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
-        userResponse.data.forEach(x => {
-          x.firstName = x.firstName + ' ' + x.lastName;
-        });
-        // const totalRows = userResponse.totalCount;
-        // const totalPages = userResponse.totalPages;
-        setAllUsersList(userResponse.data);
-
-        return response;
       } catch (error) {
-        console.error('Error fetching filter options:', error);
+        console.error('Error initializing data:', error);
         hasFetchedData.current = false; // Reset on error to allow retry
-        setIsDataLoading(false); // Reset loading state on error
-        return null;
+      } finally {
+        setIsDataLoading(false);
       }
     };
 
-    fetchFilterOptions().then(r => console.log(r));
+    initializeData();
   }, []);
 
   //const columns = useMemo(() => getDynamicData(role, managerColumns, technicianColumns), [role]);
@@ -1731,7 +1774,7 @@ const Page = () => {
             openDrawer={userDrawerOpen}
           /> 
         </Box> */}
-        <div style={{ height: 'calc(100vh - 136px)' }}>
+        <div style={{ height: 'calc(100vh - 239px)' }}>
           <StyledDataGrid
             rows={allUsersList}
             columns={columns} //columns || []
@@ -1819,7 +1862,7 @@ const Page = () => {
                 setColumnsButtonEl,
                 setFilterButtonEl,
                 setFilterActive,
-                loadingState: isDataLoading || loading || isFiltering,
+                loadingState:  loading || isFiltering,
                 showCustomMenuButton: true,
                 showFilterButton: true,
                 showCustomFilterButton: false,
