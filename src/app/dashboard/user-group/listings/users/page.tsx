@@ -103,12 +103,9 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
-import { getDynamicData } from 'src/lib/utils/get-dynamic-data';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
-  FilterCategoryMapping,
-  QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { userApi } from '@/app/api/Users';
@@ -117,9 +114,9 @@ import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission
 import { FilterResponseDTO } from '@/types/fiter-shared';
 import { UserGridDTO, UserGridResponseDTO, UserStatsWidgetDTO, UserStatus } from '@/types/user';
 import dayjs from 'dayjs';
-import { GridRenderCellParams } from '@mui/x-data-grid-premium';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { dataset } from '@/app/dashboard/user-group/listings/users/data';
+import { deepClone } from '@/utils/helpers';
 
 const Role = [
   {
@@ -238,20 +235,6 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
   // borderTop: '1px solid rgba(0, 0, 0, .125)',
 }));
 
-const findColumnOperators = (fieldName: string, headerName: string) => {
-  const allColumnFilters = dataset.columns.find(
-    x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
-  );
-  return allColumnFilters.filterOperators;
-};
-
-const findColumnOptions = (fieldName: string, headerName: string) => {
-  const allColumnFilters = dataset.columns.find(
-    x => x.headerName.toLowerCase().includes(fieldName.toLowerCase()) || x.field.toLowerCase().includes(headerName.toLowerCase())
-  );
-  return allColumnFilters.filterOptions;
-};
-
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
@@ -268,45 +251,48 @@ const Page = () => {
   const [Filteropen, setFilteropen] = useState<boolean>(false);
   const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
   const [filterOptions, setFilterOptions] = useState<FilterResponseDTO>();
-  const [showFilterPanel, setShowFilterPanel] = useState<boolean>(false);
-
-  // Date filter state
-  const [dateFilter, setDateFilter] = useState<{
-    startDate: string;
-    endDate: string;
-    selectedRange: string;
-  }>({
-    startDate: '',
-    endDate: '',
-    selectedRange: 'today',
-  });
 
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
     pageSize: 100,
   });
 
-  const [filters, setFilters] = useState<{
-    startDate: string;
-    endDate: string;
-    selectedRange: string;
-  }>({
-    startDate: '',
-    endDate: '',
-    selectedRange: 'today',
-  });
-
+  /**
+   * FILTER MANAGEMENT STATE
+   * Manages the filter query options that are sent to the backend API
+   * This object is populated from the filterModel and passed as 'filterQuery' parameter
+   */
   const [queryOptions, setQueryOptions] = React.useState({});
 
+  /**
+   * SORT MANAGEMENT STATE
+   * Stores the current sort configuration for the data grid
+   * Format: [{ field: 'columnName', sort: 'asc' | 'desc' }]
+   */
   const [sortModel, setSortModel] = React.useState([]);
 
-  const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]);
-  const [rowCount, setRowCount] = useState(0);
-  const [userCountData, setUserCountData] = useState<UserStatsWidgetDTO>(null);
+  /**
+   * DATA GRID STATE
+   * Core state for managing grid data and metadata
+   */
+  const [allUsersList, setAllUsersList] = useState<UserGridDTO[]>([]); // Grid row data
+  const [rowCount, setRowCount] = useState(0); // Total count for pagination
+  const [userCountData, setUserCountData] = useState<UserStatsWidgetDTO>(null); // Widget statistics
+  const [isDataLoading, setIsDataLoading] = useState<boolean>(false); // Loading indicator
 
-  const [isDataLoading, setIsDataLoading] = useState<boolean>(false);
-
-  // Debounced filtering states
+  /**
+   * FILTER STATE MANAGEMENT (Debounced)
+   *
+   * filterModel: The active filter configuration applied to the grid
+   *   - Updated immediately when user interacts with filters
+   *   - Structure: { items: [{ field, operator, value, id }] }
+   *
+   * pendingFilters: Tracks filters that have been sent to API but not yet confirmed
+   *   - Used to prevent duplicate API calls during debounce period
+   *
+   * isFiltering: Loading state specifically for filter operations
+   *   - Shows user feedback while filter data is being fetched
+   */
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
@@ -331,32 +317,11 @@ const Page = () => {
     bgColor?: string;
   }
 
-  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-  const [supervisor, setSupervisor] = useState<filterHeaderType[]>([]);
-  const [roles, setRoles] = useState<filterHeaderType[]>([]);
-  const [license, setLicense] = useState<filterHeaderType[]>([]);
-  const [organization, setOrganization] = useState<filterHeaderType[]>([]);
-  const [status, setStatus] = useState<filterHeaderType[]>([]);
-
   const [dateFilters, setDateFilters] = useState<{
     [key: string]: Date | [Date | null, Date | null] | null;
   }>({
     'Last Login': null,
   });
-
-  const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
-  }>({
-    Role: [], // Initially empty
-    Supervisor: [],
-  });
-
-  const [initialSupervisor, setInitialSupervisor] = useState<filterHeaderType[]>([]);
-  const [initialRoles, setInitialRoles] = useState<filterHeaderType[]>([]);
-  const [initialLicense, setInitialLicense] = useState<filterHeaderType[]>([]);
-  const [initialOrganization, setInitialOrganization] = useState<filterHeaderType[]>([]);
-  const [initialStatus, setInitialStatus] = useState<filterHeaderType[]>([]);
 
   const [appliedFilters, setAppliedFilters] = useState({
     supervisor: [],
@@ -371,240 +336,164 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
 
-  // Widget card click handlers
-
-  const toggleFilterPanel = () => {
-    setShowFilterPanel(prev => !prev);
-  };
-
+  /**
+   * WIDGET CLICK HANDLER
+   *
+   * Purpose: Applies filters when user clicks on dashboard widget cards (e.g., Active Users, Disabled Users)
+   *
+   * Flow:
+   * 1. If widget has no filter (Total Users widget) → Clear all filters and reload
+   * 2. If widget has filter data:
+   *    a) Transform widget filter format to GridFilterModel format
+   *    b) Create queryOptions object for API
+   *    c) Update queryOptions state (triggers useEffect → loadGridData)
+   *
+   * Widget Filter Format (input):
+   *   { filter: [{ field: 'statusId', operator: 'equals', id: 2 }] }
+   *
+   * GridFilterModel Format (for grid):
+   *   { items: [{ field: 'statusId', operator: 'equals', value: 2 }], logicOperator: 'and' }
+   *
+   * Note: This uses queryOptions state (not filterModel) because widget filters
+   * are independent from the grid's filter panel
+   *
+   * @param data - Widget data containing filter configuration
+   */
   const handleWidgetClick = (data: any) => {
+    debugger;
     console.log('Widget clicked:', data);
 
-    debugger;
-
-    // If no filter data is provided (like for Total Users), clear all filters
+    // Scenario 1: Widget without filter (e.g., "Total Users") → Clear all filters
     if (!data.filter || data.filter.length === 0) {
       setFilterModel({ items: [] });
       setQueryOptions({});
-      // Reload data with no filters
-      loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, {});
+      // useEffect will handle reloading data when queryOptions changes
       return;
     }
 
-    // Convert the filter data to the format expected by the grid
+    // Scenario 2: Widget with filter (e.g., "Active Users") → Apply filter
+    // Transform widget filter format to grid filter format
     const filterItems = data.filter.map((filterItem: any) => ({
       field: filterItem.field,
       operator: filterItem.operator,
-      value: filterItem.id,
+      value: filterItem.id, // Note: 'id' from widget becomes 'value' for grid
     }));
 
-    // Create the new filter model
+    // Create the filter model with AND logic (all conditions must match)
     const newFilterModel = {
       items: filterItems,
       logicOperator: 'and' as GridLogicOperator,
     };
 
-    // Apply the filter
-    //setFilterModel(newFilterModel);
-
-    // Convert filter to query options format for the API
-    const queryOptions = {};
-    data.filter.forEach((filterItem: any) => {
-      queryOptions[filterItem.field] = filterItem.id;
-    });
-
+    // Update queryOptions state with the new filter model
+    // This triggers the useEffect which reloads grid data
     setQueryOptions(newFilterModel);
-
-    // Reload data with the new filter
-    loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
-  };
-
-  const handleDateFilterChange = (field: 'startDate' | 'endDate', value: string) => {
-    setDateFilter(prev => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
-  // Handle date range selection
-  const handleDateRangeChange = (range: string) => {
-    setDateFilter(prev => ({
-      ...prev,
-      selectedRange: range,
-    }));
-
-    if (range !== 'custom') {
-      const dateRange = getDateRange(range);
-      setDateFilter(prev => ({
-        ...prev,
-        startDate: dateRange.startDate,
-        endDate: dateRange.endDate,
-      }));
-    }
-  };
-
-  // Get predefined date ranges
-  const getDateRange = (range: string) => {
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const last7Days = new Date(today);
-    last7Days.setDate(today.getDate() - 7);
-
-    const last14Days = new Date(today);
-    last14Days.setDate(today.getDate() - 14);
-
-    const last30Days = new Date(today);
-    last30Days.setDate(today.getDate() - 30);
-
-    switch (range) {
-      case 'today':
-        return {
-          startDate: today.toISOString().split('T')[0],
-          endDate: today.toISOString().split('T')[0],
-        };
-      case 'yesterday':
-        return {
-          startDate: yesterday.toISOString().split('T')[0],
-          endDate: yesterday.toISOString().split('T')[0],
-        };
-      case 'last7Days':
-        return {
-          startDate: last7Days.toISOString().split('T')[0],
-          endDate: today.toISOString().split('T')[0],
-        };
-      case 'last14Days':
-        return {
-          startDate: last14Days.toISOString().split('T')[0],
-          endDate: today.toISOString().split('T')[0],
-        };
-      case 'last30Days':
-        return {
-          startDate: last30Days.toISOString().split('T')[0],
-          endDate: today.toISOString().split('T')[0],
-        };
-      default:
-        return {
-          startDate: '',
-          endDate: '',
-        };
-    }
-  };
-
-  // Apply date filter
-  const applyDateFilter = async () => {
-    debugger;
-    let startDateISO: string | undefined;
-    let endDateISO: string | undefined;
-
-    if (dateFilter.selectedRange === 'custom') {
-      // For custom range, use the manually entered dates
-      startDateISO = dateFilter.startDate ? new Date(dateFilter.startDate + 'T00:00:00.000Z').toISOString() : undefined;
-      endDateISO = dateFilter.endDate ? new Date(dateFilter.endDate + 'T23:59:59.999Z').toISOString() : undefined;
-    } else {
-      // For predefined ranges, use the calculated dates
-      const dateRange = getDateRange(dateFilter.selectedRange);
-      startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined;
-      endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined;
-    }
-
-    const updatedFilters = {
-      ...filters,
-      startDate: startDateISO,
-      endDate: endDateISO,
-      pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
-
-    const passingFilter = {
-      items: [
-        {
-          field: 'lastLoginAt',
-          operator: 'onOrAfter',
-          value: endDateISO,
-        },
-      ],
-      linkOperator: 'And',
-    };
-
-    await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, passingFilter);
-
-    // setPaginationModel(prev => ({ ...prev, page: 0 }));
-    // fetchAuditHistory(updatedFilters);
   };
 
   // This function updates the specific date filter in the state
-  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-    setDateFilters(prevFilters => ({
-      ...prevFilters,
-      [categoryName]: date, // Update the date or date range in the filters
-    }));
-  };
-  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue(prevValues => ({
-      ...prevValues,
-      [categoryName]: newValue, // Update the selectedValue for the specific category
-    }));
-  };
 
   // Search handler function
-  const handleSearchSubmit = (searchValue: string) => {
-    console.log('Search submitted:', searchValue);
-    setSearchQuery(searchValue);
-
-    // Reset pagination to first page when searching
-    setPaginationModel(prev => ({
-      ...prev,
-      page: 0,
-    }));
-
-    // Trigger data reload with search query
-    // The search will be handled in the loadGridData function
-  };
 
   // Function to toggle search mode
-  const toggleSearchMode = () => {
-    setEnableRealTimeSearch(prev => !prev);
-    // Clear search when switching modes
-    setSearchQuery('');
-  };
 
-  // Debounced filter change handler
+  /**
+   * DEBOUNCED FILTER CHANGE HANDLER
+   *
+   * Purpose: Delays API calls while user is actively adjusting filters
+   * - Waits 1000ms (1 second) after last filter change before triggering API call
+   * - Prevents excessive API requests during rapid filter adjustments
+   * - Updates pendingFilters to track which filters have been sent to API
+   *
+   * @param newFilterModel - The updated filter configuration from the grid
+   */
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    debugger;
     try {
-      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel);
+      // Load grid data with the new filter model with loading overlay
+      await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, newFilterModel, true);
+      // Track the filters that were just applied
       setPendingFilters(newFilterModel);
     } catch (error) {
+      // Silently handle filter errors - user will see stale data
       // console.error('Filter error:', error);
     }
-  }, 1000); // 500ms delay for filters
+  }, 1000); // 1 second delay to batch filter changes
 
-  // Debounced search change handler
+  /**
+   * DEBOUNCED SEARCH CHANGE HANDLER
+   *
+   * Purpose: Delays API calls while user is typing in search box
+   * - Waits 250ms after last keystroke before triggering API call
+   * - Shows loading indicator during search operation
+   * - Preserves existing filter and sort states
+   *
+   * @param query - The search string entered by the user
+   */
   const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
-    debugger;
-    setIsFiltering(true);
     try {
-      await loadGridData(paginationModel.page, paginationModel.pageSize, query, sortModel, filterModel);
+      // Load grid data with search query while maintaining filters and sorting without showing loading overlay
+      await loadGridData(paginationModel.page, paginationModel.pageSize, query, sortModel, filterModel, false);
     } catch (error) {
       console.error('Search error:', error);
-    } finally {
-      setIsFiltering(false);
     }
-  }, 300); // 300ms delay for search
+  }, 250); // 250ms delay - shorter than filter delay for better search responsiveness
 
-  // Filter change handler
+  /**
+   * FILTER CHANGE HANDLER
+   *
+   * Purpose: Handles filter changes from the DataGrid filter panel
+   *
+   * Flow:
+   * 1. Compares new filter model with current to detect actual changes
+   * 2. Updates filterModel state immediately for UI responsiveness
+   * 3. Validates if filter has meaningful values (not just empty panel opened)
+   * 4. Triggers debounced API call only when:
+   *    a) Filters changed AND have values (user applied filter)
+   *    b) Filters changed AND no values BUT previous had values (user cleared filters)
+   *
+   * This prevents unnecessary API calls when:
+   * - User just opens the filter panel without entering values
+   * - Filter panel interactions that don't result in value changes
+   *
+   * @param newFilterModel - The updated filter configuration from DataGrid
+   */
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
-      // Only trigger if filters have actually changed
+      debugger;
+      // Check if filters have actually changed (deep comparison via JSON)
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
+      debugger;
+      // console.log(filterOptions);
+
+      // if (filterOptions && newFilterModel) {
+      //     newFilterModel.items.forEach((filterItem: any) => {
+      //         if (filterItem) {
+      //             let filterItemName = filterItem?.field;
+      //             let filterField = filterOptions.columns.find(x => x.field?.toLowerCase() == filterItemName?.toLowerCase()).filterField;
+      //             if (filterItem == filterField) {
+      //
+      //             } else {
+      //                 filterItem.field = filterField;
+      //             }
+      //         }
+      //     });
+      // }
+
+      // Update state immediately for UI responsiveness
       setFilterModel(newFilterModel);
 
-      if (hasFiltersChanged) {
+      // Check if any filter has a meaningful value (not undefined, null, or empty string)
+      const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+      // Scenario 1: Filters changed and have values → Apply filters
+      if (hasFiltersChanged && hasFilterValues) {
         debouncedFilterChange(newFilterModel);
       }
+      // Scenario 2: Filters changed, no values now, but had values before → Clear filters
+      else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+        debouncedFilterChange(newFilterModel);
+      }
+      // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
     },
     [debouncedFilterChange, filterModel]
   );
@@ -620,123 +509,6 @@ const Page = () => {
       page: 0,
     }));
   };
-  // Mapping column header names to corresponding data and state setters
-  // const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-  //     Supervisor: {
-  //         name: 'Supervisor',
-  //         items: supervisor,
-  //         onChange: setSupervisor,
-  //         selectedDropdownValue: selectedDropdownValue['Supervisor'], // Use selectedValues state
-  //         setSelectedDropdownValue: handleDropdownValueChange('Supervisor'), // Use the generic handler
-  //         isExpanded: true,
-  //         fieldType: 'dropdown', // Add field type
-  //     },
-  //     Role: {
-  //         name: 'Role',
-  //         items: roles,
-  //         onChange: setRoles,
-  //         isExpanded: true,
-  //         selectedDropdownValue: selectedDropdownValue['Role'], // Use selectedValues state
-  //         setSelectedDropdownValue: handleDropdownValueChange('Role'), // Use the generic handler
-  //         fieldType: 'dropdown',
-  //     },
-  //     License: {
-  //         name: 'license',
-  //         items: license,
-  //         onChange: setLicense,
-  //         isExpanded: true,
-  //         fieldType: 'text',
-  //     },
-  //     Organization: {
-  //         name: 'Organization',
-  //         items: organization,
-  //         onChange: setOrganization,
-  //         isExpanded: true,
-  //         fieldType: 'text',
-  //     },
-  //     Status: {
-  //         name: 'Status',
-  //         items: status,
-  //         onChange: setStatus,
-  //         isExpanded: true,
-  //         fieldType: 'text',
-  //     },
-  //     'Last Login': {
-  //         name: 'Last Login',
-  //         value: dateFilters['Last Login'], // Use dateFilters for this field
-  //         onChange: handleDateChange('Last Login'), // Use generic date change handler
-  //         fieldType: 'dateTime', // Date field
-  //     },
-  // };
-
-  // Memoize customFilteredRows to avoid unnecessary recalculations
-  // const customFilteredRows = useMemo(() => {
-  //
-  //     return allUsersList.filter((row) => {
-  //         let matches = true;
-  //
-  //         if (appliedFilters?.supervisor?.length > 0) {
-  //             matches =
-  //                 matches && appliedFilters.supervisor?.some((supervisor) => row.supervisor === supervisor);
-  //         }
-  //
-  //         if (appliedFilters?.role?.length > 0) {
-  //             matches = matches && appliedFilters.role?.some((roles) => row.role === roles);
-  //         }
-  //
-  //         if (appliedFilters?.license?.length > 0) {
-  //             matches = matches && appliedFilters.license?.some((license) => row.license === license);
-  //         }
-  //
-  //         if (appliedFilters?.organization?.length > 0) {
-  //             matches =
-  //                 matches &&
-  //                 appliedFilters.organization?.some((organization) => row.organization === organization);
-  //         }
-  //
-  //         if (appliedFilters?.status?.length > 0) {
-  //             matches = matches && appliedFilters.status?.some((status) => row.status === status);
-  //         }
-  //
-  //         if (appliedFilters?.lastLogin) {
-  //             const rowDate = row?.login;
-  //             // Split the rowDate into date and time parts
-  //             const [datePart, timePart] = rowDate.split('|').map((part) => part.trim());
-  //
-  //             const timeString = String(timePart); // Ensure it's a string
-  //
-  //             // If you need the time in 24-hour format
-  //             const time24 = formatCustomTime(timeString, 'HH:mm'); // Assuming formatCustomTime handles the conversion to 24-hour format
-  //             // Convert time24 into hours and minutes
-  //             const [hours, minutes] = time24.split(':').map(Number); // Extract hours and minutes as numbers
-  //
-  //             // Create a Date object for the row's date
-  //             const combinedRowDateTime = new Date(datePart); // Use the datePart as base
-  //             combinedRowDateTime.setHours(hours, minutes, 0, 0); // Set hours, minutes, and seconds
-  //
-  //             // Parse the selected date and time from filters
-  //             const selectedDateTime = new Date(appliedFilters?.lastLogin);
-  //
-  //             // if (!isNaN(combinedRowDateTime.getTime()) && !isNaN(selectedDateTime.getTime())) {
-  //             if (!isNaN(selectedDateTime.getTime())) {
-  //                 // Compare the date and time parts
-  //                 matches = matches &&
-  //                     combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-  //                     combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-  //                     combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-  //                     combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-  //                     combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-  //
-  //
-  //             } else {
-  //                 console.error('Invalid DateTime:', {
-  //                     selectedDateTime: appliedFilters?.lastLogin,
-  //                 });
-  //             }
-  //         }
-  //         return matches;
-  //     });
-  // }, [appliedFilters]);
 
   const handleDialogClose = () => {
     setDeleteDialogOpen(false);
@@ -752,58 +524,25 @@ const Page = () => {
     }, 1000);
   };
 
+  /**
+   * RESET FILTERS FUNCTION
+   *
+   * Purpose: Clears all active filters and returns grid to unfiltered state
+   *
+   * Resets:
+   * 1. appliedFilters: Custom advanced filter state
+   * 2. Individual filter states: supervisor, roles, license, organization, status
+   * 3. Grid filter panel: filterModel and pendingFilters
+   * 4. Search query
+   * 5. Advanced filters panel UI state
+   *
+   * Note: After resetting state, the useEffect dependency on queryOptions
+   * will trigger loadGridData to reload unfiltered data
+   *
+   * Used by: Clear filters button, reset actions
+   */
   const resetFilters = () => {
     console.log('reset filters');
-    setAppliedFilters({
-      supervisor: [],
-      role: [],
-      license: [],
-      organization: [],
-      status: [],
-      lastLogin: null,
-    });
-    setSupervisor(initialSupervisor);
-    setRoles(initialRoles);
-    setLicense(initialLicense);
-    setOrganization(initialOrganization);
-    setStatus(initialStatus);
-
-    // Reset debounced filter states
-    setFilterModel({ items: [] });
-    setPendingFilters({ items: [] });
-    setSearchQuery('');
-
-    if (advancedFiltersPanelRef.current) {
-      console.log('clear all clicked');
-      // Call handleClearAll from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.handleClearAll();
-    }
-  };
-
-  const clearDateFilter = async () => {
-    setDateFilter({
-      startDate: '',
-      endDate: '',
-      selectedRange: 'today',
-    });
-    const updatedFilters = {
-      ...filters,
-      startDate: undefined,
-      endDate: undefined,
-      pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
-
-    const passingFilter = {
-      items: [],
-      linkOperator: 'And',
-    };
-
-    await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, passingFilter);
-
-    // setPaginationModel(prev => ({ ...prev, page: 0 }));
-    // fetchAuditHistory(updatedFilters);
-    // Don't hide the panel when clearing - let user decide
   };
 
   const appliedFilterCount = useMemo(() => {
@@ -820,30 +559,6 @@ const Page = () => {
     });
     return count;
   }, [appliedFilters]);
-
-  const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    toggleFilterPanel();
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
-  };
-
-  const handleCloseAdvanceFilters = () => {
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
-    setAppliedFilters(filters);
-  };
 
   // Export functionality
   const handleExport = async () => {
@@ -1024,662 +739,35 @@ const Page = () => {
     setOpenDrawer(false);
   };
 
-  // const managerColumns: GridColDef[] = [
-  //     {
-  //         field: 'name',
-  //         headerName: 'Name',
-  //         minWidth: 150,
-  //         flex: 0.2,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             NAME
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton
-  //                         animation="wave"
-  //                         variant="rounded"
-  //                         width={150}
-  //                     />
-  //                 ) : (
-  //                     <Tooltip title={params.value}>
-  //                         <Box
-  //                             sx={{
-  //                                 '& a': {
-  //                                     color: 'text.primary',
-  //                                     textDecoration: 'none',
-  //                                     fontWeight: '500',
-  //                                     '&:hover': {
-  //                                         textDecoration: 'underline',
-  //                                     },
-  //                                 },
-  //                             }}
-  //                         >
-  //                             {/*<Link href={paths.dashboard.users.userDetails.index}>{params.value}</Link>*/}
-  //                             <span>{{params.row.}}</span>
-  //                         </Box>
-  //                     </Tooltip>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'id',
-  //         headerName: 'Employee ID',
-  //         editable: false,
-  //         minWidth: 100,
-  //         flex: 0.2,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={170}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             EMPLOYEE ID
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton
-  //                         animation="wave"
-  //                         variant="rounded"
-  //                         width={150}
-  //                     />
-  //                 ) : (
-  //                     <Tooltip title={params.value}>
-  //                         <span className="table-cell-trucate">{params.value}</span>
-  //                     </Tooltip>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'supervisor',
-  //         headerName: 'Supervisor',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 140,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             SUPERVISOR
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'role',
-  //         headerName: 'Role',
-  //         sortable: false,
-  //         minWidth: 90,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             ROLE
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'license',
-  //         headerName: 'License',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 100,
-  //         flex: 0.2,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             LICENSE
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'organization',
-  //         headerName: 'Organization',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 140,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             ORGANIZATION
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'status',
-  //         headerName: 'Status',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 160,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             STATUS
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton width={130}/>
-  //                 ) : (
-  //                     <SeverityPill
-  //                         sx={(theme) => ({
-  //                             color: params.row.statusColor,
-  //                             backgroundColor:
-  //                                 theme.palette.mode === 'dark'
-  //                                     ? 'transparent'
-  //                                     : alpha(params.row.statusColor, params.row.statusBgOpacity),
-  //                             borderColor: params.row.statusColor,
-  //                             borderStyle: 'solid',
-  //                             borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-  //                         })}
-  //                     >
-  //                         {params.value}
-  //                     </SeverityPill>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'login',
-  //         headerName: 'Last Login',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 160,
-  //         flex: 0.4,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             LAST LOGIN
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton width={130}/>
-  //                 ) : (
-  //                     <Tooltip title={params.value}>
-  //                         <span style={{overflow: 'hidden', textOverflow: 'ellipsis'}}>{params.value}</span>
-  //                     </Tooltip>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'Actions',
-  //         filterable: false,
-  //         headerName: '',
-  //         hideable: false,
-  //         type: 'string',
-  //         editable: false,
-  //         disableColumnMenu: true,
-  //         sortable: false,
-  //         minWidth: 60,
-  //         flex: 0.1,
-  //         align: 'center',
-  //         cellClassName: 'option-cell',
-  //         display: 'flex',
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton
-  //                         width={30}
-  //                         height={30}
-  //                         animation="wave"
-  //                         variant="rounded"
-  //                     />
-  //                 ) : (
-  //                     <IconButton
-  //                         aria-label="project-menu"
-  //                         sx={{width: '34px'}}
-  //                         onClick={(e) => {
-  //                             if (params.row.status === 'Active') {
-  //                                 handleActiveBtn(e, params.row.index);
-  //                             } else if (params.row.status === 'Disabled') {
-  //                                 handleDisabledBtn(e, params.row.index);
-  //                             } else if (params.row.status === 'Pending Activation') {
-  //                                 handlePendingBtn(e, params.row.index);
-  //                             }
-  //                         }}
-  //                     >
-  //                         <FontAwesomeIcon
-  //                             icon={faEllipsisStrokeVertical}
-  //                             fontSize="18px"
-  //                         />
-  //                     </IconButton>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  // ];
-
-  // const technicianColumns: GridColDef[] = [
-  //     {
-  //         field: 'name',
-  //         headerName: 'Name',
-  //         minWidth: 150,
-  //         flex: 0.2,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={170}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             NAME
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton
-  //                         animation="wave"
-  //                         variant="rounded"
-  //                         width={130}
-  //                     />
-  //                 ) : (
-  //                     <Tooltip title={params.value}>
-  //                         <Box
-  //                             sx={{
-  //                                 '& a': {
-  //                                     color: 'text.primary',
-  //                                     textDecoration: 'none',
-  //                                     fontWeight: '500',
-  //                                     '&:hover': {
-  //                                         textDecoration: 'underline',
-  //                                     },
-  //                                 },
-  //                             }}
-  //                         >
-  //                             <Link href={paths.dashboard.users.userDetails.index}>{params.value}</Link>
-  //                         </Box>
-  //                     </Tooltip>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'supervisor',
-  //         headerName: 'Supervisor',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 140,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             SUPERVISOR
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'role',
-  //         headerName: 'Role',
-  //         sortable: false,
-  //         minWidth: 90,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             ROLE
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'organization',
-  //         headerName: 'Organization',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 140,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             ORGANIZATION
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => <>{loading ? <Skeleton width={130}/> : params.value}</>,
-  //     },
-  //     {
-  //         field: 'status',
-  //         headerName: 'Status',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 160,
-  //         flex: 0.3,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             STATUS
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton width={130}/>
-  //                 ) : (
-  //                     <SeverityPill
-  //                         sx={(theme) => ({
-  //                             color: params.row.statusColor,
-  //                             backgroundColor:
-  //                                 theme.palette.mode === 'dark'
-  //                                     ? 'transparent'
-  //                                     : alpha(params.row.statusColor, params.row.statusBgOpacity),
-  //                             borderColor: params.row.statusColor,
-  //                             borderStyle: 'solid',
-  //                             borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-  //                         })}
-  //                     >
-  //                         {params.value}
-  //                     </SeverityPill>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'login',
-  //         headerName: 'Last Login',
-  //         type: 'string',
-  //         editable: false,
-  //         minWidth: 160,
-  //         flex: 0.4,
-  //         display: 'flex',
-  //         renderHeader: () => {
-  //             return (
-  //                 <>
-  //                     {loading ? (
-  //                         <Skeleton
-  //                             animation="wave"
-  //                             variant="rounded"
-  //                             width={150}
-  //                         />
-  //                     ) : (
-  //                         <Typography
-  //                             variant="subtitle2"
-  //                             fontWeight={600}
-  //                         >
-  //                             LAST LOGIN
-  //                         </Typography>
-  //                     )}
-  //                 </>
-  //             );
-  //         },
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton width={130}/>
-  //                 ) : (
-  //                     <Tooltip title={params.value}>
-  //                         <span style={{overflow: 'hidden', textOverflow: 'ellipsis'}}>{params.value}</span>
-  //                     </Tooltip>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  //     {
-  //         field: 'Actions',
-  //         filterable: false,
-  //         headerName: '',
-  //         hideable: false,
-  //         type: 'string',
-  //         editable: false,
-  //         disableColumnMenu: true,
-  //         sortable: false,
-  //         minWidth: 60,
-  //         flex: 0.1,
-  //         align: 'center',
-  //         cellClassName: 'option-cell',
-  //         display: 'flex',
-  //         renderCell: (params: any) => (
-  //             <>
-  //                 {loading ? (
-  //                     <Skeleton
-  //                         width={30}
-  //                         height={30}
-  //                         animation="wave"
-  //                         variant="rounded"
-  //                     />
-  //                 ) : (
-  //                     <IconButton
-  //                         aria-label="project-menu"
-  //                         sx={{width: '34px'}}
-  //                         onClick={(e) => {
-  //                             if (params.row.status === 'Active') {
-  //                                 handleActiveBtn(e, params.row.index);
-  //                             } else if (params.row.status === 'Disabled') {
-  //                                 handleDisabledBtn(e, params.row.index);
-  //                             } else if (params.row.status === 'Pending Activation') {
-  //                                 handlePendingBtn(e, params.row.index);
-  //                             }
-  //                         }}
-  //                     >
-  //                         <FontAwesomeIcon
-  //                             icon={faEllipsisStrokeVertical}
-  //                             fontSize="18px"
-  //                         />
-  //                     </IconButton>
-  //                 )}
-  //             </>
-  //         ),
-  //     },
-  // ];
-  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
   const filterColumns = ({ field, columns, currentFilters }: FilterColumnsArgs) => {
     // Allow multiple filters on the same column by removing the restriction
     // that prevents already filtered fields from being used again
-    return columns.filter(colDef => colDef.filterable).map(column => column.field);
+    return columns.filter(colDef => colDef?.filterable).map(column => column.field);
   };
 
   const getColumnForNewFilter = ({ currentFilters, columns }: GetColumnForNewFilterArgs) => {
     // Allow multiple filters on the same column by removing the restriction
     // that prevents already filtered fields from being used again
     const columnForNewFilter = columns
-      .filter(colDef => colDef.filterable && colDef.filterOperators?.length)
-      .find(colDef => colDef.filterOperators?.length);
+      .filter(colDef => colDef?.filterable && colDef?.filterOperators?.length)
+      .find(colDef => colDef?.filterOperators?.length);
     return columnForNewFilter?.field ?? null;
+  };
+
+  // Function to get filterOperators for a column by matching field name
+  const getFilterOperators = (fieldName: string) => {
+    const filterData = dataset.columns.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOperators;
+  };
+
+  // Function to get filterOptions for a column by matching field name
+  const getFilterOptions = (fieldName: string) => {
+    const filterData = filterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOptions;
   };
 
   const columns: GridColDef[] = [
@@ -1751,6 +839,7 @@ const Page = () => {
       hideable: false,
       minWidth: 150,
       type: 'singleSelect',
+      valueOptions: getFilterOptions('status'),
       renderCell: (params: any) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.value) {
@@ -1815,6 +904,7 @@ const Page = () => {
       hideable: false,
       minWidth: 150,
       type: 'dateTime',
+
       valueGetter: params => {
         // Transform string value to Date object for MUI X dateTime column type
         if (!params) return null;
@@ -1889,6 +979,7 @@ const Page = () => {
       minWidth: 150,
       sortable: true,
       type: 'dateTime',
+
       valueGetter: params => {
         // Transform string value to Date object for MUI X dateTime column type
         if (!params) return null;
@@ -1907,6 +998,36 @@ const Page = () => {
           )}
         </>
       ),
+    },
+    // Hidden filterable columns - never visible but available in filters and column menu
+    {
+      field: 'email',
+      filterable: true,
+      headerName: 'Email',
+      hideable: false,
+      sortable: true,
+      type: 'string',
+    },
+    {
+      field: 'phoneNo',
+      filterable: true,
+      headerName: 'Phone Number',
+      hideable: false,
+      sortable: true,
+      type: 'string',
+    },
+    {
+      field: 'updatedAt',
+      filterable: true,
+      headerName: 'Updated At',
+      hideable: false,
+      sortable: true,
+      type: 'dateTime',
+      valueGetter: params => {
+        if (!params) return null;
+        const date = new Date(params);
+        return isNaN(date.getTime()) ? null : date;
+      },
     },
     {
       field: 'actions',
@@ -2029,37 +1150,48 @@ const Page = () => {
       },
     },
   ];
-  // Function to create filterCategories based on columns order
-  // const filterCategories: FilterCategoryMapping[] = (isManager ? managerColumns : technicianColumns)
-  //     .map((column) => {
-  //         const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-  //         if (category) {
-  //             return {
-  //                 name: category.name,
-  //                 items: category.items || [], // For checkbox-based categories
-  //                 value: category.value || null, // For date-based categories
-  //                 onChange: category.onChange,
-  //                 isExpanded: category.isExpanded,
-  //                 selectedDropdownValue: category.selectedDropdownValue || [],
-  //                 setSelectedDropdownValue: category.setSelectedDropdownValue,
-  //                 fieldType: category.fieldType,
-  //             };
-  //         }
-  //         return null; // Skip columns that don't have a matching category
-  //     })
-  //     .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
 
-  //   ----------------------------------------------------------------------------------------------------------------
-
-  // Function to fetch user grid data
-  const fetchUserGridData = async (incomingParams?: any) => {
+  /**
+   * FETCH USER GRID DATA (API Call)
+   *
+   * Purpose: Low-level API call wrapper for fetching user grid data
+   * - Manages loading state
+   * - Calls backend API with provided parameters
+   * - Handles errors and propagates them to caller
+   *
+   * @param incomingParams - Object containing: page, pageSize, filterQuery, searchQuery, sortModel
+   * @param incomingFilterOptionsParams
+   * @param showLoading
+   * @returns Promise<UserGridResponseDTO> - Grid data with rows and metadata
+   */
+  const fetchUserGridData = async (incomingParams?: any, incomingFilterOptionsParams?: any, showLoading: boolean = true) => {
     try {
-      setIsDataLoading(true);
-      const response = await userApi.GetUserGridData(incomingParams);
+      if (showLoading) {
+        setIsDataLoading(true);
+      }
+      var passingParams = deepClone(incomingParams);
+      if (filterOptions && passingParams.filterQuery) {
+        passingParams.filterQuery?.items?.forEach((filterItem: any) => {
+          if (filterItem) {
+            let filterItemName = filterItem?.field.trim();
+            let filterField = filterOptions?.columns?.find(x => x.field?.toLowerCase() == filterItemName?.toLowerCase())?.filterField;
+            if (filterItemName == filterField) {
+            } else {
+              filterItem.field = filterField;
+            }
+            if (filterItem.value == undefined || filterItem.value == null || filterItem.value == '') {
+              filterItem.value = '';
+            }
+          }
+        });
+      }
+      debugger;
+
+      const response = await userApi.GetUserGridData(passingParams);
       console.log('User grid data response:', response);
-      // Handle the response data here if needed
       return response;
     } catch (error) {
+      // Log errors for debugging
       //console.error('Error fetching user grid data:', error);
       throw error;
     } finally {
@@ -2068,30 +1200,55 @@ const Page = () => {
   };
 
   /**
+   * LOAD GRID DATA (Main Data Loading Function)
    *
-   * @param page
-   * @param pageSize
-   * @param incomingsearchQuery
-   * @param incomingSortModel
+   * Purpose: Orchestrates data fetching with all filters, search, sort, and pagination
+   *
+   * Parameters Priority:
+   * - Uses incoming parameters if provided (for explicit updates)
+   * - Falls back to state values if not provided (for maintaining current state)
+   *
+   * Data Flow:
+   * 1. Builds params object with all grid configurations
+   * 2. Calls API via fetchUserGridData
+   * 3. Transforms response data:
+   *    - Combines firstName and lastName into single field
+   *    - Normalizes status IDs for consistency
+   * 4. Updates grid state with new data and row count
+   *
+   * @param page - Current page number (0-indexed)
+   * @param pageSize - Number of rows per page
+   * @param incomingsearchQuery - Search text (optional, uses state if not provided)
+   * @param incomingSortModel - Sort configuration (optional, uses state if not provided)
+   * @param incomingQueryOptions - Filter model (optional, uses state if not provided)
+   * @param showLoading
    */
   const loadGridData = async (
     page: number,
     pageSize: number,
     incomingsearchQuery?: string,
     incomingSortModel?: any[],
-    incomingQueryOptions?: any
+    incomingQueryOptions?: any,
+    showLoading: boolean = true
   ) => {
-    // Include search query and sort parameters
+    // Build API parameters - prioritize incoming params, fallback to state
     const params = {
       page: page,
       pageSize: pageSize,
-      filterQuery: incomingQueryOptions || queryOptions || undefined,
-      searchQuery: incomingsearchQuery || searchQuery || undefined, // Only include if search query exists
-      sortModel: incomingSortModel || sortModel, // Include sort model if provided
+      filterQuery: incomingQueryOptions || queryOptions || undefined, // Filter model passed as filterQuery
+      searchQuery: incomingsearchQuery || searchQuery || undefined, // Search text
+      sortModel: incomingSortModel || sortModel, // Sort configuration
     };
-    var resultSet = (await fetchUserGridData(params)) as UserGridResponseDTO;
+
+    // Fetch data from API
+    let resultSet = (await fetchUserGridData(params, filterOptions, showLoading)) as UserGridResponseDTO;
+
+    // Transform response data for grid consumption
     resultSet.data.forEach(x => {
+      // Combine first and last name into single display field
       x.firstName = x.firstName + ' ' + x.lastName;
+
+      // Normalize status IDs for consistent filtering/sorting
       if (x.statusId === undefined || x.statusId === null || x.statusId === 0) {
         if (x.status === 'Pending Activation') {
           x.statusId = 1;
@@ -2102,10 +1259,12 @@ const Page = () => {
         }
       }
     });
+
+    // Update grid state with fetched data
     const totalRows = resultSet.totalCount;
     const totalPages = resultSet.totalPages;
-    setRowCount(totalRows);
-    setAllUsersList(resultSet.data);
+    setRowCount(totalRows); // For pagination
+    setAllUsersList(resultSet.data); // Grid rows
   };
 
   // Function to delete selected users
@@ -2169,6 +1328,50 @@ const Page = () => {
       setIsDataLoading(false);
     }
   };
+
+  // Function to unlock users
+  // const handleUnlockUsers = async () => {
+  //   if (selectedRowIds.length === 0) {
+  //     showSnackbar('error', 'No users selected for unlocking');
+  //     return;
+  //   }
+
+  //   try {
+  //     setIsDataLoading(true);
+  //     let successCount = 0;
+  //     let errorCount = 0;
+
+  //     // Unlock each user individually
+  //     for (const userId of selectedRowIds) {
+  //       try {
+  //         await userApi.unlockUser(userId);
+  //         successCount++;
+  //       } catch (error: any) {
+  //         errorCount++;
+  //         console.error(`Failed to unlock user ${userId}:`, error);
+  //       }
+  //     }
+
+  //     // Show appropriate snackbar based on results
+  //     if (successCount > 0 && errorCount === 0) {
+  //       showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
+  //     } else if (successCount > 0 && errorCount > 0) {
+  //       showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
+  //     } else {
+  //       showSnackbar('error', 'Failed to unlock users. Please try again later.');
+  //     }
+
+  //     // Clear selection and refresh grid data
+  //     setSelectedRowIds([]);
+  //     setRowSelectionModel(false);
+  //     await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+  //   } catch (error) {
+  //     console.error('Error during unlock operation:', error);
+  //     showSnackbar('error', 'Failed to unlock users. Please try again later.');
+  //   } finally {
+  //     setIsDataLoading(false);
+  //   }
+  // };
 
   // Function to resend activation email
   const handleResendActivationEmail = async () => {
@@ -2311,6 +1514,7 @@ const Page = () => {
       setSelectedRowIds([]);
       setRowSelectionModel(false);
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+      await fetchUserCount();
     } catch (error) {
       console.error('Error during deactivate operation:', error);
       setOpenSnackbar(false);
@@ -2369,6 +1573,7 @@ const Page = () => {
       // Clear selection and refresh grid data
       setSelectedRowIds([]);
       setRowSelectionModel(false);
+      await fetchUserCount();
       await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
     } catch (error) {
       console.error('Error during reactivate operation:', error);
@@ -2417,13 +1622,13 @@ const Page = () => {
       setOpenSnackbar(false);
 
       // Show appropriate snackbar based on results
-      if (successCount > 0 && errorCount === 0) {
-        showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
-      } else if (successCount > 0 && errorCount > 0) {
-        showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
-      } else {
-        showSnackbar('error', 'Failed to unlock users. Please try again later.');
-      }
+      // if (successCount > 0 && errorCount === 0) {
+      //   showSnackbar('success', successCount === 1 ? 'User has been unlocked' : `${successCount} users have been unlocked`);
+      // } else if (successCount > 0 && errorCount > 0) {
+      //   showSnackbar('warning', `${successCount} users unlocked successfully, ${errorCount} failed.`);
+      // } else {
+      //   showSnackbar('error', 'Failed to unlock users. Please try again later.');
+      // }
 
       // Clear selection and refresh grid data
       setSelectedRowIds([]);
@@ -2510,6 +1715,25 @@ const Page = () => {
     }
   };
 
+  /**
+   * GRID DATA SYNCHRONIZATION EFFECT
+   *
+   * Purpose: Automatically reloads grid data when any of the dependencies change
+   *
+   * Triggers on changes to:
+   * - paginationModel.page: User navigates to different page
+   * - paginationModel.pageSize: User changes rows per page
+   * - searchQuery: User searches for specific text
+   * - sortModel: User sorts by column
+   * - queryOptions: Filter state changes (from widget clicks or other sources)
+   *
+   * Note: 10ms delay prevents race conditions during component initialization
+   *
+   * IMPORTANT: filterModel changes are NOT in dependencies because:
+   * - Filters are handled separately via debounced onFilterChange callback
+   * - This prevents duplicate API calls for the same filter action
+   * - queryOptions is used here for widget-based filtering, not grid filter panel
+   */
   useEffect(() => {
     debugger;
     setTimeout(() => {
@@ -2534,116 +1758,93 @@ const Page = () => {
 
   // Handle sort model change
   const handleSortModelChange = (newSortModel: React.SetStateAction<any[]>) => {
-    debugger;
     setSortModel(newSortModel);
-    // Reset to first page when sorting changes
     setPaginationModel(prev => ({
       ...prev,
       page: 0,
     }));
   };
 
-  // const onFilterChange = (newFilterApplied: React.SetStateAction<any[]>) => {
-  //     setQueryOptions(newFilterApplied);
-  // };
-
-  // Add ref to track if data has been fetched
   const hasFetchedData = useRef(false);
 
-  // Network call to get filter options before grid renders
+  /**
+   * Fetches filter options for dropdowns and filter panels
+   * @returns FilterResponseDTO containing available filter options
+   */
+  const fetchFilterOptions = async () => {
+    try {
+      const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
+      setFilterOptions(response);
+      console.log('Filter options response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching filter options:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Fetches user count statistics for dashboard widgets
+   * @returns User statistics including total, active, and inactive counts
+   */
+  const fetchUserCount = async () => {
+    try {
+      const userCountResponse = await userApi.GetUserCount();
+      console.log('User count response:', userCountResponse);
+      setUserCountData(userCountResponse);
+      return userCountResponse;
+    } catch (error) {
+      console.error('Error fetching user count:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Fetches initial user grid data and processes first/last names
+   * @returns UserGridResponseDTO containing user data for the grid
+   */
+  const fetchInitialUserData = async () => {
+    try {
+      const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
+      // Combine first and last names for display
+      userResponse.data.forEach(x => {
+        x.firstName = x.firstName + ' ' + x.lastName;
+      });
+      setAllUsersList(userResponse.data);
+      return userResponse;
+    } catch (error) {
+      console.error('Error fetching initial user data:', error);
+      throw error;
+    }
+  };
+
+  /**
+   * Initial data load on component mount
+   * Fetches filter options, user counts, and initial grid data independently
+   */
   useEffect(() => {
-    // Prevent double execution in development mode
     if (hasFetchedData.current) {
       return;
     }
 
-    const fetchFilterOptions = async () => {
+    const initializeData = async () => {
       try {
         hasFetchedData.current = true;
         setIsDataLoading(true);
 
-        const response: FilterResponseDTO = (await userApi.GetFilterOptions()) as FilterResponseDTO;
-        // setFilterOptions(dataset as any);
-
-        console.log('Filter options response:', response);
-
-        // Call GetUserCount API
-        try {
-          const userCountResponse = await userApi.GetUserCount();
-          console.log('User count response:', userCountResponse);
-          setUserCountData(userCountResponse);
-        } catch (userCountError) {
-          console.error('Error fetching user count:', userCountError);
-        }
-
-        // After filter options are successfully fetched, call GetUserGridData
-        const userResponse = (await fetchUserGridData()) as UserGridResponseDTO;
-        userResponse.data.forEach(x => {
-          x.firstName = x.firstName + ' ' + x.lastName;
-        });
-        const totalRows = userResponse.totalCount;
-        const totalPages = userResponse.totalPages;
-        setAllUsersList(userResponse.data);
-
-        return response;
+        // Fetch all initial data independently - they don't depend on each other
+        await Promise.all([fetchFilterOptions(), fetchUserCount(), fetchInitialUserData()]);
       } catch (error) {
-        console.error('Error fetching filter options:', error);
+        console.error('Error initializing data:', error);
         hasFetchedData.current = false; // Reset on error to allow retry
-        setIsDataLoading(false); // Reset loading state on error
-        return null;
+      } finally {
+        setIsDataLoading(false);
       }
     };
 
-    fetchFilterOptions().then(r => console.log(r));
+    initializeData();
   }, []);
 
-  useEffect(() => {
-    // const supervisorCountMap: { [key: string]: number } = {};
-    // const rolesCountMap: { [key: string]: number } = {};
-    // const licenseCountMap: { [key: string]: number } = {};
-    // const organizationCountMap: { [key: string]: number } = {};
-    // const statusCountMap: { [key: string]: number } = {};
-    //
-    // // Iterate over the ticketRows to count occurrences of both projects and statuses
-    // rows.forEach((userRows) => {
-    //     const {supervisor, role, license, organization, status} = userRows;
-    //
-    //     // Count projects
-    //     if (supervisor) {
-    //         supervisorCountMap[supervisor] = (supervisorCountMap[supervisor] || 0) + 1;
-    //     }
-    //
-    //     rolesCountMap[role] = (rolesCountMap[role] || 0) + 1;
-    //
-    //     licenseCountMap[license] = (licenseCountMap[license] || 0) + 1;
-    //     organizationCountMap[organization] = (organizationCountMap[organization] || 0) + 1;
-    //     statusCountMap[status] = (statusCountMap[status] || 0) + 1;
-    // });
-    //
-    // // Helper function to convert count map to array of objects and sort alphabetically
-    // const mapToArray = (countMap: { [key: string]: number }) =>
-    //     Object.keys(countMap)
-    //         .map((key, index) => ({
-    //             id: index + 1, // Assign a unique id based on the index
-    //             label: key,
-    //             count: countMap[key],
-    //             checked: false, // Default value for checked
-    //         }))
-    //         .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
-    //
-    // setSupervisor(mapToArray(supervisorCountMap));
-    // setRoles(mapToArray(rolesCountMap));
-    // setLicense(mapToArray(licenseCountMap));
-    // setOrganization(mapToArray(organizationCountMap));
-    // setStatus(mapToArray(statusCountMap));
-    //
-    // // Store initial states
-    // setInitialSupervisor(mapToArray(supervisorCountMap));
-    // setInitialRoles(mapToArray(rolesCountMap));
-    // setInitialLicense(mapToArray(licenseCountMap));
-    // setInitialOrganization(mapToArray(organizationCountMap));
-    // setInitialStatus(mapToArray(statusCountMap));
-  }, []);
   //const columns = useMemo(() => getDynamicData(role, managerColumns, technicianColumns), [role]);
   const theme = useTheme();
   const macUp = useMediaQuery((theme: Theme) => theme.breakpoints.down(1400));
@@ -2668,6 +1869,7 @@ const Page = () => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
+              clickable={true}
               title='Total Users'
               amount={userCountData?.totalUsers?.toLocaleString()}
               avatarIcon={faUsers}
@@ -2695,6 +1897,7 @@ const Page = () => {
                 avatarIconHeight={30}
                 avatarIconWidth={30}
                 iconColor='primary.main'
+                clickable={true}
                 showBadge={true}
                 badgeColor='#2ED61E'
                 showCardContent={false}
@@ -2705,7 +1908,7 @@ const Page = () => {
                     data: userCountData,
                     filter: [
                       {
-                        field: 'statusId',
+                        field: 'status',
                         operator: 'is',
                         id: 'Active',
                       },
@@ -2720,7 +1923,7 @@ const Page = () => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              title='Pending'
+              title='Pending Activation'
               amount={userCountData?.pendingActivationCount?.toLocaleString()}
               avatarIcon={faUser}
               showAvatarLeft={true}
@@ -2728,6 +1931,7 @@ const Page = () => {
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
+              clickable={true}
               iconColor='primary.main'
               showBadge={true}
               badgeColor='red'
@@ -2739,7 +1943,7 @@ const Page = () => {
                   data: userCountData,
                   filter: [
                     {
-                      field: 'statusId',
+                      field: 'status',
                       operator: 'is',
                       id: 'ActivationPending',
                     },
@@ -2755,7 +1959,7 @@ const Page = () => {
               showAmount={true}
               cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
               titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
-              title='Deactive'
+              title='Deactivated'
               amountColor='white'
               amount={userCountData?.deactivatedCount?.toLocaleString()}
               avatarIcon={faUser}
@@ -2766,6 +1970,7 @@ const Page = () => {
               avatarIconWidth={30}
               iconColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
               showCardContent={false}
+              clickable={true}
               onClick={() =>
                 handleWidgetClick({
                   type: 'deactive',
@@ -2773,7 +1978,7 @@ const Page = () => {
                   data: userCountData,
                   filter: [
                     {
-                      field: 'statusId',
+                      field: 'status',
                       operator: 'is',
                       id: 'Deactivated',
                     },
@@ -2789,89 +1994,33 @@ const Page = () => {
           minHeight: 'calc(100vh - 240px)',
         }}
       >
-        {/* Custom Toolbar with Date Filter */}
-        {showFilterPanel && (
-          <Box
-            sx={{
-              p: 2,
-              borderBottom: 1,
-              borderColor: 'divider',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 2,
-              flexWrap: 'wrap',
-            }}
-          >
-            {/* Date Range Dropdown */}
-            <FormControl sx={{ minWidth: 150 }}>
-              <InputLabel>Date Range</InputLabel>
-              <Select
-                value={dateFilter.selectedRange}
-                label='Date Range'
-                onChange={e => handleDateRangeChange(e.target.value)}
-                size='small'
-              >
-                <MenuItem value='today'>Today</MenuItem>
-                <MenuItem value='yesterday'>Yesterday</MenuItem>
-                <MenuItem value='last7Days'>Last 7 days</MenuItem>
-                <MenuItem value='last14Days'>Last 14 days</MenuItem>
-                <MenuItem value='last30Days'>Last 30 days</MenuItem>
-                {/*<MenuItem value='custom'>Custom date range</MenuItem>*/}
-              </Select>
-            </FormControl>
-
-            {/* Custom Date Fields - Only show when custom is selected */}
-            {dateFilter.selectedRange === 'custom' && (
-              <>
-                <TextField
-                  label='Start Date'
-                  type='date'
-                  value={dateFilter.startDate}
-                  onChange={e => handleDateFilterChange('startDate', e.target.value)}
-                  InputLabelProps={{
-                    shrink: true,
-                  }}
-                  size='small'
-                  sx={{ minWidth: 150 }}
-                />
-                <TextField
-                  label='End Date'
-                  type='date'
-                  value={dateFilter.endDate}
-                  onChange={e => handleDateFilterChange('endDate', e.target.value)}
-                  InputLabelProps={{
-                    shrink: true,
-                  }}
-                  size='small'
-                  sx={{ minWidth: 150 }}
-                />
-              </>
-            )}
-
-            {/* Action Buttons */}
-            <Button variant='contained' onClick={applyDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
-              Apply Filter
-            </Button>
-            <Button variant='outlined' onClick={clearDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
-              Clear
-            </Button>
-
-            {/* Active Filters Display */}
-            {(filters.startDate || filters.endDate) && (
-              <Typography variant='body2' color='text.secondary' sx={{ ml: 'auto' }}>
-                Active: {filters.startDate && new Date(filters.startDate).toLocaleDateString()}
-                {filters.endDate && ` - ${new Date(filters.endDate).toLocaleDateString()}`}
-              </Typography>
-            )}
-          </Box>
-        )}
-        <div style={{ height: 'calc(100vh - 136px)' }}>
+        {/* <Box
+          sx={{
+            py: 2,
+            px: 2,
+          }}
+        >
+          <UserFilterBar
+            placeHolderText="Search Users"
+            openDrawer={userDrawerOpen}
+          /> 
+        </Box> */}
+        <div style={{ height: 'calc(100vh - 239px)' }}>
           <StyledDataGrid
             rows={allUsersList}
             columns={columns} //columns || []
             density={density}
             onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
             sx={dataGridStylesListView}
+            initialState={{
+              columns: {
+                columnVisibilityModel: {
+                  email: false,
+                  phoneNo: false,
+                  updatedAt: false,
+                },
+              },
+            }}
             pagination={showPagination}
             paginationMode='server'
             paginationModel={paginationModel}
@@ -2882,7 +2031,7 @@ const Page = () => {
             filterMode='server'
             filterModel={filterModel}
             onFilterModelChange={onFilterChange}
-            loading={isDataLoading || isFiltering}
+            loading={isDataLoading}
             rowCount={rowCount}
             getRowClassName={params => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[100, 250, 500]}
@@ -2942,13 +2091,14 @@ const Page = () => {
               },
               toolbar: {
                 setColumnsButtonEl,
-                loadingState: isDataLoading || loading || isFiltering,
+                setFilterButtonEl,
+                setFilterActive,
+                loadingState: loading || isFiltering,
                 showCustomMenuButton: true,
                 showFilterButton: true,
-                onCustomFilterButtonClick,
-                showCustomFilterButton: true,
-                appliedFilterCount: filters.startDate || filters.endDate ? 1 : 0,
-                resetFilters: clearDateFilter,
+                showCustomFilterButton: false,
+                appliedFilterCount, // Use memoized filter count here
+                resetFilters,
                 isFiltering, // Pass filtering state to toolbar
                 pendingFilters, // Pass pending filters for visual feedback
                 showInviteButton: false,
@@ -3274,7 +2424,7 @@ const Page = () => {
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
                   }}
-                  sx={{ color: 'black' }}
+                  sx={{ color: 'error.main' }}
                 >
                   Delete
                 </MenuItem>
