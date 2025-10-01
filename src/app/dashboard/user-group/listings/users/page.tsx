@@ -1825,7 +1825,6 @@ const Page = () => {
                 loadingState: isDataLoading || loading || isFiltering,
                 showCustomMenuButton: true,
                 showFilterButton: false,
-                onCustomFilterButtonClick,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
                 resetFilters,
