@@ -74,6 +74,7 @@ const Page = () => {
 
   // API state management
   const [auditData, setAuditData] = useState<AuditHistoryItem[]>([]);
+  const [allAuditData, setAllAuditData] = useState<AuditHistoryItem[]>([]); // Store all data for client-side filtering
   const [loading, setLoading] = useState<boolean>(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(0);
@@ -93,8 +94,11 @@ const Page = () => {
   }>({
     startDate: '',
     endDate: '',
-    selectedRange: 'today',
+    selectedRange: '',
   });
+
+  // Action filter state
+  const [actionFilter, setActionFilter] = useState<string>('');
 
   // Filter panel visibility state
   const [showFilterPanel, setShowFilterPanel] = useState<boolean>(false);
@@ -245,20 +249,24 @@ const Page = () => {
   const fetchAuditHistory = async (params: AuditHistoryParams = {}) => {
     setLoading(true);
     try {
-      const response = await auditApi.GetAuditHistory(params);
+      // Remove action from API params since it's client-side only
+      const { action, ...apiParams } = params;
+      const response = await auditApi.GetAuditHistory(apiParams);
       // Add index and unique id to each item for DataGrid and avatar colors
       const dataWithIndex = response.items.map((item, index) => ({
         ...item,
         id: `${item.dateOfChange}-${item.modifiedBy}-${index}`, // Create unique ID
         index,
       }));
-      setAuditData(dataWithIndex);
+      setAllAuditData(dataWithIndex); // Store all data
+      setAuditData(dataWithIndex); // Set initial display data
       setTotalCount(response.totalCount);
       setCurrentPage(response.pageNumber - 1); // Convert to 0-based index
       setPageSize(response.pageSize);
     } catch (error) {
       console.error('Error fetching audit history:', error);
       setAuditData([]);
+      setAllAuditData([]);
       setTotalCount(0);
     } finally {
       setLoading(false);
@@ -372,12 +380,28 @@ const Page = () => {
     fetchAuditHistory(updatedFilters);
   };
 
-  // Handle date filter changes
+  // Handle date filter changes (no auto-apply for custom dates)
   const handleDateFilterChange = (field: 'startDate' | 'endDate', value: string) => {
     setDateFilter(prev => ({
       ...prev,
       [field]: value,
     }));
+  };
+
+  // Filter data client-side based on action
+  const filterDataByAction = (data: AuditHistoryItem[], action: string) => {
+    if (!action || action === '') {
+      return data; // Return all data if no action filter
+    }
+    return data.filter(item => item.action === action);
+  };
+
+  // Handle action filter change (UI-only filter, no API call)
+  const handleActionFilterChange = (action: string) => {
+    setActionFilter(action);
+    // Filter the existing data client-side
+    const filteredData = filterDataByAction(allAuditData, action);
+    setAuditData(filteredData);
   };
 
   // Handle date range selection
@@ -387,18 +411,40 @@ const Page = () => {
       selectedRange: range,
     }));
 
-    if (range !== 'custom') {
+    if (range === '') {
+      // Clear date filter
+      const updatedFilters = {
+        ...filters,
+        startDate: undefined,
+        endDate: undefined,
+        pageNumber: 1,
+      };
+      setFilters(updatedFilters);
+      setPaginationModel(prev => ({ ...prev, page: 0 }));
+      fetchAuditHistory(updatedFilters);
+    } else if (range !== 'custom') {
       const dateRange = getDateRange(range);
       setDateFilter(prev => ({
         ...prev,
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
       }));
+
+      // Auto-apply filter when date range is selected (without action filter)
+      const updatedFilters = {
+        ...filters,
+        startDate: dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined,
+        endDate: dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined,
+        pageNumber: 1,
+      };
+      setFilters(updatedFilters);
+      setPaginationModel(prev => ({ ...prev, page: 0 }));
+      fetchAuditHistory(updatedFilters);
     }
   };
 
-  // Apply date filter
-  const applyDateFilter = () => {
+  // Apply filters (date only - action is client-side)
+  const applyFilters = () => {
     let startDateISO: string | undefined;
     let endDateISO: string | undefined;
 
@@ -424,13 +470,14 @@ const Page = () => {
     fetchAuditHistory(updatedFilters);
   };
 
-  // Clear date filter
-  const clearDateFilter = () => {
+  // Clear all filters
+  const clearFilters = () => {
     setDateFilter({
       startDate: '',
       endDate: '',
-      selectedRange: 'today',
+      selectedRange: '',
     });
+    setActionFilter('');
     const updatedFilters = {
       ...filters,
       startDate: undefined,
@@ -588,21 +635,28 @@ const Page = () => {
                 flexWrap: 'wrap',
               }}
             >
-              {/* Date Range Dropdown */}
+              {/* Date Dropdown */}
               <FormControl sx={{ minWidth: 150 }}>
-                <InputLabel>Date Range</InputLabel>
-                <Select
-                  value={dateFilter.selectedRange}
-                  label='Date Range'
-                  onChange={e => handleDateRangeChange(e.target.value)}
-                  size='small'
-                >
+                <InputLabel>Date</InputLabel>
+                <Select value={dateFilter.selectedRange} label='Date' onChange={e => handleDateRangeChange(e.target.value)} size='small'>
                   <MenuItem value='today'>Today</MenuItem>
                   <MenuItem value='yesterday'>Yesterday</MenuItem>
                   <MenuItem value='last7Days'>Last 7 days</MenuItem>
                   <MenuItem value='last14Days'>Last 14 days</MenuItem>
                   <MenuItem value='last30Days'>Last 30 days</MenuItem>
                   <MenuItem value='custom'>Custom date range</MenuItem>
+                </Select>
+              </FormControl>
+
+              {/* Action Dropdown */}
+              <FormControl sx={{ minWidth: 150 }}>
+                <InputLabel>Action</InputLabel>
+                <Select value={actionFilter} label='Action' onChange={e => handleActionFilterChange(e.target.value)} size='small'>
+                  <MenuItem value='Create'>Create</MenuItem>
+                  <MenuItem value='Export'>Export</MenuItem>
+                  <MenuItem value='Initiate'>Initiate</MenuItem>
+                  <MenuItem value='Perform'>Perform</MenuItem>
+                  <MenuItem value='Update'>Update</MenuItem>
                 </Select>
               </FormControl>
 
@@ -634,19 +688,22 @@ const Page = () => {
                 </>
               )}
 
-              {/* Action Buttons */}
-              <Button variant='contained' onClick={applyDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
-                Apply Filter
-              </Button>
-              <Button variant='outlined' onClick={clearDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
+              {/* Action Buttons - Show Apply Filter only for custom date range */}
+              {dateFilter.selectedRange === 'custom' && (
+                <Button variant='contained' onClick={applyFilters} disabled={loading} size='small' sx={{ minWidth: 100 }}>
+                  Apply Filter
+                </Button>
+              )}
+              <Button variant='outlined' onClick={clearFilters} disabled={loading} size='small' sx={{ minWidth: 100 }}>
                 Clear
               </Button>
 
               {/* Active Filters Display */}
-              {(filters.startDate || filters.endDate) && (
+              {(filters.startDate || filters.endDate || actionFilter) && (
                 <Typography variant='body2' color='text.secondary' sx={{ ml: 'auto' }}>
                   Active: {filters.startDate && new Date(filters.startDate).toLocaleDateString()}
                   {filters.endDate && ` - ${new Date(filters.endDate).toLocaleDateString()}`}
+                  {actionFilter && ` | Action: ${actionFilter}`}
                 </Typography>
               )}
             </Box>
@@ -700,8 +757,8 @@ const Page = () => {
                 showEllipsisButton: false,
                 showEllipsisMenuButton: false,
                 onCustomFilterButtonClick: toggleFilterPanel,
-                appliedFilterCount: filters.startDate || filters.endDate ? 1 : 0,
-                resetFilters: clearDateFilter,
+                appliedFilterCount: filters.startDate || filters.endDate || actionFilter ? 1 : 0,
+                resetFilters: clearFilters,
               } as any,
               columnsPanel: {
                 sx: {

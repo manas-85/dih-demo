@@ -3381,9 +3381,6 @@ const Page = () => {
                   <Typography variant='body2' color='text.secondary' mb={0.5}>
                     Email invitations will be sent to the users. Once accepted, they will gain access to the selected role.
                   </Typography>
-                  <Typography variant='body2' color='text.secondary' mb={1.5}>
-                    <strong>Note: </strong>Separate multiple email addresses with commas.
-                  </Typography>
                   <TextField
                     fullWidth
                     label='Email'
@@ -3458,11 +3455,6 @@ const Page = () => {
                   ? 'Are you sure you want to disable this user?'
                   : 'Are you sure you want to disable the selected user(s)?'}
               </Typography>
-              {!isRowLevelAction && (
-                <Typography variant='body2'>
-                  <strong>Note:</strong> {'Only active user(s) will be disabled.'}
-                </Typography>
-              )}
             </Stack>
           </>
         }
@@ -3496,11 +3488,6 @@ const Page = () => {
                   ? 'Are you sure you want to restore this user?'
                   : 'Are you sure you want to restore the selected user(s)?'}
               </Typography>
-              {!isRowLevelAction && (
-                <Typography variant='body2'>
-                  <strong>Note:</strong> {'Only disabled user(s) will be restored.'}
-                </Typography>
-              )}
             </Stack>
           </>
         }
@@ -3534,11 +3521,6 @@ const Page = () => {
                   ? 'Are you sure you want to deactivate this user?'
                   : 'Are you sure you want to deactivate the selected user(s)?'}
               </Typography>
-              {!isRowLevelAction && (
-                <Typography variant='body2'>
-                  <strong>Note:</strong> {'Only active user(s) will be deactivated.'}
-                </Typography>
-              )}
             </Stack>
           </>
         }
@@ -3572,11 +3554,6 @@ const Page = () => {
                   ? 'Are you sure you want to reactivate this user?'
                   : 'Are you sure you want to reactivate the selected user(s)?'}
               </Typography>
-              {!isRowLevelAction && (
-                <Typography variant='body2'>
-                  <strong>Note:</strong> {'Only deactivated user(s) will be reactivated.'}
-                </Typography>
-              )}
             </Stack>
           </>
         }
@@ -3610,11 +3587,6 @@ const Page = () => {
                   ? 'Are you sure you want to resend the activation email to this user?'
                   : 'Are you sure you want to resend activation emails to the selected user(s)?'}
               </Typography>
-              {!isRowLevelAction && (
-                <Typography variant='body2'>
-                  <strong>Note:</strong> {'Only users with pending activation will receive emails.'}
-                </Typography>
-              )}
             </Stack>
           </>
         }
@@ -3648,11 +3620,6 @@ const Page = () => {
                   ? 'Are you sure you want to send a password reset email to this user?'
                   : 'Are you sure you want to send password reset emails to the selected user(s)?'}
               </Typography>
-              {!isRowLevelAction && (
-                <Typography variant='body2'>
-                  <strong>Note:</strong> {'Only active and pending activation users will receive emails.'}
-                </Typography>
-              )}
             </Stack>
           </>
         }
