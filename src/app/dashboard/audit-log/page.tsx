@@ -44,7 +44,7 @@ import React, { useState, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDownload } from '@fortawesome/pro-light-svg-icons';
+import { faAngleDown, faDownload } from '@fortawesome/pro-light-svg-icons';
 import {
   formatCustomCompleteDate,
   StyledDataGrid,
@@ -74,6 +74,7 @@ const Page = () => {
 
   // API state management
   const [auditData, setAuditData] = useState<AuditHistoryItem[]>([]);
+  const [allAuditData, setAllAuditData] = useState<AuditHistoryItem[]>([]); // Store all data for client-side filtering
   const [loading, setLoading] = useState<boolean>(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(0);
@@ -85,19 +86,16 @@ const Page = () => {
     pageSize: 100,
   });
 
-  // Date filter state
-  const [dateFilter, setDateFilter] = useState<{
-    startDate: string;
-    endDate: string;
-    selectedRange: string;
-  }>({
-    startDate: '',
-    endDate: '',
-    selectedRange: 'today',
-  });
+  // Date filter state removed - using checklist buttons instead
 
-  // Filter panel visibility state
-  const [showFilterPanel, setShowFilterPanel] = useState<boolean>(false);
+  // Action filter state
+  const [actionFilter, setActionFilter] = useState<string>('');
+
+  // Selected filter states for checklist buttons
+  const [selectedDateFilter, setSelectedDateFilter] = useState<string>('');
+  const [selectedActionFilter, setSelectedActionFilter] = useState<string>('');
+
+  // Filter panel removed - using checklist buttons instead
 
   // Tab state
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -245,20 +243,24 @@ const Page = () => {
   const fetchAuditHistory = async (params: AuditHistoryParams = {}) => {
     setLoading(true);
     try {
-      const response = await auditApi.GetAuditHistory(params);
+      // Remove action from API params since it's client-side only
+      const { action, ...apiParams } = params;
+      const response = await auditApi.GetAuditHistory(apiParams);
       // Add index and unique id to each item for DataGrid and avatar colors
       const dataWithIndex = response.items.map((item, index) => ({
         ...item,
         id: `${item.dateOfChange}-${item.modifiedBy}-${index}`, // Create unique ID
         index,
       }));
-      setAuditData(dataWithIndex);
+      setAllAuditData(dataWithIndex); // Store all data
+      setAuditData(dataWithIndex); // Set initial display data
       setTotalCount(response.totalCount);
       setCurrentPage(response.pageNumber - 1); // Convert to 0-based index
       setPageSize(response.pageSize);
     } catch (error) {
       console.error('Error fetching audit history:', error);
       setAuditData([]);
+      setAllAuditData([]);
       setTotalCount(0);
     } finally {
       setLoading(false);
@@ -357,61 +359,28 @@ const Page = () => {
   };
 
   // Filter functions
-  const handleDateFilter = (startDate?: string, endDate?: string) => {
-    // Convert date strings to ISO 8601 format if provided
-    const startDateISO = startDate ? new Date(startDate + 'T00:00:00.000Z').toISOString() : undefined;
-    const endDateISO = endDate ? new Date(endDate + 'T23:59:59.999Z').toISOString() : undefined;
+  const handleDateFilter = (range?: string) => {
+    // Update selected date filter state
+    setSelectedDateFilter(range || '');
 
-    const updatedFilters = {
-      ...filters,
-      startDate: startDateISO,
-      endDate: endDateISO,
-      pageNumber: 1, // Reset to first page
-    };
-    setFilters(updatedFilters);
-    fetchAuditHistory(updatedFilters);
-  };
-
-  // Handle date filter changes
-  const handleDateFilterChange = (field: 'startDate' | 'endDate', value: string) => {
-    setDateFilter(prev => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
-  // Handle date range selection
-  const handleDateRangeChange = (range: string) => {
-    setDateFilter(prev => ({
-      ...prev,
-      selectedRange: range,
-    }));
-
-    if (range !== 'custom') {
-      const dateRange = getDateRange(range);
-      setDateFilter(prev => ({
-        ...prev,
-        startDate: dateRange.startDate,
-        endDate: dateRange.endDate,
-      }));
+    if (!range) {
+      // Clear date filter
+      const updatedFilters = {
+        ...filters,
+        startDate: undefined,
+        endDate: undefined,
+        pageNumber: 1,
+      };
+      setFilters(updatedFilters);
+      setPaginationModel(prev => ({ ...prev, page: 0 }));
+      fetchAuditHistory(updatedFilters);
+      return;
     }
-  };
 
-  // Apply date filter
-  const applyDateFilter = () => {
-    let startDateISO: string | undefined;
-    let endDateISO: string | undefined;
-
-    if (dateFilter.selectedRange === 'custom') {
-      // For custom range, use the manually entered dates
-      startDateISO = dateFilter.startDate ? new Date(dateFilter.startDate + 'T00:00:00.000Z').toISOString() : undefined;
-      endDateISO = dateFilter.endDate ? new Date(dateFilter.endDate + 'T23:59:59.999Z').toISOString() : undefined;
-    } else {
-      // For predefined ranges, use the calculated dates
-      const dateRange = getDateRange(dateFilter.selectedRange);
-      startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined;
-      endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined;
-    }
+    // Handle predefined date ranges
+    const dateRange = getDateRange(range);
+    const startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : undefined;
+    const endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : undefined;
 
     const updatedFilters = {
       ...filters,
@@ -424,13 +393,34 @@ const Page = () => {
     fetchAuditHistory(updatedFilters);
   };
 
-  // Clear date filter
-  const clearDateFilter = () => {
-    setDateFilter({
-      startDate: '',
-      endDate: '',
-      selectedRange: 'today',
-    });
+  // handleDateFilterChange removed - using checklist buttons instead
+
+  // Filter data client-side based on action
+  const filterDataByAction = (data: AuditHistoryItem[], action: string) => {
+    if (!action || action === '') {
+      return data; // Return all data if no action filter
+    }
+    return data.filter(item => item.action === action);
+  };
+
+  // Handle action filter change (UI-only filter, no API call)
+  const handleActionFilterChange = (action: string) => {
+    setActionFilter(action);
+    setSelectedActionFilter(action);
+    // Filter the existing data client-side
+    const filteredData = filterDataByAction(allAuditData, action);
+    setAuditData(filteredData);
+  };
+
+  // handleDateRangeChange removed - using checklist buttons instead
+
+  // applyFilters removed - using checklist buttons instead
+
+  // Clear all filters
+  const clearFilters = () => {
+    setActionFilter('');
+    setSelectedDateFilter('');
+    setSelectedActionFilter('');
     const updatedFilters = {
       ...filters,
       startDate: undefined,
@@ -440,7 +430,6 @@ const Page = () => {
     setFilters(updatedFilters);
     setPaginationModel(prev => ({ ...prev, page: 0 }));
     fetchAuditHistory(updatedFilters);
-    // Don't hide the panel when clearing - let user decide
   };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -479,10 +468,7 @@ const Page = () => {
     fetchAuditHistory(filters);
   };
 
-  // Toggle filter panel visibility
-  const toggleFilterPanel = () => {
-    setShowFilterPanel(prev => !prev);
-  };
+  // toggleFilterPanel removed - using checklist buttons instead
 
   // Get predefined date ranges
   const getDateRange = (range: string) => {
@@ -575,82 +561,7 @@ const Page = () => {
             mt: 2,
           }}
         >
-          {/* Custom Toolbar with Date Filter */}
-          {showFilterPanel && (
-            <Box
-              sx={{
-                p: 2,
-                borderBottom: 1,
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                flexWrap: 'wrap',
-              }}
-            >
-              {/* Date Range Dropdown */}
-              <FormControl sx={{ minWidth: 150 }}>
-                <InputLabel>Date Range</InputLabel>
-                <Select
-                  value={dateFilter.selectedRange}
-                  label='Date Range'
-                  onChange={e => handleDateRangeChange(e.target.value)}
-                  size='small'
-                >
-                  <MenuItem value='today'>Today</MenuItem>
-                  <MenuItem value='yesterday'>Yesterday</MenuItem>
-                  <MenuItem value='last7Days'>Last 7 days</MenuItem>
-                  <MenuItem value='last14Days'>Last 14 days</MenuItem>
-                  <MenuItem value='last30Days'>Last 30 days</MenuItem>
-                  <MenuItem value='custom'>Custom date range</MenuItem>
-                </Select>
-              </FormControl>
-
-              {/* Custom Date Fields - Only show when custom is selected */}
-              {dateFilter.selectedRange === 'custom' && (
-                <>
-                  <TextField
-                    label='Start Date'
-                    type='date'
-                    value={dateFilter.startDate}
-                    onChange={e => handleDateFilterChange('startDate', e.target.value)}
-                    InputLabelProps={{
-                      shrink: true,
-                    }}
-                    size='small'
-                    sx={{ minWidth: 150 }}
-                  />
-                  <TextField
-                    label='End Date'
-                    type='date'
-                    value={dateFilter.endDate}
-                    onChange={e => handleDateFilterChange('endDate', e.target.value)}
-                    InputLabelProps={{
-                      shrink: true,
-                    }}
-                    size='small'
-                    sx={{ minWidth: 150 }}
-                  />
-                </>
-              )}
-
-              {/* Action Buttons */}
-              <Button variant='contained' onClick={applyDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
-                Apply Filter
-              </Button>
-              <Button variant='outlined' onClick={clearDateFilter} disabled={loading} size='small' sx={{ minWidth: 100 }}>
-                Clear
-              </Button>
-
-              {/* Active Filters Display */}
-              {(filters.startDate || filters.endDate) && (
-                <Typography variant='body2' color='text.secondary' sx={{ ml: 'auto' }}>
-                  Active: {filters.startDate && new Date(filters.startDate).toLocaleDateString()}
-                  {filters.endDate && ` - ${new Date(filters.endDate).toLocaleDateString()}`}
-                </Typography>
-              )}
-            </Box>
-          )}
+          {/* Filter panel removed - using checklist buttons instead */}
 
           <StyledDataGrid
             rows={auditData}
@@ -690,7 +601,7 @@ const Page = () => {
                 loadingState: loading,
                 showCustomMenuButton: false,
                 showFilterButton: false,
-                showCustomFilterButton: true,
+                // showCustomFilterButton: true,
                 showSearchBar: false,
                 showExportButton: true,
                 // onExportButtonClick: handleExport,
@@ -699,9 +610,89 @@ const Page = () => {
                 showInviteButton: false,
                 showEllipsisButton: false,
                 showEllipsisMenuButton: false,
-                onCustomFilterButtonClick: toggleFilterPanel,
-                appliedFilterCount: filters.startDate || filters.endDate ? 1 : 0,
-                resetFilters: clearDateFilter,
+                // onCustomFilterButtonClick: toggleFilterPanel,
+                appliedFilterCount: filters.startDate || filters.endDate || actionFilter ? 1 : 0,
+                resetFilters: clearFilters,
+                showCustomChecklistButton: true,
+                customChecklistButtonProps: {
+                  buttonText: 'Date',
+                  endIcon: faAngleDown,
+                  buttonColor: 'inherit',
+                  buttonVariant: 'text',
+                  selectedValue: selectedDateFilter,
+                  menuItems: [
+                    {
+                      title: 'None',
+                      value: '',
+                      onClick: () => handleDateFilter(),
+                    },
+                    {
+                      title: 'Today',
+                      value: 'today',
+                      onClick: () => handleDateFilter('today'),
+                    },
+                    {
+                      title: 'Yesterday',
+                      value: 'yesterday',
+                      onClick: () => handleDateFilter('yesterday'),
+                    },
+                    {
+                      title: 'Last 7 days',
+                      value: 'last7Days',
+                      onClick: () => handleDateFilter('last7Days'),
+                    },
+                    {
+                      title: 'Last 14 days',
+                      value: 'last14Days',
+                      onClick: () => handleDateFilter('last14Days'),
+                    },
+                    {
+                      title: 'Last 30 days',
+                      value: 'last30Days',
+                      onClick: () => handleDateFilter('last30Days'),
+                    },
+                  ],
+                },
+                showCustomChecklistButton2: true,
+                customChecklistButtonProps2: {
+                  buttonText: 'Action',
+                  endIcon: faAngleDown,
+                  buttonColor: 'inherit',
+                  buttonVariant: 'text',
+                  selectedValue: selectedActionFilter,
+                  menuItems: [
+                    {
+                      title: 'None',
+                      value: '',
+                      onClick: () => handleActionFilterChange(''),
+                    },
+                    {
+                      title: 'Create',
+                      value: 'Create',
+                      onClick: () => handleActionFilterChange('Create'),
+                    },
+                    {
+                      title: 'Export',
+                      value: 'Export',
+                      onClick: () => handleActionFilterChange('Export'),
+                    },
+                    {
+                      title: 'Initiate',
+                      value: 'Initiate',
+                      onClick: () => handleActionFilterChange('Initiate'),
+                    },
+                    {
+                      title: 'Perform',
+                      value: 'Perform',
+                      onClick: () => handleActionFilterChange('Perform'),
+                    },
+                    {
+                      title: 'Update',
+                      value: 'Update',
+                      onClick: () => handleActionFilterChange('Update'),
+                    },
+                  ],
+                },
               } as any,
               columnsPanel: {
                 sx: {

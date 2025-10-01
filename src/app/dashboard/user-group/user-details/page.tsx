@@ -8,34 +8,99 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { Box, Stack, Tab, Tabs, Breadcrumbs, Link } from '@mui/material';
 import { UserGeneralSettings } from 'src/sections/dashboard/users/user-details/user-general-settings';
 import { UserSecuritySettings } from 'src/sections/dashboard/users/user-details/user-security-settings';
-import { UserActivitySettings } from 'src/sections/dashboard/users/user-details/user-activity-settings';
-import { UserLicenseSettings } from 'src/sections/dashboard/users/user-details/user-license-settings';
-import { useMockedUser } from 'src/lib/hooks/use-mocked-user';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
 import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
-
-const now = new Date();
+import { useSearchParams } from 'next/navigation';
+import { userApi } from '@/app/api/Users';
+import { authApi } from '@/app/api/auth';
+import { WorkspacesApiInstance } from '@/app/api/workspaces';
+import { GetUserDetailsResponse, Workspace } from '@/types/user';
+import { useAuthStore } from '@/lib/stores/auth-store';
 
 const tabs = [
   { label: 'General', value: 'general' },
-  { label: 'License', value: 'license' },
+  // { label: 'License', value: 'license' },
   { label: 'Security', value: 'security' },
-  { label: 'Activity log', value: 'activity' },
+  // { label: 'Activity log', value: 'activity' },
 ];
 
 const Page = () => {
-  const user = useMockedUser();
-  const [currentTab, setCurrentTab] = useState<string>('general');
+  const searchParams = useSearchParams();
+  const userId = searchParams.get('userId');
+  const tabParam = searchParams.get('tab');
+  const [user, setUser] = useState<GetUserDetailsResponse | null>(null);
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [currentTab, setCurrentTab] = useState<string>(tabParam || 'general');
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // Get current user from auth store
+  const currentUser = useAuthStore(state => state.user);
+  const currentUserId = currentUser?.id;
+
+  // Check if current user is viewing their own profile
+  const isViewingOwnProfile = currentUserId && userId && currentUserId === userId;
 
   usePageView();
 
   const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
     setCurrentTab(value);
   }, []);
+
+  // API functions
+  const getUserDetails = async (userId: string) => {
+    try {
+      const response = await userApi.getUserDetails(userId);
+      setUser(response);
+
+      // Fetch workspaces after getting user details
+      try {
+        const workspacesResponse = await WorkspacesApiInstance.getWorkspaces();
+        setWorkspaces(workspacesResponse.workspaces);
+      } catch (workspaceError) {
+        console.error('Error fetching workspaces:', workspaceError);
+        // Don't throw error for workspaces, just log it
+      }
+
+      return response;
+    } catch (error) {
+      console.error('Error fetching user details:', error);
+      throw error;
+    }
+  };
+
+  const deleteUser = async (userId: string) => {
+    try {
+      await userApi.DeleteUserIndividual(userId);
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      throw error;
+    }
+  };
+
+  const resetPassword = async (email: string, tenantId: string) => {
+    try {
+      await authApi.forgetPassword(email, tenantId);
+    } catch (error) {
+      console.error('Error resetting password:', error);
+      throw error;
+    }
+  };
+
+  // Fetch user details on component mount
+  useEffect(() => {
+    if (userId) {
+      getUserDetails(userId).finally(() => {
+        setLoading(false);
+      });
+    } else {
+      setLoading(false);
+    }
+  }, [userId]);
+
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   useEffect(() => {
@@ -44,25 +109,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                gap={1}
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.users.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.users.index} variant='h2'>
                     Users & Groups
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -79,31 +133,29 @@ const Page = () => {
       );
     }
   }, [isMounted, setComponent]);
-  return (
-    <UserGroupPermissionGuard>
-      <Stack
-        spacing={3}
-        mx={-3}
-      >
+  // Content component to avoid duplication
+  const PageContent = () => (
+    <Stack spacing={3} mx={-3}>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: '1px solid',
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           mx: 3,
         })}
       >
         <Tabs
-          indicatorColor="primary"
+          indicatorColor='primary'
           onChange={handleTabsChange}
-          scrollButtons="auto"
-          textColor="primary"
+          scrollButtons='auto'
+          textColor='primary'
           value={currentTab}
-          variant="scrollable"
+          variant='scrollable'
           sx={{
             minHeight: '36px',
+            marginLeft: 2,
           }}
         >
-          {tabs.map((tab) => (
+          {tabs.map(tab => (
             <Tab
               key={tab.value}
               label={tab.label}
@@ -117,18 +169,34 @@ const Page = () => {
           ))}
         </Tabs>
       </Box>
-      <Stack
-        px={3}
-        pt={2}
-        sx={{ marginTop: '0 !important' }}
-      >
-        {currentTab === 'general' && <UserGeneralSettings />}
-        {currentTab === 'license' && <UserLicenseSettings />}
-        {currentTab === 'security' && <UserSecuritySettings />}
-        {currentTab === 'activity' && <UserActivitySettings />}
+      <Stack px={3} pt={2} sx={{ marginTop: '0 !important' }}>
+        {currentTab === 'general' && (
+          <UserGeneralSettings user={user} workspaces={workspaces} loading={loading} onUserUpdate={getUserDetails} />
+        )}
+        {/* {currentTab === 'license' && <UserLicenseSettings user={user} loading={loading} />} */}
+        {currentTab === 'security' && (
+          <UserSecuritySettings
+            user={user}
+            loading={loading}
+            onResetPassword={resetPassword}
+            highlightPassword={searchParams.get('highlight') === 'password'}
+          />
+        )}
+        {/* {currentTab === 'activity' && <UserActivitySettings user={user} loading={loading} />} */}
       </Stack>
     </Stack>
-    </UserGroupPermissionGuard>
+  );
+
+  return (
+    <>
+      {isViewingOwnProfile ? (
+        <PageContent />
+      ) : (
+        <UserGroupPermissionGuard>
+          <PageContent />
+        </UserGroupPermissionGuard>
+      )}
+    </>
   );
 };
 

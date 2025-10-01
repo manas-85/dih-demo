@@ -23,4 +23,5 @@ export interface AuditHistoryParams {
   pageSize?: number;
   startDate?: string;
   endDate?: string;
+  action?: string;
 }

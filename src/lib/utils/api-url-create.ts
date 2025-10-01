@@ -94,16 +94,21 @@ export function createMultiOptionAPIStringNoMethodName(
  * @param contentType - The content type for the request. Defaults to 'application/json'.
  * @param includeToken - Whether to include the authorization token in headers. Defaults to true.
  * @param includeTenantId - Whether to include the tenant ID in headers. Defaults to true.
+ * @param token - Optional token to use instead of getting from auth store.
  * @returns The headers for the request with the specified configuration.
  */
 export function getHeaders(
   contentType: 'application/json' | 'multipart/form-data' | 'application/x-www-form-urlencoded' | 'text/plain' = 'application/json',
   includeToken: boolean = true,
-  includeTenantId: boolean = true
+  includeTenantId: boolean = true,
+  token?: string
 ): Record<string, string> {
   // Get authentication data from auth store
   const authStore = useAuthStore.getState();
-  const { token, user } = authStore;
+  const { token: storeToken, user } = authStore;
+
+  // Use passed token if available, otherwise use token from store
+  const authToken = token || storeToken;
 
   // Get tenant ID from user object in auth store
   const tenantId = user?.tenantId || null;
@@ -113,8 +118,8 @@ export function getHeaders(
   };
 
   // Add Authorization header if token is available and includeToken is true
-  if (token && includeToken) {
-    headers['Authorization'] = `Bearer ${token}`;
+  if (authToken && includeToken) {
+    headers['Authorization'] = `Bearer ${authToken}`;
   }
 
   // Add optional tenant header if available and includeTenantId is true

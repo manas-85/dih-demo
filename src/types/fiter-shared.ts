@@ -1,21 +1,26 @@
-﻿export interface FilterResponseDTO {
-    columns:   Column[];
-    timestamp: Date;
+﻿import {GetApplyFilterFn} from "@mui/x-data-grid/models/gridFilterOperator";
+
+export interface FilterResponseDTO {
+    columns?:   Column[];
+    timestamp?: Date | string;
 }
 
 export interface Column {
     field:           string;
     headerName:      string;
-    dataType:        number;
+    FilterField?: string;
+    filterField?:       string;
+    dataType:        number | string ;
     filterable:      boolean;
     sortable:        boolean;
     filterOperators: FilterOperator[];
-    filterOptions:   null;
+    filterOptions:   FilterOperator[];
+    getApplyFilterFn?: GetApplyFilterFn<any>;
 }
 
 export interface FilterOperator {
-    value:         string;
-    label:         string;
-    requiresValue: boolean;
-    multiValue:    boolean;
+    value?:         string;
+    label?:         string;
+    requiresValue?: boolean;
+    multiValue?:    boolean;
 }

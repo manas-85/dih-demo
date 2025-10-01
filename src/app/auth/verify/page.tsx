@@ -2,16 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CircularProgress,
-  Stack,
-  Typography,
-  Alert,
-} from '@mui/material';
+import { Box, Button, Card, CardContent, CircularProgress, Stack, Typography, Alert } from '@mui/material';
 import { Seo } from 'src/components/seo';
 import { paths } from 'src/paths';
 import { usePageView } from 'src/lib/hooks/use-page-view';
@@ -20,7 +11,6 @@ import { authApi } from 'src/app/api/auth';
 import { useAuthActions } from 'src/lib/stores/auth-store';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAsterisk } from '@fortawesome/pro-light-svg-icons';
-
 
 const Page = () => {
   const router = useRouter();
@@ -55,7 +45,7 @@ const Page = () => {
       await verifyToken();
     };
 
-    handleVerification().catch((error) => {
+    handleVerification().catch(error => {
       console.error('Unhandled verification error:', error);
       setError('An unexpected error occurred. Please try again.');
       setIsVerifying(false);
@@ -71,7 +61,6 @@ const Page = () => {
     setError(null);
 
     try {
-      
       // Use authApi.verifyEmail to verify the JWT token
       const response = await authApi.verifyToken({ token });
 
@@ -86,10 +75,8 @@ const Page = () => {
       });
 
       // Build redirect URL with action parameter if present
-      const redirectUrl = action 
-        ? `${paths.auth.createPassword}?action=${action}`
-        : paths.auth.createPassword;
-      
+      const redirectUrl = action ? `${paths.auth.createPassword}?action=${action}` : paths.auth.createPassword;
+
       await router.push(redirectUrl);
     } catch (err) {
       const errorMessage = err.response?.data?.message || 'Invalid verification token. Please check your link and try again.';
@@ -115,17 +102,17 @@ const Page = () => {
   if (isLoading) {
     return (
       <>
-        <Seo title="Verifying your account" />
+        <Seo title='Verifying your account' />
         <Stack
-          display="flex"
-          direction="column"
+          display='flex'
+          direction='column'
           spacing={3}
-          alignItems="center"
-          justifyContent="center"
+          alignItems='center'
+          justifyContent='center'
           sx={{ minHeight: '400px', width: '100%' }}
         >
           <CircularProgress size={60} />
-          <Typography variant="h6" color="text.secondary">
+          <Typography variant='h6' color='text.secondary'>
             Verifying your account...
           </Typography>
         </Stack>
@@ -135,92 +122,88 @@ const Page = () => {
 
   return (
     <>
-      <Seo title="Account Verification" />
+      <Seo title='Account Verification' />
 
       <Stack
-        display="flex"
-        direction="column"
+        display='flex'
+        direction='column'
         spacing={3}
-        alignItems="center"
-        justifyContent="center"
+        alignItems='center'
+        justifyContent='center'
         sx={{ width: '100%', maxWidth: 500, mx: 'auto' }}
       >
         {/* Title */}
-        <Stack spacing={1} alignItems="center">
-            <Box sx={{ textAlign: 'center', width: '56px', height: '56px', backgroundColor: 'common.white', my: '32px !important', border: '1px solid', borderColor: 'grey.300', borderRadius: '12px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-              <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
-            </Box>
-          <Typography
-            variant="h5"
-            sx={{fontWeight: 600, color: 'text.primary'}}
+        <Stack spacing={1} alignItems='center'>
+          <Box
+            sx={{
+              textAlign: 'center',
+              width: '56px',
+              height: '56px',
+              backgroundColor: 'common.white',
+              my: '32px !important',
+              border: '1px solid',
+              borderColor: 'grey.300',
+              borderRadius: '12px',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
           >
+            <FontAwesomeIcon icon={faAsterisk} color='primary.main' size='xl' />
+          </Box>
+          <Typography variant='h5' sx={{ fontWeight: 600, color: 'text.primary' }}>
             Account Verification
           </Typography>
         </Stack>
 
         {/* Content */}
-            {error ? (
-              // Error State
-              <Stack spacing={3} alignItems="center">
-                <Alert 
-                  severity="error" 
-                  sx={{ width: '100%' }}
-                  action={
-                    <Button
-                      color="inherit"
-                      size="small"
-                      onClick={handleRetry}
-                      disabled={isVerifying}
-                    >
-                      {isVerifying ? 'Retrying...' : 'Retry'}
-                    </Button>
-                  }
-                >
-                  {error}
-                </Alert>
+        {error ? (
+          // Error State
+          <Stack spacing={3} alignItems='center'>
+            <Alert
+              severity='error'
+              sx={{ width: '100%' }}
+              action={
+                <Button color='inherit' size='small' onClick={handleRetry} disabled={isVerifying}>
+                  {isVerifying ? 'Retrying...' : 'Retry'}
+                </Button>
+              }
+            >
+              {error}
+            </Alert>
 
-                <Typography variant="body1" color="text.secondary" textAlign="center">
-                  The verification link may have expired or is invalid. 
-                  Please try again or contact support if the problem persists.
-                </Typography>
+            <Typography variant='body1' color='text.secondary' textAlign='center'>
+              The verification link may have expired or is invalid. Please try again or contact support if the problem persists.
+            </Typography>
 
-                <Stack direction="row" spacing={2} sx={{ width: '100%' }}>
-                  <Button
-                    variant="outlined"
-                    onClick={handleGoToLogin}
-                    sx={{ flex: 1 }}
-                  >
-                    Go to Login
-                  </Button>
-                  <Button
-                    variant="contained"
-                    onClick={handleRetry}
-                    disabled={isVerifying}
-                    sx={{ flex: 1 }}
-                  >
-                    {isVerifying ? (
-                      <>
-                        <CircularProgress size={16} sx={{ mr: 1 }} />
-                        Retrying...
-                      </>
-                    ) : (
-                      'Try Again'
-                    )}
-                  </Button>
-                </Stack>
-              </Stack>
-            ) : (
-              // Success State (should not reach here as we redirect on success)
-              <Stack spacing={3} alignItems="center">
-                <Typography variant="h6" color="success.main">
-                  Verification Successful!
-                </Typography>
-                <Typography variant="body1" color="text.secondary" textAlign="center">
-                  Your account has been verified successfully. Redirecting you to create your password...
-                </Typography>
-                <CircularProgress />
-              </Stack>
-            )}
+            <Stack direction='row' spacing={2} sx={{ width: '100%' }}>
+              <Button variant='outlined' onClick={handleGoToLogin} sx={{ flex: 1 }}>
+                Go to Login
+              </Button>
+              <Button variant='contained' onClick={handleRetry} disabled={isVerifying} sx={{ flex: 1 }}>
+                {isVerifying ? (
+                  <>
+                    <CircularProgress size={16} sx={{ mr: 1 }} />
+                    Retrying...
+                  </>
+                ) : (
+                  'Try Again'
+                )}
+              </Button>
+            </Stack>
+          </Stack>
+        ) : (
+          // Success State (should not reach here as we redirect on success)
+          <Stack spacing={3} alignItems='center'>
+            <Typography variant='h6' color='success.main'>
+              Verification Successful!
+            </Typography>
+            <Typography variant='body1' color='text.secondary' textAlign='center'>
+              Your account has been verified successfully. Redirecting you to create your password...
+            </Typography>
+            <CircularProgress />
+          </Stack>
+        )}
       </Stack>
     </>
   );

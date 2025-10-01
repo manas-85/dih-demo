@@ -17,22 +17,36 @@ interface MultiSelectProps {
   options: { label: string; value: unknown }[];
   // This should accept string[], number[] or boolean[]
   value: any[];
+  disabled?: boolean;
 }
 
-export const MultiSelect: FC<MultiSelectProps> = (props) => {
-  const { label, onChange, options, value = [], ...other } = props;
+export const MultiSelect: FC<MultiSelectProps> = props => {
+  const { label, onChange, options, value = [], disabled = false, ...other } = props;
   const popover = usePopover<HTMLButtonElement>();
 
   const handleValueChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
       let newValue = [...value];
+      const targetValue = event.target.value;
+
+      console.log('MultiSelect handleValueChange:', {
+        checked: event.target.checked,
+        targetValue,
+        currentValue: value,
+        newValue: newValue,
+      });
 
       if (event.target.checked) {
-        newValue.push(event.target.value);
+        // Convert string to number if the value is numeric
+        const numericValue = isNaN(Number(targetValue)) ? targetValue : Number(targetValue);
+        newValue.push(numericValue);
       } else {
-        newValue = newValue.filter((item) => item !== event.target.value);
+        // Convert string to number for comparison if the value is numeric
+        const numericValue = isNaN(Number(targetValue)) ? targetValue : Number(targetValue);
+        newValue = newValue.filter(item => item !== numericValue);
       }
 
+      console.log('MultiSelect newValue after change:', newValue);
       onChange?.(newValue);
     },
     [onChange, value]
@@ -41,7 +55,8 @@ export const MultiSelect: FC<MultiSelectProps> = (props) => {
   return (
     <>
       <Button
-        color="inherit"
+        color='inherit'
+        disabled={disabled}
         endIcon={
           <SvgIcon>
             <ChevronDownIcon />
@@ -53,22 +68,11 @@ export const MultiSelect: FC<MultiSelectProps> = (props) => {
       >
         {label}
       </Button>
-      <Menu
-        anchorEl={popover.anchorRef.current}
-        onClose={popover.handleClose}
-        open={popover.open}
-        PaperProps={{ style: { width: 250 } }}
-      >
-        {options.map((option) => (
+      <Menu anchorEl={popover.anchorRef.current} onClose={popover.handleClose} open={popover.open} PaperProps={{ style: { width: 250 } }}>
+        {options.map(option => (
           <MenuItem key={option.label}>
             <FormControlLabel
-              control={
-                <Checkbox
-                  checked={value.includes(option.value)}
-                  onChange={handleValueChange}
-                  value={option.value}
-                />
-              }
+              control={<Checkbox checked={value.includes(option.value)} onChange={handleValueChange} value={String(option.value)} />}
               label={option.label}
               sx={{
                 flexGrow: 1,

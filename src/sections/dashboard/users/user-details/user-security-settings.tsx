@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FC } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import ArrowRightIcon from '@untitled-ui/icons-react/build/esm/ArrowRight';
 import Box from '@mui/material/Box';
@@ -23,19 +23,44 @@ import { faDoNotEnter } from '@fortawesome/pro-light-svg-icons';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { GetUserDetailsResponse } from '@/types/user';
+import { useAuthStore } from '@/lib/stores/auth-store';
+import { authApi } from '@/app/api/auth';
+import { VerifyPasswordRequest } from '@/types/auth';
 
-export const UserSecuritySettings = () => {
+interface UserSecuritySettingsProps {
+  user?: GetUserDetailsResponse | null;
+  loading?: boolean;
+  onResetPassword?: (email: string, tenantId: string) => Promise<void>;
+  highlightPassword?: boolean;
+}
+
+export const UserSecuritySettings = ({ user, loading = false, onResetPassword, highlightPassword = false }: UserSecuritySettingsProps) => {
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isDisabledDialogOpen, setDisabledDialogOpen] = React.useState(false);
   const [isPasswordEdit, setPasswordEdit] = React.useState<Boolean>(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
+
+  // Password form state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordErrors, setPasswordErrors] = useState<{
+    current?: string;
+    new?: string;
+    confirm?: string;
+  }>({});
 
   const { showSnackbar } = useUI();
   const router = useRouter();
 
+  const authStore = useAuthStore.getState();
+
   const handleEdit = useCallback((): void => {
-    setIsEditing((prevState) => !prevState);
+    setIsEditing(prevState => !prevState);
   }, []);
 
   const handleDisabledDialogOpen = () => {
@@ -51,53 +76,164 @@ export const UserSecuritySettings = () => {
     setPasswordEdit(!isPasswordEdit);
   };
 
+  const handleCancelPasswordEdit = () => {
+    setPasswordEdit(false);
+    // Clear form data when canceling
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordErrors({});
+
+    // Remove highlight and tab parameters from URL when canceling
+    if (highlightPassword) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('highlight');
+      url.searchParams.delete('tab');
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
   const handleTogglePasswordVisibility = () => {
-    setShowPassword((prev) => !prev);
+    setShowPassword(prev => !prev);
+  };
+
+  const handleResetPassword = async () => {
+    if (!user?.email || !onResetPassword) {
+      showSnackbar('error', 'User email not available');
+      return;
+    }
+
+    try {
+      setIsResettingPassword(true);
+      const { user: authUser } = authStore;
+      await onResetPassword(user.email, authUser.tenantId);
+      showSnackbar('success', 'Password reset email sent successfully');
+    } catch (error) {
+      console.error('Error resetting password:', error);
+      showSnackbar('error', 'Failed to send password reset email');
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
+  const validatePasswordForm = () => {
+    const errors: { current?: string; new?: string; confirm?: string } = {};
+
+    if (!currentPassword.trim()) {
+      errors.current = 'Current password is required';
+    }
+
+    if (!newPassword.trim()) {
+      errors.new = 'New password is required';
+    } else if (newPassword.length < 8) {
+      errors.new = 'New password must be at least 8 characters long';
+    }
+
+    if (!confirmPassword.trim()) {
+      errors.confirm = 'Please confirm your new password';
+    } else if (newPassword !== confirmPassword) {
+      errors.confirm = 'Passwords do not match';
+    }
+
+    setPasswordErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSavePassword = async () => {
+    if (!validatePasswordForm()) {
+      return;
+    }
+
+    if (!user?.id) {
+      showSnackbar('error', 'User ID not available');
+      return;
+    }
+
+    try {
+      setIsSavingPassword(true);
+      const { token, user: authUser } = authStore;
+
+      if (!token || !authUser.tenantId) {
+        showSnackbar('error', 'Authentication token or tenant ID not available');
+        return;
+      }
+
+      const request: VerifyPasswordRequest = {
+        userId: user.id,
+        newPassword,
+        confirmPassword,
+        accessToken: token,
+        tenantId: authUser.tenantId,
+      };
+
+      const result = await authApi.verifyPassword(request);
+
+      // Clear form and close edit mode
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordErrors({});
+      setPasswordEdit(false);
+
+      // Remove highlight and tab parameters from URL after successful password change
+      if (highlightPassword) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('highlight');
+        url.searchParams.delete('tab');
+        window.history.replaceState({}, '', url.toString());
+      }
+
+      showSnackbar('success', result?.message);
+    } catch (error) {
+      console.error('Error updating password:', error);
+      showSnackbar('error', error?.error?.error);
+    } finally {
+      setIsSavingPassword(false);
+    }
   };
 
   return (
     <>
       <Stack spacing={2}>
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            xl={11}
-            lg={12}
-            sx={{ margin: '0 auto' }}
-          >
-            <Card>
+        <Grid container spacing={2}>
+          <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+            <Card
+              sx={
+                highlightPassword
+                  ? {
+                      border: '2px solid',
+                      borderColor: 'warning.main',
+                      boxShadow: '0 0 0 1px rgba(255, 152, 0, 0.2)',
+                      animation: 'pulse 2s infinite',
+                      '@keyframes pulse': {
+                        '0%': {
+                          boxShadow: '0 0 0 0 rgba(255, 152, 0, 0.4)',
+                        },
+                        '70%': {
+                          boxShadow: '0 0 0 10px rgba(255, 152, 0, 0)',
+                        },
+                        '100%': {
+                          boxShadow: '0 0 0 0 rgba(255, 152, 0, 0)',
+                        },
+                      },
+                    }
+                  : {}
+              }
+            >
               <CardContent>
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    xs={12}
-                    md={4}
-                  >
-                    <Typography variant="h6">Change password</Typography>
-                    <Typography variant="body2">
-                      Enter your new password to update your account security
-                    </Typography>
+                <Grid container spacing={2}>
+                  <Grid xs={12} md={4}>
+                    <Typography variant='h6'>Change password</Typography>
+                    <Typography variant='body2'>Enter your new password to update your account security</Typography>
                   </Grid>
-                  <Grid
-                    xs={12}
-                    sm={12}
-                    md={8}
-                  >
+                  <Grid xs={12} sm={12} md={8}>
                     {!isPasswordEdit && (
-                      <Stack
-                        alignItems="center"
-                        direction="row"
-                        spacing={2}
-                      >
+                      <Stack alignItems='center' direction='row' spacing={2}>
                         <TextField
                           disabled={true}
-                          label="Password"
-                          type="password"
-                          defaultValue="Thebestpasswordever123#"
+                          label='Password'
+                          type='password'
+                          defaultValue='Thebestpasswordever123#'
                           sx={{
                             flexGrow: 1,
                             ...(!isEditing && {
@@ -107,34 +243,34 @@ export const UserSecuritySettings = () => {
                             }),
                           }}
                         />
-                        <Button
-                          variant="outlined"
-                          onClick={handlePasswordEdit}
-                        >
+                        <Button variant='outlined' onClick={handlePasswordEdit}>
                           Change
+                        </Button>
+                        <Button
+                          variant='outlined'
+                          color='secondary'
+                          onClick={handleResetPassword}
+                          disabled={isResettingPassword || loading}
+                        >
+                          {isResettingPassword ? 'Sending...' : 'Send Reset Password Email'}
                         </Button>
                       </Stack>
                     )}
                     {isPasswordEdit && (
-                      <Stack
-                        alignItems="center"
-                        display="flex"
-                        justifyContent="flex-end"
-                        spacing={2}
-                      >
+                      <Stack alignItems='center' display='flex' justifyContent='flex-end' spacing={2}>
                         <TextField
-                          label="Current Password *"
-                          placeholder="Password"
+                          label='Current Password *'
+                          placeholder='Password'
                           type={showPassword ? 'text' : 'password'}
                           fullWidth
+                          value={currentPassword}
+                          onChange={e => setCurrentPassword(e.target.value)}
+                          error={!!passwordErrors.current}
+                          helperText={passwordErrors.current}
                           InputProps={{
                             endAdornment: (
-                              <InputAdornment position="end">
-                                <IconButton
-                                  edge="end"
-                                  onClick={handleTogglePasswordVisibility}
-                                  aria-label="toggle password visibility"
-                                >
+                              <InputAdornment position='end'>
+                                <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
                                   {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
                                 </IconButton>
                               </InputAdornment>
@@ -143,16 +279,16 @@ export const UserSecuritySettings = () => {
                         />
                         <TextField
                           fullWidth={true}
-                          label="New Password *"
+                          label='New Password *'
                           type={showPassword ? 'text' : 'password'}
+                          value={newPassword}
+                          onChange={e => setNewPassword(e.target.value)}
+                          error={!!passwordErrors.new}
+                          helperText={passwordErrors.new}
                           InputProps={{
                             endAdornment: (
-                              <InputAdornment position="end">
-                                <IconButton
-                                  edge="end"
-                                  onClick={handleTogglePasswordVisibility}
-                                  aria-label="toggle password visibility"
-                                >
+                              <InputAdornment position='end'>
+                                <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
                                   {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
                                 </IconButton>
                               </InputAdornment>
@@ -161,39 +297,29 @@ export const UserSecuritySettings = () => {
                         />
                         <TextField
                           fullWidth={true}
-                          label="Confirm New Password *"
+                          label='Confirm New Password *'
                           type={showPassword ? 'text' : 'password'}
+                          value={confirmPassword}
+                          onChange={e => setConfirmPassword(e.target.value)}
+                          error={!!passwordErrors.confirm}
+                          helperText={passwordErrors.confirm}
                           InputProps={{
                             endAdornment: (
-                              <InputAdornment position="end">
-                                <IconButton
-                                  edge="end"
-                                  onClick={handleTogglePasswordVisibility}
-                                  aria-label="toggle password visibility"
-                                >
+                              <InputAdornment position='end'>
+                                <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
                                   {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
                                 </IconButton>
                               </InputAdornment>
                             ),
                           }}
                         />
-                        <Grid
-                          xl={12}
-                          lg={12}
-                          xs={12}
-                          sx={{ margin: '0 auto', padding: 0 }}
-                        >
-                          <Stack
-                            direction="row"
-                            justifyContent="flex-end"
-                          >
-                            <Button
-                              variant="contained"
-                              onClick={() => {
-                                handlePasswordEdit();
-                              }}
-                            >
-                              Save
+                        <Grid xl={12} lg={12} xs={12} sx={{ margin: '0 auto', padding: 0 }}>
+                          <Stack direction='row' justifyContent='flex-end' spacing={2}>
+                            <Button variant='outlined' onClick={handleCancelPasswordEdit} disabled={isSavingPassword}>
+                              Cancel
+                            </Button>
+                            <Button variant='contained' onClick={handleSavePassword} disabled={isSavingPassword}>
+                              {isSavingPassword ? 'Saving...' : 'Save'}
                             </Button>
                           </Stack>
                         </Grid>
@@ -204,35 +330,20 @@ export const UserSecuritySettings = () => {
               </CardContent>
             </Card>
           </Grid>
-          <Grid
-            xl={11}
-            lg={12}
-            sx={{ margin: '0 auto' }}
-          >
+          <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
             <Card>
               <CardContent>
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    xs={12}
-                    md={4}
-                  >
-                    <Typography variant="h6">Multi Factor Authentication</Typography>
-                    <Typography variant="body2">
-                      Enable additional layers of security for your account
-                    </Typography>
+                <Grid container spacing={2}>
+                  <Grid xs={12} md={4}>
+                    <Typography variant='h6'>Multi Factor Authentication</Typography>
+                    <Typography variant='body2'>Enable additional layers of security for your account</Typography>
                   </Grid>
                   <Grid
                     xs={12}
                     // sm={6}
                     md={4}
                   >
-                    <Card
-                      sx={{ height: '100%' }}
-                      variant="outlined"
-                    >
+                    <Card sx={{ height: '100%' }} variant='outlined'>
                       <CardContent>
                         <Box
                           sx={{
@@ -256,33 +367,19 @@ export const UserSecuritySettings = () => {
                               },
                             }}
                           >
-                            <Typography
-                              color="error"
-                              sx={{ pl: 3 }}
-                              variant="body2"
-                            >
+                            <Typography color='error' sx={{ pl: 3 }} variant='body2'>
                               Off
                             </Typography>
                           </Box>
                         </Box>
-                        <Typography
-                          sx={{ mt: 1 }}
-                          variant="subtitle2"
-                        >
+                        <Typography sx={{ mt: 1 }} variant='subtitle2'>
                           Authenticator App
                         </Typography>
-                        <Typography
-                          color="text.secondary"
-                          sx={{ mt: 1 }}
-                          variant="body2"
-                        >
+                        <Typography color='text.secondary' sx={{ mt: 1 }} variant='body2'>
                           Use an authenticator app to generate one-time security codes
                         </Typography>
                         <Box sx={{ mt: 4 }}>
-                          <Button
-                            endIcon={<SvgIcon component={ArrowRightIcon} />}
-                            variant="outlined"
-                          >
+                          <Button endIcon={<SvgIcon component={ArrowRightIcon} />} variant='outlined'>
                             Enable
                           </Button>
                         </Box>
@@ -294,10 +391,7 @@ export const UserSecuritySettings = () => {
                     // xs={12}
                     md={4}
                   >
-                    <Card
-                      sx={{ height: '100%' }}
-                      variant="outlined"
-                    >
+                    <Card sx={{ height: '100%' }} variant='outlined'>
                       <CardContent>
                         <Box sx={{ position: 'relative' }}>
                           <Box
@@ -316,33 +410,19 @@ export const UserSecuritySettings = () => {
                               },
                             }}
                           >
-                            <Typography
-                              color="error"
-                              sx={{ pl: 3 }}
-                              variant="body2"
-                            >
+                            <Typography color='error' sx={{ pl: 3 }} variant='body2'>
                               Off
                             </Typography>
                           </Box>
                         </Box>
-                        <Typography
-                          sx={{ mt: 1 }}
-                          variant="subtitle2"
-                        >
+                        <Typography sx={{ mt: 1 }} variant='subtitle2'>
                           Text Message
                         </Typography>
-                        <Typography
-                          color="text.secondary"
-                          sx={{ mt: 1 }}
-                          variant="body2"
-                        >
+                        <Typography color='text.secondary' sx={{ mt: 1 }} variant='body2'>
                           Use your mobile phone to receive security codes via SMS.
                         </Typography>
                         <Box sx={{ mt: 4 }}>
-                          <Button
-                            endIcon={<SvgIcon component={ArrowRightIcon} />}
-                            variant="outlined"
-                          >
+                          <Button endIcon={<SvgIcon component={ArrowRightIcon} />} variant='outlined'>
                             Enable
                           </Button>
                         </Box>
@@ -353,41 +433,22 @@ export const UserSecuritySettings = () => {
               </CardContent>
             </Card>
           </Grid>
-          <Grid
-            xl={11}
-            lg={12}
-            sx={{ margin: '0 auto' }}
-          >
+          <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
             <Card>
               <CardContent>
-                <Grid
-                  container
-                  spacing={2}
-                >
-                  <Grid
-                    xs={12}
-                    md={4}
-                  >
-                    <Typography variant="h6">Disable Account</Typography>
-                    <Typography variant="body2">
-                      Disable your account and all associated data
-                    </Typography>
+                <Grid container spacing={2}>
+                  <Grid xs={12} md={4}>
+                    <Typography variant='h6'>Disable Account</Typography>
+                    <Typography variant='body2'>Disable your account and all associated data</Typography>
                   </Grid>
-                  <Grid
-                    xs={12}
-                    md={8}
-                  >
-                    <Stack
-                      alignItems="flex-start"
-                      spacing={2}
-                    >
-                      <Typography variant="subtitle1">
-                        Disabling your account will permanently delete all your data. This action
-                        cannot be undone
+                  <Grid xs={12} md={8}>
+                    <Stack alignItems='flex-start' spacing={2}>
+                      <Typography variant='subtitle1'>
+                        Disabling your account will permanently delete all your data. This action cannot be undone
                       </Typography>
                       <Button
-                        color="error"
-                        variant="outlined"
+                        color='error'
+                        variant='outlined'
                         onClick={() => {
                           handleDisabledDialogOpen();
                         }}
@@ -406,12 +467,12 @@ export const UserSecuritySettings = () => {
         isOpen={isDisabledDialogOpen}
         onClose={handleDialogClose}
         icon={faDoNotEnter}
-        iconBackgroundColor="#F04438"
-        title="Are you sure ?"
-        content="Are you sure you want to disable your account and all of your source data? This is
-        irreversible."
-        button1Text="Cancel"
-        button2Text="Ok"
+        iconBackgroundColor='#F04438'
+        title='Are you sure ?'
+        content='Are you sure you want to disable your account and all of your source data? This is
+        irreversible.'
+        button1Text='Cancel'
+        button2Text='Ok'
         Button1={handleDialogClose}
         Button2={() => {
           showSnackbar('success', 'You disabled the Account!');
