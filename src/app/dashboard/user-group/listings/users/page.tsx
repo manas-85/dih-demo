@@ -23,7 +23,14 @@ import {
   SvgIcon,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { FilterColumnsArgs, GetColumnForNewFilterArgs, GridColDef, GridDensity, GridFilterModel, GridLogicOperator } from '@mui/x-data-grid-pro';
+import {
+  FilterColumnsArgs,
+  GetColumnForNewFilterArgs,
+  GridColDef,
+  GridDensity,
+  GridFilterModel,
+  GridLogicOperator,
+} from '@mui/x-data-grid-pro';
 import React, { ElementRef, useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { alpha } from '@mui/system/colorManipulator';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -34,7 +41,14 @@ import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEllipsisStrokeVertical, faArrowsRotate, faUsersSlash, faUserSlash, faTrash, faDownload } from '@fortawesome/pro-light-svg-icons';
+import {
+  faEllipsisStrokeVertical,
+  faArrowsRotate,
+  faUsersSlash,
+  faUserSlash,
+  faTrash,
+  faDownload,
+} from '@fortawesome/pro-light-svg-icons';
 import { faUsers, faUser, faPlus } from '@fortawesome/pro-light-svg-icons';
 import MuiAccordion, { AccordionProps } from '@mui/material/Accordion';
 import MuiAccordionSummary, { AccordionSummaryProps } from '@mui/material/AccordionSummary';
@@ -79,7 +93,7 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
         callbackRef.current(...args);
       }, delay);
     },
-    [delay]
+    [delay],
   );
 
   // Cleanup on unmount
@@ -97,7 +111,10 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import AdvancedFiltersPanel, { AdvancedFiltersPanelRef, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel, {
+  AdvancedFiltersPanelRef,
+  filterHeaderType,
+} from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
 import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
@@ -189,7 +206,8 @@ interface CustomAccordionProps {
   expanded: boolean;
 }
 
-const Accordion = styled((props: AccordionProps) => <MuiAccordion disableGutters elevation={0} square {...props} />)(() => ({
+const Accordion = styled((props: AccordionProps) => <MuiAccordion disableGutters elevation={0}
+                                                                  square {...props} />)(() => ({
   overflow: 'hidden',
   '&:not(:last-child)': {
     borderBottom: 2,
@@ -233,18 +251,28 @@ interface PageProps {
 
 const Page = ({ bulkFormReset }: PageProps) => {
   const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
+  const [isBulkSaveDisabled, setIsBulkSaveDisabled] = React.useState(true);
+  const [bulkSaveHandler, setBulkSaveHandler] = React.useState<(() => void) | null>(null);
+
+  const handleSaveHandlerReady = React.useCallback((handler: () => void) => {
+    setBulkSaveHandler(() => handler);
+  }, []);
 
   const BulkCreationDrawerOpen = () => {
     setOpenBulkCreationDrawer(true);
   };
-  const BulkCreationDrawerClose = () => {
+  const BulkCreationDrawerClose = async () => {
     setOpenBulkCreationDrawer(false);
     resetBulkForm();
+    await loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel);
+
   };
 
-  const resetBulkForm = () => {};
+  const resetBulkForm = () => {
+  };
 
-  const setBulkDiscardDialogOpen = (p0: boolean) => {};
+  const setBulkDiscardDialogOpen = (p0: boolean) => {
+  };
 
   const router = useRouter();
   const loading = useLoadingDelay(1000);
@@ -505,7 +533,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       }
       // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
     },
-    [debouncedFilterChange, filterModel]
+    [debouncedFilterChange, filterModel],
   );
 
   // Enhanced search handler with debouncing
@@ -651,7 +679,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
         acc[user.statusId] = (acc[user.statusId] || 0) + 1;
         return acc;
       },
-      {} as Record<number, number>
+      {} as Record<number, number>,
     );
 
     const totalSelected = selectedUsers.length;
@@ -704,7 +732,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
 
     // Reset Password - only if all selected users are Active or Pending Activation AND are System Admins
     const eligibleForPasswordReset = selectedUsers.every(
-      user => (user.statusId === UserStatus.Active || user.statusId === UserStatus.PendingActivation) && user.isSystemAdmin === 'true'
+      user => (user.statusId === UserStatus.Active || user.statusId === UserStatus.PendingActivation) && user.isSystemAdmin === 'true',
     );
 
     if (eligibleForPasswordReset && selectedUsers.length > 0) {
@@ -765,7 +793,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
   // Function to get filterOperators for a column by matching field name
   const getFilterOperators = (fieldName: string) => {
     const filterData = dataset.columns.find(
-      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase(),
     );
     return filterData?.filterOperators;
   };
@@ -773,7 +801,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = (fieldName: string) => {
     const filterData = filterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase(),
     );
     return filterData?.filterOptions;
   };
@@ -789,11 +817,11 @@ const Page = ({ bulkFormReset }: PageProps) => {
       renderCell: (params: any) => (
         <>
           {isDataLoading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
           ) : (
             <Box sx={{ py: 1 }}>
               <Typography
-                variant='body1'
+                variant="body1"
                 sx={{
                   fontWeight: 500,
                   textOverflow: 'ellipsis',
@@ -804,8 +832,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 {`${params?.row?.fullName || '--'} `}
               </Typography>
               <Typography
-                variant='subtitle2'
-                color='text.secondary'
+                variant="subtitle2"
+                color="text.secondary"
                 sx={{
                   mt: 0.5,
                   textOverflow: 'ellipsis',
@@ -833,9 +861,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
       renderCell: params => (
         <>
           {isDataLoading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
           ) : (
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
               {' '}
               {params?.value || '--'}
             </Box>
@@ -881,7 +909,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
+              <Skeleton animation="wave" variant="rounded" width={80} />
             ) : (
               <>
                 {params?.value ? (
@@ -897,7 +925,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                     {params?.value}
                   </SeverityPill>
                 ) : (
-                  <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+                  <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
                     {' '}
                     {params?.value || '--'}
                   </Box>
@@ -927,9 +955,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
       renderCell: params => (
         <>
           {isDataLoading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
           ) : (
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
               {' '}
               {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
             </Box>
@@ -950,9 +978,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
       renderCell: params => (
         <>
           {isDataLoading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
           ) : (
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
               {' '}
               {params?.value || '--'}
             </Box>
@@ -973,9 +1001,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
       renderCell: params => (
         <>
           {isDataLoading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
           ) : (
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
               {' '}
               {params?.value || '--'}
             </Box>
@@ -1002,9 +1030,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
       renderCell: params => (
         <>
           {isDataLoading ? (
-            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
           ) : (
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display="flex" alignItems="center" justifyContent="flex-start" height="100%">
               {' '}
               {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
             </Box>
@@ -1135,10 +1163,10 @@ const Page = ({ bulkFormReset }: PageProps) => {
         return (
           <>
             {isDataLoading ? (
-              <Skeleton width={30} height={30} animation='wave' variant='rounded' />
+              <Skeleton width={30} height={30} animation="wave" variant="rounded" />
             ) : (
               <IconButton
-                aria-label='user-actions'
+                aria-label="user-actions"
                 sx={{
                   width: '34px',
                   opacity: 0,
@@ -1155,7 +1183,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   setSelectedRowIds([user.id]);
                 }}
               >
-                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
               </IconButton>
             )}
           </>
@@ -1242,7 +1270,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
     incomingsearchQuery?: string,
     incomingSortModel?: any[],
     incomingQueryOptions?: any,
-    showLoading: boolean = true
+    showLoading: boolean = true,
   ) => {
     // Build API parameters - prioritize incoming params, fallback to state
     const params = {
@@ -1860,8 +1888,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
-  function setErrorEditable(arg0: boolean) {
-    throw new Error('Function not implemented.');
+  function triggerSaveBulkData(event: any): void {
+    const ElementRef = document.getElementById('save-all-btn');
+    ElementRef.click();
   }
 
   return (
@@ -1884,15 +1913,15 @@ const Page = ({ bulkFormReset }: PageProps) => {
               showTitleAndValue={true}
               showAmount={true}
               clickable={true}
-              title='Total Users'
+              title="Total Users"
               amount={userCountData?.totalUsers?.toLocaleString()}
               avatarIcon={faUsers}
               showAvatarLeft={true}
-              cardHeight='88px'
+              cardHeight="88px"
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor='primary.main'
+              iconColor="primary.main"
               showCardContent={false}
             />
           </Grid>
@@ -1904,18 +1933,18 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
                 showTitleAndValue={true}
                 showAmount={true}
-                title='Active'
+                title="Active"
                 amount={userCountData?.activeCount?.toLocaleString()}
                 avatarIcon={faUser}
                 showAvatarLeft={true}
-                cardHeight='88px'
+                cardHeight="88px"
                 avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
                 avatarIconHeight={30}
                 avatarIconWidth={30}
-                iconColor='primary.main'
+                iconColor="primary.main"
                 clickable={true}
                 showBadge={true}
-                badgeColor='#2ED61E'
+                badgeColor="#2ED61E"
                 showCardContent={false}
                 onClick={() =>
                   handleWidgetClick({
@@ -1941,18 +1970,18 @@ const Page = ({ bulkFormReset }: PageProps) => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              title='Pending Activation'
+              title="Pending Activation"
               amount={userCountData?.pendingActivationCount?.toLocaleString()}
               avatarIcon={faUser}
               showAvatarLeft={true}
-              cardHeight='88px'
+              cardHeight="88px"
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
               clickable={true}
-              iconColor='primary.main'
+              iconColor="primary.main"
               showBadge={true}
-              badgeColor='red'
+              badgeColor="red"
               showCardContent={false}
               onClick={() =>
                 handleWidgetClick({
@@ -1979,12 +2008,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
               showAmount={true}
               cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
               titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
-              title='Deactivated'
-              amountColor='white'
+              title="Deactivated"
+              amountColor="white"
               amount={userCountData?.deactivatedCount?.toLocaleString()}
               avatarIcon={faUser}
               showAvatarLeft={true}
-              cardHeight='88px'
+              cardHeight="88px"
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
               avatarIconHeight={30}
               avatarIconWidth={30}
@@ -2045,13 +2074,13 @@ const Page = ({ bulkFormReset }: PageProps) => {
               },
             }}
             pagination={showPagination}
-            paginationMode='server'
+            paginationMode="server"
             paginationModel={paginationModel}
             onPaginationModelChange={handlePaginationModelChange}
-            sortingMode='server'
+            sortingMode="server"
             sortModel={sortModel}
             onSortModelChange={handleSortModelChange}
-            filterMode='server'
+            filterMode="server"
             filterModel={filterModel}
             onFilterModelChange={onFilterChange}
             loading={isDataLoading}
@@ -2308,7 +2337,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       {/*</Menu>*/}
 
       <Menu
-        id='user-actions-menu'
+        id="user-actions-menu"
         anchorEl={anchorActiveBtn}
         open={openActiveBtn}
         onClose={() => {
@@ -2331,33 +2360,33 @@ const Page = ({ bulkFormReset }: PageProps) => {
               // Edit - available for locked users
               menuItems.push(
                 <MenuItem
-                  key='edit'
+                  key="edit"
                   onClick={() => {
                     router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
                     handleClose();
                   }}
                 >
                   Edit
-                </MenuItem>
+                </MenuItem>,
               );
 
               // Unlock - only for Locked users
               menuItems.push(
                 <MenuItem
-                  key='unlock'
+                  key="unlock"
                   onClick={() => {
                     setUnlockDialogOpen(true);
                     handleClose();
                   }}
                 >
                   Unlock
-                </MenuItem>
+                </MenuItem>,
               );
 
               // Delete - for locked users with black color
               menuItems.push(
                 <MenuItem
-                  key='delete'
+                  key="delete"
                   onClick={() => {
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
@@ -2365,35 +2394,35 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   sx={{ color: 'black' }}
                 >
                   Delete
-                </MenuItem>
+                </MenuItem>,
               );
             } else {
               // For non-locked users, show all other options
               // Edit - available for all users (first option)
               menuItems.push(
                 <MenuItem
-                  key='edit'
+                  key="edit"
                   onClick={() => {
                     router.push(`${paths.dashboard.users.userDetails.index}?userId=${selectedUser.id}`);
                     handleClose();
                   }}
                 >
                   Edit
-                </MenuItem>
+                </MenuItem>,
               );
 
               // Resend Activation Email - only for Pending Activation
               if (statusId === UserStatus.PendingActivation) {
                 menuItems.push(
                   <MenuItem
-                    key='resend-activation'
+                    key="resend-activation"
                     onClick={() => {
                       setResendActivationDialogOpen(true);
                       handleClose();
                     }}
                   >
                     Resend Activation Email
-                  </MenuItem>
+                  </MenuItem>,
                 );
               }
 
@@ -2401,14 +2430,14 @@ const Page = ({ bulkFormReset }: PageProps) => {
               if (statusId === UserStatus.Active) {
                 menuItems.push(
                   <MenuItem
-                    key='deactivate'
+                    key="deactivate"
                     onClick={() => {
                       setDeactivateDialogOpen(true);
                       handleClose();
                     }}
                   >
                     Deactivate
-                  </MenuItem>
+                  </MenuItem>,
                 );
               }
 
@@ -2416,14 +2445,14 @@ const Page = ({ bulkFormReset }: PageProps) => {
               if (statusId === UserStatus.Disabled) {
                 menuItems.push(
                   <MenuItem
-                    key='reactivate'
+                    key="reactivate"
                     onClick={() => {
                       setReactivateDialogOpen(true);
                       handleClose();
                     }}
                   >
                     Reactivate
-                  </MenuItem>
+                  </MenuItem>,
                 );
               }
 
@@ -2431,21 +2460,21 @@ const Page = ({ bulkFormReset }: PageProps) => {
               if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && selectedUser.isSystemAdmin === 'true') {
                 menuItems.push(
                   <MenuItem
-                    key='reset-password'
+                    key="reset-password"
                     onClick={() => {
                       setPasswordResetDialogOpen(true);
                       handleClose();
                     }}
                   >
                     Reset Password
-                  </MenuItem>
+                  </MenuItem>,
                 );
               }
 
               // Delete - available for all users (last option)
               menuItems.push(
                 <MenuItem
-                  key='delete'
+                  key="delete"
                   onClick={() => {
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
@@ -2453,7 +2482,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   sx={{ color: 'error.main' }}
                 >
                   Delete
-                </MenuItem>
+                </MenuItem>,
               );
             }
 
@@ -2462,7 +2491,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       </Menu>
 
       <Menu
-        id='project-menu'
+        id="project-menu"
         anchorEl={anchorDisabledBtn}
         open={openDisabledBtn}
         onClose={() => {
@@ -2493,7 +2522,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       </Menu>
 
       <Menu
-        id='project-menu'
+        id="project-menu"
         anchorEl={anchorPendingBtn}
         open={openPendingBtn}
         onClose={() => {
@@ -2544,7 +2573,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
 
       {/* Multi-select Actions Menu */}
       <Menu
-        id='multi-select-actions-menu'
+        id="multi-select-actions-menu"
         anchorEl={anchorMultiSelectBtn}
         open={openMultiSelectBtn}
         onClose={handleClose}
@@ -2567,14 +2596,14 @@ const Page = ({ bulkFormReset }: PageProps) => {
         drawerWidth={600}
         actionButton={
           <>
-            <Button onClick={userDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+            <Button onClick={userDrawerClose} variant="text" sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
               onClick={() => {
                 userDrawerClose(), showSnackbar('success', 'Invite(s) sent successfully');
               }}
-              variant='contained'
+              variant="contained"
             >
               Send
             </Button>
@@ -2582,15 +2611,15 @@ const Page = ({ bulkFormReset }: PageProps) => {
         }
         content={
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Box component='form' sx={{ flexGrow: 1, height: 'auto' }}>
-              <Typography variant='subtitle1' mb={1}>
+            <Box component="form" sx={{ flexGrow: 1, height: 'auto' }}>
+              <Typography variant="subtitle1" mb={1}>
                 Choose Role
               </Typography>
-              <Typography variant='body2' color='text.secondary' mb={1.5}>
+              <Typography variant="body2" color="text.secondary" mb={1.5}>
                 Select a role for the user(s)
               </Typography>
               <Stack gap={3} mb={3}>
-                <TextField sx={{ width: '100%', fontWeight: 500, fontSize: 20 }} select label='Role' variant='filled'>
+                <TextField sx={{ width: '100%', fontWeight: 500, fontSize: 20 }} select label="Role" variant="filled">
                   {Role.map(option => (
                     <MenuItem key={option.id} value={option.id}>
                       {option.name}
@@ -2604,7 +2633,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
                     borderRadius: '10px !important',
                   }}
                 >
-                  <AccordionSummary aria-controls='panel1d-content' id='panel1d-header' expanded={expanded === 'panel1'}>
+                  <AccordionSummary aria-controls="panel1d-content" id="panel1d-header"
+                                    expanded={expanded === 'panel1'}>
                     <Typography>View Permissions</Typography>
                   </AccordionSummary>
                   <AccordionDetails>
@@ -2623,10 +2653,10 @@ const Page = ({ bulkFormReset }: PageProps) => {
                           },
                         })}
                       >
-                        <Typography variant='h6'>Projects</Typography>
+                        <Typography variant="h6">Projects</Typography>
                         <Stack
                           gap={1}
-                          direction='row'
+                          direction="row"
                           sx={theme => ({
                             flexWrap: 'wrap',
                             '& > .MuiChip-root': {
@@ -2639,16 +2669,16 @@ const Page = ({ bulkFormReset }: PageProps) => {
                             },
                           })}
                         >
-                          <Chip label='Manage Projects' />
-                          <Chip label='View Projects' />
-                          <Chip label='Configure Projects' />
+                          <Chip label="Manage Projects" />
+                          <Chip label="View Projects" />
+                          <Chip label="Configure Projects" />
                         </Stack>
                       </Stack>
                       <Stack gap={1.5}>
-                        <Typography variant='h6'>Locations</Typography>
+                        <Typography variant="h6">Locations</Typography>
                         <Stack
                           gap={1}
-                          direction='row'
+                          direction="row"
                           sx={theme => ({
                             flexWrap: 'wrap',
                             '& > .MuiChip-root': {
@@ -2661,16 +2691,16 @@ const Page = ({ bulkFormReset }: PageProps) => {
                             },
                           })}
                         >
-                          <Chip label='Manage Locations' />
-                          <Chip label='View Locations' />
-                          <Chip label='Configure Locations' />
+                          <Chip label="Manage Locations" />
+                          <Chip label="View Locations" />
+                          <Chip label="Configure Locations" />
                         </Stack>
                       </Stack>
                       <Stack gap={1.5}>
-                        <Typography variant='h6'>Tickets</Typography>
+                        <Typography variant="h6">Tickets</Typography>
                         <Stack
                           gap={1}
-                          direction='row'
+                          direction="row"
                           sx={theme => ({
                             flexWrap: 'wrap',
                             '& > .MuiChip-root': {
@@ -2683,16 +2713,16 @@ const Page = ({ bulkFormReset }: PageProps) => {
                             },
                           })}
                         >
-                          <Chip label='Manage Tickets' />
-                          <Chip label='View Tickets' />
-                          <Chip label='Configure Tickets' />
+                          <Chip label="Manage Tickets" />
+                          <Chip label="View Tickets" />
+                          <Chip label="Configure Tickets" />
                         </Stack>
                       </Stack>
                       <Stack gap={1.5}>
-                        <Typography variant='h6'>Users</Typography>
+                        <Typography variant="h6">Users</Typography>
                         <Stack
                           gap={1}
-                          direction='row'
+                          direction="row"
                           sx={theme => ({
                             flexWrap: 'wrap',
                             '& > .MuiChip-root': {
@@ -2704,23 +2734,24 @@ const Page = ({ bulkFormReset }: PageProps) => {
                             },
                           })}
                         >
-                          <Chip label='Manage Users' />
-                          <Chip label='View Users' />
-                          <Chip label='Configure Users' />
+                          <Chip label="Manage Users" />
+                          <Chip label="View Users" />
+                          <Chip label="Configure Users" />
                         </Stack>
                       </Stack>
                     </Stack>
                   </AccordionDetails>
                 </Accordion>
               </Stack>
-              <Typography variant='subtitle1' mb={1}>
+              <Typography variant="subtitle1" mb={1}>
                 Choose License
               </Typography>
-              <Typography variant='body2' color='text.secondary' mb={1.5}>
+              <Typography variant="body2" color="text.secondary" mb={1.5}>
                 Select a License for team members that you are about to invite
               </Typography>
               <Stack gap={3} mb={3}>
-                <TextField sx={{ width: '100%', fontWeight: 500, fontSize: 20 }} select label='License' variant='filled'>
+                <TextField sx={{ width: '100%', fontWeight: 500, fontSize: 20 }} select label="License"
+                           variant="filled">
                   {License.map(option => (
                     <MenuItem key={option.id} value={option.id}>
                       {option.name}
@@ -2730,17 +2761,18 @@ const Page = ({ bulkFormReset }: PageProps) => {
               </Stack>
               <Stack gap={2}>
                 <Stack>
-                  <Typography variant='subtitle1' mb={1}>
+                  <Typography variant="subtitle1" mb={1}>
                     Send Invites
                   </Typography>
-                  <Typography variant='body2' color='text.secondary' mb={0.5}>
-                    Email invitations will be sent to the users. Once accepted, they will gain access to the selected role.
+                  <Typography variant="body2" color="text.secondary" mb={0.5}>
+                    Email invitations will be sent to the users. Once accepted, they will gain access to the selected
+                    role.
                   </Typography>
                   <TextField
                     fullWidth
-                    label='Email'
-                    placeholder='name@email.com'
-                    name='sendInvites'
+                    label="Email"
+                    placeholder="name@email.com"
+                    name="sendInvites"
                     multiline
                     rows={3}
                     sx={{
@@ -2749,17 +2781,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   />
                 </Stack>
                 <Stack>
-                  <Typography variant='subtitle1' mb={1}>
+                  <Typography variant="subtitle1" mb={1}>
                     Invitation Message
                   </Typography>
-                  <Typography variant='body2' color='text.secondary' mb={1.5}>
+                  <Typography variant="body2" color="text.secondary" mb={1.5}>
                     Enter an invitation message to be sent to the users
                   </Typography>
                   <TextField
                     fullWidth
-                    label='Message'
-                    placeholder='Type your invitation message here'
-                    name='inviteMessage'
+                    label="Message"
+                    placeholder="Type your invitation message here"
+                    name="inviteMessage"
                     multiline
                     rows={3}
                     sx={{
@@ -2773,11 +2805,11 @@ const Page = ({ bulkFormReset }: PageProps) => {
         }
       />
       <CustomDialog
-        id='dialog-deletion'
+        id="dialog-deletion"
         isOpen={isDeleteDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='error.main'
+        iconBackgroundColor="error.main"
         title={isRowLevelAction ? 'Delete User' : 'Delete User(s)'}
         content={isRowLevelAction ? 'Are you sure you want to delete this user?' : 'Are you sure you want to delete the selected user(s)?'}
         button1Text={'No'}
@@ -2800,12 +2832,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isDisableDialogOpen}
         onClose={handleDialogClose}
         icon={isRowLevelAction ? faUserSlash : faUsersSlash}
-        iconBackgroundColor='warning.main'
+        iconBackgroundColor="warning.main"
         title={isRowLevelAction ? 'Disable User' : 'Disable User(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction ? 'Are you sure you want to disable this user?' : 'Are you sure you want to disable the selected user(s)?'}
               </Typography>
             </Stack>
@@ -2831,12 +2863,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isRestoreDialogOpen}
         onClose={handleDialogClose}
         icon={faArrowsRotate}
-        iconBackgroundColor='info.main'
+        iconBackgroundColor="info.main"
         title={isRowLevelAction ? 'Restore User' : 'Restore User(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction ? 'Are you sure you want to restore this user?' : 'Are you sure you want to restore the selected user(s)?'}
               </Typography>
             </Stack>
@@ -2862,12 +2894,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isDeactivateDialogOpen}
         onClose={handleDialogClose}
         icon={faUserSlash}
-        iconBackgroundColor='warning.main'
+        iconBackgroundColor="warning.main"
         title={isRowLevelAction ? 'Deactivate User' : 'Deactivate User(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction ? 'Are you sure you want to deactivate this user?' : 'Are you sure you want to deactivate the selected user(s)?'}
               </Typography>
             </Stack>
@@ -2893,12 +2925,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isReactivateDialogOpen}
         onClose={handleDialogClose}
         icon={faArrowsRotate}
-        iconBackgroundColor='success.main'
+        iconBackgroundColor="success.main"
         title={isRowLevelAction ? 'Reactivate User' : 'Reactivate User(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction ? 'Are you sure you want to reactivate this user?' : 'Are you sure you want to reactivate the selected user(s)?'}
               </Typography>
             </Stack>
@@ -2924,12 +2956,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isResendActivationDialogOpen}
         onClose={handleDialogClose}
         icon={faArrowsRotate}
-        iconBackgroundColor='info.main'
+        iconBackgroundColor="info.main"
         title={isRowLevelAction ? 'Resend Activation Email' : 'Resend Activation Email(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction
                   ? 'Are you sure you want to resend the activation email to this user?'
                   : 'Are you sure you want to resend activation emails to the selected user(s)?'}
@@ -2957,12 +2989,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isPasswordResetDialogOpen}
         onClose={handleDialogClose}
         icon={faArrowsRotate}
-        iconBackgroundColor='primary.main'
+        iconBackgroundColor="primary.main"
         title={isRowLevelAction ? 'Reset Password' : 'Reset Password(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction
                   ? 'Are you sure you want to send a password reset email to this user?'
                   : 'Are you sure you want to send password reset emails to the selected user(s)?'}
@@ -2992,12 +3024,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isUnlockDialogOpen}
         onClose={handleDialogClose}
         icon={faArrowsRotate}
-        iconBackgroundColor='success.main'
+        iconBackgroundColor="success.main"
         title={isRowLevelAction ? 'Unlock User' : 'Unlock User(s)'}
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">
                 {isRowLevelAction ? 'Are you sure you want to unlock this user?' : 'Are you sure you want to unlock the selected user(s)?'}
               </Typography>
             </Stack>
@@ -3026,17 +3058,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
         isOpen={isDeleteIndividualDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='error.main'
-        title='Delete User'
+        iconBackgroundColor="error.main"
+        title="Delete User"
         content={
           <>
-            <Stack gap={1} alignItems='center'>
-              <Typography variant='body2'>Are you sure you want to delete the selected user?</Typography>
+            <Stack gap={1} alignItems="center">
+              <Typography variant="body2">Are you sure you want to delete the selected user?</Typography>
               {selectedRowIds.length > 0 &&
                 (() => {
                   const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
                   return selectedUser ? (
-                    <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
                       {selectedUser.firstName} {selectedUser.lastName} ({selectedUser.email})
                     </Typography>
                   ) : null;
@@ -3070,10 +3102,15 @@ const Page = ({ bulkFormReset }: PageProps) => {
         contentPadding={0}
         actionButton={
           <>
-            {<Button variant='contained'>Save</Button>}
+            {
+              <Button id="save-btn-slider-save" variant="contained" disabled={isBulkSaveDisabled}
+                      onClick={triggerSaveBulkData}>
+                Save
+              </Button>
+            }
 
             {
-              <Button onClick={BulkCreationDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+              <Button onClick={BulkCreationDrawerClose} variant="text" sx={{ color: 'inherit' }}>
                 Close
               </Button>
             }
@@ -3082,7 +3119,12 @@ const Page = ({ bulkFormReset }: PageProps) => {
         content={
           <>
             <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
-              <BulkCreationDrawer resetForm={bulkFormReset} closeDrawer={BulkCreationDrawerClose} />
+              <BulkCreationDrawer
+                resetForm={bulkFormReset}
+                closeDrawer={BulkCreationDrawerClose}
+                onSaveStatusChange={setIsBulkSaveDisabled}
+                onSaveHandlerReady={handleSaveHandlerReady}
+              />
             </Scrollbar>
           </>
         }
@@ -3104,11 +3146,11 @@ const Page = ({ bulkFormReset }: PageProps) => {
         <SnackbarContent
           message={
             <Box sx={{ width: '100%', minWidth: 200 }}>
-              <Typography variant='body1' sx={{ mb: 1, color: 'white' }}>
+              <Typography variant="body1" sx={{ mb: 1, color: 'white' }}>
                 {progressMessage} {Math.round(deleteProgress)}%
               </Typography>
               <LinearProgress
-                variant='determinate'
+                variant="determinate"
                 value={deleteProgress}
                 sx={{
                   '& .MuiLinearProgress-bar': {
@@ -3122,9 +3164,10 @@ const Page = ({ bulkFormReset }: PageProps) => {
             </Box>
           }
           action={
-            <IconButton size='small' aria-label='close' color='inherit' onClick={() => setOpenSnackbar(false)}>
+            <IconButton size="small" aria-label="close" color="inherit" onClick={() => setOpenSnackbar(false)}>
               <SvgIcon>
-                <path d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z' />
+                <path
+                  d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
               </SvgIcon>
             </IconButton>
           }

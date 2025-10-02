@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { FC, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -9,10 +9,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 
 import { UiContextType } from 'src/providers/ui';
 import type { File } from 'src/components/file-dropzone';
-import { FileDropzone } from 'src/components/file-dropzone';
 import {
-  Avatar,
-  AvatarGroup,
   Box,
   Button,
   MenuItem,
@@ -20,32 +17,22 @@ import {
   Skeleton,
   Stack,
   SvgIcon,
-
   TextField,
   Tooltip,
   Typography,
-  useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { locationRows } from 'src/app/dashboard/my-projects/table-data/project-locations';
 import { bulkUploadRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFileArrowDown, faPlus, faTrash } from '@fortawesome/pro-light-svg-icons';
+import { faPlus } from '@fortawesome/pro-light-svg-icons';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
-  formatCustomCompleteDate,
   StyledDataGrid,
 } from 'src/custom-components/reusable-functions/functions';
-import {
-  GridCellEditStopParams,
-  GridCellEditStopReasons,
-  GridColDef,
-  GridDensity,
-  MuiEvent,
-} from '@mui/x-data-grid-premium';
+import { GridColDef, GridDensity } from '@mui/x-data-grid-premium';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
   AvatarBackgroundColor,
@@ -53,10 +40,7 @@ import {
   getLighterColorByIndex,
 } from 'src/custom-components/avatar-background-color/avatarBgColor';
 
-import {
-  AdvancedFiltersPanelRef,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { AdvancedFiltersPanelRef } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { GridCellParams } from '@mui/x-data-grid';
 import { CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon } from '@mui/icons-material';
 import { Workspace } from '@/types/workspaces';
@@ -116,7 +100,7 @@ interface UsersRowType {
 
 interface BulkUpdateDrawerProps {
   onNext?: () => void | any;
-  closeDrawer?: () => void | any;
+  closeDrawer?: (saveTriggered?: boolean) => void | any;
   currentStep?: number;
   formNextEnable?: boolean;
   setUploadDone?: React.Dispatch<React.SetStateAction<boolean>>;
@@ -130,6 +114,8 @@ interface BulkUpdateDrawerProps {
   isErrorEditable?: boolean;
   setErrorEditable?: (editable: boolean) => void;
   setRowWithErrors?: (errors: UsersRowType[]) => void;
+  onSaveStatusChange?: (isDisabled: boolean) => void;
+  onSaveHandlerReady?: (handler: () => void) => void;
 }
 
 export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
@@ -148,6 +134,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                                                                 isErrorEditable = false,
                                                                 setErrorEditable,
                                                                 setRowWithErrors,
+                                                                onSaveStatusChange,
+                                                                onSaveHandlerReady,
                                                               }) => {
   const loading = useLoadingDelay(1000);
   const router = useRouter();
@@ -184,6 +172,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const [allWorkSpacesList, setAllWorkSpacesList] = useState<Workspace[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveTriggered, setSaveTriggered] = useState(false);
 
 
   const handleDownload = () => {
@@ -333,13 +322,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const handleSaveAll = async () => {
+    debugger;
 
+    setSaveTriggered(true);
     setIsSaving(true);
 
-    // Only save rows that have content
+    // Only save rows that have content and are not already saved
     let rowsWithContent = rowsAssetDecom.filter(row => {
       const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
-      return hasContent;
+      const isNotSaved = row.saveStatus !== 'saved';
+      return hasContent && isNotSaved;
     });
 
     // Validate all rows before saving
@@ -492,6 +484,9 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const handleDrawerClose = () => {
     setDraweropen(false);
+    if (closeDrawer) {
+      closeDrawer(saveTriggered);
+    }
   };
 // ------- Data grid Rows -------
 
@@ -1191,6 +1186,33 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   }, []);
 
+  // Sync save button disabled state with parent component
+  useEffect(() => {
+    if (onSaveStatusChange) {
+      const isDisabled =
+        isSaving ||
+        rowsAssetDecom.filter(row => {
+          const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+          const isNotSaved = row.saveStatus !== 'saved';
+          return hasContent && isNotSaved;
+        }).length === 0 ||
+        rowsAssetDecom.some(row => {
+          const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+          return hasContent && row.validationErrors && Object.keys(row.validationErrors).length > 0;
+        });
+
+      onSaveStatusChange(isDisabled);
+    }
+  }, [rowsAssetDecom, isSaving, onSaveStatusChange]);
+
+  // Expose handleSaveAll function to parent component
+  useEffect(() => {
+    if (onSaveHandlerReady) {
+      onSaveHandlerReady(handleSaveAll);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onSaveHandlerReady]);
+
   return (
     <>
       <Grid container>
@@ -1329,14 +1351,20 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
                     {/* Save Button */}
                     <Button
+                      id="save-all-btn"
                       variant="contained"
                       onClick={handleSaveAll}
                       disabled={
                         isSaving ||
                         rowsAssetDecom.filter(row => {
                           const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
-                          return hasContent;
-                        }).length === 0
+                          const isNotSaved = row.saveStatus !== 'saved';
+                          return hasContent && isNotSaved;
+                        }).length === 0 ||
+                        rowsAssetDecom.some(row => {
+                          const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+                          return hasContent && row.validationErrors && Object.keys(row.validationErrors).length > 0;
+                        })
                       }
                       startIcon={isSaving ?
                         <RefreshIcon sx={{ animation: 'spin 1s linear infinite' }} /> :
