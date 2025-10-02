@@ -102,6 +102,7 @@ const Page = () => {
   const [typeName, setTypeName] = useState<string>('');
   const [isDescriptionValue, setDescriptionValue] = useState<string>('');
   const [isMaxLength, setMaxLength] = useState<number>(500);
+  const [typeNameError, setTypeNameError] = useState<string>('');
   const [existingCategories, setExistingCategories] = useState<{ id: string; name: string; isDefault: boolean }[]>([]);
   const [newCategories, setNewCategories] = useState<string[]>([]);
   const [categoriesToDelete, setCategoriesToDelete] = useState<string[]>([]);
@@ -145,8 +146,11 @@ const Page = () => {
 
   const handleCreateLocationType = async () => {
     try {
-      if (!typeName.trim()) {
-        showSnackbar('error', 'Type name is required');
+      // Validate type name
+      if (!validateTypeName(typeName)) {
+        if (!typeName.trim()) {
+          showSnackbar('error', 'Type name is required');
+        }
         return;
       }
 
@@ -177,7 +181,7 @@ const Page = () => {
       await fetchLocationTypes();
     } catch (error) {
       console.error('Error creating location type:', error);
-      showSnackbar('error', 'Failed to create location type');
+      showSnackbar('error', 'Unable to create the location type. Please try again.');
     } finally {
       setIsCreating(false);
     }
@@ -185,8 +189,16 @@ const Page = () => {
 
   const handleUpdateLocationType = async () => {
     try {
-      if (!editingLocationType || !typeName.trim()) {
-        showSnackbar('error', 'Type name is required');
+      if (!editingLocationType) {
+        showSnackbar('error', 'No location type selected for editing');
+        return;
+      }
+
+      // Validate type name
+      if (!validateTypeName(typeName)) {
+        if (!typeName.trim()) {
+          showSnackbar('error', 'Type name is required');
+        }
         return;
       }
 
@@ -271,11 +283,41 @@ const Page = () => {
   const resetForm = () => {
     setTypeName('');
     setDescriptionValue('');
+    setTypeNameError('');
     setExistingCategories([]);
     setNewCategories([]);
     setCategoriesToDelete([]);
     setNewCategory('');
     setEditingLocationType(null);
+  };
+
+  const validateTypeName = (name: string) => {
+    const trimmedName = name.trim();
+
+    // Check if name is empty
+    if (!trimmedName) {
+      setTypeNameError('');
+      return false;
+    }
+
+    // Check if name exceeds 50 characters
+    if (trimmedName.length > 50) {
+      setTypeNameError('Type name must not exceed 50 characters');
+      return false;
+    }
+
+    // Check for duplicates (excluding the current editing type)
+    const isDuplicate = locationTypes.some(
+      locationType => locationType.name.toLowerCase() === trimmedName.toLowerCase() && locationType.id !== editingLocationType?.id
+    );
+
+    if (isDuplicate) {
+      setTypeNameError('Location Type already exists. Please use another.');
+      return false;
+    }
+
+    setTypeNameError('');
+    return true;
   };
 
   const openEditDrawer = (locationType: LocationType) => {
@@ -857,7 +899,7 @@ const Page = () => {
               >
                 Cancel
               </Button>
-              <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isCreating}>
+              <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || !!typeNameError || isCreating}>
                 {isCreating ? 'Creating...' : 'Create'}
               </Button>
             </>
@@ -886,7 +928,15 @@ const Page = () => {
                           placeholder='Type Name'
                           fullWidth
                           value={typeName}
-                          onChange={e => setTypeName(e.target.value)}
+                          onChange={e => {
+                            setTypeName(e.target.value);
+                            validateTypeName(e.target.value);
+                          }}
+                          inputProps={{
+                            maxLength: 50,
+                          }}
+                          error={!!typeNameError}
+                          helperText={typeNameError}
                           sx={{
                             flexGrow: 1,
                             '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -1093,7 +1143,7 @@ const Page = () => {
               >
                 Cancel
               </Button>
-              <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isUpdating}>
+              <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || !!typeNameError || isUpdating}>
                 {isUpdating ? 'Updating...' : 'Update'}
               </Button>
             </>
@@ -1122,7 +1172,15 @@ const Page = () => {
                           placeholder='Type Name'
                           fullWidth
                           value={typeName}
-                          onChange={e => setTypeName(e.target.value)}
+                          onChange={e => {
+                            setTypeName(e.target.value);
+                            validateTypeName(e.target.value);
+                          }}
+                          inputProps={{
+                            maxLength: 50,
+                          }}
+                          error={!!typeNameError}
+                          helperText={typeNameError}
                           sx={{
                             flexGrow: 1,
                             '&.MuiTextField-root .MuiInputBase-root:hover': {
