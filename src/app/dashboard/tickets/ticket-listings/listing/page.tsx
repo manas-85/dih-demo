@@ -5615,17 +5615,7 @@ const Page = () => {
                 </Step>
               ))}
             </Stepper>
-            {/* <Stepper
-              sx={{ minWidth: '650px' }}
-              nonLinear
-              activeStep={activeStep}
-            >
-              {steps1.map((label) => (
-                <Step key={label}>
-                  <StepButton>{label}</StepButton>
-                </Step>
-              ))}
-            </Stepper> */}
+            
           </>
         }
         actionButton={
