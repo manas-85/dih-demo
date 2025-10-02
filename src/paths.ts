@@ -291,6 +291,7 @@ export const paths = {
     auditLog: {
       index: '/dashboard/audit-log',
     },
+    locationConfigurationManagement: '/dashboard/location-configuration-management',
     aiPage: {
       index: '/dashboard/ai-page',
     },

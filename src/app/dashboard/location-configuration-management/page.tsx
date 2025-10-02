@@ -1,16 +1,7 @@
 'use client';
 
 import React, { ElementRef, useEffect, useState } from 'react';
-import {
-  faEllipsisStrokeVertical,
-  faFileExport,
-  faPlus,
-  faTableColumns,
-  faTrash,
-  faEdit,
-  faArrowsRotate,
-  faDownload,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash, faEdit, faArrowsRotate, faDownload } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import CloseIcon from '@mui/icons-material/Close';
@@ -76,6 +67,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
 import { locationsApi } from 'src/app/api/locations';
 import { LocationType, CreateLocationTypeRequest, UpdateLocationTypeRequest, AddCategoryRequest } from 'src/types/location-types';
+import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -616,11 +608,7 @@ const Page = () => {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title='Location Types'
-          showProjectInfo={true}
-          subTitle='Fundamental infrastructure components configured and managed within the platform'
-        />
+        <NavInfo title='Location Types' showProjectInfo={true} subTitle='Fundamental infrastructure components configured and managed within the platform' />
       );
     }
   }, [isMounted, setComponent]);
@@ -631,728 +619,724 @@ const Page = () => {
 
   return (
     <>
-      <Box
-        sx={theme => ({
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          marginTop: '8px',
-        })}
-      ></Box>
-      <Card
-        sx={{
-          mt: 2,
-          minHeight: 'calc(100vh - 134px)',
-          position: 'relative',
-          marginLeft: 2,
-          marginRight: 2,
-        }}
-      >
-        <div style={{ height: 'calc(100vh - 118px)' }}>
-          <StyledDataGrid
-            apiRef={apiRef}
-            rows={filteredLocationTypes}
-            columns={columns}
-            density='standard'
-            sx={dataGridStylesListView}
-            pagination={showPagination}
-            loading={isLoading}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 100,
+      <UserGroupPermissionGuard>
+        <Box
+          sx={theme => ({
+            borderBottom: '1px solid',
+            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+            marginTop: '8px',
+          })}
+        ></Box>
+        <Card
+          sx={{
+            mt: 2,
+            minHeight: 'calc(100vh - 134px)',
+            position: 'relative',
+            marginLeft: 2,
+            marginRight: 2,
+          }}
+        >
+          <div style={{ height: 'calc(100vh - 118px)' }}>
+            <StyledDataGrid
+              apiRef={apiRef}
+              rows={filteredLocationTypes}
+              columns={columns}
+              density='standard'
+              sx={dataGridStylesListView}
+              pagination={showPagination}
+              loading={isLoading}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
                 },
-              },
-              sorting: {
-                sortModel: [{ field: 'name', sort: 'asc' }],
-              },
-            }}
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                ...(isFilterActive === false && {
-                  placement: 'bottom-end',
-                }),
-              },
-              toolbar: {
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: isLoading,
-                showCreateButton: true,
-                buttonText: 'Create',
-                singleButtonIcon: faPlus,
-                onCreateButtonClick: () => {
-                  resetForm();
-                  setCreateDrawer(true);
+                sorting: {
+                  sortModel: [{ field: 'name', sort: 'asc' }],
                 },
-                RowSelectionModel: rowSelectionModel,
-                showCustomMenuButton: selectedRows.length > 0,
-                onTrashButtonClick: () => {
-                  if (selectedRows.length === 1) {
-                    const locationType = locationTypes.find(lt => lt.id === selectedRows[0]);
-                    if (locationType) {
-                      openDeleteDialog(locationType);
+              }}
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  setFilterButtonEl,
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  loadingState: isLoading,
+                  showCreateButton: true,
+                  buttonText: 'Create',
+                  singleButtonIcon: faPlus,
+                  onCreateButtonClick: () => {
+                    resetForm();
+                    setCreateDrawer(true);
+                  },
+                  RowSelectionModel: rowSelectionModel,
+                  showCustomMenuButton: selectedRows.length > 0,
+                  onTrashButtonClick: () => {
+                    if (selectedRows.length === 1) {
+                      const locationType = locationTypes.find(lt => lt.id === selectedRows[0]);
+                      if (locationType) {
+                        openDeleteDialog(locationType);
+                      }
+                    } else if (selectedRows.length > 1) {
+                      // For multiple selections, show bulk delete confirmation
+                      setDeleteDialogData({
+                        id: 'bulk',
+                        name: `${selectedRows.length} Location Types`,
+                        hasLocations: false,
+                      });
+                      setDialogOpen(true);
                     }
-                  } else if (selectedRows.length > 1) {
-                    // For multiple selections, show bulk delete confirmation
-                    setDeleteDialogData({
-                      id: 'bulk',
-                      name: `${selectedRows.length} Location Types`,
-                      hasLocations: false,
-                    });
-                    setDialogOpen(true);
-                  }
+                  },
+                  showEllipsisButton: false,
+                  showEllipsisMenuButton: false,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: (searchValue: string) => {
+                    // Handle custom search filtering by Type column
+                    handleSearchFilter(searchValue);
+                  },
+                  showExportButton: true,
+                  onExportButtonClick: handleExportButtonClick,
+                  exportButtonText: 'Export',
+                  exportButtonIcon: faDownload,
+                  csvOptions: {
+                    fileName: 'Location_Types_Export',
+                    delimiter: ',',
+                    utf8WithBom: true,
+                  },
+                  printOptions: {
+                    allColumns: false,
+                    fields: ['name', 'description', 'createdAt'],
+                  },
+                  exportMenuItems: [
+                    {
+                      label: 'Export',
+                      icon: faDownload,
+                      onClick: () => {
+                        handleExport('CSV');
+                        handleExportMenuClose();
+                      },
+                    },
+                    {
+                      label: 'Print',
+                      icon: faArrowsRotate,
+                      onClick: () => {
+                        handleExport('Print');
+                        handleExportMenuClose();
+                      },
+                    },
+                  ],
                 },
-                showEllipsisButton: false,
-                showEllipsisMenuButton: false,
-                showSearchBar: true,
-                searchPlaceholder: 'Search',
-                enableRealTimeFiltering: false,
-                onSearchSubmit: (searchValue: string) => {
-                  // Handle custom search filtering by Type column
-                  handleSearchFilter(searchValue);
-                },
-                showExportButton: true,
-                onExportButtonClick: handleExportButtonClick,
-                exportButtonText: 'Export',
-                exportButtonIcon: faDownload,
-                csvOptions: {
-                  fileName: 'Location_Types_Export',
-                  delimiter: ',',
-                  utf8WithBom: true,
-                },
-                printOptions: {
-                  allColumns: false,
-                  fields: ['name', 'description', 'createdAt'],
-                },
-                exportMenuItems: [
-                  {
-                    label: 'Export',
-                    icon: faDownload,
-                    onClick: () => {
-                      handleExport('CSV');
-                      handleExportMenuClose();
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                      display: 'none',
                     },
                   },
-                  {
-                    label: 'Print',
-                    icon: faArrowsRotate,
-                    onClick: () => {
-                      handleExport('Print');
-                      handleExportMenuClose();
-                    },
-                  },
-                ],
-              },
-              columnsPanel: {
-                sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
-                    display: 'none',
-                  },
                 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            disableVirtualization
-            onRowSelectionModelChange={newRowSelectionModel => {
-              setSelectedRows(newRowSelectionModel as string[]);
-              setRowSelectionModel(newRowSelectionModel.length > 0);
-            }}
-            getRowId={row => row.id}
-          />
-        </div>
-      </Card>
-      <Menu
-        id='project-menu'
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
-        onClose={() => {
-          handleClose();
-        }}
-        MenuListProps={{
-          'aria-labelledby': 'project-menu',
-        }}
-      >
-        <MenuItem
-          onClick={() => {
-            if (selectedRowId) {
-              const locationType = locationTypes.find(lt => lt.id === selectedRowId);
-              if (locationType) {
-                openEditDrawer(locationType);
-              }
-            }
+              }}
+              pageSizeOptions={[25, 50, 100]}
+              checkboxSelection
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              disableVirtualization
+              onRowSelectionModelChange={newRowSelectionModel => {
+                setSelectedRows(newRowSelectionModel as string[]);
+                setRowSelectionModel(newRowSelectionModel.length > 0);
+              }}
+              getRowId={row => row.id}
+            />
+          </div>
+        </Card>
+        <Menu
+          id='project-menu'
+          anchorEl={anchorProjectBtn}
+          open={openProjectBtn}
+          onClose={() => {
             handleClose();
           }}
-        >
-          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
-          Edit
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            if (selectedRowId) {
-              const locationType = locationTypes.find(lt => lt.id === selectedRowId);
-              if (locationType) {
-                openDeleteDialog(locationType);
-              }
-            }
-            handleClose();
+          MenuListProps={{
+            'aria-labelledby': 'project-menu',
           }}
-          sx={{ color: 'error.main' }}
         >
-          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-          Delete
-        </MenuItem>
-      </Menu>
-      <CustomDialog
-        isOpen={isDialogOpen}
-        onClose={handleDialogClose}
-        icon={faTrash}
-        iconBackgroundColor='#FF1100'
-        title={deleteDialogData?.hasLocations ? 'Cannot Delete Location Type' : 'Delete Location Type'}
-        content={
-          deleteDialogData?.hasLocations
-            ? `This location type cannot be deleted because it has active locations created against it.`
-            : deleteDialogData?.id === 'bulk'
-              ? `Are you sure you want to delete ${selectedRows.length} location types? This action cannot be undone.`
-              : `Are you sure you want to delete "${deleteDialogData?.name}"?`
-        }
-        button1Text={'Cancel'}
-        button2Text={'Delete'}
-        Button1={() => {
-          setDialogOpen(false);
-          setDeleteDialogData(null);
-        }}
-        Button2={() => {
-          if (deleteDialogData && !deleteDialogData.hasLocations) {
-            if (deleteDialogData.id === 'bulk') {
-              // Handle bulk deletion
-              handleBulkDelete();
-            } else {
-              // Handle single deletion
-              handleDeleteLocationType(deleteDialogData.id);
-            }
-          } else {
+          <MenuItem
+            onClick={() => {
+              if (selectedRowId) {
+                const locationType = locationTypes.find(lt => lt.id === selectedRowId);
+                if (locationType) {
+                  openEditDrawer(locationType);
+                }
+              }
+              handleClose();
+            }}
+          >
+            <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+            Edit
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              if (selectedRowId) {
+                const locationType = locationTypes.find(lt => lt.id === selectedRowId);
+                if (locationType) {
+                  openDeleteDialog(locationType);
+                }
+              }
+              handleClose();
+            }}
+            sx={{ color: 'error.main' }}
+          >
+            <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+            Delete
+          </MenuItem>
+        </Menu>
+        <CustomDialog
+          isOpen={isDialogOpen}
+          onClose={handleDialogClose}
+          icon={faTrash}
+          iconBackgroundColor='#FF1100'
+          title={deleteDialogData?.hasLocations ? 'Cannot Delete Location Type' : 'Delete Location Type'}
+          content={
+            deleteDialogData?.hasLocations
+              ? `This location type cannot be deleted because it has active locations created against it.`
+              : deleteDialogData?.id === 'bulk'
+                ? `Are you sure you want to delete ${selectedRows.length} location types? This action cannot be undone.`
+                : `Are you sure you want to delete "${deleteDialogData?.name}"?`
+          }
+          button1Text={'Cancel'}
+          button2Text={'Delete'}
+          Button1={() => {
             setDialogOpen(false);
             setDeleteDialogData(null);
+          }}
+          Button2={() => {
+            if (deleteDialogData && !deleteDialogData.hasLocations) {
+              if (deleteDialogData.id === 'bulk') {
+                // Handle bulk deletion
+                handleBulkDelete();
+              } else {
+                // Handle single deletion
+                handleDeleteLocationType(deleteDialogData.id);
+              }
+            } else {
+              setDialogOpen(false);
+              setDeleteDialogData(null);
+            }
+          }}
+        />
+
+        <CustomDrawer
+          isOpen={createDrawer}
+          onClose={() => {
+            setCreateDrawer(false);
+            resetForm();
+          }}
+          title={'Location Types'}
+          subTitle={'Create Type'}
+          drawerWidth={'50vw'}
+          actionButton={
+            <>
+              <Button
+                onClick={() => {
+                  setCreateDrawer(false);
+                  resetForm();
+                }}
+                variant='text'
+                sx={{ color: 'inherit' }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isCreating}>
+                {isCreating ? 'Creating...' : 'Create'}
+              </Button>
+            </>
           }
-        }}
-      />
+          content={
+            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+              <Stack p={'2px'}>
+                <Table
+                  className='editable-tasks-drawer noRowBorders standardPadding'
+                  sx={{
+                    minWidth: 700,
+                    '& .MuiTableCell-body:first-child': {
+                      width: '226px',
+                      color: 'text.secondary',
+                    },
+                  }}
+                >
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>
+                        Type <sup className='required-asterisk'>*</sup>
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type='text'
+                          placeholder='Type Name'
+                          fullWidth
+                          value={typeName}
+                          onChange={e => setTypeName(e.target.value)}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden', // Prevent scrollbar from appearing
+                            },
+                            '& .MuiFilledInput-input': {
+                              paddingTop: '16px !important',
+                              paddingBottom: '14px !important',
+                            },
+                            mb: 1,
+                          }}
+                        />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Description</TableCell>
+                      <TableCell>
+                        <TextField
+                          fullWidth
+                          placeholder='Add Description'
+                          className='no-label-textarea-field'
+                          value={isDescriptionValue}
+                          onChange={e => {
+                            setDescriptionValue(e.target.value);
+                          }}
+                          inputProps={{
+                            maxLength: isMaxLength,
+                          }}
+                          multiline={true}
+                          rows={3}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden', // Prevent scrollbar from appearing
+                            },
+                          }}
+                        />
+                        <div
+                          style={{
+                            textAlign: 'right',
+                            margin: '5px 10px -10px auto',
+                            fontSize: '0.75em',
+                            fontWeight: 300,
+                          }}
+                        >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell sx={{ verticalAlign: 'top !important' }}>
+                        <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Stack spacing={2}>
+                          {
+                            <>
+                              <Stack direction='row' spacing={1} alignItems='center'>
+                                <TextField
+                                  placeholder='Enter category name'
+                                  value={newCategory}
+                                  onChange={e => setNewCategory(e.target.value)}
+                                  onKeyPress={handleKeyPress}
+                                  size='small'
+                                  sx={{
+                                    flexGrow: 1,
+                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                      borderColor: 'neutral.200',
+                                    },
+                                    '& .MuiFormLabel-asterisk': {
+                                      color: 'error.main',
+                                    },
+                                    '& .MuiInputBase-root': {
+                                      overflow: 'hidden', // Prevent scrollbar from appearing
+                                    },
+                                    '& .MuiFilledInput-input': {
+                                      paddingTop: '16px !important',
+                                      paddingBottom: '14px !important',
+                                    },
+                                  }}
+                                />
+                                <Button variant='contained' color='primary' onClick={handleAddCategory} disabled={!newCategory.trim()}>
+                                  Add
+                                </Button>
+                              </Stack>
 
-      <CustomDrawer
-        isOpen={createDrawer}
-        onClose={() => {
-          setCreateDrawer(false);
-          resetForm();
-        }}
-        title={'Location Types'}
-        subTitle={'Create Type'}
-        drawerWidth={'50vw'}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                setCreateDrawer(false);
-                resetForm();
-              }}
-              variant='text'
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isCreating}>
-              {isCreating ? 'Creating...' : 'Create'}
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack p={'2px'}>
-              <Table
-                className='editable-tasks-drawer noRowBorders standardPadding'
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
-                }}
-              >
-                <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      Type <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        type='text'
-                        placeholder='Type Name'
-                        fullWidth
-                        value={typeName}
-                        onChange={e => setTypeName(e.target.value)}
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden', // Prevent scrollbar from appearing
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                          mb: 1,
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Description</TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        placeholder='Add Description'
-                        className='no-label-textarea-field'
-                        value={isDescriptionValue}
-                        onChange={e => {
-                          setDescriptionValue(e.target.value);
-                        }}
-                        inputProps={{
-                          maxLength: isMaxLength,
-                        }}
-                        multiline={true}
-                        rows={3}
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden', // Prevent scrollbar from appearing
-                          },
-                        }}
-                      />
-                      <div
-                        style={{
-                          textAlign: 'right',
-                          margin: '5px 10px -10px auto',
-                          fontSize: '0.75em',
-                          fontWeight: 300,
-                        }}
-                      >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell sx={{ verticalAlign: 'top !important' }}>
-                      <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Stack spacing={2}>
-                        {
-                          <>
-                            <Stack direction='row' spacing={1} alignItems='center'>
-                              <TextField
-                                placeholder='Enter category name'
-                                value={newCategory}
-                                onChange={e => setNewCategory(e.target.value)}
-                                onKeyPress={handleKeyPress}
-                                size='small'
-                                sx={{
-                                  flexGrow: 1,
-                                  '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                    borderColor: 'neutral.200',
-                                  },
-                                  '& .MuiFormLabel-asterisk': {
-                                    color: 'error.main',
-                                  },
-                                  '& .MuiInputBase-root': {
-                                    overflow: 'hidden', // Prevent scrollbar from appearing
-                                  },
-                                  '& .MuiFilledInput-input': {
-                                    paddingTop: '16px !important',
-                                    paddingBottom: '14px !important',
-                                  },
-                                }}
-                              />
-                              <Button variant='contained' color='primary' onClick={handleAddCategory} disabled={!newCategory.trim()}>
-                                Add
-                              </Button>
-                            </Stack>
-
-                            {(newCategories.length > 0 || existingCategories.length > 0) && (
-                              <Stack spacing={2}>
-                                {existingCategories.length > 0 && (
-                                  <Stack spacing={1}>
-                                    <Typography variant='body2' color='text.secondary'>
-                                      Existing Categories:
-                                    </Typography>
-                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                      {existingCategories.map(category => (
-                                        <Chip
-                                          key={category.id}
-                                          label={category.name}
-                                          onDelete={
-                                            category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)
-                                          }
-                                          color={category.isDefault ? 'default' : 'primary'}
-                                          variant='outlined'
-                                          size='small'
-                                          sx={{
-                                            ...(category.isDefault && {
-                                              backgroundColor: 'grey.100',
-                                              color: 'text.secondary',
-                                              '& .MuiChip-deleteIcon': {
-                                                display: 'none',
-                                              },
-                                            }),
-                                          }}
-                                        />
-                                      ))}
-                                    </Stack>
-                                  </Stack>
-                                )}
-
-                                {newCategories.length > 0 && (
-                                  <Stack spacing={1}>
-                                    <Typography variant='body2' color='text.secondary'>
-                                      New Categories:
-                                    </Typography>
-                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                      {newCategories.map((category, index) => (
-                                        <Chip
-                                          key={`new-${index}`}
-                                          label={category}
-                                          onDelete={() => handleRemoveNewCategory(category)}
-                                          color='success'
-                                          variant='outlined'
-                                          size='small'
-                                        />
-                                      ))}
-                                    </Stack>
-                                  </Stack>
-                                )}
-
-                                {categoriesToDelete.length > 0 && (
-                                  <Stack spacing={1}>
-                                    <Typography variant='body2' color='error.main'>
-                                      Categories to be deleted:
-                                    </Typography>
-                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                      {categoriesToDelete.map(categoryId => {
-                                        // Find the category name from the original data
-                                        const categoryName =
-                                          editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
-                                        return (
+                              {(newCategories.length > 0 || existingCategories.length > 0) && (
+                                <Stack spacing={2}>
+                                  {existingCategories.length > 0 && (
+                                    <Stack spacing={1}>
+                                      <Typography variant='body2' color='text.secondary'>
+                                        Existing Categories:
+                                      </Typography>
+                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                        {existingCategories.map(category => (
                                           <Chip
-                                            key={`delete-${categoryId}`}
-                                            label={categoryName}
-                                            onDelete={() => handleRestoreCategory(categoryId, categoryName)}
-                                            color='error'
+                                            key={category.id}
+                                            label={category.name}
+                                            onDelete={category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)}
+                                            color={category.isDefault ? 'default' : 'primary'}
+                                            variant='outlined'
+                                            size='small'
+                                            sx={{
+                                              ...(category.isDefault && {
+                                                backgroundColor: 'grey.100',
+                                                color: 'text.secondary',
+                                                '& .MuiChip-deleteIcon': {
+                                                  display: 'none',
+                                                },
+                                              }),
+                                            }}
+                                          />
+                                        ))}
+                                      </Stack>
+                                    </Stack>
+                                  )}
+
+                                  {newCategories.length > 0 && (
+                                    <Stack spacing={1}>
+                                      <Typography variant='body2' color='text.secondary'>
+                                        New Categories:
+                                      </Typography>
+                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                        {newCategories.map((category, index) => (
+                                          <Chip
+                                            key={`new-${index}`}
+                                            label={category}
+                                            onDelete={() => handleRemoveNewCategory(category)}
+                                            color='success'
                                             variant='outlined'
                                             size='small'
                                           />
-                                        );
-                                      })}
+                                        ))}
+                                      </Stack>
                                     </Stack>
-                                  </Stack>
-                                )}
-                              </Stack>
-                            )}
-                          </>
-                        }
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
+                                  )}
 
-      {/* Edit Drawer */}
-      <CustomDrawer
-        isOpen={editDrawer}
-        onClose={() => {
-          setEditDrawer(false);
-          resetForm();
-        }}
-        title={'Location Types'}
-        subTitle={'Edit Type'}
-        drawerWidth={'50vw'}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                setEditDrawer(false);
-                resetForm();
-              }}
-              variant='text'
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isUpdating}>
-              {isUpdating ? 'Updating...' : 'Update'}
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack p={'2px'}>
-              <Table
-                className='editable-tasks-drawer noRowBorders standardPadding'
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
+                                  {categoriesToDelete.length > 0 && (
+                                    <Stack spacing={1}>
+                                      <Typography variant='body2' color='error.main'>
+                                        Categories to be deleted:
+                                      </Typography>
+                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                        {categoriesToDelete.map(categoryId => {
+                                          // Find the category name from the original data
+                                          const categoryName = editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
+                                          return (
+                                            <Chip
+                                              key={`delete-${categoryId}`}
+                                              label={categoryName}
+                                              onDelete={() => handleRestoreCategory(categoryId, categoryName)}
+                                              color='error'
+                                              variant='outlined'
+                                              size='small'
+                                            />
+                                          );
+                                        })}
+                                      </Stack>
+                                    </Stack>
+                                  )}
+                                </Stack>
+                              )}
+                            </>
+                          }
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </Stack>
+            </Scrollbar>
+          }
+        />
+
+        {/* Edit Drawer */}
+        <CustomDrawer
+          isOpen={editDrawer}
+          onClose={() => {
+            setEditDrawer(false);
+            resetForm();
+          }}
+          title={'Location Types'}
+          subTitle={'Edit Type'}
+          drawerWidth={'50vw'}
+          actionButton={
+            <>
+              <Button
+                onClick={() => {
+                  setEditDrawer(false);
+                  resetForm();
                 }}
+                variant='text'
+                sx={{ color: 'inherit' }}
               >
-                <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      Type <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        type='text'
-                        placeholder='Type Name'
-                        fullWidth
-                        value={typeName}
-                        onChange={e => setTypeName(e.target.value)}
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden',
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                          mb: 1,
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Description</TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        placeholder='Add Description'
-                        className='no-label-textarea-field'
-                        value={isDescriptionValue}
-                        onChange={e => {
-                          setDescriptionValue(e.target.value);
-                        }}
-                        inputProps={{
-                          maxLength: isMaxLength,
-                        }}
-                        multiline={true}
-                        rows={3}
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden',
-                          },
-                        }}
-                      />
-                      <div
-                        style={{
-                          textAlign: 'right',
-                          margin: '5px 10px -10px auto',
-                          fontSize: '0.75em',
-                          fontWeight: 300,
-                        }}
-                      >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell sx={{ verticalAlign: 'top !important' }}>
-                      <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Stack spacing={2}>
-                        {
-                          <>
-                            <Stack direction='row' spacing={1} alignItems='center'>
-                              <TextField
-                                placeholder='Enter category name'
-                                value={newCategory}
-                                onChange={e => setNewCategory(e.target.value)}
-                                onKeyPress={handleKeyPress}
-                                size='small'
-                                sx={{
-                                  flexGrow: 1,
-                                  '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                    borderColor: 'neutral.200',
-                                  },
-                                  '& .MuiFormLabel-asterisk': {
-                                    color: 'error.main',
-                                  },
-                                  '& .MuiInputBase-root': {
-                                    overflow: 'hidden',
-                                  },
-                                  '& .MuiFilledInput-input': {
-                                    paddingTop: '16px !important',
-                                    paddingBottom: '14px !important',
-                                  },
-                                }}
-                              />
-                              <Button variant='contained' color='primary' onClick={handleAddCategory} disabled={!newCategory.trim()}>
-                                Add
-                              </Button>
-                            </Stack>
+                Cancel
+              </Button>
+              <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isUpdating}>
+                {isUpdating ? 'Updating...' : 'Update'}
+              </Button>
+            </>
+          }
+          content={
+            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+              <Stack p={'2px'}>
+                <Table
+                  className='editable-tasks-drawer noRowBorders standardPadding'
+                  sx={{
+                    minWidth: 700,
+                    '& .MuiTableCell-body:first-child': {
+                      width: '226px',
+                      color: 'text.secondary',
+                    },
+                  }}
+                >
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>
+                        Type <sup className='required-asterisk'>*</sup>
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type='text'
+                          placeholder='Type Name'
+                          fullWidth
+                          value={typeName}
+                          onChange={e => setTypeName(e.target.value)}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden',
+                            },
+                            '& .MuiFilledInput-input': {
+                              paddingTop: '16px !important',
+                              paddingBottom: '14px !important',
+                            },
+                            mb: 1,
+                          }}
+                        />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Description</TableCell>
+                      <TableCell>
+                        <TextField
+                          fullWidth
+                          placeholder='Add Description'
+                          className='no-label-textarea-field'
+                          value={isDescriptionValue}
+                          onChange={e => {
+                            setDescriptionValue(e.target.value);
+                          }}
+                          inputProps={{
+                            maxLength: isMaxLength,
+                          }}
+                          multiline={true}
+                          rows={3}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden',
+                            },
+                          }}
+                        />
+                        <div
+                          style={{
+                            textAlign: 'right',
+                            margin: '5px 10px -10px auto',
+                            fontSize: '0.75em',
+                            fontWeight: 300,
+                          }}
+                        >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell sx={{ verticalAlign: 'top !important' }}>
+                        <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Stack spacing={2}>
+                          {
+                            <>
+                              <Stack direction='row' spacing={1} alignItems='center'>
+                                <TextField
+                                  placeholder='Enter category name'
+                                  value={newCategory}
+                                  onChange={e => setNewCategory(e.target.value)}
+                                  onKeyPress={handleKeyPress}
+                                  size='small'
+                                  sx={{
+                                    flexGrow: 1,
+                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                      borderColor: 'neutral.200',
+                                    },
+                                    '& .MuiFormLabel-asterisk': {
+                                      color: 'error.main',
+                                    },
+                                    '& .MuiInputBase-root': {
+                                      overflow: 'hidden',
+                                    },
+                                    '& .MuiFilledInput-input': {
+                                      paddingTop: '16px !important',
+                                      paddingBottom: '14px !important',
+                                    },
+                                  }}
+                                />
+                                <Button variant='contained' color='primary' onClick={handleAddCategory} disabled={!newCategory.trim()}>
+                                  Add
+                                </Button>
+                              </Stack>
 
-                            {(newCategories.length > 0 || existingCategories.length > 0) && (
-                              <Stack spacing={2}>
-                                {existingCategories.length > 0 && (
-                                  <Stack spacing={1}>
-                                    <Typography variant='body2' color='text.secondary'>
-                                      Existing Categories:
-                                    </Typography>
-                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                      {existingCategories.map(category => (
-                                        <Chip
-                                          key={category.id}
-                                          label={category.name}
-                                          onDelete={
-                                            category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)
-                                          }
-                                          color={category.isDefault ? 'default' : 'primary'}
-                                          variant='outlined'
-                                          size='small'
-                                          sx={{
-                                            ...(category.isDefault && {
-                                              backgroundColor: 'grey.100',
-                                              color: 'text.secondary',
-                                              '& .MuiChip-deleteIcon': {
-                                                display: 'none',
-                                              },
-                                            }),
-                                          }}
-                                        />
-                                      ))}
-                                    </Stack>
-                                  </Stack>
-                                )}
-
-                                {newCategories.length > 0 && (
-                                  <Stack spacing={1}>
-                                    <Typography variant='body2' color='text.secondary'>
-                                      New Categories:
-                                    </Typography>
-                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                      {newCategories.map((category, index) => (
-                                        <Chip
-                                          key={`new-${index}`}
-                                          label={category}
-                                          onDelete={() => handleRemoveNewCategory(category)}
-                                          color='success'
-                                          variant='outlined'
-                                          size='small'
-                                        />
-                                      ))}
-                                    </Stack>
-                                  </Stack>
-                                )}
-
-                                {categoriesToDelete.length > 0 && (
-                                  <Stack spacing={1}>
-                                    <Typography variant='body2' color='error.main'>
-                                      Categories to be deleted:
-                                    </Typography>
-                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                      {categoriesToDelete.map(categoryId => {
-                                        // Find the category name from the original data
-                                        const categoryName =
-                                          editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
-                                        return (
+                              {(newCategories.length > 0 || existingCategories.length > 0) && (
+                                <Stack spacing={2}>
+                                  {existingCategories.length > 0 && (
+                                    <Stack spacing={1}>
+                                      <Typography variant='body2' color='text.secondary'>
+                                        Existing Categories:
+                                      </Typography>
+                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                        {existingCategories.map(category => (
                                           <Chip
-                                            key={`delete-${categoryId}`}
-                                            label={categoryName}
-                                            onDelete={() => handleRestoreCategory(categoryId, categoryName)}
-                                            color='error'
+                                            key={category.id}
+                                            label={category.name}
+                                            onDelete={category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)}
+                                            color={category.isDefault ? 'default' : 'primary'}
+                                            variant='outlined'
+                                            size='small'
+                                            sx={{
+                                              ...(category.isDefault && {
+                                                backgroundColor: 'grey.100',
+                                                color: 'text.secondary',
+                                                '& .MuiChip-deleteIcon': {
+                                                  display: 'none',
+                                                },
+                                              }),
+                                            }}
+                                          />
+                                        ))}
+                                      </Stack>
+                                    </Stack>
+                                  )}
+
+                                  {newCategories.length > 0 && (
+                                    <Stack spacing={1}>
+                                      <Typography variant='body2' color='text.secondary'>
+                                        New Categories:
+                                      </Typography>
+                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                        {newCategories.map((category, index) => (
+                                          <Chip
+                                            key={`new-${index}`}
+                                            label={category}
+                                            onDelete={() => handleRemoveNewCategory(category)}
+                                            color='success'
                                             variant='outlined'
                                             size='small'
                                           />
-                                        );
-                                      })}
+                                        ))}
+                                      </Stack>
                                     </Stack>
-                                  </Stack>
-                                )}
-                              </Stack>
-                            )}
-                          </>
-                        }
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
+                                  )}
 
-      {/* Export Options Menu */}
-      <Menu
-        id='export-options-menu'
-        anchorEl={exportAnchorEl}
-        open={openExportMenu}
-        onClose={handleExportMenuClose}
-        MenuListProps={{
-          'aria-labelledby': 'export-options-menu',
-        }}
-      >
-        <MenuItem
-          onClick={() => {
-            handleExport('CSV');
-            handleExportMenuClose();
+                                  {categoriesToDelete.length > 0 && (
+                                    <Stack spacing={1}>
+                                      <Typography variant='body2' color='error.main'>
+                                        Categories to be deleted:
+                                      </Typography>
+                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                        {categoriesToDelete.map(categoryId => {
+                                          // Find the category name from the original data
+                                          const categoryName = editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
+                                          return (
+                                            <Chip
+                                              key={`delete-${categoryId}`}
+                                              label={categoryName}
+                                              onDelete={() => handleRestoreCategory(categoryId, categoryName)}
+                                              color='error'
+                                              variant='outlined'
+                                              size='small'
+                                            />
+                                          );
+                                        })}
+                                      </Stack>
+                                    </Stack>
+                                  )}
+                                </Stack>
+                              )}
+                            </>
+                          }
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </Stack>
+            </Scrollbar>
+          }
+        />
+
+        {/* Export Options Menu */}
+        <Menu
+          id='export-options-menu'
+          anchorEl={exportAnchorEl}
+          open={openExportMenu}
+          onClose={handleExportMenuClose}
+          MenuListProps={{
+            'aria-labelledby': 'export-options-menu',
           }}
         >
-          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
-          Export
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            handleExport('Print');
-            handleExportMenuClose();
-          }}
-        >
-          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
-          Print
-        </MenuItem>
-      </Menu>
+          <MenuItem
+            onClick={() => {
+              handleExport('CSV');
+              handleExportMenuClose();
+            }}
+          >
+            <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+            Export
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              handleExport('Print');
+              handleExportMenuClose();
+            }}
+          >
+            <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+            Print
+          </MenuItem>
+        </Menu>
+      </UserGroupPermissionGuard>
     </>
   );
 };
