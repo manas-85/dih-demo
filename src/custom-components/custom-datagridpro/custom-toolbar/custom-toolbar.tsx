@@ -166,6 +166,17 @@ export interface CustomToolbarProps extends GridToolbarProps {
   onDensitySelectorClick?: () => void;
   showExportButton?: boolean;
   onExportButtonClick?: () => void;
+  printOptions?: GridPrintExportOptions;
+  csvOptions?: {
+    fileName?: string;
+    delimiter?: string;
+    utf8WithBom?: boolean;
+  };
+  exportMenuItems?: Array<{
+    label: string;
+    icon?: IconProp;
+    onClick: () => void;
+  }>;
   // ==========================================================================================-- Drawer Toolbar Ad-ons
   drawerViewTitle?: string;
   drawerViewSubTitle?: string;
@@ -185,7 +196,6 @@ export interface CustomToolbarProps extends GridToolbarProps {
   shouldShowSelectAllButton?: boolean;
   allSelectionButtonText?: string;
   showExpandAndCollapseActionButton?: boolean;
-  printOptions?: GridPrintExportOptions;
   onCustomFilterButtonClick?: () => void;
   showCustomFilterButton?: boolean;
   appliedFilterCount?: number;
@@ -300,6 +310,9 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   onDensitySelectorClick,
   showExportButton = true,
   onExportButtonClick,
+  printOptions,
+  csvOptions,
+  exportMenuItems = [],
   // ==========================================================================================-- Drawer Toolbar Ad-ons
   drawerViewTitle,
   drawerViewSubTitle,
@@ -316,7 +329,6 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   shouldShowSelectAllButton = false,
   allSelectionButtonText = 'Undo Selection',
   showExpandAndCollapseActionButton = false,
-  printOptions,
   onCustomFilterButtonClick, // Custom button click handler
   showCustomFilterButton = false,
   appliedFilterCount = 0, // Default to 0 if not passed
@@ -1238,24 +1250,32 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                 <>
                   {loadingState ? (
                     <Skeleton animation='wave' variant='rounded' width={40} height={40} />
+                  ) : exportMenuItems.length > 0 ? (
+                    // Custom export menu with passed menu items
+                    <IconButton
+                      className='toolbar-export-button'
+                      sx={{
+                        fontSize: '0px',
+                        minWidth: 40,
+                        color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
+                        '& .MuiButton-startIcon': {
+                          mr: 0,
+                        },
+                      }}
+                      onClick={onExportButtonClick}
+                    >
+                      <FontAwesomeIcon icon={faFileArrowUp} fontSize='18px' />
+                    </IconButton>
                   ) : (
+                    // Default GridToolbarExport with passed options
                     <GridToolbarExport
                       excelOptions={excelOptions}
-                      // printOptions={{
-                      //    // includeCheckboxes: true,
-                      //     allColumns: true,
-                      //     //hideToolbar: true,
-                      //   }}
-                      // csvOptions={{
-                      //   fileName: 'customerDataBase',
-                      //   delimiter: ';',
-                      //   utf8WithBom: true,
-                      // }}
+                      printOptions={printOptions}
+                      csvOptions={csvOptions}
                       slotProps={{
                         button: {
                           className: 'toolbar-export-button',
                           startIcon: <FontAwesomeIcon icon={faFileArrowUp} />,
-                          onClick: onExportButtonClick,
                           sx: {
                             fontSize: '0px',
                             minWidth: 40,
