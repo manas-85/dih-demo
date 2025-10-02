@@ -10,6 +10,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 import { UiContextType } from 'src/providers/ui';
 import type { File } from 'src/components/file-dropzone';
 import {
+  Alert,
   Box,
   Button,
   MenuItem,
@@ -145,6 +146,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const dataGridRef = useRef<any>(null);
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
     AvatarBackgroundColor[]
@@ -173,7 +175,27 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [allWorkSpacesList, setAllWorkSpacesList] = useState<Workspace[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveTriggered, setSaveTriggered] = useState(false);
+  const [saveResults, setSaveResults] = useState<{ successCount: number; errorCount: number }>({
+    successCount: 0,
+    errorCount: 0,
+  });
 
+
+  const triggerRouteToErrorField = () => {
+    // Find the first row with validation errors or save error
+    const firstErrorRow = rowsAssetDecom.find(row =>
+      (row.validationErrors && Object.keys(row.validationErrors).length > 0) ||
+      row.saveStatus === 'error',
+    );
+
+    if (firstErrorRow && dataGridRef.current) {
+      // Scroll to the row using the DataGrid API
+      dataGridRef.current.scrollToIndexes({ rowIndex: firstErrorRow.id });
+
+      // Optionally, you can also highlight the row by selecting it
+      // dataGridRef.current.selectRow(firstErrorRow.id, true, true);
+    }
+  };
 
   const handleDownload = () => {
     const link = document.createElement('a');
@@ -221,7 +243,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       } else {
         // Check for duplicate emails in the grid
         const duplicateEmails = allRows.filter(
-          r => r.id !== row.id && r.email.trim() && r.email.toLowerCase() === row.email.toLowerCase()
+          r => r.id !== row.id && r.email.trim() && r.email.toLowerCase() === row.email.toLowerCase(),
         );
         if (duplicateEmails.length > 0) {
           errors.email = 'Duplicate email in the list';
@@ -259,7 +281,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
     return {
       ...row,
-      validationErrors: Object.keys(errors).length > 0 ? errors : undefined
+      validationErrors: Object.keys(errors).length > 0 ? errors : undefined,
     };
   };
 
@@ -327,6 +349,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     setSaveTriggered(true);
     setIsSaving(true);
 
+    // Reset counters
+    setSaveResults({ successCount: 0, errorCount: 0 });
+
+    // Initialize counters
+    let successCount = 0;
+    let errorCount = 0;
+
     // Only save rows that have content and are not already saved
     let rowsWithContent = rowsAssetDecom.filter(row => {
       const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
@@ -346,7 +375,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         prev.map(row => {
           const validatedRow = validatedRows.find(vr => vr.id === row.id);
           return validatedRow || row;
-        })
+        }),
       );
       return;
     }
@@ -364,6 +393,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       const result = await saveRowToAPI(row);
 
       if (result.success) {
+        successCount++;
         // Mark row as saved instead of removing it
         setRowsAssetDecom(prev =>
           prev.map(r =>
@@ -373,6 +403,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           ),
         );
       } else {
+        errorCount++;
         // Update row with error
         setRowsAssetDecom(prev =>
           prev.map(r =>
@@ -389,6 +420,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     }
 
     setIsSaving(false);
+
+    // Update state with final counts
+    setSaveResults({ successCount, errorCount });
+
+    // Show summary message
+    if (errorCount === 0 && successCount > 0) {
+      showSnackbar('success', `Successfully saved ${successCount} user${successCount > 1 ? 's' : ''}`);
+    } else if (errorCount > 0 && successCount > 0) {
+      showSnackbar('warning', `Saved ${successCount} user${successCount > 1 ? 's' : ''}, ${errorCount} failed`);
+    } else if (errorCount > 0 && successCount === 0) {
+      showSnackbar('error', `Failed to save ${errorCount} user${errorCount > 1 ? 's' : ''}`);
+    }
   };
 
   React.useEffect(() => {
@@ -1213,6 +1256,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSaveHandlerReady]);
 
+
   return (
     <>
       <Grid container>
@@ -1221,23 +1265,79 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           lg={12}
           sx={{ margin: '0 auto' }}
         >
-          <Stack
-            alignItems="center"
-            sx={{ width: '100%', height: '100%' }}
-          >
+          <>
+            <Box
+              sx={{
+                width: '100%',
+                height: '100%',
+              }}
+            >
 
-
-            <>
-              <Box
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                }}
+              <Stack
+                spacing={2}
+                sx={{ width: '100%' }}
               >
+
+                {saveResults.errorCount == 0 ? <></> : <>
+                  <Stack
+                    flexDirection="row"
+                    gap={3}
+                  >
+                    <Alert
+                      severity="error"
+                      sx={{ flexGrow: 1 }}
+                    >
+                      {saveResults.errorCount} rows failed validation. Please fix the error(s) and validate again
+                    </Alert>
+                    <Button
+                      sx={{ minWidth: '98px' }}
+                      onClick={() => {
+
+                      }}
+                    >
+                      Review
+                    </Button>
+                  </Stack>
+
+                </>}
+
+
+                {saveResults.successCount == 0 ? <></> : <>
+
+                  <Stack
+                    flexDirection="row"
+                    gap={3}
+                  >
+                    <Alert
+                      severity="success"
+                      sx={{ flexGrow: 1 }}
+                    >
+                      {saveResults.successCount} rows successfully validated and uploaded
+                    </Alert>
+                    <Button
+                      onClick={() => {
+                        const dismissCurrentAlertBox = (incomingBit: boolean) => {
+                          setSaveResults({ successCount: 0, errorCount: saveResults.errorCount });
+                        };
+                        dismissCurrentAlertBox(true);
+                      }}
+                    >
+                      Proceed
+                    </Button>
+                  </Stack>
+
+                </>
+
+                }
+
+
                 <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+
+
                   <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
                     <StyledDataGrid
                       className="editableDrawerTables"
+                      apiRef={dataGridRef}
                       rows={rowsAssetDecom}
                       columns={gridAllColumns}
                       density={density}
@@ -1378,14 +1478,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     </Button>
                   </Stack>
                 </Stack>
-              </Box>
-            </>
+
+              </Stack>
 
 
-          </Stack>
+            </Box>
+          </>
+
+
         </Grid>
       </Grid>
-
 
     </>
   );
