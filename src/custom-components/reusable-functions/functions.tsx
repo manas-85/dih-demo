@@ -5,6 +5,7 @@ import { Box, Stack, styled } from '@mui/system';
 import { DataGrid } from '@mui/x-data-grid';
 import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
+import { DataGridPremium } from '@mui/x-data-grid-premium';
 
 export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   let hex = hexCode.replace('#', '');
@@ -26,7 +27,7 @@ export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
 
 // MUI X Premium - Commented out due to expired license
 // export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
-export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
+export const StyledDataGrid = styled(DataGridPremium)(({ theme }) => ({
   '& .super-app-theme--Inactive': {
     color: convertHexToRGBA(theme.palette.neutral['900'], 0.4),
     '& a': {
