@@ -302,6 +302,11 @@ const Page = () => {
   const { role } = useAuth();
   const isManager = useMemo(() => role === Roles.MANAGER, [role]);
 
+  // Get current logged-in user info
+  const authStore = useAuthStore();
+  const currentUser = authStore.user;
+  const isCurrentUserSystemAdmin = currentUser?.isSystemAdmin === true;
+
   const [isRowLevelAction, setRowLevelAction] = React.useState<boolean>(false);
 
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase(); // Default to 'standard' if null
@@ -692,12 +697,12 @@ const Page = () => {
       });
     }
 
-    // Reset Password - only if all selected users are Active or Pending Activation AND are System Admins
+    // Reset Password - only if all selected users are Active or Pending Activation AND current user is System Admin
     const eligibleForPasswordReset = selectedUsers.every(
-      user => (user.statusId === UserStatus.Active || user.statusId === UserStatus.PendingActivation) && user.isSystemAdmin === 'true'
+      user => user.statusId === UserStatus.Active || user.statusId === UserStatus.PendingActivation
     );
 
-    if (eligibleForPasswordReset && selectedUsers.length > 0) {
+    if (eligibleForPasswordReset && selectedUsers.length > 0 && isCurrentUserSystemAdmin) {
       actions.push({
         text: 'Reset Password',
         onClick: () => {
@@ -1099,8 +1104,8 @@ const Page = () => {
             });
           }
 
-          // Reset Password - for Active and Pending Activation users (System Admins only)
-          if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && user.isSystemAdmin === 'true') {
+          // Reset Password - for Active and Pending Activation users (if current user is System Admin)
+          if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && isCurrentUserSystemAdmin) {
             actions.push({
               label: 'Reset Password',
               onClick: () => {
@@ -2401,8 +2406,8 @@ const Page = () => {
                 );
               }
 
-              // Reset Password - for Active and Pending Activation users (System Admins only)
-              if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && selectedUser.isSystemAdmin === 'true') {
+              // Reset Password - for Active and Pending Activation users (if current user is System Admin)
+              if ((statusId === UserStatus.Active || statusId === UserStatus.PendingActivation) && isCurrentUserSystemAdmin) {
                 menuItems.push(
                   <MenuItem
                     key='reset-password'
@@ -2424,7 +2429,7 @@ const Page = () => {
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
                   }}
-                  sx={{ color: 'error.main' }}
+                  sx={{ color: 'black' }}
                 >
                   Delete
                 </MenuItem>
