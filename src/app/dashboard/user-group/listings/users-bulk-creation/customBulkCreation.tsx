@@ -184,8 +184,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const [allWorkSpacesList, setAllWorkSpacesList] = useState<Workspace[]>([]);
   const [isSaving, setIsSaving] = useState(false);
-  // const [saveButtonDisabled, setSaveButtonDisabled] = useState(true);
-  // const [touchedCells, setTouchedCells] = useState<TouchedCells>({});
 
 
   const handleDownload = () => {
@@ -195,7 +193,92 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     link.click();
   };
 
-  
+  // Validation functions
+  const validateEmail = (email: string): string | null => {
+    if (!email.trim()) return 'Email is required';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) return 'Enter a valid email address';
+    return null;
+  };
+
+  const validateName = (value: string, fieldName: string): string | null => {
+    if (!value.trim()) return `${fieldName} is required`;
+    if (value.length > 50) return `Maximum 50 characters allowed`;
+    const nameRegex = /^[a-zA-Z\s'-]+$/;
+    if (!nameRegex.test(value)) return 'Only letters, spaces, hyphens, and apostrophes allowed';
+    return null;
+  };
+
+  const validateSystemAdmin = (value: string): string | null => {
+    if (!value.trim()) return 'System Admin selection is required';
+    return null;
+  };
+
+  const validateRow = (row: UsersRowType, allRows: UsersRowType[]): UsersRowType => {
+    const errors: any = {};
+
+    // Only validate rows that have some content
+    const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+
+    if (!hasContent) {
+      return row; // Skip validation for empty rows
+    }
+
+    // Validate email
+    if (row.email.trim()) {
+      const emailError = validateEmail(row.email);
+      if (emailError) {
+        errors.email = emailError;
+      } else {
+        // Check for duplicate emails in the grid
+        const duplicateEmails = allRows.filter(
+          r => r.id !== row.id && r.email.trim() && r.email.toLowerCase() === row.email.toLowerCase()
+        );
+        if (duplicateEmails.length > 0) {
+          errors.email = 'Duplicate email in the list';
+        }
+      }
+    } else {
+      errors.email = 'Email is required';
+    }
+
+    // Validate first name
+    if (row.firstName.trim()) {
+      const firstNameError = validateName(row.firstName, 'First Name');
+      if (firstNameError) {
+        errors.firstName = firstNameError;
+      }
+    } else {
+      errors.firstName = 'First Name is required';
+    }
+
+    // Validate last name
+    if (row.lastName.trim()) {
+      const lastNameError = validateName(row.lastName, 'Last Name');
+      if (lastNameError) {
+        errors.lastName = lastNameError;
+      }
+    } else {
+      errors.lastName = 'Last Name is required';
+    }
+
+    // Validate system admin
+    const systemAdminError = validateSystemAdmin(row.systemAdmin);
+    if (systemAdminError) {
+      errors.systemAdmin = systemAdminError;
+    }
+
+    return {
+      ...row,
+      validationErrors: Object.keys(errors).length > 0 ? errors : undefined
+    };
+  };
+
+  const isRowValid = (row: UsersRowType): boolean => {
+    return !row.validationErrors || Object.keys(row.validationErrors).length === 0;
+  };
+
+
   // Save functionality
   const saveRowToAPI = async (row: UsersRowType): Promise<{ success: boolean; error?: string }> => {
     try {
@@ -224,9 +307,27 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       return { success: true };
     } catch (error: any) {
       console.error('Error saving user:', error);
+
+      // Extract error message from backend response
+      let errorMessage = 'Failed to save user';
+
+      if (error?.response?.data?.errors) {
+        // Handle array of errors from backend
+        const errors = error.response.data.errors;
+        if (Array.isArray(errors) && errors.length > 0) {
+          errorMessage = errors.join(', ');
+        }
+      } else if (error?.response?.data?.message) {
+        // Handle single error message
+        errorMessage = error.response.data.message;
+      } else if (error?.message) {
+        // Fallback to error message
+        errorMessage = error.message;
+      }
+
       return {
         success: false,
-        error: error?.message || 'Failed to save user',
+        error: errorMessage,
       };
     }
   };
@@ -241,7 +342,22 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       return hasContent;
     });
 
-    // const validRows = rowsWithContent.filter(row => isRowValid(row));
+    // Validate all rows before saving
+    const validatedRows = rowsWithContent.map(row => validateRow(row, rowsAssetDecom));
+    const invalidRows = validatedRows.filter(row => !isRowValid(row));
+
+    if (invalidRows.length > 0) {
+      setIsSaving(false);
+      showSnackbar('error', `Please fix validation errors in ${invalidRows.length} row(s) before saving`);
+      // Update state with validation errors
+      setRowsAssetDecom(prev =>
+        prev.map(row => {
+          const validatedRow = validatedRows.find(vr => vr.id === row.id);
+          return validatedRow || row;
+        })
+      );
+      return;
+    }
 
     for (const row of rowsWithContent) {
       // Update row status to loading
@@ -256,8 +372,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       const result = await saveRowToAPI(row);
 
       if (result.success) {
-        // Remove successful row
-        setRowsAssetDecom(prev => prev.filter(r => r.id !== row.id));
+        // Mark row as saved instead of removing it
+        setRowsAssetDecom(prev =>
+          prev.map(r =>
+            r.id === row.id
+              ? { ...r, saveStatus: 'saved' as const }
+              : r,
+          ),
+        );
       } else {
         // Update row with error
         setRowsAssetDecom(prev =>
@@ -523,7 +645,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       sortable: false,
       editable: true,
       cellClassName: (params) => {
-        return params.row.errors?.email ? 'error-cell' : '';
+        return params.row.validationErrors?.email ? 'error-cell' : '';
       },
       renderHeader: () => (
         <>
@@ -544,8 +666,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         </>
       ),
       renderCell: (params: any) => {
-        // let {row, field} = params;
-        // let error = row.errors?.[field as keyof typeof row.errors];
+        const error = params.row.validationErrors?.email;
 
         return (
           <>
@@ -567,11 +688,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   {params.value}
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small" sx={{ml: 1}}/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" sx={{ ml: 1 }} />
+                  </Tooltip>
+                )}
               </Stack>
             ) : (
               <Stack
@@ -643,7 +764,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         </>
       ),
       renderCell: (params: any) => {
-        // const {id, value, hasFocus, error} = params;
+        const error = params.row.validationErrors?.systemAdmin;
 
         return (
           <>
@@ -666,11 +787,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   {params.value}
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small"/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" />
+                  </Tooltip>
+                )}
               </Stack>
             ) : (
               <Stack
@@ -684,11 +805,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   Select Type
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small"/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" />
+                  </Tooltip>
+                )}
               </Stack>
             )}
           </>
@@ -725,7 +846,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       sortable: false,
       editable: true,
       cellClassName: (params) => {
-        return params.row.errors?.firstName ? 'error-cell' : '';
+        return params.row.validationErrors?.firstName ? 'error-cell' : '';
       },
       renderHeader: () => (
         <>
@@ -746,8 +867,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         </>
       ),
       renderCell: (params: any) => {
-        // const {row, field} = params;
-        // const error = row.errors?.[field as keyof typeof row.errors];
+        const error = params.row.validationErrors?.firstName;
 
         return (
           <>
@@ -769,11 +889,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   {params.value}
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small" sx={{ml: 1}}/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" sx={{ ml: 1 }} />
+                  </Tooltip>
+                )}
               </Stack>
             ) : (
               <Stack
@@ -787,11 +907,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   Enter First Name
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small" sx={{ml: 1}}/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" sx={{ ml: 1 }} />
+                  </Tooltip>
+                )}
               </Stack>
             )}
           </>
@@ -830,7 +950,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       editable: true,
       sortable: false,
       cellClassName: (params) => {
-        return params.row.errors?.lastName ? 'error-cell' : '';
+        return params.row.validationErrors?.lastName ? 'error-cell' : '';
       },
       renderHeader: () => (
         <>
@@ -851,8 +971,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         </>
       ),
       renderCell: (params: any) => {
-        // const {row, field} = params;
-        // const error = row.errors?.[field as keyof typeof row.errors];
+        const error = params.row.validationErrors?.lastName;
 
         return (
           <>
@@ -874,11 +993,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   {params.value}
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small" sx={{ml: 1}}/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" sx={{ ml: 1 }} />
+                  </Tooltip>
+                )}
               </Stack>
             ) : (
               <Stack
@@ -892,19 +1011,17 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 >
                   Enter Last Name
                 </Typography>
-                {/* {error && (
-                                    <Tooltip title={error}>
-                                        <ErrorIcon color="error" fontSize="small" sx={{ml: 1}}/>
-                                    </Tooltip>
-                                )} */}
+                {error && (
+                  <Tooltip title={error}>
+                    <ErrorIcon color="error" fontSize="small" sx={{ ml: 1 }} />
+                  </Tooltip>
+                )}
               </Stack>
             )}
           </>
         );
       },
       renderEditCell: (params) => {
-        // const {row, field} = params;
-        // const error = row.errors?.[field as keyof typeof row.errors];
 
         return (
           <>
@@ -938,7 +1055,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       sortable: false,
       editable: true,
       cellClassName: (params) => {
-        return params.row.errors?.workspace ? 'error-cell' : '';
+        return params.row.validationErrors?.workspace ? 'error-cell' : '';
       },
       renderHeader: () => (
         <>
@@ -1104,10 +1221,22 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       disableVirtualization
-                      sx={dataGridStylesListView}
+                      sx={{
+                        ...dataGridStylesListView,
+                        '& .success-no-action': {
+                          pointerEvents: 'none',
+                          opacity: 0.6,
+                          backgroundColor: 'rgba(76, 175, 80, 0.08)',
+                        },
+                      }}
                       pagination={false}
 
-                      getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={(params) => {
+                        if (params.row.saveStatus === 'saved') {
+                          return 'success-no-action';
+                        }
+                        return `super-app-theme--${params.row.status}`;
+                      }}
                       pageSizeOptions={[25, 50, 100]}
                       checkboxSelection={false}
                       disableRowSelectionOnClick
@@ -1116,20 +1245,20 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       hideFooterRowCount
                       hideFooter
                       hideFooterSelectedRowCount
-                      onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
-                        console.log('Cell edit stop fired:', params);
-                        // Update the state when cell editing stops
+                      processRowUpdate={(newRow: UsersRowType, oldRow: UsersRowType) => {
+                        // Validate the updated row
+                        const validatedRow = validateRow(newRow, rowsAssetDecom);
+
+                        // Update the state with the validated row
                         setRowsAssetDecom(prevRows =>
                           prevRows.map(row =>
-                            row.id === params.id
-                              ? { ...row, [params.field]: params.value }
-                              : row,
+                            row.id === validatedRow.id ? validatedRow : row,
                           ),
                         );
-
-                        if (params.reason === GridCellEditStopReasons.cellFocusOut) {
-                          event.defaultMuiPrevented = true;
-                        }
+                        return validatedRow;
+                      }}
+                      onProcessRowUpdateError={(error) => {
+                        console.error('Error updating row:', error);
                       }}
                       slots={{
                         noRowsOverlay: CustomNoRowsOverlay,
@@ -1202,7 +1331,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     <Button
                       variant="contained"
                       onClick={handleSaveAll}
-                      disabled={isSaving}
+                      disabled={
+                        isSaving ||
+                        rowsAssetDecom.filter(row => {
+                          const hasContent = row.email.trim() || row.firstName.trim() || row.lastName.trim() || row.systemAdmin.trim();
+                          return hasContent;
+                        }).length === 0
+                      }
                       startIcon={isSaving ?
                         <RefreshIcon sx={{ animation: 'spin 1s linear infinite' }} /> :
                         <CheckCircleIcon />}
