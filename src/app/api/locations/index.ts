@@ -9,6 +9,7 @@ import {
   UpdateLocationTypeRequest,
   AddCategoryRequest,
   AddCategoryResponse,
+  UpdateCategoryRequest,
 } from '@/types/location-types';
 
 class LocationsApi {
@@ -193,6 +194,69 @@ class LocationsApi {
         );
 
         resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Update a location category
+   * PUT /api/v1/locations/types/categories/{categoryId}
+   * @param {string} categoryId
+   * @param {UpdateCategoryRequest} request
+   * @returns {Promise<void>}
+   */
+  async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<void> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Updating location category...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
+
+        await handleApiCall<void>(() =>
+          axios.put(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve();
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Delete a location category
+   * DELETE /api/v1/locations/types/categories/{categoryId}
+   * @param {string} categoryId
+   * @returns {Promise<void>}
+   */
+  async deleteLocationCategory(categoryId: string): Promise<void> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Deleting location category...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
+
+        await handleApiCall<void>(() =>
+          axios.delete(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve();
       } catch (error) {
         reject(handleApiError(error));
       }

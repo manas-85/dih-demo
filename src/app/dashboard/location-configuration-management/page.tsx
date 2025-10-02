@@ -1,7 +1,16 @@
 'use client';
 
 import React, { ElementRef, useEffect, useState } from 'react';
-import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash, faEdit } from '@fortawesome/pro-light-svg-icons';
+import {
+  faEllipsisStrokeVertical,
+  faFileExport,
+  faPlus,
+  faTableColumns,
+  faTrash,
+  faEdit,
+  faArrowsRotate,
+  faDownload,
+} from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import CloseIcon from '@mui/icons-material/Close';
@@ -50,6 +59,7 @@ import {
   GridToolbarFilterButton,
   GridToolbarQuickFilter,
   gridClasses,
+  useGridApiRef,
 } from '@mui/x-data-grid-pro';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
@@ -73,10 +83,13 @@ const Page = () => {
   const { showSnackbar } = useUI();
   const loading = useLoadingDelay(1000);
   const router = useRouter();
+  const apiRef = useGridApiRef();
 
   // State management
   const [locationTypes, setLocationTypes] = useState<LocationType[]>([]);
+  const [filteredLocationTypes, setFilteredLocationTypes] = useState<LocationType[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [searchValue, setSearchValue] = useState('');
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [deleteDialogData, setDeleteDialogData] = React.useState<{
     id: string;
@@ -97,10 +110,17 @@ const Page = () => {
   const [typeName, setTypeName] = useState<string>('');
   const [isDescriptionValue, setDescriptionValue] = useState<string>('');
   const [isMaxLength, setMaxLength] = useState<number>(500);
-  const [categories, setCategories] = useState<string[]>([]);
+  const [existingCategories, setExistingCategories] = useState<{ id: string; name: string; isDefault: boolean }[]>([]);
+  const [newCategories, setNewCategories] = useState<string[]>([]);
+  const [categoriesToDelete, setCategoriesToDelete] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState<string>('');
-  const [enableCategories, setEnableCategories] = useState<boolean>(true);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [isCreating, setIsCreating] = useState<boolean>(false);
+  const [isUpdating, setIsUpdating] = useState<boolean>(false);
+
+  // Export dropdown state
+  const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
 
   // API Functions
   const fetchLocationTypes = async () => {
@@ -108,11 +128,26 @@ const Page = () => {
       setIsLoading(true);
       const data = await locationsApi.getAllLocationTypes();
       setLocationTypes(data);
+      setFilteredLocationTypes(data);
     } catch (error) {
       console.error('Error fetching location types:', error);
       showSnackbar('error', 'Failed to fetch location types');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Handle search filtering
+  const handleSearchFilter = (searchTerm: string) => {
+    setSearchValue(searchTerm);
+
+    if (!searchTerm.trim()) {
+      // If search is empty, show all location types
+      setFilteredLocationTypes(locationTypes);
+    } else {
+      // Filter by Type column (name field)
+      const filtered = locationTypes.filter(locationType => locationType.name.toLowerCase().includes(searchTerm.toLowerCase()));
+      setFilteredLocationTypes(filtered);
     }
   };
 
@@ -123,22 +158,25 @@ const Page = () => {
         return;
       }
 
+      setIsCreating(true);
+
       const request: CreateLocationTypeRequest = {
         name: typeName.trim(),
         description: isDescriptionValue.trim() || undefined,
       };
 
-      await locationsApi.createLocationType(request);
+      const createResponse = await locationsApi.createLocationType(request);
 
-      // Add categories if enabled and categories exist
-      if (enableCategories && categories.length > 0) {
-        // Note: We would need to get the created location type ID from the response
-        // For now, we'll refetch all data
-        await fetchLocationTypes();
+      // Add new categories if categories exist
+      if (newCategories.length > 0) {
+        const categoryPromises = newCategories.map(categoryName =>
+          locationsApi.addCategoryToLocationType(createResponse.id, {
+            name: categoryName,
+            description: undefined,
+          })
+        );
 
-        // Add categories to the newly created location type
-        // This would require getting the ID from the create response
-        // For now, we'll handle this in a simplified way
+        await Promise.all(categoryPromises);
       }
 
       showSnackbar('success', 'Location Type created successfully');
@@ -148,6 +186,8 @@ const Page = () => {
     } catch (error) {
       console.error('Error creating location type:', error);
       showSnackbar('error', 'Failed to create location type');
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -158,6 +198,8 @@ const Page = () => {
         return;
       }
 
+      setIsUpdating(true);
+
       const request: UpdateLocationTypeRequest = {
         id: editingLocationType.id,
         name: typeName.trim(),
@@ -165,6 +207,32 @@ const Page = () => {
       };
 
       await locationsApi.updateLocationType(editingLocationType.id, request);
+
+      // Handle category deletions first (only non-default categories)
+      if (categoriesToDelete.length > 0) {
+        // Filter out default categories from deletion
+        const nonDefaultCategoriesToDelete = categoriesToDelete.filter(categoryId => {
+          const category = editingLocationType.categories.find(cat => cat.id === categoryId);
+          return category && !category.isDefault;
+        });
+
+        if (nonDefaultCategoriesToDelete.length > 0) {
+          const deletePromises = nonDefaultCategoriesToDelete.map(categoryId => locationsApi.deleteLocationCategory(categoryId));
+          await Promise.all(deletePromises);
+        }
+      }
+
+      // Handle new category additions
+      if (newCategories.length > 0) {
+        const addPromises = newCategories.map(categoryName =>
+          locationsApi.addCategoryToLocationType(editingLocationType.id, {
+            name: categoryName,
+            description: undefined,
+          })
+        );
+        await Promise.all(addPromises);
+      }
+
       showSnackbar('success', 'Location Type updated successfully');
       setEditDrawer(false);
       resetForm();
@@ -172,6 +240,8 @@ const Page = () => {
     } catch (error) {
       console.error('Error updating location type:', error);
       showSnackbar('error', 'Failed to update location type');
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -197,6 +267,8 @@ const Page = () => {
 
       showSnackbar('success', message);
       setSelectedRows([]);
+      setDialogOpen(false);
+      setDeleteDialogData(null);
       await fetchLocationTypes();
     } catch (error) {
       console.error('Error deleting location types:', error);
@@ -207,9 +279,10 @@ const Page = () => {
   const resetForm = () => {
     setTypeName('');
     setDescriptionValue('');
-    setCategories([]);
+    setExistingCategories([]);
+    setNewCategories([]);
+    setCategoriesToDelete([]);
     setNewCategory('');
-    setEnableCategories(true);
     setEditingLocationType(null);
   };
 
@@ -217,7 +290,18 @@ const Page = () => {
     setEditingLocationType(locationType);
     setTypeName(locationType.name);
     setDescriptionValue(locationType.description || '');
-    setCategories(locationType.categories.filter(cat => !cat.isDefault).map(cat => cat.name));
+
+    // Show all categories (including default) in existing categories
+    setExistingCategories(
+      locationType.categories.map(cat => ({
+        id: cat.id,
+        name: cat.name,
+        isDefault: cat.isDefault,
+      }))
+    );
+    setNewCategories([]);
+    setCategoriesToDelete([]);
+
     setEditDrawer(true);
   };
 
@@ -258,20 +342,116 @@ const Page = () => {
   };
 
   const handleAddCategory = () => {
-    if (newCategory.trim() && !categories.includes(newCategory.trim())) {
-      setCategories([...categories, newCategory.trim()]);
-      setNewCategory('');
+    if (newCategory.trim()) {
+      const categoryName = newCategory.trim();
+
+      // Check if category already exists in existing categories
+      const existsInExisting = existingCategories.some(cat => cat.name === categoryName);
+      // Check if category already exists in new categories
+      const existsInNew = newCategories.includes(categoryName);
+
+      if (!existsInExisting && !existsInNew) {
+        setNewCategories([...newCategories, categoryName]);
+        setNewCategory('');
+      } else {
+        showSnackbar('error', 'Category already exists');
+      }
     }
   };
 
-  const handleRemoveCategory = (categoryToRemove: string) => {
-    setCategories(categories.filter(category => category !== categoryToRemove));
+  const handleRemoveExistingCategory = (categoryId: string, categoryName: string) => {
+    // Check if this is a default category - don't allow deletion
+    const category = existingCategories.find(cat => cat.id === categoryId);
+    if (category?.isDefault) {
+      showSnackbar('error', 'Default category cannot be deleted');
+      return;
+    }
+
+    // Add to deletion list
+    setCategoriesToDelete([...categoriesToDelete, categoryId]);
+    // Remove from existing categories
+    setExistingCategories(existingCategories.filter(cat => cat.id !== categoryId));
+  };
+
+  const handleRemoveNewCategory = (categoryToRemove: string) => {
+    setNewCategories(newCategories.filter(category => category !== categoryToRemove));
+  };
+
+  const handleRestoreCategory = (categoryId: string, categoryName: string) => {
+    // Find the original category to get the correct isDefault value
+    const originalCategory = editingLocationType?.categories.find(cat => cat.id === categoryId);
+    if (!originalCategory) return;
+
+    // Remove from deletion list
+    setCategoriesToDelete(categoriesToDelete.filter(id => id !== categoryId));
+    // Add back to existing categories with correct isDefault value
+    const categoryToRestore = {
+      id: categoryId,
+      name: categoryName,
+      isDefault: originalCategory.isDefault,
+    };
+    setExistingCategories([...existingCategories, categoryToRestore]);
   };
 
   const handleKeyPress = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter') {
       handleAddCategory();
     }
+  };
+
+  // Export functionality
+  const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
+    try {
+      // Generate filename with timestamp
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const fileName = `Location Types Export - ${timestamp}`;
+
+      // Export based on selected format
+      if (format === 'CSV') {
+        apiRef.current.exportDataAsCsv({
+          fileName: fileName,
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: ['name', 'description', 'createdAt'],
+          delimiter: ',',
+          utf8WithBom: true,
+        });
+        showSnackbar('success', 'Location Types list exported successfully');
+      } else if (format === 'Print') {
+        apiRef.current.exportDataAsPrint({
+          fileName: fileName,
+          allColumns: false,
+          fields: ['name', 'description', 'createdAt'],
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      } else if (format === 'Excel') {
+        // For Excel, we'll use CSV since DataGridPremium is not available
+        apiRef.current.exportDataAsCsv({
+          fileName: `${fileName}.csv`, // Add .csv extension for Excel compatibility
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: ['name', 'description', 'createdAt'],
+          delimiter: ',',
+          utf8WithBom: true,
+        });
+        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
+      }
+    } catch (error) {
+      console.error(`Error exporting ${format} file:`, error);
+      showSnackbar('error', `Failed to export ${format} file`);
+    }
+  };
+
+  // Handle export button click to show dropdown
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
+  };
+
+  // Handle export menu close
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
   };
   const columns: GridColDef[] = [
     {
@@ -463,11 +643,14 @@ const Page = () => {
           mt: 2,
           minHeight: 'calc(100vh - 134px)',
           position: 'relative',
+          marginLeft: 2,
+          marginRight: 2,
         }}
       >
         <div style={{ height: 'calc(100vh - 118px)' }}>
           <StyledDataGrid
-            rows={locationTypes}
+            apiRef={apiRef}
+            rows={filteredLocationTypes}
             columns={columns}
             density='standard'
             sx={dataGridStylesListView}
@@ -515,38 +698,56 @@ const Page = () => {
                     if (locationType) {
                       openDeleteDialog(locationType);
                     }
-                  } else {
+                  } else if (selectedRows.length > 1) {
+                    // For multiple selections, show bulk delete confirmation
+                    setDeleteDialogData({
+                      id: 'bulk',
+                      name: `${selectedRows.length} Location Types`,
+                      hasLocations: false,
+                    });
                     setDialogOpen(true);
                   }
                 },
-                showEllipsisButton: true,
-                menuItems: [
+                showEllipsisButton: false,
+                showEllipsisMenuButton: false,
+                showSearchBar: true,
+                searchPlaceholder: 'Search',
+                enableRealTimeFiltering: false,
+                onSearchSubmit: (searchValue: string) => {
+                  // Handle custom search filtering by Type column
+                  handleSearchFilter(searchValue);
+                },
+                showExportButton: true,
+                onExportButtonClick: handleExportButtonClick,
+                exportButtonText: 'Export',
+                exportButtonIcon: faDownload,
+                csvOptions: {
+                  fileName: 'Location_Types_Export',
+                  delimiter: ',',
+                  utf8WithBom: true,
+                },
+                printOptions: {
+                  allColumns: false,
+                  fields: ['name', 'description', 'createdAt'],
+                },
+                exportMenuItems: [
                   {
-                    text: 'Edit',
+                    label: 'Export',
+                    icon: faDownload,
                     onClick: () => {
-                      if (selectedRowId) {
-                        const locationType = locationTypes.find(lt => lt.id === selectedRowId);
-                        if (locationType) {
-                          openEditDrawer(locationType);
-                        }
-                      }
-                      handleClose();
+                      handleExport('CSV');
+                      handleExportMenuClose();
                     },
                   },
                   {
-                    text: 'Delete',
+                    label: 'Print',
+                    icon: faArrowsRotate,
                     onClick: () => {
-                      if (selectedRowId) {
-                        const locationType = locationTypes.find(lt => lt.id === selectedRowId);
-                        if (locationType) {
-                          openDeleteDialog(locationType);
-                        }
-                      }
-                      handleClose();
+                      handleExport('Print');
+                      handleExportMenuClose();
                     },
                   },
                 ],
-                showEllipsisMenuButton: false,
               },
               columnsPanel: {
                 sx: {
@@ -620,7 +821,9 @@ const Page = () => {
         content={
           deleteDialogData?.hasLocations
             ? `This location type cannot be deleted because it has active locations created against it.`
-            : `Are you sure you want to delete "${deleteDialogData?.name}"?`
+            : deleteDialogData?.id === 'bulk'
+              ? `Are you sure you want to delete ${selectedRows.length} location types? This action cannot be undone.`
+              : `Are you sure you want to delete "${deleteDialogData?.name}"?`
         }
         button1Text={'Cancel'}
         button2Text={'Delete'}
@@ -630,7 +833,13 @@ const Page = () => {
         }}
         Button2={() => {
           if (deleteDialogData && !deleteDialogData.hasLocations) {
-            handleDeleteLocationType(deleteDialogData.id);
+            if (deleteDialogData.id === 'bulk') {
+              // Handle bulk deletion
+              handleBulkDelete();
+            } else {
+              // Handle single deletion
+              handleDeleteLocationType(deleteDialogData.id);
+            }
           } else {
             setDialogOpen(false);
             setDeleteDialogData(null);
@@ -659,8 +868,8 @@ const Page = () => {
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim()}>
-              Create
+            <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isCreating}>
+              {isCreating ? 'Creating...' : 'Create'}
             </Button>
           </>
         }
@@ -754,14 +963,7 @@ const Page = () => {
                     </TableCell>
                     <TableCell>
                       <Stack spacing={2}>
-                        <FormGroup>
-                          <FormControlLabel
-                            control={<Switch checked={enableCategories} onChange={e => setEnableCategories(e.target.checked)} />}
-                            label='Enable Categories'
-                          />
-                        </FormGroup>
-
-                        {enableCategories && (
+                        {
                           <>
                             <Stack direction='row' spacing={1} alignItems='center'>
                               <TextField
@@ -792,27 +994,87 @@ const Page = () => {
                               </Button>
                             </Stack>
 
-                            {categories.length > 0 && (
-                              <Stack spacing={1}>
-                                <Typography variant='body2' color='text.secondary'>
-                                  Added Categories:
-                                </Typography>
-                                <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                  {categories.map((category, index) => (
-                                    <Chip
-                                      key={index}
-                                      label={category}
-                                      onDelete={() => handleRemoveCategory(category)}
-                                      color='primary'
-                                      variant='outlined'
-                                      size='small'
-                                    />
-                                  ))}
-                                </Stack>
+                            {(newCategories.length > 0 || existingCategories.length > 0) && (
+                              <Stack spacing={2}>
+                                {existingCategories.length > 0 && (
+                                  <Stack spacing={1}>
+                                    <Typography variant='body2' color='text.secondary'>
+                                      Existing Categories:
+                                    </Typography>
+                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      {existingCategories.map(category => (
+                                        <Chip
+                                          key={category.id}
+                                          label={category.name}
+                                          onDelete={
+                                            category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)
+                                          }
+                                          color={category.isDefault ? 'default' : 'primary'}
+                                          variant='outlined'
+                                          size='small'
+                                          sx={{
+                                            ...(category.isDefault && {
+                                              backgroundColor: 'grey.100',
+                                              color: 'text.secondary',
+                                              '& .MuiChip-deleteIcon': {
+                                                display: 'none',
+                                              },
+                                            }),
+                                          }}
+                                        />
+                                      ))}
+                                    </Stack>
+                                  </Stack>
+                                )}
+
+                                {newCategories.length > 0 && (
+                                  <Stack spacing={1}>
+                                    <Typography variant='body2' color='text.secondary'>
+                                      New Categories:
+                                    </Typography>
+                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      {newCategories.map((category, index) => (
+                                        <Chip
+                                          key={`new-${index}`}
+                                          label={category}
+                                          onDelete={() => handleRemoveNewCategory(category)}
+                                          color='success'
+                                          variant='outlined'
+                                          size='small'
+                                        />
+                                      ))}
+                                    </Stack>
+                                  </Stack>
+                                )}
+
+                                {categoriesToDelete.length > 0 && (
+                                  <Stack spacing={1}>
+                                    <Typography variant='body2' color='error.main'>
+                                      Categories to be deleted:
+                                    </Typography>
+                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      {categoriesToDelete.map(categoryId => {
+                                        // Find the category name from the original data
+                                        const categoryName =
+                                          editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
+                                        return (
+                                          <Chip
+                                            key={`delete-${categoryId}`}
+                                            label={categoryName}
+                                            onDelete={() => handleRestoreCategory(categoryId, categoryName)}
+                                            color='error'
+                                            variant='outlined'
+                                            size='small'
+                                          />
+                                        );
+                                      })}
+                                    </Stack>
+                                  </Stack>
+                                )}
                               </Stack>
                             )}
                           </>
-                        )}
+                        }
                       </Stack>
                     </TableCell>
                   </TableRow>
@@ -845,8 +1107,8 @@ const Page = () => {
             >
               Cancel
             </Button>
-            <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim()}>
-              Update
+            <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || isUpdating}>
+              {isUpdating ? 'Updating...' : 'Update'}
             </Button>
           </>
         }
@@ -940,14 +1202,7 @@ const Page = () => {
                     </TableCell>
                     <TableCell>
                       <Stack spacing={2}>
-                        <FormGroup>
-                          <FormControlLabel
-                            control={<Switch checked={enableCategories} onChange={e => setEnableCategories(e.target.checked)} />}
-                            label='Enable Categories'
-                          />
-                        </FormGroup>
-
-                        {enableCategories && (
+                        {
                           <>
                             <Stack direction='row' spacing={1} alignItems='center'>
                               <TextField
@@ -978,27 +1233,87 @@ const Page = () => {
                               </Button>
                             </Stack>
 
-                            {categories.length > 0 && (
-                              <Stack spacing={1}>
-                                <Typography variant='body2' color='text.secondary'>
-                                  Added Categories:
-                                </Typography>
-                                <Stack direction='row' spacing={1} flexWrap='wrap'>
-                                  {categories.map((category, index) => (
-                                    <Chip
-                                      key={index}
-                                      label={category}
-                                      onDelete={() => handleRemoveCategory(category)}
-                                      color='primary'
-                                      variant='outlined'
-                                      size='small'
-                                    />
-                                  ))}
-                                </Stack>
+                            {(newCategories.length > 0 || existingCategories.length > 0) && (
+                              <Stack spacing={2}>
+                                {existingCategories.length > 0 && (
+                                  <Stack spacing={1}>
+                                    <Typography variant='body2' color='text.secondary'>
+                                      Existing Categories:
+                                    </Typography>
+                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      {existingCategories.map(category => (
+                                        <Chip
+                                          key={category.id}
+                                          label={category.name}
+                                          onDelete={
+                                            category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)
+                                          }
+                                          color={category.isDefault ? 'default' : 'primary'}
+                                          variant='outlined'
+                                          size='small'
+                                          sx={{
+                                            ...(category.isDefault && {
+                                              backgroundColor: 'grey.100',
+                                              color: 'text.secondary',
+                                              '& .MuiChip-deleteIcon': {
+                                                display: 'none',
+                                              },
+                                            }),
+                                          }}
+                                        />
+                                      ))}
+                                    </Stack>
+                                  </Stack>
+                                )}
+
+                                {newCategories.length > 0 && (
+                                  <Stack spacing={1}>
+                                    <Typography variant='body2' color='text.secondary'>
+                                      New Categories:
+                                    </Typography>
+                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      {newCategories.map((category, index) => (
+                                        <Chip
+                                          key={`new-${index}`}
+                                          label={category}
+                                          onDelete={() => handleRemoveNewCategory(category)}
+                                          color='success'
+                                          variant='outlined'
+                                          size='small'
+                                        />
+                                      ))}
+                                    </Stack>
+                                  </Stack>
+                                )}
+
+                                {categoriesToDelete.length > 0 && (
+                                  <Stack spacing={1}>
+                                    <Typography variant='body2' color='error.main'>
+                                      Categories to be deleted:
+                                    </Typography>
+                                    <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      {categoriesToDelete.map(categoryId => {
+                                        // Find the category name from the original data
+                                        const categoryName =
+                                          editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
+                                        return (
+                                          <Chip
+                                            key={`delete-${categoryId}`}
+                                            label={categoryName}
+                                            onDelete={() => handleRestoreCategory(categoryId, categoryName)}
+                                            color='error'
+                                            variant='outlined'
+                                            size='small'
+                                          />
+                                        );
+                                      })}
+                                    </Stack>
+                                  </Stack>
+                                )}
                               </Stack>
                             )}
                           </>
-                        )}
+                        }
                       </Stack>
                     </TableCell>
                   </TableRow>
@@ -1008,6 +1323,36 @@ const Page = () => {
           </Scrollbar>
         }
       />
+
+      {/* Export Options Menu */}
+      <Menu
+        id='export-options-menu'
+        anchorEl={exportAnchorEl}
+        open={openExportMenu}
+        onClose={handleExportMenuClose}
+        MenuListProps={{
+          'aria-labelledby': 'export-options-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleExport('CSV');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
+        </MenuItem>
+      </Menu>
     </>
   );
 };

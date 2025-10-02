@@ -49,6 +49,11 @@ export interface AddCategoryResponse {
   createdAt: string;
 }
 
+export interface UpdateCategoryRequest {
+  name: string;
+  description?: string;
+}
+
 export interface ApiErrorResponse {
   error: string;
 }
