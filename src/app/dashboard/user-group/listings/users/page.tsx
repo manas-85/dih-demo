@@ -30,6 +30,7 @@ import {
   GridDensity,
   GridFilterModel,
   GridLogicOperator,
+  useGridApiRef,
 } from '@mui/x-data-grid-pro';
 import React, { ElementRef, useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { alpha } from '@mui/system/colorManipulator';
@@ -239,6 +240,7 @@ const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const apiRef = useGridApiRef();
   const { showSnackbar } = useUI();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [isDeleteIndividualDialogOpen, setDeleteIndividualDialogOpen] = React.useState(false);
@@ -251,6 +253,10 @@ const Page = () => {
   const [Filteropen, setFilteropen] = useState<boolean>(false);
   const [isUnlockDialogOpen, setUnlockDialogOpen] = React.useState(false);
   const [filterOptions, setFilterOptions] = useState<FilterResponseDTO>();
+
+  // Export dropdown state
+  const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
 
   const [paginationModel, setPaginationModel] = React.useState({
     page: 0,
@@ -566,12 +572,61 @@ const Page = () => {
   }, [appliedFilters]);
 
   // Export functionality
-  const handleExport = async () => {
+  const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
-      await userApi.logUserExport('CSV');
+      // Generate filename with timestamp
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const fileName = `Users Export - ${timestamp}`;
+
+      // Log the export action
+      await userApi.logUserExport(format);
+
+      // Export based on selected format
+      if (format === 'CSV') {
+        apiRef.current.exportDataAsCsv({
+          fileName: fileName,
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: ['fullName', 'email', 'role', 'status', 'lastLoginAt', 'jobTitle', 'team', 'createdAt'],
+          delimiter: ',',
+          utf8WithBom: true,
+        });
+        showSnackbar('success', 'Users list exported successfully');
+      } else if (format === 'Print') {
+        apiRef.current.exportDataAsPrint({
+          fileName: fileName,
+          allColumns: false,
+          fields: ['fullName', 'email', 'role', 'status', 'lastLoginAt', 'jobTitle', 'team', 'createdAt'],
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      } else if (format === 'Excel') {
+        // For Excel, we'll use CSV since DataGridPremium is not available
+        apiRef.current.exportDataAsCsv({
+          fileName: `${fileName}`, // Add .csv extension for Excel compatibility
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: ['fullName', 'email', 'role', 'status', 'lastLoginAt', 'jobTitle', 'team', 'createdAt'],
+          delimiter: ',',
+          utf8WithBom: true,
+        });
+        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
+      }
     } catch (error) {
-      console.error('Error logging export or downloading file:', error);
+      console.error(`Error exporting ${format} file:`, error);
+      showSnackbar('error', `Failed to export ${format} file`);
     }
+  };
+
+  // Handle export button click to show dropdown
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
+  };
+
+  // Handle export menu close
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
   };
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
@@ -2012,6 +2067,7 @@ const Page = () => {
         </Box> */}
         <div style={{ height: 'calc(100vh - 239px)' }}>
           <StyledDataGrid
+            apiRef={apiRef}
             rows={allUsersList}
             columns={columns} //columns || []
             density={density}
@@ -2155,9 +2211,36 @@ const Page = () => {
                   setDeleteDialogOpen(true);
                 },
                 showExportButton: true,
-                onExportButtonClick: handleExport,
+                onExportButtonClick: handleExportButtonClick,
                 exportButtonText: 'Export',
                 exportButtonIcon: faDownload,
+                csvOptions: {
+                  fileName: 'Users Export',
+                  delimiter: ',',
+                  utf8WithBom: true,
+                },
+                printOptions: {
+                  allColumns: false,
+                  fields: ['fullName', 'email', 'role', 'status', 'lastLoginAt', 'jobTitle', 'team', 'createdAt'],
+                },
+                exportMenuItems: [
+                  {
+                    label: 'Export',
+                    icon: faDownload,
+                    onClick: () => {
+                      handleExport('CSV');
+                      handleExportMenuClose();
+                    },
+                  },
+                  {
+                    label: 'Print',
+                    icon: faArrowsRotate,
+                    onClick: () => {
+                      handleExport('Print');
+                      handleExportMenuClose();
+                    },
+                  },
+                ],
                 // Filter panel configuration from dataset
               } as any,
               columnsPanel: {
@@ -2536,6 +2619,36 @@ const Page = () => {
             {action.text}
           </MenuItem>
         ))}
+      </Menu>
+
+      {/* Export Options Menu */}
+      <Menu
+        id='export-options-menu'
+        anchorEl={exportAnchorEl}
+        open={openExportMenu}
+        onClose={handleExportMenuClose}
+        MenuListProps={{
+          'aria-labelledby': 'export-options-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleExport('CSV');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
+        </MenuItem>
       </Menu>
 
       <CustomDrawer

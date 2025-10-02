@@ -7,6 +7,7 @@ const publicRoutes = [
   '/auth/login',
   '/auth/register',
   '/auth/forgot-password',
+  '/auth/verify',
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/forgot-password',
@@ -45,7 +46,8 @@ export async function middleware(request: NextRequest) {
   }
 
   // If user has token and is trying to access auth pages, redirect to dashboard
-  if (token && pathname.startsWith('/auth/')) {
+  // Exception: allow /auth/verify even with token (for account verification)
+  if (token && pathname.startsWith('/auth/') && !pathname.startsWith('/auth/verify')) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 

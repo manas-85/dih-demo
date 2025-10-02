@@ -18,7 +18,7 @@ const Page = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
-  const { setVerificationData } = useAuthActions();
+  const { setVerificationData, clearAuth } = useAuthActions();
   const hasVerified = useRef(false);
 
   // Extract JWT token and action from URL parameters
@@ -42,6 +42,12 @@ const Page = () => {
     // Start verification process
     const handleVerification = async () => {
       hasVerified.current = true;
+
+      // Perform logout first - clear auth state and local storage
+      clearAuth();
+      localStorage.clear();
+
+      // Then proceed with verification
       await verifyToken();
     };
 
@@ -52,7 +58,7 @@ const Page = () => {
       setIsLoading(false);
       hasVerified.current = false;
     });
-  }, [token]);
+  }, [token, clearAuth]);
 
   const verifyToken = async (): Promise<void> => {
     if (!token) return;
