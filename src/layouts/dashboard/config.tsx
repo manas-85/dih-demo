@@ -4,13 +4,7 @@ import { useTranslation } from 'react-i18next';
 import SvgIcon from '@mui/material/SvgIcon';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSettings } from 'src/lib/hooks/use-settings';
-import {
-  faEnvelope,
-  faHouse,
-  faListCheck,
-  faLocationDot,
-  faTowerObservation,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEnvelope, faHouse, faListCheck, faLocationDot, faTowerObservation } from '@fortawesome/pro-light-svg-icons';
 import { tokens } from 'src/locales/tokens';
 import { paths } from 'src/paths';
 
@@ -41,7 +35,7 @@ export const useSections = () => {
             title: t(tokens.nav.dashboard),
             path: paths.dashboard.index,
             icon: (
-              <SvgIcon fontSize="small">
+              <SvgIcon fontSize='small'>
                 <FontAwesomeIcon icon={faHouse} />
               </SvgIcon>
             ),
