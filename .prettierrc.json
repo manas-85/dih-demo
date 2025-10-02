@@ -2,7 +2,7 @@
   "semi": true,
   "trailingComma": "es5",
   "singleQuote": true,
-  "printWidth": 140,
+  "printWidth": 160,
   "tabWidth": 2,
   "useTabs": false,
   "quoteProps": "as-needed",
@@ -34,7 +34,7 @@
       "files": "*.md",
       "options": {
         "parser": "markdown",
-        "printWidth": 80,
+        "printWidth": 160,
         "proseWrap": "always"
       }
     }

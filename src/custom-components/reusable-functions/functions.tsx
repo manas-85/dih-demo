@@ -5,7 +5,7 @@ import { Box, Stack, styled } from '@mui/system';
 import { DataGrid } from '@mui/x-data-grid';
 import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
-import { DataGridPremium } from '@mui/x-data-grid-premium';
+import {DataGridPremium} from "@mui/x-data-grid-premium";
 
 export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   let hex = hexCode.replace('#', '');
