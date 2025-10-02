@@ -34,7 +34,7 @@
       "files": "*.md",
       "options": {
         "parser": "markdown",
-        "printWidth": 160,errorRows
+        "printWidth": 160,
         "proseWrap": "always"
       }
     }

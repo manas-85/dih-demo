@@ -1,33 +1,29 @@
 'use client';
 import {
-    Avatar,
-    Badge,
-    Box,
-    Button,
-    Card,
-    Chip,
-    IconButton,
-    Menu,
-    MenuItem,
-    Stack,
-    TextField,
-    Skeleton,
-    Tooltip,
-    styled, Stepper, Step, StepButton,
-    Snackbar,
-    LinearProgress,
-    SnackbarContent,
-    SvgIcon,
+  Avatar,
+  Badge,
+  Box,
+  Button,
+  Card,
+  Chip,
+  IconButton,
+  Menu,
+  MenuItem,
+  Stack,
+  TextField,
+  Skeleton,
+  Tooltip,
+  styled,
+  Stepper,
+  Step,
+  StepButton,
+  Snackbar,
+  LinearProgress,
+  SnackbarContent,
+  SvgIcon,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import {
-  FilterColumnsArgs,
-  GetColumnForNewFilterArgs,
-  GridColDef,
-  GridDensity,
-  GridFilterModel,
-  GridLogicOperator,
-} from '@mui/x-data-grid-pro';
+import { FilterColumnsArgs, GetColumnForNewFilterArgs, GridColDef, GridDensity, GridFilterModel, GridLogicOperator } from '@mui/x-data-grid-pro';
 import React, { ElementRef, useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { alpha } from '@mui/system/colorManipulator';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -101,10 +97,7 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
 import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-cards-component/custom-widget-card';
-import AdvancedFiltersPanel, {
-  AdvancedFiltersPanelRef,
-  filterHeaderType,
-} from 'src/custom-components/custom-filter-view/custom-filter-view';
+import AdvancedFiltersPanel, { AdvancedFiltersPanelRef, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
 import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
@@ -114,6 +107,8 @@ import dayjs from 'dayjs';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { dataset } from '@/app/dashboard/user-group/listings/users/data';
 import { deepClone } from '@/utils/helpers';
+import { BulkCreationDrawer } from '@/app/dashboard/user-group/listings/users-bulk-creation/customBulkCreation';
+import { boolean } from 'yup';
 
 const Role = [
   {
@@ -232,7 +227,25 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
   // borderTop: '1px solid rgba(0, 0, 0, .125)',
 }));
 
-const Page = () => {
+interface PageProps {
+  bulkFormReset?: boolean;
+}
+
+const Page = ({ bulkFormReset }: PageProps) => {
+  const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
+
+  const BulkCreationDrawerOpen = () => {
+    setOpenBulkCreationDrawer(true);
+  };
+  const BulkCreationDrawerClose = () => {
+    setOpenBulkCreationDrawer(false);
+    resetBulkForm();
+  };
+
+  const resetBulkForm = () => {};
+
+  const setBulkDiscardDialogOpen = (p0: boolean) => {};
+
   const router = useRouter();
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
@@ -745,9 +758,7 @@ const Page = () => {
   const getColumnForNewFilter = ({ currentFilters, columns }: GetColumnForNewFilterArgs) => {
     // Allow multiple filters on the same column by removing the restriction
     // that prevents already filtered fields from being used again
-    const columnForNewFilter = columns
-      .filter(colDef => colDef?.filterable && colDef?.filterOperators?.length)
-      .find(colDef => colDef?.filterOperators?.length);
+    const columnForNewFilter = columns.filter(colDef => colDef?.filterable && colDef?.filterOperators?.length).find(colDef => colDef?.filterOperators?.length);
     return columnForNewFilter?.field ?? null;
   };
 
@@ -795,7 +806,12 @@ const Page = () => {
               <Typography
                 variant='subtitle2'
                 color='text.secondary'
-                sx={{ mt: 0.5, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}
+                sx={{
+                  mt: 0.5,
+                  textOverflow: 'ellipsis',
+                  overflow: 'hidden',
+                  whiteSpace: 'nowrap',
+                }}
               >
                 {params?.row?.email}
               </Typography>
@@ -1409,10 +1425,7 @@ const Page = () => {
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
-        showSnackbar(
-          'success',
-          successCount === 1 ? 'Activation email resent successfully' : `${successCount} activation emails resent successfully`
-        );
+        showSnackbar('success', successCount === 1 ? 'Activation email resent successfully' : `${successCount} activation emails resent successfully`);
       } else if (successCount > 0 && errorCount > 0) {
         showSnackbar('warning', `${successCount} activation emails resent successfully, ${errorCount} failed.`);
       } else {
@@ -1689,10 +1702,7 @@ const Page = () => {
 
       // Show appropriate snackbar based on results
       if (successCount > 0 && errorCount === 0) {
-        showSnackbar(
-          'success',
-          successCount === 1 ? 'Password reset email sent successfully' : `${successCount} password reset emails sent successfully`
-        );
+        showSnackbar('success', successCount === 1 ? 'Password reset email sent successfully' : `${successCount} password reset emails sent successfully`);
       } else if (successCount > 0 && errorCount > 0) {
         showSnackbar('warning', `${successCount} password reset emails sent successfully, ${errorCount} failed.`);
       } else {
@@ -1850,6 +1860,10 @@ const Page = () => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
+  function setErrorEditable(arg0: boolean) {
+    throw new Error('Function not implemented.');
+  }
+
   return (
     <UserGroupPermissionGuard>
       {/* ========== SECTION: Statistics Widget Cards ========== */}
@@ -1884,7 +1898,7 @@ const Page = () => {
           </Grid>
 
           {/* Widget: Active Users (Manager Only) */}
-          { (
+          {
             <Grid xs={12} md={6} lg={3}>
               <CustomWidgetCard
                 widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -1919,7 +1933,7 @@ const Page = () => {
                 }
               />
             </Grid>
-          )}
+          }
 
           {/* Widget: Pending Activation */}
           <Grid xs={12} md={6} lg={3}>
@@ -2138,7 +2152,7 @@ const Page = () => {
                       title: 'Bulk User',
                       text: 'Set up accounts for multiple users',
                       onClick: () => {
-                        router.push(paths.dashboard.users.bulkUsers.index);
+                        BulkCreationDrawerOpen();
                         handleClose();
                       },
                     },
@@ -2792,9 +2806,7 @@ const Page = () => {
           <>
             <Stack gap={1} alignItems='center'>
               <Typography variant='body2'>
-                {isRowLevelAction
-                  ? 'Are you sure you want to disable this user?'
-                  : 'Are you sure you want to disable the selected user(s)?'}
+                {isRowLevelAction ? 'Are you sure you want to disable this user?' : 'Are you sure you want to disable the selected user(s)?'}
               </Typography>
             </Stack>
           </>
@@ -2825,9 +2837,7 @@ const Page = () => {
           <>
             <Stack gap={1} alignItems='center'>
               <Typography variant='body2'>
-                {isRowLevelAction
-                  ? 'Are you sure you want to restore this user?'
-                  : 'Are you sure you want to restore the selected user(s)?'}
+                {isRowLevelAction ? 'Are you sure you want to restore this user?' : 'Are you sure you want to restore the selected user(s)?'}
               </Typography>
             </Stack>
           </>
@@ -2858,9 +2868,7 @@ const Page = () => {
           <>
             <Stack gap={1} alignItems='center'>
               <Typography variant='body2'>
-                {isRowLevelAction
-                  ? 'Are you sure you want to deactivate this user?'
-                  : 'Are you sure you want to deactivate the selected user(s)?'}
+                {isRowLevelAction ? 'Are you sure you want to deactivate this user?' : 'Are you sure you want to deactivate the selected user(s)?'}
               </Typography>
             </Stack>
           </>
@@ -2891,9 +2899,7 @@ const Page = () => {
           <>
             <Stack gap={1} alignItems='center'>
               <Typography variant='body2'>
-                {isRowLevelAction
-                  ? 'Are you sure you want to reactivate this user?'
-                  : 'Are you sure you want to reactivate the selected user(s)?'}
+                {isRowLevelAction ? 'Are you sure you want to reactivate this user?' : 'Are you sure you want to reactivate the selected user(s)?'}
               </Typography>
             </Stack>
           </>
@@ -2981,6 +2987,7 @@ const Page = () => {
         }}
       />
 
+      {/*Unlock User Dialog*/}
       <CustomDialog
         isOpen={isUnlockDialogOpen}
         onClose={handleDialogClose}
@@ -3012,6 +3019,8 @@ const Page = () => {
           }, 1000);
         }}
       />
+
+      {/*Individual Delete Dialog*/}
 
       <CustomDialog
         isOpen={isDeleteIndividualDialogOpen}
@@ -3050,6 +3059,33 @@ const Page = () => {
             setRowLevelAction(false);
           }, 1000);
         }}
+      />
+      <CustomDrawer
+        isOpen={openBulkCreationDrawer}
+        onClose={BulkCreationDrawerClose}
+        title={'User'}
+        subTitle={'Bulk Creation'}
+        showComponent={false}
+        fullWidthDrawer={true}
+        contentPadding={0}
+        actionButton={
+          <>
+            {<Button variant='contained'>Save</Button>}
+
+            {
+              <Button onClick={BulkCreationDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+                Close
+              </Button>
+            }
+          </>
+        }
+        content={
+          <>
+            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+              <BulkCreationDrawer resetForm={bulkFormReset} closeDrawer={BulkCreationDrawerClose} />
+            </Scrollbar>
+          </>
+        }
       />
 
       {/* Progress Snackbar */}
