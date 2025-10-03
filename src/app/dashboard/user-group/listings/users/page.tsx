@@ -391,7 +391,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const handleWidgetClick = (data: any) => {
     debugger;
     console.log('Widget clicked:', data);
-    
+
     // Update selected widget state
     setSelectedWidget(data.type);
 
@@ -782,6 +782,19 @@ const Page = ({ bulkFormReset }: PageProps) => {
         onClick: () => {
           handleClose();
           setPasswordResetDialogOpen(true);
+        },
+      });
+    }
+
+    // Delete - only if all selected users are Deactivated or Locked
+    const eligibleForDelete = selectedUsers.every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked);
+
+    if (eligibleForDelete && selectedUsers.length > 0) {
+      actions.push({
+        text: 'Delete',
+        onClick: () => {
+          handleClose();
+          setDeleteDialogOpen(true);
         },
       });
     }
@@ -1197,6 +1210,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
               onClick: () => {
                 setSelectedRowIds([user.id]);
                 setPasswordResetDialogOpen(true);
+              },
+            });
+          }
+
+          // Delete - only for Deactivated users
+          if (statusId === UserStatus.Disabled) {
+            actions.push({
+              label: 'Delete',
+              onClick: () => {
+                setSelectedRowIds([user.id]);
+                setDeleteIndividualDialogOpen(true);
               },
             });
           }
@@ -2031,7 +2055,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
               avatarIconHeight={30}
               avatarIconWidth={30}
               clickable={true}
-              iconColor='primary.main'              
+              iconColor='primary.main'
               showCardContent={false}
               selected={selectedWidget === 'pending'}
               borderColor='primary.main'
@@ -2278,7 +2302,11 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 onCustomButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => {
                   setAnchorMultiSelectBtn(event.currentTarget);
                 },
-                showTrashButton: true,
+                showTrashButton:
+                  selectedRowIds.length > 0 &&
+                  allUsersList
+                    .filter(user => selectedRowIds.includes(user.id))
+                    .every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked),
                 onTrashButtonClick: () => {
                   setDeleteDialogOpen(true);
                 },
@@ -2491,7 +2519,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 </MenuItem>
               );
 
-              // Delete - for locked users with black color
+              // Delete - for locked users with black color (locked users can be deleted)
               menuItems.push(
                 <MenuItem
                   key='delete'
@@ -2579,19 +2607,21 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 );
               }
 
-              // Delete - available for all users (last option)
-              menuItems.push(
-                <MenuItem
-                  key='delete'
-                  onClick={() => {
-                    setDeleteIndividualDialogOpen(true);
-                    handleClose();
-                  }}
-                  sx={{ color: 'black' }}
-                >
-                  Delete
-                </MenuItem>
-              );
+              // Delete - only for Deactivated users (last option)
+              if (statusId === UserStatus.Disabled) {
+                menuItems.push(
+                  <MenuItem
+                    key='delete'
+                    onClick={() => {
+                      setDeleteIndividualDialogOpen(true);
+                      handleClose();
+                    }}
+                    sx={{ color: 'black' }}
+                  >
+                    Delete
+                  </MenuItem>
+                );
+              }
             }
 
             return menuItems;
