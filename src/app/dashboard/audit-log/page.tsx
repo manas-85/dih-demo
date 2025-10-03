@@ -45,17 +45,8 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleDown, faDownload } from '@fortawesome/pro-light-svg-icons';
-import {
-  formatCustomCompleteDate,
-  StyledDataGrid,
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-} from 'src/custom-components/reusable-functions/functions';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { formatCustomCompleteDate, StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
@@ -318,13 +309,7 @@ const Page = () => {
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title='Audit Log'
-          showProjectInfo={false}
-          subTitle='Efficiently manage and monitor all ticket data within a centralized system'
-        />
-      );
+      setComponent(<NavInfo title='Audit Log' showProjectInfo={false} subTitle='Efficiently manage and monitor all ticket data within a centralized system' />);
     }
   }, [isMounted, setComponent]);
 
@@ -662,7 +647,7 @@ const Page = () => {
                   selectedValue: selectedActionFilter,
                   menuItems: [
                     {
-                      title: 'None',
+                      title: 'All',
                       value: '',
                       onClick: () => handleActionFilterChange(''),
                     },
