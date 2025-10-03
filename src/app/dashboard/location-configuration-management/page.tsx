@@ -524,7 +524,8 @@ const Page = () => {
                 },
               }}
             >
-              <Link href={''}>{params.value}</Link>
+              <Link href={`/dashboard/location-configuration-management/location-field-setup/${params.row.id}`}>{params.value}</Link>
+              {/* Default pill commented out
               {params.row.categories?.some((cat: any) => cat.isDefault) && (
                 <Chip
                   sx={{
@@ -534,9 +535,10 @@ const Page = () => {
                     height: '24px',
                     color: 'primary.main',
                   }}
-                  label='Default'
+                  label="Default"
                 />
               )}
+              */}
             </Box>
           )}
         </>
@@ -996,6 +998,7 @@ const Page = () => {
                         >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
                       </TableCell>
                     </TableRow>
+                    {/* Categories field commented out
                     <TableRow>
                       <TableCell sx={{ verticalAlign: 'top !important' }}>
                         <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
@@ -1004,13 +1007,13 @@ const Page = () => {
                         <Stack spacing={2}>
                           {
                             <>
-                              <Stack direction='row' spacing={1} alignItems='center'>
+                              <Stack direction="row" spacing={1} alignItems="center">
                                 <TextField
-                                  placeholder='Enter category name'
+                                  placeholder="Enter category name"
                                   value={newCategory}
                                   onChange={e => setNewCategory(e.target.value)}
                                   onKeyPress={handleKeyPress}
-                                  size='small'
+                                  size="small"
                                   sx={{
                                     flexGrow: 1,
                                     '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -1028,7 +1031,8 @@ const Page = () => {
                                     },
                                   }}
                                 />
-                                <Button variant='contained' color='primary' onClick={handleAddCategory} disabled={!newCategory.trim()}>
+                                <Button variant="contained" color="primary" onClick={handleAddCategory}
+                                        disabled={!newCategory.trim()}>
                                   Add
                                 </Button>
                               </Stack>
@@ -1037,18 +1041,18 @@ const Page = () => {
                                 <Stack spacing={2}>
                                   {existingCategories.length > 0 && (
                                     <Stack spacing={1}>
-                                      <Typography variant='body2' color='text.secondary'>
+                                      <Typography variant="body2" color="text.secondary">
                                         Existing Categories:
                                       </Typography>
-                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      <Stack direction="row" spacing={1} flexWrap="wrap">
                                         {existingCategories.map(category => (
                                           <Chip
                                             key={category.id}
                                             label={category.name}
                                             onDelete={category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)}
                                             color={category.isDefault ? 'default' : 'primary'}
-                                            variant='outlined'
-                                            size='small'
+                                            variant="outlined"
+                                            size="small"
                                             sx={{
                                               ...(category.isDefault && {
                                                 backgroundColor: 'grey.100',
@@ -1066,18 +1070,18 @@ const Page = () => {
 
                                   {newCategories.length > 0 && (
                                     <Stack spacing={1}>
-                                      <Typography variant='body2' color='text.secondary'>
+                                      <Typography variant="body2" color="text.secondary">
                                         New Categories:
                                       </Typography>
-                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      <Stack direction="row" spacing={1} flexWrap="wrap">
                                         {newCategories.map((category, index) => (
                                           <Chip
                                             key={`new-${index}`}
                                             label={category}
                                             onDelete={() => handleRemoveNewCategory(category)}
-                                            color='success'
-                                            variant='outlined'
-                                            size='small'
+                                            color="success"
+                                            variant="outlined"
+                                            size="small"
                                           />
                                         ))}
                                       </Stack>
@@ -1086,10 +1090,10 @@ const Page = () => {
 
                                   {categoriesToDelete.length > 0 && (
                                     <Stack spacing={1}>
-                                      <Typography variant='body2' color='error.main'>
+                                      <Typography variant="body2" color="error.main">
                                         Categories to be deleted:
                                       </Typography>
-                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      <Stack direction="row" spacing={1} flexWrap="wrap">
                                         {categoriesToDelete.map(categoryId => {
                                           // Find the category name from the original data
                                           const categoryName = editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
@@ -1098,9 +1102,9 @@ const Page = () => {
                                               key={`delete-${categoryId}`}
                                               label={categoryName}
                                               onDelete={() => handleRestoreCategory(categoryId, categoryName)}
-                                              color='error'
-                                              variant='outlined'
-                                              size='small'
+                                              color="error"
+                                              variant="outlined"
+                                              size="small"
                                             />
                                           );
                                         })}
@@ -1114,6 +1118,7 @@ const Page = () => {
                         </Stack>
                       </TableCell>
                     </TableRow>
+                    */}
                   </TableBody>
                 </Table>
               </Stack>
@@ -1240,6 +1245,7 @@ const Page = () => {
                         >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
                       </TableCell>
                     </TableRow>
+                    {/* Categories field commented out
                     <TableRow>
                       <TableCell sx={{ verticalAlign: 'top !important' }}>
                         <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
@@ -1248,13 +1254,13 @@ const Page = () => {
                         <Stack spacing={2}>
                           {
                             <>
-                              <Stack direction='row' spacing={1} alignItems='center'>
+                              <Stack direction="row" spacing={1} alignItems="center">
                                 <TextField
-                                  placeholder='Enter category name'
+                                  placeholder="Enter category name"
                                   value={newCategory}
                                   onChange={e => setNewCategory(e.target.value)}
                                   onKeyPress={handleKeyPress}
-                                  size='small'
+                                  size="small"
                                   sx={{
                                     flexGrow: 1,
                                     '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -1272,7 +1278,8 @@ const Page = () => {
                                     },
                                   }}
                                 />
-                                <Button variant='contained' color='primary' onClick={handleAddCategory} disabled={!newCategory.trim()}>
+                                <Button variant="contained" color="primary" onClick={handleAddCategory}
+                                        disabled={!newCategory.trim()}>
                                   Add
                                 </Button>
                               </Stack>
@@ -1281,18 +1288,18 @@ const Page = () => {
                                 <Stack spacing={2}>
                                   {existingCategories.length > 0 && (
                                     <Stack spacing={1}>
-                                      <Typography variant='body2' color='text.secondary'>
+                                      <Typography variant="body2" color="text.secondary">
                                         Existing Categories:
                                       </Typography>
-                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      <Stack direction="row" spacing={1} flexWrap="wrap">
                                         {existingCategories.map(category => (
                                           <Chip
                                             key={category.id}
                                             label={category.name}
                                             onDelete={category.isDefault ? undefined : () => handleRemoveExistingCategory(category.id, category.name)}
                                             color={category.isDefault ? 'default' : 'primary'}
-                                            variant='outlined'
-                                            size='small'
+                                            variant="outlined"
+                                            size="small"
                                             sx={{
                                               ...(category.isDefault && {
                                                 backgroundColor: 'grey.100',
@@ -1310,18 +1317,18 @@ const Page = () => {
 
                                   {newCategories.length > 0 && (
                                     <Stack spacing={1}>
-                                      <Typography variant='body2' color='text.secondary'>
+                                      <Typography variant="body2" color="text.secondary">
                                         New Categories:
                                       </Typography>
-                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      <Stack direction="row" spacing={1} flexWrap="wrap">
                                         {newCategories.map((category, index) => (
                                           <Chip
                                             key={`new-${index}`}
                                             label={category}
                                             onDelete={() => handleRemoveNewCategory(category)}
-                                            color='success'
-                                            variant='outlined'
-                                            size='small'
+                                            color="success"
+                                            variant="outlined"
+                                            size="small"
                                           />
                                         ))}
                                       </Stack>
@@ -1330,10 +1337,10 @@ const Page = () => {
 
                                   {categoriesToDelete.length > 0 && (
                                     <Stack spacing={1}>
-                                      <Typography variant='body2' color='error.main'>
+                                      <Typography variant="body2" color="error.main">
                                         Categories to be deleted:
                                       </Typography>
-                                      <Stack direction='row' spacing={1} flexWrap='wrap'>
+                                      <Stack direction="row" spacing={1} flexWrap="wrap">
                                         {categoriesToDelete.map(categoryId => {
                                           // Find the category name from the original data
                                           const categoryName = editingLocationType?.categories.find(cat => cat.id === categoryId)?.name || 'Unknown';
@@ -1342,9 +1349,9 @@ const Page = () => {
                                               key={`delete-${categoryId}`}
                                               label={categoryName}
                                               onDelete={() => handleRestoreCategory(categoryId, categoryName)}
-                                              color='error'
-                                              variant='outlined'
-                                              size='small'
+                                              color="error"
+                                              variant="outlined"
+                                              size="small"
                                             />
                                           );
                                         })}
@@ -1358,6 +1365,7 @@ const Page = () => {
                         </Stack>
                       </TableCell>
                     </TableRow>
+                    */}
                   </TableBody>
                 </Table>
               </Stack>

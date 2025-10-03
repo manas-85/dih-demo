@@ -18,7 +18,7 @@ import { useSearchParams } from 'next/navigation';
 import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
 import { WorkspacesApiInstance } from '@/app/api/workspaces';
-import { GetUserDetailsResponse, Workspace } from '@/types/user';
+import { GetUserDetailsResponse, Workspace, UpdateUserRequest } from '@/types/user';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
 const tabs = [
@@ -36,6 +36,22 @@ const Page = () => {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentTab, setCurrentTab] = useState<string>(tabParam || 'general');
   const [loading, setLoading] = useState<boolean>(true);
+  const [isEdit, setIsEdit] = useState<boolean>(false);
+  const [profilePicture, setProfilePicture] = useState<string | null>(null);
+  const [hasNewFileSelected, setHasNewFileSelected] = useState<boolean>(false);
+  const [formData, setFormData] = useState<UpdateUserRequest>({
+    firstName: '',
+    lastName: '',
+    jobTitle: '',
+    team: '',
+    phoneNo: '',
+    profilePicture: '',
+    workspaces: [],
+    isSystemAdmin: false,
+  });
+
+  // Refs to track if data has been fetched
+  const hasFetchedData = React.useRef(false);
 
   // Get current user from auth store
   const currentUser = useAuthStore(state => state.user);
@@ -55,20 +71,20 @@ const Page = () => {
     try {
       const response = await userApi.getUserDetails(userId);
       setUser(response);
-
-      // Fetch workspaces after getting user details
-      try {
-        const workspacesResponse = await WorkspacesApiInstance.getWorkspaces();
-        setWorkspaces(workspacesResponse.workspaces);
-      } catch (workspaceError) {
-        console.error('Error fetching workspaces:', workspaceError);
-        // Don't throw error for workspaces, just log it
-      }
-
       return response;
     } catch (error) {
       console.error('Error fetching user details:', error);
       throw error;
+    }
+  };
+
+  const getWorkspaces = async () => {
+    try {
+      const workspacesResponse = await WorkspacesApiInstance.getWorkspaces();
+      setWorkspaces(workspacesResponse.workspaces);
+    } catch (error) {
+      console.error('Error fetching workspaces:', error);
+      // Don't throw error for workspaces, just log it
     }
   };
 
@@ -90,16 +106,45 @@ const Page = () => {
     }
   };
 
-  // Fetch user details on component mount
+  // Fetch user details and workspaces on component mount
   useEffect(() => {
-    if (userId) {
-      getUserDetails(userId).finally(() => {
+    const fetchData = async () => {
+      if (!userId || hasFetchedData.current) {
+        if (!userId) setLoading(false);
+        return;
+      }
+
+      hasFetchedData.current = true;
+
+      try {
+        // Fetch both user details and workspaces in parallel
+        await Promise.all([getUserDetails(userId), getWorkspaces()]);
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      } finally {
         setLoading(false);
-      });
-    } else {
-      setLoading(false);
-    }
+      }
+    };
+
+    fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  // Initialize form data when user changes
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        jobTitle: user.jobTitle || '',
+        team: user.team || '',
+        phoneNo: user.phoneNo || '',
+        profilePicture: user.profilePicture || '',
+        workspaces: user.workspaces || [],
+        isSystemAdmin: user.isSystemAdmin || false,
+      });
+    }
+  }, [user]);
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -171,7 +216,20 @@ const Page = () => {
       </Box>
       <Stack px={3} pt={2} sx={{ marginTop: '0 !important' }}>
         {currentTab === 'general' && (
-          <UserGeneralSettings user={user} workspaces={workspaces} loading={loading} onUserUpdate={getUserDetails} />
+          <UserGeneralSettings
+            user={user}
+            workspaces={workspaces}
+            loading={loading}
+            onUserUpdate={getUserDetails}
+            isEdit={isEdit}
+            onEditChange={setIsEdit}
+            profilePicture={profilePicture}
+            onProfilePictureChange={setProfilePicture}
+            hasNewFileSelected={hasNewFileSelected}
+            onHasNewFileSelectedChange={setHasNewFileSelected}
+            formData={formData}
+            onFormDataChange={setFormData}
+          />
         )}
         {/* {currentTab === 'license' && <UserLicenseSettings user={user} loading={loading} />} */}
         {currentTab === 'security' && (

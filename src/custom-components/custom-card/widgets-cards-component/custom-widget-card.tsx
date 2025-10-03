@@ -62,7 +62,9 @@ export interface CustomWidgetCardProps {
     cardContent?: React.ReactElement<any> | React.ReactNode,
     spacingPadding?: number,
     clickable?: boolean,
-    onClick?: () => void
+    onClick?: () => void,
+    selected?: boolean,
+    borderColor?: string
 }
 
 export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
@@ -91,7 +93,9 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
                                                                       cardContent,
                                                                       spacingPadding = 0,
                                                                       clickable = false,
-                                                                      onClick
+                                                                      onClick,
+                                                                      selected = false,
+                                                                      borderColor = 'primary.main'
                                                                   }) => {
     const loading = useLoadingDelay(1000);
     const StyledBadge = styled(Badge)<StyledBadgeProps>(({theme, bgColor}) => ({
@@ -121,7 +125,12 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
     return (
         
         
-        <Card onClick={onClick} sx={{ cursor: clickable ? 'pointer' : 'default' }}>
+        <Card 
+            onClick={onClick} 
+            sx={{ 
+                cursor: clickable ? 'pointer' : 'default',
+            }}
+        >
             
             
             {!showOnlyContent && (
@@ -143,6 +152,11 @@ export const CustomWidgetCard: React.FC<CustomWidgetCardProps> = ({
                                     bgcolor={cardBackgroundColor}
                                     p={2 + spacingPadding}
                                     spacing={2}
+                                    borderRadius={'20px'}
+                                    sx={{
+                                        border: selected ? '2px solid' : '2px solid transparent',
+                                        borderColor: selected ? borderColor : 'transparent'
+                                    }}      
                                 >
                                     {showAvatarLeft && showBadge && (
                                         <StyledBadge
