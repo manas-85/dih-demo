@@ -376,14 +376,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                     </Avatar>
 
                     {/* Hidden file input */}
-                    <input
-                      type='file'
-                      accept='image/*'
-                      ref={fileInputRef}
-                      style={{ display: 'none' }}
-                      onChange={handleFileChange}
-                      disabled={isUploadingFile}
-                    />
+                    <input type='file' accept='image/*' ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileChange} disabled={isUploadingFile} />
                   </Box>
                 </Box>
               )}
@@ -397,11 +390,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                 </Typography>
                 <Stack alignItems='center' direction='row' spacing={1}>
                   <Typography variant='subtitle2'>
-                    {loading ? (
-                      <Skeleton width={120} height={10} animation='wave' variant='rounded' sx={{ marginTop: 1 }} />
-                    ) : (
-                      user?.jobTitle || 'Job Title'
-                    )}
+                    {loading ? <Skeleton width={120} height={10} animation='wave' variant='rounded' sx={{ marginTop: 1 }} /> : user?.jobTitle || 'Job Title'}
                   </Typography>
                 </Stack>
               </Stack>
@@ -467,11 +456,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                 <Grid container spacing={2}>
                   <Grid xs={12} md={4}>
                     <Typography variant='h6'>
-                      {loading ? (
-                        <Skeleton width={270} height={25} animation='wave' variant='rounded' />
-                      ) : (
-                        'Personal and Contact Information'
-                      )}
+                      {loading ? <Skeleton width={270} height={25} animation='wave' variant='rounded' /> : 'Personal and Contact Information'}
                     </Typography>
                     <Typography variant='body2'>
                       {loading ? (
@@ -1021,7 +1006,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                         </Grid>
 
                         {/* Workspaces Multi-Select */}
-                        <Grid lg={6} md={12} xs={12} >
+                        <Grid lg={6} md={12} xs={12}>
                           {!isEdit && (
                             <>
                               {loading ? (
@@ -1096,7 +1081,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
                               {loading ? (
                                 <Skeleton height={53} animation='wave' variant='rounded' sx={{ maxWidth: '200px' }} />
                               ) : (
-                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5}}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, px: 1.5 }}>
                                   <Typography variant='body2' sx={{ fontWeight: 400, color: 'text.secondary' }}>
                                     System Admin
                                   </Typography>
