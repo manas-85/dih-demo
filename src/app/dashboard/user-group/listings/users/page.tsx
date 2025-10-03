@@ -924,6 +924,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
       valueOptions: getFilterOptions('status'),
       renderCell: (params: any) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+        let isDeactivated = false;
+
         switch (params.value) {
           case 'Active':
             color = 'success';
@@ -935,7 +937,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
             color = 'warning';
             break;
           case 'Deactivated':
-            color = 'info';
+            color = 'secondary';
+            isDeactivated = true;
             break;
           case 'Disabled':
             color = 'error';
@@ -956,9 +959,15 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 {params?.value ? (
                   <SeverityPill
                     sx={theme => ({
-                      color: theme.palette[color].main,
-                      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, 0.2),
-                      borderColor: theme.palette[color].main,
+                      color: isDeactivated ? theme.palette.grey[600] : theme.palette[color].main,
+                      backgroundColor: isDeactivated
+                        ? theme.palette.mode === 'dark'
+                          ? 'transparent'
+                          : convertHexToRGBA(theme.palette.grey[400], 0.2)
+                        : theme.palette.mode === 'dark'
+                          ? 'transparent'
+                          : convertHexToRGBA(theme.palette[color].main, 0.2),
+                      borderColor: isDeactivated ? theme.palette.grey[400] : theme.palette[color].main,
                       borderStyle: 'solid',
                       borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
                     })}

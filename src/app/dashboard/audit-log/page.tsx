@@ -44,18 +44,9 @@ import React, { useState, useEffect } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faAngleDown, faDownload } from '@fortawesome/pro-light-svg-icons';
-import {
-  formatCustomCompleteDate,
-  StyledDataGrid,
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-} from 'src/custom-components/reusable-functions/functions';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { faAngleDown, faDownload, faPrint } from '@fortawesome/pro-light-svg-icons';
+import { formatCustomCompleteDate, StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
@@ -111,6 +102,11 @@ const Page = () => {
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(false);
+
+  // Export dropdown state
+  const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
+
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const theme = useTheme();
@@ -199,7 +195,7 @@ const Page = () => {
     },
     {
       field: 'dateOfChange',
-      headerName: 'Date of Change',
+      headerName: 'Modified On',
       flex: 1.5,
       minWidth: 180,
       renderCell: params => (
@@ -318,44 +314,133 @@ const Page = () => {
 
   useEffect(() => {
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title='Audit Log'
-          showProjectInfo={false}
-          subTitle='Efficiently manage and monitor all ticket data within a centralized system'
-        />
-      );
+      setComponent(<NavInfo title='Audit Log' showProjectInfo={false} subTitle='Efficiently manage and monitor all ticket data within a centralized system' />);
     }
   }, [isMounted, setComponent]);
 
   // Export functionality
-  const handleExport = () => {
-    // Create CSV content
-    const headers = ['Category', 'Subcategory', 'Action', 'Modified By', 'Date of Change', 'Source'];
-    const csvContent = [
-      headers.join(','),
-      ...auditData.map(row =>
-        [
-          row.category || '',
-          row.subcategory || '',
-          row.action || '',
-          row.modifiedBy || '',
-          formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat),
-          row.source || '',
-        ].join(',')
-      ),
-    ].join('\n');
+  const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
+    try {
+      // Generate filename with timestamp and tab-specific naming
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const tabNames = {
+        0: 'Audit Log',
+        1: 'Login History Export',
+        2: 'Security Activity Export',
+      };
+      const fileName = `${tabNames[activeTab as keyof typeof tabNames]} - ${timestamp}`;
 
-    // Create and download file
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `audit-logs-${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      // Export based on selected format
+      if (format === 'CSV') {
+        // Create CSV content
+        const headers = ['Category', 'Subcategory', 'Action', 'Modified By', 'Modified On', 'Source'];
+        const csvContent = [
+          headers.join(','),
+          ...auditData.map(row =>
+            [
+              row.category || '',
+              row.subcategory || '',
+              row.action || '',
+              row.modifiedBy || '',
+              formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat),
+              row.source || '',
+            ].join(',')
+          ),
+        ].join('\n');
+
+        // Create and download file
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `${fileName}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else if (format === 'Print') {
+        // For print, we'll create a simple table view
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+          const headers = ['Category', 'Subcategory', 'Action', 'Modified By', 'Modified On', 'Source'];
+          const tableRows = auditData.map(row => [
+            row.category || '',
+            row.subcategory || '',
+            row.action || '',
+            row.modifiedBy || '',
+            formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat),
+            row.source || '',
+          ]);
+
+          const printContent = `
+            <html>
+              <head>
+                <title>${fileName}</title>
+                <style>
+                  body { font-family: Arial, sans-serif; margin: 20px; }
+                  table { border-collapse: collapse; width: 100%; }
+                  th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                  th { background-color: #f2f2f2; }
+                </style>
+              </head>
+              <body>
+                <h1>${fileName}</h1>
+                <table>
+                  <thead>
+                    <tr>${headers.map(header => `<th>${header}</th>`).join('')}</tr>
+                  </thead>
+                  <tbody>
+                    ${tableRows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}
+                  </tbody>
+                </table>
+              </body>
+            </html>
+          `;
+          printWindow.document.write(printContent);
+          printWindow.document.close();
+          printWindow.print();
+        }
+      } else if (format === 'Excel') {
+        // For Excel, we'll use CSV with .xlsx extension for compatibility
+        const headers = ['Category', 'Subcategory', 'Action', 'Modified By', 'Modified On', 'Source'];
+        const csvContent = [
+          headers.join(','),
+          ...auditData.map(row =>
+            [
+              row.category || '',
+              row.subcategory || '',
+              row.action || '',
+              row.modifiedBy || '',
+              formatCustomCompleteDate(new Date(row.dateOfChange), storedDateFormat),
+              row.source || '',
+            ].join(',')
+          ),
+        ].join('\n');
+
+        // Create and download file with .xlsx extension
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `${fileName}.xlsx`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (error) {
+      console.error(`Error exporting ${format} file:`, error);
+    }
+  };
+
+  // Handle export button click to show dropdown
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
+  };
+
+  // Handle export menu close
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
   };
 
   // Filter functions
@@ -604,9 +689,36 @@ const Page = () => {
                 // showCustomFilterButton: true,
                 showSearchBar: false,
                 showExportButton: true,
-                // onExportButtonClick: handleExport,
+                onExportButtonClick: handleExportButtonClick,
                 exportButtonText: 'Export',
                 exportButtonIcon: faDownload,
+                csvOptions: {
+                  fileName: 'Audit Log Export',
+                  delimiter: ',',
+                  utf8WithBom: true,
+                },
+                printOptions: {
+                  allColumns: false,
+                  fields: ['category', 'subcategory', 'action', 'modifiedBy', 'dateOfChange', 'source'],
+                },
+                exportMenuItems: [
+                  {
+                    label: 'Export',
+                    icon: faDownload,
+                    onClick: () => {
+                      handleExport('CSV');
+                      handleExportMenuClose();
+                    },
+                  },
+                  {
+                    label: 'Print',
+                    icon: faPrint,
+                    onClick: () => {
+                      handleExport('Print');
+                      handleExportMenuClose();
+                    },
+                  },
+                ],
                 showInviteButton: false,
                 showEllipsisButton: false,
                 showEllipsisMenuButton: false,
@@ -662,7 +774,7 @@ const Page = () => {
                   selectedValue: selectedActionFilter,
                   menuItems: [
                     {
-                      title: 'None',
+                      title: 'All',
                       value: '',
                       onClick: () => handleActionFilterChange(''),
                     },
@@ -745,6 +857,36 @@ const Page = () => {
             <Scrollbar sx={{ maxHeight: 'calc(100vh - 114px)' }}>content</Scrollbar>
           </DialogContent>
         </Drawer>
+
+        {/* Export Options Menu */}
+        <Menu
+          id='export-options-menu'
+          anchorEl={exportAnchorEl}
+          open={openExportMenu}
+          onClose={handleExportMenuClose}
+          MenuListProps={{
+            'aria-labelledby': 'export-options-menu',
+          }}
+        >
+          <MenuItem
+            onClick={() => {
+              handleExport('CSV');
+              handleExportMenuClose();
+            }}
+          >
+            <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+            Export
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              handleExport('Print');
+              handleExportMenuClose();
+            }}
+          >
+            <FontAwesomeIcon icon={faPrint} style={{ marginRight: '8px' }} />
+            Print
+          </MenuItem>
+        </Menu>
       </UserGroupPermissionGuard>
     </>
   );

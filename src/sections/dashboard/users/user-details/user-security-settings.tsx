@@ -246,12 +246,7 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
                         <Button variant='outlined' onClick={handlePasswordEdit}>
                           Change
                         </Button>
-                        <Button
-                          variant='outlined'
-                          color='secondary'
-                          onClick={handleResetPassword}
-                          disabled={isResettingPassword || loading}
-                        >
+                        <Button variant='outlined' color='secondary' onClick={handleResetPassword} disabled={isResettingPassword || loading}>
                           {isResettingPassword ? 'Sending...' : 'Send Reset Password Email'}
                         </Button>
                       </Stack>
@@ -443,9 +438,7 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
                   </Grid>
                   <Grid xs={12} md={8}>
                     <Stack alignItems='flex-start' spacing={2}>
-                      <Typography variant='subtitle1'>
-                        Disabling your account will permanently delete all your data. This action cannot be undone
-                      </Typography>
+                      <Typography variant='subtitle1'>Disabling your account will permanently delete all your data. This action cannot be undone</Typography>
                       <Button
                         color='error'
                         variant='outlined'
