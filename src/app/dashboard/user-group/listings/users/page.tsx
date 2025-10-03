@@ -109,6 +109,7 @@ import { dataset } from '@/app/dashboard/user-group/listings/users/data';
 import { deepClone } from '@/utils/helpers';
 import { BulkCreationDrawer } from '@/app/dashboard/user-group/listings/users-bulk-creation/customBulkCreation';
 import { boolean } from 'yup';
+import { faUserCheck, faUserClock, faUserLargeSlash } from '@fortawesome/pro-regular-svg-icons';
 
 const Role = [
   {
@@ -235,6 +236,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
   const [isBulkSaveDisabled, setIsBulkSaveDisabled] = React.useState(true);
   const [bulkSaveHandler, setBulkSaveHandler] = React.useState<(() => void) | null>(null);
+  const [selectedWidget, setSelectedWidget] = React.useState<string | null>('total');
 
   const handleSaveHandlerReady = React.useCallback((handler: () => void) => {
     setBulkSaveHandler(() => handler);
@@ -389,6 +391,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const handleWidgetClick = (data: any) => {
     debugger;
     console.log('Widget clicked:', data);
+
+    // Update selected widget state
+    setSelectedWidget(data.type);
 
     // Scenario 1: Widget without filter (e.g., "Total Users") → Clear all filters
     if (!data.filter || data.filter.length === 0) {
@@ -781,6 +786,19 @@ const Page = ({ bulkFormReset }: PageProps) => {
       });
     }
 
+    // Delete - only if all selected users are Deactivated or Locked
+    const eligibleForDelete = selectedUsers.every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked);
+
+    if (eligibleForDelete && selectedUsers.length > 0) {
+      actions.push({
+        text: 'Delete',
+        onClick: () => {
+          handleClose();
+          setDeleteDialogOpen(true);
+        },
+      });
+    }
+
     return actions;
   };
 
@@ -919,6 +937,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
       valueOptions: getFilterOptions('status'),
       renderCell: (params: any) => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+        let isDeactivated = false;
+
         switch (params.value) {
           case 'Active':
             color = 'success';
@@ -930,7 +950,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
             color = 'warning';
             break;
           case 'Deactivated':
-            color = 'info';
+            color = 'secondary';
+            isDeactivated = true;
             break;
           case 'Disabled':
             color = 'error';
@@ -951,9 +972,15 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 {params?.value ? (
                   <SeverityPill
                     sx={theme => ({
-                      color: theme.palette[color].main,
-                      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, 0.2),
-                      borderColor: theme.palette[color].main,
+                      color: isDeactivated ? theme.palette.grey[600] : theme.palette[color].main,
+                      backgroundColor: isDeactivated
+                        ? theme.palette.mode === 'dark'
+                          ? 'transparent'
+                          : convertHexToRGBA(theme.palette.grey[400], 0.2)
+                        : theme.palette.mode === 'dark'
+                          ? 'transparent'
+                          : convertHexToRGBA(theme.palette[color].main, 0.2),
+                      borderColor: isDeactivated ? theme.palette.grey[400] : theme.palette[color].main,
                       borderStyle: 'solid',
                       borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
                     })}
@@ -1183,6 +1210,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
               onClick: () => {
                 setSelectedRowIds([user.id]);
                 setPasswordResetDialogOpen(true);
+              },
+            });
+          }
+
+          // Delete - only for Deactivated users
+          if (statusId === UserStatus.Disabled) {
+            actions.push({
+              label: 'Delete',
+              onClick: () => {
+                setSelectedRowIds([user.id]);
+                setDeleteIndividualDialogOpen(true);
               },
             });
           }
@@ -1959,6 +1997,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
               avatarIconWidth={30}
               iconColor='primary.main'
               showCardContent={false}
+              selected={selectedWidget === 'total'}
+              borderColor='primary.main'
             />
           </Grid>
 
@@ -1971,7 +2011,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 showAmount={true}
                 title='Active'
                 amount={userCountData?.activeCount?.toLocaleString()}
-                avatarIcon={faUser}
+                avatarIcon={faUserCheck}
                 showAvatarLeft={true}
                 cardHeight='88px'
                 avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
@@ -1979,9 +2019,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 avatarIconWidth={30}
                 iconColor='primary.main'
                 clickable={true}
-                showBadge={true}
-                badgeColor='#2ED61E'
                 showCardContent={false}
+                selected={selectedWidget === 'active'}
+                borderColor='primary.main'
                 onClick={() =>
                   handleWidgetClick({
                     type: 'active',
@@ -2008,7 +2048,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
               showAmount={true}
               title='Pending Activation'
               amount={userCountData?.pendingActivationCount?.toLocaleString()}
-              avatarIcon={faUser}
+              avatarIcon={faUserClock}
               showAvatarLeft={true}
               cardHeight='88px'
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
@@ -2016,9 +2056,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
               avatarIconWidth={30}
               clickable={true}
               iconColor='primary.main'
-              showBadge={true}
-              badgeColor='red'
               showCardContent={false}
+              selected={selectedWidget === 'pending'}
+              borderColor='primary.main'
               onClick={() =>
                 handleWidgetClick({
                   type: 'pending',
@@ -2042,20 +2082,19 @@ const Page = ({ bulkFormReset }: PageProps) => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
-              titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
               title='Deactivated'
-              amountColor='white'
               amount={userCountData?.deactivatedCount?.toLocaleString()}
-              avatarIcon={faUser}
+              avatarIcon={faUserLargeSlash}
               showAvatarLeft={true}
               cardHeight='88px'
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
+              iconColor='primary.main'
               showCardContent={false}
               clickable={true}
+              selected={selectedWidget === 'deactive'}
+              borderColor='primary.main'
               onClick={() =>
                 handleWidgetClick({
                   type: 'deactive',
@@ -2093,7 +2132,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
             openDrawer={userDrawerOpen}
           />
         </Box> */}
-        <div style={{ height: 'calc(100vh - 239px)' }}>
+        <div style={{ height: 'calc(100vh - 240px)' }}>
           <StyledDataGrid
             apiRef={apiRef}
             rows={allUsersList}
@@ -2183,7 +2222,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 setFilterButtonEl,
                 setFilterActive,
                 loadingState: loading || isFiltering,
-                showCustomMenuButton: true,
                 showFilterButton: true,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
@@ -2199,10 +2237,40 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 searchPlaceholder: 'Search name or email address',
                 enableRealTimeFiltering: enableRealTimeSearch,
                 onSearchSubmit: handleSearchSubmitDebounced,
+                showCustomMenuButton: false,
                 customMenuButtonProps: {
                   buttonText: 'Create',
                   startIcon: faPlus,
                   buttonVariant: 'contained',
+                  menuItems: [
+                    {
+                      icon: faUser,
+                      title: 'Single User',
+                      text: 'Set up a single user account',
+                      onClick: () => {
+                        router.push(paths.dashboard.users.createUser.index);
+                        handleClose();
+                      },
+                    },
+                    {
+                      icon: faUsers,
+                      title: 'Bulk User',
+                      text: 'Set up accounts for multiple users',
+                      onClick: () => {
+                        BulkCreationDrawerOpen();
+                        handleClose();
+                      },
+                    },
+                  ],
+                },
+                showCustomGroupButton: true,
+                customGroupButtonProps: {
+                  buttonText: 'Create',
+                  startIcon: faPlus,
+                  buttonVariant: 'contained',
+                  onButtonClick: () => {
+                    router.push(paths.dashboard.users.createUser.index);
+                  },
                   menuItems: [
                     {
                       icon: faUser,
@@ -2234,7 +2302,11 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 onCustomButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => {
                   setAnchorMultiSelectBtn(event.currentTarget);
                 },
-                showTrashButton: true,
+                showTrashButton:
+                  selectedRowIds.length > 0 &&
+                  allUsersList
+                    .filter(user => selectedRowIds.includes(user.id))
+                    .every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked),
                 onTrashButtonClick: () => {
                   setDeleteDialogOpen(true);
                 },
@@ -2447,7 +2519,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 </MenuItem>
               );
 
-              // Delete - for locked users with black color
+              // Delete - for locked users with black color (locked users can be deleted)
               menuItems.push(
                 <MenuItem
                   key='delete'
@@ -2535,19 +2607,21 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 );
               }
 
-              // Delete - available for all users (last option)
-              menuItems.push(
-                <MenuItem
-                  key='delete'
-                  onClick={() => {
-                    setDeleteIndividualDialogOpen(true);
-                    handleClose();
-                  }}
-                  sx={{ color: 'black' }}
-                >
-                  Delete
-                </MenuItem>
-              );
+              // Delete - only for Deactivated users (last option)
+              if (statusId === UserStatus.Disabled) {
+                menuItems.push(
+                  <MenuItem
+                    key='delete'
+                    onClick={() => {
+                      setDeleteIndividualDialogOpen(true);
+                      handleClose();
+                    }}
+                    sx={{ color: 'black' }}
+                  >
+                    Delete
+                  </MenuItem>
+                );
+              }
             }
 
             return menuItems;
@@ -3190,7 +3264,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
         subTitle={'Bulk Creation'}
         showComponent={false}
         fullWidthDrawer={true}
-        contentPadding={0}
         actionButton={
           <>
             {

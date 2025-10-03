@@ -35,7 +35,7 @@ export const useSectionsAdmin = () => {
             path: paths.dashboard.users.index,
             icon: (
               <SvgIcon fontSize='small'>
-                <FontAwesomeIcon icon={faHouse} />
+                <FontAwesomeIcon icon={faGear} />
               </SvgIcon>
             ),
             items: [

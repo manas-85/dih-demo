@@ -1,16 +1,7 @@
 'use client';
 
 import React, { ElementRef, useEffect, useState } from 'react';
-import {
-  faEllipsisStrokeVertical,
-  faFileExport,
-  faPlus,
-  faTableColumns,
-  faTrash,
-  faEdit,
-  faArrowsRotate,
-  faDownload,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash, faEdit, faArrowsRotate, faDownload } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import CloseIcon from '@mui/icons-material/Close';
@@ -64,21 +55,12 @@ import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import {
-  StyledDataGrid,
-  CustomNoRowsOverlay,
-  CustomNoResultOverlay,
-} from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
 import { locationsApi } from 'src/app/api/locations';
-import {
-  LocationType,
-  CreateLocationTypeRequest,
-  UpdateLocationTypeRequest,
-  AddCategoryRequest,
-} from 'src/types/location-types';
+import { LocationType, CreateLocationTypeRequest, UpdateLocationTypeRequest, AddCategoryRequest } from 'src/types/location-types';
 import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
 
 const Page = () => {
@@ -181,7 +163,7 @@ const Page = () => {
           locationsApi.addCategoryToLocationType(createResponse.id, {
             name: categoryName,
             description: undefined,
-          }),
+          })
         );
 
         await Promise.all(categoryPromises);
@@ -244,7 +226,7 @@ const Page = () => {
           locationsApi.addCategoryToLocationType(editingLocationType.id, {
             name: categoryName,
             description: undefined,
-          }),
+          })
         );
         await Promise.all(addPromises);
       }
@@ -320,7 +302,7 @@ const Page = () => {
 
     // Check for duplicates (excluding the current editing type)
     const isDuplicate = locationTypes.some(
-      locationType => locationType.name.toLowerCase() === trimmedName.toLowerCase() && locationType.id !== editingLocationType?.id,
+      locationType => locationType.name.toLowerCase() === trimmedName.toLowerCase() && locationType.id !== editingLocationType?.id
     );
 
     if (isDuplicate) {
@@ -343,7 +325,7 @@ const Page = () => {
         id: cat.id,
         name: cat.name,
         isDefault: cat.isDefault,
-      })),
+      }))
     );
     setNewCategories([]);
     setCategoriesToDelete([]);
@@ -510,9 +492,9 @@ const Page = () => {
         return (
           <>
             {isLoading ? (
-              <Skeleton animation="wave" variant="rounded" width={200} />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Type
               </Typography>
             )}
@@ -522,7 +504,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoading ? (
-            <Skeleton width={170} animation="wave" variant="rounded" />
+            <Skeleton width={170} animation='wave' variant='rounded' />
           ) : (
             <Box
               sx={{
@@ -549,6 +531,7 @@ const Page = () => {
                   label="Default"
                 />
               )}
+              */}
             </Box>
           )}
         </>
@@ -564,9 +547,9 @@ const Page = () => {
         return (
           <>
             {isLoading ? (
-              <Skeleton animation="wave" variant="rounded" width={200} />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Description
               </Typography>
             )}
@@ -578,7 +561,7 @@ const Page = () => {
           {isLoading ? (
             <Skeleton width={170} />
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant='body2' color='text.secondary'>
               {params.value || 'No description'}
             </Typography>
           )}
@@ -595,9 +578,9 @@ const Page = () => {
         return (
           <>
             {isLoading ? (
-              <Skeleton animation="wave" variant="rounded" width={200} />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Last Modified
               </Typography>
             )}
@@ -609,7 +592,7 @@ const Page = () => {
           {isLoading ? (
             <Skeleton width={170} />
           ) : (
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant='body2' color='text.secondary'>
               {new Date(params.value).toLocaleDateString('en-US', {
                 year: 'numeric',
                 month: 'long',
@@ -639,16 +622,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoading ? (
-            <Skeleton width={30} height={30} animation="wave" variant="rounded" />
+            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
               onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -662,8 +645,7 @@ const Page = () => {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo title="Location Types" showProjectInfo={true}
-                 subTitle="Fundamental infrastructure components configured and managed within the platform" />,
+        <NavInfo title='Location Types' showProjectInfo={true} subTitle='Fundamental infrastructure components configured and managed within the platform' />
       );
     }
   }, [isMounted, setComponent]);
@@ -696,7 +678,7 @@ const Page = () => {
               apiRef={apiRef}
               rows={filteredLocationTypes}
               columns={columns}
-              density="standard"
+              density='standard'
               sx={dataGridStylesListView}
               pagination={showPagination}
               loading={isLoading}
@@ -816,7 +798,7 @@ const Page = () => {
           </div>
         </Card>
         <Menu
-          id="project-menu"
+          id='project-menu'
           anchorEl={anchorProjectBtn}
           open={openProjectBtn}
           onClose={() => {
@@ -860,7 +842,7 @@ const Page = () => {
           isOpen={isDialogOpen}
           onClose={handleDialogClose}
           icon={faTrash}
-          iconBackgroundColor="#FF1100"
+          iconBackgroundColor='#FF1100'
           title={deleteDialogData?.hasLocations ? 'Cannot Delete Location Type' : 'Delete Location Type'}
           content={
             deleteDialogData?.hasLocations
@@ -907,13 +889,12 @@ const Page = () => {
                   setCreateDrawer(false);
                   resetForm();
                 }}
-                variant="text"
+                variant='text'
                 sx={{ color: 'inherit' }}
               >
                 Cancel
               </Button>
-              <Button onClick={handleCreateLocationType} color="primary" variant="contained"
-                      disabled={!typeName.trim() || !!typeNameError || isCreating}>
+              <Button onClick={handleCreateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || !!typeNameError || isCreating}>
                 {isCreating ? 'Creating...' : 'Create'}
               </Button>
             </>
@@ -922,7 +903,7 @@ const Page = () => {
             <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
               <Stack p={'2px'}>
                 <Table
-                  className="editable-tasks-drawer noRowBorders standardPadding"
+                  className='editable-tasks-drawer noRowBorders standardPadding'
                   sx={{
                     minWidth: 700,
                     '& .MuiTableCell-body:first-child': {
@@ -934,12 +915,12 @@ const Page = () => {
                   <TableBody>
                     <TableRow>
                       <TableCell>
-                        Type <sup className="required-asterisk">*</sup>
+                        Type <sup className='required-asterisk'>*</sup>
                       </TableCell>
                       <TableCell>
                         <TextField
-                          type="text"
-                          placeholder="Type Name"
+                          type='text'
+                          placeholder='Type Name'
                           fullWidth
                           value={typeName}
                           onChange={e => {
@@ -976,8 +957,8 @@ const Page = () => {
                       <TableCell>
                         <TextField
                           fullWidth
-                          placeholder="Add Description"
-                          className="no-label-textarea-field"
+                          placeholder='Add Description'
+                          className='no-label-textarea-field'
                           value={isDescriptionValue}
                           onChange={e => {
                             setDescriptionValue(e.target.value);
@@ -1010,6 +991,7 @@ const Page = () => {
                         >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
                       </TableCell>
                     </TableRow>
+                    {/* Categories field commented out
                     <TableRow>
                       <TableCell sx={{ verticalAlign: 'top !important' }}>
                         <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
@@ -1129,6 +1111,7 @@ const Page = () => {
                         </Stack>
                       </TableCell>
                     </TableRow>
+                    */}
                   </TableBody>
                 </Table>
               </Stack>
@@ -1153,13 +1136,12 @@ const Page = () => {
                   setEditDrawer(false);
                   resetForm();
                 }}
-                variant="text"
+                variant='text'
                 sx={{ color: 'inherit' }}
               >
                 Cancel
               </Button>
-              <Button onClick={handleUpdateLocationType} color="primary" variant="contained"
-                      disabled={!typeName.trim() || !!typeNameError || isUpdating}>
+              <Button onClick={handleUpdateLocationType} color='primary' variant='contained' disabled={!typeName.trim() || !!typeNameError || isUpdating}>
                 {isUpdating ? 'Updating...' : 'Update'}
               </Button>
             </>
@@ -1168,7 +1150,7 @@ const Page = () => {
             <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
               <Stack p={'2px'}>
                 <Table
-                  className="editable-tasks-drawer noRowBorders standardPadding"
+                  className='editable-tasks-drawer noRowBorders standardPadding'
                   sx={{
                     minWidth: 700,
                     '& .MuiTableCell-body:first-child': {
@@ -1180,12 +1162,12 @@ const Page = () => {
                   <TableBody>
                     <TableRow>
                       <TableCell>
-                        Type <sup className="required-asterisk">*</sup>
+                        Type <sup className='required-asterisk'>*</sup>
                       </TableCell>
                       <TableCell>
                         <TextField
-                          type="text"
-                          placeholder="Type Name"
+                          type='text'
+                          placeholder='Type Name'
                           fullWidth
                           value={typeName}
                           onChange={e => {
@@ -1222,8 +1204,8 @@ const Page = () => {
                       <TableCell>
                         <TextField
                           fullWidth
-                          placeholder="Add Description"
-                          className="no-label-textarea-field"
+                          placeholder='Add Description'
+                          className='no-label-textarea-field'
                           value={isDescriptionValue}
                           onChange={e => {
                             setDescriptionValue(e.target.value);
@@ -1256,6 +1238,7 @@ const Page = () => {
                         >{`${isDescriptionValue.length}/${isMaxLength}`}</div>
                       </TableCell>
                     </TableRow>
+                    {/* Categories field commented out
                     <TableRow>
                       <TableCell sx={{ verticalAlign: 'top !important' }}>
                         <Typography sx={{ paddingTop: '6px' }}>Categories</Typography>
@@ -1375,6 +1358,7 @@ const Page = () => {
                         </Stack>
                       </TableCell>
                     </TableRow>
+                    */}
                   </TableBody>
                 </Table>
               </Stack>
@@ -1384,7 +1368,7 @@ const Page = () => {
 
         {/* Export Options Menu */}
         <Menu
-          id="export-options-menu"
+          id='export-options-menu'
           anchorEl={exportAnchorEl}
           open={openExportMenu}
           onClose={handleExportMenuClose}
