@@ -58,3 +58,116 @@ export interface UpdateCategoryRequest {
 export interface ApiErrorResponse {
   error: string;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export class CategoryConfigurationDTO {
+  id?:               string;
+  name?:             string;
+  description?:      string;
+  locationTypeId?:   string;
+  locationTypeName?: string;
+  version?:          number;
+  isDefault?:        boolean;
+  sections?:         Section[];
+}
+
+export class Section {
+  id?:                string;
+  sectionName?:       string;
+  displayName?:       string;
+  description?:       string;
+  isActive?:          boolean;
+  isRepeatable?:      boolean;
+  repeatLimit?:       number;
+  sortOrder?:         number;
+  showOnSummaryPage?: boolean;
+  isSystemDefined?:   boolean;
+  defaultSectionId?:  string;
+  fields?:            Field[];
+}
+
+export class Field {
+  id?:                    string;
+  fieldName?:             string;
+  displayName?:           string;
+  fieldAlias?:            string;
+  description?:           string;
+  dataType?:              DataType;
+  dropdownGroup?:         DropdownGroup;
+  isRequired?:            boolean;
+  isActive?:              boolean;
+  isCore?:                boolean;
+  isSystemDefined?:       boolean;
+  sortOrder?:             number;
+  showOnSummaryPage?:     boolean;
+  maxDropdownSelections?: number;
+  defaultFieldId?:        string;
+}
+
+export class DataType {
+  id?:                string;
+  typeName?:          string;
+  displayName?:       string;
+  validationRegex?:   string;
+  minLength?:         number;
+  maxLength?:         number;
+  minValue?:          number;
+  maxValue?:          number;
+  allowedMediaTypes?: string;
+  maxFileSizeMB?:     number;
+}
+
+export class DropdownGroup {
+  id?:               string;
+  groupName?:        string;
+  isGlobal?:         boolean;
+  allowMultiSelect?: boolean;
+  values?:           Value[];
+}
+
+export interface Value {
+  id?:          string;
+  value?:       string;
+  displayText?: string;
+  sortOrder?:   number;
+  isActive?:    boolean;
+}

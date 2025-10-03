@@ -536,7 +536,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link prefetch={false} href={`/dashboard/location-configuration-management/location-field-setup/${params.row.id}/${params.row?.categories[0]?.id}`}>{params.value}</Link>
+              <Link prefetch={false} href={`/dashboard/location-configuration-management/location-field-setup/${params.row?.id}/${(params.row?.name)}/${params.row?.categories[0]?.id}`}>{params.value}</Link>
               {params.row.categories?.some((cat: any) => cat.isDefault) && (
                 <Chip
                   sx={{

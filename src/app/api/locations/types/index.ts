@@ -9,7 +9,7 @@ import {
   UpdateLocationTypeRequest,
   AddCategoryRequest,
   AddCategoryResponse,
-  UpdateCategoryRequest, LocationTypeCategory,
+  UpdateCategoryRequest, LocationTypeCategory, CategoryConfigurationDTO,
 } from '@/types/location-types';
 
 class LocationTypeApi {
@@ -139,6 +139,36 @@ class LocationTypeApi {
       }
     });
   }
+  
+  
+  async FetchCategoryConfigurationData(categoryId:string):Promise<CategoryConfigurationDTO>
+  {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Deleting location category...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        let apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration`, apiVersion);
+
+        let data= await handleApiCall<CategoryConfigurationDTO>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
+
+
+
 
 export const LocationTypeAPI = new LocationTypeApi();
