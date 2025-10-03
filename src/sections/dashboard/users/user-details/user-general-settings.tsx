@@ -26,7 +26,7 @@ import { userApi } from '@/app/api/Users';
 import { useUI } from '@/lib/hooks/use-ui';
 import { storageApi } from '@/app/api/storage';
 import { useRouter } from 'next/navigation';
-import { MultiSelect } from '@/components/multi-select';
+import Autocomplete from '@mui/material/Autocomplete';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
 // Module-level cache to persist across component remounts
@@ -1107,15 +1107,21 @@ export const UserGeneralSettings = ({
                                       </Typography>
                                     )}
                                   </Typography>
-                                  <MultiSelect
-                                    label='Select Workspaces'
-                                    options={workspaces.map(workspace => ({
-                                      label: workspace.name,
-                                      value: workspace.id,
-                                    }))}
-                                    value={formData.workspaces || []}
-                                    onChange={handleWorkspaceChange}
+                                  <Autocomplete
+                                    fullWidth
+                                    multiple
+                                    options={workspaces}
+                                    getOptionLabel={option => option.name}
+                                    value={workspaces.filter(workspace => (formData.workspaces as number[])?.includes(workspace.id))}
+                                    onChange={(event, newValue) => {
+                                      const selectedWorkspaceIds = newValue?.map(workspace => workspace.id) || [];
+                                      handleWorkspaceChange(selectedWorkspaceIds);
+                                    }}
                                     disabled={!isCurrentUserSystemAdmin}
+                                    renderTags={(value, getTagProps) =>
+                                      value.map((option, index) => <Chip variant='outlined' label={option.name} {...getTagProps({ index })} key={option.id} />)
+                                    }
+                                    renderInput={params => <TextField {...params} label='Select Workspaces' placeholder='Select workspaces' />}
                                   />
                                 </Box>
                               )}
