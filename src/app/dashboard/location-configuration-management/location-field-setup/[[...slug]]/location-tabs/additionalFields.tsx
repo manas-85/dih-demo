@@ -8,12 +8,12 @@ import Typography from '@mui/material/Typography';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import CheckIcon from '@mui/icons-material/Check';
-import CloseIcon from '@mui/icons-material/Close';
+
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
+import { LocationTypeAPI as APILocationTypeInstance } from '../../../../../api/locations/types/index';
 import {
   Checkbox,
   FormControlLabel,
@@ -32,7 +32,7 @@ import {
   TextField,
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import {
   faArrowRight,
   faEdit,
@@ -48,6 +48,8 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { HttpStatusCode } from 'axios';
+import { CategoryConfigurationDTO, LocationTypeCategory } from '@/types/location-types';
 
 const coreFields = [
   { id: 0, label: 'ID', hintText: '1-100 chars. Letters, numbers, spaces, - _ / & .' },
@@ -122,13 +124,22 @@ const InitialOptions = [
   },
 ];
 
-const initialChipViews = [
-  { id: 1, label: 'Default', value: 'default' },
-  { id: 2, label: 'MONOPOLE', value: 'monopole' },
-  { id: 3, label: 'ROOFTOP', value: 'rooftop' },
-];
+const initialChipViews = [{ id: 1, label: 'Default', value: 'default', isDefault: 'true' }];
 
-export const EntityAdditionalFields = () => {
+interface EntityAdditionalFieldsProps {
+  routeParams: string[];
+}
+
+export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsProps) => {
+  // Print route parameters to console
+  console.log('Route Parameters in EntityAdditionalFields:', routeParams);
+
+  const locationTypeId = routeParams[0];
+  const locationTypeFieldsetId = routeParams[1];
+  console.log('Location Type ID:', locationTypeId);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(routeParams[2] || '0');
+
+
   const [fields, setFields] = useState(initialFields);
   const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
@@ -142,15 +153,84 @@ export const EntityAdditionalFields = () => {
   const { showSnackbar } = useUI();
   const router = useRouter();
 
-  const [selectedChipView, setSelectedChipView] = useState<string>('default');
-  const [chipViews, setChipViews] = useState(initialChipViews);
+  const [selectedChipView, setSelectedChipView] = useState<string>('Default');
+  const [chipViews, setChipViews] = useState<Array<LocationTypeCategory>>([]);
+  const [categoryConfigurationData, setCategoryConfigurationData] = useState<CategoryConfigurationDTO>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [editingChip, setEditingChip] = useState<any>(null);
   const [editingChipName, setEditingChipName] = useState('');
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newChipName, setNewChipName] = useState('');
-  const [nextChipId, setNextChipId] = useState(4);
-  const [editingChipId, setEditingChipId] = useState<number | null>(null);
+  const [editingChipId, setEditingChipId] = useState<string | null>(null);
+
+  /**
+   * Fetches category data from the API when the component mounts
+   * @remarks
+   * - Calls getCategoryForLocationType with locationTypeId: 0
+   * - On 200 success: Maps the returned categories to chip view format and updates state
+   * - Includes error handling and null checks to prevent runtime errors
+   */
+  const FetchCategoryData = useCallback(async (): Promise<void> => {
+    try {
+      // Only proceed if locationTypeId is valid
+      if (!locationTypeId || locationTypeId === '0' || locationTypeId === '') {
+        console.log('Skipping FetchCategoryData: Invalid locationTypeId:', locationTypeId);
+        return;
+      }
+
+      const categories = await APILocationTypeInstance.getCategoryForLocationType(locationTypeId);
+
+      if (categories && Array.isArray(categories)) {
+        setChipViews(categories);
+        if (selectedCategoryId == '0' || selectedCategoryId == null) {
+          setSelectedCategoryId(categories[0].id);
+        }
+      }
+
+    } catch (error: any) {
+      console.error('Failed to fetch categories:', error);
+    }
+  }, [locationTypeId, selectedCategoryId]);
+
+  /**
+   * Fetches category configuration data from the API
+   * @remarks
+   * - Calls FetchCategoryConfigurationData with the selected category ID
+   * - On success: Saves the configuration data to state
+   * - Includes error handling to prevent runtime errors
+   */
+  const FetchCategoryConfigurationData = useCallback(async (): Promise<void> => {
+    try {
+      // Only proceed if both locationTypeId and selectedCategoryId are valid
+      if (!locationTypeId || locationTypeId === '0' || locationTypeId === '') {
+        console.log('Skipping FetchCategoryConfigurationData: Invalid locationTypeId:', locationTypeId);
+        return;
+      }
+
+      if (!selectedCategoryId || selectedCategoryId === '0' || selectedCategoryId === '') {
+        console.log('Skipping FetchCategoryConfigurationData: Invalid selectedCategoryId:', selectedCategoryId);
+        return;
+      }
+
+      const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
+      setCategoryConfigurationData(configurationData);
+    } catch (error: any) {
+      console.error('Failed to fetch category configuration data:', error);
+    }
+  }, [locationTypeId, selectedCategoryId]);
+
+
+  useEffect(() => {
+    // Only call functions when valid props are available from parent
+    if (locationTypeId && locationTypeId !== '0' && locationTypeId !== '') {
+      FetchCategoryData().then(() => {
+        // After FetchCategoryData completes, call FetchCategoryConfigurationData
+        FetchCategoryConfigurationData();
+      });
+    } else {
+      console.log('Skipping API calls: Invalid or missing locationTypeId:', locationTypeId);
+    }
+  }, [locationTypeId, FetchCategoryData, FetchCategoryConfigurationData]);
 
   const handleDDOptionsClose = () => {
     setOpenDDOptions(false);
@@ -161,24 +241,34 @@ export const EntityAdditionalFields = () => {
   };
 
   const handleFieldToggle = (fieldId: number) => {
-    setFields((prevFields) =>
-      prevFields.map((field) =>
-        field.id === fieldId ? { ...field, enabled: !field.enabled } : field
-      )
+    setFields(prevFields =>
+      prevFields.map(field =>
+        field.id === fieldId
+          ? {
+            ...field,
+            enabled: !field.enabled,
+          }
+          : field,
+      ),
     );
     handleCancelEdit();
   };
 
   const handleMandatoryToggle = (fieldId: number) => {
-    setFields((prevFields) =>
-      prevFields.map((field) =>
-        field.id === fieldId ? { ...field, mandatory: !field.mandatory } : field
-      )
+    setFields(prevFields =>
+      prevFields.map(field =>
+        field.id === fieldId
+          ? {
+            ...field,
+            mandatory: !field.mandatory,
+          }
+          : field,
+      ),
     );
   };
 
   const handleEditField = (fieldId: number) => {
-    const field = fields.find((f) => f.id === fieldId);
+    const field = fields.find(f => f.id === fieldId);
     if (field) {
       setEditingFieldId(fieldId);
       setTempAlias(field.alias || '');
@@ -186,9 +276,7 @@ export const EntityAdditionalFields = () => {
   };
 
   const handleSaveAlias = (fieldId: number) => {
-    setFields((prevFields) =>
-      prevFields.map((field) => (field.id === fieldId ? { ...field, alias: tempAlias } : field))
-    );
+    setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, alias: tempAlias } : field)));
     setEditingFieldId(null);
     setTempAlias('');
   };
@@ -202,7 +290,7 @@ export const EntityAdditionalFields = () => {
   };
 
   const handleDeleteOption = (id: number) => {
-    setOptions(options.filter((option) => option.id !== id));
+    setOptions(options.filter(option => option.id !== id));
   };
 
   const handleAddOption = () => {
@@ -215,6 +303,7 @@ export const EntityAdditionalFields = () => {
   }, []);
 
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, chip: any): void => {
+    debugger;
     setAnchorEl(event.currentTarget);
     setEditingChip(chip);
   }, []);
@@ -228,62 +317,123 @@ export const EntityAdditionalFields = () => {
   }, [editingChipName, editingChipId]);
 
   const handleEditChip = useCallback((): void => {
+    debugger;
     if (editingChip) {
       console.log('Editing chip:', editingChip);
-      setEditingChipName(editingChip.label);
+      setEditingChipName(editingChip.label || editingChip.name);
       setEditingChipId(editingChip.id);
       setAnchorEl(null);
     }
   }, [editingChip]);
 
-  const handleDeleteChip = useCallback((): void => {
-    if (editingChip) {
-      setChipViews((prev) => prev.filter((chip) => chip.id !== editingChip.id));
-      if (selectedChipView === editingChip.value) {
-        setSelectedChipView(chipViews[0]?.value || '');
+  const handleDeleteChip = useCallback(async (): Promise<void> => {
+    if (editingChip && editingChip.id) {
+      try {
+        await APILocationTypeInstance.deleteLocationCategory(editingChip.id);
+
+        setChipViews(prev => prev.filter(chip => chip.id !== editingChip.id));
+
+        if (selectedChipView === editingChip.name) {
+          const remainingChips = chipViews.filter(chip => chip.id !== editingChip.id);
+          setSelectedChipView(remainingChips[0]?.name || '');
+        }
+
+        handleMenuClose();
+        showSnackbar('success', 'Category deleted successfully');
+      } catch (error: any) {
+        if (error.statusCode === HttpStatusCode.BadRequest && error.errors) {
+          const firstErrorKey = Object.keys(error.errors)[0];
+          if (firstErrorKey) {
+            showSnackbar('error', firstErrorKey);
+          }
+        } else {
+          showSnackbar('error', 'Failed to delete category');
+        }
       }
     }
-    handleMenuClose();
-  }, [editingChip, selectedChipView, chipViews]);
+  }, [editingChip, selectedChipView, chipViews, showSnackbar]);
 
   const handleAddNewChip = useCallback((): void => {
     setNewChipName('');
     setIsAddingNew(true);
   }, []);
 
-  const handleSaveEdit = useCallback((): void => {
-    if (editingChipId !== null) {
-      setChipViews((prev) =>
-        prev.map((chip) =>
-          chip.id === editingChipId
-            ? {
+  const handleSaveEdit = useCallback(async (): Promise<void> => {
+    if (editingChipId !== null && editingChipName.trim()) {
+      try {
+        await APILocationTypeInstance.updateLocationCategory(editingChipId, {
+          name: editingChipName,
+        });
+
+        setChipViews(prev =>
+          prev.map(chip =>
+            chip.id === editingChipId
+              ? {
                 ...chip,
+                name: editingChipName,
                 label: editingChipName,
                 value: editingChipName.toLowerCase().replace(/\s+/g, '-'),
               }
-            : chip
-        )
-      );
-      setEditingChipId(null);
-      setEditingChipName('');
-      setEditingChip(null);
-      setAnchorEl(null);
-    }
-  }, [editingChipId, editingChipName]);
+              : chip,
+          ),
+        );
 
-  const handleSaveNew = useCallback((): void => {
-    if (newChipName.trim()) {
-      const newChip = {
-        id: nextChipId,
-        label: newChipName,
-        value: newChipName.toLowerCase().replace(/\s+/g, '-'),
-      };
-      setChipViews((prev) => [...prev, newChip]);
-      setNextChipId((prev) => prev + 1);
-      setNewChipName('');
-      setIsAddingNew(false);
+        setEditingChipId(null);
+        setEditingChipName('');
+        setEditingChip(null);
+        setAnchorEl(null);
+
+        showSnackbar('success', 'Category updated successfully');
+      } catch (error: any) {
+        if (error.statusCode === HttpStatusCode.BadRequest && error.errors) {
+          const firstErrorKey = Object.keys(error.errors)[0];
+          if (firstErrorKey) {
+            showSnackbar('error', firstErrorKey);
+          }
+        } else {
+          showSnackbar('error', 'Failed to update category');
+        }
+      }
     }
-  }, [newChipName, nextChipId]);
+  }, [editingChipId, editingChipName, showSnackbar]);
+
+  /**
+   * Saves a new category chip by calling the API and updating the UI
+   * @remarks
+   * - Calls addCategoryToLocationType with locationTypeId: 0
+   * - On 201 success: Uses the returned category ID for the new chip
+   * - On 400 error: Displays the first validation error key via snackbar
+   */
+  const handleSaveNew = useCallback(async (): Promise<void> => {
+    if (newChipName.trim()) {
+      try {
+        const response = await APILocationTypeInstance.addCategoryToLocationType(locationTypeId, {
+          name: newChipName,
+          description: null,
+        });
+
+        const newChip: LocationTypeCategory = {
+          id: response.id,
+          name: newChipName,
+          label: newChipName.toLowerCase().replace(/\s+/g, '-'),
+        };
+
+        setChipViews(prev => {
+          return [...prev, newChip];
+        });
+
+        setNewChipName('');
+        setIsAddingNew(false);
+      } catch (error: any) {
+        if (error.statusCode === HttpStatusCode.BadRequest && error.errors) {
+          const firstErrorKey = Object.keys(error.errors)[0];
+          if (firstErrorKey) {
+            showSnackbar('error', firstErrorKey);
+          }
+        }
+      }
+    }
+  }, [newChipName, showSnackbar]);
 
   const handleCancelEdit = useCallback((): void => {
     setEditingChipId(null);
@@ -300,11 +450,7 @@ export const EntityAdditionalFields = () => {
   return (
     <>
       {/* Chip-style switch buttons */}
-      <Grid
-        container
-        spacing={0}
-        mt={'0 !important'}
-      >
+      <Grid container spacing={0} mt={'0 !important'}>
         <Grid
           xl={12}
           md={12}
@@ -313,14 +459,11 @@ export const EntityAdditionalFields = () => {
           }}
         >
           <Box sx={{ mt: '0 !important', py: 2, '&:hover': { '.menu-button': { opacity: 1 } } }}>
-            <Stack
-              direction="row"
-              spacing={1}
-              alignItems="center"
-            >
-              {chipViews.map((view) => (
+            <Stack direction="row" spacing={1} alignItems="center">
+              {/* {JSON.stringify(chipViews)} */}
+              {chipViews.map(view => (
                 <Box
-                  key={view.value}
+                  key={view?.name}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
@@ -333,7 +476,7 @@ export const EntityAdditionalFields = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <TextField
                         value={editingChipName}
-                        onChange={(e) => setEditingChipName(e.target.value)}
+                        onChange={e => setEditingChipName(e.target.value)}
                         variant="outlined"
                         size="small"
                         sx={{
@@ -346,46 +489,29 @@ export const EntityAdditionalFields = () => {
                         }}
                         autoFocus
                       />
-                      <IconButton
-                        size="small"
-                        onClick={handleSaveEdit}
-                        sx={{ color: 'success.main' }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faCheck}
-                          fontSize={16}
-                        />
+                      <IconButton size="small" onClick={handleSaveEdit} sx={{ color: 'success.main' }}>
+                        <FontAwesomeIcon icon={faCheck} fontSize={16} />
                       </IconButton>
-                      <IconButton
-                        size="small"
-                        onClick={handleCancelEdit}
-                        sx={{ color: 'error.main' }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faTimes}
-                          fontSize={16}
-                        />
+                      <IconButton size="small" onClick={handleCancelEdit} sx={{ color: 'error.main' }}>
+                        <FontAwesomeIcon icon={faTimes} fontSize={16} />
                       </IconButton>
                     </Box>
                   ) : (
                     // Normal chip display
                     <>
                       <Chip
-                        label={view.label}
+                        label={view.label || view.name}
                         size="small"
-                        onClick={() => handleChipViewChange(view.value)}
-                        variant={selectedChipView === view.value ? 'filled' : 'outlined'}
+                        onClick={() => handleChipViewChange(view.name)}
+                        variant={selectedChipView === view.name ? 'filled' : 'outlined'}
                         sx={{
-                          backgroundColor:
-                            selectedChipView === view.value ? 'primary.main' : 'transparent',
-                          color: selectedChipView === view.value ? 'white' : 'text.secondary',
-                          borderColor:
-                            selectedChipView === view.value ? 'primary.main' : 'grey.300',
+                          backgroundColor: selectedChipView === view.name ? 'primary.main' : 'transparent',
+                          color: selectedChipView === view.name ? 'white' : 'text.secondary',
+                          borderColor: selectedChipView === view.name ? 'primary.main' : 'grey.300',
                           '&:hover': {
-                            backgroundColor:
-                              selectedChipView === view.value ? 'primary.dark' : 'grey.100',
+                            backgroundColor: selectedChipView === view.name ? 'primary.dark' : 'grey.100',
                           },
-                          fontWeight: selectedChipView === view.value ? 600 : 400,
+                          fontWeight: selectedChipView === view.name ? 600 : 400,
                           borderRadius: '20px',
                           px: 2,
                           py: 1,
@@ -393,24 +519,26 @@ export const EntityAdditionalFields = () => {
                           textTransform: 'uppercase',
                         }}
                       />
-                      <IconButton
-                        size="small"
-                        onClick={(e) => handleMenuOpen(e, view)}
-                        className="menu-button"
-                        sx={{
-                          width: '24px',
-                          height: '24px',
-                          color: 'grey.500',
-                          opacity: 0,
-                          transition: 'opacity 0.3s ease-in-out',
-                          '&:hover': {
-                            color: 'primary.main',
-                            backgroundColor: 'primary.50',
-                          },
-                        }}
-                      >
-                        <MoreVertIcon fontSize="small" />
-                      </IconButton>
+                      {
+                        <IconButton
+                          size="small"
+                          onClick={e => handleMenuOpen(e, view)}
+                          className="menu-button"
+                          sx={{
+                            width: '24px',
+                            height: '24px',
+                            color: 'grey.500',
+                            opacity: 0,
+                            transition: 'opacity 0.3s ease-in-out',
+                            '&:hover': {
+                              color: 'primary.main',
+                              backgroundColor: 'primary.50',
+                            },
+                          }}
+                        >
+                          <MoreVertIcon fontSize="small" />
+                        </IconButton>
+                      }
                     </>
                   )}
                 </Box>
@@ -420,7 +548,7 @@ export const EntityAdditionalFields = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <TextField
                     value={newChipName}
-                    onChange={(e) => setNewChipName(e.target.value)}
+                    onChange={e => setNewChipName(e.target.value)}
                     variant="outlined"
                     size="small"
                     placeholder="Enter category name"
@@ -434,26 +562,12 @@ export const EntityAdditionalFields = () => {
                     }}
                     autoFocus
                   />
-                  <IconButton
-                    size="small"
-                    onClick={handleSaveNew}
-                    disabled={!newChipName.trim()}
-                    sx={{ color: 'success.main' }}
-                  >
-                    <FontAwesomeIcon
-                      icon={faCheck}
-                      fontSize={16}
-                    />
+                  <IconButton size="small" onClick={handleSaveNew} disabled={!newChipName.trim()}
+                              sx={{ color: 'success.main' }}>
+                    <FontAwesomeIcon icon={faCheck} fontSize={16} />
                   </IconButton>
-                  <IconButton
-                    size="small"
-                    onClick={handleCancelNew}
-                    sx={{ color: 'error.main' }}
-                  >
-                    <FontAwesomeIcon
-                      icon={faTimes}
-                      fontSize={16}
-                    />
+                  <IconButton size="small" onClick={handleCancelNew} sx={{ color: 'error.main' }}>
+                    <FontAwesomeIcon icon={faTimes} fontSize={16} />
                   </IconButton>
                 </Box>
               ) : (
@@ -481,15 +595,8 @@ export const EntityAdditionalFields = () => {
           </Box>
         </Grid>
       </Grid>
-      <Scrollbar
-        sx={{ height: 'calc(100vh - 238px)', marginTop: '0 !important', overflowX: 'hidden' }}
-        autoHide={true}
-      >
-        <Grid
-          container
-          spacing={2}
-          rowSpacing={2}
-        >
+      <Scrollbar sx={{ height: 'calc(100vh - 238px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+        <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={12}
             md={12}
@@ -507,11 +614,8 @@ export const EntityAdditionalFields = () => {
                   },
                 }}
                 action={
-                  <IconButton
-                    sx={{ color: 'text.secondary' }}
-                    size="small"
-                    onClick={() => setIsCoreFieldsExpanded(!isCoreFieldsExpanded)}
-                  >
+                  <IconButton sx={{ color: 'text.secondary' }} size="small"
+                              onClick={() => setIsCoreFieldsExpanded(!isCoreFieldsExpanded)}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
                       <FontAwesomeIcon icon={isCoreFieldsExpanded ? faChevronUp : faChevronDown} />
                     </SvgIcon>
@@ -535,17 +639,9 @@ export const EntityAdditionalFields = () => {
               {isCoreFieldsExpanded && (
                 <CardContent sx={{ padding: '24px !important' }}>
                   <Stack>
-                    <Grid
-                      container
-                      spacing={2}
-                    >
-                      <Grid
-                        xs={12}
-                        display="grid"
-                        gridTemplateColumns="repeat(2, 1fr)"
-                        gap={2}
-                      >
-                        {coreFields.map((field) => (
+                    <Grid container spacing={2}>
+                      <Grid xs={12} display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={2}>
+                        {coreFields.map(field => (
                           <Card
                             sx={{
                               display: 'flex',
@@ -554,33 +650,20 @@ export const EntityAdditionalFields = () => {
                             }}
                             key={field.id}
                           >
-                            <Box
-                              p={2}
-                              display="flex"
-                              alignItems="center"
-                              flexDirection="row"
-                              gap={1.5}
-                              height="100%"
-                            >
+                            <Box p={2} display="flex" alignItems="center" flexDirection="row" gap={1.5} height="100%">
                               <Stack>
                                 <SvgIcon
                                   sx={{
                                     fontSize: 16,
                                     marginTop: '1px',
-                                    color: (theme) =>
-                                      theme.palette.mode === 'dark'
-                                        ? 'primary.white'
-                                        : 'text.secondary',
+                                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'text.secondary'),
                                   }}
                                 >
                                   <FontAwesomeIcon icon={faLock} />
                                 </SvgIcon>
                               </Stack>
                               <Stack>
-                                <Typography
-                                  variant="h6"
-                                  sx={{ lineHeight: 1 }}
-                                >
+                                <Typography variant="h6" sx={{ lineHeight: 1 }}>
                                   {field.label}
                                 </Typography>
                               </Stack>
@@ -611,15 +694,10 @@ export const EntityAdditionalFields = () => {
                   },
                 }}
                 action={
-                  <IconButton
-                    sx={{ color: 'text.secondary' }}
-                    size="small"
-                    onClick={() => setIsAdditionalFieldsExpanded(!isAdditionalFieldsExpanded)}
-                  >
+                  <IconButton sx={{ color: 'text.secondary' }} size="small"
+                              onClick={() => setIsAdditionalFieldsExpanded(!isAdditionalFieldsExpanded)}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon
-                        icon={isAdditionalFieldsExpanded ? faChevronUp : faChevronDown}
-                      />
+                      <FontAwesomeIcon icon={isAdditionalFieldsExpanded ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
                 }
@@ -642,18 +720,9 @@ export const EntityAdditionalFields = () => {
               {isAdditionalFieldsExpanded && (
                 <CardContent sx={{ padding: '24px !important' }}>
                   <Stack>
-                    <Grid
-                      container
-                      spacing={2}
-                      flex={1}
-                    >
-                      <Grid
-                        xs={12}
-                        display="grid"
-                        gridTemplateColumns="repeat(2, 1fr)"
-                        gap={2}
-                      >
-                        {fields.map((field) => (
+                    <Grid container spacing={2} flex={1}>
+                      <Grid xs={12} display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={2}>
+                        {fields.map(field => (
                           <Card
                             sx={{
                               display: 'flex',
@@ -667,42 +736,16 @@ export const EntityAdditionalFields = () => {
                             }}
                             key={field.id}
                           >
-                            <Box
-                              p={2}
-                              display="flex"
-                              alignItems="center"
-                              flexDirection="row"
-                              gap={1.5}
-                            >
-                              <Stack
-                                direction="row"
-                                gap={2}
-                                justifyContent="space-between"
-                                alignItems="center"
-                                flex={1}
-                              >
-                                <Stack
-                                  flexDirection="row"
-                                  gap={1}
-                                  alignItems="center"
-                                >
+                            <Box p={2} display="flex" alignItems="center" flexDirection="row" gap={1.5}>
+                              <Stack direction="row" gap={2} justifyContent="space-between" alignItems="center"
+                                     flex={1}>
+                                <Stack flexDirection="row" gap={1} alignItems="center">
                                   <Stack>
-                                    <Checkbox
-                                      checked={field.enabled}
-                                      onChange={() => handleFieldToggle(field.id)}
-                                    />
+                                    <Checkbox checked={field.enabled} onChange={() => handleFieldToggle(field.id)} />
                                   </Stack>
                                   <Stack gap={1}>
-                                    <Stack
-                                      direction="row"
-                                      alignItems="center"
-                                      gap={1}
-                                      minHeight={'32px'}
-                                    >
-                                      <Typography
-                                        variant="h6"
-                                        sx={{ lineHeight: 1 }}
-                                      >
+                                    <Stack direction="row" alignItems="center" gap={1} minHeight={'32px'}>
+                                      <Typography variant="h6" sx={{ lineHeight: 1 }}>
                                         {field.label}
                                       </Typography>
                                       <SvgIcon sx={{ fontSize: 16, color: 'text.secondary' }}>
@@ -712,7 +755,7 @@ export const EntityAdditionalFields = () => {
                                         <>
                                           <TextField
                                             value={tempAlias}
-                                            onChange={(e) => setTempAlias(e.target.value)}
+                                            onChange={e => setTempAlias(e.target.value)}
                                             size="small"
                                             inputProps={{
                                               maxLength: 20,
@@ -735,31 +778,17 @@ export const EntityAdditionalFields = () => {
                                               },
                                             }}
                                           />
-                                          <IconButton
-                                            sx={{ color: 'success.main' }}
-                                            onClick={() => handleSaveAlias(field.id)}
-                                          >
-                                            <FontAwesomeIcon
-                                              icon={faCheck}
-                                              fontSize={16}
-                                            />
+                                          <IconButton sx={{ color: 'success.main' }}
+                                                      onClick={() => handleSaveAlias(field.id)}>
+                                            <FontAwesomeIcon icon={faCheck} fontSize={16} />
                                           </IconButton>
-                                          <IconButton
-                                            sx={{ color: 'error.main' }}
-                                            onClick={handleCancelEditField}
-                                          >
-                                            <FontAwesomeIcon
-                                              icon={faTimes}
-                                              fontSize={16}
-                                            />
+                                          <IconButton sx={{ color: 'error.main' }} onClick={handleCancelEditField}>
+                                            <FontAwesomeIcon icon={faTimes} fontSize={16} />
                                           </IconButton>
                                         </>
                                       ) : (
                                         <>
-                                          <Typography
-                                            variant="h6"
-                                            sx={{ lineHeight: 1 }}
-                                          >
+                                          <Typography variant="h6" sx={{ lineHeight: 1 }}>
                                             {field.alias}
                                           </Typography>
                                           {field.enabled && (
@@ -772,21 +801,14 @@ export const EntityAdditionalFields = () => {
                                                 color: 'text.secondary',
                                               }}
                                             >
-                                              <FontAwesomeIcon
-                                                icon={faEdit}
-                                                fontSize={16}
-                                              />
+                                              <FontAwesomeIcon icon={faEdit} fontSize={16} />
                                             </IconButton>
                                           )}
                                         </>
                                       )}
                                     </Stack>
 
-                                    <Stack
-                                      direction="row"
-                                      alignItems="center"
-                                      gap={1}
-                                    >
+                                    <Stack direction="row" alignItems="center" gap={1}>
                                       <SeverityPill color={'primary'}>{field.type}</SeverityPill>
                                       {field.type === 'Dropdown' && field.enabled && (
                                         <Box
@@ -811,19 +833,11 @@ export const EntityAdditionalFields = () => {
                                     </Stack>
                                   </Stack>
                                 </Stack>
-                                <Stack
-                                  direction="row"
-                                  gap={1}
-                                >
+                                <Stack direction="row" gap={1}>
                                   <FormControlLabel
                                     sx={{ margin: 0 }}
-                                    control={
-                                      <Switch
-                                        disabled={!field.enabled}
-                                        checked={field.mandatory}
-                                        onChange={() => handleMandatoryToggle(field.id)}
-                                      />
-                                    }
+                                    control={<Switch disabled={!field.enabled} checked={field.mandatory}
+                                                     onChange={() => handleMandatoryToggle(field.id)} />}
                                     label="Required"
                                   />
                                 </Stack>
@@ -856,15 +870,10 @@ export const EntityAdditionalFields = () => {
                   },
                 }}
                 action={
-                  <IconButton
-                    sx={{ color: 'text.secondary' }}
-                    size="small"
-                    onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}
-                  >
+                  <IconButton sx={{ color: 'text.secondary' }} size="small"
+                              onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon
-                        icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown}
-                      />
+                      <FontAwesomeIcon icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
                 }
@@ -892,11 +901,7 @@ export const EntityAdditionalFields = () => {
           </Grid>
         </Grid>
       </Scrollbar>
-      <Grid
-        container
-        spacing={0}
-        mt={'16px !important'}
-      >
+      <Grid container spacing={0} mt={'16px !important'}>
         <Grid
           xl={12}
           md={12}
@@ -904,12 +909,7 @@ export const EntityAdditionalFields = () => {
             margin: '0 auto',
           }}
         >
-          <Stack
-            display={'flex'}
-            flexDirection={'row'}
-            justifyContent={'flex-end'}
-            gap={2}
-          >
+          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
             <Button
               variant="text"
               color="inherit"
@@ -954,21 +954,12 @@ export const EntityAdditionalFields = () => {
         }}
       >
         <MenuItem onClick={handleEditChip}>
-          <EditIcon
-            fontSize="small"
-            sx={{ mr: 1 }}
-          />
+          <EditIcon fontSize="small" sx={{ mr: 1 }} />
           Rename
         </MenuItem>
-        {chipViews.length > 1 && (
-          <MenuItem
-            onClick={handleDeleteChip}
-            sx={{ color: 'error.main' }}
-          >
-            <DeleteIcon
-              fontSize="small"
-              sx={{ mr: 1 }}
-            />
+        {chipViews.length > 1 && !editingChip?.isDefault && (
+          <MenuItem onClick={handleDeleteChip} sx={{ color: 'error.main' }}>
+            <DeleteIcon fontSize="small" sx={{ mr: 1 }} />
             Delete
           </MenuItem>
         )}
@@ -989,16 +980,13 @@ export const EntityAdditionalFields = () => {
         content={
           <Stack gap={2}>
             <Typography variant="body1">Add New Option</Typography>
-            <Stack
-              direction="row"
-              gap={1}
-            >
+            <Stack direction="row" gap={1}>
               <TextField
                 fullWidth
                 placeholder="Option"
                 size="small"
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
+                onChange={e => setInputValue(e.target.value)}
                 sx={{
                   '&.MuiTextField-root .MuiInputBase-root:hover': {
                     borderColor: 'neutral.200',
@@ -1016,12 +1004,7 @@ export const EntityAdditionalFields = () => {
                   },
                 }}
               />
-              <Button
-                variant="contained"
-                color="primary"
-                size="small"
-                onClick={handleAddOption}
-              >
+              <Button variant="contained" color="primary" size="small" onClick={handleAddOption}>
                 Add
               </Button>
             </Stack>
@@ -1034,7 +1017,7 @@ export const EntityAdditionalFields = () => {
             >
               <Stack spacing={2}>
                 <List sx={{ gap: 1, display: 'flex', flexDirection: 'column', padding: 0 }}>
-                  {options.map((option) => (
+                  {options.map(option => (
                     <ListItem
                       key={option.id}
                       sx={{
@@ -1058,18 +1041,8 @@ export const EntityAdditionalFields = () => {
                 </List>
               </Stack>
             </Scrollbar>
-            <Stack
-              flexDirection="row"
-              gap={1}
-              alignItems="center"
-              justifyContent="flex-end"
-            >
-              <Button
-                variant="text"
-                color="primary"
-                size="small"
-                onClick={handleDDOptionsClose}
-              >
+            <Stack flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end">
+              <Button variant="text" color="primary" size="small" onClick={handleDDOptionsClose}>
                 Cancel
               </Button>
               <Button

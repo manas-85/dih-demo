@@ -370,6 +370,13 @@ export const paths = {
         index: '/dashboard/templates/task',
       },
     },
+    configuration: {
+      index: '/dashboard/templates',
+      location: {
+        index: '/dashboard/location-configuration-management',
+      },
+      
+    },
     eventLogs: {
       index: '/dashboard/event-logs/summary',
       summary: {
