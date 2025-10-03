@@ -109,7 +109,7 @@ import { dataset } from '@/app/dashboard/user-group/listings/users/data';
 import { deepClone } from '@/utils/helpers';
 import { BulkCreationDrawer } from '@/app/dashboard/user-group/listings/users-bulk-creation/customBulkCreation';
 import { boolean } from 'yup';
-import { faUserCheck, faUserClock, faUserMinus } from '@fortawesome/pro-regular-svg-icons';
+import { faUserCheck, faUserClock, faUserLargeSlash } from '@fortawesome/pro-regular-svg-icons';
 
 const Role = [
   {
@@ -2051,7 +2051,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
               showAmount={true}
               title='Deactivated'
               amount={userCountData?.deactivatedCount?.toLocaleString()}
-              avatarIcon={faUserMinus}
+              avatarIcon={faUserLargeSlash}
               showAvatarLeft={true}
               cardHeight='88px'
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
