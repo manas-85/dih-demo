@@ -1281,7 +1281,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 {saveResults.errorCount == 0 ? <></> : <>
                   <Stack
                     flexDirection="row"
-                    gap={3}
+                    gap={2}
                   >
                     <Alert
                       severity="error"
@@ -1306,7 +1306,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
                   <Stack
                     flexDirection="row"
-                    gap={3}
+                    gap={2}
                   >
                     <Alert
                       severity="success"

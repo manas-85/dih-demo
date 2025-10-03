@@ -109,6 +109,7 @@ import { dataset } from '@/app/dashboard/user-group/listings/users/data';
 import { deepClone } from '@/utils/helpers';
 import { BulkCreationDrawer } from '@/app/dashboard/user-group/listings/users-bulk-creation/customBulkCreation';
 import { boolean } from 'yup';
+import { faUserCheck, faUserClock, faUserLargeSlash } from '@fortawesome/pro-regular-svg-icons';
 
 const Role = [
   {
@@ -235,6 +236,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const [openBulkCreationDrawer, setOpenBulkCreationDrawer] = React.useState(false);
   const [isBulkSaveDisabled, setIsBulkSaveDisabled] = React.useState(true);
   const [bulkSaveHandler, setBulkSaveHandler] = React.useState<(() => void) | null>(null);
+  const [selectedWidget, setSelectedWidget] = React.useState<string | null>('total');
 
   const handleSaveHandlerReady = React.useCallback((handler: () => void) => {
     setBulkSaveHandler(() => handler);
@@ -389,6 +391,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
   const handleWidgetClick = (data: any) => {
     debugger;
     console.log('Widget clicked:', data);
+    
+    // Update selected widget state
+    setSelectedWidget(data.type);
 
     // Scenario 1: Widget without filter (e.g., "Total Users") → Clear all filters
     if (!data.filter || data.filter.length === 0) {
@@ -1968,6 +1973,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
               avatarIconWidth={30}
               iconColor='primary.main'
               showCardContent={false}
+              selected={selectedWidget === 'total'}
+              borderColor='primary.main'
             />
           </Grid>
 
@@ -1980,7 +1987,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 showAmount={true}
                 title='Active'
                 amount={userCountData?.activeCount?.toLocaleString()}
-                avatarIcon={faUser}
+                avatarIcon={faUserCheck}
                 showAvatarLeft={true}
                 cardHeight='88px'
                 avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
@@ -1988,9 +1995,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 avatarIconWidth={30}
                 iconColor='primary.main'
                 clickable={true}
-                showBadge={true}
-                badgeColor='#2ED61E'
                 showCardContent={false}
+                selected={selectedWidget === 'active'}
+                borderColor='primary.main'
                 onClick={() =>
                   handleWidgetClick({
                     type: 'active',
@@ -2017,17 +2024,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
               showAmount={true}
               title='Pending Activation'
               amount={userCountData?.pendingActivationCount?.toLocaleString()}
-              avatarIcon={faUser}
+              avatarIcon={faUserClock}
               showAvatarLeft={true}
               cardHeight='88px'
               avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
               clickable={true}
-              iconColor='primary.main'
-              showBadge={true}
-              badgeColor='red'
+              iconColor='primary.main'              
               showCardContent={false}
+              selected={selectedWidget === 'pending'}
+              borderColor='primary.main'
               onClick={() =>
                 handleWidgetClick({
                   type: 'pending',
@@ -2051,20 +2058,19 @@ const Page = ({ bulkFormReset }: PageProps) => {
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              cardBackgroundColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
-              titleColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'white')}
               title='Deactivated'
-              amountColor='white'
               amount={userCountData?.deactivatedCount?.toLocaleString()}
-              avatarIcon={faUser}
+              avatarIcon={faUserLargeSlash}
               showAvatarLeft={true}
               cardHeight='88px'
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.main')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor={theme => (theme.palette.mode === 'dark' ? 'neutral.200' : 'neutral.100')}
+              iconColor='primary.main'
               showCardContent={false}
               clickable={true}
+              selected={selectedWidget === 'deactive'}
+              borderColor='primary.main'
               onClick={() =>
                 handleWidgetClick({
                   type: 'deactive',
@@ -2102,7 +2108,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
             openDrawer={userDrawerOpen}
           />
         </Box> */}
-        <div style={{ height: 'calc(100vh - 239px)' }}>
+        <div style={{ height: 'calc(100vh - 240px)' }}>
           <StyledDataGrid
             apiRef={apiRef}
             rows={allUsersList}
@@ -2192,7 +2198,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 setFilterButtonEl,
                 setFilterActive,
                 loadingState: loading || isFiltering,
-                showCustomMenuButton: true,
                 showFilterButton: true,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
@@ -2208,10 +2213,40 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 searchPlaceholder: 'Search name or email address',
                 enableRealTimeFiltering: enableRealTimeSearch,
                 onSearchSubmit: handleSearchSubmitDebounced,
+                showCustomMenuButton: false,
                 customMenuButtonProps: {
                   buttonText: 'Create',
                   startIcon: faPlus,
                   buttonVariant: 'contained',
+                  menuItems: [
+                    {
+                      icon: faUser,
+                      title: 'Single User',
+                      text: 'Set up a single user account',
+                      onClick: () => {
+                        router.push(paths.dashboard.users.createUser.index);
+                        handleClose();
+                      },
+                    },
+                    {
+                      icon: faUsers,
+                      title: 'Bulk User',
+                      text: 'Set up accounts for multiple users',
+                      onClick: () => {
+                        BulkCreationDrawerOpen();
+                        handleClose();
+                      },
+                    },
+                  ],
+                },
+                showCustomGroupButton: true,
+                customGroupButtonProps: {
+                  buttonText: 'Create',
+                  startIcon: faPlus,
+                  buttonVariant: 'contained',
+                  onButtonClick: () => {
+                    router.push(paths.dashboard.users.createUser.index);
+                  },
                   menuItems: [
                     {
                       icon: faUser,
@@ -3199,7 +3234,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
         subTitle={'Bulk Creation'}
         showComponent={false}
         fullWidthDrawer={true}
-        contentPadding={0}
         actionButton={
           <>
             {
