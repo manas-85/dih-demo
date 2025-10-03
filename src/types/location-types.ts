@@ -1,13 +1,14 @@
 // Location Types API Types
 
 export interface LocationTypeCategory {
-  id: string;
-  name: string;
+  id?: string;
+  label?: string;
+  name?: string;
   description?: string;
-  version: number;
-  isDefault: boolean;
-  sortOrder: number;
-  createdAt: string;
+  version?: number;
+  isDefault?: boolean;
+  sortOrder?: number;
+  createdAt?: string;
 }
 
 export interface LocationType {
@@ -42,7 +43,7 @@ export interface AddCategoryRequest {
 }
 
 export interface AddCategoryResponse {
-  id: string;
+  id: string ;
   locationTypeId: string;
   name: string;
   version: number;

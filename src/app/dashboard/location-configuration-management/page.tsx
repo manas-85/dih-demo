@@ -52,13 +52,7 @@ import { useRouter } from 'next/navigation';
 import {
   DataGridPro,
   GridColDef,
-  GridToolbarColumnsButton,
-  GridToolbarContainer,
-  GridToolbarDensitySelector,
-  GridToolbarExport,
-  GridToolbarFilterButton,
-  GridToolbarQuickFilter,
-  gridClasses,
+ 
   useGridApiRef,
 } from '@mui/x-data-grid-pro';
 import Link from 'next/link';
@@ -542,7 +536,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link href={`/dashboard/location-configuration-management/location-field-setup/${params.row.id}`}>{params.value}</Link>
+              <Link prefetch={false} href={`/dashboard/location-configuration-management/location-field-setup/${params.row.id}/${params.row?.categories[0]?.id}`}>{params.value}</Link>
               {params.row.categories?.some((cat: any) => cat.isDefault) && (
                 <Chip
                   sx={{
