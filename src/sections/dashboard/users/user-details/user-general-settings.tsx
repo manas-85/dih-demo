@@ -29,20 +29,43 @@ import { useRouter } from 'next/navigation';
 import { MultiSelect } from '@/components/multi-select';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
+// Module-level cache to persist across component remounts
+const downloadedProfilePictures = new Map<string, string>();
+// Track ongoing downloads to prevent duplicate requests
+const ongoingDownloads = new Map<string, Promise<string>>();
+
 interface UserGeneralSettingsProps {
   user?: GetUserDetailsResponse | null;
   workspaces?: Workspace[];
   loading?: boolean;
   onUserUpdate?: (userId: string) => Promise<GetUserDetailsResponse>;
+  isEdit?: boolean;
+  onEditChange?: (isEdit: boolean) => void;
+  profilePicture?: string | null;
+  onProfilePictureChange?: (profilePicture: string | null) => void;
+  hasNewFileSelected?: boolean;
+  onHasNewFileSelectedChange?: (hasNewFileSelected: boolean) => void;
+  formData?: UpdateUserRequest;
+  onFormDataChange?: (formData: UpdateUserRequest) => void;
 }
 
-export const UserGeneralSettings = ({ user, workspaces = [], loading = false, onUserUpdate }: UserGeneralSettingsProps) => {
+export const UserGeneralSettings = ({
+  user,
+  workspaces = [],
+  loading = false,
+  onUserUpdate,
+  isEdit = false,
+  onEditChange,
+  profilePicture: propProfilePicture = null,
+  onProfilePictureChange,
+  hasNewFileSelected: propHasNewFileSelected = false,
+  onHasNewFileSelectedChange,
+  formData: propFormData,
+  onFormDataChange,
+}: UserGeneralSettingsProps) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [isEdit, setEdit] = useState<Boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [profilePicture, setProfilePicture] = useState<string | null>(null);
   const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
-  const [hasNewFileSelected, setHasNewFileSelected] = useState<boolean>(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -53,8 +76,8 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
   const currentUser = useAuthStore(state => state.user);
   const isCurrentUserSystemAdmin = currentUser?.isSystemAdmin || false;
 
-  // Form state
-  const [formData, setFormData] = useState<UpdateUserRequest>({
+  // Use form data from props or create default
+  const formData = propFormData || {
     firstName: '',
     lastName: '',
     jobTitle: '',
@@ -63,7 +86,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
     profilePicture: '',
     workspaces: [],
     isSystemAdmin: false,
-  });
+  };
 
   const handleClose = () => {
     setAnchorEl(null);
@@ -74,38 +97,54 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
   };
 
   const handleEdit = () => {
-    // Initialize form data with current user data
-    if (user) {
-      setFormData({
-        firstName: user.firstName || '',
-        lastName: user.lastName || '',
-        jobTitle: user.jobTitle || '',
-        team: user.team || '',
-        phoneNo: user.phoneNo || '',
-        profilePicture: user.profilePicture || '',
-        workspaces: user.workspaces || [],
-        isSystemAdmin: user.isSystemAdmin || false,
-      });
-    }
-    setEdit(true);
+    onEditChange?.(true);
     handleClose();
   };
 
-  useEffect(() => {
-    if (user?.profilePicture && !hasNewFileSelected) {
-      downloadProfilePicture(user.profilePicture);
-    }
-  }, [user?.profilePicture, hasNewFileSelected]);
-
   const downloadProfilePicture = async (profilePath: string) => {
+    // Check module-level cache to prevent duplicate downloads across remounts
+    if (downloadedProfilePictures.has(profilePath)) {
+      console.log('Using cached profile picture for:', profilePath);
+      const cachedUrl = downloadedProfilePictures.get(profilePath)!;
+      onProfilePictureChange?.(cachedUrl);
+      return;
+    }
+
+    // Check if download is already in progress
+    if (ongoingDownloads.has(profilePath)) {
+      console.log('Waiting for ongoing download:', profilePath);
+      const profilePictureDataUrl = await ongoingDownloads.get(profilePath)!;
+      onProfilePictureChange?.(profilePictureDataUrl);
+      return;
+    }
+
+    // Start new download
+    console.log('Downloading profile picture:', profilePath);
+    const downloadPromise = storageApi.downloadFile(profilePath);
+    ongoingDownloads.set(profilePath, downloadPromise);
+
     try {
-      const profilePictureDataUrl = await storageApi.downloadFile(profilePath);
-      setProfilePicture(profilePictureDataUrl);
+      const profilePictureDataUrl = await downloadPromise;
+
+      // Cache the downloaded URL
+      downloadedProfilePictures.set(profilePath, profilePictureDataUrl);
+      ongoingDownloads.delete(profilePath);
+
+      onProfilePictureChange?.(profilePictureDataUrl);
     } catch (error) {
       console.error('Error downloading profile picture:', error);
+      ongoingDownloads.delete(profilePath);
       throw error;
     }
   };
+
+  useEffect(() => {
+    // Only download if user has a profile picture and no new file has been selected
+    if (user?.profilePicture && !propHasNewFileSelected) {
+      downloadProfilePicture(user.profilePicture);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.profilePicture, propHasNewFileSelected]);
 
   const handleSave = async () => {
     if (!user?.id) {
@@ -130,17 +169,23 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
         ...(isCurrentUserSystemAdmin && { isSystemAdmin }),
       };
 
-      console.log('Saving user with updateData:', updateData);
       const response = await userApi.updateUser(user.id, updateData);
-      console.log('User update response:', response);
       showSnackbar('success', 'User updated successfully');
+
+      // Clear cache for this profile picture so the updated one can be downloaded
+      if (user.profilePicture) {
+        downloadedProfilePictures.delete(user.profilePicture);
+      }
 
       // Refetch user details to get the updated data
       if (onUserUpdate) {
         await onUserUpdate(user.id);
       }
 
-      setEdit(false);
+      // Reset file selection flag so the new profile picture from server will be displayed
+      onHasNewFileSelectedChange?.(false);
+
+      onEditChange?.(false);
       handleClose();
     } catch (error) {
       console.error('Error updating user:', error);
@@ -151,12 +196,12 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
   };
 
   const handleCancel = () => {
-    setEdit(false);
+    onEditChange?.(false);
     handleClose();
-    setHasNewFileSelected(false);
+    onHasNewFileSelectedChange?.(false);
     // Reset form data to original user data
     if (user) {
-      setFormData({
+      onFormDataChange?.({
         firstName: user.firstName || '',
         lastName: user.lastName || '',
         jobTitle: user.jobTitle || '',
@@ -166,7 +211,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
         workspaces: user.workspaces || [],
         isSystemAdmin: user.isSystemAdmin || false,
       });
-      // Reset profile picture to original
+      // Reset profile picture to original (use cached version if available)
       if (user.profilePicture) {
         downloadProfilePicture(user.profilePicture);
       }
@@ -174,25 +219,25 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
   };
 
   const handleInputChange = (field: keyof UpdateUserRequest, value: string) => {
-    setFormData(prev => ({
-      ...prev,
+    onFormDataChange?.({
+      ...formData,
       [field]: value,
-    }));
+    });
   };
 
   const handleCheckboxChange = (field: keyof UpdateUserRequest, value: boolean) => {
-    setFormData(prev => ({
-      ...prev,
+    onFormDataChange?.({
+      ...formData,
       [field]: value,
-    }));
+    });
   };
 
   const handleWorkspaceChange = (selectedWorkspaces: number[]) => {
     console.log('Workspace selection changed:', selectedWorkspaces);
-    setFormData(prev => ({
-      ...prev,
+    onFormDataChange?.({
+      ...formData,
       workspaces: selectedWorkspaces,
-    }));
+    });
   };
 
   // Helper function to calculate workspace changes
@@ -229,18 +274,22 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
 
         // Show preview immediately
         const imageUrl = URL.createObjectURL(file);
-        setProfilePicture(imageUrl);
-        setHasNewFileSelected(true);
+        onProfilePictureChange?.(imageUrl);
+        onHasNewFileSelectedChange?.(true);
 
         // Upload file to storage
         const uploadResponse = await storageApi.uploadFile(file);
 
         // Update form data with the new profile picture path
-        setFormData(prev => ({
-          ...prev,
+        const updated = {
+          ...formData,
           profilePicture: uploadResponse.objectName,
-        }));
+        };
+        console.log('Updated form data with new profile picture:', updated);
+        onFormDataChange?.(updated);
 
+        // Keep the preview image displayed (don't reset hasNewFileSelected)
+        // The preview will remain until the user saves or cancels
         showSnackbar('success', 'Profile picture uploaded successfully');
       } catch (error) {
         console.error('Error uploading profile picture:', error);
@@ -249,7 +298,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
         if (user?.profilePicture) {
           downloadProfilePicture(user.profilePicture);
         }
-        setHasNewFileSelected(false);
+        onHasNewFileSelectedChange?.(false);
       } finally {
         setIsUploadingFile(false);
       }
@@ -358,7 +407,7 @@ export const UserGeneralSettings = ({ user, workspaces = [], loading = false, on
 
                     {/* Avatar */}
                     <Avatar
-                      src={profilePicture}
+                      src={propProfilePicture}
                       sx={{
                         height: 60,
                         width: 60,
