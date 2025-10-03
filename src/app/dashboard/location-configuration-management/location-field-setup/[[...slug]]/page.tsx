@@ -3,18 +3,27 @@ import { Stack } from '@mui/material';
 import { LocationFieldSetupClient } from './location-field-setup-client';
 
 interface PageProps {
+  params: Promise<{
+    slug: string[];
+  }>;
   searchParams: Promise<{
     tab?: string;
   }>;
 }
 
-const Page = async ({ searchParams }: PageProps) => {
-  const params = await searchParams;
-  const currentTab = params.tab || 'system';
+const Page = async ({ params, searchParams }: PageProps) => {
+  const { slug } = await params;
+  const searchParamsResolved = await searchParams;
+  const currentTab = searchParamsResolved.tab || 'system';
+  
+  
 
   return (
     <Stack spacing={3}>
-      <LocationFieldSetupClient currentTab={currentTab} />
+      <LocationFieldSetupClient 
+        currentTab={currentTab} 
+        routeParams={slug}
+      />
     </Stack>
   );
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UiContextType } from 'src/providers/ui';
@@ -21,9 +21,13 @@ const tabs = [
 
 interface LocationFieldSetupClientProps {
   currentTab: string;
+  routeParams: string[];
 }
 
-export const LocationFieldSetupClient = ({ currentTab }: LocationFieldSetupClientProps) => {
+export const LocationFieldSetupClient = ({ currentTab, routeParams }: LocationFieldSetupClientProps) => {
+
+  const [locationTypeName, setLocationTypeName] = useState<string>((routeParams[1]));
+
   const router = useRouter();
   usePageView();
 
@@ -31,7 +35,7 @@ export const LocationFieldSetupClient = ({ currentTab }: LocationFieldSetupClien
     (event: ChangeEvent<any>, value: string): void => {
       router.push(`?tab=${value}`);
     },
-    [router]
+    [router],
   );
 
   const isMounted = useMounted();
@@ -43,27 +47,28 @@ export const LocationFieldSetupClient = ({ currentTab }: LocationFieldSetupClien
         <NavInfo
           title={
             <>
-              <Stack direction='row' gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
-                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.templates.location.index} variant='h2'>
+              <Stack direction="row" gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
+                  <Link color="text.primary" component={RouterLink} href={paths.dashboard.configuration.location.index}
+                        variant="h2">
                     Location Types
                   </Link>
                   <Link
-                    color='text.primary'
-                    variant='h2'
+                    color="text.primary"
+                    variant="h2"
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
                     }}
                   >
-                    Cell Site Configuration
+                    {decodeURI(locationTypeName)}
                   </Link>
                 </Breadcrumbs>
               </Stack>
             </>
           }
           showProjectInfo={false}
-        />
+        />,
       );
     }
   }, [isMounted, setComponent]);
@@ -77,12 +82,12 @@ export const LocationFieldSetupClient = ({ currentTab }: LocationFieldSetupClien
         })}
       >
         <Tabs
-          indicatorColor='primary'
+          indicatorColor="primary"
           onChange={handleTabsChange}
-          scrollButtons='auto'
-          textColor='primary'
+          scrollButtons="auto"
+          textColor="primary"
           value={currentTab}
-          variant='scrollable'
+          variant="scrollable"
           sx={{
             minHeight: '36px',
           }}
@@ -102,11 +107,24 @@ export const LocationFieldSetupClient = ({ currentTab }: LocationFieldSetupClien
         </Tabs>
       </Box>
 
-      <Stack sx={{ marginTop: '0 !important' }}>
-        {currentTab === 'permissions' && 'Permissions'}
-        {currentTab === 'system' && <EntityAdditionalFields />}
-        {currentTab === 'notifications' && 'Notifications'}
-      </Stack>
+
+      <>
+        {routeParams ?
+          <>
+            <Stack sx={{ marginTop: '0 !important' }}>
+              {currentTab === 'permissions' && 'Permissions'}
+              {currentTab === 'system' && <EntityAdditionalFields routeParams={routeParams} />}
+              {currentTab === 'notifications' && 'Notifications'}
+            </Stack>
+          </> :
+          <>
+
+          </>}
+
+
+      </>
+
+
     </>
   );
 };
