@@ -63,9 +63,10 @@ const initialSections: UISection[] = [];
 
 interface EntityCustomFieldsProps {
     userDefinedOpenFields?: Section[];
+    onSectionsChange?: (sections: Section[], isDirty: boolean) => void;
 }
 
-export const EntityCustomFields = ({ userDefinedOpenFields }: EntityCustomFieldsProps) => {
+export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: EntityCustomFieldsProps) => {
     const {showSnackbar} = useUI();
     const [sections, setSections] = useState<UISection[]>(initialSections);
     const [selectedSection, setSelectedSection] = useState<string>('1');
@@ -118,10 +119,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields }: EntityCustomFields
     const [openTooltipRightPanelId, setOpenTooltipRightPanelId] = useState<string | null>(null);
     const [openTooltipFieldId, setOpenTooltipFieldId] = useState<string | null>(null);
 
+    // State to track original data and dirty state
+    const [originalSections, setOriginalSections] = useState<Section[]>([]);
+    const [isSectionsDirty, setIsSectionsDirty] = useState<boolean>(false);
+
     // Set sections from parent component data
     useEffect(() => {
         if (userDefinedOpenFields && userDefinedOpenFields.length > 0) {
             setSections(userDefinedOpenFields);
+            // Store original data for comparison (deep copy)
+            setOriginalSections(JSON.parse(JSON.stringify(userDefinedOpenFields)));
         }
     }, [userDefinedOpenFields]);
 
@@ -129,6 +136,27 @@ export const EntityCustomFields = ({ userDefinedOpenFields }: EntityCustomFields
     useEffect(() => {
         handleCheckSectionsLength();
     }, [sections]);
+
+    /**
+     * Track changes in sections to determine if data is dirty
+     * Notify parent component of changes
+     */
+    useEffect(() => {
+        // Skip comparison if original data is not yet loaded
+        if (originalSections.length === 0 && sections.length === 0) {
+            setIsSectionsDirty(false);
+            return;
+        }
+
+        // Compare current state with original state
+        const isDirty = JSON.stringify(sections) !== JSON.stringify(originalSections);
+        setIsSectionsDirty(isDirty);
+
+        // Notify parent component of changes
+        if (onSectionsChange) {
+            onSectionsChange(sections, isDirty);
+        }
+    }, [sections, originalSections, onSectionsChange]);
 
     // Drag and drop state
     const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
