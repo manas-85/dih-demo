@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -66,7 +66,7 @@ interface EntityCustomFieldsProps {
     onSectionsChange?: (sections: Section[], isDirty: boolean) => void;
 }
 
-export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: EntityCustomFieldsProps) => {
+export const EntityCustomFields = ({userDefinedOpenFields, onSectionsChange}: EntityCustomFieldsProps) => {
     const {showSnackbar} = useUI();
     const [sections, setSections] = useState<UISection[]>(initialSections);
     const [selectedSection, setSelectedSection] = useState<string>('1');
@@ -164,10 +164,25 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
     const [dragOverFieldId, setDragOverFieldId] = useState<string | null>(null);
 
+    /**
+     * Generator for negative IDs that persist across re-renders
+     * Uses useRef to maintain state between renders
+     */
+    const getNextEmptyId = function* (): IterableIterator<number> {
+        let current = -1;
+        while (true) {
+            yield current--;
+        }
+    };
+
+    // Use useRef to persist the generator across re-renders
+    const idGeneratorRef = useRef<IterableIterator<number>>(getNextEmptyId());
+
     // Generate unique string IDs
     const generateId = (): string => {
-        return `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        return String(idGeneratorRef.current.next().value);
     };
+
 
     const handleAddDropdownOption = (isEdit: boolean = false) => {
         const option = isEdit ? editDropdownOption : newDropdownOption;
@@ -1523,7 +1538,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                                         inputProps={{maxLength: 50}}
                                                         value={newDropdownOption}
                                                         onChange={(e) => setNewDropdownOption(e.target.value)}
-                                                        onKeyPress={(e) => {
+                                                        onKeyUp={(e) => {
                                                             if (e.key === 'Enter') {
                                                                 handleAddDropdownOption(false);
                                                             }
@@ -1855,7 +1870,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                                         inputProps={{maxLength: 50}}
                                                         value={editDropdownOption}
                                                         onChange={(e) => setEditDropdownOption(e.target.value)}
-                                                        onKeyPress={(e) => {
+                                                        onKeyUp={(e) => {
                                                             if (e.key === 'Enter') {
                                                                 handleAddDropdownOption(true);
                                                             }
