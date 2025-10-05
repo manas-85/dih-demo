@@ -49,7 +49,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HttpStatusCode } from 'axios';
-import { CategoryConfigurationDTO, LocationTypeCategory } from '@/types/location-types';
+import { CategoryConfigurationDTO, LocationTypeCategory, Field, Section } from '@/types/location-types';
 
 const coreFields = [
   { id: 0, label: 'ID', hintText: '1-100 chars. Letters, numbers, spaces, - _ / & .' },
@@ -163,6 +163,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const [newChipName, setNewChipName] = useState('');
   const [editingChipId, setEditingChipId] = useState<string | null>(null);
 
+  // New state variables for processed data
+  const [systemDefinedEssentialsFields, setSystemDefinedEssentialsFields] = useState<Field[]>([]);
+  const [systemDefinedOpenFields, setSystemDefinedOpenFields] = useState<Field[]>([]);
+  const [userDefinedOpenFields, setUserDefinedOpenFields] = useState<Section[]>([]);
+
   /**
    * Fetches category data from the API when the component mounts
    * @remarks
@@ -214,10 +219,63 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
       const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
       setCategoryConfigurationData(configurationData);
+
+      // Process the configuration data
+      processSystemDefinedSection(configurationData);
+      processUserDefinedSections(configurationData);
     } catch (error: any) {
       console.error('Failed to fetch category configuration data:', error);
     }
   }, [locationTypeId, selectedCategoryId]);
+
+  /**
+   * Process system-defined section to extract essentials and open fields
+   * @param data - Category configuration data
+   */
+  const processSystemDefinedSection = (data: CategoryConfigurationDTO): void => {
+    if (!data?.sections || !Array.isArray(data.sections)) {
+      setSystemDefinedEssentialsFields([]);
+      setSystemDefinedOpenFields([]);
+      return;
+    }
+
+    // Find the system-defined section
+    const systemDefinedSection = data.sections.find(section => section.isSystemDefined === true);
+
+    if (!systemDefinedSection?.fields || !Array.isArray(systemDefinedSection.fields)) {
+      setSystemDefinedEssentialsFields([]);
+      setSystemDefinedOpenFields([]);
+      return;
+    }
+
+    // Separate fields based on isRequired and isSystemDefined
+    const essentials = systemDefinedSection.fields.filter(
+      field => field.isRequired === true && field.isSystemDefined === true
+    );
+
+    const openFields = systemDefinedSection.fields.filter(
+      field => !(field.isRequired === true && field.isSystemDefined === true)
+    );
+
+    setSystemDefinedEssentialsFields(essentials);
+    setSystemDefinedOpenFields(openFields);
+  };
+
+  /**
+   * Process user-defined sections
+   * @param data - Category configuration data
+   */
+  const processUserDefinedSections = (data: CategoryConfigurationDTO): void => {
+    if (!data?.sections || !Array.isArray(data.sections)) {
+      setUserDefinedOpenFields([]);
+      return;
+    }
+
+    // Filter sections where isSystemDefined is false
+    const userDefinedSections = data.sections.filter(section => section.isSystemDefined === false);
+
+    setUserDefinedOpenFields(userDefinedSections);
+  };
 
 
   useEffect(() => {
@@ -225,13 +283,16 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     if (locationTypeId && locationTypeId !== '0' && locationTypeId !== '') {
       FetchCategoryData().then(() => {
         // After FetchCategoryData completes, call FetchCategoryConfigurationData
-        FetchCategoryConfigurationData();
+        FetchCategoryConfigurationData().then(r => console.log(r));
       });
     } else {
       console.log('Skipping API calls: Invalid or missing locationTypeId:', locationTypeId);
     }
   }, [locationTypeId, FetchCategoryData, FetchCategoryConfigurationData]);
 
+  
+  
+  
   const handleDDOptionsClose = () => {
     setOpenDDOptions(false);
   };
@@ -604,6 +665,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               margin: '0 auto',
             }}
           >
+            
+            
+            {/*Card for the Core Fields*/}
             <Card>
               <CardHeader
                 sx={{
@@ -677,6 +741,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               )}
             </Card>
           </Grid>
+          
+          
+          
+          
+          
+          
           <Grid
             xl={12}
             md={12}
