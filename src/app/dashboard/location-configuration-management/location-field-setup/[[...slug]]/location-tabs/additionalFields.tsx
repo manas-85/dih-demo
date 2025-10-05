@@ -36,7 +36,7 @@ import { useCallback, useState, useEffect } from 'react';
 import { faArrowRight, faEdit, faCheck, faTimes, faGear, faTrash, faLock, faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
-import { EntityCustomFields } from './customFields';
+import EntityCustomFields from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HttpStatusCode } from 'axios';
 import { CategoryConfigurationDTO, LocationTypeCategory, Field, Section } from '@/types/location-types';
@@ -940,7 +940,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
               {isCustomFieldsExpanded && (
                 <CardContent sx={{ padding: '24px !important' }}>
-                  <EntityCustomFields />
+                  
+                  <EntityCustomFields  />
                 </CardContent>
               )}
             </Card>
