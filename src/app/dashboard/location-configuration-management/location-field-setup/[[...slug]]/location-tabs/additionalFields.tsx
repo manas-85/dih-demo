@@ -289,7 +289,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   };
 
   const handleMandatoryToggle = (fieldId: string) => {
-    setFields(prevFields =>
+    setSystemDefinedOpenFields(prevFields =>
       prevFields.map(field =>
         field.id == fieldId
           ? {
@@ -886,7 +886,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                       ) : (
                         <>
                           <Typography variant='h6' sx={{ lineHeight: 1 }}>
-                            Sorry , Optional fields are not available.
+                            Sorry , System-provided optional fields are not available.
                           </Typography>
                         
                         </>
@@ -898,7 +898,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             </Card>
           </Grid>
 
-          {/*Custom  Fields*/}
+          {/*User Defined Fields Rendering*/}
 
           <Grid
             xl={12}
