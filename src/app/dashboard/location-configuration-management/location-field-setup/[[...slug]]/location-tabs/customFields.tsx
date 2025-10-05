@@ -173,6 +173,20 @@ export const EntityCustomFields = () => {
   const [dragOverSectionId, setDragOverSectionId] = useState<number | null>(null);
   const [dragOverFieldId, setDragOverFieldId] = useState<number | null>(null);
 
+  const getNextEmptyId = function* (): IterableIterator<number> {
+    let current = -1;
+    while (true) {
+      yield current--;
+    }
+  };
+
+  const idGenerator: IterableIterator<number> = getNextEmptyId();
+  const getNumberIterator = (): number => {
+    const iterator = getNextEmptyId();
+
+    return iterator.next().value;
+  }
+
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     const option = isEdit ? editDropdownOption : newDropdownOption;
     if (option.trim()) {
