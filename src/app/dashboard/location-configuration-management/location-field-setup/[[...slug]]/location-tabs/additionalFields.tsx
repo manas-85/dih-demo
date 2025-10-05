@@ -36,7 +36,7 @@ import { useCallback, useState, useEffect } from 'react';
 import { faArrowRight, faEdit, faCheck, faTimes, faGear, faTrash, faLock, faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
-import EntityCustomFields from './customFields';
+import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HttpStatusCode } from 'axios';
 import { CategoryConfigurationDTO, LocationTypeCategory, Field, Section } from '@/types/location-types';
@@ -310,7 +310,16 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   };
 
   const handleSaveAlias = (fieldId: string) => {
-    setSystemDefinedOpenFields(prevFields => prevFields.map(field => (field.id == fieldId ? { ...field, fieldAlias: tempAlias } : field)));
+    setSystemDefinedOpenFields(prevFields =>
+      prevFields.map(field =>
+        field.id == fieldId
+          ? {
+              ...field,
+              fieldAlias: tempAlias,
+            }
+          : field
+      )
+    );
     setEditingFieldId(null);
     setTempAlias('');
   };
@@ -332,8 +341,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setInputValue('');
   };
 
-  const handleChipViewChange = useCallback((value: string): void => {
-    setSelectedChipView(value);
+  const handleChipViewChange = useCallback((value: LocationTypeCategory): void => {
+    setSelectedChipView(value.name || value.label);
+    setSelectedCategoryId(value.id);
+    // FetchCategoryConfigurationData().then(r => console.log(r));
   }, []);
 
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, chip: any): void => {
@@ -536,7 +547,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                       <Chip
                         label={view.label || view.name}
                         size='small'
-                        onClick={() => handleChipViewChange(view.name)}
+                        onClick={() => handleChipViewChange(view)}
                         variant={selectedChipView === view.name ? 'filled' : 'outlined'}
                         sx={{
                           backgroundColor: selectedChipView === view.name ? 'primary.main' : 'transparent',
@@ -784,7 +795,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                           <Typography variant='h6' sx={{ lineHeight: 1 }}>
                                             {field.displayName || field.fieldName}
                                           </Typography>
-                                          <SvgIcon sx={{ fontSize: 16, color: 'text.secondary' }}>
+                                          <SvgIcon
+                                            sx={{
+                                              fontSize: 16,
+                                              color: 'text.secondary',
+                                            }}
+                                          >
                                             <FontAwesomeIcon icon={faArrowRight} />
                                           </SvgIcon>
                                           {editingFieldId == field.id ? (
@@ -888,7 +904,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                           <Typography variant='h6' sx={{ lineHeight: 1 }}>
                             Sorry , System-provided optional fields are not available.
                           </Typography>
-                        
                         </>
                       )}
                     </Grid>
@@ -940,8 +955,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
               {isCustomFieldsExpanded && (
                 <CardContent sx={{ padding: '24px !important' }}>
-                  
-                  <EntityCustomFields  />
+                  <EntityCustomFields userDefinedOpenFields={userDefinedOpenFields} />
                 </CardContent>
               )}
             </Card>
