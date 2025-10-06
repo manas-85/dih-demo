@@ -35,18 +35,18 @@ interface AccountSecuritySettingsProps {
   loginEvents: LoginEvent[];
 }
 
-export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props) => {
+export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props => {
   const { loginEvents } = props;
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  
+
   // Password form state
   const [oldPassword, setOldPassword] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
-  
+
   // Form validation errors
   const [errors, setErrors] = useState<{
     oldPassword?: string;
@@ -56,23 +56,23 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
 
   const validateForm = useCallback((): boolean => {
     const newErrors: typeof errors = {};
-    
+
     if (!oldPassword.trim()) {
       newErrors.oldPassword = 'Old password is required';
     }
-    
+
     if (!newPassword.trim()) {
       newErrors.newPassword = 'New password is required';
     } else if (newPassword.length < 8) {
       newErrors.newPassword = 'New password must be at least 8 characters';
     }
-    
+
     if (!confirmPassword.trim()) {
       newErrors.confirmPassword = 'Confirm password is required';
     } else if (newPassword !== confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [oldPassword, newPassword, confirmPassword]);
@@ -99,14 +99,14 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
     setIsLoading(true);
     setError(null);
     setSuccess(null);
-    
+
     try {
       await authApi.resetPassword({
         oldPassword,
         newPassword,
         confirmPassword,
       });
-      
+
       setSuccess('Password updated successfully!');
       setIsEditing(false);
       setOldPassword('');
@@ -114,7 +114,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
       setConfirmPassword('');
       setErrors({});
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update password');
+      setError(err ? err?.error?.error : 'Failed to update password');
     } finally {
       setIsLoading(false);
     }
@@ -124,46 +124,32 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
     <Stack spacing={4}>
       <Card>
         <CardContent>
-          <Grid
-            container
-            spacing={3}
-          >
-            <Grid
-              xs={12}
-              md={4}
-            >
-              <Typography variant="h6">Change password</Typography>
+          <Grid container spacing={3}>
+            <Grid xs={12} md={4}>
+              <Typography variant='h6'>Change password</Typography>
             </Grid>
-            <Grid
-              xs={12}
-              sm={12}
-              md={8}
-            >
+            <Grid xs={12} sm={12} md={8}>
               <Stack spacing={3}>
                 {/* Error and Success Messages */}
                 {error && (
-                  <Alert severity="error" onClose={() => setError(null)}>
+                  <Alert severity='error' onClose={() => setError(null)}>
                     {error}
                   </Alert>
                 )}
                 {success && (
-                  <Alert severity="success" onClose={() => setSuccess(null)}>
+                  <Alert severity='success' onClose={() => setSuccess(null)}>
                     {success}
                   </Alert>
                 )}
-                
-                <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={3}
-                >
+
+                <Stack alignItems='center' direction='row' spacing={3}>
                   <TextField
                     disabled={!isEditing || isLoading}
-                    label="Old Password"
-                    type="password"
-                    placeholder="Enter current password"
+                    label='Old Password'
+                    type='password'
+                    placeholder='Enter current password'
                     value={oldPassword}
-                    onChange={(e) => setOldPassword(e.target.value)}
+                    onChange={e => setOldPassword(e.target.value)}
                     error={!!errors.oldPassword}
                     helperText={errors.oldPassword}
                     required
@@ -178,11 +164,11 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                   />
                   <TextField
                     disabled={!isEditing || isLoading}
-                    label="New Password"
-                    type="password"
-                    placeholder="Enter new password"
+                    label='New Password'
+                    type='password'
+                    placeholder='Enter new password'
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    onChange={e => setNewPassword(e.target.value)}
                     error={!!errors.newPassword}
                     helperText={errors.newPassword}
                     required
@@ -197,11 +183,11 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                   />
                   <TextField
                     disabled={!isEditing || isLoading}
-                    label="Confirm Password"
-                    type="password"
-                    placeholder="Confirm new password"
+                    label='Confirm Password'
+                    type='password'
+                    placeholder='Confirm new password'
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={e => setConfirmPassword(e.target.value)}
                     error={!!errors.confirmPassword}
                     helperText={errors.confirmPassword}
                     required
@@ -214,11 +200,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                       }),
                     }}
                   />
-                  <Button 
-                    onClick={handleEdit}
-                    disabled={isLoading}
-                    startIcon={isLoading ? <CircularProgress size={20} /> : null}
-                  >
+                  <Button onClick={handleEdit} disabled={isLoading} startIcon={isLoading ? <CircularProgress size={20} /> : null}>
                     {isLoading ? 'Saving...' : isEditing ? 'Save' : 'Edit'}
                   </Button>
                 </Stack>
@@ -228,20 +210,11 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
         </CardContent>
       </Card>
       <Card>
-        <CardHeader title="Multi Factor Authentication" />
+        <CardHeader title='Multi Factor Authentication' />
         <CardContent sx={{ pt: 0 }}>
-          <Grid
-            container
-            spacing={4}
-          >
-            <Grid
-              xs={12}
-              sm={6}
-            >
-              <Card
-                sx={{ height: '100%' }}
-                variant="outlined"
-              >
+          <Grid container spacing={4}>
+            <Grid xs={12} sm={6}>
+              <Card sx={{ height: '100%' }} variant='outlined'>
                 <CardContent>
                   <Box
                     sx={{
@@ -265,26 +238,15 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                         },
                       }}
                     >
-                      <Typography
-                        color="error"
-                        sx={{ pl: 3 }}
-                        variant="body2"
-                      >
+                      <Typography color='error' sx={{ pl: 3 }} variant='body2'>
                         Off
                       </Typography>
                     </Box>
                   </Box>
-                  <Typography
-                    sx={{ mt: 1 }}
-                    variant="subtitle2"
-                  >
+                  <Typography sx={{ mt: 1 }} variant='subtitle2'>
                     Authenticator App
                   </Typography>
-                  <Typography
-                    color="text.secondary"
-                    sx={{ mt: 1 }}
-                    variant="body2"
-                  >
+                  <Typography color='text.secondary' sx={{ mt: 1 }} variant='body2'>
                     Use an authenticator app to generate one time security codes.
                   </Typography>
                   <Box sx={{ mt: 4 }}>
@@ -294,7 +256,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                           <ArrowRightIcon />
                         </SvgIcon>
                       }
-                      variant="outlined"
+                      variant='outlined'
                     >
                       Set Up
                     </Button>
@@ -302,14 +264,8 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                 </CardContent>
               </Card>
             </Grid>
-            <Grid
-              sm={6}
-              xs={12}
-            >
-              <Card
-                sx={{ height: '100%' }}
-                variant="outlined"
-              >
+            <Grid sm={6} xs={12}>
+              <Card sx={{ height: '100%' }} variant='outlined'>
                 <CardContent>
                   <Box sx={{ position: 'relative' }}>
                     <Box
@@ -328,26 +284,15 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                         },
                       }}
                     >
-                      <Typography
-                        color="error"
-                        sx={{ pl: 3 }}
-                        variant="body2"
-                      >
+                      <Typography color='error' sx={{ pl: 3 }} variant='body2'>
                         Off
                       </Typography>
                     </Box>
                   </Box>
-                  <Typography
-                    sx={{ mt: 1 }}
-                    variant="subtitle2"
-                  >
+                  <Typography sx={{ mt: 1 }} variant='subtitle2'>
                     Text Message
                   </Typography>
-                  <Typography
-                    color="text.secondary"
-                    sx={{ mt: 1 }}
-                    variant="body2"
-                  >
+                  <Typography color='text.secondary' sx={{ mt: 1 }} variant='body2'>
                     Use your mobile phone to receive security codes via SMS.
                   </Typography>
                   <Box sx={{ mt: 4 }}>
@@ -357,7 +302,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
                           <ArrowRightIcon />
                         </SvgIcon>
                       }
-                      variant="outlined"
+                      variant='outlined'
                     >
                       Set Up
                     </Button>
@@ -369,10 +314,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
         </CardContent>
       </Card>
       <Card>
-        <CardHeader
-          title="Login history"
-          subheader="Your recent login activity"
-        />
+        <CardHeader title='Login history' subheader='Your recent login activity' />
         <Scrollbar>
           <Table sx={{ minWidth: 500 }}>
             <TableHead>
@@ -383,20 +325,14 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = (props)
               </TableRow>
             </TableHead>
             <TableBody>
-              {loginEvents.map((event) => {
+              {loginEvents.map(event => {
                 const createdAt = format(event.createdAt, 'HH:mm a MM/dd/yyyy');
 
                 return (
-                  <TableRow
-                    key={event.id}
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
+                  <TableRow key={event.id} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                     <TableCell>
-                      <Typography variant="subtitle2">{event.type}</Typography>
-                      <Typography
-                        variant="body2"
-                        color="body2"
-                      >
+                      <Typography variant='subtitle2'>{event.type}</Typography>
+                      <Typography variant='body2' color='body2'>
                         on {createdAt}
                       </Typography>
                     </TableCell>

@@ -33,7 +33,7 @@ interface AccountGeneralSettingsProps {
   jobTitle?: string;
   isSystemAdmin?: boolean;
   isInitialProfile?: boolean;
-  onFormChange?: (field: string, value: string) => void;
+  onFormChange?: (field: string, value: string | boolean) => void;
   onFileUpload?: (file: File) => void;
   isUploadingFile?: boolean;
   resetFileSelection?: boolean;
@@ -208,14 +208,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => 
               </Avatar>
 
               {/* Hidden file input */}
-              <input
-                type='file'
-                accept='image/*'
-                ref={fileInputRef}
-                style={{ display: 'none' }}
-                onChange={handleFileChange}
-                disabled={isUploadingFile}
-              />
+              <input type='file' accept='image/*' ref={fileInputRef} style={{ display: 'none' }} onChange={handleFileChange} disabled={isUploadingFile} />
             </Box>
           </Box>
           <Typography variant='h5' fontWeight={600}>
@@ -254,12 +247,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => 
           }}
         >
           <Stack alignItems='center' direction='row' width={'100%'}>
-            <TextField
-              value={firstName}
-              onChange={e => onFormChange?.('firstName', e.target.value)}
-              label='First Name'
-              sx={{ flexGrow: 1 }}
-            />
+            <TextField value={firstName} onChange={e => onFormChange?.('firstName', e.target.value)} label='First Name' sx={{ flexGrow: 1 }} />
           </Stack>
           <Stack alignItems='center' direction='row' width={'100%'} spacing={2}>
             <TextField value={lastName} onChange={e => onFormChange?.('lastName', e.target.value)} label='Last Name' sx={{ flexGrow: 1 }} />
@@ -292,7 +280,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => 
 
           <Stack alignItems='center' direction='row' width={'100%'} spacing={2}>
             <FormControlLabel
-              control={<Switch checked={isSystemAdmin || false} disabled color='primary' />}
+              control={<Switch checked={isSystemAdmin || false} onChange={e => onFormChange?.('isSystemAdmin', e.target.checked)} color='primary' />}
               label='System Admin'
               sx={{
                 flexGrow: 1,
@@ -308,12 +296,7 @@ export const AccountGeneralSettings: FC<AccountGeneralSettingsProps> = props => 
             <TextField value={team || ''} onChange={e => onFormChange?.('team', e.target.value)} label='Team' sx={{ flexGrow: 1 }} />
           </Stack>
           <Stack alignItems='center' direction='row' width={'100%'} spacing={2}>
-            <TextField
-              value={jobTitle || ''}
-              onChange={e => onFormChange?.('jobTitle', e.target.value)}
-              label='Job Title'
-              sx={{ flexGrow: 1 }}
-            />
+            <TextField value={jobTitle || ''} onChange={e => onFormChange?.('jobTitle', e.target.value)} label='Job Title' sx={{ flexGrow: 1 }} />
           </Stack>
         </Stack>
       </Stack>

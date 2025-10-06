@@ -34,7 +34,7 @@ import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEllipsisStrokeVertical, faArrowsRotate, faUsersSlash, faUserSlash, faTrash, faDownload } from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faArrowsRotate, faUsersSlash, faUserSlash, faTrash, faDownload, faAngleDown } from '@fortawesome/pro-light-svg-icons';
 import { faUsers, faUser, faPlus } from '@fortawesome/pro-light-svg-icons';
 import MuiAccordion, { AccordionProps } from '@mui/material/Accordion';
 import MuiAccordionSummary, { AccordionSummaryProps } from '@mui/material/AccordionSummary';
@@ -47,6 +47,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import type { Theme } from '@mui/material/styles/createTheme';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
@@ -361,6 +362,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
     lastLogin: null,
   });
 
+  // Last Active filter state
+  const [selectedLastActiveFilter, setSelectedLastActiveFilter] = useState<string>('');
+
   // Search functionality state
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [enableRealTimeSearch, setEnableRealTimeSearch] = useState<boolean>(false);
@@ -575,6 +579,114 @@ const Page = ({ bulkFormReset }: PageProps) => {
    */
   const resetFilters = () => {
     console.log('reset filters');
+    // Clear Last Active filter
+    setSelectedLastActiveFilter('');
+    // Clear applied filters
+    setAppliedFilters({
+      supervisor: [],
+      role: [],
+      license: [],
+      organization: [],
+      status: [],
+      lastLogin: null,
+    });
+    // Reset filter model
+    setFilterModel({ items: [] });
+    // Reload data without filters
+    loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, { items: [] });
+  };
+
+  // Get predefined date ranges for Last Active filter
+  const getDateRange = (range: string) => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const last7Days = new Date(today);
+    last7Days.setDate(today.getDate() - 7);
+
+    const last14Days = new Date(today);
+    last14Days.setDate(today.getDate() - 14);
+
+    const last30Days = new Date(today);
+    last30Days.setDate(today.getDate() - 30);
+
+    switch (range) {
+      case 'today':
+        return {
+          startDate: today.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      case 'yesterday':
+        return {
+          startDate: yesterday.toISOString().split('T')[0],
+          endDate: yesterday.toISOString().split('T')[0],
+        };
+      case 'last7Days':
+        return {
+          startDate: last7Days.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      case 'last14Days':
+        return {
+          startDate: last14Days.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      case 'last30Days':
+        return {
+          startDate: last30Days.toISOString().split('T')[0],
+          endDate: today.toISOString().split('T')[0],
+        };
+      default:
+        return {
+          startDate: '',
+          endDate: '',
+        };
+    }
+  };
+
+  // Handle Last Active filter change
+  const handleLastActiveFilter = (range?: string) => {
+    // Update selected Last Active filter state
+    setSelectedLastActiveFilter(range || '');
+
+    if (!range) {
+      // Clear Last Active filter
+      const updatedFilters = {
+        ...appliedFilters,
+        lastLogin: null,
+      };
+      setAppliedFilters(updatedFilters);
+      // Reload data without Last Active filter
+      loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, filterModel);
+      return;
+    }
+
+    // Handle predefined date ranges
+    const dateRange = getDateRange(range);
+    const startDateISO = dateRange.startDate ? new Date(dateRange.startDate + 'T00:00:00.000Z').toISOString() : null;
+    const endDateISO = dateRange.endDate ? new Date(dateRange.endDate + 'T23:59:59.999Z').toISOString() : null;
+
+    const updatedFilters = {
+      ...appliedFilters,
+      lastLogin: startDateISO && endDateISO ? { startDate: startDateISO, endDate: endDateISO } : null,
+    };
+    setAppliedFilters(updatedFilters);
+
+    // Create a new filter model for Last Active
+    const lastActiveFilter = {
+      items: [
+        {
+          field: 'lastLoginAt',
+          operator: 'between',
+          value: startDateISO && endDateISO ? [startDateISO, endDateISO] : null,
+        },
+      ],
+      logicOperator: 'and' as GridLogicOperator,
+    };
+
+    // Apply the filter and reload data
+    loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, lastActiveFilter);
   };
 
   const appliedFilterCount = useMemo(() => {
@@ -589,14 +701,20 @@ const Page = ({ bulkFormReset }: PageProps) => {
         count += 1; // Count date or other non-array filters as 1
       }
     });
+
+    // Add Last Active filter count
+    if (selectedLastActiveFilter) {
+      count += 1;
+    }
+
     return count;
-  }, [appliedFilters]);
+  }, [appliedFilters, selectedLastActiveFilter]);
 
   // Export functionality
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
       // Generate filename with timestamp
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const timestamp = formatExportTimestamp();
       const fileName = `Users Export - ${timestamp}`;
 
       // Log the export action
@@ -652,6 +770,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [selectedRowIds, setSelectedRowIds] = React.useState<string[]>([]);
+  const [dropdownUser, setDropdownUser] = React.useState<string | null>(null); // Track which user the dropdown is for
+  const [isDropdownOpen, setIsDropdownOpen] = React.useState<boolean>(false); // Track if dropdown is open
 
   const [anchorActiveBtn, setAnchorActiveBtn] = React.useState<null | HTMLElement>(null);
   const openActiveBtn = Boolean(anchorActiveBtn);
@@ -703,6 +823,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
     setAnchorDisabledBtn(null);
     setAnchorPendingBtn(null);
     setAnchorMultiSelectBtn(null);
+    setIsDropdownOpen(false); // Reset dropdown state
+    setDropdownUser(null); // Clear dropdown user
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -725,7 +847,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       {} as Record<number, number>
     );
 
-    const totalSelected = selectedUsers.length;
+    // const totalSelected = selectedUsers.length;
     const hasAllSameStatus = Object.keys(statusCounts).length === 1;
     const commonStatusId = hasAllSameStatus ? parseInt(Object.keys(statusCounts)[0]) : null;
 
@@ -787,17 +909,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
     }
 
     // Delete - only if all selected users are Deactivated or Locked
-    const eligibleForDelete = selectedUsers.every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked);
+    // const eligibleForDelete = selectedUsers.every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked);
 
-    if (eligibleForDelete && selectedUsers.length > 0) {
-      actions.push({
-        text: 'Delete',
-        onClick: () => {
-          handleClose();
-          setDeleteDialogOpen(true);
-        },
-      });
-    }
+    // if (eligibleForDelete && selectedUsers.length > 0) {
+    //   actions.push({
+    //     text: 'Delete',
+    //     onClick: () => {
+    //       handleClose();
+    //       setDeleteDialogOpen(true);
+    //     },
+    //   });
+    // }
 
     return actions;
   };
@@ -1253,8 +1375,10 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   },
                 }}
                 onClick={e => {
+                  e.stopPropagation(); // Prevent event bubbling to DataGrid
+                  setDropdownUser(user.id); // Set which user the dropdown is for
+                  setIsDropdownOpen(true); // Track dropdown state
                   setAnchorActiveBtn(e.currentTarget);
-                  setSelectedRowIds([user.id]);
                 }}
               >
                 <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
@@ -2341,6 +2465,47 @@ const Page = ({ bulkFormReset }: PageProps) => {
                     },
                   },
                 ],
+                // Last Active filter dropdown
+                showCustomChecklistButton: true,
+                customChecklistButtonProps: {
+                  buttonText: 'Last Active',
+                  endIcon: faAngleDown,
+                  buttonColor: 'inherit',
+                  buttonVariant: 'text',
+                  selectedValue: selectedLastActiveFilter,
+                  menuItems: [
+                    {
+                      title: 'None',
+                      value: '',
+                      onClick: () => handleLastActiveFilter(),
+                    },
+                    {
+                      title: 'Today',
+                      value: 'today',
+                      onClick: () => handleLastActiveFilter('today'),
+                    },
+                    {
+                      title: 'Yesterday',
+                      value: 'yesterday',
+                      onClick: () => handleLastActiveFilter('yesterday'),
+                    },
+                    {
+                      title: 'Last 7 days',
+                      value: 'last7Days',
+                      onClick: () => handleLastActiveFilter('last7Days'),
+                    },
+                    {
+                      title: 'Last 14 days',
+                      value: 'last14Days',
+                      onClick: () => handleLastActiveFilter('last14Days'),
+                    },
+                    {
+                      title: 'Last 30 days',
+                      value: 'last30Days',
+                      onClick: () => handleLastActiveFilter('last30Days'),
+                    },
+                  ],
+                },
                 // Filter panel configuration from dataset
               } as any,
               columnsPanel: {
@@ -2478,14 +2643,16 @@ const Page = ({ bulkFormReset }: PageProps) => {
         open={openActiveBtn}
         onClose={() => {
           handleClose();
+          setIsDropdownOpen(false); // Reset dropdown state
+          setDropdownUser(null); // Clear dropdown user
         }}
         MenuListProps={{
           'aria-labelledby': 'user-actions-menu',
         }}
       >
-        {selectedRowIds.length > 0 &&
+        {dropdownUser &&
           (() => {
-            const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
+            const selectedUser = allUsersList.find(user => user.id === dropdownUser);
             if (!selectedUser) return null;
 
             const statusId = selectedUser.statusId;
@@ -2511,6 +2678,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 <MenuItem
                   key='unlock'
                   onClick={() => {
+                    setSelectedRowIds([selectedUser.id]);
                     setUnlockDialogOpen(true);
                     handleClose();
                   }}
@@ -2524,6 +2692,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 <MenuItem
                   key='delete'
                   onClick={() => {
+                    setSelectedRowIds([selectedUser.id]);
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
                   }}
@@ -2553,6 +2722,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='resend-activation'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setResendActivationDialogOpen(true);
                       handleClose();
                     }}
@@ -2568,6 +2738,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='deactivate'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setDeactivateDialogOpen(true);
                       handleClose();
                     }}
@@ -2583,6 +2754,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='reactivate'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setReactivateDialogOpen(true);
                       handleClose();
                     }}
@@ -2598,6 +2770,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='reset-password'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setPasswordResetDialogOpen(true);
                       handleClose();
                     }}
@@ -2613,6 +2786,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='delete'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setDeleteIndividualDialogOpen(true);
                       handleClose();
                     }}
@@ -3234,7 +3408,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
                   return selectedUser ? (
                     <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
-                      {selectedUser.firstName} {selectedUser.lastName} ({selectedUser.email})
+                      {selectedUser.fullName} ({selectedUser.email})
                     </Typography>
                   ) : null;
                 })()}
@@ -3281,7 +3455,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100vh - 115px)' }}>
               <BulkCreationDrawer
                 resetForm={bulkFormReset}
                 closeDrawer={BulkCreationDrawerClose}
