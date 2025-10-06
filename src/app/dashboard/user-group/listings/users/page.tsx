@@ -3455,7 +3455,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
         }
         content={
           <>
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 90px)' }}>
+            <Scrollbar sx={{ maxHeight: 'calc(100vh - 115px)' }}>
               <BulkCreationDrawer
                 resetForm={bulkFormReset}
                 closeDrawer={BulkCreationDrawerClose}

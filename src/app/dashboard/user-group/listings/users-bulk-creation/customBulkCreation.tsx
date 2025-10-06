@@ -285,22 +285,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       return { success: true };
     } catch (error: any) {
       console.error('Error saving user:', error);
-
       // Extract error message from backend response
       let errorMessage = 'Failed to save user';
 
-      if (error?.response?.data?.errors) {
+      if (error?.error.errors) {
         // Handle array of errors from backend
-        const errors = error.response.data.errors;
+        const errors = error.error.errors;
         if (Array.isArray(errors) && errors.length > 0) {
           errorMessage = errors.join(', ');
         }
-      } else if (error?.response?.data?.message) {
-        // Handle single error message
-        errorMessage = error.response.data.message;
-      } else if (error?.message) {
-        // Fallback to error message
-        errorMessage = error.message;
       }
 
       return {
@@ -1225,6 +1218,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       sx={{
                         minWidth: 120,
                         height: 40,
+                        opacity: 0,
                       }}
                     >
                       {isSaving ? 'Saving...' : 'Save All'}
