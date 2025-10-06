@@ -649,7 +649,7 @@ export const SideNav: FC<SideNavProps> = props => {
                     variant='outlined'
                   ></Button>
                 )}
-                <div style={{ textAlign: 'center', marginBottom: '-10px', marginTop: '10px' }}>
+                {/* <div style={{ textAlign: 'center', marginBottom: '-10px', marginTop: '10px' }}>
                   <Box
                     sx={{
                       display: 'inline-flex',
@@ -659,7 +659,7 @@ export const SideNav: FC<SideNavProps> = props => {
                   >
                     <LogoSymbol />
                   </Box>
-                </div>
+                </div>  */}
               </Stack>
             </Box>
           )}

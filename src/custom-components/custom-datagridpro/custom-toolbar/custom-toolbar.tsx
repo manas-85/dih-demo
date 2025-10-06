@@ -342,6 +342,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   const [searchValue, setSearchValue] = useState<string>('');
   const theme = useTheme();
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -394,25 +395,25 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        height: isFeatureEnabled && laptopSize ? '128px' : '70px',
+        height: tabletSize ? 'auto' : '70px',
         backgroundColor: drawerViewToolbarColor,
         borderTopLeftRadius: '20px',
         borderTopRightRadius: '20px',
         p: 0,
-        pb: isFeatureEnabled && laptopSize ? 1.5 : 0,
+        pb: 0,
         gap: 0,
         borderBottom: `1px solid ${theme.palette.divider}`,
       }}
     >
       <Grid container spacing={0} alignItems={'center'} padding={drawerViewToolbarPadding ? 0 : 2} direction='row' sx={{ width: '100%' }}>
         <Grid
-          xs={isFeatureEnabled && laptopSize ? 12 : 9}
-          md={isFeatureEnabled && laptopSize ? 12 : 9}
-          lg={isFeatureEnabled && laptopSize ? 12 : 9}
-          xl={isFeatureEnabled && laptopSize ? 12 : 9}
+          xs={tabletSize ? 12 : 9}
+          md={tabletSize ? 12 : 9}
+          lg={tabletSize ? 12 : 9}
+          xl={tabletSize ? 12 : 9}
           sx={{ display: 'flex', justifyContent: 'flex-start' }}
         >
-          <Stack alignItems='center' direction='row' flexWrap='wrap' justifyContent='flex-start' sx={{ width: '100%' }} spacing={1}>
+          <Stack alignItems='center' direction='row' flexWrap='wrap' justifyContent='flex-start' sx={{ width: '100%' }} spacing={tabletSize ? 0 : 1} gap={tabletSize ? 2 : 0}>
             {/* Approvals buttons */}
 
             {showApproveButton && (
@@ -569,7 +570,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
               </>
             )}
             {showSearchBar && (
-              <Box component='form' sx={{ borderRadius: '8px' }}>
+              <Box component='form' sx={{ borderRadius: '8px', flex: 1 }}>
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={285} height={40} />
                 ) : (
@@ -582,7 +583,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                     onKeyDown={handleSearchKeyDown}
                     sx={{
                       width: '100%',
-                      maxWidth: '300px',
+                      maxWidth: tabletSize ? '100%' : '300px',
                       '& .MuiInputBase-input': {
                         py: 1.375,
                         minWidth: '210px',
@@ -1167,14 +1168,14 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
           </Stack>
         </Grid>
         <Grid
-          xs={isFeatureEnabled && laptopSize ? 12 : 3}
-          md={isFeatureEnabled && laptopSize ? 12 : 3}
-          lg={isFeatureEnabled && laptopSize ? 12 : 3}
-          xl={isFeatureEnabled && laptopSize ? 12 : 3}
+          xs={tabletSize ? 12 : 3}
+          md={tabletSize ? 12 : 3}
+          lg={tabletSize ? 12 : 3}
+          xl={tabletSize ? 12 : 3}
           sx={{
             display: 'flex',
-            justifyContent: 'flex-end',
-            marginTop: isFeatureEnabled && laptopSize ? '16px' : '0px',
+            justifyContent: tabletSize ? 'flex-start' : 'flex-end',
+            marginTop: tabletSize ? '16px' : '0px',
           }}
         >
           <Stack alignItems='center' direction='row' flexWrap='wrap' spacing={2}>
