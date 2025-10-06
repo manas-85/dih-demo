@@ -15,26 +15,38 @@ import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
 import { LocationTypeAPI as APILocationTypeInstance } from '../../../../../api/locations/types/index';
 import {
+  CardContent,
+  CardHeader,
   Checkbox,
+  Chip,
+  Divider,
   FormControlLabel,
-  Switch,
+  IconButton,
   List,
   ListItem,
-  ListItemText,
   ListItemSecondaryAction,
-  CardHeader,
-  CardContent,
-  Divider,
-  Chip,
-  IconButton,
+  ListItemText,
   Menu,
   MenuItem,
-  TextField,
   Skeleton,
+  Switch,
+  TextField,
+  Tooltip,
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
-import React, { useCallback, useState, useEffect } from 'react';
-import { faArrowRight, faEdit, faCheck, faTimes, faGear, faTrash, faLock, faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  faArrowRight,
+  faCheck,
+  faChevronDown,
+  faChevronUp,
+  faEdit,
+  faGear,
+  faLock,
+  faPencil,
+  faTimes,
+  faTrash,
+} from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
@@ -42,10 +54,11 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { HttpStatusCode } from 'axios';
 import {
   CategoryConfigurationDTO,
-  LocationTypeCategory,
-  Field,
-  Section,
+  ConfigurationPublishResponseDTO,
   DataConfigurationDraftResponse,
+  Field,
+  LocationTypeCategory,
+  Section,
 } from '@/types/location-types';
 
 const initialFields = [
@@ -167,6 +180,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const [currentUserDefinedSections, setCurrentUserDefinedSections] = useState<Section[]>([]);
   const [isUserDefinedSectionsDirty, setIsUserDefinedSectionsDirty] = useState<boolean>(false);
 
+  // Auto-save state
+  const [autoSaveTimerRef, setAutoSaveTimerRef] = useState<NodeJS.Timeout | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
+
   /**
    * Fetches category data from the API when the component mounts
    * @remarks
@@ -252,9 +269,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     }
 
     // Separate fields based on isRequired and isSystemDefined
-    const essentials = systemDefinedSection.fields.filter(field => field.isRequired == true && field.isSystemDefined == true);
+    const essentials = systemDefinedSection.fields.filter(field => field.isCore == true && field.isSystemDefined == true);
 
-    const openFields = systemDefinedSection.fields.filter(field => !(field.isRequired == true && field.isSystemDefined == true));
+    const openFields = systemDefinedSection.fields.filter(field => !(field.isCore == true && field.isSystemDefined == true));
 
     setSystemDefinedEssentialsFields(essentials);
     setSystemDefinedOpenFields(openFields);
@@ -304,6 +321,41 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     const isDirty = JSON.stringify(systemDefinedOpenFields) !== JSON.stringify(originalSystemDefinedOpenFields);
     setIsSystemDefinedOpenFieldsDirty(isDirty);
   }, [systemDefinedOpenFields, originalSystemDefinedOpenFields]);
+
+  /**
+   * Track overall unsaved changes state
+   */
+  useEffect(() => {
+    const hasChanges = isSystemDefinedOpenFieldsDirty || isUserDefinedSectionsDirty;
+    setHasUnsavedChanges(hasChanges);
+  }, [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty]);
+
+  /**
+   * Auto-save effect: Triggers draft save every 45 seconds when there are unsaved changes
+   */
+  useEffect(() => {
+    // Clear any existing timer
+    if (autoSaveTimerRef) {
+      clearTimeout(autoSaveTimerRef);
+    }
+
+    // Only set up auto-save if there are unsaved changes
+    if (hasUnsavedChanges) {
+      const timerId = setTimeout(() => {
+        console.log('🔄 Auto-saving draft...');
+        triggerDraftChanges();
+      }, 30000); // 30 seconds
+
+      setAutoSaveTimerRef(timerId);
+    }
+
+    // Cleanup on unmount or when dependencies change
+    return () => {
+      if (autoSaveTimerRef) {
+        clearTimeout(autoSaveTimerRef);
+      }
+    };
+  }, [hasUnsavedChanges, systemDefinedOpenFields, currentUserDefinedSections]);
 
   const handleDDOptionsClose = () => {
     setOpenDDOptions(false);
@@ -560,14 +612,28 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
     console.log('=== END DRAFT CHANGES ===');
 
+    const defaultSectionInstance=categoryConfigurationData.sections.find(x=>x.isSystemDefined==true);
+    
+    let defaultSectionInstanceByPass:Section={
+      fields:systemDefinedOpenFields,
+      isSystemDefined:true,
+      id:defaultSectionInstance.id,
+      sectionName:defaultSectionInstance.sectionName,
+      displayName:defaultSectionInstance.displayName,
+      defaultSectionId:defaultSectionInstance.id,
+      description:defaultSectionInstance.description,
+      isDeleted:defaultSectionInstance.isDeleted
+    }
+    const combined = [ ...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
+
     if(currentDraftId == null || currentDraftId=='')
     {
-      const responseDraft:DataConfigurationDraftResponse=await APILocationTypeInstance.createConfigurationDraft(locationTypeId, selectedCategoryId, currentUserDefinedSections) as DataConfigurationDraftResponse;
+      const responseDraft:DataConfigurationDraftResponse=await APILocationTypeInstance.createConfigurationDraft(locationTypeId, selectedCategoryId, combined) as DataConfigurationDraftResponse;
       setCurrentDraftId(responseDraft?.draftId || null);
     }
     else
     {
-      const response:DataConfigurationDraftResponse=await APILocationTypeInstance.updateConfigurationDraft(currentDraftId, selectedCategoryId, currentUserDefinedSections) as DataConfigurationDraftResponse;
+      const response:DataConfigurationDraftResponse=await APILocationTypeInstance.updateConfigurationDraft(currentDraftId, selectedCategoryId, combined) as DataConfigurationDraftResponse;
       setCurrentDraftId(response?.draftId || null);
     }
     
@@ -576,11 +642,26 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     
   }, [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]);
 
+  async function savePublishChanges() {
+
+
+    if(currentDraftId == null || currentDraftId=='')
+    {
+      
+    }
+    else
+    {
+      return await APILocationTypeInstance.publishConfigurationDraft(currentDraftId) as ConfigurationPublishResponseDTO;
+    }
+
+    
+  }
+
   /**
-   * Handle save changes - print dirty states and changed data
+   * Handle publish changes - save draft and reset all indicators
    */
-  const triggerSaveChanges = useCallback((): void => {
-    console.log('=== SAVE CHANGES TRIGGERED ===');
+  const triggerPublishChanges = useCallback(async (): Promise<void> => {
+    console.log('=== PUBLISH CHANGES TRIGGERED ===');
     console.log('isSystemDefinedOpenFieldsDirty:', isSystemDefinedOpenFieldsDirty);
     console.log('isUserDefinedSectionsDirty:', isUserDefinedSectionsDirty);
 
@@ -593,15 +674,40 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     console.log('\n--- Original System Defined Open Fields ---');
     console.log('originalSystemDefinedOpenFields:', JSON.stringify(originalSystemDefinedOpenFields, null, 2));
 
-    console.log('=== END SAVE CHANGES ===');
+    console.log('=== END PUBLISH CHANGES ===');
 
-    showSnackbar('success', 'Configuration saved successfully.');
+    // Save the draft first
+    await triggerDraftChanges();
+    const publishResponse = await savePublishChanges() as ConfigurationPublishResponseDTO;
+    
+    debugger;
+
+    
+    if(publishResponse.status==HttpStatusCode.BadRequest || publishResponse.error)
+    {
+      showSnackbar('error', publishResponse.errors?.field?.join('') || publishResponse.error);
+    }
+    else
+    {
+      // Reset all dirty state indicators
+      setIsSystemDefinedOpenFieldsDirty(false);
+      setIsUserDefinedSectionsDirty(false);
+      setHasUnsavedChanges(false);
+
+      // Update original state to current state
+      setOriginalSystemDefinedOpenFields(JSON.parse(JSON.stringify(systemDefinedOpenFields)));
+
+      showSnackbar('success', 'Configuration published successfully.');
+    }
+    
+    
   }, [
     isSystemDefinedOpenFieldsDirty,
     isUserDefinedSectionsDirty,
     systemDefinedOpenFields,
     currentUserDefinedSections,
     originalSystemDefinedOpenFields,
+    triggerDraftChanges,
     showSnackbar,
   ]);
 
@@ -1126,15 +1232,24 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             </Button>
 
             <Button
-              id='btn-save-survey'
+              id='btn-publish-survey'
               variant='contained'
               color='primary'
-              disabled={!isSystemDefinedOpenFieldsDirty && !isUserDefinedSectionsDirty}
+              disabled={currentDraftId.length === 0}
               onClick={() => {
-                triggerSaveChanges();
+                triggerPublishChanges();
               }}
+              startIcon={
+                hasUnsavedChanges ? (
+                  <Tooltip title="Unsaved changes" arrow>
+                    <SvgIcon sx={{ fontSize: '16px' }}>
+                      <FontAwesomeIcon icon={faPencil} />
+                    </SvgIcon>
+                  </Tooltip>
+                ) : null
+              }
             >
-              Save
+              Publish
             </Button>
           </Stack>
         </Grid>
@@ -1271,3 +1386,5 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     </>
   );
 };
+
+
