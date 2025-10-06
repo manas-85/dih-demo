@@ -597,10 +597,10 @@ export const SideNav: FC<SideNavProps> = props => {
                       toggleMenu();
                       setLocalStorage();
                     }}
-                    component='a'
+                    component={Link}
+                    href={paths.dashboard.users.index}
                     fullWidth
                     startIcon={<FontAwesomeIcon icon={faGear} />}
-                    target='_blank'
                     variant='outlined'
                   >
                     Admin Console

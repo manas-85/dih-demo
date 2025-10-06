@@ -5,7 +5,7 @@ import { Box, Stack, styled } from '@mui/system';
 import { DataGrid } from '@mui/x-data-grid';
 import { Typography, Button, Skeleton } from '@mui/material';
 import NextLink from 'next/link';
-import {DataGridPremium} from "@mui/x-data-grid-premium";
+import { DataGridPremium } from '@mui/x-data-grid-premium';
 
 export const convertHexToRGBA = (hexCode: string, opacity = 1) => {
   let hex = hexCode.replace('#', '');
@@ -529,4 +529,22 @@ export const CustomRouterLink: React.FC<RouterLinkProps> = ({ href, children }) 
       <Box>{children}</Box>
     </NextLink>
   );
+};
+
+// Function to format timestamp for export filenames in DD-MM-YYYY HH MM AM/PM format
+export const formatExportTimestamp = (date: Date = new Date()): string => {
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+
+  let hours = date.getHours();
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+
+  // Convert to 12-hour format
+  hours = hours % 12;
+  hours = hours ? hours : 12; // 0 should be 12
+  const hoursStr = hours.toString().padStart(2, '0');
+
+  return `${day}-${month}-${year} ${hoursStr} ${minutes} ${ampm}`;
 };
