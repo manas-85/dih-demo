@@ -301,9 +301,19 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   };
 
   const handleDeleteSection = (sectionId: string) => {
-    setSections(sections.filter(s => s.id !== sectionId));
+    setSections(sections.map(s => {
+      if (s.id === sectionId) {
+        return {
+          ...s,
+          isDeleted: true,
+          fields: s.fields?.map(f => ({ ...f, isDeleted: true })) || []
+        };
+      }
+      return s;
+    }));
     if (selectedSection === sectionId) {
-      setSelectedSection(sections.length > 1 ? sections[0].id || '' : '');
+      const remainingSections = sections.filter(s => s.id !== sectionId && !s.isDeleted);
+      setSelectedSection(remainingSections.length > 0 ? remainingSections[0].id || '' : '');
     }
   };
 
@@ -359,7 +369,15 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   const handleDeleteField = (fieldId: string) => {
     const updatedSections = sections.map(section => {
       if (section.id === selectedSection) {
-        return { ...section, fields: section.fields?.filter(f => f.id !== fieldId) || [] };
+        return {
+          ...section,
+          fields: section.fields?.map(f => {
+            if (f.id === fieldId) {
+              return { ...f, isDeleted: true };
+            }
+            return f;
+          }) || []
+        };
       }
       return section;
     });
