@@ -531,7 +531,6 @@ const Page = () => {
                   label="Default"
                 />
               )}
-              */}
             </Box>
           )}
         </>
