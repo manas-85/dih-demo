@@ -3,7 +3,8 @@
     "allow": [
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(powershell -Command \"Get-Content env:VSCODE_ACTIVE_FILE_PATH\")"
+      "Bash(powershell -Command \"Get-Content env:VSCODE_ACTIVE_FILE_PATH\")",
+      "Bash(npx tsc:*)"
     ],
     "deny": [],
     "ask": []

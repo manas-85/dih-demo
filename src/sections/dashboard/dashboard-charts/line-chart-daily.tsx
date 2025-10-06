@@ -29,6 +29,7 @@ const useChartOptions = (): ApexOptions => {
 
   return {
     chart: {
+      width: '100%',
       fontFamily:
         'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
       type: 'line',
@@ -117,9 +118,6 @@ const useChartOptions = (): ApexOptions => {
       {
         breakpoint: 1930,
         options: {
-          chart: {
-            width: isFeatureEnabled ? 750 : 870,
-          },
           plotOptions: {
             bar: {
               borderRadius: 4,
@@ -134,10 +132,10 @@ const useChartOptions = (): ApexOptions => {
         },
       },
       {
-        breakpoint: 1610,
+        breakpoint: 1610,        
         options: {
           chart: {
-            width: isFeatureEnabled ? 620 : 730,
+            height: 500,
           },
           plotOptions: {
             bar: {
@@ -156,7 +154,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1450,
         options: {
           chart: {
-            width: isFeatureEnabled ? 540 : 640,
+            height: 450,
           },
           plotOptions: {
             bar: {
@@ -176,12 +174,32 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1370,
         options: {
           chart: {
-            width: isFeatureEnabled ? 500 : 610,
+            height: 400,
           },
           plotOptions: {
             bar: {
               borderRadius: 4,
               columnWidth: 60,
+            },
+          },
+          legend: {
+            width: '100%',
+            itemMargin: {
+              horizontal: 10,
+            },
+          },
+        },
+      },
+      {
+        breakpoint: 1030,
+        options: {
+          chart: {
+            height: 350,
+          },
+          plotOptions: {
+            bar: {
+              borderRadius: 4,
+              columnWidth: 40,
             },
           },
           legend: {
@@ -268,7 +286,8 @@ export const DashboardLineChartDaily: FC = () => {
 
   return (
     <Chart
-      width={isFeatureEnabled ? drawerCloseResponsiveHalfWidth : drawerOpenResponsiveHalfWidth}
+      width='100%'
+      sx={{width: '100%'}}
       height={isFeatureEnabled ? 510 : 588}
       options={chartOptions}
       series={ChartSLabels}

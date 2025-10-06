@@ -229,7 +229,7 @@ const TicketsApproval = () => {
     const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
     const macSize = useMediaQuery(theme.breakpoints.down(1601));
     const macSizeDown = useMediaQuery(theme.breakpoints.down(1601));
-    const mobileSize = useMediaQuery(theme.breakpoints.down(431));
+    const mobileSize = useMediaQuery(theme.breakpoints.down(500));
     // .... Responsiveness Media Query declaration Ends ....
 
     // .... Getting Values from Local Storage Starts ....
@@ -1713,7 +1713,7 @@ const TicketsApproval = () => {
                 <Card>
                     <div
                         style={{
-                            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 172px)',
+                            height: tabletSize ? 'calc(100vh - 218px)' : 'calc(100vh - 172px)',
                             width: '100%',
                         }}
                     >

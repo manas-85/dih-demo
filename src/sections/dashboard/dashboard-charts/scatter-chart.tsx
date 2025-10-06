@@ -72,6 +72,7 @@ const useChartOptions = (): ApexOptions => {
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
   return {
     chart: {
+      height: 475,
       fontFamily:
         'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji',
       type: 'scatter',
@@ -159,7 +160,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1930,
         options: {
           chart: {
-            width: isFeatureEnabled ? 750 : 870,
+            height: 450,
           },
           plotOptions: {
             bar: {
@@ -178,7 +179,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1610,
         options: {
           chart: {
-            width: isFeatureEnabled ? 620 : 730,
+            height: 450,
           },
           plotOptions: {
             bar: {
@@ -197,7 +198,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1450,
         options: {
           chart: {
-            width: isFeatureEnabled ? 540 : 640,
+            height: 450,
           },
           plotOptions: {
             bar: {
@@ -217,7 +218,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 1370,
         options: {
           chart: {
-            width: isFeatureEnabled ? 500 : 610,
+            height: 450,
           },
           plotOptions: {
             bar: {
@@ -237,7 +238,7 @@ const useChartOptions = (): ApexOptions => {
         breakpoint: 450,
         options: {
           chart: {
-            width: 400,
+            height: 400,
           },
           plotOptions: {
             bar: {
@@ -308,8 +309,9 @@ export const DashboardScatterChart: FC = () => {
   const drawerCloseResponsiveHalfWidth = getDrawerCloseWidth(macSize, laptopSize, laptopSmallSize);
   return (
     <Chart
-      width={isFeatureEnabled ? drawerCloseResponsiveHalfWidth : drawerOpenResponsiveHalfWidth}
-      height={'auto'}
+      width={'100%'}
+      style={{ width: '100%' }}
+      height={'450px'}
       options={chartOptions}
       series={ChartSLabels}
       type="scatter"

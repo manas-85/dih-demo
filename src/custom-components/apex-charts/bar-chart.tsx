@@ -268,6 +268,7 @@ const BarCharts: FC<BarChartProps> = ({
 
   return (
     <Chart
+      style={{ width: '100%' }}
       width={Width ? Width : '100%'}
       height={Height ? Height : 'auto'}
       options={chartOptions}

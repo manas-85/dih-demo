@@ -214,6 +214,8 @@ const Dashboard = () => {
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const SmallTabletSize = useMediaQuery(theme.breakpoints.down(900) && theme.breakpoints.up(500));
+  const MobileSize = useMediaQuery(theme.breakpoints.down(500));
   const [toggleTicketButtonOption, setToggleTicketButtonOption] = useState<string | null>(
     'Monthly'
   );
@@ -328,7 +330,8 @@ const Dashboard = () => {
           px={2}
         >
           <Grid
-            xs={6}
+            xs={12}
+            sm={6}
             md={6}
             lg={6}
             alignItems={'center'}
@@ -344,7 +347,8 @@ const Dashboard = () => {
             )}
           </Grid>
           <Grid
-            xs={6}
+            xs={12}
+            sm={6}
             md={6}
             lg={6}
             display={'flex'}
@@ -393,7 +397,7 @@ const Dashboard = () => {
           spacing={2}
         >
           <Grid
-            xs={2}
+            xs={SmallTabletSize ? 6 : 12}
             md={tabletSize ? 3 : 2}
             lg={laptopSize ? 3 : 2}
           >
@@ -412,7 +416,7 @@ const Dashboard = () => {
           </Grid>
 
           <Grid
-            xs={2}
+            xs={SmallTabletSize ? 6 : 12}
             md={tabletSize ? 3 : 2}
             lg={laptopSize ? 3 : 2}
           >
@@ -431,7 +435,7 @@ const Dashboard = () => {
           </Grid>
 
           <Grid
-            xs={2}
+            xs={SmallTabletSize ? 6 : 12}
             md={tabletSize ? 3 : 2}
             lg={laptopSize ? 3 : 2}
           >
@@ -450,7 +454,7 @@ const Dashboard = () => {
           </Grid>
 
           <Grid
-            xs={2}
+            xs={SmallTabletSize ? 6 : 12}
             md={tabletSize ? 3 : 2}
             lg={laptopSize ? 3 : 2}
           >
@@ -470,7 +474,7 @@ const Dashboard = () => {
           </Grid>
 
           <Grid
-            xs={4}
+            xs={12}
             md={tabletSize ? 12 : 4}
             lg={laptopSize ? 12 : 4}
           >
@@ -583,8 +587,8 @@ const Dashboard = () => {
           pt={1}
         >
           <Grid
-            xs={6}
-            md={6}
+            xs={12}
+            md={12}
             lg={6}
             pt={2}
           >
@@ -626,7 +630,8 @@ const Dashboard = () => {
                     <Grid
                       lg={4}
                       md={4}
-                      xs={4}
+                      sm={4}
+                      xs={12}
                     >
                       <Stack
                         flexDirection="row"
@@ -665,9 +670,11 @@ const Dashboard = () => {
                     <Grid
                       lg={4}
                       md={4}
-                      xs={4}
+                      sm={4}
+                      xs={12}
+                      mt={MobileSize ? 3.5 : 0}
                     >
-                      <Stack>
+                      <Stack gap={MobileSize ? 2 : 0}>
                         <Typography variant="subtitle1">
                           <strong>6</strong> Planned for today
                         </Typography>
@@ -680,9 +687,11 @@ const Dashboard = () => {
                     <Grid
                       lg={4}
                       md={4}
-                      xs={4}
+                      sm={4}
+                      xs={12}
+                      mt={MobileSize ? 0.5 : 0}
                     >
-                      <Stack>
+                      <Stack gap={MobileSize ? 2 : 0}>
                         <Typography variant="subtitle1">
                           <strong>2</strong> Rejected
                         </Typography>
@@ -695,7 +704,7 @@ const Dashboard = () => {
                 {
                   label: 'Monthly',
                   content: (
-                    <Stack alignItems={'center'}>
+                    <Stack alignItems={'center'} width={'100%'}>
                       <DashboardLineChart />
                     </Stack>
                   ),
@@ -703,7 +712,7 @@ const Dashboard = () => {
                 {
                   label: 'Daily',
                   content: (
-                    <Stack alignItems={'center'}>
+                    <Stack alignItems={'center'} width={'100%'}>
                       <DashboardLineChartDaily />
                     </Stack>
                   ),
@@ -712,8 +721,8 @@ const Dashboard = () => {
             />
           </Grid>
           <Grid
-            xs={6}
-            md={6}
+            xs={12}
+            md={12}
             lg={6}
             pt={2}
           >
@@ -728,7 +737,8 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
                   >
                     <Stack
                       flexDirection="row"
@@ -767,9 +777,11 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
+                    mt={MobileSize ? 3.5 : 0}
                   >
-                    <Stack>
+                    <Stack gap={MobileSize ? 2 : 0}>
                       <Typography variant="subtitle1">
                         <strong>8</strong> RMA
                       </Typography>
@@ -782,9 +794,11 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
+                    mt={MobileSize ? 0.5 : 0}
                   >
-                    <Stack>
+                    <Stack gap={MobileSize ? 2 : 0}>
                       <Typography variant="subtitle1">
                         <strong>4</strong> Damaged
                       </Typography>
@@ -802,7 +816,7 @@ const Dashboard = () => {
                     {
                       label: 'Monthly',
                       content: (
-                        <Stack alignItems={'center'}>
+                        <Stack alignItems={'center'} width={'100%'}>
                           <BarCharts
                             Categories={[
                               'May 2024',
@@ -817,17 +831,15 @@ const Dashboard = () => {
                             BarRadius={8}
                             BarNumberOffsetY={-20}
                             Width={
-                              isFeatureEnabled
-                                ? drawerOpenResponsiveHalfWidth
-                                : drawerCloseResponsiveHalfWidth
+                              '100%'
                             }
-                            Height={'auto'}
+                            Height={'450px'}
                             ResponsiveSize={[
                               {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 750 : 870,
+                                    height: 450,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -846,7 +858,7 @@ const Dashboard = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 620 : 730,
+                                    height: 450,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -865,7 +877,7 @@ const Dashboard = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 540 : 640,
+                                    height: 400,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -885,7 +897,27 @@ const Dashboard = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 500 : 610,
+                                    height: 350,
+                                  },
+                                  plotOptions: {
+                                    bar: {
+                                      borderRadius: 4,
+                                      columnWidth: 22,
+                                    },
+                                  },
+                                  legend: {
+                                    width: '100%',
+                                    itemMargin: {
+                                      horizontal: 10,
+                                    },
+                                  },
+                                },
+                              },
+                              {
+                                breakpoint: 1030,
+                                options: {
+                                  chart: {
+                                    height: 350,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -905,12 +937,12 @@ const Dashboard = () => {
                                 breakpoint: 450,
                                 options: {
                                   chart: {
-                                    width: 400,
+                                    height: 350,
                                   },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
-                                      columnWidth: 22,
+                                      columnWidth: 14,
                                     },
                                   },
                                   legend: {
@@ -956,17 +988,15 @@ const Dashboard = () => {
                             BarRadius={8}
                             BarNumberOffsetY={-20}
                             Width={
-                              isFeatureEnabled
-                                ? drawerOpenResponsiveHalfWidth
-                                : drawerCloseResponsiveHalfWidth
+                              '100%'
                             }
-                            Height={'auto'}
+                            Height={'450px'}
                             ResponsiveSize={[
                               {
                                 breakpoint: 1930,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 750 : 870,
+                                    height: 450,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -985,7 +1015,7 @@ const Dashboard = () => {
                                 breakpoint: 1610,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 620 : 730,
+                                    height: 450,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1004,7 +1034,7 @@ const Dashboard = () => {
                                 breakpoint: 1450,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 540 : 640,
+                                    height: 400,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1024,7 +1054,27 @@ const Dashboard = () => {
                                 breakpoint: 1370,
                                 options: {
                                   chart: {
-                                    width: isFeatureEnabled ? 500 : 610,
+                                    height: 350,
+                                  },
+                                  plotOptions: {
+                                    bar: {
+                                      borderRadius: 4,
+                                      columnWidth: 22,
+                                    },
+                                  },
+                                  legend: {
+                                    width: '100%',
+                                    itemMargin: {
+                                      horizontal: 10,
+                                    },
+                                  },
+                                },
+                              },
+                              {
+                                breakpoint: 1030,
+                                options: {
+                                  chart: {
+                                    height: 350,
                                   },
                                   plotOptions: {
                                     bar: {
@@ -1044,12 +1094,12 @@ const Dashboard = () => {
                                 breakpoint: 450,
                                 options: {
                                   chart: {
-                                    width: 400,
+                                    height: 350,
                                   },
                                   plotOptions: {
                                     bar: {
                                       borderRadius: 4,
-                                      columnWidth: 22,
+                                      columnWidth: 14,
                                     },
                                   },
                                   legend: {
@@ -1093,17 +1143,15 @@ const Dashboard = () => {
                         Categories={['Ericsson', 'Perkins', 'Nokia', 'Eltek', 'EnerSys', 'Exide']}
                         BarColors={['#6366F1']}
                         Width={
-                          isFeatureEnabled
-                            ? drawerOpenResponsiveHalfWidth
-                            : drawerCloseResponsiveHalfWidth
+                          '100%'
                         }
-                        Height={isFeatureEnabled ? 531 : 606}
+                        Height={'500px'}
                         ResponsiveSize={[
                           {
                             breakpoint: 1930,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 750 : 870,
+                                height: 500,
                               },
                               plotOptions: {
                                 bar: {
@@ -1122,7 +1170,7 @@ const Dashboard = () => {
                             breakpoint: 1610,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 620 : 730,
+                                height: 515,
                               },
                               plotOptions: {
                                 bar: {
@@ -1141,7 +1189,7 @@ const Dashboard = () => {
                             breakpoint: 1450,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 540 : 640,
+                                height: 466,
                               },
                               plotOptions: {
                                 bar: {
@@ -1161,7 +1209,27 @@ const Dashboard = () => {
                             breakpoint: 1370,
                             options: {
                               chart: {
-                                width: isFeatureEnabled ? 500 : 610,
+                                height: 415,
+                              },
+                              plotOptions: {
+                                bar: {
+                                  borderRadius: 4,
+                                  columnWidth: 22,
+                                },
+                              },
+                              legend: {
+                                width: '100%',
+                                itemMargin: {
+                                  horizontal: 10,
+                                },
+                              },
+                            },
+                          },
+                          {
+                            breakpoint: 1030,
+                            options: {
+                              chart: {
+                                height: 400,
                               },
                               plotOptions: {
                                 bar: {
@@ -1181,7 +1249,7 @@ const Dashboard = () => {
                             breakpoint: 450,
                             options: {
                               chart: {
-                                width: 400,
+                                height: 400,
                               },
                               plotOptions: {
                                 bar: {
@@ -1219,8 +1287,8 @@ const Dashboard = () => {
           pt={1}
         >
           <Grid
-            xs={6}
-            md={6}
+            xs={12}
+            md={12}
             lg={6}
             pt={2}
           >
@@ -1236,7 +1304,8 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
                   >
                     <Stack
                       flexDirection="row"
@@ -1273,9 +1342,11 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
+                    mt={MobileSize ? 3.5 : 0}
                   >
-                    <Stack>
+                    <Stack gap={MobileSize ? 2 : 0}>
                       <Typography variant="subtitle1">
                         <strong>560</strong> Active
                       </Typography>
@@ -1288,9 +1359,11 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
+                    mt={MobileSize ? 0.5 : 0}
                   >
-                    <Stack>
+                    <Stack gap={MobileSize ? 2 : 0}>
                       <Typography variant="subtitle1">
                         <strong>250</strong> Critical
                       </Typography>
@@ -1352,8 +1425,8 @@ const Dashboard = () => {
             />
           </Grid>
           <Grid
-            xs={6}
-            md={6}
+            xs={12}
+            md={12}
             lg={6}
             pt={2}
           >
@@ -1369,7 +1442,8 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
                   >
                     <Stack
                       flexDirection="row"
@@ -1411,9 +1485,11 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
+                    mt={MobileSize ? 3.5 : 0}
                   >
-                    <Stack>
+                    <Stack gap={MobileSize ? 2 : 0}>
                       <Typography variant="subtitle1">
                         <strong>15</strong> Due Payments
                       </Typography>
@@ -1426,9 +1502,11 @@ const Dashboard = () => {
                   <Grid
                     lg={4}
                     md={4}
-                    xs={4}
+                    sm={4}
+                    xs={12}
+                    mt={MobileSize ? 0.5 : 0}
                   >
-                    <Stack>
+                    <Stack gap={MobileSize ? 2 : 0}>
                       <Typography variant="subtitle1">
                         <strong>6</strong> Awaiting Approval
                       </Typography>
@@ -1447,7 +1525,7 @@ const Dashboard = () => {
                       height={600}
                     />
                   ) : (
-                    <Stack alignItems={'center'}>
+                    <Stack alignItems={'center'} width={'100%'}>
                       <DashboardScatterChart />
                     </Stack>
                   )}
