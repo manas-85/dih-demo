@@ -163,3 +163,23 @@ export type DataConfigurationDraftResponse = {
     userId?: string;
     updatedAt?: string;
 }
+
+export type ConfigurationPublishResponseDTO = {
+    categoryId?:      string;
+    newVersion?:      number;
+    error?:           string;
+    message?:         string;
+    sectionsCreated?: number;
+    sectionsUpdated?: number;
+    fieldsCreated?:   number;
+    fieldsUpdated?:   number;
+    publishedAt?:     Date;
+    type?:            string;
+    title?:           string;
+    status?:          number;
+    errors?:          Errors;
+}
+
+export type Errors = {
+    field?: string[];
+}
