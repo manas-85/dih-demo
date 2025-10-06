@@ -9,14 +9,17 @@ import {
   UpdateLocationTypeRequest,
   AddCategoryRequest,
   AddCategoryResponse,
-  UpdateCategoryRequest, LocationTypeCategory, CategoryConfigurationDTO,
+  UpdateCategoryRequest,
+  LocationTypeCategory,
+  CategoryConfigurationDTO,
+  DataTypesConfigurationDTO,
+  Section,
+  DataConfigurationDraftResponse,
 } from '@/types/location-types';
 
 class LocationTypeApi {
-
-
   /**
-   * 
+   *
    * @param locationTypeId
    */
   async getCategoryForLocationType(locationTypeId: string): Promise<LocationTypeCategory[]> {
@@ -34,7 +37,7 @@ class LocationTypeApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          })
+          }),
         );
 
         resolve(data);
@@ -43,8 +46,34 @@ class LocationTypeApi {
       }
     });
   }
-  
-  
+
+  /**
+   *
+   * @param locationTypeId
+   */
+  async fetchAllDataTypes(): Promise<DataTypesConfigurationDTO[]> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `data-types`, apiVersion);
+
+        const data = await handleApiCall<DataTypesConfigurationDTO[]>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          }),
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
   /**
    * Add a category to a location type
    * POST /api/v1/locations/types/{id}/categories
@@ -67,7 +96,77 @@ class LocationTypeApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          })
+          }),
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param locationTypeId
+   * @param categoryId
+   * @param request
+   */
+  async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Adding category to location type...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const dataRequest = {
+          jsonData: { sections: request },
+        };
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/drafts`, apiVersion);
+
+        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
+          axios.post(apiURL, dataRequest, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          }),
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param draftId
+   * @param categoryId
+   * @param request
+   */
+  async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Adding category to location type...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const dataRequest = {
+          jsonData: { sections: request },
+        };
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}`, apiVersion);
+
+        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
+          axios.patch(apiURL, dataRequest, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          }),
         );
 
         resolve(data);
@@ -99,7 +198,7 @@ class LocationTypeApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          })
+          }),
         );
 
         resolve();
@@ -130,7 +229,7 @@ class LocationTypeApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          })
+          }),
         );
 
         resolve();
@@ -139,10 +238,14 @@ class LocationTypeApi {
       }
     });
   }
-  
-  
-  async FetchCategoryConfigurationData(categoryId:string):Promise<CategoryConfigurationDTO>
-  {
+
+
+  /**
+   *
+   * @param categoryId
+   * @constructor
+   */
+  async FetchCategoryConfigurationData(categoryId: string): Promise<CategoryConfigurationDTO> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Deleting location category...');
@@ -153,11 +256,11 @@ class LocationTypeApi {
 
         let apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration`, apiVersion);
 
-        let data= await handleApiCall<CategoryConfigurationDTO>(() =>
+        let data = await handleApiCall<CategoryConfigurationDTO>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          })
+          }),
         );
 
         resolve(data);
@@ -167,8 +270,5 @@ class LocationTypeApi {
     });
   }
 }
-
-
-
 
 export const LocationTypeAPI = new LocationTypeApi();
