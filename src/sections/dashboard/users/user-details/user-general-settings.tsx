@@ -163,6 +163,8 @@ export const UserGeneralSettings = ({
       const { workspaces, isSystemAdmin, ...otherFormData } = formData;
       const updateData = {
         ...otherFormData,
+        // Clean phone number by removing spaces and brackets
+        phoneNo: otherFormData.phoneNo ? otherFormData.phoneNo.replace(/[\s\(\)\-]/g, '') : otherFormData.phoneNo,
         // Only include workspace changes if current user is system admin
         ...(isCurrentUserSystemAdmin && workspaceChanges.length > 0 && { workspaces: workspaceChanges }),
         // Only include isSystemAdmin if current user is system admin

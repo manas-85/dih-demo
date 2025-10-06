@@ -145,7 +145,8 @@ const Page = () => {
       const updateData = {
         firstName: formData.firstName,
         lastName: formData.lastName,
-        phoneNo: formData.phoneNo,
+        // Clean phone number by removing spaces and brackets
+        phoneNo: formData.phoneNo ? formData.phoneNo.replace(/[\s\(\)\-]/g, '') : formData.phoneNo,
         team: formData.team,
         jobTitle: formData.jobTitle,
         profilePicture: uploadedFileObjectPath || formData.profilePicture,
@@ -283,23 +284,8 @@ const Page = () => {
               resetFileSelection={resetFileSelection}
             />
           )}
-          <Stack
-            spacing={3}
-            direction='column'
-            justifyContent='center'
-            alignItems='center'
-            sx={{ my: 3 }}
-            maxWidth={'400px'}
-            width={'100%'}
-            margin={'0 auto'}
-          >
-            <Button
-              fullWidth
-              variant='contained'
-              color='primary'
-              disabled={isLoading || isLoadingUserDetails || isUploadingFile}
-              onClick={handleUpdateUser}
-            >
+          <Stack spacing={3} direction='column' justifyContent='center' alignItems='center' sx={{ my: 3 }} maxWidth={'400px'} width={'100%'} margin={'0 auto'}>
+            <Button fullWidth variant='contained' color='primary' disabled={isLoading || isLoadingUserDetails || isUploadingFile} onClick={handleUpdateUser}>
               {isLoading ? 'Saving...' : isUploadingFile ? 'Uploading...' : 'Save & Continue'}
             </Button>
             <Button fullWidth variant='text' color='primary' component={RouterLink} href={paths.dashboard.index}>

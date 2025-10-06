@@ -652,6 +652,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [selectedRowIds, setSelectedRowIds] = React.useState<string[]>([]);
+  const [dropdownUser, setDropdownUser] = React.useState<string | null>(null); // Track which user the dropdown is for
+  const [isDropdownOpen, setIsDropdownOpen] = React.useState<boolean>(false); // Track if dropdown is open
 
   const [anchorActiveBtn, setAnchorActiveBtn] = React.useState<null | HTMLElement>(null);
   const openActiveBtn = Boolean(anchorActiveBtn);
@@ -703,6 +705,8 @@ const Page = ({ bulkFormReset }: PageProps) => {
     setAnchorDisabledBtn(null);
     setAnchorPendingBtn(null);
     setAnchorMultiSelectBtn(null);
+    setIsDropdownOpen(false); // Reset dropdown state
+    setDropdownUser(null); // Clear dropdown user
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -725,7 +729,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       {} as Record<number, number>
     );
 
-    const totalSelected = selectedUsers.length;
+    // const totalSelected = selectedUsers.length;
     const hasAllSameStatus = Object.keys(statusCounts).length === 1;
     const commonStatusId = hasAllSameStatus ? parseInt(Object.keys(statusCounts)[0]) : null;
 
@@ -787,17 +791,17 @@ const Page = ({ bulkFormReset }: PageProps) => {
     }
 
     // Delete - only if all selected users are Deactivated or Locked
-    const eligibleForDelete = selectedUsers.every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked);
+    // const eligibleForDelete = selectedUsers.every(user => user.statusId === UserStatus.Disabled || user.statusId === UserStatus.Locked);
 
-    if (eligibleForDelete && selectedUsers.length > 0) {
-      actions.push({
-        text: 'Delete',
-        onClick: () => {
-          handleClose();
-          setDeleteDialogOpen(true);
-        },
-      });
-    }
+    // if (eligibleForDelete && selectedUsers.length > 0) {
+    //   actions.push({
+    //     text: 'Delete',
+    //     onClick: () => {
+    //       handleClose();
+    //       setDeleteDialogOpen(true);
+    //     },
+    //   });
+    // }
 
     return actions;
   };
@@ -1253,8 +1257,10 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   },
                 }}
                 onClick={e => {
+                  e.stopPropagation(); // Prevent event bubbling to DataGrid
+                  setDropdownUser(user.id); // Set which user the dropdown is for
+                  setIsDropdownOpen(true); // Track dropdown state
                   setAnchorActiveBtn(e.currentTarget);
-                  setSelectedRowIds([user.id]);
                 }}
               >
                 <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
@@ -2478,14 +2484,16 @@ const Page = ({ bulkFormReset }: PageProps) => {
         open={openActiveBtn}
         onClose={() => {
           handleClose();
+          setIsDropdownOpen(false); // Reset dropdown state
+          setDropdownUser(null); // Clear dropdown user
         }}
         MenuListProps={{
           'aria-labelledby': 'user-actions-menu',
         }}
       >
-        {selectedRowIds.length > 0 &&
+        {dropdownUser &&
           (() => {
-            const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
+            const selectedUser = allUsersList.find(user => user.id === dropdownUser);
             if (!selectedUser) return null;
 
             const statusId = selectedUser.statusId;
@@ -2511,6 +2519,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 <MenuItem
                   key='unlock'
                   onClick={() => {
+                    setSelectedRowIds([selectedUser.id]);
                     setUnlockDialogOpen(true);
                     handleClose();
                   }}
@@ -2524,6 +2533,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 <MenuItem
                   key='delete'
                   onClick={() => {
+                    setSelectedRowIds([selectedUser.id]);
                     setDeleteIndividualDialogOpen(true);
                     handleClose();
                   }}
@@ -2553,6 +2563,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='resend-activation'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setResendActivationDialogOpen(true);
                       handleClose();
                     }}
@@ -2568,6 +2579,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='deactivate'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setDeactivateDialogOpen(true);
                       handleClose();
                     }}
@@ -2583,6 +2595,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='reactivate'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setReactivateDialogOpen(true);
                       handleClose();
                     }}
@@ -2598,6 +2611,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='reset-password'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setPasswordResetDialogOpen(true);
                       handleClose();
                     }}
@@ -2613,6 +2627,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   <MenuItem
                     key='delete'
                     onClick={() => {
+                      setSelectedRowIds([selectedUser.id]);
                       setDeleteIndividualDialogOpen(true);
                       handleClose();
                     }}
@@ -3234,7 +3249,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                   const selectedUser = allUsersList.find(user => user.id === selectedRowIds[0]);
                   return selectedUser ? (
                     <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
-                      {selectedUser.firstName} {selectedUser.lastName} ({selectedUser.email})
+                      {selectedUser.fullName} ({selectedUser.email})
                     </Typography>
                   ) : null;
                 })()}
