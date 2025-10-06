@@ -3,7 +3,7 @@ import { createContext } from 'react';
 import type { Settings } from 'src/types/settings';
 
 export const defaultSettings: Settings = {
-  colorPreset: 'claret',
+  colorPreset: 'dogwoodRose',
   contrast: 'high',
   direction: 'ltr',
   layout: 'vertical',

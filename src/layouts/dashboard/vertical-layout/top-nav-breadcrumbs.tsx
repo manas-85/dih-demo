@@ -57,6 +57,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(false);
   const router = useRouter();
+  const MobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
@@ -139,6 +140,8 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
                     color: 'primary.main',
                     borderColor: 'transparent',
                     transition: 'all 0.3s ease',
+                    padding: MobileSize ? '8px' : '8px 20px',
+                    whiteSpace: 'nowrap',
                     '&:hover': {
                       backgroundColor: (theme) =>
                         theme.palette.mode === 'dark' ? 'neutral.800' : 'white',
