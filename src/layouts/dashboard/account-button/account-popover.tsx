@@ -172,7 +172,7 @@ export const AccountPopover: FC<AccountPopoverProps> = props => {
 
         <ListItemButton
           component={RouterLink}
-          href={`${paths.dashboard.users.userDetails.index}?userId=${user?.id}`}
+          href={`${paths.dashboard.profileSettings}`}
           onClick={onClose}
           sx={{
             borderRadius: 1,
