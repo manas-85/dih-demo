@@ -1,14 +1,9 @@
-import {
-  createAPIString,
-  createMultiOptionAPIString,
-  createMultiOptionAPIStringNoMethodName,
-  getHeaders,
-} from '@/lib/utils/api-url-create';
+import { createAPIString, createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import { FilterResponseDTO } from '@/types/fiter-shared';
-import {CreateUsersQueueRequest, UserGridResponseDTO, UserStatsWidgetDTO} from '@/types/user';
+import { CreateUsersQueueRequest, UserGridResponseDTO, UserStatsWidgetDTO } from '@/types/user';
 import { CreateUserRequest, CreateUserResponse, GetUserDetailsResponse, UpdateUserRequest, UpdateUserResponse } from '@/types/user';
 
 class UserApi {
@@ -40,30 +35,29 @@ class UserApi {
       }
     });
   }
-  
+
   async GetUserCount(): Promise<any> {
-      return new Promise(async (resolve, reject) => {
-          try {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
 
-              const environmentPassing = env.api().baseUrl;
-              const environmentTimeout = env.config().timeout;
-              const apiVersion = env.config().apiVersion;
+        const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users/counts', apiVersion);
 
-              const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'users/counts', apiVersion);
+        const data = await handleApiCall<UserStatsWidgetDTO>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
 
-              const data = await handleApiCall<UserStatsWidgetDTO>(() =>
-                  axios.get(apiURL, {
-                      timeout: parseInt(environmentTimeout),
-                      
-                      headers: getHeaders(),
-                  })
-              );
+            headers: getHeaders(),
+          })
+        );
 
-              resolve(data);
-          } catch (error) {
-              reject(handleApiError(error));
-          }
-      });
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
   }
 
   /**
@@ -89,7 +83,7 @@ class UserApi {
               sort: 'desc',
             },
           ],
-          filterModel: incomingParams?.filterModel || incomingParams.filterQuery ||{},
+          filterModel: incomingParams?.filterModel || incomingParams.filterQuery || {},
           globalSearch: incomingParams?.searchQuery || '',
         };
 

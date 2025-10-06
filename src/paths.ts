@@ -53,6 +53,7 @@ export const paths = {
   },
   dashboard: {
     index: '/dashboard',
+    profileSettings: '/dashboard/profile-settings',
     academy: {
       index: '/dashboard/academy',
       courseDetails: '/dashboard/academy/courses/:courseId',
@@ -375,7 +376,6 @@ export const paths = {
       location: {
         index: '/dashboard/location-configuration-management',
       },
-      
     },
     eventLogs: {
       index: '/dashboard/event-logs/summary',
