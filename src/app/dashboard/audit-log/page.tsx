@@ -45,7 +45,13 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { GridColDef, GRID_CHECKBOX_SELECTION_COL_DEF, GridRowParams, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleDown, faDownload, faPrint } from '@fortawesome/pro-light-svg-icons';
-import { formatCustomCompleteDate, StyledDataGrid, CustomNoResultOverlay, CustomNoRowsOverlay } from 'src/custom-components/reusable-functions/functions';
+import {
+  formatCustomCompleteDate,
+  formatExportTimestamp,
+  StyledDataGrid,
+  CustomNoResultOverlay,
+  CustomNoRowsOverlay,
+} from 'src/custom-components/reusable-functions/functions';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
@@ -322,7 +328,7 @@ const Page = () => {
   const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
     try {
       // Generate filename with timestamp and tab-specific naming
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const timestamp = formatExportTimestamp();
       const tabNames = {
         0: 'Audit Log',
         1: 'Login History Export',
