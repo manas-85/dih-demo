@@ -242,6 +242,7 @@ export const EntityCustomFields = ({userDefinedOpenFields, onSectionsChange}: En
                     ...newField,
                     dropdownGroup: {
                         ...newField.dropdownGroup,
+                        id:generateId(),
                         values: [...(newField.dropdownGroup?.values || []), newValue],
                     },
                 });
