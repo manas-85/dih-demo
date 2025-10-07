@@ -32,9 +32,12 @@ import {
   List,
   ListItem,
   useTheme,
+  LinearProgress,
+  Snackbar,
+  SnackbarContent,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
-import React, { ElementRef, useEffect, useRef, useState, useMemo } from 'react';
+import React, { ElementRef, useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -42,11 +45,25 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { useRouter } from 'src/lib/hooks/use-router';
 import {
   GridColDef,
+  GridToolbarContainer,
+  GridToolbarColumnsButton,
+  GridToolbarFilterButton,
+  GridToolbarDensitySelector,
+  GridToolbarExport,
+  GridToolbarQuickFilter,
+  GridCellEditStopParams,
+  GridCellEditStopReasons,
+  MuiEvent,
   GridRowSelectionModel,
   GridPaginationModel,
   GridDensity,
+  GridExceljsProcessInput,
+  gridClasses,
   GridPrintExportOptions,
-} from '@mui/x-data-grid';
+  GridFilterModel,
+  GridSortModel,
+  GridLogicOperator,
+} from '@mui/x-data-grid-premium';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -70,17 +87,15 @@ import {
   faGrid,
   faXmark,
   faArrowUpFromBracket,
+  faDownload,
+  faArrowsRotate,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { paths } from 'src/paths';
 import NextLink from 'next/link';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   StyledDataGrid,
   CustomNoRowsOverlay,
@@ -90,23 +105,53 @@ import {
   convertHexToRGBA,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import {
-  dataGridStylesListView,
-  dataGridStylesDrawerFullpage,
-  dataGridStylesDrawerListView,
-} from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { dataGridStylesListView, dataGridStylesDrawerFullpage, dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { blue, green, indigo, purple, success, info, warning, error } from 'src/theme/colors';
 import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations_v2';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+
+// Custom debounce hook for filter operations
+const useDebouncedCallback = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
+
+  // Update callback ref when callback changes
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+};
 import { projectRows } from 'src/app/dashboard/my-projects/table-data/projects-table';
 import { SeverityPill } from 'src/components/severity-pill';
 //import { LocationsMapBox } from 'src/sections/dashboard/logistics/locations-mapBox';
 import { LocationsGoogleMap } from 'src/sections/dashboard/logistics/locations-googleMap';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
-import { users } from 'src/app/api/auth/data';
 //import mapboxgl from 'mapbox-gl';
 import AdvancedFiltersPanel, {
   AdvancedFiltersPanelRef,
@@ -114,9 +159,18 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import CustomGroupButton, {
-  CustomGroupButtonProps,
-} from 'src/custom-components/custom-group-button/custom-group-button';
+import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
+import { useAuth } from '@/lib/stores/auth-store';
+import { locationsApi } from '@/app/api/locations';
+import {
+  LocationGridRequest,
+  LocationGridResponse,
+  LocationGridItem,
+  GridFilterOptionsResponse,
+  CreateLocationRequest,
+  UpdateLocationRequest,
+  FilterModel,
+} from '@/types/location-types';
 
 type AppliedFilters = {
   //locationID: string[];
@@ -229,7 +283,6 @@ const Page = () => {
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
 
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
-  const showPagination = locationRowsV2.length >= 100; // Determine if pagination should be shown
 
   const [openDrawer, setOpenDrawer] = React.useState(false);
   const ExcelJS = require('exceljs'); // Import ExcelJS
@@ -237,6 +290,220 @@ const Page = () => {
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+
+  // API State Management
+  const [locationsData, setLocationsData] = useState<LocationGridItem[]>([]);
+  const [gridFilterOptions, setGridFilterOptions] = useState<GridFilterOptionsResponse | null>(null);
+  const [isLoadingLocations, setIsLoadingLocations] = useState(false);
+  const [locationsError, setLocationsError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [isFiltering, setIsFiltering] = useState<boolean>(false);
+  const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
+
+  // API Functions
+  const fetchLocationsData = async (request: LocationGridRequest) => {
+    try {
+      setIsLoadingLocations(true);
+      setLocationsError(null);
+
+      const response = await locationsApi.getLocationsGrid(request);
+      setLocationsData(response.data);
+      setTotalCount(response.totalCount);
+      setTotalPages(response.totalPages);
+      setCurrentPage(response.page);
+      setPageSize(response.pageSize);
+    } catch (error) {
+      console.error('Error fetching locations:', error);
+      setLocationsError('Failed to fetch locations data');
+      showSnackbar('error', 'Failed to load locations data');
+    } finally {
+      setIsLoadingLocations(false);
+    }
+  };
+
+  // Debounced filter change handler
+  const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
+    try {
+      // Load grid data with the new filter model with loading overlay
+      await fetchLocationsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(newFilterModel),
+      });
+      // Track the filters that were just applied
+      setPendingFilters(newFilterModel);
+    } catch (error) {
+      // Silently handle filter errors - user will see stale data
+      console.error('Filter error:', error);
+    }
+  }, 1000); // 1 second delay to batch filter changes
+
+  // Server-side filtering and sorting handlers
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      // Check if filters have actually changed (deep comparison via JSON)
+      const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+
+      // Update state immediately for UI responsiveness
+      setFilterModel(newFilterModel);
+
+      // Check if any filter has a meaningful value (not undefined, null, or empty string)
+      const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+      // Scenario 1: Filters changed and have values → Apply filters
+      if (hasFiltersChanged && hasFilterValues) {
+        debouncedFilterChange(newFilterModel);
+      }
+      // Scenario 2: Filters changed, no values now, but had values before → Clear filters
+      else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+        debouncedFilterChange(newFilterModel);
+      }
+      // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  const handleSortModelChange = (newSortModel: GridSortModel) => {
+    setSortModel(newSortModel);
+  };
+
+  // Convert MUI Grid types to API types
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: item.field,
+        operator: item.operator,
+        value: item.value || '',
+      })),
+      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
+    };
+  };
+
+  const fetchGridFilterOptions = async () => {
+    try {
+      const response = await locationsApi.getGridFilterOptions();
+      setGridFilterOptions(response);
+    } catch (error) {
+      console.error('Error fetching filter options:', error);
+    }
+  };
+
+  const handleDeleteLocation = async (locationId: string) => {
+    try {
+      setIsLoadingLocations(true);
+      await locationsApi.deleteLocation(locationId);
+      showSnackbar('success', 'Location deleted successfully');
+
+      // Clear selection and refresh data
+      setSelectedRows([]);
+      setRowSelectionModel(false);
+
+      // Refresh the data with current filters and pagination
+      await fetchLocationsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    } catch (error) {
+      console.error('Error deleting location:', error);
+      showSnackbar('error', 'Failed to delete location');
+    } finally {
+      setIsLoadingLocations(false);
+    }
+  };
+
+  const handleBatchDeleteLocations = async (locationIds: string[]) => {
+    if (locationIds.length === 0) {
+      showSnackbar('error', 'No locations selected for deletion');
+      return;
+    }
+
+    try {
+      setIsLoadingLocations(true);
+      setOpenSnackbar(true);
+      setDeleteProgress(0);
+      setProgressMessage('Deleting...');
+
+      let successCount = 0;
+      let errorCount = 0;
+      const errors: string[] = [];
+      const totalLocations = locationIds.length;
+
+      // Delete each location individually with progress tracking
+      for (let i = 0; i < locationIds.length; i++) {
+        const locationId = locationIds[i];
+        try {
+          await locationsApi.deleteLocation(locationId);
+          successCount++;
+        } catch (error: any) {
+          errorCount++;
+          const errorMessage = error?.message || error?.error || 'Unknown error occurred';
+          errors.push(`Location ID ${locationId}: ${errorMessage}`);
+          console.error(`Failed to delete location ${locationId}:`, error);
+        }
+
+        // Update progress
+        const progress = ((i + 1) / totalLocations) * 100;
+        setDeleteProgress(progress);
+        setProgressMessage(`Deleting... ${i + 1}/${totalLocations}`);
+      }
+
+      // Close progress snackbar
+      setOpenSnackbar(false);
+
+      // Show appropriate snackbar based on results
+      if (successCount > 0 && errorCount === 0) {
+        showSnackbar('success', successCount === 1 ? 'Location deleted successfully' : `${successCount} locations deleted successfully`);
+      } else if (successCount > 0 && errorCount > 0) {
+        showSnackbar('warning', `${successCount} locations deleted successfully, ${errorCount} failed. Check console for details.`);
+      } else {
+        showSnackbar('error', 'Failed to delete locations. Check console for details.');
+      }
+
+      // Clear selection and refresh grid data
+      setSelectedRows([]);
+      setRowSelectionModel(false);
+      await fetchLocationsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    } catch (error) {
+      console.error('Error during bulk delete operation:', error);
+      setOpenSnackbar(false);
+      showSnackbar('error', 'An unexpected error occurred during deletion');
+    } finally {
+      setIsLoadingLocations(false);
+    }
+  };
+
+  // Export functionality
+  const handleExport = (format: 'CSV' | 'Print') => {
+    if (format === 'CSV') {
+      // CSV export is handled by the grid's built-in export functionality
+      console.log('CSV export triggered');
+    } else if (format === 'Print') {
+      // Print export is handled by the grid's built-in print functionality
+      console.log('Print export triggered');
+    }
+  };
+
+  const handleExportButtonClick = () => {
+    handleExport('CSV');
+  };
+
+  // Handle export menu close
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
+  };
 
   //Define the state for each field
   // const [locationId, setLocationId] = useState<filterHeaderType[]>([]); // Specify the type here
@@ -277,9 +544,7 @@ const Page = () => {
   const [initialCoTowerOwner, setInitialCoTowerOwner] = useState<filterHeaderType[]>([]);
   // const [initialCoAssetSiteNumber, setInitialCoAssetSiteNumber] = useState<filterHeaderType[]>([]);
   // const [initialSiteAccessCombo, setInitialSiteAccessCombo] = useState<filterHeaderType[]>([]);
-  const [initialRfAntennaPanelCount, setInitialRfAntennaPanelCount] = useState<filterHeaderType[]>(
-    []
-  );
+  const [initialRfAntennaPanelCount, setInitialRfAntennaPanelCount] = useState<filterHeaderType[]>([]);
   // const [initialCoUtilityCompanyName, setInitialCoUtilityCompanyName] = useState<
   //   filterHeaderType[]
   // >([]);
@@ -290,12 +555,12 @@ const Page = () => {
   const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
     [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
   }>({
-    'State': [], // Initially empty
+    State: [], // Initially empty
     'Location Manager': [],
     'Field Engineer': [],
   });
   const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue((prevValues) => ({
+    setSelectedDropdownValue(prevValues => ({
       ...prevValues,
       [categoryName]: newValue, // Update the selectedValue for the specific category
     }));
@@ -475,7 +740,7 @@ const Page = () => {
   const customFilteredRows = useMemo(() => {
     console.log('appliedFilters', appliedFilters);
 
-    return locationRowsV2.filter((row) => {
+    return locationsData.filter(row => {
       let matches = true;
 
       // Check each filter category dynamically, applying it only if there's a filter applied
@@ -497,87 +762,49 @@ const Page = () => {
       // }
 
       if (appliedFilters.state?.length > 0) {
-        matches = matches && appliedFilters.state?.some((state) => row.state === state);
+        matches = matches && appliedFilters.state?.some(state => row.stateName === state);
       }
 
       // if (appliedFilters.city.length > 0) {
-      //   matches = matches && appliedFilters.city.some((city) => row.city === city);
+      //   matches = matches && appliedFilters.city.some((city) => row.cityName === city);
       // }
 
       if (appliedFilters.region?.length > 0) {
-        matches = matches && appliedFilters.region?.some((region) => row.region === region);
+        matches = matches && appliedFilters.region?.some(region => row.regionName === region);
       }
 
       if (appliedFilters.fieldEngineer?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.fieldEngineer?.some((fieldEngineer) =>
-            row.fieldEngineer.includes(fieldEngineer)
-          );
+        matches = matches && appliedFilters.fieldEngineer?.some(fieldEngineer => row.ownerName?.includes(fieldEngineer));
       }
 
       if (appliedFilters.locationType?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.locationType?.some((locationType) => row.locationType === locationType);
+        matches = matches && appliedFilters.locationType?.some(locationType => row.locationTypeName === locationType);
       }
 
       if (appliedFilters.locationManager?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.locationManager?.some((locationManager) =>
-            row.locationManager.includes(locationManager)
-          );
+        matches = matches && appliedFilters.locationManager?.some(locationManager => row.ownerName?.includes(locationManager));
       }
 
       if (appliedFilters.siteStatus?.length > 0) {
-        matches =
-          matches && appliedFilters.siteStatus?.some((siteStatus) => row.siteStatus === siteStatus);
+        matches = matches && appliedFilters.siteStatus?.some(siteStatus => row.statusName === siteStatus);
       }
 
-      if (appliedFilters.structureType?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.structureType?.some((structureType) => row.structureType === structureType);
-      }
-
-      if (appliedFilters['structureHeight(ft)']?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters['structureHeight(ft)']?.some(
-            (structureHeight) => Number(structureHeight) === row.structureHeight
-          );
-      }
-
-      if (appliedFilters.towerOwner?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.towerOwner?.some((towerOwner) => row.coTowerOwner === towerOwner);
-      }
-
-      // if (appliedFilters.towerCoSiteNumber.length > 0) {
-      //   matches =
-      //     matches &&
-      //     appliedFilters.towerCoSiteNumber.some(
-      //       (towerCoSiteNumber) => row.coAssetSiteNumber === towerCoSiteNumber
-      //     );
+      // Note: These fields are not available in the API response yet
+      // if (appliedFilters.structureType?.length > 0) {
+      //   matches = matches && appliedFilters.structureType?.some(structureType => row.structureType === structureType);
       // }
 
-      // if (appliedFilters.siteAccessCombo.length > 0) {
-      //   matches =
-      //     matches &&
-      //     appliedFilters.siteAccessCombo.some(
-      //       (siteAccessCombo) => row.siteAccessCombo === siteAccessCombo
-      //     );
+      // if (appliedFilters['structureHeight(ft)']?.length > 0) {
+      //   matches = matches && appliedFilters['structureHeight(ft)']?.some(structureHeight => Number(structureHeight) === row.structureHeight);
       // }
 
-      if (appliedFilters['rF-AntennaPanelCount']?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters['rF-AntennaPanelCount']?.some(
-            (rfAntennaPanelCount) => Number(rfAntennaPanelCount) === row.rfAntennaPanelCount
-          );
-      }
+      // if (appliedFilters.towerOwner?.length > 0) {
+      //   matches = matches && appliedFilters.towerOwner?.some(towerOwner => row.coTowerOwner === towerOwner);
+      // }
+
+      // if (appliedFilters['rF-AntennaPanelCount']?.length > 0) {
+      //   matches = matches && appliedFilters['rF-AntennaPanelCount']?.some(rfAntennaPanelCount => Number(rfAntennaPanelCount) === row.rfAntennaPanelCount);
+      // }
 
       // if (appliedFilters.utilityCompanyName.length > 0) {
       //   matches =
@@ -605,7 +832,12 @@ const Page = () => {
 
       return matches;
     });
-  }, [appliedFilters]);
+  }, [appliedFilters, locationsData]);
+
+  const [openSnackbar, setOpenSnackbar] = useState(false);
+
+  const [deleteProgress, setDeleteProgress] = useState(0);
+  const [progressMessage, setProgressMessage] = useState('');
 
   useEffect(() => {
     // Load the image and convert it to base64 when the component mounts
@@ -615,6 +847,26 @@ const Page = () => {
     };
     loadBase64Image();
   }, []);
+
+  useEffect(() => {
+    if (openSnackbar) {
+      const startTime = Date.now();
+      const duration = 3000; // 3 seconds
+
+      const interval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const newProgress = Math.min((elapsed / duration) * 100, 100);
+        setDeleteProgress(newProgress);
+
+        if (newProgress >= 100) {
+          clearInterval(interval);
+          setTimeout(() => setOpenSnackbar(false), 300); // slight delay before closing
+        }
+      }, 50);
+
+      return () => clearInterval(interval);
+    }
+  }, [openSnackbar]);
 
   const userDrawerOpen = () => {
     setOpenDrawer(true);
@@ -645,7 +897,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -718,6 +970,10 @@ const Page = () => {
     // setNdUtilityAccountNumber(initialNdUtilityAccountNumber);
     // setNdUtilityPhone(initialNdUtilityPhone);
 
+    // Reset filter model and pending filters
+    setFilterModel({ items: [] });
+    setPendingFilters({ items: [] });
+
     // Optionally clear all in the advanced filters panel if needed
     if (advancedFiltersPanelRef.current) {
       console.log('clear all clicked');
@@ -728,7 +984,7 @@ const Page = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -793,15 +1049,15 @@ const Page = () => {
   };
 
   // Array to store latitude, longitude, and id for each location
-  const locationData = locationRowsV2.map((location) => ({
-    id: location.locationId,
+  const locationData = locationsData.map(location => ({
+    id: location.id,
     latitude: location.latitude,
     longitude: location.longitude,
-    locationType: location.locationType,
-    siteStatus: location.siteStatus,
-    city: location.city,
-    state: location.state,
-    region: location.region,
+    locationType: location.locationTypeName,
+    siteStatus: location.statusName || 'Unknown',
+    city: location.cityName || '',
+    state: location.stateName || '',
+    region: location.regionName || '',
   }));
 
   const projectColumns: GridColDef[] = [
@@ -846,12 +1102,9 @@ const Page = () => {
 
         return (
           <SeverityPill
-            sx={(theme) => ({
+            sx={theme => ({
               color: theme.palette[color].main,
-              backgroundColor:
-                theme.palette.mode === 'dark'
-                  ? 'transparent'
-                  : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
+              backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
               borderColor: theme.palette[color].main,
               borderStyle: 'solid',
               borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
@@ -893,9 +1146,7 @@ const Page = () => {
                             width: '25px',
                             height: '25px',
                             fontSize: '12px',
-                            backgroundColor:
-                              avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                              '#FFFFFF',
+                            backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
                           }}
                           {...stringAvatar(user)}
                         />
@@ -909,19 +1160,13 @@ const Page = () => {
                 return (
                   <>
                     <Box>
-                      <Stack
-                        direction="row"
-                        gap={1}
-                        alignItems="center"
-                      >
+                      <Stack direction='row' gap={1} alignItems='center'>
                         <Avatar
                           sx={{
                             width: '25px',
                             height: '25px',
                             fontSize: '12px',
-                            backgroundColor:
-                              avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                ?.color || '#FFFFFF',
+                            backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                           }}
                           {...stringAvatar(user)}
                         />
@@ -974,11 +1219,7 @@ const Page = () => {
             <NextLink href={paths.dashboard.locations.summary.index}>{params.value}</NextLink>
           </Box> */}
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box
               sx={{
@@ -998,10 +1239,10 @@ const Page = () => {
       flex: 0.1,
       editable: true,
       display: 'flex',
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value}
-          onChange={(e) =>
+          onChange={e =>
             params.api.setEditCellValue({
               id: params.id,
               field: params.field,
@@ -1010,8 +1251,8 @@ const Page = () => {
           }
           fullWidth
         >
-          <MenuItem value="Rooftop">Rooftop</MenuItem>
-          <MenuItem value="Greenfield">Greenfield</MenuItem>
+          <MenuItem value='Rooftop'>Rooftop</MenuItem>
+          <MenuItem value='Greenfield'>Greenfield</MenuItem>
         </Select>
       ),
     },
@@ -1022,10 +1263,10 @@ const Page = () => {
       flex: 0.1,
       editable: true,
       display: 'flex',
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value}
-          onChange={(e) =>
+          onChange={e =>
             params.api.setEditCellValue({
               id: params.id,
               field: params.field,
@@ -1034,15 +1275,15 @@ const Page = () => {
           }
           fullWidth
         >
-          <MenuItem value="Alum Springs">Alum Springs</MenuItem>
-          <MenuItem value="Amarillo">Amarillo</MenuItem>
-          <MenuItem value="Appleton">Appleton</MenuItem>
-          <MenuItem value="Ardmore">Ardmore</MenuItem>
-          <MenuItem value="Beaumont">Beaumont</MenuItem>
-          <MenuItem value="Bedford">Bedford</MenuItem>
-          <MenuItem value="Bent Mt">Bent Mt</MenuItem>
-          <MenuItem value="Caney">Caney</MenuItem>
-          <MenuItem value="Edmond">Edmond</MenuItem>
+          <MenuItem value='Alum Springs'>Alum Springs</MenuItem>
+          <MenuItem value='Amarillo'>Amarillo</MenuItem>
+          <MenuItem value='Appleton'>Appleton</MenuItem>
+          <MenuItem value='Ardmore'>Ardmore</MenuItem>
+          <MenuItem value='Beaumont'>Beaumont</MenuItem>
+          <MenuItem value='Bedford'>Bedford</MenuItem>
+          <MenuItem value='Bent Mt'>Bent Mt</MenuItem>
+          <MenuItem value='Caney'>Caney</MenuItem>
+          <MenuItem value='Edmond'>Edmond</MenuItem>
         </Select>
       ),
     },
@@ -1053,10 +1294,10 @@ const Page = () => {
       flex: 0.06,
       editable: true,
       display: 'flex',
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value}
-          onChange={(e) =>
+          onChange={e =>
             params.api.setEditCellValue({
               id: params.id,
               field: params.field,
@@ -1065,16 +1306,16 @@ const Page = () => {
           }
           fullWidth
         >
-          <MenuItem value="KY">KY</MenuItem>
-          <MenuItem value="TX">TX</MenuItem>
-          <MenuItem value="WI">WI</MenuItem>
-          <MenuItem value="OK">OK</MenuItem>
-          <MenuItem value="PA">PA</MenuItem>
-          <MenuItem value="DE">DE</MenuItem>
-          <MenuItem value="KS">KS</MenuItem>
-          <MenuItem value="OK">OK</MenuItem>
-          <MenuItem value="AZ">AZ</MenuItem>
-          <MenuItem value="VA">VA</MenuItem>
+          <MenuItem value='KY'>KY</MenuItem>
+          <MenuItem value='TX'>TX</MenuItem>
+          <MenuItem value='WI'>WI</MenuItem>
+          <MenuItem value='OK'>OK</MenuItem>
+          <MenuItem value='PA'>PA</MenuItem>
+          <MenuItem value='DE'>DE</MenuItem>
+          <MenuItem value='KS'>KS</MenuItem>
+          <MenuItem value='OK'>OK</MenuItem>
+          <MenuItem value='AZ'>AZ</MenuItem>
+          <MenuItem value='VA'>VA</MenuItem>
         </Select>
       ),
     },
@@ -1085,10 +1326,10 @@ const Page = () => {
       flex: 0.1,
       editable: true,
       display: 'flex',
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value}
-          onChange={(e) =>
+          onChange={e =>
             params.api.setEditCellValue({
               id: params.id,
               field: params.field,
@@ -1097,12 +1338,12 @@ const Page = () => {
           }
           fullWidth
         >
-          <MenuItem value="Mountain">Mountain</MenuItem>
-          <MenuItem value="Plains">Plains</MenuItem>
-          <MenuItem value="Northeast">Northeast</MenuItem>
-          <MenuItem value="Mid-Atlantic">Mid-Atlantic</MenuItem>
-          <MenuItem value="South Central">South Central</MenuItem>
-          <MenuItem value="Great Lakes">Great Lakes</MenuItem>
+          <MenuItem value='Mountain'>Mountain</MenuItem>
+          <MenuItem value='Plains'>Plains</MenuItem>
+          <MenuItem value='Northeast'>Northeast</MenuItem>
+          <MenuItem value='Mid-Atlantic'>Mid-Atlantic</MenuItem>
+          <MenuItem value='South Central'>South Central</MenuItem>
+          <MenuItem value='Great Lakes'>Great Lakes</MenuItem>
         </Select>
       ),
     },
@@ -1137,12 +1378,9 @@ const Page = () => {
     }, */
   ];
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [bulkDrawerRowSelectionModel, setBulkDrawerRowSelectionModel] =
-    React.useState<boolean>(false);
+  const [bulkDrawerRowSelectionModel, setBulkDrawerRowSelectionModel] = React.useState<boolean>(false);
 
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   //Select Column Drawer Checkbox
 
@@ -1161,19 +1399,30 @@ const Page = () => {
     pageSize: 100,
   });
 
-  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(
-    `Select all ${locationRowsV2.length} rows`
-  );
+  // Update pagination model when currentPage or pageSize changes
+  useEffect(() => {
+    setPaginationModel({
+      page: currentPage - 1, // Grid uses 0-based indexing
+      pageSize: pageSize,
+    });
+  }, [currentPage, pageSize]);
+
+  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${totalCount} rows`);
 
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
+
+  // Derived state for pagination
+  const showPagination = totalCount >= 100;
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
 
   const handleSelectAllClick = () => {
     if (selected.length != selectColumns.length) {
-      const newSelected = selectColumns.map((n) => n.id);
+      const newSelected = selectColumns.map(n => n.id);
       setSelected(newSelected);
       return;
     }
@@ -1191,10 +1440,7 @@ const Page = () => {
     } else if (selectedIndex === selected.length - 1) {
       newSelected = newSelected.concat(selected.slice(0, -1));
     } else if (selectedIndex > 0) {
-      newSelected = newSelected.concat(
-        selected.slice(0, selectedIndex),
-        selected.slice(selectedIndex + 1)
-      );
+      newSelected = newSelected.concat(selected.slice(0, selectedIndex), selected.slice(selectedIndex + 1));
     }
     setSelected(newSelected);
   };
@@ -1222,7 +1468,7 @@ const Page = () => {
     // const ndUtilityPhoneCountMap: { [key: string]: number } = {};
 
     // Iterate over the locationRowsV2 to count occurrences of each field
-    locationRowsV2.forEach((row) => {
+    locationRowsV2.forEach(row => {
       const {
         // locationId,
         // latitude,
@@ -1256,26 +1502,24 @@ const Page = () => {
       regionCountMap[region] = (regionCountMap[region] || 0) + 1;
 
       // Handle arrays like fieldEngineer and locationManager
-      fieldEngineer.forEach((engineer) => {
+      fieldEngineer.forEach(engineer => {
         fieldEngineerCountMap[engineer] = (fieldEngineerCountMap[engineer] || 0) + 1;
       });
 
-      locationManager.forEach((manager) => {
+      locationManager.forEach(manager => {
         locationManagerCountMap[manager] = (locationManagerCountMap[manager] || 0) + 1;
       });
 
       locationTypeCountMap[locationType] = (locationTypeCountMap[locationType] || 0) + 1;
       siteStatusCountMap[siteStatus] = (siteStatusCountMap[siteStatus] || 0) + 1;
       structureTypeCountMap[structureType] = (structureTypeCountMap[structureType] || 0) + 1;
-      structureHeightCountMap[structureHeight] =
-        (structureHeightCountMap[structureHeight] || 0) + 1;
+      structureHeightCountMap[structureHeight] = (structureHeightCountMap[structureHeight] || 0) + 1;
       coTowerOwnerCountMap[coTowerOwner] = (coTowerOwnerCountMap[coTowerOwner] || 0) + 1;
       // coAssetSiteNumberCountMap[coAssetSiteNumber] =
       //   (coAssetSiteNumberCountMap[coAssetSiteNumber] || 0) + 1;
       // siteAccessComboCountMap[siteAccessCombo] =
       //   (siteAccessComboCountMap[siteAccessCombo] || 0) + 1;
-      rfAntennaPanelCountMap[rfAntennaPanelCount] =
-        (rfAntennaPanelCountMap[rfAntennaPanelCount] || 0) + 1;
+      rfAntennaPanelCountMap[rfAntennaPanelCount] = (rfAntennaPanelCountMap[rfAntennaPanelCount] || 0) + 1;
       // coUtilityCompanyNameCountMap[coUtilityCompanyName] =
       //   (coUtilityCompanyNameCountMap[coUtilityCompanyName] || 0) + 1;
       // ndUtilityAccountNumberCountMap[ndUtilityAccountNumber] =
@@ -1351,20 +1595,56 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
 
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Locations"
-          showProjectInfo={true}
-          subTitle="Create and manage your location data for comprehensive tracking"
-        />
-      );
+      setComponent(<NavInfo title='Locations' showProjectInfo={true} subTitle='Create and manage your location data for comprehensive tracking' />);
     }
   }, [isMounted, setComponent]);
 
+  // Initialize data on component mount
+  useEffect(() => {
+    const initializeData = async () => {
+      try {
+        // Fetch initial locations data
+        await fetchLocationsData({
+          page: 1,
+          pageSize: 100,
+          sortModel: [{ field: 'createdAt', sort: 'desc' }],
+          filterModel: convertGridFilterToApiFilter({ items: [], logicOperator: GridLogicOperator.And }),
+        });
+
+        // Fetch filter options
+        await fetchGridFilterOptions();
+      } catch (error) {
+        console.error('Error initializing data:', error);
+      }
+    };
+
+    initializeData();
+  }, []);
+
+  // Fetch locations data when page, pageSize, or sortModel changes
+  // Note: filterModel changes are handled separately via debounced onFilterChange callback
+  useEffect(() => {
+    if (currentPage > 0 && pageSize > 0) {
+      fetchLocationsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    }
+  }, [currentPage, pageSize, sortModel]);
+
+  // Handle pagination model changes
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel);
+    setCurrentPage(newModel.page + 1); // Convert from 0-based to 1-based
+    setPageSize(newModel.pageSize);
+  };
+
   const columns: GridColDef[] = [
     {
-      field: 'locationId',
-      headerName: 'Location ID',
+      field: 'locationCode',
+      headerName: 'Location Code',
       minWidth: 120,
       maxWidth: 200,
       flex: 0.2,
@@ -1372,18 +1652,11 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Location ID
+              <Typography variant='subtitle2' fontWeight={600}>
+                Location Code
               </Typography>
             )}
           </>
@@ -1391,12 +1664,8 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+          {isLoadingLocations ? (
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box
               sx={{
@@ -1425,36 +1694,17 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Latitude
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
       field: 'longitude',
@@ -1463,33 +1713,14 @@ const Page = () => {
       flex: 0.1,
       editable: false,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Longitude
               </Typography>
             )}
@@ -1522,33 +1753,14 @@ const Page = () => {
       minWidth: 200,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Address
               </Typography>
             )}
@@ -1557,38 +1769,19 @@ const Page = () => {
       },
     },
     {
-      field: 'state',
+      field: 'stateName',
       headerName: 'State',
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 State
               </Typography>
             )}
@@ -1615,7 +1808,7 @@ const Page = () => {
       ),
     }, */
     {
-      field: 'city',
+      field: 'cityName',
       headerName: 'City',
       minWidth: 100,
       flex: 0.1,
@@ -1623,70 +1816,32 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 City
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
-      field: 'region',
+      field: 'regionName',
       headerName: 'Region',
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Region
               </Typography>
             )}
@@ -1695,80 +1850,36 @@ const Page = () => {
       },
     },
     {
-      field: 'fieldEngineer',
-      headerName: 'Field Engineer',
+      field: 'ownerName',
+      headerName: 'Owner',
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
       renderCell: (params: any) => (
         <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+          {isLoadingLocations ? (
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
-              {params.value.length > 1 ? (
-                <AvatarGroup
-                  max={5}
-                  sx={{
-                    '& .MuiAvatarGroup-avatar': {
-                      height: 25,
-                      width: 25,
-                    },
-                  }}
-                >
-                  {params.value.map((user: any, index: number) => {
-                    console.log(avatarBackgroundColors);
-                    return (
-                      <>
-                        <Tooltip title={user}>
-                          <Avatar
-                            className={'Class-' + index}
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                                '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
-                      </>
-                    );
-                  })}
-                </AvatarGroup>
+              {params.value ? (
+                <Box>
+                  <Stack direction='row' gap={1} alignItems='center'>
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(params.value)}
+                    />
+                    {params.value}
+                  </Stack>
+                </Box>
               ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                  ?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
-                    </>
-                  );
-                })
+                <Typography variant='body2' color='text.secondary'>
+                  No owner assigned
+                </Typography>
               )}
             </>
           )}
@@ -1777,18 +1888,11 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Field Engineer
+              <Typography variant='subtitle2' fontWeight={600}>
+                Owner
               </Typography>
             )}
           </>
@@ -1796,38 +1900,19 @@ const Page = () => {
       },
     },
     {
-      field: 'locationType',
+      field: 'locationTypeName',
       headerName: 'Location Type',
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location Type
               </Typography>
             )}
@@ -1836,498 +1921,20 @@ const Page = () => {
       },
     },
     {
-      field: 'locationManager',
-      headerName: 'Location Manager',
+      field: 'statusName',
+      headerName: 'Status',
       minWidth: 160,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
-          ) : (
-            <>
-              {params.value.length > 1 ? (
-                <AvatarGroup
-                  max={3}
-                  sx={{
-                    '& .MuiAvatarGroup-avatar': {
-                      height: 25,
-                      width: 25,
-                    },
-                  }}
-                >
-                  {params.value.map((user: any, index: number) => {
-                    return (
-                      <>
-                        <Tooltip title={user}>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                                '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
-                      </>
-                    );
-                  })}
-                </AvatarGroup>
-              ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                  ?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
-                    </>
-                  );
-                })
-              )}
-            </>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
       renderHeader: () => {
         return (
           <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Location Manager
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'siteStatus',
-      headerName: 'Site Status',
-      minWidth: 160,
-      flex: 0.1,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Site Status
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'structureType',
-      headerName: 'Structure Type',
-      minWidth: 160,
-      flex: 0.1,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Structure Type
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'structureHeight',
-      headerName: 'Structure Height (ft)',
-      minWidth: 200,
-      flex: 0.3,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                {'Structure Height (ft)'}
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'coTowerOwner',
-      headerName: 'Tower Owner',
-      minWidth: 260,
-      flex: 0.4,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Tower Owner
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'coAssetSiteNumber',
-      headerName: 'Tower Co Site Number',
-      minWidth: 300,
-      flex: 0.4,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Tower Co Site Number
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'siteAccessCombo',
-      headerName: 'Site Access Combo',
-      minWidth: 200,
-      flex: 0.3,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Site Access Combo
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'rfAntennaPanelCount',
-      headerName: 'RF-Antenna Panel Count',
-      minWidth: 260,
-      flex: 0.3,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                RF-Antenna Panel Count
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'coUtilityCompanyName',
-      headerName: 'Utility Company Name',
-      minWidth: 300,
-      flex: 0.4,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Utility Company Name
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'ndUtilityAccountNumber',
-      headerName: 'Utility Account Number',
-      minWidth: 260,
-      flex: 0.3,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Utility Account Number
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'ndUtilityPhone',
-      headerName: 'Utility Phone',
-      minWidth: 200,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Utility Phone
+              <Typography variant='subtitle2' fontWeight={600}>
+                Status
               </Typography>
             )}
           </>
@@ -2350,25 +1957,17 @@ const Page = () => {
       display: 'flex',
       renderCell: (params: any) => (
         <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              height={30}
-              width={30}
-            />
+          {isLoadingLocations ? (
+            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -2379,7 +1978,7 @@ const Page = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
       //console.log('category', category);
       if (category) {
@@ -2402,7 +2001,7 @@ const Page = () => {
 
   const allRowSelectionButtonClick = () => {
     //  setCheckboxSelectionVisibleOnly(false);
-    setSelectedRows(locationRowsV2.map((row) => row.id));
+    setSelectedRows(locationsData.map(row => row.id));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
   };
@@ -2410,7 +2009,7 @@ const Page = () => {
   const clearAllRowSelectionButton = () => {
     // setCheckboxSelectionVisibleOnly(false);
     setSelectedRows([]);
-    setAllRowSelectionButtonText(`Select all ${locationRowsV2.length} rows`);
+    setAllRowSelectionButtonText(`Select all ${totalCount} rows`);
     setAllRowSelectionModels(false);
     setClearAllRowSelection(false);
     setRowSelectionModel(false);
@@ -2418,12 +2017,12 @@ const Page = () => {
 
   useEffect(() => {
     console.log('selectedRows', selectedRows?.length);
-    if (checkboxSelectionVisibleOnly && selectedRows?.length >= paginationModel.pageSize) {
+    if (showPagination && checkboxSelectionVisibleOnly && selectedRows?.length >= paginationModel.pageSize) {
       setAllRowSelectionModels(true);
     } else {
       setAllRowSelectionModels(false);
     }
-  }, [selectedRows, checkboxSelectionVisibleOnly, paginationModel.pageSize]);
+  }, [selectedRows, checkboxSelectionVisibleOnly, paginationModel.pageSize, showPagination]);
 
   const getBase64ImageFromUrl = async (imageUrl: string): Promise<string> => {
     const response = await fetch(imageUrl);
@@ -2444,7 +2043,7 @@ const Page = () => {
 
     return `${localDate} ${localTime}`;
   };
-  const exceljsPreProcess = ({ workbook, worksheet }: any) => {
+  const exceljsPreProcess = ({ workbook, worksheet }: GridExceljsProcessInput) => {
     // Set document meta data
     workbook.creator = 'MUI-X team';
     workbook.created = new Date();
@@ -2453,7 +2052,8 @@ const Page = () => {
     worksheet.properties.defaultRowHeight = 20;
 
     // Add footer with the current UTC date and time
-    const currentUser = users[0]; // Assuming the user is the first one in the array
+    const { user } = useAuth();
+    const currentUser = user;
     const localDateTime = getLocalDateTime();
     const headerText = `Downloaded by: ${currentUser.name} | ${localDateTime}`;
 
@@ -2484,12 +2084,12 @@ const Page = () => {
       fgColor: { argb: 'FF0077C0' }, // Fill color blue
     };
   };
-  const exceljsPostProcess = ({ workbook, worksheet }) => {
+  const exceljsPostProcess = ({ workbook, worksheet }: GridExceljsProcessInput) => {
     // Get the header row
     const headerRow = worksheet.getRow(3);
 
     // Set styles for each cell in the header row
-    headerRow.eachCell((cell) => {
+    headerRow.eachCell(cell => {
       cell.font = {
         color: { argb: 'FFFFFFFF' }, // Set font color to white
       };
@@ -2549,10 +2149,11 @@ const Page = () => {
     //fileName: 'Locations',
     // customHeader: 'Custom Header for Print Export',
   };
+
   return (
     <>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: '1px solid',
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           marginTop: '8px',
@@ -2565,335 +2166,385 @@ const Page = () => {
             mt: 2,
           }}
         >
-          {/*<div style={{ height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)' }}>*/}
-          {/*  <StyledDataGrid*/}
-          {/*    rows={customFilteredRows}*/}
-          {/*    columns={columns}*/}
-          {/*    density={density}*/}
-          {/*    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}*/}
-          {/*    // sx={dataGridStylesListView}*/}
-          {/*    sx={{*/}
-          {/*      ...dataGridStylesListView, // Spread existing styles*/}
-          {/*      '@media print': {*/}
-          {/*        [`& .${gridClasses.columnHeader}`]: {*/}
-          {/*          backgroundColor: '#002672',*/}
-          {/*          color: '#FFFFFF',*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*    }}*/}
-          {/*    pagination={showPagination}*/}
-          {/*    getRowClassName={(params) => `super-app-theme--${params.row.status}`}*/}
-          {/*    checkboxSelection*/}
-          {/*    checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}*/}
-          {/*    paginationModel={paginationModel}*/}
-          {/*    onPaginationModelChange={setPaginationModel}*/}
-          {/*    disableRowSelectionOnClick*/}
-          {/*    disableAggregation*/}
-          {/*    disableRowGrouping*/}
-          {/*    initialState={{*/}
-          {/*      pagination: {*/}
-          {/*        paginationModel: {*/}
-          {/*          pageSize: 100,*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*      sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },*/}
-          {/*      columns: {*/}
-          {/*        columnVisibilityModel: {*/}
-          {/*          latitude: false,*/}
-          {/*          longitude: false,*/}
-          {/*          address: false,*/}
-          {/*          siteStatus: false,*/}
-          {/*          structureType: false,*/}
-          {/*          structureHeight: false,*/}
-          {/*          coTowerOwner: false,*/}
-          {/*          coAssetSiteNumber: false,*/}
-          {/*          siteAccessCombo: false,*/}
-          {/*          rfAntennaPanelCount: false,*/}
-          {/*          coUtilityCompanyName: false,*/}
-          {/*          ndUtilityAccountNumber: false,*/}
-          {/*          ndUtilityPhone: false,*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*    }}*/}
-          {/*    slots={{*/}
-          {/*      toolbar: CustomToolbar,*/}
-          {/*      noRowsOverlay: CustomNoRowsOverlay,*/}
-          {/*      noResultsOverlay: CustomNoResultOverlay,*/}
-          {/*    }}*/}
-          {/*    slotProps={{*/}
-          {/*      panel: {*/}
-          {/*        anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,*/}
-          {/*        ...(isFilterActive === false && {*/}
-          {/*          placement: 'bottom-end',*/}
-          {/*        }),*/}
-          {/*      },*/}
-          {/*      toolbar: {*/}
-          {/*        //setFilterButtonEl,*/}
-          {/*        setColumnsButtonEl,*/}
-          {/*        setFilterActive,*/}
-          {/*       */}
-          {/*        loadingState: loading,*/}
-          {/*        RowSelectionModel: rowSelectionModel,*/}
-          {/*        showFilterButton: false,*/}
-          {/*        onCustomFilterButtonClick,*/}
-          {/*        showCustomFilterButton: true,*/}
-          {/*        appliedFilterCount, // Use memoized filter count here*/}
-          {/*        resetFilters,*/}
-          {/*        showCustomGroupButton: true,*/}
-          {/*        customGroupButtonProps: {*/}
-          {/*          buttonText: 'Create',*/}
-          {/*          startIcon: faPlus,*/}
-          {/*          buttonVariant: 'contained',*/}
-          {/*          onButtonClick: () => {*/}
-          {/*            router.push(paths.dashboard.locations.createLoc);*/}
-          {/*            handleClose();*/}
-          {/*          },*/}
-          {/*          menuItems: [*/}
-          {/*            {*/}
-          {/*              icon: faLocationPlus,*/}
-          {/*              title: 'Create Location',*/}
-          {/*              onClick: () => {*/}
-          {/*                router.push(paths.dashboard.locations.createLoc);*/}
-          {/*                handleClose();*/}
-          {/*              },*/}
-          {/*            },*/}
-          {/*            {*/}
-          {/*              icon: faMapLocationDot,*/}
-          {/*              title: 'Create Bulk Locations',*/}
-          {/*              onClick: handleClose,*/}
-          {/*            },*/}
-          {/*          ],*/}
-          {/*        },*/}
-          {/*        onAllRowSelection: allRowSelectionModels,*/}
-          {/*        allRowSelectionText: (*/}
-          {/*          <>*/}
-          {/*            All <strong>{selectedRows?.length}</strong> locations on this page are*/}
-          {/*            selected.*/}
-          {/*          </>*/}
-          {/*        ),*/}
-          {/*        allRowSelectionButtonText: allRowSelectionButtonText,*/}
-          {/*        allRowSelectionButtonVarint: 'text',*/}
-          {/*        allRowSelectionButtonClick: () => {*/}
-          {/*          clearAllRowSelection*/}
-          {/*            ? clearAllRowSelectionButton()*/}
-          {/*            : allRowSelectionButtonClick();*/}
-          {/*        },*/}
-          {/*        onTrashButtonClick: () => {*/}
-          {/*          setDeleteDialogOpen(true);*/}
-          {/*        },*/}
-          {/*        showEllipsisButton: false,*/}
-          {/*        showEllipsisMenuButton: false,*/}
-          {/*        toolbarSwitchView: (*/}
-          {/*          <Box sx={{ borderRadius: '12px', overflow: 'hidden', display: 'flex' }}>*/}
-          {/*            <Box*/}
-          {/*              sx={{*/}
-          {/*                backgroundColor: switchView ? 'neutral.300' : 'primary.main',*/}
-          {/*                display: 'flex',*/}
-          {/*              }}*/}
-          {/*            >*/}
-          {/*              <IconButton*/}
-          {/*                sx={{*/}
-          {/*                  color: switchView ? 'common.black' : 'common.white',*/}
-          {/*                  width: '50px',*/}
-          {/*                }}*/}
-          {/*                onClick={() => {*/}
-          {/*                  setSwitchView(false);*/}
-          {/*                }}*/}
-          {/*              >*/}
-          {/*                <SvgIcon fontSize="small">*/}
-          {/*                  <FontAwesomeIcon icon={faList} />*/}
-          {/*                </SvgIcon>*/}
-          {/*              </IconButton>*/}
-          {/*            </Box>*/}
-          {/*            <Box*/}
-          {/*              sx={{*/}
-          {/*                backgroundColor: switchView ? 'primary.main' : 'neutral.300',*/}
-          {/*                display: 'flex',*/}
-          {/*              }}*/}
-          {/*            >*/}
-          {/*              <IconButton*/}
-          {/*                sx={{*/}
-          {/*                  color: switchView ? 'common.white' : 'common.black',*/}
-          {/*                  width: '50px',*/}
-          {/*                }}*/}
-          {/*                onClick={() => {*/}
-          {/*                  setSwitchView(true);*/}
-          {/*                }}*/}
-          {/*              >*/}
-          {/*                <SvgIcon fontSize="small">*/}
-          {/*                  <FontAwesomeIcon icon={faMapLocation} />*/}
-          {/*                </SvgIcon>*/}
-          {/*              </IconButton>*/}
-          {/*            </Box>*/}
-          {/*          </Box>*/}
-          {/*        ),*/}
-          {/*        // onRowSelectionModelChange: (newRowSelectionModel: any) => {*/}
-          {/*        //   setCheckboxSelectionVisibleOnly(newRowSelectionModel.length === 0);*/}
-          {/*        //   setRowSelectionModel(newRowSelectionModel.length > 0);*/}
-          {/*        //   if (*/}
-          {/*        //     checkboxSelectionVisibleOnly &&*/}
-          {/*        //     newRowSelectionModel.length >= paginationModel.pageSize*/}
-          {/*        //   ) {*/}
-          {/*        //     setAllRowSelectionModels(true);*/}
-          {/*        //   }*/}
-          {/*        //   setSelectedRows(newRowSelectionModel);*/}
-          {/*        // },*/}
-          {/*      },*/}
-          {/*      columnsPanel: {*/}
-          {/*        sx: {*/}
-          {/*          '& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child':*/}
-          {/*            {*/}
-          {/*              display: 'none',*/}
-          {/*            },*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*    }}*/}
-          {/*    rowSelectionModel={selectedRows}*/}
-          {/*    onRowSelectionModelChange={(newRowSelectionModel) => {*/}
-          {/*      if (newRowSelectionModel.length === 0) {*/}
-          {/*        setCheckboxSelectionVisibleOnly(true);*/}
-          {/*        setRowSelectionModel(false); // Ensure this state is updated*/}
-          {/*      } else {*/}
-          {/*        setRowSelectionModel(true); // Ensure this state is updated*/}
-          {/*      }*/}
-          {/*      if (*/}
-          {/*        checkboxSelectionVisibleOnly &&*/}
-          {/*        newRowSelectionModel.length >= paginationModel.pageSize*/}
-          {/*      ) {*/}
-          {/*        setAllRowSelectionModels(true);*/}
-          {/*      }*/}
-          {/*      setSelectedRows(newRowSelectionModel);*/}
-          {/*    }}*/}
-          {/*  />*/}
-          {/*  /!* <StyledDataGrid*/}
-          {/*    rows={locationRowsV2}*/}
-          {/*    columns={columns}*/}
-          {/*    density={density}*/}
-          {/*    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}*/}
-          {/*    sx={dataGridStylesListView}*/}
-          {/*    pagination*/}
-          {/*    getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}*/}
-          {/*    //pageSizeOptions={[25, 50, 100]}*/}
-          {/*    checkboxSelection*/}
-          {/*    checkboxSelectionVisibleOnly={checkboxSelectionVisibleOnly}*/}
-          {/*    paginationModel={paginationModel}*/}
-          {/*    onPaginationModelChange={setPaginationModel}*/}
-          {/*    disableRowSelectionOnClick*/}
-          {/*    disableAggregation*/}
-          {/*    disableRowGrouping*/}
-          {/*    initialState={{*/}
-          {/*      pagination: {*/}
-          {/*        paginationModel: {*/}
-          {/*          pageSize: 100,*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*      sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },*/}
-          {/*      columns: {*/}
-          {/*        columnVisibilityModel: {*/}
-          {/*          latitude: false,*/}
-          {/*          longitude: false,*/}
-          {/*          address: false,*/}
-          {/*          siteStatus: false,*/}
-          {/*          structureType: false,*/}
-          {/*          structureHeight: false,*/}
-          {/*          coTowerOwner: false,*/}
-          {/*          coAssetSiteNumber: false,*/}
-          {/*          siteAccessCombo: false,*/}
-          {/*          rfAntennaPanelCount: false,*/}
-          {/*          coUtilityCompanyName: false,*/}
-          {/*          ndUtilityAccountNumber: false,*/}
-          {/*          ndUtilityPhone: false,*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*    }}*/}
-          {/*    slots={{*/}
-          {/*      toolbar: () => (*/}
-          {/*        // setFilterButtonEl,*/}
-          {/*        // setColumnsButtonEl,*/}
-          {/*        // setFilterActive,*/}
-          {/*        <CustomToolbar*/}
-          {/*          loadingState={loading}*/}
-          {/*          RowSelectionModel={rowSelectionModel}*/}
-          {/*          showCustomMenuButton={true}*/}
-          {/*          customMenuButtonProps={{*/}
-          {/*            buttonText: 'Create',*/}
-          {/*            startIcon: faPlus,*/}
-          {/*            buttonVariant: 'contained',*/}
-          {/*            menuItems: [*/}
-          {/*              {*/}
-          {/*                icon: faLocationPlus,*/}
-          {/*                title: 'Create Location',*/}
-          {/*                text: 'Add a location',*/}
-          {/*                onClick: () => {*/}
-          {/*                  router.push(paths.dashboard.locations.createLoc);*/}
-          {/*                  handleClose();*/}
-          {/*                },*/}
-          {/*              },*/}
-          {/*              {*/}
-          {/*                icon: faMapLocationDot,*/}
-          {/*                title: 'Create Bulk Locations',*/}
-          {/*                text: 'Add bulk location',*/}
-          {/*                onClick: handleClose,*/}
-          {/*              },*/}
-          {/*            ],*/}
-          {/*          }}*/}
-          {/*          onAllRowSelection={allRowSelectionModels}*/}
-          {/*          allRowSelectionText={*/}
-          {/*            <>*/}
-          {/*              All <strong>{selectedRows?.length} </strong> locations on this page are*/}
-          {/*              selected.*/}
-          {/*            </>*/}
-          {/*          }*/}
-          {/*          allRowSelectionButtonText={allRowSelectionButtonText}*/}
-          {/*          allRowSelectionButtonVarint="text"*/}
-          {/*          allRowSelectionButtonClick={() => {*/}
-          {/*            {*/}
-          {/*              clearAllRowSelection*/}
-          {/*                ? clearAllRowSelectionButton()*/}
-          {/*                : allRowSelectionButtonClick();*/}
-          {/*            }*/}
-          {/*          }}*/}
-          {/*          onTrashButtonClick={() => {*/}
-          {/*            setDialogOpen(true);*/}
-          {/*          }}*/}
-          {/*          showEllipsisButton={false}*/}
-          {/*          showEllipsisMenuButton={false}*/}
-          {/*        />*/}
-          {/*      ),*/}
-          {/*      noRowsOverlay: CustomNoRowsOverlay,*/}
-          {/*      noResultsOverlay: CustomNoResultOverlay,*/}
-          {/*    }}*/}
-          {/*    slotProps={{*/}
-          {/*      // panel: { anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl },*/}
-          {/*      columnsPanel: {*/}
-          {/*        sx: {*/}
-          {/*          [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:*/}
-          {/*            {*/}
-          {/*              display: 'none',*/}
-          {/*            },*/}
-          {/*        },*/}
-          {/*      },*/}
-          {/*    }}*/}
-          {/*    rowSelectionModel={selectedRows}*/}
-          {/*    onRowSelectionModelChange={(newRowSelectionModel: any) => {*/}
-          {/*      if (newRowSelectionModel.length === 0) {*/}
-          {/*        setCheckboxSelectionVisibleOnly(true);*/}
-          {/*      }*/}
-          {/*      {*/}
-          {/*        newRowSelectionModel.length > 0*/}
-          {/*          ? setRowSelectionModel(true)*/}
-          {/*          : setRowSelectionModel(false);*/}
-          {/*      }*/}
-          {/*      if (*/}
-          {/*        checkboxSelectionVisibleOnly &&*/}
-          {/*        newRowSelectionModel.length >= paginationModel.pageSize*/}
-          {/*      ) {*/}
-          {/*        setAllRowSelectionModels(true);*/}
-          {/*      }*/}
-          {/*      setSelectedRows(newRowSelectionModel);*/}
-          {/*    }}*/}
-          {/*  /> *!/*/}
-          {/*</div>*/}
+          <div style={{ height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)' }}>
+            <StyledDataGrid
+              rows={customFilteredRows}
+              columns={columns}
+              density={density}
+              onDensityChange={newDensity => setDensity(newDensity)}
+              // sx={dataGridStylesListView}
+              sx={{
+                ...dataGridStylesListView, // Spread existing styles
+                '@media print': {
+                  [`& .${gridClasses.columnHeader}`]: {
+                    backgroundColor: '#002672',
+                    color: '#FFFFFF',
+                  },
+                },
+              }}
+              pagination={showPagination}
+              paginationMode='server'
+              getRowClassName={params => `super-app-theme--${params.row.status}`}
+              checkboxSelection
+              checkboxSelectionVisibleOnly={showPagination ? checkboxSelectionVisibleOnly : false}
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              rowCount={totalCount}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterMode='server'
+              filterModel={filterModel}
+              onFilterModelChange={onFilterChange}
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
+                },
+                sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
+                columns: {
+                  columnVisibilityModel: {
+                    latitude: false,
+                    longitude: false,
+                    address: false,
+                    siteStatus: false,
+                    structureType: false,
+                    structureHeight: false,
+                    coTowerOwner: false,
+                    coAssetSiteNumber: false,
+                    siteAccessCombo: false,
+                    rfAntennaPanelCount: false,
+                    coUtilityCompanyName: false,
+                    ndUtilityAccountNumber: false,
+                    ndUtilityPhone: false,
+                  },
+                },
+              }}
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  setFilterButtonEl,
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  excelOptions: excelOptions,
+                  loadingState: isLoadingLocations || isFiltering,
+                  RowSelectionModel: rowSelectionModel,
+                  showFilterButton: true,
+                  showCustomFilterButton: false,
+                  onCustomFilterButtonClick,
+                  appliedFilterCount, // Use memoized filter count here
+                  resetFilters,
+                  isFiltering, // Pass filtering state to toolbar
+                  pendingFilters, // Pass pending filters for visual feedback
+                  showCustomGroupButton: true,
+                  customGroupButtonProps: {
+                    buttonText: 'Create',
+                    startIcon: faPlus,
+                    buttonVariant: 'contained',
+                    onButtonClick: () => {
+                      router.push(paths.dashboard.locations.createLoc);
+                      handleClose();
+                    },
+                    menuItems: [
+                      {
+                        icon: faLocationPlus,
+                        title: 'Create Location',
+                        onClick: () => {
+                          router.push(paths.dashboard.locations.createLoc);
+                          handleClose();
+                        },
+                      },
+                      {
+                        icon: faMapLocationDot,
+                        title: 'Create Bulk Locations',
+                        onClick: handleClose,
+                      },
+                    ],
+                  },
+                  onAllRowSelection: allRowSelectionModels,
+                  allRowSelectionText: (
+                    <>
+                      All <strong>{selectedRows?.length}</strong> locations on this page are selected.
+                    </>
+                  ),
+                  allRowSelectionButtonText: allRowSelectionButtonText,
+                  allRowSelectionButtonVarint: 'text',
+                  allRowSelectionButtonClick: () => {
+                    clearAllRowSelection ? clearAllRowSelectionButton() : allRowSelectionButtonClick();
+                  },
+                  onTrashButtonClick: () => {
+                    setDeleteDialogOpen(true);
+                  },
+                  showExportButton: true,
+                  onExportButtonClick: handleExportButtonClick,
+                  exportButtonText: 'Export',
+                  exportButtonIcon: faDownload,
+                  exportAnchorEl: exportAnchorEl,
+                  setExportAnchorEl: setExportAnchorEl,
+                  openExportMenu: openExportMenu,
+                  handleExportMenuClose: handleExportMenuClose,
+                  csvOptions: {
+                    fileName: 'Locations Export',
+                    delimiter: ',',
+                    utf8WithBom: true,
+                  },
+                  printOptions: {
+                    allColumns: false,
+                    fields: [
+                      'locationCode',
+                      'latitude',
+                      'longitude',
+                      'address',
+                      'stateName',
+                      'cityName',
+                      'regionName',
+                      'ownerName',
+                      'locationTypeName',
+                      'statusName',
+                    ],
+                  },
+                  exportMenuItems: [
+                    {
+                      label: 'Export',
+                      icon: faDownload,
+                      onClick: () => {
+                        handleExport('CSV');
+                        handleExportMenuClose();
+                      },
+                    },
+                    {
+                      label: 'Print',
+                      icon: faArrowsRotate,
+                      onClick: () => {
+                        handleExport('Print');
+                        handleExportMenuClose();
+                      },
+                    },
+                  ],
+                  showEllipsisButton: false,
+                  showEllipsisMenuButton: false,
+                  toolbarSwitchView: (
+                    <Box sx={{ borderRadius: '12px', overflow: 'hidden', display: 'flex' }}>
+                      <Box
+                        sx={{
+                          backgroundColor: switchView ? 'neutral.300' : 'primary.main',
+                          display: 'flex',
+                        }}
+                      >
+                        <IconButton
+                          sx={{
+                            color: switchView ? 'common.black' : 'common.white',
+                            width: '50px',
+                          }}
+                          onClick={() => {
+                            setSwitchView(false);
+                          }}
+                        >
+                          <SvgIcon fontSize='small'>
+                            <FontAwesomeIcon icon={faList} />
+                          </SvgIcon>
+                        </IconButton>
+                      </Box>
+                      <Box
+                        sx={{
+                          backgroundColor: switchView ? 'primary.main' : 'neutral.300',
+                          display: 'flex',
+                        }}
+                      >
+                        <IconButton
+                          sx={{
+                            color: switchView ? 'common.white' : 'common.black',
+                            width: '50px',
+                          }}
+                          onClick={() => {
+                            setSwitchView(true);
+                          }}
+                        >
+                          <SvgIcon fontSize='small'>
+                            <FontAwesomeIcon icon={faMapLocation} />
+                          </SvgIcon>
+                        </IconButton>
+                      </Box>
+                    </Box>
+                  ),
+                  // onRowSelectionModelChange: (newRowSelectionModel: any) => {
+                  //   setCheckboxSelectionVisibleOnly(newRowSelectionModel.length === 0);
+                  //   setRowSelectionModel(newRowSelectionModel.length > 0);
+                  //   if (
+                  //     checkboxSelectionVisibleOnly &&
+                  //     newRowSelectionModel.length >= paginationModel.pageSize
+                  //   ) {
+                  //     setAllRowSelectionModels(true);
+                  //   }
+                  //   setSelectedRows(newRowSelectionModel);
+                  // },
+                },
+                columnsPanel: {
+                  sx: {
+                    '& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child': {
+                      display: 'none',
+                    },
+                  },
+                },
+              }}
+              rowSelectionModel={selectedRows}
+              onRowSelectionModelChange={newRowSelectionModel => {
+                if (newRowSelectionModel.length === 0) {
+                  setCheckboxSelectionVisibleOnly(true);
+                  setRowSelectionModel(false); // Ensure this state is updated
+                } else {
+                  setRowSelectionModel(true); // Ensure this state is updated
+                }
+                if (showPagination && checkboxSelectionVisibleOnly && newRowSelectionModel.length >= paginationModel.pageSize) {
+                  setAllRowSelectionModels(true);
+                }
+                setSelectedRows(newRowSelectionModel);
+              }}
+            />
+            {/* <StyledDataGrid
+              rows={locationRowsV2}
+              columns={columns}
+              density={density}
+              onDensityChange={(newDensity) => setDensity(newDensity)}
+              sx={dataGridStylesListView}
+              pagination
+              getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
+              //pageSizeOptions={[25, 50, 100]}
+              checkboxSelection
+              checkboxSelectionVisibleOnly={showPagination ? checkboxSelectionVisibleOnly : false}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
+                },
+                sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
+                columns: {
+                  columnVisibilityModel: {
+                    latitude: false,
+                    longitude: false,
+                    address: false,
+                    siteStatus: false,
+                    structureType: false,
+                    structureHeight: false,
+                    coTowerOwner: false,
+                    coAssetSiteNumber: false,
+                    siteAccessCombo: false,
+                    rfAntennaPanelCount: false,
+                    coUtilityCompanyName: false,
+                    ndUtilityAccountNumber: false,
+                    ndUtilityPhone: false,
+                  },
+                },
+              }}
+              slots={{
+                toolbar: () => (
+                  // setFilterButtonEl,
+                  // setColumnsButtonEl,
+                  // setFilterActive,
+                  <CustomToolbar
+                    loadingState={loading}
+                    RowSelectionModel={rowSelectionModel}
+                    showCustomMenuButton={true}
+                    customMenuButtonProps={{
+                      buttonText: 'Create',
+                      startIcon: faPlus,
+                      buttonVariant: 'contained',
+                      menuItems: [
+                        {
+                          icon: faLocationPlus,
+                          title: 'Create Location',
+                          text: 'Add a location',
+                          onClick: () => {
+                            router.push(paths.dashboard.locations.createLoc);
+                            handleClose();
+                          },
+                        },
+                        {
+                          icon: faMapLocationDot,
+                          title: 'Create Bulk Locations',
+                          text: 'Add bulk location',
+                          onClick: handleClose,
+                        },
+                      ],
+                    }}
+                    onAllRowSelection={allRowSelectionModels}
+                    allRowSelectionText={
+                      <>
+                        All <strong>{selectedRows?.length} </strong> locations on this page are
+                        selected.
+                      </>
+                    }
+                    allRowSelectionButtonText={allRowSelectionButtonText}
+                    allRowSelectionButtonVarint="text"
+                    allRowSelectionButtonClick={() => {
+                      {
+                        clearAllRowSelection
+                          ? clearAllRowSelectionButton()
+                          : allRowSelectionButtonClick();
+                      }
+                    }}
+                    onTrashButtonClick={() => {
+                      setDialogOpen(true);
+                    }}
+                    showEllipsisButton={false}
+                    showEllipsisMenuButton={false}
+                  />
+                ),
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                // panel: { anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl },
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
+                      {
+                        display: 'none',
+                      },
+                  },
+                },
+              }}
+              rowSelectionModel={selectedRows}
+              onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                if (newRowSelectionModel.length === 0) {
+                  setCheckboxSelectionVisibleOnly(true);
+                }
+                {
+                  newRowSelectionModel.length > 0
+                    ? setRowSelectionModel(true)
+                    : setRowSelectionModel(false);
+                }
+                if (
+                  showPagination &&
+                  checkboxSelectionVisibleOnly &&
+                  newRowSelectionModel.length >= paginationModel.pageSize
+                ) {
+                  setAllRowSelectionModels(true);
+                }
+                setSelectedRows(newRowSelectionModel);
+              }}
+            /> */}
+          </div>
         </Card>
       ) : (
         <Card
@@ -2904,25 +2555,14 @@ const Page = () => {
           <Grid
             container
             spacing={2}
-            className="custom-toolbar-container"
+            className='custom-toolbar-container'
             sx={{
               padding: '21px 26px 13px 24px',
               borderBottom: `1px solid ${theme.palette.divider}`,
             }}
           >
-            <Grid
-              xs={9}
-              md={9}
-              lg={9}
-              xl={9}
-              padding={0}
-            >
-              <Stack
-                alignItems={{ xs: 'flex-start', lg: 'center' }}
-                direction={{ xs: 'column', lg: 'row' }}
-                flexWrap="wrap"
-                spacing={2}
-              >
+            <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
+              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                 {/* <CustomMenuButton
                   buttonVariant="contained"
                   buttonText={'Create'}
@@ -2947,7 +2587,7 @@ const Page = () => {
                 /> */}
 
                 <CustomGroupButton
-                  buttonVariant="contained"
+                  buttonVariant='contained'
                   buttonText={'Create'}
                   onButtonClick={() => {
                     router.push(paths.dashboard.locations.createLoc);
@@ -2970,14 +2610,7 @@ const Page = () => {
                 />
               </Stack>
             </Grid>
-            <Grid
-              xs={3}
-              md={3}
-              lg={3}
-              xl={3}
-              padding={0}
-              sx={{ display: 'flex', justifyContent: 'flex-end' }}
-            >
+            <Grid xs={3} md={3} lg={3} xl={3} padding={0} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Box
                 sx={{
                   overflow: 'hidden',
@@ -3006,7 +2639,7 @@ const Page = () => {
                       setSwitchView(false);
                     }}
                   >
-                    <SvgIcon fontSize="small">
+                    <SvgIcon fontSize='small'>
                       <FontAwesomeIcon icon={faList} />
                     </SvgIcon>
                   </IconButton>
@@ -3032,7 +2665,7 @@ const Page = () => {
                       setSwitchView(true);
                     }}
                   >
-                    <SvgIcon fontSize="small">
+                    <SvgIcon fontSize='small'>
                       <FontAwesomeIcon icon={faMapLocation} />
                     </SvgIcon>
                   </IconButton>
@@ -3059,7 +2692,7 @@ const Page = () => {
         </Card>
       )}
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -3090,35 +2723,30 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location'}
         content={
           <>
-            <Typography variant="body2">
-              Are you sure you want to delete the selected location?
-            </Typography>
-            <Typography variant="body2">
-              Note: Deleting this location will remove all the data associated with it, including:
-            </Typography>
+            <Typography variant='body2'>Are you sure you want to delete the selected location?</Typography>
+            <Typography variant='body2'>Note: Deleting this location will remove all the data associated with it, including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Projects</Typography>
+                  <Typography variant='body2'>Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Tickets</Typography>
+                  <Typography variant='body2'>Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Assets</Typography>
+                  <Typography variant='body2'>Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Media</Typography>
+                  <Typography variant='body2'>Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant="body2">
-              The location will also not be seen on any dashboards or analytics and neither will it
-              appear in any search or filters across the system
+            <Typography variant='body2'>
+              The location will also not be seen on any dashboards or analytics and neither will it appear in any search or filters across the system
             </Typography>
           </>
         }
@@ -3129,7 +2757,11 @@ const Page = () => {
         }}
         Button2={() => {
           setDialogOpen(false);
-          showSnackbar('error', 'FL04A - Location Deleted!');
+          // Get the selected location ID from the current row
+          const selectedLocationId = selectedRows.length > 0 ? selectedRows[0] : null;
+          if (selectedLocationId) {
+            handleDeleteLocation(selectedLocationId.toString());
+          }
         }}
       />
 
@@ -3137,36 +2769,30 @@ const Page = () => {
         isOpen={isDeleteDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location(s)'}
         content={
           <>
-            <Typography variant="body2">
-              Are you sure you want to delete the selected location(s)?
-            </Typography>
-            <Typography variant="body2">
-              Note: Deleting these location(s) will remove all the data associated with them,
-              including:
-            </Typography>
+            <Typography variant='body2'>Are you sure you want to delete the selected location(s)?</Typography>
+            <Typography variant='body2'>Note: Deleting these location(s) will remove all the data associated with them, including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Projects</Typography>
+                  <Typography variant='body2'>Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Tickets</Typography>
+                  <Typography variant='body2'>Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Assets</Typography>
+                  <Typography variant='body2'>Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Media</Typography>
+                  <Typography variant='body2'>Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant="body2">
-              The location(s) will also not be seen on any dashboards or analytics and neither will
-              they appear in any search or filters across the system
+            <Typography variant='body2'>
+              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any search or filters across the system
             </Typography>
           </>
         }
@@ -3177,7 +2803,11 @@ const Page = () => {
         }}
         Button2={() => {
           setDeleteDialogOpen(false);
-          showSnackbar('error', 'Selected Location(s) Deleted!');
+          // Get the selected location IDs
+          const selectedLocationIds = selectedRows.map(id => id.toString());
+          if (selectedLocationIds.length > 0) {
+            handleBatchDeleteLocations(selectedLocationIds);
+          }
         }}
       />
 
@@ -3185,7 +2815,7 @@ const Page = () => {
         isOpen={editDrawerCancelDialogOpen}
         onClose={handleDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Unsaved Data'}
         content={'Do you really want to close? All unsaved data will be lost.'}
         button1Text={'Close'}
@@ -3215,7 +2845,7 @@ const Page = () => {
               columns={columnsDrawer}
               className="editableDrawerTables"
               density={density}
-              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              onDensityChange={(newDensity) => setDensity(newDensity)}
               sx={dataGridStylesDrawerListView}
               pagination
               getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
@@ -3329,15 +2959,8 @@ const Page = () => {
         title={'Locations'}
         subTitle={'Select Columns'}
         content={
-          <Grid
-            container
-            spacing={4}
-          >
-            <Grid
-              xl={12}
-              lg={12}
-              sx={{ margin: '0 auto' }}
-            >
+          <Grid container spacing={4}>
+            <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
               <Card>
                 <CardContent
                   sx={{
@@ -3346,57 +2969,29 @@ const Page = () => {
                     },
                   }}
                 >
-                  <Grid
-                    container
-                    spacing={3}
-                  >
-                    <Grid
-                      xs={12}
-                      md={4}
-                    >
+                  <Grid container spacing={3}>
+                    <Grid xs={12} md={4}>
                       <Stack>
-                        <Typography variant="h6">Locations</Typography>
-                        <Typography variant="body2">
-                          Create and manage location details for comprehensive tracking and
-                          organization
-                        </Typography>
+                        <Typography variant='h6'>Locations</Typography>
+                        <Typography variant='body2'>Create and manage location details for comprehensive tracking and organization</Typography>
                       </Stack>
                     </Grid>
-                    <Grid
-                      xs={12}
-                      md={8}
-                    >
+                    <Grid xs={12} md={8}>
                       <Stack spacing={2}>
-                        <Grid
-                          container
-                          spacing={3}
-                        >
-                          <Grid
-                            lg={10}
-                            md={12}
-                            xs={12}
-                            sx={{ order: { xs: '2', md: '1' } }}
-                          >
+                        <Grid container spacing={3}>
+                          <Grid lg={10} md={12} xs={12} sx={{ order: { xs: '2', md: '1' } }}>
                             <Stack spacing={2}>
-                              <Grid
-                                container
-                                spacing={2}
-                              >
+                              <Grid container spacing={2}>
                                 {selectColumns.map((item, index) => {
                                   const isItemSelected = isSelected(item.id);
                                   return (
-                                    <Grid
-                                      lg={4}
-                                      md={6}
-                                      xs={12}
-                                      key={index}
-                                    >
+                                    <Grid lg={4} md={6} xs={12} key={index}>
                                       <FormControlLabel
                                         disabled={item.disabled}
                                         control={
                                           <Checkbox
                                             checked={isItemSelected}
-                                            onClick={(event) => handleClick(event, item.id)}
+                                            onClick={event => handleClick(event, item.id)}
                                             defaultChecked={item.defaultChecked}
                                           />
                                         }
@@ -3417,13 +3012,8 @@ const Page = () => {
                               order: { xs: '1', md: '2' },
                             }}
                           >
-                            <Link
-                              sx={{ cursor: 'pointer' }}
-                              onClick={handleSelectAllClick}
-                            >
-                              {selected.length == selectColumns.length
-                                ? 'Unselect All'
-                                : 'Select All'}
+                            <Link sx={{ cursor: 'pointer' }} onClick={handleSelectAllClick}>
+                              {selected.length == selectColumns.length ? 'Unselect All' : 'Select All'}
                             </Link>
                           </Grid>
                         </Grid>
@@ -3438,11 +3028,7 @@ const Page = () => {
         fullWidthDrawer={true}
         actionButton={
           <>
-            <Button
-              onClick={columnDrawerClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={columnDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
@@ -3450,7 +3036,7 @@ const Page = () => {
                 columnDrawerClose();
                 editDrawerOpen();
               }}
-              variant="contained"
+              variant='contained'
             >
               Continue
             </Button>
@@ -3467,33 +3053,27 @@ const Page = () => {
           <>
             {batchDrawerWarning && (
               <Stack
-                direction="row"
+                direction='row'
                 gap={2}
-                justifyContent="space-between"
-                alignItems="center"
+                justifyContent='space-between'
+                alignItems='center'
                 padding={2}
                 mb={2}
                 sx={{ backgroundColor: error.light, borderRadius: 1.5 }}
               >
                 <Stack>
-                  <Typography
-                    variant="body1"
-                    color="text.primary"
-                  >
+                  <Typography variant='body1' color='text.primary'>
                     Are you sure you want to discard all the changes?
                   </Typography>
                 </Stack>
-                <Stack
-                  direction="row"
-                  gap={2}
-                >
+                <Stack direction='row' gap={2}>
                   <Button
                     onClick={() => {
                       setBatchDrawerWarning(false);
                     }}
-                    variant="text"
+                    variant='text'
                     sx={{ color: 'inherit' }}
-                    size="small"
+                    size='small'
                   >
                     No
                   </Button>
@@ -3502,25 +3082,22 @@ const Page = () => {
                       showSnackbar('error', 'All changes has been discard');
                       batchDrawerClose();
                     }}
-                    variant="contained"
-                    color="error"
-                    size="small"
+                    variant='contained'
+                    color='error'
+                    size='small'
                   >
                     Discard
                   </Button>
                 </Stack>
               </Stack>
             )}
-            <Scrollbar
-              sx={{ maxHeight: batchDrawerWarning ? 'calc(100vh - 206px)' : 'calc(100vh - 122px)' }}
-            >
+            <Scrollbar sx={{ maxHeight: batchDrawerWarning ? 'calc(100vh - 206px)' : 'calc(100vh - 122px)' }}>
               <Grid container>
                 {drawerPanelOpen && (
                   <Grid lg={4}>
                     <Card
                       sx={{
-                        backgroundColor: (theme) =>
-                          theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                        backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                       }}
                     >
                       <CardContent
@@ -3530,17 +3107,8 @@ const Page = () => {
                           height: 'calc(100vh - 122px)',
                         }}
                       >
-                        <Stack
-                          display="flex"
-                          flexDirection="column"
-                          justifyContent="space-between"
-                          sx={{ height: '100%' }}
-                        >
-                          <Stack
-                            direction="column"
-                            spacing={3}
-                            sx={{ height: '100%' }}
-                          >
+                        <Stack display='flex' flexDirection='column' justifyContent='space-between' sx={{ height: '100%' }}>
+                          <Stack direction='column' spacing={3} sx={{ height: '100%' }}>
                             <Stack
                               sx={{
                                 backgroundColor: green.main,
@@ -3550,49 +3118,26 @@ const Page = () => {
                                 color: 'common.white',
                               }}
                             >
-                              <SvgIcon
-                                sx={{ color: 'common.white', fontSize: '50px', margin: 'auto' }}
-                              >
+                              <SvgIcon sx={{ color: 'common.white', fontSize: '50px', margin: 'auto' }}>
                                 <FontAwesomeIcon icon={faClipboardListCheck} />
                               </SvgIcon>
                             </Stack>
-                            <Stack
-                              direction="column"
-                              spacing={1}
-                            >
-                              <Typography variant="h6">
-                                How our smart batch processing work
+                            <Stack direction='column' spacing={1}>
+                              <Typography variant='h6'>How our smart batch processing work</Typography>
+                              <Typography variant='body2' color='text.secondary' mt={1}>
+                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum
+                                dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit
+                                amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
                               </Typography>
-                              <Typography
-                                variant="body2"
-                                color="text.secondary"
-                                mt={1}
-                              >
-                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum
-                                dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit
-                                amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet,
-                                consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur
-                                adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing
-                                elit.
-                              </Typography>
-                              <Button
-                                variant="outlined"
-                                color="primary"
-                                size="small"
-                                sx={{ width: '105px' }}
-                              >
+                              <Button variant='outlined' color='primary' size='small' sx={{ width: '105px' }}>
                                 Read More
                               </Button>
                             </Stack>
                           </Stack>
-                          <Stack
-                            direction="column"
-                            spacing={1}
-                            sx={{ mt: 'auto' }}
-                          >
+                          <Stack direction='column' spacing={1} sx={{ mt: 'auto' }}>
                             <Button
-                              variant="outlined"
-                              color="primary"
+                              variant='outlined'
+                              color='primary'
                               startIcon={
                                 <SvgIcon>
                                   <FontAwesomeIcon icon={faFile} />
@@ -3602,8 +3147,8 @@ const Page = () => {
                               Help Center
                             </Button>
                             <Button
-                              variant="outlined"
-                              color="error"
+                              variant='outlined'
+                              color='error'
                               startIcon={
                                 <SvgIcon>
                                   <FontAwesomeIcon icon={faXmark} />
@@ -3620,57 +3165,41 @@ const Page = () => {
                   </Grid>
                 )}
                 <Grid lg={drawerPanelOpen ? 8 : 12}>
-                  <Stack
-                    spacing={2}
-                    pl={drawerPanelOpen ? 2 : 0}
-                    sx={{ width: '100%' }}
-                  >
-                    <Select
-                      value="Rooftop"
-                      fullWidth
-                    >
-                      <MenuItem value="Rooftop">Rooftop</MenuItem>
-                      <MenuItem value="Greenfield">Greenfield</MenuItem>
+                  <Stack spacing={2} pl={drawerPanelOpen ? 2 : 0} sx={{ width: '100%' }}>
+                    <Select value='Rooftop' fullWidth>
+                      <MenuItem value='Rooftop'>Rooftop</MenuItem>
+                      <MenuItem value='Greenfield'>Greenfield</MenuItem>
                     </Select>
-                    <Select
-                      value="Amarillo"
-                      fullWidth
-                    >
-                      <MenuItem value="Alum Springs">Alum Springs</MenuItem>
-                      <MenuItem value="Amarillo">Amarillo</MenuItem>
-                      <MenuItem value="Appleton">Appleton</MenuItem>
-                      <MenuItem value="Ardmore">Ardmore</MenuItem>
-                      <MenuItem value="Beaumont">Beaumont</MenuItem>
-                      <MenuItem value="Bedford">Bedford</MenuItem>
-                      <MenuItem value="Bent Mt">Bent Mt</MenuItem>
-                      <MenuItem value="Caney">Caney</MenuItem>
-                      <MenuItem value="Edmond">Edmond</MenuItem>
+                    <Select value='Amarillo' fullWidth>
+                      <MenuItem value='Alum Springs'>Alum Springs</MenuItem>
+                      <MenuItem value='Amarillo'>Amarillo</MenuItem>
+                      <MenuItem value='Appleton'>Appleton</MenuItem>
+                      <MenuItem value='Ardmore'>Ardmore</MenuItem>
+                      <MenuItem value='Beaumont'>Beaumont</MenuItem>
+                      <MenuItem value='Bedford'>Bedford</MenuItem>
+                      <MenuItem value='Bent Mt'>Bent Mt</MenuItem>
+                      <MenuItem value='Caney'>Caney</MenuItem>
+                      <MenuItem value='Edmond'>Edmond</MenuItem>
                     </Select>
-                    <Select
-                      value="KY"
-                      fullWidth
-                    >
-                      <MenuItem value="KY">KY</MenuItem>
-                      <MenuItem value="TX">TX</MenuItem>
-                      <MenuItem value="WI">WI</MenuItem>
-                      <MenuItem value="OK">OK</MenuItem>
-                      <MenuItem value="PA">PA</MenuItem>
-                      <MenuItem value="DE">DE</MenuItem>
-                      <MenuItem value="KS">KS</MenuItem>
-                      <MenuItem value="OK">OK</MenuItem>
-                      <MenuItem value="AZ">AZ</MenuItem>
-                      <MenuItem value="VA">VA</MenuItem>
+                    <Select value='KY' fullWidth>
+                      <MenuItem value='KY'>KY</MenuItem>
+                      <MenuItem value='TX'>TX</MenuItem>
+                      <MenuItem value='WI'>WI</MenuItem>
+                      <MenuItem value='OK'>OK</MenuItem>
+                      <MenuItem value='PA'>PA</MenuItem>
+                      <MenuItem value='DE'>DE</MenuItem>
+                      <MenuItem value='KS'>KS</MenuItem>
+                      <MenuItem value='OK'>OK</MenuItem>
+                      <MenuItem value='AZ'>AZ</MenuItem>
+                      <MenuItem value='VA'>VA</MenuItem>
                     </Select>
-                    <Select
-                      value="Mountain"
-                      fullWidth
-                    >
-                      <MenuItem value="Mountain">Mountain</MenuItem>
-                      <MenuItem value="Plains">Plains</MenuItem>
-                      <MenuItem value="Northeast">Northeast</MenuItem>
-                      <MenuItem value="Mid-Atlantic">Mid-Atlantic</MenuItem>
-                      <MenuItem value="South Central">South Central</MenuItem>
-                      <MenuItem value="Great Lakes">Great Lakes</MenuItem>
+                    <Select value='Mountain' fullWidth>
+                      <MenuItem value='Mountain'>Mountain</MenuItem>
+                      <MenuItem value='Plains'>Plains</MenuItem>
+                      <MenuItem value='Northeast'>Northeast</MenuItem>
+                      <MenuItem value='Mid-Atlantic'>Mid-Atlantic</MenuItem>
+                      <MenuItem value='South Central'>South Central</MenuItem>
+                      <MenuItem value='Great Lakes'>Great Lakes</MenuItem>
                     </Select>
                   </Stack>
                 </Grid>
@@ -3684,7 +3213,7 @@ const Page = () => {
               onClick={() => {
                 setBatchDrawerWarning(true);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -3694,7 +3223,7 @@ const Page = () => {
                 showSnackbar('success', '3 Locations has been Updated');
                 batchDrawerClose();
               }}
-              variant="contained"
+              variant='contained'
             >
               Save
             </Button>
@@ -3777,7 +3306,7 @@ const Page = () => {
         isOpen={batchDrawerDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location ?'}
         content={'Are you sure you want to delete ALU159 Location?'}
         button1Text={'No'}
@@ -3790,6 +3319,49 @@ const Page = () => {
           setBatchDrawerDialogOpen(false);
         }}
       />
+
+      {/* Progress Snackbar */}
+      <Snackbar
+        open={openSnackbar}
+        onClose={() => setOpenSnackbar(false)}
+        autoHideDuration={null}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            backgroundColor: theme.palette.warning.main,
+            color: 'white',
+          },
+        }}
+      >
+        <SnackbarContent
+          message={
+            <Box sx={{ width: '100%', minWidth: 200 }}>
+              <Typography variant='body1' sx={{ mb: 1, color: 'white' }}>
+                Deleting... {Math.round(deleteProgress)}%
+              </Typography>
+              <LinearProgress
+                variant='determinate'
+                value={deleteProgress}
+                sx={{
+                  '& .MuiLinearProgress-bar': {
+                    backgroundColor: 'white',
+                  },
+                  '& .MuiLinearProgress-root': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+                  },
+                }}
+              />
+            </Box>
+          }
+          action={
+            <IconButton size='small' aria-label='close' color='inherit' onClick={() => setOpenSnackbar(false)}>
+              <SvgIcon>
+                <path d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z' />
+              </SvgIcon>
+            </IconButton>
+          }
+        />
+      </Snackbar>
     </>
   );
 };
