@@ -12,30 +12,19 @@ interface NavInfoProps {
   subTitle?: string;
 }
 
-const NavInfo: FC<NavInfoProps> = (props) => {
+const NavInfo: FC<NavInfoProps> = props => {
   const paths = usePathname();
-  const pathNames = paths.split('/').filter((path) => path);
+  const pathNames = paths.split('/').filter(path => path);
   const { title = pathNames[pathNames.length - 1], onCreate, showProjectInfo, subTitle } = props;
 
   return (
     <>
-      <Stack
-        direction="column"
-        alignItems="start"
-      >
-        <Typography
-          variant="h2"
-          color="text.primary"
-          textTransform="capitalize"
-        >
+      <Stack direction='column' alignItems='start'>
+        <Typography variant='h2' color='text.primary' textTransform='capitalize'>
           {title}
         </Typography>
         {showProjectInfo && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mt: 1, pr: 2 }}
-          >
+          <Typography variant='body2' color='text.secondary' sx={{ mt: 1, pr: 2 }}>
             {subTitle}
           </Typography>
         )}
