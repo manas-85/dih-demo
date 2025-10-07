@@ -117,6 +117,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   const [openTooltipSectionId, setOpenTooltipSectionId] = useState<string | null>(null);
   const [openTooltipRightPanelId, setOpenTooltipRightPanelId] = useState<string | null>(null);
   const [openTooltipFieldId, setOpenTooltipFieldId] = useState<string | null>(null);
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState<boolean>(false);
+  const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
 
   // State to track original data and dirty state
   const [originalSections, setOriginalSections] = useState<Section[]>([]);
@@ -229,7 +231,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       );
 
       if (isDuplicate) {
-        showSnackbar('error', 'Dropdown option with same name already exists. Try changing the option name.');
+        showSnackbar('error', 'This value already exists in the list.');
         return;
       }
 
@@ -510,7 +512,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleSectionMenuDelete = () => {
     if (selectedSectionForMenu) {
-      handleDeleteSection(selectedSectionForMenu);
+      setSectionToDelete(selectedSectionForMenu);
+      setDeleteConfirmationOpen(true);
     }
     handleSectionMenuClose();
   };
@@ -869,6 +872,25 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleCloseTooltipField = () => {
     setOpenTooltipFieldId(null);
+  };
+
+  const handleConfirmDelete = () => {
+    if (sectionToDelete) {
+      try {
+        handleDeleteSection(sectionToDelete);
+        showSnackbar('success', 'Section deleted successfully.');
+      } catch (error) {
+        console.error('Error deleting section:', error);
+        showSnackbar('error', 'Unable to delete section. Please try again.');
+      }
+    }
+    setDeleteConfirmationOpen(false);
+    setSectionToDelete(null);
+  };
+
+  const handleCancelDelete = () => {
+    setDeleteConfirmationOpen(false);
+    setSectionToDelete(null);
   };
 
   const currentSection = sections.find(s => s.id === selectedSection);
