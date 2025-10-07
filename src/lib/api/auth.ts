@@ -29,7 +29,7 @@ class ApiAuthService implements AuthService {
     console.log('Base URL:', process.env.NEXT_PUBLIC_API_URL);
 
     try {
-      const response = await apiClient.get<ClientListResponse>(`/api/v1/auth/get-client-list?email=${email}`);
+      const response = await apiClient.get<ClientListResponse>(`/api/v1/auth/clients?email=${email}`);
       console.log('Client list response:', response.data);
 
       return response.data;

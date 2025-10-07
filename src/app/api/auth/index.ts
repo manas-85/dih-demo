@@ -170,7 +170,7 @@ class AuthApi {
             Value: incomingParameters.email,
           },
         ];
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'get-client-list', apiVersion, 'GET', Parameters);
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'auth', 'clients', apiVersion, 'GET', Parameters);
 
         const data = await handleApiCall<any>(() =>
           axios.get(apiURL, {
