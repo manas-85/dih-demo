@@ -393,7 +393,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
    * @param data - Widget data containing filter configuration
    */
   const handleWidgetClick = (data: any) => {
-    debugger;
+    
     console.log('Widget clicked:', data);
 
     // Update selected widget state
@@ -494,11 +494,11 @@ const Page = ({ bulkFormReset }: PageProps) => {
    */
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
-      debugger;
+      
       // Check if filters have actually changed (deep comparison via JSON)
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
-      debugger;
+      
       // console.log(filterOptions);
 
       // if (filterOptions && newFilterModel) {
@@ -1424,7 +1424,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
           }
         });
       }
-      debugger;
+      
 
       const response = await userApi.GetUserGridData(passingParams);
       console.log('User grid data response:', response);
@@ -1968,7 +1968,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
    * - queryOptions is used here for widget-based filtering, not grid filter panel
    */
   useEffect(() => {
-    debugger;
+    
     setTimeout(() => {
       loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, queryOptions);
     }, 10); // Wait 0.01 second after initial load

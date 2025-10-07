@@ -184,3 +184,16 @@ export type ConfigurationPublishResponseDTO = {
 export type Errors = {
   field?: string[];
 };
+
+
+export class LocationCategoryCreationResponseDTO {
+  id?: string;
+  name?: string;
+  description?: string;
+  version?: number;
+  createdAt?: string;
+  locationTypeId?: string;
+  error?: Errors | string
+  message?: string;
+  "retryAfter": 60
+}

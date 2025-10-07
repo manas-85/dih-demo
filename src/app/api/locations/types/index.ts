@@ -15,7 +15,7 @@ import {
   DataTypesConfigurationDTO,
   Section,
   DataConfigurationDraftResponse,
-  ConfigurationPublishResponseDTO,
+  ConfigurationPublishResponseDTO, LocationCategoryCreationResponseDTO,
 } from '@/types/location-types';
 
 class LocationTypeApi {
@@ -215,7 +215,7 @@ class LocationTypeApi {
    * @param {UpdateCategoryRequest} request
    * @returns {Promise<void>}
    */
-  async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<void> {
+  async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<LocationCategoryCreationResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Updating location category...');
@@ -226,14 +226,14 @@ class LocationTypeApi {
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
 
-        await handleApiCall<void>(() =>
+       let response= await handleApiCall<LocationCategoryCreationResponseDTO>(() =>
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
           })
         );
 
-        resolve();
+        resolve(response);
       } catch (error) {
         reject(handleApiError(error));
       }

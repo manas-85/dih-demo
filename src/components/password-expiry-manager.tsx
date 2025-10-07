@@ -78,7 +78,7 @@ export const PasswordExpiryManager: FC = () => {
 
   useEffect(() => {
     console.log('🔍 Password Expiry Manager - State:', { passwordExpiringSoon, daysUntilPasswordExpiry, pathname });
-    debugger;
+    
 
     // Check if password has expired (daysUntilPasswordExpiry === 0)
     if (passwordExpiringSoon && daysUntilPasswordExpiry === 0) {
