@@ -57,10 +57,6 @@ export interface UpdateCategoryRequest {
   description?: string;
 }
 
-export interface ApiErrorResponse {
-  error: string;
-}
-
 export class DraftConfiguration {
   draftId: string;
 }
@@ -185,7 +181,6 @@ export type Errors = {
   field?: string[];
 };
 
-
 export class LocationCategoryCreationResponseDTO {
   id?: string;
   name?: string;
@@ -193,7 +188,276 @@ export class LocationCategoryCreationResponseDTO {
   version?: number;
   createdAt?: string;
   locationTypeId?: string;
-  error?: Errors | string
+  error?: Errors | string;
   message?: string;
-  "retryAfter": 60
+  'retryAfter': 60;
+}
+// Location Data API Types
+
+export interface LocationGridRequest {
+  page: number;
+  pageSize: number;
+  sortModel?: SortModel[];
+  filterModel?: FilterModel;
+  globalSearch?: string;
+}
+
+export interface SortModel {
+  field: string;
+  sort: 'asc' | 'desc';
+}
+
+export interface FilterModel {
+  items: FilterItem[];
+  linkOperator: 'And' | 'Or';
+}
+
+export interface FilterItem {
+  field: string;
+  operator: string;
+  value: any;
+}
+
+export interface LocationGridResponse {
+  data: LocationGridItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface LocationGridItem {
+  id: string;
+  locationCode: string;
+  locationTypeName: string;
+  locationTypeId: string;
+  locationCategoryName: string;
+  locationCategoryId: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  regionName?: string;
+  regionId?: string;
+  cityName?: string;
+  cityId?: string;
+  stateName?: string;
+  stateId?: string;
+  statusName?: string;
+  statusId?: string;
+  ownerName?: string;
+  ownerId?: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  updatedBy: string;
+}
+
+export interface GridFilterOptionsResponse {
+  columns: GridColumn[];
+  timestamp: string;
+}
+
+export interface GridColumn {
+  field: string;
+  headerName: string;
+  dataType: string;
+  filterable: boolean;
+  sortable: boolean;
+  filterOperators: FilterOperator[];
+  filterOptions?: FilterOption[];
+  filterField?: string;
+}
+
+export interface FilterOperator {
+  value: string;
+  label: string;
+}
+
+export interface FilterOption {
+  value: string;
+  label: string;
+}
+
+export interface CreateLocationRequest {
+  locationCode: string;
+  locationTypeId: string;
+  locationCategoryId: string;
+  latitude: number;
+  longitude: number;
+  address: string;
+  regionId?: string;
+  cityId?: string;
+  stateId?: string;
+  ownerId?: string;
+  statusId?: string;
+  sections: LocationSection[];
+}
+
+export interface LocationSection {
+  locationSectionTemplateId: string;
+  isNotApplicable?: boolean;
+  instances: LocationInstance[];
+}
+
+export interface LocationInstance {
+  instanceNumber: number;
+  instanceName?: string;
+  isNotApplicable?: boolean;
+  fields: LocationField[];
+}
+
+export interface LocationField {
+  locationFieldTemplateId: string;
+  value?: string;
+  isNotApplicable?: boolean;
+  dropdownValueIds?: string[];
+}
+
+export interface CreateLocationResponse {
+  id: string;
+}
+
+export interface LocationDetailResponse {
+  id: string;
+  locationCode: string;
+  locationTypeId: string;
+  locationTypeName: string;
+  locationCategoryId: string;
+  locationCategoryName: string;
+  latitude: number;
+  longitude: number;
+  address: string;
+  regionId?: string;
+  regionName?: string;
+  cityId?: string;
+  cityName?: string;
+  stateId?: string;
+  stateName?: string;
+  ownerId?: string;
+  ownerName?: string;
+  statusId?: string;
+  statusName?: string;
+  sections: LocationSectionResponse[];
+  mediaFiles: MediaFile[];
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  updatedBy: string;
+}
+
+export interface LocationSectionResponse {
+  id: string;
+  locationSectionTemplateId: string;
+  sectionName: string;
+  isNotApplicable: boolean;
+  instances: LocationInstanceResponse[];
+}
+
+export interface LocationInstanceResponse {
+  id: string;
+  instanceNumber: number;
+  instanceName: string;
+  isNotApplicable: boolean;
+  fields: LocationFieldResponse[];
+}
+
+export interface LocationFieldResponse {
+  id: string;
+  locationFieldTemplateId: string;
+  fieldName: string;
+  displayName: string;
+  dataType: string;
+  value?: string;
+  isNotApplicable: boolean;
+  dropdownSelections: DropdownSelection[];
+}
+
+export interface DropdownSelection {
+  id: string;
+  dropdownGroupValueId: string;
+  value: string;
+  displayText: string;
+}
+
+export interface MediaFile {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  storagePath: string;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+export interface UpdateLocationRequest {
+  id: string;
+  locationCode: string;
+  latitude: number;
+  longitude: number;
+  address: string;
+  regionId?: string;
+  cityId?: string;
+  stateId?: string;
+  ownerId?: string;
+  statusId?: string;
+  sections: UpdateLocationSection[];
+}
+
+export interface UpdateLocationSection {
+  id?: string;
+  locationSectionTemplateId: string;
+  isNotApplicable?: boolean;
+  instances: UpdateLocationInstance[];
+}
+
+export interface UpdateLocationInstance {
+  id?: string;
+  instanceNumber: number;
+  instanceName?: string;
+  isNotApplicable?: boolean;
+  fields: UpdateLocationField[];
+}
+
+export interface UpdateLocationField {
+  id?: string;
+  locationFieldTemplateId: string;
+  value?: string;
+  isNotApplicable?: boolean;
+  dropdownValueIds?: string[];
+}
+
+export interface AddSectionInstanceRequest {
+  locationId: string;
+  locationSectionTemplateId: string;
+  instanceName?: string;
+  fields: LocationField[];
+}
+
+export interface AddSectionInstanceResponse {
+  instanceId: string;
+}
+
+export interface UploadMediaRequest {
+  locationId: string;
+  file: File;
+  sectionInstanceId?: string;
+  fieldResponseId?: string;
+}
+
+export interface UploadMediaResponse {
+  mediaFileId: string;
+}
+
+export interface LocationApiErrorResponse {
+  success?: boolean;
+  errors?: ApiError[];
+  error?: {
+    code: string;
+    message: string;
+  };
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
 }
