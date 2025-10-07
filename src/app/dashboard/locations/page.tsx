@@ -273,6 +273,7 @@ const Page = () => {
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [selectedRowId, setSelectedRowId] = React.useState<number | null>(null);
   const [batchDrawerDialogOpen, setBatchDrawerDialogOpen] = React.useState(false);
   const [editDrawerCancelDialogOpen, setEditDrawerCancelDialogOpen] = React.useState(false);
   const [drawerPanelOpen, setDrawerPanelOpen] = React.useState<boolean>(true);
@@ -396,6 +397,7 @@ const Page = () => {
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
+      debugger;
       setIsLoadingLocations(true);
       await locationsApi.deleteLocation(locationId);
       showSnackbar('success', 'Location deleted successfully');
@@ -426,6 +428,7 @@ const Page = () => {
     }
 
     try {
+      debugger;
       setIsLoadingLocations(true);
       setOpenSnackbar(true);
       setDeleteProgress(0);
@@ -881,6 +884,7 @@ const Page = () => {
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedRowId(rowId);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -919,6 +923,7 @@ const Page = () => {
     setDeleteDialogOpen(false);
     setBatchDrawerDialogOpen(false);
     setEditDrawerCancelDialogOpen(false);
+    setSelectedRowId(null);
   };
 
   const resetFilters = () => {
@@ -2757,10 +2762,10 @@ const Page = () => {
         }}
         Button2={() => {
           setDialogOpen(false);
-          // Get the selected location ID from the current row
-          const selectedLocationId = selectedRows.length > 0 ? selectedRows[0] : null;
-          if (selectedLocationId) {
-            handleDeleteLocation(selectedLocationId.toString());
+          debugger;
+          // Get the selected location ID from the stored row ID
+          if (selectedRowId) {
+            handleDeleteLocation(selectedRowId.toString());
           }
         }}
       />
@@ -2802,6 +2807,7 @@ const Page = () => {
           setDeleteDialogOpen(false);
         }}
         Button2={() => {
+          debugger;
           setDeleteDialogOpen(false);
           // Get the selected location IDs
           const selectedLocationIds = selectedRows.map(id => id.toString());
