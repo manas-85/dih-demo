@@ -116,8 +116,6 @@ class LocationTypeApi {
   async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -151,8 +149,6 @@ class LocationTypeApi {
   async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -186,7 +182,7 @@ class LocationTypeApi {
   async publishConfigurationDraft(draftId: string): Promise<ConfigurationPublishResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
+        console.log('🔄 Entering in publish Configuration Draft');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;

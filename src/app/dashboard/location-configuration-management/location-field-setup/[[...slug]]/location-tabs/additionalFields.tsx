@@ -287,14 +287,44 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   useEffect(() => {
     // Only call functions when valid props are available from parent
     if (locationTypeId && locationTypeId !== '0' && locationTypeId !== '') {
-      FetchCategoryData().then(() => {
-        // After FetchCategoryData completes, call FetchCategoryConfigurationData
-        FetchCategoryConfigurationData().then(r => console.log(r));
-      });
+      FetchCategoryData();
     } else {
       console.log('Skipping API calls: Invalid or missing locationTypeId:', locationTypeId);
     }
-  }, [locationTypeId, FetchCategoryData, FetchCategoryConfigurationData]);
+  }, [locationTypeId]);
+
+  /**
+   * Fetch configuration data when selectedCategoryId changes
+   */
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsDataLoading(true);
+        if (!locationTypeId || locationTypeId === '0' || locationTypeId === '') {
+          console.log('Skipping FetchCategoryConfigurationData: Invalid locationTypeId:', locationTypeId);
+          return;
+        }
+
+        if (!selectedCategoryId || selectedCategoryId === '0' || selectedCategoryId === '') {
+          console.log('Skipping FetchCategoryConfigurationData: Invalid selectedCategoryId:', selectedCategoryId);
+          return;
+        }
+
+        console.log('🔄 selectedCategoryId changed, fetching configuration data:', selectedCategoryId);
+        const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
+        setCategoryConfigurationData(configurationData);
+        processSystemDefinedSection(configurationData);
+        processUserDefinedSections(configurationData);
+        setIsDataLoading(false);
+        setCurrentDraftId(configurationData?.draft?.draftId || '');
+      } catch (error: any) {
+        setIsDataLoading(false);
+        console.error('Failed to fetch category configuration data:', error);
+      }
+    };
+
+    fetchData();
+  }, [selectedCategoryId]);
 
   /**
    * Track changes in systemDefinedOpenFields to determine if data is dirty
@@ -463,6 +493,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         if (selectedChipView === editingChip.name) {
           const remainingChips = chipViews.filter(chip => chip.id !== editingChip.id);
           setSelectedChipView(remainingChips[0]?.name || '');
+          setSelectedCategoryId(remainingChips[0]?.id);
         }
 
         handleMenuClose();
@@ -588,22 +619,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    * Handle draft changes - print dirty states and changed data
    */
   const triggerDraftChanges = useCallback(
-    async (incomingSnackbarPrompt: boolean = true): Promise<void> => {
-      console.log('=== DRAFT CHANGES TRIGGERED ===');
-      console.log('isSystemDefinedOpenFieldsDirty:', isSystemDefinedOpenFieldsDirty);
-      console.log('isUserDefinedSectionsDirty:', isUserDefinedSectionsDirty);
-
-      console.log('\n--- System Defined Open Fields (Current State) ---');
-      console.log('systemDefinedOpenFields:', JSON.stringify(systemDefinedOpenFields, null, 2));
-
-      console.log('\n--- User Defined Sections (Current State) ---');
-      console.log('currentUserDefinedSections:', JSON.stringify(currentUserDefinedSections, null, 2));
-
-      console.log('\n--- Original System Defined Open Fields ---');
-      console.log('originalSystemDefinedOpenFields:', JSON.stringify(originalSystemDefinedOpenFields, null, 2));
-
-      console.log('=== END DRAFT CHANGES ===');
-
+    async (incomingSnackbarPrompt: boolean = true): Promise<string | null> => {
       const defaultSectionInstance = categoryConfigurationData.sections.find(x => x.isSystemDefined == true);
 
       let defaultSectionInstanceByPass: Section = {
@@ -624,68 +640,82 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           selectedCategoryId,
           combined
         )) as DataConfigurationDraftResponse;
-        setCurrentDraftId(responseDraft?.draftId || null);
+
         if (responseDraft?.error) {
           showSnackbar('warning', responseDraft?.error);
         }
         if (incomingSnackbarPrompt) {
           showSnackbar('info', 'Draft have been saved.');
         }
+
+        debugger;
+        console.log('Setting Draft ID from Create Draft', responseDraft?.draftId);
+        setCurrentDraftId(responseDraft?.draftId || null);
+        return responseDraft?.draftId || null;
       } else {
         const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
           currentDraftId,
           selectedCategoryId,
           combined
         )) as DataConfigurationDraftResponse;
-        setCurrentDraftId(response?.draftId || null);
         if (response?.error) {
           showSnackbar('warning', response?.error);
         }
         if (incomingSnackbarPrompt) {
           showSnackbar('info', 'Draft have been saved.');
         }
+
+        console.log('Setting Draft ID from Patch Draft', response?.draftId);
+        debugger;
+        setCurrentDraftId(response?.draftId || null);
+        return response?.draftId || null;
       }
     },
     [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]
   );
 
-  async function savePublishChanges() {
-    if (currentDraftId == null || currentDraftId == '') {
+  async function savePublishChanges(draftId: string | null) {
+    console.log('Entering Save Publish Changes');
+    debugger;
+    if (draftId == null || draftId == '') {
+      console.log('No Draft Id Found');
     } else {
-      return (await APILocationTypeInstance.publishConfigurationDraft(currentDraftId)) as ConfigurationPublishResponseDTO;
+      console.log('Draft Id Found', draftId);
+      return (await APILocationTypeInstance.publishConfigurationDraft(draftId)) as ConfigurationPublishResponseDTO;
     }
+  }
+
+  const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+  async function awaitTaskReplay() {
+    console.log('Starting...');
+
+    // Wait for 1.5 seconds
+    await delay(1500);
+
+    console.log('1.5 seconds passed, continuing...');
+    // Rest of your code here
   }
 
   /**
    * Handle publish changes - save draft and reset all indicators
    */
   const triggerPublishChanges = useCallback(async (): Promise<void> => {
-    console.log('=== PUBLISH CHANGES TRIGGERED ===');
-    console.log('isSystemDefinedOpenFieldsDirty:', isSystemDefinedOpenFieldsDirty);
-    console.log('isUserDefinedSectionsDirty:', isUserDefinedSectionsDirty);
-
-    console.log('\n--- System Defined Open Fields (Current State) ---');
-    console.log('systemDefinedOpenFields:', JSON.stringify(systemDefinedOpenFields, null, 2));
-
-    console.log('\n--- User Defined Sections (Current State) ---');
-    console.log('currentUserDefinedSections:', JSON.stringify(currentUserDefinedSections, null, 2));
-
-    console.log('\n--- Original System Defined Open Fields ---');
-    console.log('originalSystemDefinedOpenFields:', JSON.stringify(originalSystemDefinedOpenFields, null, 2));
-
-    console.log('=== END PUBLISH CHANGES ===');
-
     debugger;
-    // Save the draft first
-    await triggerDraftChanges(false);
+    // Save the draft first and get the draft ID
+    const draftId = await triggerDraftChanges(false);
     debugger;
-    const publishResponse = (await savePublishChanges()) as ConfigurationPublishResponseDTO;
+
+    await awaitTaskReplay();
+
+    const publishResponse = (await savePublishChanges(draftId)) as ConfigurationPublishResponseDTO;
 
     debugger;
 
     if (publishResponse?.status == HttpStatusCode.BadRequest || publishResponse?.error) {
       showSnackbar('error', publishResponse.errors?.field?.join('') || publishResponse.error);
     } else {
+      console.log('Entering the save successing of publishing draft');
       // Reset all dirty state indicators
       setIsSystemDefinedOpenFieldsDirty(false);
       setIsUserDefinedSectionsDirty(false);
@@ -697,6 +727,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       showSnackbar('success', 'Configurations published successfully.');
       setCurrentDraftId(null);
       clearAllTracks();
+      FetchCategoryConfigurationData();
     }
   }, [
     isSystemDefinedOpenFieldsDirty,
@@ -712,6 +743,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setCurrentDraftId('');
     setIsSystemDefinedOpenFieldsDirty(false);
     setIsUserDefinedSectionsDirty(false);
+    setCategoryConfigurationData(null);
   }
 
   return (
@@ -1210,6 +1242,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             margin: '0 auto',
           }}
         >
+          {JSON.stringify(currentDraftId)}
           <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
             <Button
               variant='text'

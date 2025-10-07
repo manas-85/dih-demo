@@ -1031,7 +1031,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                     </Tooltip>
                                     <Stack direction='row' spacing={1} alignItems='center'>
                                       <Typography variant='body2' color='text.secondary'>
-                                        {section.fields?.length || 0} fields
+                                        {section.fields?.filter(x => x.isDeleted != true).length || 0} fields
                                       </Typography>
                                       {section.isRepeatable && (
                                         <Chip
