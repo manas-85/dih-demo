@@ -36,28 +36,16 @@ interface KanbanActions {
   addChecklist: (params: { taskId: string; checklist: Omit<Checklist, 'id'> }) => Promise<void>;
   updateChecklist: (params: { taskId: string; checklist: Checklist }) => Promise<void>;
   deleteChecklist: (params: { taskId: string; checklistId: string }) => Promise<void>;
-  addCheckItem: (params: {
-    taskId: string;
-    checklistId: string;
-    checkItem: Omit<CheckItem, 'id'>;
-  }) => Promise<void>;
-  updateCheckItem: (params: {
-    taskId: string;
-    checklistId: string;
-    checkItem: CheckItem;
-  }) => Promise<void>;
-  deleteCheckItem: (params: {
-    taskId: string;
-    checklistId: string;
-    checkItemId: string;
-  }) => Promise<void>;
+  addCheckItem: (params: { taskId: string; checklistId: string; checkItem: Omit<CheckItem, 'id'> }) => Promise<void>;
+  updateCheckItem: (params: { taskId: string; checklistId: string; checkItem: CheckItem }) => Promise<void>;
+  deleteCheckItem: (params: { taskId: string; checklistId: string; checkItemId: string }) => Promise<void>;
 }
 
 type KanbanStore = KanbanState & KanbanActions;
 
 export const useKanbanStore = create<KanbanStore>()(
   devtools(
-    immer((set) => ({
+    immer(set => ({
       // Initial state
       isLoaded: false,
       columns: {
@@ -77,7 +65,7 @@ export const useKanbanStore = create<KanbanStore>()(
       getBoard: async () => {
         try {
           const board = await kanbanApi.getBoard();
-          set((state) => {
+          set(state => {
             state.columns.byId = objFromArray(board.columns);
             state.columns.allIds = Object.keys(state.columns.byId);
             state.tasks.byId = objFromArray(board.tasks);
@@ -92,10 +80,10 @@ export const useKanbanStore = create<KanbanStore>()(
         }
       },
 
-      createColumn: async (columnData) => {
+      createColumn: async columnData => {
         try {
           const column = await kanbanApi.createColumn(columnData);
-          set((state) => {
+          set(state => {
             state.columns.byId[column.id] = column;
             state.columns.allIds.push(column.id);
           });
@@ -105,7 +93,7 @@ export const useKanbanStore = create<KanbanStore>()(
         }
       },
 
-      updateColumn: async (column) => {
+      updateColumn: async column => {
         try {
           const updatedColumn = await kanbanApi.updateColumn({
             columnId: column.id,
@@ -113,7 +101,7 @@ export const useKanbanStore = create<KanbanStore>()(
               name: column.name,
             },
           });
-          set((state) => {
+          set(state => {
             state.columns.byId[updatedColumn.id] = updatedColumn;
           });
         } catch (error) {
@@ -122,19 +110,13 @@ export const useKanbanStore = create<KanbanStore>()(
         }
       },
 
-      clearColumn: async (columnId) => {
-   
-      },
+      clearColumn: async columnId => {},
 
-      deleteColumn: async (columnId) => {
-       
-      },
+      deleteColumn: async columnId => {},
 
-      createTask: async (taskData) => {
-       
-      },
+      createTask: async taskData => {},
 
-      updateTask: async (task) => {
+      updateTask: async task => {
         // try {
         //   const updatedTask = await kanbanApi.updateTask(task);
         //   set((state) => {
@@ -146,11 +128,9 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      moveTask: async (params) => {
-       
-      },
+      moveTask: async params => {},
 
-      deleteTask: async (taskId) => {
+      deleteTask: async taskId => {
         // try {
         //   await kanbanApi.deleteTask(taskId);
         //   set((state) => {
@@ -168,7 +148,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      addComment: async (params) => {
+      addComment: async params => {
         // try {
         //   const comment = await kanbanApi.addComment(params);
         //   set((state) => {
@@ -181,7 +161,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      addChecklist: async (params) => {
+      addChecklist: async params => {
         // try {
         //   const checklist = await kanbanApi.addChecklist(params);
         //   set((state) => {
@@ -194,7 +174,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      updateChecklist: async (params) => {
+      updateChecklist: async params => {
         // try {
         //   const updatedChecklist = await kanbanApi.updateChecklist(params);
         //   set((state) => {
@@ -212,7 +192,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      deleteChecklist: async (params) => {
+      deleteChecklist: async params => {
         // try {
         //   await kanbanApi.deleteChecklist(params);
         //   set((state) => {
@@ -225,7 +205,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      addCheckItem: async (params) => {
+      addCheckItem: async params => {
         // try {
         //   const checkItem = await kanbanApi.addCheckItem(params);
         //   set((state) => {
@@ -242,7 +222,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      updateCheckItem: async (params) => {
+      updateCheckItem: async params => {
         // try {
         //   const updatedCheckItem = await kanbanApi.updateCheckItem(params);
         //   set((state) => {
@@ -264,7 +244,7 @@ export const useKanbanStore = create<KanbanStore>()(
         // }
       },
 
-      deleteCheckItem: async (params) => {
+      deleteCheckItem: async params => {
         // try {
         //   await kanbanApi.deleteCheckItem(params);
         //   set((state) => {
