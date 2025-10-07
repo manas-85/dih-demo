@@ -130,7 +130,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const locationTypeFieldsetId = routeParams[1];
   console.log('Location Type ID:', locationTypeId);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(routeParams[2] || '0');
-  const [currentDraftId, setCurrentDraftId] = useState<string>('');
+  const [currentDraftId, setCurrentDraftId] = useState<string | null>('');
 
   const [fields, setFields] = useState(initialFields);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
@@ -422,8 +422,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   };
 
   const handleChipViewChange = useCallback((value: LocationTypeCategory): void => {
+    clearAllTracks();
     setSelectedChipView(value.name || value.label);
     setSelectedCategoryId(value.id);
+
     // FetchCategoryConfigurationData().then(r => console.log(r));
   }, []);
 
@@ -673,8 +675,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
     console.log('=== END PUBLISH CHANGES ===');
 
+    debugger;
     // Save the draft first
     await triggerDraftChanges(false);
+    debugger;
     const publishResponse = (await savePublishChanges()) as ConfigurationPublishResponseDTO;
 
     debugger;
@@ -690,7 +694,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       // Update original state to current state
       setOriginalSystemDefinedOpenFields(JSON.parse(JSON.stringify(systemDefinedOpenFields)));
 
-      showSnackbar('success', 'Configuration published successfully.');
+      showSnackbar('success', 'Configurations published successfully.');
+      setCurrentDraftId(null);
+      clearAllTracks();
     }
   }, [
     isSystemDefinedOpenFieldsDirty,
@@ -701,6 +707,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     triggerDraftChanges,
     showSnackbar,
   ]);
+
+  async function clearAllTracks() {
+    setCurrentDraftId('');
+    setIsSystemDefinedOpenFieldsDirty(false);
+    setIsUserDefinedSectionsDirty(false);
+  }
 
   return (
     <>
@@ -1226,7 +1238,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               id='btn-publish-survey'
               variant='contained'
               color='primary'
-              disabled={currentDraftId.length === 0}
+              disabled={!currentDraftId || currentDraftId.length === 0}
               onClick={() => {
                 triggerPublishChanges();
               }}

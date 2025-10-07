@@ -140,9 +140,14 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   // Set sections from parent component data
   useEffect(() => {
     if (userDefinedOpenFields && userDefinedOpenFields.length > 0) {
+      userDefinedOpenFields[0].isSelected = true;
       setSections(userDefinedOpenFields);
+
       // Store original data for comparison (deep copy)
       setOriginalSections(JSON.parse(JSON.stringify(userDefinedOpenFields)));
+      setSelectedSection(userDefinedOpenFields[0].id);
+
+      // handleSelectSection(sections[0]?.id);
     }
   }, [userDefinedOpenFields]);
 

@@ -21,6 +21,7 @@ import Typography from '@mui/material/Typography';
 
 import { Scrollbar } from 'src/components/scrollbar';
 import { SeverityPill } from 'src/components/severity-pill';
+import { useMediaQuery, useTheme } from '@mui/material';
 
 interface Member {
   avatar: string;
@@ -35,6 +36,8 @@ interface AccountTeamSettingsProps {
 
 export const AccountTeamSettings: FC<AccountTeamSettingsProps> = (props) => {
   const { members } = props;
+  const theme = useTheme();
+  const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
   return (
     <Card>
@@ -63,7 +66,7 @@ export const AccountTeamSettings: FC<AccountTeamSettingsProps> = (props) => {
           >
             <Stack
               alignItems="center"
-              direction="row"
+              direction={mobileSize ? 'column' : 'row'}
               spacing={3}
             >
               <TextField
@@ -78,10 +81,10 @@ export const AccountTeamSettings: FC<AccountTeamSettingsProps> = (props) => {
                 }}
                 label="Email address"
                 name="email"
-                sx={{ flexGrow: 1 }}
+                sx={{ flexGrow: 1, width: mobileSize ? '100%' : 'auto' }}
                 type="email"
               />
-              <Button variant="contained">Send Invite</Button>
+              <Button variant="contained" sx={{ width: mobileSize ? '100%' : 'auto', mt: mobileSize ? 2 : 0 }}>Send Invite</Button>
             </Stack>
           </Grid>
         </Grid>

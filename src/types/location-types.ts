@@ -91,6 +91,7 @@ export class Section {
   isSystemDefined?: boolean;
   defaultSectionId?: string;
   fields?: Field[];
+  isSelected?: boolean;
 }
 
 export class Field {
