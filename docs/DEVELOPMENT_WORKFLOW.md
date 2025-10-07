@@ -1118,7 +1118,7 @@ npm run analyze
 # Test API endpoints directly
 curl -H "Content-Type: application/json" \
      -H "Authorization: Bearer <token>" \
-     https://localhost:7064/api/v1/auth/get-client-list?email=test@example.com
+     https://localhost:7064/api/v1/auth/clients?email=test@example.com
 
 # Check CORS settings
 # Verify API URL in environment variables
