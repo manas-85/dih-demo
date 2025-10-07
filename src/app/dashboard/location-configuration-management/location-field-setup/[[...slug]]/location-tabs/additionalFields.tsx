@@ -690,7 +690,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       // Update original state to current state
       setOriginalSystemDefinedOpenFields(JSON.parse(JSON.stringify(systemDefinedOpenFields)));
 
-      showSnackbar('success', 'Configuration published successfully.');
+      showSnackbar('success', 'Configurations published successfully.');
+      setCurrentDraftId(null);
     }
   }, [
     isSystemDefinedOpenFieldsDirty,
