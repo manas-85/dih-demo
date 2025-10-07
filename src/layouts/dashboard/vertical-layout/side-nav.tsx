@@ -262,7 +262,7 @@ export const SideNav: FC<SideNavProps> = props => {
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
   const cssVars = useCssVars(color);
   const { changeMenu, toggleMenu } = useUI();
-  const [navMenu, setNavMenu] = useState<Boolean>(false);
+  const [navMenu, setNavMenu] = useState<Boolean>(true);
   const { openDrawer, toggleDrawer } = useUI();
   const [drawerState, setDrawerState] = useState<Boolean>(true);
   const [projectSearch, setProjectSearch] = useState('');
@@ -272,7 +272,7 @@ export const SideNav: FC<SideNavProps> = props => {
 
   useEffect(() => {
     const storedValue = localStorage.getItem('changeMenu');
-    setNavMenu(storedValue ? JSON.parse(storedValue) : false);
+    setNavMenu(storedValue ? JSON.parse(storedValue) : true);
 
     const storedDrawerValue = localStorage.getItem('openDrawer');
     setDrawerState(storedDrawerValue ? JSON.parse(storedDrawerValue) : false);
