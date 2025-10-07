@@ -293,6 +293,11 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   };
 
   const handleAddSection = () => {
+    const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+    if (activeSectionsCount >= 10) {
+      showSnackbar('error', 'Maximum sections are reached.');
+      return;
+    }
     if (newSectionName.trim()) {
       const newSectionId = generateId();
       const newSection: UISection = {
@@ -359,6 +364,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   };
 
   const handleAddField = () => {
+    const targetSection = sections.find(section => section.id === selectedSection);
+    const activeFieldsCount = (targetSection?.fields || []).filter(f => f.isDeleted !== true).length;
+    if (activeFieldsCount >= 20) {
+      showSnackbar('error', 'Maximum fields are reached.');
+      return;
+    }
     if (newField.displayName?.trim()) {
       const updatedSections = sections.map(section => {
         if (section.id === selectedSection) {
@@ -547,6 +558,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     if (selectedSectionForMenu) {
       const sectionToClone = sections.find(s => s.id === selectedSectionForMenu);
       if (sectionToClone) {
+        const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+        if (activeSectionsCount >= 10) {
+          showSnackbar('error', 'Maximum sections are reached.');
+          handleSectionMenuClose();
+          return;
+        }
         const newSectionId = generateId();
         const sectionDisplayName = sectionToClone.displayName || sectionToClone.sectionName || 'Section';
         const clonedSection: UISection = {
@@ -578,6 +595,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       const fieldToClone = currentSection?.fields?.find(f => f.id === selectedFieldForMenu);
 
       if (currentSection && fieldToClone) {
+        const activeFieldsCount = (currentSection.fields || []).filter(f => f.isDeleted !== true).length;
+        if (activeFieldsCount >= 20) {
+          showSnackbar('error', 'Maximum fields are reached.');
+          handleFieldMenuClose();
+          return;
+        }
         const newFieldId = generateId();
         const fieldDisplayName = fieldToClone.displayName || fieldToClone.fieldName || 'Field';
 
@@ -910,7 +933,14 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     <Button
                       variant='contained'
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
-                      onClick={() => setShowAddSectionForm(true)}
+                      onClick={() => {
+                        const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+                        if (activeSectionsCount >= 10) {
+                          showSnackbar('error', 'Maximum sections are reached.');
+                          return;
+                        }
+                        setShowAddSectionForm(true);
+                      }}
                       sx={{ alignSelf: 'flex-start' }}
                     >
                       Add Section
@@ -1186,7 +1216,18 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                           </Typography>
                         </Tooltip>
                       </Stack>
-                      <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => setOpenAddField(true)}>
+                      <Button
+                        variant='contained'
+                        startIcon={<FontAwesomeIcon icon={faPlus} />}
+                        onClick={() => {
+                          const count = (currentSection?.fields || []).filter(f => f.isDeleted !== true).length;
+                          if (count >= 20) {
+                            showSnackbar('error', 'Maximum fields are reached.');
+                            return;
+                          }
+                          setOpenAddField(true);
+                        }}
+                      >
                         Add Field
                       </Button>
                     </Stack>
@@ -1366,6 +1407,11 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
               variant='contained'
               startIcon={<FontAwesomeIcon icon={faPlus} />}
               onClick={() => {
+                const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+                if (activeSectionsCount >= 10) {
+                  showSnackbar('error', 'Maximum sections are reached.');
+                  return;
+                }
                 setShowAddSectionForm(true);
                 setHideEmptyState(true);
               }}
