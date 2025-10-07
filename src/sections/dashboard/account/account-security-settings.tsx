@@ -22,6 +22,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import { Scrollbar } from 'src/components/scrollbar';
 import { authApi } from 'src/app/api/auth';
+import { useMediaQuery, useTheme } from '@mui/material';
 
 interface LoginEvent {
   id: string;
@@ -41,6 +42,8 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const theme = useTheme();
+  const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
   // Password form state
   const [oldPassword, setOldPassword] = useState<string>('');
@@ -142,7 +145,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                   </Alert>
                 )}
 
-                <Stack alignItems='center' direction='row' spacing={3}>
+                <Stack alignItems='center' direction={mobileSize ? 'column' : 'row'} spacing={3}>
                   <TextField
                     disabled={!isEditing || isLoading}
                     label='Old Password'
@@ -155,6 +158,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                     required
                     sx={{
                       flexGrow: 1,
+                      width: mobileSize ? '100%' : 'auto',
                       ...(!isEditing && {
                         '& .MuiOutlinedInput-notchedOutline': {
                           borderStyle: 'dotted',
@@ -174,6 +178,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                     required
                     sx={{
                       flexGrow: 1,
+                      width: mobileSize ? '100%' : 'auto',
                       ...(!isEditing && {
                         '& .MuiOutlinedInput-notchedOutline': {
                           borderStyle: 'dotted',
@@ -193,6 +198,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                     required
                     sx={{
                       flexGrow: 1,
+                      width: mobileSize ? '100%' : 'auto',
                       ...(!isEditing && {
                         '& .MuiOutlinedInput-notchedOutline': {
                           borderStyle: 'dotted',
