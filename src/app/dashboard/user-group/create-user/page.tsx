@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import 'src/sections/dashboard/users/create-user/dialog.css';
 import Stack from '@mui/material/Stack';
-import { Box, Button, Breadcrumbs, Link, Skeleton } from '@mui/material';
+import { Box, Button, Breadcrumbs, Link, Skeleton, useMediaQuery, useTheme } from '@mui/material';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -34,6 +34,9 @@ const Page = () => {
   const { showSnackbar } = useUI();
   const router = useRouter();
   const formRef = useRef<UserCreateFormRef>(null);
+  const theme = useTheme();
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1200));
+  const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
   const handleCreateUser = async (values: any) => {
     try {
@@ -171,7 +174,7 @@ const Page = () => {
       ></Box>
       <Scrollbar
         sx={{
-          height: 'calc(100vh - 180px)',
+          height: mobileSize ? 'calc(100vh - 284px)' : tabletSize ? 'calc(100vh - 240px)' : 'calc(100vh - 164px)',
           overflowX: 'hidden',
         }}
         autoHide={true}
@@ -191,7 +194,7 @@ const Page = () => {
           zIndex: 1,
         }}
       >
-        <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+        <Grid xl={11} lg={12} md={12} sm={12} xs={12} sx={{ margin: '0 auto' }}>
           <Stack direction='row' spacing={2} justifyContent='flex-end'>
             {loading ? (
               <Skeleton width={80} height={42} animation='wave' variant='rounded' />
@@ -221,7 +224,7 @@ const Page = () => {
                 variant='contained'
                 onClick={handleSaveAndCreateAnother}
                 disabled={isSubmitting || !isFormValid}
-                sx={{ width: { xs: '100%', lg: 'auto' } }}
+                sx={{ width: mobileSize ? '100%' : 'auto' }}
               >
                 {isSubmitting ? 'Saving...' : 'Save and Create Another'}
               </Button>

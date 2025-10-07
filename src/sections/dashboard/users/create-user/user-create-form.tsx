@@ -241,7 +241,7 @@ export const UserCreateForm = forwardRef<UserCreateFormRef, UserCreateFormProps>
     return (
       <>
         <form onSubmit={formik.handleSubmit}>
-          <Grid container spacing={4} sx={{ mt: 3 }}>
+          <Grid container spacing={4} sx={{ mt: '2px' }}>
             <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
               <Card>
                 <CardContent>
