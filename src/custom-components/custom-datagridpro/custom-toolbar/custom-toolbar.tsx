@@ -570,7 +570,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
               </>
             )}
             {showSearchBar && (
-              <Box component='form' sx={{ borderRadius: '8px', flex: 1 }}>
+              <Box component='form' sx={{ borderRadius: '8px', flex: tabletSize ? 1 : 0 }}>
                 {loadingState ? (
                   <Skeleton animation='wave' variant='rounded' width={285} height={40} />
                 ) : (
