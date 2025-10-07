@@ -456,7 +456,7 @@ export const authService = {
   },
 
   async getClientList(email: string): Promise<ClientListResponse> {
-    const { data } = await apiClient.get<ClientListResponse>(`/auth/get-client-list?email=${email}`);
+    const { data } = await apiClient.get<ClientListResponse>(`/auth/clients?email=${email}`);
     return data;
   },
 
