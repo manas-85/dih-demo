@@ -35,18 +35,7 @@ import {
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  faArrowRight,
-  faCheck,
-  faChevronDown,
-  faChevronUp,
-  faEdit,
-  faGear,
-  faLock,
-  faPencil,
-  faTimes,
-  faTrash,
-} from '@fortawesome/pro-light-svg-icons';
+import { faArrowRight, faCheck, faChevronDown, faChevronUp, faEdit, faGear, faLock, faPencil, faTimes, faTrash } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
@@ -596,65 +585,73 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   /**
    * Handle draft changes - print dirty states and changed data
    */
-  const triggerDraftChanges = useCallback(async (): Promise<void> => {
-    console.log('=== DRAFT CHANGES TRIGGERED ===');
-    console.log('isSystemDefinedOpenFieldsDirty:', isSystemDefinedOpenFieldsDirty);
-    console.log('isUserDefinedSectionsDirty:', isUserDefinedSectionsDirty);
+  const triggerDraftChanges = useCallback(
+    async (incomingSnackbarPrompt: boolean = true): Promise<void> => {
+      console.log('=== DRAFT CHANGES TRIGGERED ===');
+      console.log('isSystemDefinedOpenFieldsDirty:', isSystemDefinedOpenFieldsDirty);
+      console.log('isUserDefinedSectionsDirty:', isUserDefinedSectionsDirty);
 
-    console.log('\n--- System Defined Open Fields (Current State) ---');
-    console.log('systemDefinedOpenFields:', JSON.stringify(systemDefinedOpenFields, null, 2));
+      console.log('\n--- System Defined Open Fields (Current State) ---');
+      console.log('systemDefinedOpenFields:', JSON.stringify(systemDefinedOpenFields, null, 2));
 
-    console.log('\n--- User Defined Sections (Current State) ---');
-    console.log('currentUserDefinedSections:', JSON.stringify(currentUserDefinedSections, null, 2));
+      console.log('\n--- User Defined Sections (Current State) ---');
+      console.log('currentUserDefinedSections:', JSON.stringify(currentUserDefinedSections, null, 2));
 
-    console.log('\n--- Original System Defined Open Fields ---');
-    console.log('originalSystemDefinedOpenFields:', JSON.stringify(originalSystemDefinedOpenFields, null, 2));
+      console.log('\n--- Original System Defined Open Fields ---');
+      console.log('originalSystemDefinedOpenFields:', JSON.stringify(originalSystemDefinedOpenFields, null, 2));
 
-    console.log('=== END DRAFT CHANGES ===');
+      console.log('=== END DRAFT CHANGES ===');
 
-    const defaultSectionInstance=categoryConfigurationData.sections.find(x=>x.isSystemDefined==true);
-    
-    let defaultSectionInstanceByPass:Section={
-      fields:systemDefinedOpenFields,
-      isSystemDefined:true,
-      id:defaultSectionInstance.id,
-      sectionName:defaultSectionInstance.sectionName,
-      displayName:defaultSectionInstance.displayName,
-      defaultSectionId:defaultSectionInstance.id,
-      description:defaultSectionInstance.description,
-      isDeleted:defaultSectionInstance.isDeleted
-    }
-    const combined = [ ...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
+      const defaultSectionInstance = categoryConfigurationData.sections.find(x => x.isSystemDefined == true);
 
-    if(currentDraftId == null || currentDraftId=='')
-    {
-      const responseDraft:DataConfigurationDraftResponse=await APILocationTypeInstance.createConfigurationDraft(locationTypeId, selectedCategoryId, combined) as DataConfigurationDraftResponse;
-      setCurrentDraftId(responseDraft?.draftId || null);
-    }
-    else
-    {
-      const response:DataConfigurationDraftResponse=await APILocationTypeInstance.updateConfigurationDraft(currentDraftId, selectedCategoryId, combined) as DataConfigurationDraftResponse;
-      setCurrentDraftId(response?.draftId || null);
-    }
-    
-    
-    
-    
-  }, [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]);
+      let defaultSectionInstanceByPass: Section = {
+        fields: systemDefinedOpenFields,
+        isSystemDefined: true,
+        id: defaultSectionInstance.id,
+        sectionName: defaultSectionInstance.sectionName,
+        displayName: defaultSectionInstance.displayName,
+        defaultSectionId: defaultSectionInstance.id,
+        description: defaultSectionInstance.description,
+        isDeleted: defaultSectionInstance.isDeleted,
+      };
+      const combined = [...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
+
+      if (currentDraftId == null || currentDraftId == '') {
+        const responseDraft: DataConfigurationDraftResponse = (await APILocationTypeInstance.createConfigurationDraft(
+          locationTypeId,
+          selectedCategoryId,
+          combined
+        )) as DataConfigurationDraftResponse;
+        setCurrentDraftId(responseDraft?.draftId || null);
+        if (responseDraft?.error) {
+          showSnackbar('warning', responseDraft?.error);
+        }
+        if (incomingSnackbarPrompt) {
+          showSnackbar('info', 'Draft have been saved.');
+        }
+      } else {
+        const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
+          currentDraftId,
+          selectedCategoryId,
+          combined
+        )) as DataConfigurationDraftResponse;
+        setCurrentDraftId(response?.draftId || null);
+        if (response?.error) {
+          showSnackbar('warning', response?.error);
+        }
+        if (incomingSnackbarPrompt) {
+          showSnackbar('info', 'Draft have been saved.');
+        }
+      }
+    },
+    [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]
+  );
 
   async function savePublishChanges() {
-
-
-    if(currentDraftId == null || currentDraftId=='')
-    {
-      
+    if (currentDraftId == null || currentDraftId == '') {
+    } else {
+      return (await APILocationTypeInstance.publishConfigurationDraft(currentDraftId)) as ConfigurationPublishResponseDTO;
     }
-    else
-    {
-      return await APILocationTypeInstance.publishConfigurationDraft(currentDraftId) as ConfigurationPublishResponseDTO;
-    }
-
-    
   }
 
   /**
@@ -677,18 +674,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     console.log('=== END PUBLISH CHANGES ===');
 
     // Save the draft first
-    await triggerDraftChanges();
-    const publishResponse = await savePublishChanges() as ConfigurationPublishResponseDTO;
-    
+    await triggerDraftChanges(false);
+    const publishResponse = (await savePublishChanges()) as ConfigurationPublishResponseDTO;
+
     debugger;
 
-    
-    if(publishResponse.status==HttpStatusCode.BadRequest || publishResponse.error)
-    {
+    if (publishResponse?.status == HttpStatusCode.BadRequest || publishResponse?.error) {
       showSnackbar('error', publishResponse.errors?.field?.join('') || publishResponse.error);
-    }
-    else
-    {
+    } else {
       // Reset all dirty state indicators
       setIsSystemDefinedOpenFieldsDirty(false);
       setIsUserDefinedSectionsDirty(false);
@@ -699,8 +692,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
       showSnackbar('success', 'Configuration published successfully.');
     }
-    
-    
   }, [
     isSystemDefinedOpenFieldsDirty,
     isUserDefinedSectionsDirty,
@@ -1241,7 +1232,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               }}
               startIcon={
                 hasUnsavedChanges ? (
-                  <Tooltip title="Unsaved changes" arrow>
+                  <Tooltip title='Unsaved changes' arrow>
                     <SvgIcon sx={{ fontSize: '16px' }}>
                       <FontAwesomeIcon icon={faPencil} />
                     </SvgIcon>
@@ -1386,5 +1377,3 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     </>
   );
 };
-
-

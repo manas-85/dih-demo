@@ -3,18 +3,19 @@ import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import {
-    LocationType,
-    CreateLocationTypeRequest,
-    CreateLocationTypeResponse,
-    UpdateLocationTypeRequest,
-    AddCategoryRequest,
-    AddCategoryResponse,
-    UpdateCategoryRequest,
-    LocationTypeCategory,
-    CategoryConfigurationDTO,
-    DataTypesConfigurationDTO,
-    Section,
-    DataConfigurationDraftResponse, ConfigurationPublishResponseDTO,
+  LocationType,
+  CreateLocationTypeRequest,
+  CreateLocationTypeResponse,
+  UpdateLocationTypeRequest,
+  AddCategoryRequest,
+  AddCategoryResponse,
+  UpdateCategoryRequest,
+  LocationTypeCategory,
+  CategoryConfigurationDTO,
+  DataTypesConfigurationDTO,
+  Section,
+  DataConfigurationDraftResponse,
+  ConfigurationPublishResponseDTO,
 } from '@/types/location-types';
 
 class LocationTypeApi {
@@ -37,7 +38,7 @@ class LocationTypeApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -64,7 +65,7 @@ class LocationTypeApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -96,7 +97,7 @@ class LocationTypeApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -131,7 +132,7 @@ class LocationTypeApi {
           axios.post(apiURL, dataRequest, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -141,43 +142,40 @@ class LocationTypeApi {
     });
   }
 
+  /**
+   *
+   * @param draftId
+   * @param categoryId
+   * @param request
+   */
+  async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Adding category to location type...');
 
-    /**
-     *
-     * @param draftId
-     * @param categoryId
-     * @param request
-     */
-    async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
-        return new Promise(async (resolve, reject) => {
-            try {
-                console.log('🔄 Adding category to location type...');
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
 
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
+        const dataRequest = {
+          jsonData: { sections: request },
+        };
 
-                const dataRequest = {
-                    jsonData: { sections: request },
-                };
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}`, apiVersion);
 
-                const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}`, apiVersion);
+        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
+          axios.patch(apiURL, dataRequest, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
 
-                const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
-                    axios.patch(apiURL, dataRequest, {
-                        timeout: parseInt(environmentTimeout),
-                        headers: getHeaders(),
-                    }),
-                );
-
-                resolve(data);
-            } catch (error) {
-                reject(handleApiError(error));
-            }
-        });
-    }
-  
-  
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 
   /**
    *
@@ -194,14 +192,17 @@ class LocationTypeApi {
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
-       
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}/publish`, apiVersion);
+        const request = {
+          draftId: draftId,
+        };
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/publish`, apiVersion);
 
         const data = await handleApiCall<ConfigurationPublishResponseDTO>(() =>
-          axios.post(apiURL,{}, {
+          axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -233,7 +234,7 @@ class LocationTypeApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -264,7 +265,7 @@ class LocationTypeApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -273,7 +274,6 @@ class LocationTypeApi {
       }
     });
   }
-
 
   /**
    *
@@ -295,7 +295,7 @@ class LocationTypeApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
