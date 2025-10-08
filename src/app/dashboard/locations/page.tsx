@@ -96,7 +96,11 @@ import { faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { paths } from 'src/paths';
 import NextLink from 'next/link';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import {
+  getColorByIndex,
+  getLighterColorByIndex,
+  AvatarBackgroundColor,
+} from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   StyledDataGrid,
   CustomNoRowsOverlay,
@@ -107,7 +111,11 @@ import {
   formatExportTimestamp,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { dataGridStylesListView, dataGridStylesDrawerFullpage, dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import {
+  dataGridStylesListView,
+  dataGridStylesDrawerFullpage,
+  dataGridStylesDrawerListView,
+} from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { blue, green, indigo, purple, success, info, warning, error } from 'src/theme/colors';
 import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations_v2';
@@ -134,7 +142,7 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
         callbackRef.current(...args);
       }, delay);
     },
-    [delay]
+    [delay],
   );
 
   // Cleanup on unmount
@@ -161,7 +169,9 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
+import CustomGroupButton, {
+  CustomGroupButtonProps,
+} from 'src/custom-components/custom-group-button/custom-group-button';
 import { useAuth } from '@/lib/stores/auth-store';
 import { locationsApi } from '@/app/api/locations';
 import {
@@ -382,7 +392,7 @@ const Page = () => {
       }
       // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
     },
-    [debouncedFilterChange, filterModel]
+    [debouncedFilterChange, filterModel],
   );
 
   const handleSortModelChange = (newSortModel: GridSortModel) => {
@@ -1162,7 +1172,8 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
 
     if (isMounted()) {
-      setComponent(<NavInfo title='Locations' showProjectInfo={true} subTitle='Create and manage your location data for comprehensive tracking' />);
+      setComponent(<NavInfo title="Locations" showProjectInfo={true}
+                            subTitle="Create and manage your location data for comprehensive tracking" />);
     }
   }, [isMounted, setComponent]);
 
@@ -1217,9 +1228,9 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Location Code
               </Typography>
             )}
@@ -1229,7 +1240,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
-            <Skeleton animation='wave' variant='rounded' width={100} />
+            <Skeleton animation="wave" variant="rounded" width={100} />
           ) : (
             <Box
               sx={{
@@ -1243,7 +1254,9 @@ const Page = () => {
                 },
               }}
             >
-              <NextLink href={paths.dashboard.locations.summary.index}>{params.value || '--'}</NextLink>
+              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/summary'}>
+                {params.value || '--'}
+              </NextLink>
             </Box>
           )}
         </>
@@ -1259,16 +1272,17 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Latitude
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
     },
     {
       field: 'longitude',
@@ -1277,14 +1291,15 @@ const Page = () => {
       flex: 0.1,
       editable: false,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Longitude
               </Typography>
             )}
@@ -1317,14 +1332,15 @@ const Page = () => {
       minWidth: 200,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Address
               </Typography>
             )}
@@ -1338,14 +1354,15 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 State
               </Typography>
             )}
@@ -1381,16 +1398,17 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 City
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
     },
     {
       field: 'regionName',
@@ -1398,14 +1416,15 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Region
               </Typography>
             )}
@@ -1422,12 +1441,12 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
-            <Skeleton animation='wave' variant='rounded' width={130} />
+            <Skeleton animation="wave" variant="rounded" width={130} />
           ) : (
             <>
               {params.value ? (
                 <Box>
-                  <Stack direction='row' gap={1} alignItems='center'>
+                  <Stack direction="row" gap={1} alignItems="center">
                     <Avatar
                       sx={{
                         width: '25px',
@@ -1441,7 +1460,7 @@ const Page = () => {
                   </Stack>
                 </Box>
               ) : (
-                <Typography variant='body2' color='text.secondary'>
+                <Typography variant="body2" color="text.secondary">
                   No owner assigned
                 </Typography>
               )}
@@ -1453,9 +1472,9 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Owner
               </Typography>
             )}
@@ -1469,14 +1488,15 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Location Type
               </Typography>
             )}
@@ -1490,14 +1510,15 @@ const Page = () => {
       minWidth: 160,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ?
+        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Status
               </Typography>
             )}
@@ -1522,16 +1543,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
-            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
+            <Skeleton animation="wave" variant="rounded" height={30} width={30} />
           ) : (
             <IconButton
-              aria-label='project-menu'
+              aria-label="project-menu"
               sx={{ width: '34px' }}
               onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
             </IconButton>
           )}
         </>
@@ -1771,17 +1792,17 @@ const Page = () => {
                 },
               }}
               pagination={showPagination}
-              paginationMode='server'
+              paginationMode="server"
               getRowClassName={params => `super-app-theme--${params.row.status}`}
               checkboxSelection
               checkboxSelectionVisibleOnly={showPagination ? checkboxSelectionVisibleOnly : false}
               paginationModel={paginationModel}
               onPaginationModelChange={handlePaginationModelChange}
               rowCount={totalCount}
-              sortingMode='server'
+              sortingMode="server"
               sortModel={sortModel}
               onSortModelChange={handleSortModelChange}
-              filterMode='server'
+              filterMode="server"
               filterModel={filterModel}
               onFilterModelChange={onFilterChange}
               disableRowSelectionOnClick
@@ -1975,7 +1996,7 @@ const Page = () => {
                             setSwitchView(false);
                           }}
                         >
-                          <SvgIcon fontSize='small'>
+                          <SvgIcon fontSize="small">
                             <FontAwesomeIcon icon={faList} />
                           </SvgIcon>
                         </IconButton>
@@ -1995,7 +2016,7 @@ const Page = () => {
                             setSwitchView(true);
                           }}
                         >
-                          <SvgIcon fontSize='small'>
+                          <SvgIcon fontSize="small">
                             <FontAwesomeIcon icon={faMapLocation} />
                           </SvgIcon>
                         </IconButton>
@@ -2168,6 +2189,9 @@ const Page = () => {
           </div>
         </Card>
       ) : (
+        
+        
+        // Layout for Maps
         <Card
           sx={{
             mt: 2,
@@ -2176,39 +2200,19 @@ const Page = () => {
           <Grid
             container
             spacing={2}
-            className='custom-toolbar-container'
+            className="custom-toolbar-container"
             sx={{
               padding: '21px 26px 13px 24px',
               borderBottom: `1px solid ${theme.palette.divider}`,
             }}
           >
             <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
-              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
-                {/* <CustomMenuButton
-                  buttonVariant="contained"
-                  buttonText={'Create'}
-                  startIcon={faPlus}
-                  menuItems={[
-                    {
-                      icon: faLocationPlus,
-                      title: 'Create Location',
-                      text: 'Add a location',
-                      onClick: () => {
-                        router.push(paths.dashboard.locations.createLoc);
-                        handleClose();
-                      },
-                    },
-                    {
-                      icon: faMapLocationDot,
-                      title: 'Create Bulk Locations',
-                      text: 'Add bulk locations',
-                      onClick: handleClose,
-                    },
-                  ]}
-                /> */}
+              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
+                     flexWrap="wrap" spacing={2}>
+               
 
                 <CustomGroupButton
-                  buttonVariant='contained'
+                  buttonVariant="contained"
                   buttonText={'Create'}
                   onButtonClick={() => {
                     router.push(paths.dashboard.locations.createLoc);
@@ -2260,7 +2264,7 @@ const Page = () => {
                       setSwitchView(false);
                     }}
                   >
-                    <SvgIcon fontSize='small'>
+                    <SvgIcon fontSize="small">
                       <FontAwesomeIcon icon={faList} />
                     </SvgIcon>
                   </IconButton>
@@ -2286,7 +2290,7 @@ const Page = () => {
                       setSwitchView(true);
                     }}
                   >
-                    <SvgIcon fontSize='small'>
+                    <SvgIcon fontSize="small">
                       <FontAwesomeIcon icon={faMapLocation} />
                     </SvgIcon>
                   </IconButton>
@@ -2313,7 +2317,7 @@ const Page = () => {
         </Card>
       )}
       <Menu
-        id='project-menu'
+        id="project-menu"
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -2344,30 +2348,32 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#FF1100'
+        iconBackgroundColor="#FF1100"
         title={'Delete Location'}
         content={
           <>
-            <Typography variant='body2'>Are you sure you want to delete the selected location?</Typography>
-            <Typography variant='body2'>Note: Deleting this location will remove all the data associated with it, including:</Typography>
+            <Typography variant="body2">Are you sure you want to delete the selected location?</Typography>
+            <Typography variant="body2">Note: Deleting this location will remove all the data associated with it,
+              including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Projects</Typography>
+                  <Typography variant="body2">Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Tickets</Typography>
+                  <Typography variant="body2">Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Assets</Typography>
+                  <Typography variant="body2">Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Media</Typography>
+                  <Typography variant="body2">Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant='body2'>
-              The location will also not be seen on any dashboards or analytics and neither will it appear in any search or filters across the system
+            <Typography variant="body2">
+              The location will also not be seen on any dashboards or analytics and neither will it appear in any search
+              or filters across the system
             </Typography>
           </>
         }
@@ -2389,30 +2395,32 @@ const Page = () => {
         isOpen={isDeleteDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#FF1100'
+        iconBackgroundColor="#FF1100"
         title={'Delete Location(s)'}
         content={
           <>
-            <Typography variant='body2'>Are you sure you want to delete the selected location(s)?</Typography>
-            <Typography variant='body2'>Note: Deleting these location(s) will remove all the data associated with them, including:</Typography>
+            <Typography variant="body2">Are you sure you want to delete the selected location(s)?</Typography>
+            <Typography variant="body2">Note: Deleting these location(s) will remove all the data associated with them,
+              including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Projects</Typography>
+                  <Typography variant="body2">Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Tickets</Typography>
+                  <Typography variant="body2">Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Assets</Typography>
+                  <Typography variant="body2">Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant='body2'>Media</Typography>
+                  <Typography variant="body2">Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant='body2'>
-              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any search or filters across the system
+            <Typography variant="body2">
+              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any
+              search or filters across the system
             </Typography>
           </>
         }
@@ -2435,7 +2443,7 @@ const Page = () => {
         isOpen={editDrawerCancelDialogOpen}
         onClose={handleDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor='#F79009'
+        iconBackgroundColor="#F79009"
         title={'Unsaved Data'}
         content={'Do you really want to close? All unsaved data will be lost.'}
         button1Text={'Close'}
@@ -2592,8 +2600,9 @@ const Page = () => {
                   <Grid container spacing={3}>
                     <Grid xs={12} md={4}>
                       <Stack>
-                        <Typography variant='h6'>Locations</Typography>
-                        <Typography variant='body2'>Create and manage location details for comprehensive tracking and organization</Typography>
+                        <Typography variant="h6">Locations</Typography>
+                        <Typography variant="body2">Create and manage location details for comprehensive tracking and
+                          organization</Typography>
                       </Stack>
                     </Grid>
                     <Grid xs={12} md={8}>
@@ -2648,7 +2657,7 @@ const Page = () => {
         fullWidthDrawer={true}
         actionButton={
           <>
-            <Button onClick={columnDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+            <Button onClick={columnDrawerClose} variant="text" sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
@@ -2656,7 +2665,7 @@ const Page = () => {
                 columnDrawerClose();
                 editDrawerOpen();
               }}
-              variant='contained'
+              variant="contained"
             >
               Continue
             </Button>
@@ -2673,27 +2682,27 @@ const Page = () => {
           <>
             {batchDrawerWarning && (
               <Stack
-                direction='row'
+                direction="row"
                 gap={2}
-                justifyContent='space-between'
-                alignItems='center'
+                justifyContent="space-between"
+                alignItems="center"
                 padding={2}
                 mb={2}
                 sx={{ backgroundColor: error.light, borderRadius: 1.5 }}
               >
                 <Stack>
-                  <Typography variant='body1' color='text.primary'>
+                  <Typography variant="body1" color="text.primary">
                     Are you sure you want to discard all the changes?
                   </Typography>
                 </Stack>
-                <Stack direction='row' gap={2}>
+                <Stack direction="row" gap={2}>
                   <Button
                     onClick={() => {
                       setBatchDrawerWarning(false);
                     }}
-                    variant='text'
+                    variant="text"
                     sx={{ color: 'inherit' }}
-                    size='small'
+                    size="small"
                   >
                     No
                   </Button>
@@ -2702,9 +2711,9 @@ const Page = () => {
                       showSnackbar('error', 'All changes has been discard');
                       batchDrawerClose();
                     }}
-                    variant='contained'
-                    color='error'
-                    size='small'
+                    variant="contained"
+                    color="error"
+                    size="small"
                   >
                     Discard
                   </Button>
@@ -2727,8 +2736,9 @@ const Page = () => {
                           height: 'calc(100vh - 122px)',
                         }}
                       >
-                        <Stack display='flex' flexDirection='column' justifyContent='space-between' sx={{ height: '100%' }}>
-                          <Stack direction='column' spacing={3} sx={{ height: '100%' }}>
+                        <Stack display="flex" flexDirection="column" justifyContent="space-between"
+                               sx={{ height: '100%' }}>
+                          <Stack direction="column" spacing={3} sx={{ height: '100%' }}>
                             <Stack
                               sx={{
                                 backgroundColor: green.main,
@@ -2742,22 +2752,25 @@ const Page = () => {
                                 <FontAwesomeIcon icon={faClipboardListCheck} />
                               </SvgIcon>
                             </Stack>
-                            <Stack direction='column' spacing={1}>
-                              <Typography variant='h6'>How our smart batch processing work</Typography>
-                              <Typography variant='body2' color='text.secondary' mt={1}>
-                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum
-                                dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit
-                                amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+                            <Stack direction="column" spacing={1}>
+                              <Typography variant="h6">How our smart batch processing work</Typography>
+                              <Typography variant="body2" color="text.secondary" mt={1}>
+                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet,
+                                consectetur adipiscing elit. Lorem ipsum
+                                dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur
+                                adipiscing elit. Lorem ipsum dolor sit
+                                amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing
+                                elit.
                               </Typography>
-                              <Button variant='outlined' color='primary' size='small' sx={{ width: '105px' }}>
+                              <Button variant="outlined" color="primary" size="small" sx={{ width: '105px' }}>
                                 Read More
                               </Button>
                             </Stack>
                           </Stack>
-                          <Stack direction='column' spacing={1} sx={{ mt: 'auto' }}>
+                          <Stack direction="column" spacing={1} sx={{ mt: 'auto' }}>
                             <Button
-                              variant='outlined'
-                              color='primary'
+                              variant="outlined"
+                              color="primary"
                               startIcon={
                                 <SvgIcon>
                                   <FontAwesomeIcon icon={faFile} />
@@ -2767,8 +2780,8 @@ const Page = () => {
                               Help Center
                             </Button>
                             <Button
-                              variant='outlined'
-                              color='error'
+                              variant="outlined"
+                              color="error"
                               startIcon={
                                 <SvgIcon>
                                   <FontAwesomeIcon icon={faXmark} />
@@ -2786,40 +2799,40 @@ const Page = () => {
                 )}
                 <Grid lg={drawerPanelOpen ? 8 : 12}>
                   <Stack spacing={2} pl={drawerPanelOpen ? 2 : 0} sx={{ width: '100%' }}>
-                    <Select value='Rooftop' fullWidth>
-                      <MenuItem value='Rooftop'>Rooftop</MenuItem>
-                      <MenuItem value='Greenfield'>Greenfield</MenuItem>
+                    <Select value="Rooftop" fullWidth>
+                      <MenuItem value="Rooftop">Rooftop</MenuItem>
+                      <MenuItem value="Greenfield">Greenfield</MenuItem>
                     </Select>
-                    <Select value='Amarillo' fullWidth>
-                      <MenuItem value='Alum Springs'>Alum Springs</MenuItem>
-                      <MenuItem value='Amarillo'>Amarillo</MenuItem>
-                      <MenuItem value='Appleton'>Appleton</MenuItem>
-                      <MenuItem value='Ardmore'>Ardmore</MenuItem>
-                      <MenuItem value='Beaumont'>Beaumont</MenuItem>
-                      <MenuItem value='Bedford'>Bedford</MenuItem>
-                      <MenuItem value='Bent Mt'>Bent Mt</MenuItem>
-                      <MenuItem value='Caney'>Caney</MenuItem>
-                      <MenuItem value='Edmond'>Edmond</MenuItem>
+                    <Select value="Amarillo" fullWidth>
+                      <MenuItem value="Alum Springs">Alum Springs</MenuItem>
+                      <MenuItem value="Amarillo">Amarillo</MenuItem>
+                      <MenuItem value="Appleton">Appleton</MenuItem>
+                      <MenuItem value="Ardmore">Ardmore</MenuItem>
+                      <MenuItem value="Beaumont">Beaumont</MenuItem>
+                      <MenuItem value="Bedford">Bedford</MenuItem>
+                      <MenuItem value="Bent Mt">Bent Mt</MenuItem>
+                      <MenuItem value="Caney">Caney</MenuItem>
+                      <MenuItem value="Edmond">Edmond</MenuItem>
                     </Select>
-                    <Select value='KY' fullWidth>
-                      <MenuItem value='KY'>KY</MenuItem>
-                      <MenuItem value='TX'>TX</MenuItem>
-                      <MenuItem value='WI'>WI</MenuItem>
-                      <MenuItem value='OK'>OK</MenuItem>
-                      <MenuItem value='PA'>PA</MenuItem>
-                      <MenuItem value='DE'>DE</MenuItem>
-                      <MenuItem value='KS'>KS</MenuItem>
-                      <MenuItem value='OK'>OK</MenuItem>
-                      <MenuItem value='AZ'>AZ</MenuItem>
-                      <MenuItem value='VA'>VA</MenuItem>
+                    <Select value="KY" fullWidth>
+                      <MenuItem value="KY">KY</MenuItem>
+                      <MenuItem value="TX">TX</MenuItem>
+                      <MenuItem value="WI">WI</MenuItem>
+                      <MenuItem value="OK">OK</MenuItem>
+                      <MenuItem value="PA">PA</MenuItem>
+                      <MenuItem value="DE">DE</MenuItem>
+                      <MenuItem value="KS">KS</MenuItem>
+                      <MenuItem value="OK">OK</MenuItem>
+                      <MenuItem value="AZ">AZ</MenuItem>
+                      <MenuItem value="VA">VA</MenuItem>
                     </Select>
-                    <Select value='Mountain' fullWidth>
-                      <MenuItem value='Mountain'>Mountain</MenuItem>
-                      <MenuItem value='Plains'>Plains</MenuItem>
-                      <MenuItem value='Northeast'>Northeast</MenuItem>
-                      <MenuItem value='Mid-Atlantic'>Mid-Atlantic</MenuItem>
-                      <MenuItem value='South Central'>South Central</MenuItem>
-                      <MenuItem value='Great Lakes'>Great Lakes</MenuItem>
+                    <Select value="Mountain" fullWidth>
+                      <MenuItem value="Mountain">Mountain</MenuItem>
+                      <MenuItem value="Plains">Plains</MenuItem>
+                      <MenuItem value="Northeast">Northeast</MenuItem>
+                      <MenuItem value="Mid-Atlantic">Mid-Atlantic</MenuItem>
+                      <MenuItem value="South Central">South Central</MenuItem>
+                      <MenuItem value="Great Lakes">Great Lakes</MenuItem>
                     </Select>
                   </Stack>
                 </Grid>
@@ -2833,7 +2846,7 @@ const Page = () => {
               onClick={() => {
                 setBatchDrawerWarning(true);
               }}
-              variant='text'
+              variant="text"
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -2843,7 +2856,7 @@ const Page = () => {
                 showSnackbar('success', '3 Locations has been Updated');
                 batchDrawerClose();
               }}
-              variant='contained'
+              variant="contained"
             >
               Save
             </Button>
@@ -2926,7 +2939,7 @@ const Page = () => {
         isOpen={batchDrawerDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#FF1100'
+        iconBackgroundColor="#FF1100"
         title={'Delete Location ?'}
         content={'Are you sure you want to delete ALU159 Location?'}
         button1Text={'No'}
@@ -2942,7 +2955,7 @@ const Page = () => {
 
       {/* Export Options Menu */}
       <Menu
-        id='export-options-menu'
+        id="export-options-menu"
         anchorEl={exportAnchorEl}
         open={openExportMenu}
         onClose={handleExportMenuClose}
@@ -2986,11 +2999,11 @@ const Page = () => {
         <SnackbarContent
           message={
             <Box sx={{ width: '100%', minWidth: 200 }}>
-              <Typography variant='body1' sx={{ mb: 1, color: 'white' }}>
+              <Typography variant="body1" sx={{ mb: 1, color: 'white' }}>
                 Deleting... {Math.round(deleteProgress)}%
               </Typography>
               <LinearProgress
-                variant='determinate'
+                variant="determinate"
                 value={deleteProgress}
                 sx={{
                   '& .MuiLinearProgress-bar': {
@@ -3004,9 +3017,10 @@ const Page = () => {
             </Box>
           }
           action={
-            <IconButton size='small' aria-label='close' color='inherit' onClick={() => setOpenSnackbar(false)}>
+            <IconButton size="small" aria-label="close" color="inherit" onClick={() => setOpenSnackbar(false)}>
               <SvgIcon>
-                <path d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z' />
+                <path
+                  d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
               </SvgIcon>
             </IconButton>
           }
