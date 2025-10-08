@@ -96,11 +96,7 @@ import { faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { paths } from 'src/paths';
 import NextLink from 'next/link';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   StyledDataGrid,
   CustomNoRowsOverlay,
@@ -111,11 +107,7 @@ import {
   formatExportTimestamp,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import {
-  dataGridStylesListView,
-  dataGridStylesDrawerFullpage,
-  dataGridStylesDrawerListView,
-} from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { dataGridStylesListView, dataGridStylesDrawerFullpage, dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
 import { blue, green, indigo, purple, success, info, warning, error } from 'src/theme/colors';
 import { locationRowsV2 } from 'src/app/dashboard/locations/table-data/locations_v2';
@@ -142,7 +134,7 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
         callbackRef.current(...args);
       }, delay);
     },
-    [delay],
+    [delay]
   );
 
   // Cleanup on unmount
@@ -169,9 +161,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import CustomGroupButton, {
-  CustomGroupButtonProps,
-} from 'src/custom-components/custom-group-button/custom-group-button';
+import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
 import { useAuth } from '@/lib/stores/auth-store';
 import { locationsApi } from '@/app/api/locations';
 import {
@@ -182,6 +172,7 @@ import {
   CreateLocationRequest,
   UpdateLocationRequest,
   FilterModel,
+  LocationType,
 } from '@/types/location-types';
 
 type AppliedFilters = {
@@ -315,9 +306,18 @@ const Page = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
-  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'createdAt', sort: 'desc' }]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
+
+  const [selectedLocationType, setSelectedLocationType] = useState<string>('');
+
+  // Clear all filters
+  const clearFilters = () => {
+    setSelectedLocationType('');
+    setFilterModel({ items: [] });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
 
   // API Functions
   const fetchLocationsData = async (request: LocationGridRequest) => {
@@ -342,20 +342,21 @@ const Page = () => {
 
   // Debounced filter change handler
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    try {
-      // Load grid data with the new filter model with loading overlay
-      await fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(newFilterModel),
-      });
-      // Track the filters that were just applied
-      setPendingFilters(newFilterModel);
-    } catch (error) {
-      // Silently handle filter errors - user will see stale data
-      console.error('Filter error:', error);
-    }
+    // try {
+    // Load grid data with the new filter model with loading overlay
+    // await fetchLocationsData({
+    //   page: currentPage,
+    //   pageSize: pageSize,
+    //   sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+    //   filterModel: convertGridFilterToApiFilter(newFilterModel),
+    // });
+    setFilterModel(convertGridFilterToApiFilter(newFilterModel));
+    // Track the filters that were just applied
+    setPendingFilters(newFilterModel);
+    // } catch (error) {
+    //   // Silently handle filter errors - user will see stale data
+    //   console.error('Filter error:', error);
+    // }
   }, 1000); // 1 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
@@ -380,7 +381,7 @@ const Page = () => {
       }
       // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
     },
-    [debouncedFilterChange, filterModel],
+    [debouncedFilterChange, filterModel]
   );
 
   const handleSortModelChange = (newSortModel: GridSortModel) => {
@@ -410,7 +411,6 @@ const Page = () => {
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
-      debugger;
       setIsLoadingLocations(true);
       await locationsApi.deleteLocation(locationId);
       showSnackbar('success', 'Location deleted successfully');
@@ -1115,6 +1115,7 @@ const Page = () => {
   const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${totalCount} rows`);
 
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Derived state for pagination
   const showPagination = totalCount >= 100;
@@ -1124,6 +1125,7 @@ const Page = () => {
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
+  const [locationTypes, setLocationTypes] = useState<LocationType[]>([]);
 
   const handleSelectAllClick = () => {
     if (selected.length != selectColumns.length) {
@@ -1151,147 +1153,6 @@ const Page = () => {
   };
 
   useEffect(() => {
-    // const locationIdCountMap: { [key: string]: number } = {};
-    // const latitudeCountMap: { [key: number]: number } = {};
-    // const longitudeCountMap: { [key: number]: number } = {};
-    // const addressCountMap: { [key: string]: number } = {};
-    const stateCountMap: { [key: string]: number } = {};
-    // const cityCountMap: { [key: string]: number } = {};
-    const regionCountMap: { [key: string]: number } = {};
-    const fieldEngineerCountMap: { [key: string]: number } = {};
-    const locationTypeCountMap: { [key: string]: number } = {};
-    const locationManagerCountMap: { [key: string]: number } = {};
-    const siteStatusCountMap: { [key: string]: number } = {};
-    const structureTypeCountMap: { [key: string]: number } = {};
-    const structureHeightCountMap: { [key: number]: number } = {};
-    const coTowerOwnerCountMap: { [key: string]: number } = {};
-    // const coAssetSiteNumberCountMap: { [key: string]: number } = {};
-    // const siteAccessComboCountMap: { [key: number]: number } = {};
-    const rfAntennaPanelCountMap: { [key: number]: number } = {};
-    // const coUtilityCompanyNameCountMap: { [key: string]: number } = {};
-    // const ndUtilityAccountNumberCountMap: { [key: number]: number } = {};
-    // const ndUtilityPhoneCountMap: { [key: string]: number } = {};
-
-    // Iterate over the locationRowsV2 to count occurrences of each field
-    locationRowsV2.forEach(row => {
-      const {
-        // locationId,
-        // latitude,
-        // longitude,
-        // address,
-        state,
-        // city,
-        region,
-        fieldEngineer,
-        locationType,
-        locationManager,
-        siteStatus,
-        structureType,
-        structureHeight,
-        coTowerOwner,
-        // coAssetSiteNumber,
-        // siteAccessCombo,
-        rfAntennaPanelCount,
-        // coUtilityCompanyName,
-        // ndUtilityAccountNumber,
-        // ndUtilityPhone,
-      } = row;
-
-      // Count occurrences for each field
-      // locationIdCountMap[locationId] = (locationIdCountMap[locationId] || 0) + 1;
-      // latitudeCountMap[latitude] = (latitudeCountMap[latitude] || 0) + 1;
-      // longitudeCountMap[longitude] = (longitudeCountMap[longitude] || 0) + 1;
-      // addressCountMap[address] = (addressCountMap[address] || 0) + 1;
-      stateCountMap[state] = (stateCountMap[state] || 0) + 1;
-      // cityCountMap[city] = (cityCountMap[city] || 0) + 1;
-      regionCountMap[region] = (regionCountMap[region] || 0) + 1;
-
-      // Handle arrays like fieldEngineer and locationManager
-      fieldEngineer.forEach(engineer => {
-        fieldEngineerCountMap[engineer] = (fieldEngineerCountMap[engineer] || 0) + 1;
-      });
-
-      locationManager.forEach(manager => {
-        locationManagerCountMap[manager] = (locationManagerCountMap[manager] || 0) + 1;
-      });
-
-      locationTypeCountMap[locationType] = (locationTypeCountMap[locationType] || 0) + 1;
-      siteStatusCountMap[siteStatus] = (siteStatusCountMap[siteStatus] || 0) + 1;
-      structureTypeCountMap[structureType] = (structureTypeCountMap[structureType] || 0) + 1;
-      structureHeightCountMap[structureHeight] = (structureHeightCountMap[structureHeight] || 0) + 1;
-      coTowerOwnerCountMap[coTowerOwner] = (coTowerOwnerCountMap[coTowerOwner] || 0) + 1;
-      // coAssetSiteNumberCountMap[coAssetSiteNumber] =
-      //   (coAssetSiteNumberCountMap[coAssetSiteNumber] || 0) + 1;
-      // siteAccessComboCountMap[siteAccessCombo] =
-      //   (siteAccessComboCountMap[siteAccessCombo] || 0) + 1;
-      rfAntennaPanelCountMap[rfAntennaPanelCount] = (rfAntennaPanelCountMap[rfAntennaPanelCount] || 0) + 1;
-      // coUtilityCompanyNameCountMap[coUtilityCompanyName] =
-      //   (coUtilityCompanyNameCountMap[coUtilityCompanyName] || 0) + 1;
-      // ndUtilityAccountNumberCountMap[ndUtilityAccountNumber] =
-      //   (ndUtilityAccountNumberCountMap[ndUtilityAccountNumber] || 0) + 1;
-      // ndUtilityPhoneCountMap[ndUtilityPhone] = (ndUtilityPhoneCountMap[ndUtilityPhone] || 0) + 1;
-    });
-
-    // Helper function to convert count map to array of objects and sort alphabetically
-    const mapToArray = (countMap: { [key: string]: number }) =>
-      Object.keys(countMap)
-        .map((key, index) => ({
-          id: index + 1, // Assign a unique id based on the index
-          label: key,
-          count: countMap[key],
-          checked: false, // Default value for checked
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
-
-    //     const categoryArray = mapToArray(categoryCountMap);
-    // const actionArray = mapToArray(actionCountMap);
-    // const performedByArray = mapToArray(performedByCountMap);
-    // Convert maps to arrays and update state
-    // setLocationId(mapToArray(locationIdCountMap));
-    // setLatitude(mapToArray(latitudeCountMap));
-    // setLongitude(mapToArray(longitudeCountMap));
-    // setAddress(mapToArray(addressCountMap));
-    setState(mapToArray(stateCountMap));
-    //setCity(mapToArray(cityCountMap));
-    setRegion(mapToArray(regionCountMap));
-    setFieldEngineer(mapToArray(fieldEngineerCountMap));
-    setLocationType(mapToArray(locationTypeCountMap));
-    setLocationManager(mapToArray(locationManagerCountMap));
-    setSiteStatus(mapToArray(siteStatusCountMap));
-    setStructureType(mapToArray(structureTypeCountMap));
-    setStructureHeight(mapToArray(structureHeightCountMap));
-    setCoTowerOwner(mapToArray(coTowerOwnerCountMap));
-    // setCoAssetSiteNumber(mapToArray(coAssetSiteNumberCountMap));
-    // setSiteAccessCombo(mapToArray(siteAccessComboCountMap));
-    setRfAntennaPanelCount(mapToArray(rfAntennaPanelCountMap));
-    // setCoUtilityCompanyName(mapToArray(coUtilityCompanyNameCountMap));
-    // setNdUtilityAccountNumber(mapToArray(ndUtilityAccountNumberCountMap));
-    // setNdUtilityPhone(mapToArray(ndUtilityPhoneCountMap));
-
-    // Store initial states
-    // setInitialLocationId(mapToArray(locationIdCountMap));
-    // setInitialLatitude(mapToArray(latitudeCountMap));
-    // setInitialLongitude(mapToArray(longitudeCountMap));
-    // setInitialAddress(mapToArray(addressCountMap));
-    setInitialState(mapToArray(stateCountMap));
-    // setInitialCity(mapToArray(cityCountMap));
-    setInitialRegion(mapToArray(regionCountMap));
-    setInitialFieldEngineer(mapToArray(fieldEngineerCountMap));
-    setInitialLocationType(mapToArray(locationTypeCountMap));
-    setInitialLocationManager(mapToArray(locationManagerCountMap));
-    setInitialSiteStatus(mapToArray(siteStatusCountMap));
-    setInitialStructureType(mapToArray(structureTypeCountMap));
-    setInitialStructureHeight(mapToArray(structureHeightCountMap));
-    setInitialCoTowerOwner(mapToArray(coTowerOwnerCountMap));
-    // setInitialCoAssetSiteNumber(mapToArray(coAssetSiteNumberCountMap));
-    // setInitialSiteAccessCombo(mapToArray(siteAccessComboCountMap));
-    setInitialRfAntennaPanelCount(mapToArray(rfAntennaPanelCountMap));
-    // setInitialCoUtilityCompanyName(mapToArray(coUtilityCompanyNameCountMap));
-    // setInitialNdUtilityAccountNumber(mapToArray(ndUtilityAccountNumberCountMap));
-    // setInitialNdUtilityPhone(mapToArray(ndUtilityPhoneCountMap));
-  }, []);
-
-  useEffect(() => {
     const initialColors = locationRowsV2.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
@@ -1300,45 +1161,40 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
 
     if (isMounted()) {
-      setComponent(<NavInfo title="Locations" showProjectInfo={true}
-                            subTitle="Create and manage your location data for comprehensive tracking" />);
+      setComponent(<NavInfo title='Locations' showProjectInfo={true} subTitle='Create and manage your location data for comprehensive tracking' />);
     }
   }, [isMounted, setComponent]);
 
+  const initializeData = async () => {
+    try {
+      await fetchLocationsData({
+        page: currentPage,
+        pageSize: pageSize,
+        globalSearch: searchQuery,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    } catch (error) {
+      console.error('Error initializing data:', error);
+    }
+  };
+
+  const fetchLocationTypes = async () => {
+    const data = await locationsApi.getAllLocationTypes();
+    setLocationTypes(data);
+  };
+
   // Initialize data on component mount
   useEffect(() => {
-    const initializeData = async () => {
-      try {
-        // Fetch initial locations data
-        await fetchLocationsData({
-          page: 1,
-          pageSize: 100,
-          sortModel: [{ field: 'createdAt', sort: 'desc' }],
-          filterModel: convertGridFilterToApiFilter({ items: [], logicOperator: GridLogicOperator.And }),
-        });
-
-        // Fetch filter options - disabled
-        // await fetchGridFilterOptions();
-      } catch (error) {
-        console.error('Error initializing data:', error);
-      }
-    };
-
     initializeData();
+  }, [currentPage, pageSize, sortModel, searchQuery, filterModel]);
+
+  useEffect(() => {
+    fetchLocationTypes();
   }, []);
 
   // Fetch locations data when page, pageSize, or sortModel changes
   // Note: filterModel changes are handled separately via debounced onFilterChange callback
-  useEffect(() => {
-    if (currentPage > 0 && pageSize > 0) {
-      fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
-      });
-    }
-  }, [currentPage, pageSize, sortModel]);
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
@@ -1353,15 +1209,16 @@ const Page = () => {
       headerName: 'Location Code',
       minWidth: 120,
       maxWidth: 200,
+      hideable: false,
       flex: 0.2,
       display: 'flex',
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location Code
               </Typography>
             )}
@@ -1371,7 +1228,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
-            <Skeleton animation="wave" variant="rounded" width={100} />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box
               sx={{
@@ -1385,9 +1242,7 @@ const Page = () => {
                 },
               }}
             >
-              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/summary'}>
-                {params.value || '--'}
-              </NextLink>
+              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/summary'}>{params.value || '--'}</NextLink>
             </Box>
           )}
         </>
@@ -1403,17 +1258,16 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Latitude
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
       field: 'longitude',
@@ -1422,15 +1276,14 @@ const Page = () => {
       flex: 0.1,
       editable: false,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Longitude
               </Typography>
             )}
@@ -1463,15 +1316,14 @@ const Page = () => {
       minWidth: 200,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Address
               </Typography>
             )}
@@ -1485,15 +1337,14 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 State
               </Typography>
             )}
@@ -1529,17 +1380,16 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 City
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
       field: 'regionName',
@@ -1547,15 +1397,14 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Region
               </Typography>
             )}
@@ -1572,12 +1421,12 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
-            <Skeleton animation="wave" variant="rounded" width={130} />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value ? (
                 <Box>
-                  <Stack direction="row" gap={1} alignItems="center">
+                  <Stack direction='row' gap={1} alignItems='center'>
                     <Avatar
                       sx={{
                         width: '25px',
@@ -1591,7 +1440,7 @@ const Page = () => {
                   </Stack>
                 </Box>
               ) : (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant='body2' color='text.secondary'>
                   No owner assigned
                 </Typography>
               )}
@@ -1603,9 +1452,9 @@ const Page = () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Owner
               </Typography>
             )}
@@ -1619,15 +1468,14 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Location Type
               </Typography>
             )}
@@ -1641,15 +1489,14 @@ const Page = () => {
       minWidth: 160,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ?
-        <Skeleton animation="wave" variant="rounded" width={100} /> : params.value || '--'}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
             {isLoadingLocations ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Status
               </Typography>
             )}
@@ -1674,16 +1521,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
-            <Skeleton animation="wave" variant="rounded" height={30} width={30} />
+            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
               onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -1867,43 +1714,26 @@ const Page = () => {
   };
 
   // Search functionality state
-  const [searchQuery, setSearchQuery] = useState<string>('');
   // Enhanced search handler with debouncing
   const handleSearchSubmitDebounced = (searchValue: string) => {
     setSearchQuery(searchValue);
-    debouncedSearchChange(searchValue);
-
-    // Reset pagination to first page when searching
-    setPaginationModel(prev => ({
-      ...prev,
-      page: 0,
-    }));
+    setCurrentPage(1); // reset to default
+    // debouncedSearchChange(searchValue);
   };
 
-  /**
-   * DEBOUNCED SEARCH CHANGE HANDLER
-   *
-   * Purpose: Delays API calls while user is typing in search box
-   * - Waits 50ms after last keystroke before triggering API call
-   * - Shows loading indicator during search operation
-   * - Preserves existing filter and sort states
-   *
-   * @param query - The search string entered by the user
-   */
-  const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
-    try {
-      // Load grid data with search query while maintaining filters and sorting without showing loading overlay
-      await fetchLocationsData({
-        page: paginationModel.page + 1, // Convert 0-indexed to 1-indexed for API
-        pageSize: paginationModel.pageSize,
-        globalSearch: query,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
-      });
-    } catch (error) {
-      console.error('Search error:', error);
-    }
-  }, 50); // 50ms delay - shorter than filter delay for better search responsiveness
+  function handleLocationTypeFilter(name: string): any {
+    setSelectedLocationType(name);
+    setCurrentPage(1); // reset to default
+    setFilterModel(getFilterModelForLocationType(name));
+  }
+
+  // Convert MUI Grid types to API types
+  const getFilterModelForLocationType = (name: string): FilterModel => {
+    return {
+      items: [{ field: 'locationTypeName', operator: 'equals', value: name }],
+      linkOperator: 'And',
+    };
+  };
 
   return (
     <>
@@ -1939,17 +1769,17 @@ const Page = () => {
                 },
               }}
               pagination={showPagination}
-              paginationMode="server"
+              paginationMode='server'
               getRowClassName={params => `super-app-theme--${params.row.status}`}
               checkboxSelection
               checkboxSelectionVisibleOnly={showPagination ? checkboxSelectionVisibleOnly : false}
               paginationModel={paginationModel}
               onPaginationModelChange={handlePaginationModelChange}
               rowCount={totalCount}
-              sortingMode="server"
+              sortingMode='server'
               sortModel={sortModel}
               onSortModelChange={handleSortModelChange}
-              filterMode="server"
+              filterMode='server'
               filterModel={filterModel}
               onFilterModelChange={onFilterChange}
               disableRowSelectionOnClick
@@ -2004,7 +1834,6 @@ const Page = () => {
                   showCustomFilterButton: false,
                   onCustomFilterButtonClick,
                   appliedFilterCount, // Use memoized filter count here
-                  resetFilters,
                   isFiltering, // Pass filtering state to toolbar
                   pendingFilters, // Pass pending filters for visual feedback
 
@@ -2039,6 +1868,32 @@ const Page = () => {
                       },
                     ],
                   },
+
+                  resetFilters: clearFilters,
+                  showCustomChecklistButton: true,
+                  customChecklistButtonProps: {
+                    buttonText: 'Location Type',
+                    endIcon: faAngleDown,
+                    buttonColor: 'inherit',
+                    buttonVariant: 'text',
+                    selectedValue: selectedLocationType,
+                    menuItems: [
+                      {
+                        title: 'All',
+                        value: 'All',
+                        onClick: () => {
+                          setSelectedLocationType('All');
+                          setFilterModel({ items: [] });
+                        },
+                      },
+                      ...locationTypes.map(type => ({
+                        title: type.name,
+                        value: type.name,
+                        onClick: () => handleLocationTypeFilter(type.name),
+                      })),
+                    ],
+                  },
+
                   onAllRowSelection: allRowSelectionModels,
                   allRowSelectionText: (
                     <>
@@ -2118,7 +1973,7 @@ const Page = () => {
                             setSwitchView(false);
                           }}
                         >
-                          <SvgIcon fontSize="small">
+                          <SvgIcon fontSize='small'>
                             <FontAwesomeIcon icon={faList} />
                           </SvgIcon>
                         </IconButton>
@@ -2138,7 +1993,7 @@ const Page = () => {
                             setSwitchView(true);
                           }}
                         >
-                          <SvgIcon fontSize="small">
+                          <SvgIcon fontSize='small'>
                             <FontAwesomeIcon icon={faMapLocation} />
                           </SvgIcon>
                         </IconButton>
@@ -2311,8 +2166,6 @@ const Page = () => {
           </div>
         </Card>
       ) : (
-        
-        
         // Layout for Maps
         <Card
           sx={{
@@ -2322,19 +2175,16 @@ const Page = () => {
           <Grid
             container
             spacing={2}
-            className="custom-toolbar-container"
+            className='custom-toolbar-container'
             sx={{
               padding: '21px 26px 13px 24px',
               borderBottom: `1px solid ${theme.palette.divider}`,
             }}
           >
             <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
-              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
-                     flexWrap="wrap" spacing={2}>
-               
-
+              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                 <CustomGroupButton
-                  buttonVariant="contained"
+                  buttonVariant='contained'
                   buttonText={'Create'}
                   onButtonClick={() => {
                     router.push(paths.dashboard.locations.createLoc);
@@ -2386,7 +2236,7 @@ const Page = () => {
                       setSwitchView(false);
                     }}
                   >
-                    <SvgIcon fontSize="small">
+                    <SvgIcon fontSize='small'>
                       <FontAwesomeIcon icon={faList} />
                     </SvgIcon>
                   </IconButton>
@@ -2412,7 +2262,7 @@ const Page = () => {
                       setSwitchView(true);
                     }}
                   >
-                    <SvgIcon fontSize="small">
+                    <SvgIcon fontSize='small'>
                       <FontAwesomeIcon icon={faMapLocation} />
                     </SvgIcon>
                   </IconButton>
@@ -2439,7 +2289,7 @@ const Page = () => {
         </Card>
       )}
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -2470,32 +2320,30 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location'}
         content={
           <>
-            <Typography variant="body2">Are you sure you want to delete the selected location?</Typography>
-            <Typography variant="body2">Note: Deleting this location will remove all the data associated with it,
-              including:</Typography>
+            <Typography variant='body2'>Are you sure you want to delete the selected location?</Typography>
+            <Typography variant='body2'>Note: Deleting this location will remove all the data associated with it, including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Projects</Typography>
+                  <Typography variant='body2'>Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Tickets</Typography>
+                  <Typography variant='body2'>Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Assets</Typography>
+                  <Typography variant='body2'>Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Media</Typography>
+                  <Typography variant='body2'>Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant="body2">
-              The location will also not be seen on any dashboards or analytics and neither will it appear in any search
-              or filters across the system
+            <Typography variant='body2'>
+              The location will also not be seen on any dashboards or analytics and neither will it appear in any search or filters across the system
             </Typography>
           </>
         }
@@ -2517,32 +2365,30 @@ const Page = () => {
         isOpen={isDeleteDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location(s)'}
         content={
           <>
-            <Typography variant="body2">Are you sure you want to delete the selected location(s)?</Typography>
-            <Typography variant="body2">Note: Deleting these location(s) will remove all the data associated with them,
-              including:</Typography>
+            <Typography variant='body2'>Are you sure you want to delete the selected location(s)?</Typography>
+            <Typography variant='body2'>Note: Deleting these location(s) will remove all the data associated with them, including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Projects</Typography>
+                  <Typography variant='body2'>Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Tickets</Typography>
+                  <Typography variant='body2'>Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Assets</Typography>
+                  <Typography variant='body2'>Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Media</Typography>
+                  <Typography variant='body2'>Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant="body2">
-              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any
-              search or filters across the system
+            <Typography variant='body2'>
+              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any search or filters across the system
             </Typography>
           </>
         }
@@ -2552,7 +2398,6 @@ const Page = () => {
           setDeleteDialogOpen(false);
         }}
         Button2={() => {
-          debugger;
           setDeleteDialogOpen(false);
           // Get the selected location IDs
           const selectedLocationIds = selectedRows.map(id => id.toString());
@@ -2566,7 +2411,7 @@ const Page = () => {
         isOpen={editDrawerCancelDialogOpen}
         onClose={handleDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="#F79009"
+        iconBackgroundColor='#F79009'
         title={'Unsaved Data'}
         content={'Do you really want to close? All unsaved data will be lost.'}
         button1Text={'Close'}
@@ -2723,9 +2568,8 @@ const Page = () => {
                   <Grid container spacing={3}>
                     <Grid xs={12} md={4}>
                       <Stack>
-                        <Typography variant="h6">Locations</Typography>
-                        <Typography variant="body2">Create and manage location details for comprehensive tracking and
-                          organization</Typography>
+                        <Typography variant='h6'>Locations</Typography>
+                        <Typography variant='body2'>Create and manage location details for comprehensive tracking and organization</Typography>
                       </Stack>
                     </Grid>
                     <Grid xs={12} md={8}>
@@ -2780,7 +2624,7 @@ const Page = () => {
         fullWidthDrawer={true}
         actionButton={
           <>
-            <Button onClick={columnDrawerClose} variant="text" sx={{ color: 'inherit' }}>
+            <Button onClick={columnDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
@@ -2788,7 +2632,7 @@ const Page = () => {
                 columnDrawerClose();
                 editDrawerOpen();
               }}
-              variant="contained"
+              variant='contained'
             >
               Continue
             </Button>
@@ -2805,27 +2649,27 @@ const Page = () => {
           <>
             {batchDrawerWarning && (
               <Stack
-                direction="row"
+                direction='row'
                 gap={2}
-                justifyContent="space-between"
-                alignItems="center"
+                justifyContent='space-between'
+                alignItems='center'
                 padding={2}
                 mb={2}
                 sx={{ backgroundColor: error.light, borderRadius: 1.5 }}
               >
                 <Stack>
-                  <Typography variant="body1" color="text.primary">
+                  <Typography variant='body1' color='text.primary'>
                     Are you sure you want to discard all the changes?
                   </Typography>
                 </Stack>
-                <Stack direction="row" gap={2}>
+                <Stack direction='row' gap={2}>
                   <Button
                     onClick={() => {
                       setBatchDrawerWarning(false);
                     }}
-                    variant="text"
+                    variant='text'
                     sx={{ color: 'inherit' }}
-                    size="small"
+                    size='small'
                   >
                     No
                   </Button>
@@ -2834,9 +2678,9 @@ const Page = () => {
                       showSnackbar('error', 'All changes has been discard');
                       batchDrawerClose();
                     }}
-                    variant="contained"
-                    color="error"
-                    size="small"
+                    variant='contained'
+                    color='error'
+                    size='small'
                   >
                     Discard
                   </Button>
@@ -2859,9 +2703,8 @@ const Page = () => {
                           height: 'calc(100vh - 122px)',
                         }}
                       >
-                        <Stack display="flex" flexDirection="column" justifyContent="space-between"
-                               sx={{ height: '100%' }}>
-                          <Stack direction="column" spacing={3} sx={{ height: '100%' }}>
+                        <Stack display='flex' flexDirection='column' justifyContent='space-between' sx={{ height: '100%' }}>
+                          <Stack direction='column' spacing={3} sx={{ height: '100%' }}>
                             <Stack
                               sx={{
                                 backgroundColor: green.main,
@@ -2875,25 +2718,22 @@ const Page = () => {
                                 <FontAwesomeIcon icon={faClipboardListCheck} />
                               </SvgIcon>
                             </Stack>
-                            <Stack direction="column" spacing={1}>
-                              <Typography variant="h6">How our smart batch processing work</Typography>
-                              <Typography variant="body2" color="text.secondary" mt={1}>
-                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet,
-                                consectetur adipiscing elit. Lorem ipsum
-                                dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur
-                                adipiscing elit. Lorem ipsum dolor sit
-                                amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing
-                                elit.
+                            <Stack direction='column' spacing={1}>
+                              <Typography variant='h6'>How our smart batch processing work</Typography>
+                              <Typography variant='body2' color='text.secondary' mt={1}>
+                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum
+                                dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum dolor sit
+                                amet, consectetur adipiscing elit. Lorem ipsum dolor sit amet, consectetur adipiscing elit.
                               </Typography>
-                              <Button variant="outlined" color="primary" size="small" sx={{ width: '105px' }}>
+                              <Button variant='outlined' color='primary' size='small' sx={{ width: '105px' }}>
                                 Read More
                               </Button>
                             </Stack>
                           </Stack>
-                          <Stack direction="column" spacing={1} sx={{ mt: 'auto' }}>
+                          <Stack direction='column' spacing={1} sx={{ mt: 'auto' }}>
                             <Button
-                              variant="outlined"
-                              color="primary"
+                              variant='outlined'
+                              color='primary'
                               startIcon={
                                 <SvgIcon>
                                   <FontAwesomeIcon icon={faFile} />
@@ -2903,8 +2743,8 @@ const Page = () => {
                               Help Center
                             </Button>
                             <Button
-                              variant="outlined"
-                              color="error"
+                              variant='outlined'
+                              color='error'
                               startIcon={
                                 <SvgIcon>
                                   <FontAwesomeIcon icon={faXmark} />
@@ -2922,40 +2762,40 @@ const Page = () => {
                 )}
                 <Grid lg={drawerPanelOpen ? 8 : 12}>
                   <Stack spacing={2} pl={drawerPanelOpen ? 2 : 0} sx={{ width: '100%' }}>
-                    <Select value="Rooftop" fullWidth>
-                      <MenuItem value="Rooftop">Rooftop</MenuItem>
-                      <MenuItem value="Greenfield">Greenfield</MenuItem>
+                    <Select value='Rooftop' fullWidth>
+                      <MenuItem value='Rooftop'>Rooftop</MenuItem>
+                      <MenuItem value='Greenfield'>Greenfield</MenuItem>
                     </Select>
-                    <Select value="Amarillo" fullWidth>
-                      <MenuItem value="Alum Springs">Alum Springs</MenuItem>
-                      <MenuItem value="Amarillo">Amarillo</MenuItem>
-                      <MenuItem value="Appleton">Appleton</MenuItem>
-                      <MenuItem value="Ardmore">Ardmore</MenuItem>
-                      <MenuItem value="Beaumont">Beaumont</MenuItem>
-                      <MenuItem value="Bedford">Bedford</MenuItem>
-                      <MenuItem value="Bent Mt">Bent Mt</MenuItem>
-                      <MenuItem value="Caney">Caney</MenuItem>
-                      <MenuItem value="Edmond">Edmond</MenuItem>
+                    <Select value='Amarillo' fullWidth>
+                      <MenuItem value='Alum Springs'>Alum Springs</MenuItem>
+                      <MenuItem value='Amarillo'>Amarillo</MenuItem>
+                      <MenuItem value='Appleton'>Appleton</MenuItem>
+                      <MenuItem value='Ardmore'>Ardmore</MenuItem>
+                      <MenuItem value='Beaumont'>Beaumont</MenuItem>
+                      <MenuItem value='Bedford'>Bedford</MenuItem>
+                      <MenuItem value='Bent Mt'>Bent Mt</MenuItem>
+                      <MenuItem value='Caney'>Caney</MenuItem>
+                      <MenuItem value='Edmond'>Edmond</MenuItem>
                     </Select>
-                    <Select value="KY" fullWidth>
-                      <MenuItem value="KY">KY</MenuItem>
-                      <MenuItem value="TX">TX</MenuItem>
-                      <MenuItem value="WI">WI</MenuItem>
-                      <MenuItem value="OK">OK</MenuItem>
-                      <MenuItem value="PA">PA</MenuItem>
-                      <MenuItem value="DE">DE</MenuItem>
-                      <MenuItem value="KS">KS</MenuItem>
-                      <MenuItem value="OK">OK</MenuItem>
-                      <MenuItem value="AZ">AZ</MenuItem>
-                      <MenuItem value="VA">VA</MenuItem>
+                    <Select value='KY' fullWidth>
+                      <MenuItem value='KY'>KY</MenuItem>
+                      <MenuItem value='TX'>TX</MenuItem>
+                      <MenuItem value='WI'>WI</MenuItem>
+                      <MenuItem value='OK'>OK</MenuItem>
+                      <MenuItem value='PA'>PA</MenuItem>
+                      <MenuItem value='DE'>DE</MenuItem>
+                      <MenuItem value='KS'>KS</MenuItem>
+                      <MenuItem value='OK'>OK</MenuItem>
+                      <MenuItem value='AZ'>AZ</MenuItem>
+                      <MenuItem value='VA'>VA</MenuItem>
                     </Select>
-                    <Select value="Mountain" fullWidth>
-                      <MenuItem value="Mountain">Mountain</MenuItem>
-                      <MenuItem value="Plains">Plains</MenuItem>
-                      <MenuItem value="Northeast">Northeast</MenuItem>
-                      <MenuItem value="Mid-Atlantic">Mid-Atlantic</MenuItem>
-                      <MenuItem value="South Central">South Central</MenuItem>
-                      <MenuItem value="Great Lakes">Great Lakes</MenuItem>
+                    <Select value='Mountain' fullWidth>
+                      <MenuItem value='Mountain'>Mountain</MenuItem>
+                      <MenuItem value='Plains'>Plains</MenuItem>
+                      <MenuItem value='Northeast'>Northeast</MenuItem>
+                      <MenuItem value='Mid-Atlantic'>Mid-Atlantic</MenuItem>
+                      <MenuItem value='South Central'>South Central</MenuItem>
+                      <MenuItem value='Great Lakes'>Great Lakes</MenuItem>
                     </Select>
                   </Stack>
                 </Grid>
@@ -2969,7 +2809,7 @@ const Page = () => {
               onClick={() => {
                 setBatchDrawerWarning(true);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -2979,7 +2819,7 @@ const Page = () => {
                 showSnackbar('success', '3 Locations has been Updated');
                 batchDrawerClose();
               }}
-              variant="contained"
+              variant='contained'
             >
               Save
             </Button>
@@ -3062,7 +2902,7 @@ const Page = () => {
         isOpen={batchDrawerDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location ?'}
         content={'Are you sure you want to delete ALU159 Location?'}
         button1Text={'No'}
@@ -3078,7 +2918,7 @@ const Page = () => {
 
       {/* Export Options Menu */}
       <Menu
-        id="export-options-menu"
+        id='export-options-menu'
         anchorEl={exportAnchorEl}
         open={openExportMenu}
         onClose={handleExportMenuClose}
@@ -3122,11 +2962,11 @@ const Page = () => {
         <SnackbarContent
           message={
             <Box sx={{ width: '100%', minWidth: 200 }}>
-              <Typography variant="body1" sx={{ mb: 1, color: 'white' }}>
+              <Typography variant='body1' sx={{ mb: 1, color: 'white' }}>
                 Deleting... {Math.round(deleteProgress)}%
               </Typography>
               <LinearProgress
-                variant="determinate"
+                variant='determinate'
                 value={deleteProgress}
                 sx={{
                   '& .MuiLinearProgress-bar': {
@@ -3140,10 +2980,9 @@ const Page = () => {
             </Box>
           }
           action={
-            <IconButton size="small" aria-label="close" color="inherit" onClick={() => setOpenSnackbar(false)}>
+            <IconButton size='small' aria-label='close' color='inherit' onClick={() => setOpenSnackbar(false)}>
               <SvgIcon>
-                <path
-                  d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                <path d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z' />
               </SvgIcon>
             </IconButton>
           }
