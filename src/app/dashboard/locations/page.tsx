@@ -172,6 +172,7 @@ import {
   CreateLocationRequest,
   UpdateLocationRequest,
   FilterModel,
+  LocationType,
 } from '@/types/location-types';
 
 type AppliedFilters = {
@@ -305,9 +306,19 @@ const Page = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
-  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'createdAt', sort: 'desc' }]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
+
+  const [selectedLocationType, setSelectedLocationType] = useState<string>('');
+
+  // Clear all filters
+  const clearFilters = () => {
+    debugger;
+    setSelectedLocationType('');
+    setFilterModel({ items: [] });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
 
   // API Functions
   const fetchLocationsData = async (request: LocationGridRequest) => {
@@ -332,20 +343,21 @@ const Page = () => {
 
   // Debounced filter change handler
   const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
-    try {
-      // Load grid data with the new filter model with loading overlay
-      await fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(newFilterModel),
-      });
-      // Track the filters that were just applied
-      setPendingFilters(newFilterModel);
-    } catch (error) {
-      // Silently handle filter errors - user will see stale data
-      console.error('Filter error:', error);
-    }
+    // try {
+    // Load grid data with the new filter model with loading overlay
+    // await fetchLocationsData({
+    //   page: currentPage,
+    //   pageSize: pageSize,
+    //   sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+    //   filterModel: convertGridFilterToApiFilter(newFilterModel),
+    // });
+    setFilterModel(convertGridFilterToApiFilter(newFilterModel));
+    // Track the filters that were just applied
+    setPendingFilters(newFilterModel);
+    // } catch (error) {
+    //   // Silently handle filter errors - user will see stale data
+    //   console.error('Filter error:', error);
+    // }
   }, 1000); // 1 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
@@ -400,7 +412,6 @@ const Page = () => {
 
   const handleDeleteLocation = async (locationId: string) => {
     try {
-      debugger;
       setIsLoadingLocations(true);
       await locationsApi.deleteLocation(locationId);
       showSnackbar('success', 'Location deleted successfully');
@@ -1105,6 +1116,7 @@ const Page = () => {
   const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${totalCount} rows`);
 
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Derived state for pagination
   const showPagination = totalCount >= 100;
@@ -1114,6 +1126,7 @@ const Page = () => {
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
+  const [locationTypes, setLocationTypes] = useState<LocationType[]>([]);
 
   const handleSelectAllClick = () => {
     if (selected.length != selectColumns.length) {
@@ -1141,147 +1154,6 @@ const Page = () => {
   };
 
   useEffect(() => {
-    // const locationIdCountMap: { [key: string]: number } = {};
-    // const latitudeCountMap: { [key: number]: number } = {};
-    // const longitudeCountMap: { [key: number]: number } = {};
-    // const addressCountMap: { [key: string]: number } = {};
-    const stateCountMap: { [key: string]: number } = {};
-    // const cityCountMap: { [key: string]: number } = {};
-    const regionCountMap: { [key: string]: number } = {};
-    const fieldEngineerCountMap: { [key: string]: number } = {};
-    const locationTypeCountMap: { [key: string]: number } = {};
-    const locationManagerCountMap: { [key: string]: number } = {};
-    const siteStatusCountMap: { [key: string]: number } = {};
-    const structureTypeCountMap: { [key: string]: number } = {};
-    const structureHeightCountMap: { [key: number]: number } = {};
-    const coTowerOwnerCountMap: { [key: string]: number } = {};
-    // const coAssetSiteNumberCountMap: { [key: string]: number } = {};
-    // const siteAccessComboCountMap: { [key: number]: number } = {};
-    const rfAntennaPanelCountMap: { [key: number]: number } = {};
-    // const coUtilityCompanyNameCountMap: { [key: string]: number } = {};
-    // const ndUtilityAccountNumberCountMap: { [key: number]: number } = {};
-    // const ndUtilityPhoneCountMap: { [key: string]: number } = {};
-
-    // Iterate over the locationRowsV2 to count occurrences of each field
-    locationRowsV2.forEach(row => {
-      const {
-        // locationId,
-        // latitude,
-        // longitude,
-        // address,
-        state,
-        // city,
-        region,
-        fieldEngineer,
-        locationType,
-        locationManager,
-        siteStatus,
-        structureType,
-        structureHeight,
-        coTowerOwner,
-        // coAssetSiteNumber,
-        // siteAccessCombo,
-        rfAntennaPanelCount,
-        // coUtilityCompanyName,
-        // ndUtilityAccountNumber,
-        // ndUtilityPhone,
-      } = row;
-
-      // Count occurrences for each field
-      // locationIdCountMap[locationId] = (locationIdCountMap[locationId] || 0) + 1;
-      // latitudeCountMap[latitude] = (latitudeCountMap[latitude] || 0) + 1;
-      // longitudeCountMap[longitude] = (longitudeCountMap[longitude] || 0) + 1;
-      // addressCountMap[address] = (addressCountMap[address] || 0) + 1;
-      stateCountMap[state] = (stateCountMap[state] || 0) + 1;
-      // cityCountMap[city] = (cityCountMap[city] || 0) + 1;
-      regionCountMap[region] = (regionCountMap[region] || 0) + 1;
-
-      // Handle arrays like fieldEngineer and locationManager
-      fieldEngineer.forEach(engineer => {
-        fieldEngineerCountMap[engineer] = (fieldEngineerCountMap[engineer] || 0) + 1;
-      });
-
-      locationManager.forEach(manager => {
-        locationManagerCountMap[manager] = (locationManagerCountMap[manager] || 0) + 1;
-      });
-
-      locationTypeCountMap[locationType] = (locationTypeCountMap[locationType] || 0) + 1;
-      siteStatusCountMap[siteStatus] = (siteStatusCountMap[siteStatus] || 0) + 1;
-      structureTypeCountMap[structureType] = (structureTypeCountMap[structureType] || 0) + 1;
-      structureHeightCountMap[structureHeight] = (structureHeightCountMap[structureHeight] || 0) + 1;
-      coTowerOwnerCountMap[coTowerOwner] = (coTowerOwnerCountMap[coTowerOwner] || 0) + 1;
-      // coAssetSiteNumberCountMap[coAssetSiteNumber] =
-      //   (coAssetSiteNumberCountMap[coAssetSiteNumber] || 0) + 1;
-      // siteAccessComboCountMap[siteAccessCombo] =
-      //   (siteAccessComboCountMap[siteAccessCombo] || 0) + 1;
-      rfAntennaPanelCountMap[rfAntennaPanelCount] = (rfAntennaPanelCountMap[rfAntennaPanelCount] || 0) + 1;
-      // coUtilityCompanyNameCountMap[coUtilityCompanyName] =
-      //   (coUtilityCompanyNameCountMap[coUtilityCompanyName] || 0) + 1;
-      // ndUtilityAccountNumberCountMap[ndUtilityAccountNumber] =
-      //   (ndUtilityAccountNumberCountMap[ndUtilityAccountNumber] || 0) + 1;
-      // ndUtilityPhoneCountMap[ndUtilityPhone] = (ndUtilityPhoneCountMap[ndUtilityPhone] || 0) + 1;
-    });
-
-    // Helper function to convert count map to array of objects and sort alphabetically
-    const mapToArray = (countMap: { [key: string]: number }) =>
-      Object.keys(countMap)
-        .map((key, index) => ({
-          id: index + 1, // Assign a unique id based on the index
-          label: key,
-          count: countMap[key],
-          checked: false, // Default value for checked
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
-
-    //     const categoryArray = mapToArray(categoryCountMap);
-    // const actionArray = mapToArray(actionCountMap);
-    // const performedByArray = mapToArray(performedByCountMap);
-    // Convert maps to arrays and update state
-    // setLocationId(mapToArray(locationIdCountMap));
-    // setLatitude(mapToArray(latitudeCountMap));
-    // setLongitude(mapToArray(longitudeCountMap));
-    // setAddress(mapToArray(addressCountMap));
-    setState(mapToArray(stateCountMap));
-    //setCity(mapToArray(cityCountMap));
-    setRegion(mapToArray(regionCountMap));
-    setFieldEngineer(mapToArray(fieldEngineerCountMap));
-    setLocationType(mapToArray(locationTypeCountMap));
-    setLocationManager(mapToArray(locationManagerCountMap));
-    setSiteStatus(mapToArray(siteStatusCountMap));
-    setStructureType(mapToArray(structureTypeCountMap));
-    setStructureHeight(mapToArray(structureHeightCountMap));
-    setCoTowerOwner(mapToArray(coTowerOwnerCountMap));
-    // setCoAssetSiteNumber(mapToArray(coAssetSiteNumberCountMap));
-    // setSiteAccessCombo(mapToArray(siteAccessComboCountMap));
-    setRfAntennaPanelCount(mapToArray(rfAntennaPanelCountMap));
-    // setCoUtilityCompanyName(mapToArray(coUtilityCompanyNameCountMap));
-    // setNdUtilityAccountNumber(mapToArray(ndUtilityAccountNumberCountMap));
-    // setNdUtilityPhone(mapToArray(ndUtilityPhoneCountMap));
-
-    // Store initial states
-    // setInitialLocationId(mapToArray(locationIdCountMap));
-    // setInitialLatitude(mapToArray(latitudeCountMap));
-    // setInitialLongitude(mapToArray(longitudeCountMap));
-    // setInitialAddress(mapToArray(addressCountMap));
-    setInitialState(mapToArray(stateCountMap));
-    // setInitialCity(mapToArray(cityCountMap));
-    setInitialRegion(mapToArray(regionCountMap));
-    setInitialFieldEngineer(mapToArray(fieldEngineerCountMap));
-    setInitialLocationType(mapToArray(locationTypeCountMap));
-    setInitialLocationManager(mapToArray(locationManagerCountMap));
-    setInitialSiteStatus(mapToArray(siteStatusCountMap));
-    setInitialStructureType(mapToArray(structureTypeCountMap));
-    setInitialStructureHeight(mapToArray(structureHeightCountMap));
-    setInitialCoTowerOwner(mapToArray(coTowerOwnerCountMap));
-    // setInitialCoAssetSiteNumber(mapToArray(coAssetSiteNumberCountMap));
-    // setInitialSiteAccessCombo(mapToArray(siteAccessComboCountMap));
-    setInitialRfAntennaPanelCount(mapToArray(rfAntennaPanelCountMap));
-    // setInitialCoUtilityCompanyName(mapToArray(coUtilityCompanyNameCountMap));
-    // setInitialNdUtilityAccountNumber(mapToArray(ndUtilityAccountNumberCountMap));
-    // setInitialNdUtilityPhone(mapToArray(ndUtilityPhoneCountMap));
-  }, []);
-
-  useEffect(() => {
     const initialColors = locationRowsV2.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
@@ -1294,40 +1166,37 @@ const Page = () => {
     }
   }, [isMounted, setComponent]);
 
+  const initializeData = async () => {
+    try {
+      await fetchLocationsData({
+        page: currentPage,
+        pageSize: pageSize,
+        globalSearch: searchQuery,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    } catch (error) {
+      console.error('Error initializing data:', error);
+    }
+  };
+
+  const fetchLocationTypes = async () => {
+    const data = await locationsApi.getAllLocationTypes();
+    setLocationTypes(data);
+  };
+
   // Initialize data on component mount
   useEffect(() => {
-    const initializeData = async () => {
-      try {
-        // Fetch initial locations data
-        await fetchLocationsData({
-          page: 1,
-          pageSize: 100,
-          sortModel: [{ field: 'createdAt', sort: 'desc' }],
-          filterModel: convertGridFilterToApiFilter({ items: [], logicOperator: GridLogicOperator.And }),
-        });
-
-        // Fetch filter options - disabled
-        // await fetchGridFilterOptions();
-      } catch (error) {
-        console.error('Error initializing data:', error);
-      }
-    };
-
+    debugger;
     initializeData();
+  }, [currentPage, pageSize, sortModel, searchQuery, filterModel]);
+
+  useEffect(() => {
+    fetchLocationTypes();
   }, []);
 
   // Fetch locations data when page, pageSize, or sortModel changes
   // Note: filterModel changes are handled separately via debounced onFilterChange callback
-  useEffect(() => {
-    if (currentPage > 0 && pageSize > 0) {
-      fetchLocationsData({
-        page: currentPage,
-        pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
-      });
-    }
-  }, [currentPage, pageSize, sortModel]);
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
@@ -1846,43 +1715,27 @@ const Page = () => {
   };
 
   // Search functionality state
-  const [searchQuery, setSearchQuery] = useState<string>('');
   // Enhanced search handler with debouncing
   const handleSearchSubmitDebounced = (searchValue: string) => {
     setSearchQuery(searchValue);
-    debouncedSearchChange(searchValue);
-
-    // Reset pagination to first page when searching
-    setPaginationModel(prev => ({
-      ...prev,
-      page: 0,
-    }));
+    setCurrentPage(1); // reset to default
+    // debouncedSearchChange(searchValue);
   };
 
-  /**
-   * DEBOUNCED SEARCH CHANGE HANDLER
-   *
-   * Purpose: Delays API calls while user is typing in search box
-   * - Waits 50ms after last keystroke before triggering API call
-   * - Shows loading indicator during search operation
-   * - Preserves existing filter and sort states
-   *
-   * @param query - The search string entered by the user
-   */
-  const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
-    try {
-      // Load grid data with search query while maintaining filters and sorting without showing loading overlay
-      await fetchLocationsData({
-        page: paginationModel.page + 1, // Convert 0-indexed to 1-indexed for API
-        pageSize: paginationModel.pageSize,
-        globalSearch: query,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
-        filterModel: convertGridFilterToApiFilter(filterModel),
-      });
-    } catch (error) {
-      console.error('Search error:', error);
-    }
-  }, 50); // 50ms delay - shorter than filter delay for better search responsiveness
+  function handleLocationTypeFilter(name: string): any {
+    debugger;
+    setSelectedLocationType(name);
+    setCurrentPage(1); // reset to default
+    setFilterModel(getFilterModelForLocationType(name));
+  }
+
+  // Convert MUI Grid types to API types
+  const getFilterModelForLocationType = (name: string): FilterModel => {
+    return {
+      items: [{ field: 'locationTypeName', operator: 'equals', value: name }],
+      linkOperator: 'And',
+    };
+  };
 
   return (
     <>
@@ -1983,7 +1836,6 @@ const Page = () => {
                   showCustomFilterButton: false,
                   onCustomFilterButtonClick,
                   appliedFilterCount, // Use memoized filter count here
-                  resetFilters,
                   isFiltering, // Pass filtering state to toolbar
                   pendingFilters, // Pass pending filters for visual feedback
 
@@ -2018,6 +1870,32 @@ const Page = () => {
                       },
                     ],
                   },
+
+                  resetFilters: clearFilters,
+                  showCustomChecklistButton: true,
+                  customChecklistButtonProps: {
+                    buttonText: 'Location Type',
+                    endIcon: faAngleDown,
+                    buttonColor: 'inherit',
+                    buttonVariant: 'text',
+                    selectedValue: selectedLocationType,
+                    menuItems: [
+                      {
+                        title: 'All',
+                        value: 'All',
+                        onClick: () => {
+                          setSelectedLocationType('All');
+                          setFilterModel({ items: [] });
+                        },
+                      },
+                      ...locationTypes.map(type => ({
+                        title: type.name,
+                        value: type.name,
+                        onClick: () => handleLocationTypeFilter(type.name),
+                      })),
+                    ],
+                  },
+
                   onAllRowSelection: allRowSelectionModels,
                   allRowSelectionText: (
                     <>
@@ -2544,7 +2422,6 @@ const Page = () => {
           setDeleteDialogOpen(false);
         }}
         Button2={() => {
-          debugger;
           setDeleteDialogOpen(false);
           // Get the selected location IDs
           const selectedLocationIds = selectedRows.map(id => id.toString());
