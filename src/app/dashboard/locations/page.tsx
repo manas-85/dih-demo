@@ -1374,7 +1374,9 @@ const Page = () => {
                 },
               }}
             >
-              <NextLink href={paths.dashboard.locations.summary.index}>{params.value || '--'}</NextLink>
+                <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/summary'}>
+                  {params.value || '--'}
+                </NextLink>
             </Box>
           )}
         </>
