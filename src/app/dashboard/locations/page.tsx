@@ -1209,6 +1209,7 @@ const Page = () => {
       headerName: 'Location Code',
       minWidth: 120,
       maxWidth: 200,
+      hideable: false,
       flex: 0.2,
       display: 'flex',
       renderHeader: () => {
