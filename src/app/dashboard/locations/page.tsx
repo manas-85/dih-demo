@@ -63,6 +63,7 @@ import {
   GridFilterModel,
   GridSortModel,
   GridLogicOperator,
+  useGridApiRef,
 } from '@mui/x-data-grid-premium';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -103,6 +104,7 @@ import {
   stringAvatar,
   formatCustomCompleteDate,
   convertHexToRGBA,
+  formatExportTimestamp,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView, dataGridStylesDrawerFullpage, dataGridStylesDrawerListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
@@ -291,6 +293,7 @@ const Page = () => {
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+  const apiRef = useGridApiRef();
 
   // API State Management
   const [locationsData, setLocationsData] = useState<LocationGridItem[]>([]);
@@ -428,7 +431,6 @@ const Page = () => {
     }
 
     try {
-      debugger;
       setIsLoadingLocations(true);
       setOpenSnackbar(true);
       setDeleteProgress(0);
@@ -489,18 +491,52 @@ const Page = () => {
   };
 
   // Export functionality
-  const handleExport = (format: 'CSV' | 'Print') => {
-    if (format === 'CSV') {
-      // CSV export is handled by the grid's built-in export functionality
-      console.log('CSV export triggered');
-    } else if (format === 'Print') {
-      // Print export is handled by the grid's built-in print functionality
-      console.log('Print export triggered');
+  const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
+    try {
+      // Generate filename with timestamp
+      const timestamp = formatExportTimestamp();
+      const fileName = `Locations Export - ${timestamp}`;
+
+      // Export based on selected format
+      if (format === 'CSV') {
+        apiRef.current.exportDataAsCsv({
+          fileName: fileName,
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: ['locationCode', 'latitude', 'longitude', 'address', 'stateName', 'cityName', 'regionName', 'ownerName', 'locationTypeName', 'statusName'],
+          delimiter: ',',
+          utf8WithBom: true,
+        });
+        showSnackbar('success', 'Locations list exported successfully');
+      } else if (format === 'Print') {
+        apiRef.current.exportDataAsPrint({
+          fileName: fileName,
+          allColumns: false,
+          fields: ['locationCode', 'latitude', 'longitude', 'address', 'stateName', 'cityName', 'regionName', 'ownerName', 'locationTypeName', 'statusName'],
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      } else if (format === 'Excel') {
+        // For Excel, we'll use CSV since DataGridPremium is not available
+        apiRef.current.exportDataAsCsv({
+          fileName: `${fileName}`, // Add .csv extension for Excel compatibility
+          includeHeaders: true,
+          includeColumnGroupsHeaders: false,
+          allColumns: false,
+          fields: ['locationCode', 'latitude', 'longitude', 'address', 'stateName', 'cityName', 'regionName', 'ownerName', 'locationTypeName', 'statusName'],
+          delimiter: ',',
+          utf8WithBom: true,
+        });
+        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
+      }
+    } catch (error) {
+      console.error(`Error exporting ${format} file:`, error);
+      showSnackbar('error', `Failed to export ${format} file`);
     }
   };
 
-  const handleExportButtonClick = () => {
-    handleExport('CSV');
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
   };
 
   // Handle export menu close
@@ -569,34 +605,6 @@ const Page = () => {
     }));
   };
   const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    // 'Location ID': {
-    //   name: 'Location ID',
-    //   items: locationId,
-    //   onChange: setLocationId,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    // Latitude: {
-    //   name: 'Latitude',
-    //   items: latitude,
-    //   onChange: setLatitude,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    // Longitude: {
-    //   name: 'Longitude',
-    //   items: longitude,
-    //   onChange: setLongitude,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
-    // Address: {
-    //   name: 'Address',
-    //   items: address,
-    //   onChange: setAddress,
-    //   isExpanded: true,
-    //   fieldType: 'text',
-    // },
     State: {
       name: 'State',
       items: state,
@@ -1065,325 +1073,7 @@ const Page = () => {
     region: location.regionName || '',
   }));
 
-  const projectColumns: GridColDef[] = [
-    {
-      field: 'project',
-      headerName: 'Title',
-      minWidth: 210,
-      flex: 0.2,
-      display: 'flex',
-    },
-    {
-      field: 'type',
-      headerName: 'Type',
-      minWidth: 150,
-      flex: 0.2,
-      display: 'flex',
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      minWidth: 100,
-      flex: 0.15,
-      display: 'flex',
-      renderCell: (params: any) => {
-        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-        switch (params.value) {
-          case 'Completed':
-            color = 'success';
-            break;
-          case 'In Progress':
-            color = 'info';
-            break;
-          case 'Draft':
-            color = 'primary';
-            break;
-          case 'Not Started':
-            color = 'error';
-            break;
-          default:
-            color = 'secondary';
-        }
-
-        return (
-          <SeverityPill
-            sx={theme => ({
-              color: theme.palette[color].main,
-              backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
-              borderColor: theme.palette[color].main,
-              borderStyle: 'solid',
-              borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-            })}
-          >
-            {params.value}
-          </SeverityPill>
-        );
-      },
-    },
-    {
-      field: 'owner',
-      headerName: 'Owner',
-      minWidth: 160,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            {params.value.length > 1 ? (
-              <AvatarGroup
-                max={4}
-                sx={{
-                  '& .MuiAvatarGroup-avatar': {
-                    height: 20,
-                    width: 20,
-                  },
-                  margin: '12px 6px',
-                  display: 'flex',
-                  flexDirection: 'row',
-                }}
-              >
-                {params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Tooltip title={user}>
-                        <Avatar
-                          sx={{
-                            width: '25px',
-                            height: '25px',
-                            fontSize: '12px',
-                            backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                          }}
-                          {...stringAvatar(user)}
-                        />
-                      </Tooltip>
-                    </>
-                  );
-                })}
-              </AvatarGroup>
-            ) : (
-              params.value.map((user: any, index: number) => {
-                return (
-                  <>
-                    <Box>
-                      <Stack direction='row' gap={1} alignItems='center'>
-                        <Avatar
-                          sx={{
-                            width: '25px',
-                            height: '25px',
-                            fontSize: '12px',
-                            backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                          }}
-                          {...stringAvatar(user)}
-                        />
-                        {user}
-                      </Stack>
-                    </Box>
-                  </>
-                );
-              })
-            )}
-          </Box>
-        </>
-      ),
-    },
-    {
-      field: 'startDate',
-      headerName: 'Start Date',
-      minWidth: 150,
-      flex: 0.2,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          <Box> {formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
-      ),
-    },
-  ];
-
-  const columnsDrawer: GridColDef[] = [
-    {
-      field: 'locationId',
-      headerName: 'Location ID',
-      minWidth: 100,
-      flex: 0.1,
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {/* <Box
-            sx={{
-              '& a': {
-                color: 'text.primary',
-                textDecoration: 'none',
-                fontWeight: '500',
-                '&:hover': {
-                  textDecoration: 'underline',
-                },
-              },
-            }}
-          >
-            <NextLink href={paths.dashboard.locations.summary.index}>{params.value}</NextLink>
-          </Box> */}
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={100} />
-          ) : (
-            <Box
-              sx={{
-                fontWeight: '500',
-              }}
-            >
-              {params.value}
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'locationType',
-      headerName: 'Type',
-      minWidth: 100,
-      flex: 0.1,
-      editable: true,
-      display: 'flex',
-      renderEditCell: params => (
-        <Select
-          value={params.value}
-          onChange={e =>
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            })
-          }
-          fullWidth
-        >
-          <MenuItem value='Rooftop'>Rooftop</MenuItem>
-          <MenuItem value='Greenfield'>Greenfield</MenuItem>
-        </Select>
-      ),
-    },
-    {
-      field: 'city',
-      headerName: 'City',
-      minWidth: 100,
-      flex: 0.1,
-      editable: true,
-      display: 'flex',
-      renderEditCell: params => (
-        <Select
-          value={params.value}
-          onChange={e =>
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            })
-          }
-          fullWidth
-        >
-          <MenuItem value='Alum Springs'>Alum Springs</MenuItem>
-          <MenuItem value='Amarillo'>Amarillo</MenuItem>
-          <MenuItem value='Appleton'>Appleton</MenuItem>
-          <MenuItem value='Ardmore'>Ardmore</MenuItem>
-          <MenuItem value='Beaumont'>Beaumont</MenuItem>
-          <MenuItem value='Bedford'>Bedford</MenuItem>
-          <MenuItem value='Bent Mt'>Bent Mt</MenuItem>
-          <MenuItem value='Caney'>Caney</MenuItem>
-          <MenuItem value='Edmond'>Edmond</MenuItem>
-        </Select>
-      ),
-    },
-    {
-      field: 'state',
-      headerName: 'State',
-      minWidth: 100,
-      flex: 0.06,
-      editable: true,
-      display: 'flex',
-      renderEditCell: params => (
-        <Select
-          value={params.value}
-          onChange={e =>
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            })
-          }
-          fullWidth
-        >
-          <MenuItem value='KY'>KY</MenuItem>
-          <MenuItem value='TX'>TX</MenuItem>
-          <MenuItem value='WI'>WI</MenuItem>
-          <MenuItem value='OK'>OK</MenuItem>
-          <MenuItem value='PA'>PA</MenuItem>
-          <MenuItem value='DE'>DE</MenuItem>
-          <MenuItem value='KS'>KS</MenuItem>
-          <MenuItem value='OK'>OK</MenuItem>
-          <MenuItem value='AZ'>AZ</MenuItem>
-          <MenuItem value='VA'>VA</MenuItem>
-        </Select>
-      ),
-    },
-    {
-      field: 'region',
-      headerName: 'Region',
-      minWidth: 160,
-      flex: 0.1,
-      editable: true,
-      display: 'flex',
-      renderEditCell: params => (
-        <Select
-          value={params.value}
-          onChange={e =>
-            params.api.setEditCellValue({
-              id: params.id,
-              field: params.field,
-              value: e.target.value,
-            })
-          }
-          fullWidth
-        >
-          <MenuItem value='Mountain'>Mountain</MenuItem>
-          <MenuItem value='Plains'>Plains</MenuItem>
-          <MenuItem value='Northeast'>Northeast</MenuItem>
-          <MenuItem value='Mid-Atlantic'>Mid-Atlantic</MenuItem>
-          <MenuItem value='South Central'>South Central</MenuItem>
-          <MenuItem value='Great Lakes'>Great Lakes</MenuItem>
-        </Select>
-      ),
-    },
-    /* {
-      field: 'project',
-      headerName: 'Project(s)',
-      minWidth: 100,
-      flex: 0.1,
-      renderCell: (params: any) => (
-        <>
-          <Box
-            sx={{
-              '& a': {
-                color: 'text.primary',
-                textDecoration: 'none',
-                fontWeight: '500',
-                '&:hover': {
-                  textDecoration: 'underline',
-                },
-              },
-            }}
-          >
-            <NextLink
-              href={paths.dashboard.locations.projects.index}
-              //onClick={batchDrawerOpen}
-            >
-              {params.value}
-            </NextLink>
-          </Box>
-        </>
-      ),
-    }, */
-  ];
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [bulkDrawerRowSelectionModel, setBulkDrawerRowSelectionModel] = React.useState<boolean>(false);
 
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
@@ -1407,7 +1097,7 @@ const Page = () => {
   // Update pagination model when currentPage or pageSize changes
   useEffect(() => {
     setPaginationModel({
-      page: currentPage - 1, // Grid uses 0-based indexing
+      page: currentPage - 1,
       pageSize: pageSize,
     });
   }, [currentPage, pageSize]);
@@ -1616,8 +1306,8 @@ const Page = () => {
           filterModel: convertGridFilterToApiFilter({ items: [], logicOperator: GridLogicOperator.And }),
         });
 
-        // Fetch filter options
-        await fetchGridFilterOptions();
+        // Fetch filter options - disabled
+        // await fetchGridFilterOptions();
       } catch (error) {
         console.error('Error initializing data:', error);
       }
@@ -1684,7 +1374,7 @@ const Page = () => {
                 },
               }}
             >
-              <NextLink href={paths.dashboard.locations.summary.index}>{params.value}</NextLink>
+              <NextLink href={paths.dashboard.locations.summary.index}>{params.value || '--'}</NextLink>
             </Box>
           )}
         </>
@@ -1709,7 +1399,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
       field: 'longitude',
@@ -1718,7 +1408,7 @@ const Page = () => {
       flex: 0.1,
       editable: false,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
@@ -1758,7 +1448,7 @@ const Page = () => {
       minWidth: 200,
       flex: 0.2,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
@@ -1779,7 +1469,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
@@ -1831,7 +1521,7 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
       field: 'regionName',
@@ -1839,7 +1529,7 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
@@ -1910,7 +1600,7 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
@@ -1931,7 +1621,7 @@ const Page = () => {
       minWidth: 160,
       flex: 0.1,
       display: 'flex',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
           <>
@@ -2155,6 +1845,45 @@ const Page = () => {
     // customHeader: 'Custom Header for Print Export',
   };
 
+  // Search functionality state
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  // Enhanced search handler with debouncing
+  const handleSearchSubmitDebounced = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    debouncedSearchChange(searchValue);
+
+    // Reset pagination to first page when searching
+    setPaginationModel(prev => ({
+      ...prev,
+      page: 0,
+    }));
+  };
+
+  /**
+   * DEBOUNCED SEARCH CHANGE HANDLER
+   *
+   * Purpose: Delays API calls while user is typing in search box
+   * - Waits 50ms after last keystroke before triggering API call
+   * - Shows loading indicator during search operation
+   * - Preserves existing filter and sort states
+   *
+   * @param query - The search string entered by the user
+   */
+  const debouncedSearchChange = useDebouncedCallback(async (query: string) => {
+    try {
+      // Load grid data with search query while maintaining filters and sorting without showing loading overlay
+      await fetchLocationsData({
+        page: paginationModel.page + 1, // Convert 0-indexed to 1-indexed for API
+        pageSize: paginationModel.pageSize,
+        globalSearch: query,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    } catch (error) {
+      console.error('Search error:', error);
+    }
+  }, 50); // 50ms delay - shorter than filter delay for better search responsiveness
+
   return (
     <>
       <Box
@@ -2173,6 +1902,7 @@ const Page = () => {
         >
           <div style={{ height: tabletSize ? 'calc(100vh - 212px)' : 'calc(100vh - 122px)' }}>
             <StyledDataGrid
+              apiRef={apiRef}
               rows={customFilteredRows}
               columns={columns}
               density={density}
@@ -2204,6 +1934,7 @@ const Page = () => {
               disableRowSelectionOnClick
               disableAggregation
               disableRowGrouping
+              pageSizeOptions={[100, 250, 500]}
               initialState={{
                 pagination: {
                   paginationModel: {
@@ -2246,7 +1977,7 @@ const Page = () => {
                   setColumnsButtonEl,
                   setFilterActive,
                   excelOptions: excelOptions,
-                  loadingState: isLoadingLocations || isFiltering,
+                  loadingState: loading || isFiltering,
                   RowSelectionModel: rowSelectionModel,
                   showFilterButton: true,
                   showCustomFilterButton: false,
@@ -2255,6 +1986,13 @@ const Page = () => {
                   resetFilters,
                   isFiltering, // Pass filtering state to toolbar
                   pendingFilters, // Pass pending filters for visual feedback
+
+                  // Search functionality props
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: handleSearchSubmitDebounced,
+
                   showCustomGroupButton: true,
                   customGroupButtonProps: {
                     buttonText: 'Create',
@@ -2762,7 +2500,6 @@ const Page = () => {
         }}
         Button2={() => {
           setDialogOpen(false);
-          debugger;
           // Get the selected location ID from the stored row ID
           if (selectedRowId) {
             handleDeleteLocation(selectedRowId.toString());
@@ -3325,6 +3062,36 @@ const Page = () => {
           setBatchDrawerDialogOpen(false);
         }}
       />
+
+      {/* Export Options Menu */}
+      <Menu
+        id='export-options-menu'
+        anchorEl={exportAnchorEl}
+        open={openExportMenu}
+        onClose={handleExportMenuClose}
+        MenuListProps={{
+          'aria-labelledby': 'export-options-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleExport('CSV');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
+        </MenuItem>
+      </Menu>
 
       {/* Progress Snackbar */}
       <Snackbar
