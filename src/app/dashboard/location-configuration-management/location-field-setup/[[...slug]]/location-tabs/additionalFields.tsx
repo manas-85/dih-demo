@@ -454,10 +454,10 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
     };
 
     /**
-     * 
+     *
      */
-    const handleChipViewChange = useCallback((value: LocationTypeCategory): void => {
-        clearAllTracks();
+    const handleChipViewChange = useCallback(async (value: LocationTypeCategory): Promise<void> => {
+        await clearAllTracks();
         setSelectedChipView(value.name || value.label);
         setSelectedCategoryId(value.id);
 
@@ -569,14 +569,41 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                     showSnackbar('success', 'Category updated successfully');
                 }
             } catch (error: any) {
-                if (error.status === HttpStatusCode.BadRequest && error.errors) {
-                    const firstErrorKey = Object.keys(error.errors)[0];
-                    if (firstErrorKey) {
-                        showSnackbar('error', firstErrorKey);
+                console.info(error);
+                // if (error.status === HttpStatusCode.BadRequest && error.errors) {
+                //     const firstErrorKey = Object.keys(error.errors)[0];
+                //     if (firstErrorKey) {
+                //         showSnackbar('error', firstErrorKey);
+                //     }
+                // } else {
+                //     showSnackbar('error', error.message);
+                // }
+
+                const statusCode = error?.status;
+                let errorData = error?.error || error?.message;
+
+                debugger;
+                if (error.status == HttpStatusCode.BadRequest) {
+                    console.log(error);
+                    let errorMessage = 'Bad Request - Invalid data provided';
+
+                    if (errorData?.errors && Array.isArray(errorData.errors)) {
+                        errorMessage = errorData.errors.join(', ');
+                    } else if (errorData?.message) {
+                        errorMessage = errorData.message;
+                    } else if (typeof errorData === 'string') {
+                        errorMessage = errorData;
+                    } else if (typeof errorData?.error === 'string') {
+                        errorMessage = errorData.error;
                     }
+
+                    showSnackbar('error', errorMessage);
+
                 } else {
-                    showSnackbar('error', error.message);
+                    const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
+                    showSnackbar('warning', error?.error);
                 }
+
             } finally {
             }
         }
@@ -768,7 +795,7 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                 await FetchCategoryConfigurationData();
             }
         } catch (error) {
-            const statusCode = error?.status;
+           
             let errorData = error?.error || error?.message;
 
             debugger;
@@ -788,9 +815,12 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
 
                 showSnackbar('error', errorMessage);
 
+            } else if (error.status == HttpStatusCode.Conflict) {
+
+              showSnackbar('warning', errorData);
             } else {
-                const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
-                showSnackbar('warning', error?.error);
+                const errorMessage = errorData?.message || 'Unknown error occurred';
+                showSnackbar('warning', errorMessage);
             }
         }
     }, [
