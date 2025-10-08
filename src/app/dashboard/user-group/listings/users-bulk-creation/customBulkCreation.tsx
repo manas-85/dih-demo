@@ -304,7 +304,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const handleSaveAll = async () => {
-    debugger;
+    
 
     setSaveTriggered(true);
     setIsSaving(true);
