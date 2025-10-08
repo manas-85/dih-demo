@@ -84,7 +84,7 @@ export function stringAvatar(name: string) {
   };
 }
 
-export function CustomNoRowsOverlay() {
+export function CustomNoRowsOverlay({ text = 'No records found', description = null }: { text?: string; description?: string | null }) {
   return (
     <StyledGridOverlay>
       <svg width='120' height='100' viewBox='0 0 184 152' aria-hidden focusable='false'>
@@ -111,7 +111,16 @@ export function CustomNoRowsOverlay() {
           </g>
         </g>
       </svg>
-      <Box sx={{ mt: 1 }}>No Records</Box>
+      <Box sx={{ mt: 1, textAlign: 'center' }}>
+        <Typography variant='h6' sx={{ mb: 1, textAlign: 'center' }}>
+          {text}
+        </Typography>
+        {description && (
+          <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
+            {description}
+          </Typography>
+        )}
+      </Box>
     </StyledGridOverlay>
   );
 }

@@ -19,6 +19,10 @@ import {
     CardHeader,
     Checkbox,
     Chip,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
     Divider,
     FormControlLabel,
     IconButton,
@@ -181,6 +185,13 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
     // Auto-save state
     const [autoSaveTimerRef, setAutoSaveTimerRef] = useState<NodeJS.Timeout | null>(null);
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
+
+    // Conflict dialog state
+    const [isConflictDialogOpen, setIsConflictDialogOpen] = useState<boolean>(false);
+    const [conflictDialogData, setConflictDialogData] = useState<{
+        combined: Section[];
+        incomingSnackbarPrompt: boolean;
+    } | null>(null);
 
     /**
      * Fetches category data from the API when the component mounts
@@ -687,13 +698,70 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
         setIsUserDefinedSectionsDirty(isDirty);
     }, []);
 
+
     /**
-     * Handle draft changes - print dirty states and changed data
+     * 
+     * @param combined
+     * @param incomingSnackbarPrompt
+     */
+    const callingConfigurationPatch = async (combined: Section[], incomingSnackbarPrompt:boolean) => {
+        
+            const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
+                currentDraftId,
+                selectedCategoryId,
+                combined
+            )) as DataConfigurationDraftResponse;
+
+            // Show success notification if enabled
+            if (incomingSnackbarPrompt) {
+                showSnackbar('info', 'Draft have been saved.');
+            }
+
+            // Log the draft update for debugging purposes
+            console.log('Setting Draft ID from Patch Draft', response?.draftId);
+
+            // Update the current draft ID state with the updated draft ID
+            setCurrentDraftId(response?.draftId || null);
+            return response?.draftId || null;
+
+        
+    };
+    /**
+     * Saves configuration changes as a draft to the backend API
+     * 
+     * @description
+     * This method handles the creation or update of configuration drafts by combining
+     * system-defined fields and user-defined sections. It determines whether to create
+     * a new draft or update an existing one based on the current draft ID.
+     * 
+     * @param incomingSnackbarPrompt - Optional boolean flag to control snackbar notifications (default: true)
+     * @returns Promise<string | null> - Returns the draft ID on success, null on failure
+     * 
+     * @remarks
+     * - Combines system-defined open fields with user-defined sections into a single payload
+     * - Creates a new draft if no current draft exists, otherwise updates the existing draft
+     * - Handles comprehensive error scenarios including BadRequest, Conflict, and generic errors
+     * - Updates the currentDraftId state with the response from the API
+     * - Provides user feedback through snackbar notifications when enabled
+     * 
+     * @throws {Error} When API calls fail or invalid data is provided
+     * 
+     * @example
+     * ```typescript
+     * // Save draft with user notification
+     * const draftId = await triggerDraftChanges();
+     * 
+     * // Save draft silently (no user notification)
+     * const draftId = await triggerDraftChanges(false);
+     * ```
      */
     const triggerDraftChanges = useCallback(
         async (incomingSnackbarPrompt: boolean = true): Promise<string | null> => {
+            // Find the system-defined section from the category configuration data
             const defaultSectionInstance = categoryConfigurationData.sections.find(x => x.isSystemDefined == true);
 
+            // Create a bypass section object that includes the current system-defined open fields
+            // This ensures we're saving the most up-to-date field configurations
             let defaultSectionInstanceByPass: Section = {
                 fields: systemDefinedOpenFields,
                 isSystemDefined: true,
@@ -704,43 +772,83 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                 description: defaultSectionInstance.description,
                 isDeleted: defaultSectionInstance.isDeleted,
             };
-            const combined = [...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
+            
+            // Combine user-defined sections with the system-defined section for the complete payload
+            let combined = [...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
 
-            if (currentDraftId == null || currentDraftId == '') {
-                const responseDraft: DataConfigurationDraftResponse = (await APILocationTypeInstance.createConfigurationDraft(
-                    locationTypeId,
-                    selectedCategoryId,
-                    combined
-                )) as DataConfigurationDraftResponse;
+            try {
+                // Determine whether to create a new draft or update an existing one
+                if (currentDraftId == null || currentDraftId == '') {
+                    // Create a new configuration draft
+                    const responseDraft: DataConfigurationDraftResponse = (await APILocationTypeInstance.createConfigurationDraft(
+                        locationTypeId,
+                        selectedCategoryId,
+                        combined
+                    )) as DataConfigurationDraftResponse;
 
-                if (responseDraft?.error) {
-                    showSnackbar('warning', responseDraft?.error);
+                    // Show success notification if enabled
+                    if (incomingSnackbarPrompt) {
+                        showSnackbar('info', 'Draft have been saved.');
+                    }
+
+                    // Log the draft creation for debugging purposes
+                    console.log('Setting Draft ID from Create Draft', responseDraft?.draftId);
+                    
+                    // Update the current draft ID state with the newly created draft ID
+                    setCurrentDraftId(responseDraft?.draftId || null);
+                    return responseDraft?.draftId || null;
+                } else {
+                    // Update the existing configuration draft
+
+                    return await callingConfigurationPatch(combined, incomingSnackbarPrompt);
+                    
                 }
-                if (incomingSnackbarPrompt) {
-                    showSnackbar('info', 'Draft have been saved.');
-                }
-
-                console.log('Setting Draft ID from Create Draft', responseDraft?.draftId);
-                setCurrentDraftId(responseDraft?.draftId || null);
-                return responseDraft?.draftId || null;
-            } else {
-                const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
-                    currentDraftId,
-                    selectedCategoryId,
-                    combined
-                )) as DataConfigurationDraftResponse;
-                if (response?.error) {
-                    showSnackbar('warning', response?.error);
-                }
-                if (incomingSnackbarPrompt) {
-                    showSnackbar('info', 'Draft have been saved.');
-                }
-
-                console.log('Setting Draft ID from Patch Draft', response?.draftId);
-
-                setCurrentDraftId(response?.draftId || null);
-                return response?.draftId || null;
             }
+            catch (error) {
+                // Extract error information for proper handling
+                let errorData = error?.error || error?.message;
+
+                // Handle different types of HTTP errors with appropriate user feedback
+                if (error.status == HttpStatusCode.BadRequest) {
+                    console.log(error);
+                    let errorMessage = 'Bad Request - Invalid data provided';
+
+                    // Parse different error message formats from the API response
+                    if (errorData?.errors && Array.isArray(errorData.errors)) {
+                        errorMessage = errorData.errors.join(', ');
+                    } else if (errorData?.message) {
+                        errorMessage = errorData.message;
+                    } else if (typeof errorData === 'string') {
+                        errorMessage = errorData;
+                    } else if (typeof errorData?.error === 'string') {
+                        errorMessage = errorData.error;
+                    }
+
+                    showSnackbar('error', errorMessage);
+
+                } else if (error.status == HttpStatusCode.Conflict) {
+                    const temporaryDraftId=errorData?.data?.draftId;
+                    setCurrentDraftId(temporaryDraftId);
+                    
+                    // Store the data needed for the conflict resolution dialog
+                    setConflictDialogData({
+                        combined: combined,
+                        incomingSnackbarPrompt: incomingSnackbarPrompt
+                    });
+                    
+                    // Show conflict resolution dialog instead of snackbar
+                    setIsConflictDialogOpen(true);
+                } else {
+                    // Handle any other unexpected errors
+                    const errorMessage = errorData?.message || 'Unknown error occurred';
+                    showSnackbar('warning', errorMessage);
+                }
+            }
+            finally {
+                // Cleanup operations can be added here if needed
+                // Currently no cleanup is required for this operation
+            }
+            
         },
         [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]
     );
@@ -839,6 +947,44 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
         setIsUserDefinedSectionsDirty(false);
         setCategoryConfigurationData(null);
     }
+
+    /**
+     * Handles the Overwrite button click in the conflict dialog
+     * Calls the configuration patch API and closes the dialog
+     */
+    const handleConflictOverwrite = useCallback(async (): Promise<void> => {
+        if (conflictDialogData) {
+            try {
+                // Call the configuration patch to overwrite the existing draft
+                await callingConfigurationPatch(conflictDialogData.combined, conflictDialogData.incomingSnackbarPrompt);
+                
+                // Close the dialog and clear the stored data
+                setIsConflictDialogOpen(false);
+                setConflictDialogData(null);
+            } catch (error) {
+                console.error('Error during conflict overwrite:', error);
+                // Close dialog even if there's an error
+                setIsConflictDialogOpen(false);
+                setConflictDialogData(null);
+            }
+        }
+    }, [conflictDialogData]);
+
+    /**
+     * Handles the Dismiss button click in the conflict dialog
+     * Closes the dialog and refreshes the configuration data
+     */
+    const handleConflictDismiss = useCallback(async (): Promise<void> => {
+        
+        
+        // Clear all tracks and refresh the configuration data
+        await clearAllTracks();
+        await FetchCategoryConfigurationData();
+
+        // Close the dialog and clear the stored data
+        setIsConflictDialogOpen(false);
+        setConflictDialogData(null);
+    }, []);
 
     return (
         <>
@@ -1411,8 +1557,8 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                             variant='contained'
                             color='primary'
                             disabled={!currentDraftId || currentDraftId.length === 0}
-                            onClick={() => {
-                                triggerPublishChanges();
+                            onClick={async () => {
+                                await triggerPublishChanges();
                             }}
                             startIcon={
                                 hasUnsavedChanges ? (
@@ -1558,6 +1704,44 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                     </Stack>
                 }
             />
+
+            {/* Conflict Resolution Dialog */}
+            <Dialog
+                open={isConflictDialogOpen}
+                onClose={handleConflictDismiss}
+                maxWidth="sm"
+                fullWidth
+                aria-labelledby="conflict-dialog-title"
+                aria-describedby="conflict-dialog-description"
+            >
+                <DialogTitle id="conflict-dialog-title">
+                    Draft Conflict Detected
+                </DialogTitle>
+                <DialogContent>
+                    <Typography variant="body1" id="conflict-dialog-description">
+                        Existing draft detected for this category. Proceed to overwrite the previous draft with the current version?
+                    </Typography>
+                </DialogContent>
+                <DialogActions sx={{ padding: 2, gap: 1 }}>
+                    <Button
+                        onClick={handleConflictDismiss}
+                        variant="outlined"
+                        color="inherit"
+                    >
+                        Dismiss Draft
+                    </Button>
+                    <Button
+                        onClick={handleConflictOverwrite}
+                        variant="contained"
+                        color="primary"
+                        autoFocus
+                    >
+                        Overwrite Draft
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </>
     );
 };
+
+

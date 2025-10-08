@@ -1007,6 +1007,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
               >
                 {`${params?.row?.fullName || '--'} `}
               </Typography>
+              {density !== 'compact' && (
               <Typography
                 variant='subtitle2'
                 color='text.secondary'
@@ -1019,6 +1020,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
               >
                 {params?.row?.email}
               </Typography>
+              )}
             </Box>
           )}
         </>

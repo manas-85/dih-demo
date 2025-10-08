@@ -40,12 +40,7 @@ import {
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'next/navigation';
-import {
-  DataGridPro,
-  GridColDef,
- 
-  useGridApiRef,
-} from '@mui/x-data-grid-pro';
+import { DataGridPro, GridColDef, useGridApiRef } from '@mui/x-data-grid-pro';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
@@ -55,7 +50,7 @@ import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, StyledGridOverlay } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
@@ -441,7 +436,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['name', 'description', 'createdAt'],
+          fields: ['name', 'description', 'createdByName', 'createdAt'],
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -450,7 +445,7 @@ const Page = () => {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
           allColumns: false,
-          fields: ['name', 'description', 'createdAt'],
+          fields: ['name', 'description', 'createdByName', 'createdAt'],
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
@@ -460,7 +455,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['name', 'description', 'createdAt'],
+          fields: ['name', 'description', 'createdByName', 'createdAt'],
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -488,6 +483,7 @@ const Page = () => {
       minWidth: 240,
       flex: 0.4,
       display: 'flex',
+      hideable: false,
       renderHeader: () => {
         return (
           <>
@@ -518,8 +514,13 @@ const Page = () => {
                 },
               }}
             >
-              <Link prefetch={false} href={`/dashboard/location-configuration-management/location-field-setup/${params.row?.id}/${(params.row?.name)}/${params.row?.categories[0]?.id}`}>{params.value}</Link>
-              {params.row.categories?.some((cat: any) => cat.isDefault) && (
+              <Link
+                prefetch={false}
+                href={`/dashboard/location-configuration-management/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
+              >
+                {params.value}
+              </Link>
+              {/* {params.row.categories?.some((cat: any) => cat.isDefault) && (
                 <Chip
                   sx={{
                     backgroundColor: 'primary.light',
@@ -530,7 +531,7 @@ const Page = () => {
                   }}
                   label="Default"
                 />
-              )}
+              )} */}
             </Box>
           )}
         </>
@@ -562,6 +563,37 @@ const Page = () => {
           ) : (
             <Typography variant='body2' color='text.secondary'>
               {params.value || 'No description'}
+            </Typography>
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'createdByName',
+      headerName: 'Created By',
+      minWidth: 200,
+      flex: 0.4,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Created By
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton width={170} />
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              {params.value || '--'}
             </Typography>
           )}
         </>
@@ -693,7 +725,12 @@ const Page = () => {
               }}
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
+                noRowsOverlay: () => (
+                  <CustomNoRowsOverlay
+                    text='No Location Types have been created yet.'
+                    description='Use the + Create button to create the first type in the system.'
+                  />
+                ),
                 noResultsOverlay: CustomNoResultOverlay,
               }}
               slotProps={{
@@ -753,7 +790,7 @@ const Page = () => {
                   },
                   printOptions: {
                     allColumns: false,
-                    fields: ['name', 'description', 'createdAt'],
+                    fields: ['name', 'description', 'createdByName', 'createdAt'],
                   },
                   exportMenuItems: [
                     {
@@ -847,8 +884,8 @@ const Page = () => {
             deleteDialogData?.hasLocations
               ? `This location type cannot be deleted because it has active locations created against it.`
               : deleteDialogData?.id === 'bulk'
-                ? `Are you sure you want to delete ${selectedRows.length} location types? This action cannot be undone.`
-                : `Are you sure you want to delete "${deleteDialogData?.name}"?`
+                ? `Are you sure you want to delete these types?`
+                : `Are you sure you want to delete this type?`
           }
           button1Text={'Cancel'}
           button2Text={'Delete'}
