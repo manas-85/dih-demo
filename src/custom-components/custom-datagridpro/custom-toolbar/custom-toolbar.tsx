@@ -413,7 +413,15 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
           xl={tabletSize ? 12 : 9}
           sx={{ display: 'flex', justifyContent: 'flex-start' }}
         >
-          <Stack alignItems='center' direction='row' flexWrap='wrap' justifyContent='flex-start' sx={{ width: '100%' }} spacing={tabletSize ? 0 : 1} gap={tabletSize ? 2 : 0}>
+          <Stack
+            alignItems='center'
+            direction='row'
+            flexWrap='wrap'
+            justifyContent='flex-start'
+            sx={{ width: '100%' }}
+            spacing={tabletSize ? 0 : 1}
+            gap={tabletSize ? 2 : 0}
+          >
             {/* Approvals buttons */}
 
             {showApproveButton && (
@@ -532,22 +540,10 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
               </>
             )} */}
             {showCustomGroupButton && customGroupButtonProps && (
-              <>
-                {loadingState ? (
-                  <Skeleton animation='wave' variant='rounded' width={108} height={40} />
-                ) : (
-                  <CustomGroupButton {...customGroupButtonProps} />
-                )}
-              </>
+              <>{loadingState ? <Skeleton animation='wave' variant='rounded' width={108} height={40} /> : <CustomGroupButton {...customGroupButtonProps} />}</>
             )}
             {showCustomMenuButton && customMenuButtonProps && (
-              <>
-                {loadingState ? (
-                  <Skeleton animation='wave' variant='rounded' width={108} height={40} />
-                ) : (
-                  <CustomMenuButton {...customMenuButtonProps} />
-                )}
-              </>
+              <>{loadingState ? <Skeleton animation='wave' variant='rounded' width={108} height={40} /> : <CustomMenuButton {...customMenuButtonProps} />}</>
             )}
             {showInviteButton && (
               <>
@@ -793,21 +789,11 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                 </>
               )}
               {showCustomMenuButton2 && customMenuButtonProps2 && (
-                <>
-                  {loadingState ? (
-                    <Skeleton animation='wave' variant='rounded' width={108} height={40} />
-                  ) : (
-                    <CustomMenuButton {...customMenuButtonProps2} />
-                  )}
-                </>
+                <>{loadingState ? <Skeleton animation='wave' variant='rounded' width={108} height={40} /> : <CustomMenuButton {...customMenuButtonProps2} />}</>
               )}
               {showCustomMenuAutoComplete && customMenuButtonPropsAutoComplete && (
                 <>
-                  {loadingState ? (
-                    <Skeleton animation='wave' variant='rounded' width={108} height={40} />
-                  ) : (
-                    customMenuButtonPropsAutoComplete.customComponent
-                  )}
+                  {loadingState ? <Skeleton animation='wave' variant='rounded' width={108} height={40} /> : customMenuButtonPropsAutoComplete.customComponent}
                 </>
               )}
               {showEllipsisButtonNoCheck && (
@@ -1291,9 +1277,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                   )}
                 </>
               )}
-              {toolbarSwitchView && (
-                <>{loadingState ? <Skeleton animation='wave' variant='rounded' width={40} height={40} /> : <>{toolbarSwitchView}</>}</>
-              )}
+              {toolbarSwitchView && <>{loadingState ? <Skeleton animation='wave' variant='rounded' width={40} height={40} /> : <>{toolbarSwitchView}</>}</>}
             </Stack>
             {DrawerViewActionButtonProps && DrawerViewActionButtonProps}
           </Stack>

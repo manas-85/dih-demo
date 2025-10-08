@@ -19,6 +19,7 @@ export interface LocationType {
   description?: string;
   categories: LocationTypeCategory[];
   createdAt: string;
+  createdByName: string;
 }
 
 export interface CreateLocationTypeRequest {

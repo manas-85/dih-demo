@@ -1,4 +1,4 @@
-import React, { ChangeEvent, FC, ReactNode, useCallback, useState } from 'react';
+import React, { ChangeEvent, FC, ReactNode, useCallback, useState, useEffect } from 'react';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 
@@ -10,6 +10,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import { Box } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';
+import { useParams } from 'next/navigation';
 
 type UsersTabsValueType =
   | 'summary'
@@ -29,42 +30,53 @@ interface TabLayoutProps {
 }
 
 const tabs = [
-  { label: 'Summary', value: 'summary', href: paths.dashboard.locations.summary.index },
-  { label: 'Analytics', value: 'analytics', href: paths.dashboard.locations.analytics.index },
-  { label: 'Details', value: 'details', href: paths.dashboard.locations.details.index },
-  { label: 'Projects', value: 'projects', href: paths.dashboard.locations.projects.index },
-  { label: 'Tickets', value: 'tasks', href: paths.dashboard.locations.tasks.index },
-  /* { label: 'Workorders', value: 'workorder', href: paths.dashboard.locations.workorder.index },
-  { label: 'Dependency', value: 'dependency', href: paths.dashboard.locations.dependencies.index }, */
+  { label: 'Summary', value: 'summary', href: paths.dashboard.locations.summary.index, urlSlug: 'summary' },
+  { label: 'Analytics', value: 'analytics', href: paths.dashboard.locations.analytics.index, urlSlug: 'analytics' },
+  { label: 'Details', value: 'details', href: paths.dashboard.locations.details.index, urlSlug: 'details' },
+  { label: 'Projects', value: 'projects', href: paths.dashboard.locations.projects.index, urlSlug: 'projects' },
+  { label: 'Tickets', value: 'tasks', href: paths.dashboard.locations.tasks.index, urlSlug: 'tasks' },
   {
     label: 'Assets',
     value: 'assets',
     href: paths.dashboard.locations.locationAssets.index,
+    urlSlug: 'assets',
   },
-  { label: 'Media', value: 'documents', href: paths.dashboard.locations.documents.index },
-  /* { label: 'Comments', value: 'comments', href: paths.dashboard.locations.comments.index }, */
-  { label: 'Activity Logs', value: 'activity', href: paths.dashboard.locations.activity.index },
+  { label: 'Media', value: 'documents', href: paths.dashboard.locations.documents.index, urlSlug: 'documents' },
+  { label: 'Activity Logs', value: 'activity', href: paths.dashboard.locations.activity.index, urlSlug: 'activity' },
 ];
 
 export const TabLayout: FC<TabLayoutProps> = (props) => {
   const { children } = props;
   const pathname = usePathname();
   const pathNames = pathname.split('/').filter((path) => path);
-
-  let selectedTab = tabs.find((tab) => tab.href === pathname);
-  //let selectedTab = tabs.find((tab) => tab.href.includes(pathname));
+  
+  // Extract the [id] parameter from the URL
+  const params = useParams();
+  const locationId = params.id as string;
+  // Get the last segment of the pathname to determine the current tab
+  const currentPathSegment = pathNames[pathNames.length - 1];
+  let selectedTab = tabs.find((tab) => tab.urlSlug === currentPathSegment);
   const [currentTab, setCurrentTab] = useState<UsersTabsValueType>(
-    (selectedTab?.value as UsersTabsValueType) ?? 'documents'
+    (selectedTab?.value as UsersTabsValueType) ?? 'summary',
   );
   const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
 
+  // Update current tab when pathname changes
+  useEffect(() => {
+    const currentPathSegment = pathNames[pathNames.length - 1];
+    const selectedTab = tabs.find((tab) => tab.urlSlug === currentPathSegment);
+    if (selectedTab) {
+      setCurrentTab(selectedTab.value as UsersTabsValueType);
+    }
+  }, [pathname, pathNames]);
+
   const handleTabsChange = useCallback(
     (event: ChangeEvent<any>, value: UsersTabsValueType): void => {
       setCurrentTab(value);
     },
-    []
+    [],
   );
   return (
     <>
@@ -98,7 +110,9 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
           {tabs.map((tab) => (
             <Tab
               onClick={() => {
-                router.push(tab.href);
+                // Construct the URL with the location ID
+                const hrefWithId = tab.href.replace('/location-details/', `/location-details/${locationId}/`);
+                router.push(hrefWithId);
                 localStorage.setItem('isEdit', JSON.stringify(false));
               }}
               key={tab.value}
