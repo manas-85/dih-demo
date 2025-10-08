@@ -15,7 +15,7 @@ import {
   DataTypesConfigurationDTO,
   Section,
   DataConfigurationDraftResponse,
-  ConfigurationPublishResponseDTO,
+  ConfigurationPublishResponseDTO, LocationCategoryCreationResponseDTO,
 } from '@/types/location-types';
 
 class LocationTypeApi {
@@ -116,8 +116,6 @@ class LocationTypeApi {
   async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -151,8 +149,6 @@ class LocationTypeApi {
   async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -186,7 +182,7 @@ class LocationTypeApi {
   async publishConfigurationDraft(draftId: string): Promise<ConfigurationPublishResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Adding category to location type...');
+        console.log('🔄 Entering in publish Configuration Draft');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -219,7 +215,7 @@ class LocationTypeApi {
    * @param {UpdateCategoryRequest} request
    * @returns {Promise<void>}
    */
-  async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<void> {
+  async updateLocationCategory(categoryId: string, request: UpdateCategoryRequest): Promise<LocationCategoryCreationResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Updating location category...');
@@ -230,14 +226,14 @@ class LocationTypeApi {
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
 
-        await handleApiCall<void>(() =>
+       let response= await handleApiCall<LocationCategoryCreationResponseDTO>(() =>
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
           })
         );
 
-        resolve();
+        resolve(response);
       } catch (error) {
         reject(handleApiError(error));
       }

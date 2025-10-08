@@ -34,7 +34,7 @@ import {
   faMemoCircleInfo,
   faServer,
 } from '@fortawesome/pro-regular-svg-icons';
-import { Avatar, SvgIcon, Switch, Tooltip, Menu } from '@mui/material';
+import { Avatar, SvgIcon, Switch, Tooltip, Menu, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Snackbar } from '@mui/material';
 import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-types';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
@@ -117,6 +117,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   const [openTooltipSectionId, setOpenTooltipSectionId] = useState<string | null>(null);
   const [openTooltipRightPanelId, setOpenTooltipRightPanelId] = useState<string | null>(null);
   const [openTooltipFieldId, setOpenTooltipFieldId] = useState<string | null>(null);
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState<boolean>(false);
+  const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
 
   // State to track original data and dirty state
   const [originalSections, setOriginalSections] = useState<Section[]>([]);
@@ -202,6 +204,20 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     return String(idGeneratorRef.current.next().value);
   };
 
+  // Summary constraints helpers
+  const getSelectedSummaryFieldsCount = (): number => {
+    return sections
+      .filter(s => s.isRepeatable !== true && s.isDeleted !== true)
+      .reduce((sum, s) => {
+        const count = (s.fields || []).filter(f => f.isDeleted !== true && f.showOnSummaryPage === true).length;
+        return sum + count;
+      }, 0);
+  };
+
+  const isAnotherRepeatableSectionSelectedForSummary = (currentSectionId?: string | null): boolean => {
+    return sections.some(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true && s.id !== currentSectionId);
+  };
+
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     const option = isEdit ? editDropdownOption : newDropdownOption;
     if (option.trim()) {
@@ -215,7 +231,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       );
 
       if (isDuplicate) {
-        showSnackbar('error', 'Dropdown option with same name already exists. Try changing the option name.');
+        showSnackbar('error', 'This value already exists in the list.');
         return;
       }
 
@@ -277,6 +293,11 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   };
 
   const handleAddSection = () => {
+    const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+    if (activeSectionsCount >= 10) {
+      showSnackbar('error', 'Maximum sections are reached.');
+      return;
+    }
     if (newSectionName.trim()) {
       const newSectionId = generateId();
       const newSection: UISection = {
@@ -306,6 +327,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     }
   };
 
+  /**
+   *
+   * @param sectionId
+   */
   const handleDeleteSection = (sectionId: string) => {
     setSections(
       sections.map(s => {
@@ -339,6 +364,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   };
 
   const handleAddField = () => {
+    const targetSection = sections.find(section => section.id === selectedSection);
+    const activeFieldsCount = (targetSection?.fields || []).filter(f => f.isDeleted !== true).length;
+    if (activeFieldsCount >= 20) {
+      showSnackbar('error', 'Maximum fields are reached.');
+      return;
+    }
     if (newField.displayName?.trim()) {
       const updatedSections = sections.map(section => {
         if (section.id === selectedSection) {
@@ -492,7 +523,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleSectionMenuDelete = () => {
     if (selectedSectionForMenu) {
-      handleDeleteSection(selectedSectionForMenu);
+      setSectionToDelete(selectedSectionForMenu);
+      setDeleteConfirmationOpen(true);
     }
     handleSectionMenuClose();
   };
@@ -526,6 +558,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     if (selectedSectionForMenu) {
       const sectionToClone = sections.find(s => s.id === selectedSectionForMenu);
       if (sectionToClone) {
+        const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+        if (activeSectionsCount >= 10) {
+          showSnackbar('error', 'Maximum sections are reached.');
+          handleSectionMenuClose();
+          return;
+        }
         const newSectionId = generateId();
         const sectionDisplayName = sectionToClone.displayName || sectionToClone.sectionName || 'Section';
         const clonedSection: UISection = {
@@ -557,6 +595,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       const fieldToClone = currentSection?.fields?.find(f => f.id === selectedFieldForMenu);
 
       if (currentSection && fieldToClone) {
+        const activeFieldsCount = (currentSection.fields || []).filter(f => f.isDeleted !== true).length;
+        if (activeFieldsCount >= 20) {
+          showSnackbar('error', 'Maximum fields are reached.');
+          handleFieldMenuClose();
+          return;
+        }
         const newFieldId = generateId();
         const fieldDisplayName = fieldToClone.displayName || fieldToClone.fieldName || 'Field';
 
@@ -599,6 +643,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       }
     }
     handleFieldMenuClose();
+    showSnackbar('success', 'Field cloned successfully.');
   };
 
   const handleDropdownOptionMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number, isEdit: boolean) => {
@@ -852,6 +897,25 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     setOpenTooltipFieldId(null);
   };
 
+  const handleConfirmDelete = () => {
+    if (sectionToDelete) {
+      try {
+        handleDeleteSection(sectionToDelete);
+        showSnackbar('success', 'Section deleted successfully.');
+      } catch (error) {
+        console.error('Error deleting section:', error);
+        showSnackbar('error', 'Unable to delete section. Please try again.');
+      }
+    }
+    setDeleteConfirmationOpen(false);
+    setSectionToDelete(null);
+  };
+
+  const handleCancelDelete = () => {
+    setDeleteConfirmationOpen(false);
+    setSectionToDelete(null);
+  };
+
   const currentSection = sections.find(s => s.id === selectedSection);
 
   return (
@@ -869,7 +933,14 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     <Button
                       variant='contained'
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
-                      onClick={() => setShowAddSectionForm(true)}
+                      onClick={() => {
+                        const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+                        if (activeSectionsCount >= 10) {
+                          showSnackbar('error', 'Maximum sections are reached.');
+                          return;
+                        }
+                        setShowAddSectionForm(true);
+                      }}
                       sx={{ alignSelf: 'flex-start' }}
                     >
                       Add Section
@@ -897,7 +968,22 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         </Tooltip>
                         <Tooltip title='Enable this to display the section on the Location Summary view.'>
                           <FormControlLabel
-                            control={<Switch checked={newSectionShowInSummary} onChange={e => setNewSectionShowInSummary(e.target.checked)} />}
+                            control={
+                              <Switch
+                                checked={newSectionShowInSummary}
+                                onChange={e => {
+                                  const next = e.target.checked;
+                                  if (next && newSectionRepeatable) {
+                                    if (isAnotherRepeatableSectionSelectedForSummary(null)) {
+                                      showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                      return;
+                                    }
+                                  }
+                                  setNewSectionShowInSummary(next);
+                                }}
+                                disabled={!newSectionShowInSummary && newSectionRepeatable && isAnotherRepeatableSectionSelectedForSummary(null)}
+                              />
+                            }
                             label='Show in Summary'
                           />
                         </Tooltip>
@@ -949,7 +1035,31 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                 </Tooltip>
                                 <Tooltip title='Enable this to display the section on the Location Summary view.'>
                                   <FormControlLabel
-                                    control={<Switch checked={editSectionShowInSummary} onChange={e => setEditSectionShowInSummary(e.target.checked)} />}
+                                    control={
+                                      <Switch
+                                        checked={editSectionShowInSummary}
+                                        onChange={e => {
+                                          const next = e.target.checked;
+                                          const current = sections.find(s => s.id === editingSectionId);
+                                          const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                          if (next && isCurrentRepeatable) {
+                                            if (isAnotherRepeatableSectionSelectedForSummary(editingSectionId)) {
+                                              showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                              return;
+                                            }
+                                          }
+                                          setEditSectionShowInSummary(next);
+                                        }}
+                                        disabled={
+                                          !editSectionShowInSummary &&
+                                          (() => {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                            return isCurrentRepeatable && isAnotherRepeatableSectionSelectedForSummary(editingSectionId);
+                                          })()
+                                        }
+                                      />
+                                    }
                                     label='Show in Summary'
                                   />
                                 </Tooltip>
@@ -1031,7 +1141,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                     </Tooltip>
                                     <Stack direction='row' spacing={1} alignItems='center'>
                                       <Typography variant='body2' color='text.secondary'>
-                                        {section.fields?.length || 0} fields
+                                        {section.fields?.filter(x => x.isDeleted != true).length || 0} fields
                                       </Typography>
                                       {section.isRepeatable && (
                                         <Chip
@@ -1106,7 +1216,18 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                           </Typography>
                         </Tooltip>
                       </Stack>
-                      <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => setOpenAddField(true)}>
+                      <Button
+                        variant='contained'
+                        startIcon={<FontAwesomeIcon icon={faPlus} />}
+                        onClick={() => {
+                          const count = (currentSection?.fields || []).filter(f => f.isDeleted !== true).length;
+                          if (count >= 20) {
+                            showSnackbar('error', 'Maximum fields are reached.');
+                            return;
+                          }
+                          setOpenAddField(true);
+                        }}
+                      >
                         Add Field
                       </Button>
                     </Stack>
@@ -1194,6 +1315,39 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                     />
                                     {field.isRequired && <Chip label='Required' size='small' color='error' variant='outlined' />}
                                     {field.showOnSummaryPage && <Chip label='Show in Summary' size='small' color='success' variant='outlined' />}
+                                    <FormControlLabel
+                                      control={
+                                        <Switch
+                                          size='small'
+                                          checked={field.showOnSummaryPage === true}
+                                          onChange={e => {
+                                            const next = e.target.checked;
+                                            if (next) {
+                                              const currentCount = getSelectedSummaryFieldsCount();
+                                              // If this field already counted, allow; otherwise enforce limit
+                                              const wasSelected = field.showOnSummaryPage === true;
+                                              const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                                              if (effectiveCount >= 8) {
+                                                showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                                return;
+                                              }
+                                            }
+                                            // Update this field within current section
+                                            setSections(prev =>
+                                              prev.map(s => {
+                                                if (s.id !== currentSection?.id) return s;
+                                                return {
+                                                  ...s,
+                                                  fields: (s.fields || []).map(f => (f.id === field.id ? { ...f, showOnSummaryPage: next } : f)),
+                                                };
+                                              })
+                                            );
+                                          }}
+                                        />
+                                      }
+                                      label='Show in Summary'
+                                      sx={{ ml: 1 }}
+                                    />
                                   </Stack>
                                 </Stack>
                               </Stack>
@@ -1253,6 +1407,11 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
               variant='contained'
               startIcon={<FontAwesomeIcon icon={faPlus} />}
               onClick={() => {
+                const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+                if (activeSectionsCount >= 10) {
+                  showSnackbar('error', 'Maximum sections are reached.');
+                  return;
+                }
                 setShowAddSectionForm(true);
                 setHideEmptyState(true);
               }}
@@ -1359,12 +1518,21 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     control={
                       <Switch
                         checked={newField.showOnSummaryPage}
-                        onChange={e =>
+                        disabled={!newField.showOnSummaryPage && getSelectedSummaryFieldsCount() >= 8}
+                        onChange={e => {
+                          const next = e.target.checked;
+                          if (next) {
+                            const currentCount = getSelectedSummaryFieldsCount();
+                            if (currentCount >= 8) {
+                              showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                              return; // do not enable
+                            }
+                          }
                           setNewField({
                             ...newField,
-                            showOnSummaryPage: e.target.checked,
-                          })
-                        }
+                            showOnSummaryPage: next,
+                          });
+                        }}
                       />
                     }
                     label='Show in Summary'
@@ -1627,12 +1795,35 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     control={
                       <Switch
                         checked={editCustomField.showOnSummaryPage}
-                        onChange={e =>
+                        disabled={
+                          !editCustomField.showOnSummaryPage &&
+                          (() => {
+                            const currentCount = getSelectedSummaryFieldsCount();
+                            const currentSectionRef = sections.find(s => s.id === selectedSection);
+                            const wasSelected = currentSectionRef?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
+                            const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                            return effectiveCount >= 8;
+                          })()
+                        }
+                        onChange={e => {
+                          const next = e.target.checked;
+                          if (next) {
+                            const currentCount = getSelectedSummaryFieldsCount();
+                            // If the field is currently not counted, adding would exceed if >=8
+                            // When editing, we should also ignore this field if it was already selected.
+                            const currentSection = sections.find(s => s.id === selectedSection);
+                            const wasSelected = currentSection?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
+                            const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                            if (effectiveCount >= 8) {
+                              showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                              return;
+                            }
+                          }
                           setEditCustomField({
                             ...editCustomField,
-                            showOnSummaryPage: e.target.checked,
-                          })
-                        }
+                            showOnSummaryPage: next,
+                          });
+                        }}
                       />
                     }
                     label='Show in Summary'
@@ -1876,6 +2067,22 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
           Delete Option
         </MenuItem>
       </Menu>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteConfirmationOpen} onClose={handleCancelDelete} aria-labelledby='delete-dialog-title' aria-describedby='delete-dialog-description'>
+        <DialogTitle id='delete-dialog-title'>Delete Section</DialogTitle>
+        <DialogContent>
+          <DialogContentText id='delete-dialog-description'>Deleting this section will remove all its fields. Continue?</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelDelete} color='primary'>
+            Cancel
+          </Button>
+          <Button onClick={handleConfirmDelete} color='error' variant='contained'>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };
