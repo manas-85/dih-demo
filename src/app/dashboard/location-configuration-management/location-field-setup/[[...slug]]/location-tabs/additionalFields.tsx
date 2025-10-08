@@ -1728,7 +1728,7 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                         variant="outlined"
                         color="inherit"
                     >
-                        Dismiss
+                        Dismiss Draft
                     </Button>
                     <Button
                         onClick={handleConflictOverwrite}
@@ -1736,7 +1736,7 @@ export const EntityAdditionalFields = ({routeParams}: EntityAdditionalFieldsProp
                         color="primary"
                         autoFocus
                     >
-                        Overwrite
+                        Overwrite Draft
                     </Button>
                 </DialogActions>
             </Dialog>
