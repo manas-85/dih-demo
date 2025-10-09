@@ -8,7 +8,7 @@ import { faFilter, faChevronLeft, faTimes } from '@fortawesome/pro-solid-svg-ico
 
 import LocationFilter from './map-location-filter';
 import { LocationData } from './locations-googleMap';
-import { useTheme } from '@mui/material';
+import { IconButton, useTheme } from '@mui/material';
 
 interface PlacesAutocompleteProps {
   setSelected: (location: any) => void;
@@ -34,7 +34,7 @@ const StyledComboboxInputWrapper = styled.div`
 
 const StyledComboboxInput = styled(ComboboxInput)`
   width: 100%;
-  padding: 12px 56px 12px 16px; /* Right padding for filter button */
+  padding: 12px 38px 12px 16px; /* Right padding for filter button */
   font-size: 16px;
   border: 1px solid #dadce0;
   border-radius: 8px;
@@ -390,9 +390,12 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
               </ComboboxList>
             </ComboboxPopover>
           )}
-          <FilterButton onClick={() => setShowFilter(!showFilter)}>
+          {/* <FilterButton onClick={() => setShowFilter(!showFilter)}>
             <FontAwesomeIcon icon={faFilter} />
-          </FilterButton>
+          </FilterButton> */}
+          <IconButton sx={{position: 'absolute', right: '5px', fontSize: '16px'}} color='primary' onClick={() => setShowFilter(!showFilter)}>
+            <FontAwesomeIcon icon={faFilter} />
+          </IconButton>
           <FilterDrawer show={showFilter}>
             <FilterSearchBar>
               <BackArrow onClick={() => setShowFilter(false)}>
