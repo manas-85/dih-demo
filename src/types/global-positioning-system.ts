@@ -5,6 +5,8 @@
   filters?: any;
   zoomLevel?: string;
   priorityTypes?: string[];
+  searchTerm?: string;
+
 
   constructor() {
   }
