@@ -43,6 +43,9 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { CustomEditableInputFields } from 'src/custom-components/custom-input-fields/custom-editable-input-fields';
 import { alpha } from '@mui/system/colorManipulator';
+import { locationsApi } from 'src/app/api/locations';
+import { LocationType, LocationTypeCategory, CategoryConfigurationDTO, FieldsMapper, Field } from '@/types/location-types';
+import { LocationTypeAPI } from 'src/app/api/locations/types';
 
 const State = [
   {
@@ -700,9 +703,14 @@ const Page = () => {
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
   const [selectedCity, setSelectedCity] = useState<string[]>([]);
   const [selectedAssignee, setSelectedAssignee] = useState<string[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string[]>([]);
   const [inputValue, setInputValue] = useState<string>('');
   const [files, setFiles] = useState<File[]>([]);
+  const [locationTypes, setLocationTypes] = useState<LocationType[]>([]);
+  const [selectedType, setSelectedType] = useState<LocationType | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<LocationTypeCategory | null>(null);
+  const [isLoadingTypes, setIsLoadingTypes] = useState<boolean>(false);
+  const [categoryConfiguration, setCategoryConfiguration] = useState<CategoryConfigurationDTO | null>(null);
+  const [isLoadingConfiguration, setIsLoadingConfiguration] = useState<boolean>(false);
   const [onEmptySave, setOnEmptySave] = useState<boolean>(false);
   const [emptyFields, setEmptyFields] = React.useState<string[]>([]);
   const [filledFields, setFilledFields] = useState<string[]>([]);
@@ -710,302 +718,26 @@ const Page = () => {
   const [filledUserDefinedFields, setFilledUserDefinedFields] = useState<string[]>([]);
   const hasEmptyFields = emptyFields.length > 0 || emptyUserDefinedFields.length > 0;
   console.log('hasEmptyFields', hasEmptyFields);
-  const [systemDefinedFields, setSystemDefinedFields] = useState([
-    {
-      label: 'Location ID',
-      value: '',
-      required: true,
-      name: 'locationID',
-      hintText: 'Reference code to identify a location',
-    },
-    {
-      label: 'Latitude',
-      value: null,
-      required: true,
-      name: 'latitude',
-      hintText: 'Decimal field range: -90.0000 to 90.0000',
-      type: 'number',
-    },
-    {
-      label: 'Longitude',
-      value: null,
-      required: true,
-      name: 'longitude',
-      hintText: 'Decimal field range: -180.0000 to 180.0000',
-      type: 'number',
-    },
-    {
-      label: 'Address',
-      value: '',
-      required: false,
-      name: 'address',
-      hintText: 'Address of the location to be created',
-    },
-    {
-      label: 'State',
-      value: '',
-      required: false,
-      name: 'state',
-      options: State.map(type => type.name), // Use the stateOptions array here
-      hintText: 'State of the location to be created',
-    },
-    {
-      label: 'City',
-      value: '',
-      required: false,
-      name: 'city',
-      options: City.map(type => type.name),
-      freeSolo: true,
-      hintText: 'City of the location to be created',
-    },
-    {
-      label: 'Region',
-      value: '',
-      required: false,
-      name: 'region',
-      options: Region.map(type => type.name),
-      hintText: 'Region of the location to be created',
-    },
-    {
-      label: 'Field Engineer',
-      value: '',
-      required: false,
-      name: 'fieldEngineer',
-      options: FieldEngineer.map(type => type.name),
-      hintText: 'The person responsible for location operations',
-    },
-    {
-      label: 'Location Type',
-      value: '',
-      required: false,
-      name: 'locationType',
-      options: LocationType.map(type => type.name),
-      hintText: 'Type of the location to be created',
-    },
-    {
-      label: 'Location Manager',
-      value: '',
-      required: false,
-      name: 'locationManager',
-      options: LocationManager.map(type => type.name),
-      hintText: 'The person authorized to manage a location',
-    },
-  ]);
-  const [userDefinedFields, setUserDefinedFields] = useState([
-    {
-      label: 'County',
-      value: '',
-      required: false,
-      name: 'county',
-    },
-    {
-      label: 'Country',
-      value: '',
-      required: true,
-      name: 'country',
-      options: Country.map(type => type.name),
-    },
-    {
-      label: 'Site Status',
-      value: '',
-      required: true,
-      name: 'siteStatus',
-      options: SiteStatus.map(type => type.name),
-    },
-    {
-      label: 'Site Name',
-      value: '',
-      required: false,
-      name: 'siteName',
-    },
-    {
-      label: 'Structure Type',
-      value: '',
-      required: true,
-      name: 'structureType',
-      options: StructureType.map(type => type.name),
-    },
-    {
-      label: 'Tower Owner',
-      value: '',
-      required: false,
-      name: 'rFTowerOwner',
-    },
-    {
-      label: 'Asset Site Number',
-      value: '',
-      required: false,
-      name: 'rFAssetSiteNumber',
-    },
-    // {
-    //   label: 'ND-SSN PM',
-    //   value: '',
-    //   required: false,
-    //   name: 'nDSSNPM',
-    //   options: NDSSNPM.map((type) => type.name),
-    // },
-    // {
-    //   label: 'TWR CO-PM',
-    //   value: '',
-    //   required: false,
-    //   name: 'tWRCOPM',
-    // },
-    // {
-    //   label: 'TWR CO-CM',
-    //   value: '',
-    //   required: false,
-    //   name: 'tWRCOCM',
-    // },
-    {
-      label: 'Structure Height (ft)',
-      value: '',
-      required: true,
-      name: 'structureHeight',
-    },
-    {
-      label: 'Antenna Panel Count',
-      value: '',
-      required: true,
-      name: 'rFAntennaPanelCount',
-    },
-    {
-      label: 'Mounting Bracket Azimuth',
-      value: '',
-      required: false,
-      name: 'rFMountingBracketAzimuth',
-    },
-    {
-      label: 'Sector Azimuth for Physical Antenna Face',
-      value: '',
-      required: false,
-      name: 'rFPhysicalAntennaFace',
-      type: 'number',
-    },
-    {
-      label: 'Notes',
-      value: '',
-      required: false,
-      name: 'notes',
-    },
-    {
-      label: 'Proposed RAD',
-      value: '',
-      required: false,
-      name: 'mWProposedRAD',
-    },
-    {
-      label: 'Dish Size',
-      value: '',
-      required: false,
-      name: 'mWDishSize',
-    },
-    {
-      label: 'Approved RAD Height',
-      value: '',
-      required: false,
-      name: 'tWRCOApprovedRADHeight',
-    },
-    {
-      label: 'AC Power Source',
-      value: '',
-      required: false,
-      name: 'cOACPowerSource',
-      options: COACPowerSource.map(type => type.name),
-    },
-    {
-      label: 'Zoning Contact Number',
-      value: '',
-      required: false,
-      name: 'cOZoningContactNumber',
-    },
-    {
-      label: 'Zoning Contact Name',
-      value: '',
-      required: false,
-      name: 'cOZoningContactName',
-    },
-    {
-      label: 'BH-CFN-Backhaul Solution (Fiber, DS3 or Microwave)',
-      value: '',
-      required: false,
-      name: 'bHCFNBackhaulSolution',
-      options: BHCFNBackhaulSolution.map(type => type.name),
-    },
-    {
-      label: 'Power Inverter Installed',
-      value: '',
-      required: false,
-      name: 'powerInverterInstalled',
-      options: PowerInverterInstalled.map(type => type.name),
-    },
-    {
-      label: 'Fire Hazard',
-      value: '',
-      required: false,
-      name: 'fireHazard',
-      options: FireHazard.map(type => type.name),
-    },
-    {
-      label: 'Site Access Combo',
-      value: '',
-      required: false,
-      name: 'siteAccessCombo',
-      maxLength: 500, // Add maxLength if needed
-    },
-    {
-      label: 'Site Driving Directions',
-      value: '',
-      required: false,
-      name: 'siteDrivingDirections',
-      maxLength: 500,
-    },
-    {
-      label: 'Proposed RAD Height',
-      value: '',
-      required: false,
-      name: 'rfProposedRadHeight',
-      maxLength: 500,
-    },
-    {
-      label: 'Utility Company Name',
-      value: '',
-      required: false,
-      name: 'CoUtilityCompanyName',
-      maxLength: 500,
-    },
-    {
-      label: 'Utility Account Number',
-      value: '',
-      required: false,
-      name: 'NdUtilityAccountNumber',
-      maxLength: 500,
-    },
-    {
-      label: 'Utility Phone/Email',
-      value: '',
-      required: false,
-      name: 'NdUtilityPhone',
-      maxLength: 500,
-    },
-    {
-      label: 'Zoning Jurisdiction',
-      value: '',
-      required: false,
-      name: 'CoZoningJurisdiction',
-      maxLength: 500,
-    },
-    {
-      label: 'Zoning Notes',
-      value: '',
-      required: false,
-      name: 'CoZoningNotes',
-      maxLength: 500,
-    },
-  ]);
+
+  const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
+
+  const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapper[]>([]);
+
+  // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
   const handleCreateAnother = () => {
     handleDialogClose();
     window.location.reload();
+  };
+
+  const handleTypeChange = (_event: any, newValue: LocationType | null) => {
+    setSelectedType(newValue);
+    // Clear category when type changes
+    setSelectedCategory(null);
+  };
+
+  const handleCategoryChange = (_event: any, newValue: LocationTypeCategory | null) => {
+    setSelectedCategory(newValue);
   };
 
   const handleKeyPress = (event: React.KeyboardEvent) => {
@@ -1206,6 +938,24 @@ const Page = () => {
     onSubmit,
   });
 
+  // Mapper function to transform Field[] to FieldsMapper[]
+  const mapFieldsToFieldsMapper = (fields: Field[]): FieldsMapper[] => {
+    return fields.map(field => ({
+      id: field.id,
+      label: field.fieldAlias || field.displayName || '',
+      value: '', // Default empty value
+      required: field.isRequired ?? false,
+      isActive: field.isActive ?? false,
+      name: field.fieldName || '',
+      options: field.dropdownGroup?.values?.map((value, index) => ({
+        id: value.id ? value.id : index,
+        name: value.displayText || '',
+      })),
+      type: field.dataType?.displayName,
+      maxLength: field.dataType?.maxLength,
+    }));
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && inputValue.trim() !== '') {
       e.preventDefault();
@@ -1234,6 +984,55 @@ const Page = () => {
   const handleFilesRemoveAll = useCallback((): void => {
     setFiles([]);
   }, []);
+
+  // Fetch location types on page load
+  useEffect(() => {
+    const fetchLocationTypes = async () => {
+      try {
+        setIsLoadingTypes(true);
+        const types = await locationsApi.getAllLocationTypes();
+        setLocationTypes(types);
+      } catch (error) {
+        console.error('Error fetching location types:', error);
+        showSnackbar('error', 'Failed to load location types');
+      } finally {
+        setIsLoadingTypes(false);
+      }
+    };
+
+    fetchLocationTypes();
+  }, []);
+
+  // Fetch category configuration when a category is selected
+  useEffect(() => {
+    const fetchCategoryConfiguration = async () => {
+      if (!selectedCategory?.id) {
+        setCategoryConfiguration(null);
+        return;
+      }
+
+      try {
+        setIsLoadingConfiguration(true);
+        const configData = (await LocationTypeAPI.FetchCategoryConfigurationData(selectedCategory.id)) as CategoryConfigurationDTO;
+        setCategoryConfiguration(configData);
+        const systemDefinedSection = configData.sections.find(x => x.isSystemDefined == true);
+        const systemDefinedFields = systemDefinedSection.fields;
+
+        const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
+
+        setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
+
+        console.log('Category configuration data:', configData);
+      } catch (error) {
+        console.error('Error fetching category configuration:', error);
+        showSnackbar('error', 'Failed to load category configuration');
+      } finally {
+        setIsLoadingConfiguration(false);
+      }
+    };
+
+    fetchCategoryConfiguration();
+  }, [selectedCategory]);
 
   useEffect(() => {
     if (isMounted()) {
@@ -1302,20 +1101,22 @@ const Page = () => {
           <Card>
             <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
               <Stack>
-                <Typography variant='h6'>Select Location Type</Typography>
+                <Typography variant='h6'>Select Location Template</Typography>
                 <Typography variant='body2'>Select the desired location template to proceed with location creation</Typography>
               </Stack>
               <Grid mt={1} container spacing={2}>
                 <Stack width='100%'>
                   <Grid xs={12} md={12}>
                     <Stack spacing={2}>
-                      
                       <Autocomplete
-                        id='template'
+                        id='types'
                         fullWidth
-                        options={Template.map(type => type.name).concat(selectedTemplate)}
-                        onChange={(_, newValue) => setSelectedTemplate([(newValue ?? '') as string])}
-                        value={selectedTemplate[0]}
+                        loading={isLoadingTypes}
+                        disabled={!!selectedCategory}
+                        options={locationTypes}
+                        getOptionLabel={option => option.name}
+                        onChange={handleTypeChange}
+                        value={selectedType}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -1324,28 +1125,28 @@ const Page = () => {
                           },
                           '& .MuiInputBase-input': { marginTop: '8px' },
                         }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={params => <TextField {...params} fullWidth label='Template' />}
-                        renderTags={value =>
-                          value.map((option, index) => (
-                            <Chip
-                              key={index}
-                              label={option}
-                              onDelete={() => {
-                                const newValues = [...selectedTemplate];
-                                newValues.splice(index, 1);
-                                setSelectedTemplate(newValues);
-                              }}
-                              size='small'
-                              sx={{ paddingLeft: '16px' }}
-                            />
-                          ))
-                        }
+                        renderInput={params => <TextField {...params} fullWidth label='Location Type' />}
                       />
-                      
-                      
+
+                      <Autocomplete
+                        id='categories'
+                        fullWidth
+                        loading={isLoadingConfiguration}
+                        disabled={!selectedType || !!selectedCategory}
+                        options={selectedType?.categories || []}
+                        getOptionLabel={option => option.name || ''}
+                        onChange={handleCategoryChange}
+                        value={selectedCategory}
+                        filterSelectedOptions
+                        sx={{
+                          '& .MuiFilledInput-root': {
+                            pt: 1,
+                            pb: 0,
+                          },
+                          '& .MuiInputBase-input': { marginTop: '8px' },
+                        }}
+                        renderInput={params => <TextField {...params} fullWidth label='Category' />}
+                      />
                     </Stack>
                   </Grid>
                 </Stack>
@@ -1355,7 +1156,7 @@ const Page = () => {
         </Grid>
       </Grid>
 
-      {selectedTemplate.length != 0 && (
+      {selectedType && selectedCategory && (
         <>
           <Grid container spacing={2}>
             <Grid lg={onEmptySave ? 9 : 12}>

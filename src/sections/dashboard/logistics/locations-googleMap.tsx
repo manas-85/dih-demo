@@ -81,6 +81,7 @@ export interface LocationData {
   siteStatus?: string;
   city?: string;
   state?: string;
+  code?:any;
   region?: string;
 }
 

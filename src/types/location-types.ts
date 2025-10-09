@@ -91,6 +91,21 @@ export class Section {
   isSelected?: boolean;
 }
 
+export interface FieldsMapper {
+  label: string;
+  id?: string;
+  value: string;
+  required: boolean;
+  isActive: boolean;
+  name: string;
+  options?: {
+    id: number | string;
+    name: string;
+  }[];
+  type?: string;
+  maxLength?: number;
+}
+
 export class Field {
   id?: string;
   fieldName?: string;
