@@ -20,7 +20,6 @@ import { LogisticsFleetToolbar } from './logistics-fleet-toolbar';
 import { LocationsMapBoxList } from './locations-mapBox-list';
 import { GoogleMap, LoadScript, Marker, useLoadScript, InfoWindow } from '@react-google-maps/api';
 import { MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
-import { PlacesAutocomplete } from './places-Autocomplete';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/pro-solid-svg-icons';
 import { paths } from 'src/paths';
@@ -36,6 +35,7 @@ import { GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/glo
 import { GPSRequestInterface } from '@/app/api/global-positioning-system';
 import { HttpStatusCode } from 'axios';
 import { useUI } from '@/hooks/use-ui';
+import { PlacesAutocomplete } from '@/sections/dashboard/logistics/places-Autocomplete-location-maps';
 
 
 interface StyledSelectWrapperProps {
@@ -277,7 +277,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
    */
   const debouncedCallForMarkerPointers = useCallback((bounds: google.maps.LatLngBounds
     , incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng) => {
-    
+
     // Clear existing timer
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -484,55 +484,28 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           lastSelectedFilter={lastSelectedFilter}
           setLastSelectedFilter={setLastSelectedFilter}
         />
-        
-        {/* Clustering Toggle Button */}
-        {/*<Box sx={{ mt: 1, display: 'flex', justifyContent: 'center' }}>*/}
-        {/*  <Fab*/}
-        {/*    size="small"*/}
-        {/*    color={isClusteringEnabled ? "primary" : "default"}*/}
-        {/*    onClick={toggleClustering}*/}
-        {/*    sx={{ */}
-        {/*      minHeight: '40px',*/}
-        {/*      minWidth: '40px',*/}
-        {/*      fontSize: '12px',*/}
-        {/*      fontWeight: 'bold'*/}
-        {/*    }}*/}
-        {/*  >*/}
-        {/*    {isClusteringEnabled ? 'C' : 'NC'}*/}
-        {/*  </Fab>*/}
-        {/*  <Typography */}
-        {/*    variant="caption" */}
-        {/*    sx={{ */}
-        {/*      ml: 1, */}
-        {/*      alignSelf: 'center',*/}
-        {/*      fontSize: '10px',*/}
-        {/*      color: isClusteringEnabled ? 'primary.main' : 'text.secondary'*/}
-        {/*    }}*/}
-        {/*  >*/}
-        {/*    {isClusteringEnabled ? 'Clustering ON' : 'Clustering OFF'}*/}
-        {/*  </Typography>*/}
-        {/*</Box>*/}
+
       </Box>
 
-       <GoogleMap
-         mapContainerStyle={mapContainerStyle}
-         center={defaultCenter}
-         zoom={defaultZoomLevel}
-         onLoad={(map) => {
-           mapRef.current = map;
-         }}
+      <GoogleMap
+        mapContainerStyle={mapContainerStyle}
+        center={defaultCenter}
+        zoom={defaultZoomLevel}
+        onLoad={(map) => {
+          mapRef.current = map;
+        }}
 
-         onZoomChanged={onBoundsChanged}
-         onBoundsChanged={onBoundsChanged}
-         options={{
-           mapTypeControl: true,
-           minZoom: 4,
-           maxZoom: 20,
-           mapTypeControlOptions: {
-             position: google.maps.ControlPosition.TOP_RIGHT,
-           },
-         }}
-       >
+        onZoomChanged={onBoundsChanged}
+        onBoundsChanged={onBoundsChanged}
+        options={{
+          mapTypeControl: true,
+          minZoom: 4,
+          maxZoom: 20,
+          mapTypeControlOptions: {
+            position: google.maps.ControlPosition.TOP_RIGHT,
+          },
+        }}
+      >
         {filteredLocationData.map((location) => (
           <Marker
             key={location.id}
@@ -540,7 +513,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
             icon={{
               url: selectedLocation?.id === location.id ? selectedMarkerIcon : customMarkerIcon,
               scaledSize: new google.maps.Size(selectedLocation?.id === location.id ? 25 : 20, selectedLocation?.id === location.id ? 25 : 20),
-              anchor: new google.maps.Point(selectedLocation?.id === location.id ? 12.5 : 10, selectedLocation?.id === location.id ? 12.5 : 10)
+              anchor: new google.maps.Point(selectedLocation?.id === location.id ? 12.5 : 10, selectedLocation?.id === location.id ? 12.5 : 10),
             }}
             onLoad={(marker) => setMarkerRef(marker, location.id)}
             onUnmount={() => setMarkerRef(null, location.id)}
@@ -576,7 +549,8 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                 <span style={boldTextStyle}>State:</span> {selectedLocation.state}
               </p>
               <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Coordinates:</span> {selectedLocation.latitude?.toFixed(6)}, {selectedLocation.longitude?.toFixed(6)}
+                <span
+                  style={boldTextStyle}>Coordinates:</span> {selectedLocation.latitude?.toFixed(6)}, {selectedLocation.longitude?.toFixed(6)}
               </p>
             </div>
           </InfoWindow>
