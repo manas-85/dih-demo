@@ -642,9 +642,9 @@ const Page = () => {
                   setColumnsButtonEl,
                   setFilterActive,
                   loadingState: loading,
-                  showFilterButton: false,
+                  showFilterButton: true,
                   onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
+                  showCustomFilterButton: false,
                   appliedFilterCount, // Use memoized filter count here
                   resetFilters,
                 },
