@@ -9,6 +9,11 @@ import { faFilter, faChevronLeft, faTimes } from '@fortawesome/pro-solid-svg-ico
 import LocationFilter from './map-location-filter';
 import { LocationData } from './locations-googleMap';
 import { useTheme } from '@mui/material';
+// GPS API imports for custom location search functionality
+import { GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
+import { GPSRequestInterface } from '@/app/api/global-positioning-system';
+import { HttpStatusCode } from 'axios';
+import { useUI } from '@/hooks/use-ui';
 
 interface PlacesAutocompleteProps {
   setSelected: (location: any) => void;
@@ -23,6 +28,9 @@ interface PlacesAutocompleteProps {
   setSelectedLocationType: (locationType: string[]) => void;
   lastSelectedFilter: string | null;
   setLastSelectedFilter: (selectedFilter: string) => void;
+  // New props for custom location search functionality
+  mapRef?: React.RefObject<google.maps.Map>; // Reference to the Google Maps instance for pan/zoom operations
+  currentZoom?: number; // Current zoom level of the map for API requests
 }
 
 const StyledComboboxInputWrapper = styled.div`
@@ -53,7 +61,7 @@ const StyledComboboxInput = styled(ComboboxInput)`
   }
 `;
 
-const FilterButton = styled.button`
+const FilterButton = styled.button<{ themeMode: 'light' | 'dark' }>`
   position: absolute;
   right: 8px;
   top: 50%;
@@ -61,9 +69,9 @@ const FilterButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f8f9fa;
-  border: 1px solid #dadce0;
-  color: #5f6368;
+  background-color: ${({ themeMode }) => (themeMode === 'dark' ? '#1e1e1e' : '#f8f9fa')};
+  border: 1px solid ${({ themeMode }) => (themeMode === 'dark' ? '#454545' : '#dadce0')};
+  color: ${({ themeMode }) => (themeMode === 'dark' ? '#e0e0e0' : '#5f6368')};
   padding: 8px;
   border-radius: 6px;
   cursor: pointer;
@@ -72,13 +80,15 @@ const FilterButton = styled.button`
   height: 40px;
 
   &:hover {
-    background-color: #e8f0fe;
+    background-color: ${({ themeMode }) => (themeMode === 'dark' ? '#2a2a2a' : '#e8f0fe')};
     border-color: #1a73e8;
     color: #1a73e8;
   }
 `;
 
-const FilterDrawer = styled.div<{ show: boolean }>`
+const FilterDrawer = styled.div.withConfig({
+  shouldForwardProp: (prop) => prop !== 'show',
+})<{ show: boolean }>`
   position: absolute;
   top: 0;
   right: 0;
@@ -116,7 +126,9 @@ const StyledInput = styled.input`
   }
 `;
 
-const ClearSearchInput = styled.div<{ show: boolean }>`
+const ClearSearchInput = styled.div.withConfig({
+  shouldForwardProp: (prop) => prop !== 'show',
+})<{ show: boolean }>`
   position: absolute;
   right: 0.5rem;
   cursor: pointer;
@@ -230,6 +242,8 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
   setSelectedLocationType,
   lastSelectedFilter,
   setLastSelectedFilter,
+  mapRef,
+  currentZoom = 4,
 }) => {
   const {
     ready,
@@ -250,6 +264,10 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
   const [uniqueRegions, setUniqueRegions] = useState<string[]>([]);
   const [uniqueStates, setUniqueStates] = useState<string[]>([]);
   const [uniqueLocationType, setUniqueLocationType] = useState<string[]>([]);
+  // State for custom location search functionality
+  const [customLocations, setCustomLocations] = useState<LocationData[]>([]);
+  const [isLoadingCustomLocations, setIsLoadingCustomLocations] = useState<boolean>(false);
+  const { showSnackbar } = useUI();
 
   useEffect(() => {
     // Filter unique regions based on search input
@@ -275,16 +293,186 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
     setUniqueLocationType(filteredLocationType);
   }, [filterSearch, locationData]);
 
+  /**
+   * Maps API location data to existing LocationData interface
+   * This function standardizes the GPS API response format to match our internal LocationData structure
+   * @param apiLocation - Location from GPS API response
+   * @returns LocationData object with standardized properties
+   */
+  const mapApiLocationToLocationData = (apiLocation: any): LocationData => {
+    return {
+      // Use code as primary ID, fallback to id, or generate unique ID
+      id: apiLocation.code || apiLocation.id || `api-${Math.random().toString(36).substr(2, 9)}`,
+      latitude: apiLocation.latitude || 0,
+      longitude: apiLocation.longitude || 0,
+      locationType: apiLocation.type || 'Unknown',
+      siteStatus: apiLocation.status || 'Unknown',
+      city: apiLocation.name || 'Unknown', // GPS API uses 'name' field for city/location name
+      state: apiLocation.state || 'Unknown',
+      region: apiLocation.region || 'Unknown',
+    };
+  };
+
+  /**
+   * Fetches custom locations from GPS API based on search query
+   * This function performs a search against our internal GPS API to find locations
+   * that match the user's search term within the current map viewport
+   * 
+   * @param bounds - Current map bounds (Google Maps LatLngBounds object)
+   * @param incomingSouthernWestBounds - Southwest corner of the current viewport
+   * @param incomingNorthEasterBounds - Northeast corner of the current viewport
+   * @param searchQuery - Search term entered by the user
+   */
+  const fetchCustomLocations = async (
+    bounds: google.maps.LatLngBounds,
+    incomingSouthernWestBounds: google.maps.LatLng,
+    incomingNorthEasterBounds: google.maps.LatLng,
+    searchQuery: string,
+  ) => {
+    // Prevent multiple simultaneous API calls to avoid race conditions
+    if (isLoadingCustomLocations) {
+      console.log('⏳ Custom locations API call already in progress, skipping...');
+      return;
+    }
+
+    // Only search if user has entered at least 2 characters
+    if (!searchQuery || searchQuery.length < 2) {
+      setCustomLocations([]);
+      return;
+    }
+
+    try {
+      setIsLoadingCustomLocations(true);
+
+      // Build request parameters for GPS API
+      const requestParams = new GPSCoordinatesRequestDTO();
+      requestParams.bounds = {
+        northEast: { latitude: incomingNorthEasterBounds.lat(), longitude: incomingNorthEasterBounds.lng() },
+        southWest: {
+          longitude: incomingSouthernWestBounds.lng(),
+          latitude: incomingSouthernWestBounds.lat(),
+        },
+      };
+      requestParams.zoomLevel = currentZoom.toString();
+      requestParams.limit = 50; // Limit search results to 50 for performance
+      requestParams.searchTerm = searchQuery; // The search term from user input
+
+      console.log('🔄 Fetching custom locations for search...', {
+        searchQuery,
+        bounds: bounds.toString(),
+        zoomLevel: currentZoom,
+      });
+
+      // Call GPS API to fetch locations matching the search term
+      const responseCoordinatesData = (await GPSRequestInterface.FetchCoordinatesForViewport(requestParams)) as GPSCoordinatesResponseDTO;
+      console.log('✅ Custom locations fetched successfully:', responseCoordinatesData);
+      const actualCoordinates = responseCoordinatesData.locations;
+      console.log('✅ Actual custom coordinates fetched successfully:', actualCoordinates);
+
+      // Map API locations to our internal LocationData interface and update state
+      if (actualCoordinates && Array.isArray(actualCoordinates)) {
+        const mappedLocations = actualCoordinates.map(mapApiLocationToLocationData);
+        setCustomLocations(mappedLocations);
+        console.log('✅ Mapped custom locations:', mappedLocations);
+      } else {
+        setCustomLocations([]);
+        console.log('⚠️ No custom locations found in API response');
+      }
+    } catch (error) {
+      console.error('❌ Error fetching custom locations:', error);
+      setCustomLocations([]);
+
+      // Handle different types of API errors
+      const statusCode = error?.status;
+      let errorData = error?.error || error?.message;
+
+      if (error.status == HttpStatusCode.BadRequest) {
+        console.log(error);
+        let errorMessage = 'Bad Request - Invalid data provided';
+
+        // Extract meaningful error message from API response
+        if (errorData?.errors && Array.isArray(errorData.errors)) {
+          errorMessage = errorData.errors.join(', ');
+        } else if (errorData?.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'string') {
+          errorMessage = errorData;
+        } else if (typeof errorData?.error === 'string') {
+          errorMessage = errorData.error;
+        }
+
+        showSnackbar('error', errorMessage);
+      } else {
+        const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
+        showSnackbar('warning', error?.error);
+      }
+    } finally {
+      setIsLoadingCustomLocations(false);
+    }
+  };
+
+  /**
+   * Debounced effect to trigger custom location search
+   * This effect monitors the search input value and triggers a custom location search
+   * with a 500ms delay to prevent excessive API calls while the user is typing
+   */
+  useEffect(() => {
+    // Early return if map reference is not available or search term is too short
+    if (!mapRef?.current || !value || value.length < 2) {
+      setCustomLocations([]);
+      return;
+    }
+
+    // Get current map bounds for the search
+    const bounds = mapRef.current.getBounds();
+    if (!bounds) return;
+
+    const ne = bounds.getNorthEast(); // Northeast corner of viewport
+    const sw = bounds.getSouthWest(); // Southwest corner of viewport
+
+    // Set up debounced search with 500ms delay
+    const timeoutId = setTimeout(() => {
+      fetchCustomLocations(bounds, sw, ne, value);
+    }, 500); // 500ms debounce to prevent excessive API calls
+
+    // Cleanup timeout on unmount or dependency change
+    return () => clearTimeout(timeoutId);
+  }, [value, mapRef, currentZoom]);
+
+  /**
+   * Handles selection of a suggestion from the dropdown
+   * This function determines the type of selection (custom location, regular location, or Google Places)
+   * and performs the appropriate action including map navigation
+   * 
+   * @param address - The selected suggestion value (could be location ID, place description, etc.)
+   */
   const handleSelect = async (address: string) => {
-    const customLocation = locationData.find(loc => loc.id === address);
+    // Priority 1: Check if it's a custom location from GPS API
+    const customLocation = customLocations.find(loc => loc.id === address);
     if (customLocation) {
-      setValue(address, false); // Update value before clearing suggestions
+      setValue(address, false);
       setSelected(customLocation);
+      clearSuggestions();
+      
+      // Pan and zoom to custom location for better user experience
+      if (mapRef?.current) {
+        mapRef.current.panTo({ lat: customLocation.latitude, lng: customLocation.longitude });
+        mapRef.current.setZoom(20); // Set zoom level to 20 for custom locations
+      }
+      return;
+    }
+
+    // Priority 2: Check if it's a regular location ID from existing location data
+    const regularLocation = locationData.find(loc => loc.id === address);
+    if (regularLocation) {
+      setValue(address, false);
+      setSelected(regularLocation);
       clearSuggestions();
       return;
     }
-    setValue(address, false); // Update value before clearing suggestions
 
+    // Priority 3: Handle Google Places results (geocoding)
+    setValue(address, false);
     const results = await getGeocode({ address });
     console.log('reslt', results);
     const { lat, lng } = await getLatLng(results[0]);
@@ -307,14 +495,29 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
     }));
 
   const filteredCitySuggestions = data
-    .filter(({ description }) => description.toLowerCase().startsWith(value.toLowerCase()))
+    .filter(({ description }) => description.toLowerCase().includes(value.toLowerCase()))
     .map(({ place_id, description }) => ({
       id: place_id,
       description,
       type: 'city',
     }));
 
-  const combinedSuggestions = [...filteredLocationIdSuggestions, ...filteredCitySuggestions];
+  // Filter and format custom locations for display in suggestions
+  const filteredCustomLocationSuggestions = customLocations
+    .filter(loc => 
+      // Search by location ID, city name, or location name
+      (loc.id && loc.id.toLowerCase().includes(value.toLowerCase())) ||
+      (loc.city && loc.city.toLowerCase().includes(value.toLowerCase())) ||
+      (loc.code && loc.code.toLowerCase().includes(value.toLowerCase()))
+    )
+    .map(loc => ({
+      id: loc.id,
+      description: `${loc.city || loc.code || loc.id}${loc.state ? `, ${loc.state}` : ''}`,
+      type: 'custom_location',
+    }));
+
+  // Combine all suggestion types into a single array for display
+  const combinedSuggestions = [...filteredLocationIdSuggestions, ...filteredCitySuggestions, ...filteredCustomLocationSuggestions];
 
   return (
     <>
@@ -385,12 +588,33 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
                         ))}
                       </>
                     )}
+                    {/* Custom Locations Section - Results from GPS API */}
+                    {filteredCustomLocationSuggestions.length > 0 && (
+                      <>
+                        {/* {JSON.stringify(filteredCustomLocationSuggestions)} */}
+                        <SectionHeader>Custom Locations</SectionHeader>
+                        {filteredCustomLocationSuggestions.map(suggestion => (
+                          <StyledComboboxOption key={suggestion.id} value={suggestion.id}>
+                            <SuggestionIcon>
+                              {/* Location pin icon for custom locations */}
+                              <svg width='16' height='16' viewBox='0 0 24 24' fill='currentColor'>
+                                <path d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z' />
+                              </svg>
+                            </SuggestionIcon>
+                            <SuggestionContent>
+                              <SuggestionTitle>{suggestion.id}</SuggestionTitle>
+                              <SuggestionSubtitle>Custom Location</SuggestionSubtitle>
+                            </SuggestionContent>
+                          </StyledComboboxOption>
+                        ))}
+                      </>
+                    )}
                   </>
                 ) : null}
               </ComboboxList>
             </ComboboxPopover>
           )}
-          <FilterButton onClick={() => setShowFilter(!showFilter)}>
+          <FilterButton themeMode={theme.palette.mode} onClick={() => setShowFilter(!showFilter)}>
             <FontAwesomeIcon icon={faFilter} />
           </FilterButton>
           <FilterDrawer show={showFilter}>

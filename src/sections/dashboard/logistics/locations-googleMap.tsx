@@ -36,7 +36,9 @@ interface StyledSelectWrapperProps {
   show: boolean;
 }
 
-const MarkerDetailDrawer = styled.div<{ show: boolean }>`
+const MarkerDetailDrawer = styled.div.withConfig({
+  shouldForwardProp: (prop) => prop !== 'show',
+})<{ show: boolean }>`
   position: absolute;
   top: 0;
   right: 0;
@@ -465,6 +467,8 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           setSelectedLocationType={setSelectedLocationType}
           lastSelectedFilter={lastSelectedFilter}
           setLastSelectedFilter={setLastSelectedFilter}
+          mapRef={mapRef}
+          currentZoom={currentZoom}
         />
       </Box>
 
