@@ -13,6 +13,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
+import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
+
 import { LocationTypeAPI as APILocationTypeInstance } from '../../../../../api/locations/types/index';
 import {
   CardContent,
@@ -719,7 +721,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
     // Show success notification if enabled
     if (incomingSnackbarPrompt) {
-      showSnackbar('info', 'Draft have been saved.');
+      showSnackbar('success', 'Draft have been saved.');
     }
 
     // Log the draft update for debugging purposes
@@ -729,6 +731,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     const updatedDraftId = response?.draftId || null;
     setCurrentDraftId(updatedDraftId);
     currentDraftIdRef.current = updatedDraftId;
+    setHasUnsavedChanges(false);
     return updatedDraftId;
 
 
@@ -808,6 +811,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           const newDraftId = responseDraft?.draftId || null;
           setCurrentDraftId(newDraftId);
           currentDraftIdRef.current = newDraftId;
+          setHasUnsavedChanges(false);
           return newDraftId;
         } else {
           // Update the existing configuration draft
@@ -816,6 +820,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           return await callingConfigurationPatch(combined, incomingSnackbarPrompt);
 
         }
+
       } catch (error) {
         debugger;
         // Extract error information for proper handling
@@ -945,8 +950,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
         showSnackbar('warning', errorData);
       } else {
-        const errorMessage = errorData?.message || 'Unknown error occurred';
-        showSnackbar('warning', errorMessage);
+        const errorMessage = errorData?.message || errorData?.error || 'Unknown error occurred';
+        showSnackbar('error', errorMessage);
       }
     }
   }, [
@@ -1061,9 +1066,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                     <>
                       <Chip
                         label={view.label || view.name}
+                        icon={ (selectedChipView == view.name ) && hasUnsavedChanges ? <DriveFileRenameOutlineIcon /> : undefined}
                         size="small"
                         onClick={() => handleChipViewChange(view)}
-                        variant={selectedChipView === view.name ? 'filled' : 'outlined'}
+                        variant={selectedChipView == view.name ? 'filled' : 'outlined'}
                         sx={{
                           backgroundColor: selectedChipView === view.name ? 'primary.main' : 'transparent',
                           color: selectedChipView === view.name ? 'white' : 'text.secondary',
@@ -1546,11 +1552,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             margin: '0 auto',
           }}
         >
-          
+
           Current Draft ID : {JSON.stringify(currentDraftId)}
-          <br/>
+          <br />
           Current Category ID: {JSON.stringify(selectedCategoryId)}
-          
+
           <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
             <Button
               variant="text"
@@ -1583,15 +1589,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               onClick={async () => {
                 await triggerPublishChanges();
               }}
-              startIcon={
-                hasUnsavedChanges ? (
-                  <Tooltip title="Unsaved changes" arrow>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={faPencil} />
-                    </SvgIcon>
-                  </Tooltip>
-                ) : null
-              }
             >
               Publish
             </Button>
