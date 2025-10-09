@@ -134,7 +134,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const [isLoadingCoordinates, setIsLoadingCoordinates] = useState<boolean>(false);
   const [coordinatesError, setCoordinatesError] = useState<string | null>(null);
   const [apiLocations, setApiLocations] = useState<LocationData[]>([]);
-  const [isClusteringEnabled, setIsClusteringEnabled] = useState<boolean>(true);
+  const [isClusteringEnabled, setIsClusteringEnabled] = useState<boolean>(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   // const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
@@ -272,7 +272,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     // Set new timer
     debounceTimerRef.current = setTimeout(() => {
       callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds);
-    }, 500); // 0.5 second debounce
+    }, 1500); // 1.5 second debounce
   }, []);
 
   /**
@@ -472,32 +472,32 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         />
         
         {/* Clustering Toggle Button */}
-        <Box sx={{ mt: 1, display: 'flex', justifyContent: 'center' }}>
-          <Fab
-            size="small"
-            color={isClusteringEnabled ? "primary" : "default"}
-            onClick={toggleClustering}
-            sx={{ 
-              minHeight: '40px',
-              minWidth: '40px',
-              fontSize: '12px',
-              fontWeight: 'bold'
-            }}
-          >
-            {isClusteringEnabled ? 'C' : 'NC'}
-          </Fab>
-          <Typography 
-            variant="caption" 
-            sx={{ 
-              ml: 1, 
-              alignSelf: 'center',
-              fontSize: '10px',
-              color: isClusteringEnabled ? 'primary.main' : 'text.secondary'
-            }}
-          >
-            {isClusteringEnabled ? 'Clustering ON' : 'Clustering OFF'}
-          </Typography>
-        </Box>
+        {/*<Box sx={{ mt: 1, display: 'flex', justifyContent: 'center' }}>*/}
+        {/*  <Fab*/}
+        {/*    size="small"*/}
+        {/*    color={isClusteringEnabled ? "primary" : "default"}*/}
+        {/*    onClick={toggleClustering}*/}
+        {/*    sx={{ */}
+        {/*      minHeight: '40px',*/}
+        {/*      minWidth: '40px',*/}
+        {/*      fontSize: '12px',*/}
+        {/*      fontWeight: 'bold'*/}
+        {/*    }}*/}
+        {/*  >*/}
+        {/*    {isClusteringEnabled ? 'C' : 'NC'}*/}
+        {/*  </Fab>*/}
+        {/*  <Typography */}
+        {/*    variant="caption" */}
+        {/*    sx={{ */}
+        {/*      ml: 1, */}
+        {/*      alignSelf: 'center',*/}
+        {/*      fontSize: '10px',*/}
+        {/*      color: isClusteringEnabled ? 'primary.main' : 'text.secondary'*/}
+        {/*    }}*/}
+        {/*  >*/}
+        {/*    {isClusteringEnabled ? 'Clustering ON' : 'Clustering OFF'}*/}
+        {/*  </Typography>*/}
+        {/*</Box>*/}
       </Box>
 
        <GoogleMap
