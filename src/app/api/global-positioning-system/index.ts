@@ -33,6 +33,32 @@ class GlobalPositioningSystemAPI {
   }
 
 
+  // async FetchCoordinatesForViewport(request: GPSCoordinatesRequestDTO): Promise<GPSCoordinatesResponseDTO> {
+  //   return new Promise(async (resolve, reject) => {
+  //     try {
+  //       console.log('🔄 Adding category to location type...');
+  //
+  //       const environmentPassing = env.api().baseUrl;
+  //       const environmentTimeout = env.config().timeout;
+  //       const apiVersion = env.config().apiVersion;
+  //
+  //       const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `map/viewport`, apiVersion);
+  //
+  //       const data = await handleApiCall<GPSCoordinatesResponseDTO>(() =>
+  //         axios.post(apiURL, request, {
+  //           timeout: parseInt(environmentTimeout),
+  //           headers: getHeaders(),
+  //         }),
+  //       );
+  //
+  //       resolve(data);
+  //     } catch (error) {
+  //       reject(handleApiError(error));
+  //     }
+  //   });
+  // }
+
+
 }
 
 export const GPSRequestInterface = new GlobalPositioningSystemAPI();
