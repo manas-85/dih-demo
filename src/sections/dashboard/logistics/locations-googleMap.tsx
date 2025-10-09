@@ -111,6 +111,16 @@ const defaultCenter = {
 
 const defaultZoomLevel = 4; // Minimum allowed zoom level
 
+// Function to create custom circle icon for markers
+const createCircleIcon = (fillColor: string, strokeColor: string, width = 15, height = 15) => {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="6" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2" />
+    </svg>
+  `;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+};
+
 // Static libraries array to prevent LoadScript reload
 const libraries: ('places')[] = ['places'];
 
@@ -136,6 +146,10 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const [apiLocations, setApiLocations] = useState<LocationData[]>([]);
   const [isClusteringEnabled, setIsClusteringEnabled] = useState<boolean>(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Create custom marker icons
+  const customMarkerIcon = createCircleIcon('#4285F4', '#FFFFFF', 20, 20);
+  const selectedMarkerIcon = createCircleIcon('#d63031', '#FFFFFF', 25, 25);
   // const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
   const handleMarkerHover = (location: LocationData) => {
@@ -523,6 +537,11 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           <Marker
             key={location.id}
             position={{ lat: location.latitude, lng: location.longitude }}
+            icon={{
+              url: selectedLocation?.id === location.id ? selectedMarkerIcon : customMarkerIcon,
+              scaledSize: new google.maps.Size(selectedLocation?.id === location.id ? 25 : 20, selectedLocation?.id === location.id ? 25 : 20),
+              anchor: new google.maps.Point(selectedLocation?.id === location.id ? 12.5 : 10, selectedLocation?.id === location.id ? 12.5 : 10)
+            }}
             onLoad={(marker) => setMarkerRef(marker, location.id)}
             onUnmount={() => setMarkerRef(null, location.id)}
             onClick={(ev) => handleClick(ev, location)}
