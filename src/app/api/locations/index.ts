@@ -16,6 +16,7 @@ import {
   CreateLocationRequest,
   CreateLocationResponse,
   LocationDetailResponse,
+  LocationSummaryResponse,
   UpdateLocationRequest,
   AddSectionInstanceRequest,
   AddSectionInstanceResponse,
@@ -386,6 +387,37 @@ class LocationsApi {
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', id, apiVersion);
 
         const data = await handleApiCall<LocationDetailResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get location summary by ID
+   * GET /api/v1/locations/{id}/summary
+   * @param {string} id
+   * @returns {Promise<LocationSummaryResponse>}
+   */
+  async getLocationSummary(id: string): Promise<LocationSummaryResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting location summary...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/summary`, apiVersion);
+
+        const data = await handleApiCall<LocationSummaryResponse>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),

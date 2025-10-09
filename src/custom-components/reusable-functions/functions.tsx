@@ -77,10 +77,10 @@ export const StyledGridOverlay = styled('div')(({ theme }) => ({
 } */
 
 export function stringAvatar(name: string) {
-  const words = name.split(' ');
-  const initialsArray = words.map(word => word.charAt(0));
+  const words = name?.split(' ');
+  const initialsArray = words?.map(word => word?.charAt(0));
   return {
-    children: initialsArray.join(''),
+    children: initialsArray?.join(''),
   };
 }
 
