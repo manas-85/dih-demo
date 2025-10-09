@@ -25,24 +25,20 @@ import { faPlus } from '@fortawesome/pro-solid-svg-icons';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import styled from 'styled-components';
-import {
-  faChevronLeft,
-  faTimes,
-  faChevronDown,
-  faChevronUp,
-} from '@fortawesome/pro-solid-svg-icons';
+import { faChevronLeft, faTimes, faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
 import { GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
 import { GPSRequestInterface } from '@/app/api/global-positioning-system';
 import { HttpStatusCode } from 'axios';
 import { useUI } from '@/hooks/use-ui';
 import { PlacesAutocomplete } from '@/sections/dashboard/logistics/places-Autocomplete-location-maps';
 
-
 interface StyledSelectWrapperProps {
   show: boolean;
 }
 
-const MarkerDetailDrawer = styled.div<{ show: boolean }>`
+const MarkerDetailDrawer = styled.div.withConfig({
+  shouldForwardProp: (prop) => prop !== 'show',
+})<{ show: boolean }>`
   position: absolute;
   top: 0;
   right: 0;
@@ -122,7 +118,7 @@ const createCircleIcon = (fillColor: string, strokeColor: string, width = 15, he
 };
 
 // Static libraries array to prevent LoadScript reload
-const libraries: ('places')[] = ['places'];
+const libraries: 'places'[] = ['places'];
 
 export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = [] }) => {
   const router = useRouter();
@@ -195,7 +191,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     if (marker && markers[key]) return;
     if (!marker && !markers[key]) return;
 
-    setMarkers((prev) => {
+    setMarkers(prev => {
       if (marker) {
         return { ...prev, [key]: marker };
       } else {
@@ -268,36 +264,40 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     };
   };
 
-
   /**
    * Debounced version of callForMarkerPointers to prevent excessive API calls
    * @param bounds - Current map bounds
    * @param incomingSouthernWestBounds - Southwest corner of bounds
    * @param incomingNorthEasterBounds - Northeast corner of bounds
    */
-  const debouncedCallForMarkerPointers = useCallback((bounds: google.maps.LatLngBounds
-    , incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng) => {
+  const debouncedCallForMarkerPointers = useCallback(
+    (bounds: google.maps.LatLngBounds, incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng) => {
+      // Clear existing timer
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
 
-    // Clear existing timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // Set new timer
-    debounceTimerRef.current = setTimeout(() => {
-      callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds);
-    }, 1500); // 1.5 second debounce
-  }, []);
+      // Set new timer
+      debounceTimerRef.current = setTimeout(() => {
+        callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds);
+      }, 1500); // 1.5 second debounce
+    },
+    [],
+  );
 
   /**
    * Fetches coordinates for the current viewport bounds
    * @param bounds - Current map bounds
    * @param incomingSouthernWestBounds - Southwest corner of bounds
    * @param incomingNorthEasterBounds - Northeast corner of bounds
+   * @param searchQuery
    */
-  const callForMarkerPointers = async (bounds: google.maps.LatLngBounds
-    , incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng) => {
-
+  const callForMarkerPointers = async (
+    bounds: google.maps.LatLngBounds,
+    incomingSouthernWestBounds: google.maps.LatLng,
+    incomingNorthEasterBounds: google.maps.LatLng,
+    searchQuery?: string,
+  ) => {
     // Prevent multiple simultaneous API calls
     if (isLoadingCoordinates) {
       console.log('⏳ API call already in progress, skipping...');
@@ -316,15 +316,16 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           latitude: incomingSouthernWestBounds.lat(),
         },
       };
-      requestParams.zoomLevel = (currentZoom as unknown as string);
+      requestParams.zoomLevel = currentZoom as unknown as string;
       requestParams.limit = 1000;
+      requestParams.searchTerm = searchQuery || null;
 
       console.log('🔄 Fetching coordinates for viewport...', {
         bounds: bounds.toString(),
         zoomLevel: currentZoom,
       });
 
-      const responseCoordinatesData = await GPSRequestInterface.FetchCoordinatesForViewport(requestParams) as GPSCoordinatesResponseDTO;
+      const responseCoordinatesData = (await GPSRequestInterface.FetchCoordinatesForViewport(requestParams)) as GPSCoordinatesResponseDTO;
       console.log('✅ Coordinates fetched successfully:', responseCoordinatesData);
       const actualCoordinates = responseCoordinatesData.locations;
       console.log('✅ Actual coordinates fetched successfully:', actualCoordinates);
@@ -338,11 +339,9 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         setApiLocations([]);
         console.log('⚠️ No locations found in API response');
       }
-
     } catch (error) {
       console.error('❌ Error fetching coordinates for viewport:', error);
       setCoordinatesError(error instanceof Error ? error.message : 'Failed to fetch coordinates');
-
 
       // Optional: Show user-friendly error message
       // You might want to show a toast notification or update UI state
@@ -366,12 +365,10 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         }
 
         showSnackbar('error', errorMessage);
-
       } else {
         const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
         showSnackbar('warning', error?.error);
       }
-
     } finally {
       setIsLoadingCoordinates(false);
     }
@@ -400,7 +397,6 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     console.log('Viewport corners:', { topLeft, bottomRight });
 
     debouncedCallForMarkerPointers(bounds, sw, ne);
-
   }, []);
 
   // Combine existing locationData with API-fetched locations
@@ -410,45 +406,34 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const filteredLocationData = locationsChecked
     ? lastSelectedFilter === 'region' && selectedRegions.length > 0
       ? allLocations.filter(
-        (location) =>
+        location =>
           location.region &&
           selectedRegions.includes(location.region) &&
-          (!selectedStates.length ||
-            (location.state && selectedStates.includes(location.state))) &&
-          (!selectedLocationType.length ||
-            (location.locationType && selectedLocationType.includes(location.locationType))),
+          (!selectedStates.length || (location.state && selectedStates.includes(location.state))) &&
+          (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType))),
       )
       : lastSelectedFilter === 'state' && selectedStates.length > 0
         ? allLocations.filter(
-          (location) =>
+          location =>
             location.state &&
             selectedStates.includes(location.state) &&
-            (!selectedRegions.length ||
-              (location.region && selectedRegions.includes(location.region))) &&
-            (!selectedLocationType.length ||
-              (location.locationType && selectedLocationType.includes(location.locationType))),
+            (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
+            (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType))),
         )
         : lastSelectedFilter === 'locationType' && selectedLocationType.length > 0
           ? allLocations.filter(
-            (location) =>
+            location =>
               location.locationType &&
               selectedLocationType.includes(location.locationType) &&
-              (!selectedRegions.length ||
-                (location.region && selectedRegions.includes(location.region))) &&
+              (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
               (!selectedStates.length || (location.state && selectedStates.includes(location.state))),
           )
           : selectedRegions.length > 0 || selectedStates.length > 0 || selectedLocationType.length > 0
             ? allLocations.filter(
-              (location) =>
-                (selectedRegions.length > 0
-                  ? location.region && selectedRegions.includes(location.region)
-                  : true) &&
-                (selectedStates.length > 0
-                  ? location.state && selectedStates.includes(location.state)
-                  : true) &&
-                (selectedLocationType.length > 0
-                  ? location.locationType && selectedLocationType.includes(location.locationType)
-                  : true),
+              location =>
+                (selectedRegions.length > 0 ? location.region && selectedRegions.includes(location.region) : true) &&
+                (selectedStates.length > 0 ? location.state && selectedStates.includes(location.state) : true) &&
+                (selectedLocationType.length > 0 ? location.locationType && selectedLocationType.includes(location.locationType) : true),
             )
             : allLocations
     : [];
@@ -456,7 +441,6 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   if (!isLoaded) {
     return <div>Loading...</div>;
   }
-
 
   return (
     <>
@@ -483,18 +467,18 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           setSelectedLocationType={setSelectedLocationType}
           lastSelectedFilter={lastSelectedFilter}
           setLastSelectedFilter={setLastSelectedFilter}
+          mapRef={mapRef}
+          currentZoom={currentZoom}
         />
-
       </Box>
 
       <GoogleMap
         mapContainerStyle={mapContainerStyle}
         center={defaultCenter}
         zoom={defaultZoomLevel}
-        onLoad={(map) => {
+        onLoad={map => {
           mapRef.current = map;
         }}
-
         onZoomChanged={onBoundsChanged}
         onBoundsChanged={onBoundsChanged}
         options={{
@@ -506,7 +490,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           },
         }}
       >
-        {filteredLocationData.map((location) => (
+        {filteredLocationData.map(location => (
           <Marker
             key={location.id}
             position={{ lat: location.latitude, lng: location.longitude }}
@@ -515,9 +499,9 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
               scaledSize: new google.maps.Size(selectedLocation?.id === location.id ? 25 : 20, selectedLocation?.id === location.id ? 25 : 20),
               anchor: new google.maps.Point(selectedLocation?.id === location.id ? 12.5 : 10, selectedLocation?.id === location.id ? 12.5 : 10),
             }}
-            onLoad={(marker) => setMarkerRef(marker, location.id)}
+            onLoad={marker => setMarkerRef(marker, location.id)}
             onUnmount={() => setMarkerRef(null, location.id)}
-            onClick={(ev) => handleClick(ev, location)}
+            onClick={ev => handleClick(ev, location)}
             onMouseOver={() => handleMarkerHover(location)}
             onMouseOut={handleMarkerOut}
           />
@@ -561,14 +545,8 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
               <BackArrow onClick={handleMarkerDetailDrawerClose}>
                 <FontAwesomeIcon icon={faChevronLeft} />
               </BackArrow>
-              <Stack
-                spacing={1}
-                mt={2}
-              >
-                <Typography
-                  sx={{ mb: '16px !important' }}
-                  variant="h6"
-                >
+              <Stack spacing={1} mt={2}>
+                <Typography sx={{ mb: '16px !important' }} variant="h6">
                   Location Details
                 </Typography>
                 <Typography>
@@ -603,6 +581,3 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     </>
   );
 };
-
-
-
