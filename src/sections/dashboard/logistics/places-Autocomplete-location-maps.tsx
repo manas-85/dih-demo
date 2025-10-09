@@ -8,7 +8,7 @@ import { faFilter, faChevronLeft, faTimes } from '@fortawesome/pro-solid-svg-ico
 
 import LocationFilter from './map-location-filter';
 import { LocationData } from './locations-googleMap';
-import { useTheme } from '@mui/material';
+import { IconButton, useTheme } from '@mui/material';
 // GPS API imports for custom location search functionality
 import { GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
 import { GPSRequestInterface } from '@/app/api/global-positioning-system';
@@ -42,7 +42,7 @@ const StyledComboboxInputWrapper = styled.div`
 
 const StyledComboboxInput = styled(ComboboxInput)`
   width: 100%;
-  padding: 12px 56px 12px 16px; /* Right padding for filter button */
+  padding: 12px 38px 12px 16px; /* Right padding for filter button */
   font-size: 16px;
   border: 1px solid #dadce0;
   border-radius: 8px;
@@ -87,7 +87,7 @@ const FilterButton = styled.button<{ themeMode: 'light' | 'dark' }>`
 `;
 
 const FilterDrawer = styled.div.withConfig({
-  shouldForwardProp: (prop) => prop !== 'show',
+  shouldForwardProp: prop => prop !== 'show',
 })<{ show: boolean }>`
   position: absolute;
   top: 0;
@@ -127,7 +127,7 @@ const StyledInput = styled.input`
 `;
 
 const ClearSearchInput = styled.div.withConfig({
-  shouldForwardProp: (prop) => prop !== 'show',
+  shouldForwardProp: prop => prop !== 'show',
 })<{ show: boolean }>`
   position: absolute;
   right: 0.5rem;
@@ -317,7 +317,7 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
    * Fetches custom locations from GPS API based on search query
    * This function performs a search against our internal GPS API to find locations
    * that match the user's search term within the current map viewport
-   * 
+   *
    * @param bounds - Current map bounds (Google Maps LatLngBounds object)
    * @param incomingSouthernWestBounds - Southwest corner of the current viewport
    * @param incomingNorthEasterBounds - Northeast corner of the current viewport
@@ -327,7 +327,7 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
     bounds: google.maps.LatLngBounds,
     incomingSouthernWestBounds: google.maps.LatLng,
     incomingNorthEasterBounds: google.maps.LatLng,
-    searchQuery: string,
+    searchQuery: string
   ) => {
     // Prevent multiple simultaneous API calls to avoid race conditions
     if (isLoadingCustomLocations) {
@@ -443,7 +443,7 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
    * Handles selection of a suggestion from the dropdown
    * This function determines the type of selection (custom location, regular location, or Google Places)
    * and performs the appropriate action including map navigation
-   * 
+   *
    * @param address - The selected suggestion value (could be location ID, place description, etc.)
    */
   const handleSelect = async (address: string) => {
@@ -453,7 +453,7 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
       setValue(address, false);
       setSelected(customLocation);
       clearSuggestions();
-      
+
       // Pan and zoom to custom location for better user experience
       if (mapRef?.current) {
         mapRef.current.panTo({ lat: customLocation.latitude, lng: customLocation.longitude });
@@ -504,11 +504,12 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
 
   // Filter and format custom locations for display in suggestions
   const filteredCustomLocationSuggestions = customLocations
-    .filter(loc => 
-      // Search by location ID, city name, or location name
-      (loc.id && loc.id.toLowerCase().includes(value.toLowerCase())) ||
-      (loc.city && loc.city.toLowerCase().includes(value.toLowerCase())) ||
-      (loc.code && loc.code.toLowerCase().includes(value.toLowerCase()))
+    .filter(
+      loc =>
+        // Search by location ID, city name, or location name
+        (loc.id && loc.id.toLowerCase().includes(value.toLowerCase())) ||
+        (loc.city && loc.city.toLowerCase().includes(value.toLowerCase())) ||
+        (loc.code && loc.code.toLowerCase().includes(value.toLowerCase()))
     )
     .map(loc => ({
       id: loc.id,
@@ -614,9 +615,12 @@ export const PlacesAutocomplete: FC<PlacesAutocompleteProps> = ({
               </ComboboxList>
             </ComboboxPopover>
           )}
-          <FilterButton themeMode={theme.palette.mode} onClick={() => setShowFilter(!showFilter)}>
+          {/* <FilterButton themeMode={theme.palette.mode} onClick={() => setShowFilter(!showFilter)}>
             <FontAwesomeIcon icon={faFilter} />
-          </FilterButton>
+          </FilterButton> */}
+          <IconButton sx={{ position: 'absolute', right: '5px', fontSize: '16px' }} color='primary' onClick={() => setShowFilter(!showFilter)}>
+            <FontAwesomeIcon icon={faFilter} />
+          </IconButton>
           <FilterDrawer show={showFilter}>
             <FilterSearchBar>
               <BackArrow onClick={() => setShowFilter(false)}>
