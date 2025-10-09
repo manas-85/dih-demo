@@ -19,7 +19,7 @@ const Page = async ({ params, searchParams }: PageProps) => {
   
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={3} px={2}>
       <LocationFieldSetupClient 
         currentTab={currentTab} 
         routeParams={slug}
