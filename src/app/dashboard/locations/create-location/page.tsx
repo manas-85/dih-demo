@@ -203,24 +203,7 @@ const FieldEngineer = [
   },
 ];
 
-const LocationType = [
-  {
-    id: 0,
-    name: 'DAS',
-  },
-  {
-    id: 1,
-    name: 'Macro',
-  },
-  {
-    id: 2,
-    name: 'Micro',
-  },
-  {
-    id: 3,
-    name: 'RAN',
-  },
-];
+
 
 const LocationManager = [
   {
@@ -1015,12 +998,18 @@ const Page = () => {
         setIsLoadingConfiguration(true);
         const configData = (await LocationTypeAPI.FetchCategoryConfigurationData(selectedCategory.id)) as CategoryConfigurationDTO;
         setCategoryConfiguration(configData);
+        
+        
         const systemDefinedSection = configData.sections.find(x => x.isSystemDefined == true);
         const systemDefinedFields = systemDefinedSection.fields;
-
         const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
-
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
+        
+        
+        const userDefinedSection=configData.sections.filter(x => x.isSystemDefined != true);
+        
+        
+        
 
         console.log('Category configuration data:', configData);
       } catch (error) {
@@ -1190,11 +1179,11 @@ const Page = () => {
                                   }}
                                   onBlur={formikSystemDefined.handleBlur}
                                   error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                  options={field.options} // Add this line to pass options
-                                  freeSolo={field.freeSolo} // Optional: Add this line to allow free input
-                                  helperText={field.hintText}
-                                  onInputChange={field.freeSolo ? handleInputChange : undefined}
-                                  onClearInput={field.freeSolo ? handleClearInput : undefined}
+                                  options={field?.options} // Add this line to pass options
+                                  freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                  helperText={field?.hintText}
+                                  onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                  onClearInput={field?.freeSolo ? handleClearInput : undefined}
                                   type={field.type}
                                 />
                               );
@@ -1219,6 +1208,7 @@ const Page = () => {
                           <Grid xs={12} md={12}>
                             <Stack spacing={2}>
                               <Grid container spacing={3}>
+                                  
                                 {userDefinedFields.map((field, index) => {
                                   return (
                                     <CustomEditableInputFields
@@ -1245,6 +1235,8 @@ const Page = () => {
                                     />
                                   );
                                 })}
+                                  
+                                  
                               </Grid>
                             </Stack>
                           </Grid>
