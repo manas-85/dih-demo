@@ -2034,135 +2034,7 @@ const Page = () => {
                 setSelectedRows(newRowSelectionModel);
               }}
             />
-            {/* <StyledDataGrid
-              rows={locationRowsV2}
-              columns={columns}
-              density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
-              sx={dataGridStylesListView}
-              pagination
-              getRowClassName={(params: any) => `super-app-theme--${params.row.status}`}
-              //pageSizeOptions={[25, 50, 100]}
-              checkboxSelection
-              checkboxSelectionVisibleOnly={showPagination ? checkboxSelectionVisibleOnly : false}
-              paginationModel={paginationModel}
-              onPaginationModelChange={setPaginationModel}
-              disableRowSelectionOnClick
-              disableAggregation
-              disableRowGrouping
-              initialState={{
-                pagination: {
-                  paginationModel: {
-                    pageSize: 100,
-                  },
-                },
-                sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
-                columns: {
-                  columnVisibilityModel: {
-                    latitude: false,
-                    longitude: false,
-                    address: false,
-                    siteStatus: false,
-                    structureType: false,
-                    structureHeight: false,
-                    coTowerOwner: false,
-                    coAssetSiteNumber: false,
-                    siteAccessCombo: false,
-                    rfAntennaPanelCount: false,
-                    coUtilityCompanyName: false,
-                    ndUtilityAccountNumber: false,
-                    ndUtilityPhone: false,
-                  },
-                },
-              }}
-              slots={{
-                toolbar: () => (
-                  // setFilterButtonEl,
-                  // setColumnsButtonEl,
-                  // setFilterActive,
-                  <CustomToolbar
-                    loadingState={loading}
-                    RowSelectionModel={rowSelectionModel}
-                    showCustomMenuButton={true}
-                    customMenuButtonProps={{
-                      buttonText: 'Create',
-                      startIcon: faPlus,
-                      buttonVariant: 'contained',
-                      menuItems: [
-                        {
-                          icon: faLocationPlus,
-                          title: 'Create Location',
-                          text: 'Add a location',
-                          onClick: () => {
-                            router.push(paths.dashboard.locations.createLoc);
-                            handleClose();
-                          },
-                        },
-                        {
-                          icon: faMapLocationDot,
-                          title: 'Create Bulk Locations',
-                          text: 'Add bulk location',
-                          onClick: handleClose,
-                        },
-                      ],
-                    }}
-                    onAllRowSelection={allRowSelectionModels}
-                    allRowSelectionText={
-                      <>
-                        All <strong>{selectedRows?.length} </strong> locations on this page are
-                        selected.
-                      </>
-                    }
-                    allRowSelectionButtonText={allRowSelectionButtonText}
-                    allRowSelectionButtonVarint="text"
-                    allRowSelectionButtonClick={() => {
-                      {
-                        clearAllRowSelection
-                          ? clearAllRowSelectionButton()
-                          : allRowSelectionButtonClick();
-                      }
-                    }}
-                    onTrashButtonClick={() => {
-                      setDialogOpen(true);
-                    }}
-                    showEllipsisButton={false}
-                    showEllipsisMenuButton={false}
-                  />
-                ),
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
-              }}
-              slotProps={{
-                // panel: { anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl },
-                columnsPanel: {
-                  sx: {
-                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                      {
-                        display: 'none',
-                      },
-                  },
-                },
-              }}
-              rowSelectionModel={selectedRows}
-              onRowSelectionModelChange={(newRowSelectionModel: any) => {
-                if (newRowSelectionModel.length === 0) {
-                  setCheckboxSelectionVisibleOnly(true);
-                }
-                {
-                  newRowSelectionModel.length > 0
-                    ? setRowSelectionModel(true)
-                    : setRowSelectionModel(false);
-                }
-                if (
-                  showPagination &&
-                  checkboxSelectionVisibleOnly &&
-                  newRowSelectionModel.length >= paginationModel.pageSize
-                ) {
-                  setAllRowSelectionModels(true);
-                }
-                setSelectedRows(newRowSelectionModel);
-              }}
-            /> */}
+           
           </div>
         </Card>
       ) : (
@@ -2282,7 +2154,7 @@ const Page = () => {
             <Box sx={{ width: '100%', height: '100%', overflow: 'hidden' }}>
               <Box sx={{ width: '100%', height: '100%' }}>
                 {/* <LocationsMapBox locationData={locationData} /> */}
-                <LocationsGoogleMap locationData={locationData} />
+                <LocationsGoogleMap/>
               </Box>
             </Box>
           </Box>

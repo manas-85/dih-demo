@@ -1302,13 +1302,14 @@ const Page = () => {
           <Card>
             <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
               <Stack>
-                <Typography variant='h6'>Select Template</Typography>
-                <Typography variant='body2'>Select the desired template to proceed with location creation</Typography>
+                <Typography variant='h6'>Select Location Type</Typography>
+                <Typography variant='body2'>Select the desired location template to proceed with location creation</Typography>
               </Stack>
               <Grid mt={1} container spacing={2}>
                 <Stack width='100%'>
                   <Grid xs={12} md={12}>
                     <Stack spacing={2}>
+                      
                       <Autocomplete
                         id='template'
                         fullWidth
@@ -1343,6 +1344,8 @@ const Page = () => {
                           ))
                         }
                       />
+                      
+                      
                     </Stack>
                   </Grid>
                 </Stack>

@@ -32,7 +32,7 @@ export const mapboxConfig = {
 };
 
 export const googleMapConfig = {
-  apiKey: 'AIzaSyDOBAolP0wvmB3jur2Dz-eE4F1Ur4P0S-s'
+  apiKey: 'AIzaSyCZqkSL9ka97LrHC4mX_BvWAHvOx53bLLk'
  };
  
 export const version = '6.4.2';
