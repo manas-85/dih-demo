@@ -477,11 +477,40 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         label={inputLabel}
                         value={convertToDayjs(value)}
                         onChange={handleDateChange}
-                        required={required}
-                        helperText={helperText}
+                       
                         readOnly={!readOnly}
-                        onBlur={handleBlur}
-                        onKeyDown={handleKeyPress}
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            required: required,
+                            error: required  && !value ? error : false,
+                            helperText: helperText,
+                            onBlur: handleBlur,
+                            onKeyDown: handleKeyPress,
+                            sx: {
+                              flexGrow: 1,
+                              '&.MuiFormControl-root': {
+                                pointerEvents: readOnly ? 'auto' : 'none',
+                              },
+                              '& .MuiOutlinedInput-notchedOutline': {
+                                borderStyle: readOnly ? 'solid' : 'dashed',
+                              },
+                              '&.MuiTextField-root .MuiInputBase-root': {
+                                borderColor: readOnly ? '' : 'transparent',
+                              },
+                              '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                borderColor: 'neutral.200',
+                              },
+                              '& .MuiFormLabel-asterisk': {
+                                color: 'error.main',
+                              },
+                              '& .MuiInputBase-root': {
+                                overflow: 'hidden',
+                              },
+                            },
+                          },
+                        }}
+                      
                         sx={{
                           flexGrow: 1,
                           '&.MuiFormControl-root': {
