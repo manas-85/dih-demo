@@ -91,6 +91,21 @@ export class Section {
   isSelected?: boolean;
 }
 
+export interface FieldsMapper {
+  label: string;
+  id?: string;
+  value: string;
+  required: boolean;
+  isActive: boolean;
+  name: string;
+  options?: {
+    id: number | string;
+    name: string;
+  }[];
+  type?: string;
+  maxLength?: number;
+}
+
 export class Field {
   id?: string;
   fieldName?: string;
@@ -516,4 +531,38 @@ export interface LocationMediaFileDto {
   description?: string;
   createdAt: string;
   downloadUrl?: string;
+}
+
+// Location Activity History Types
+export interface LocationActivityHistoryItem {
+  category: string;
+  action: string;
+  performedBy: string;
+  dateTime: string;
+}
+
+export interface LocationActivityHistoryResponse {
+  items: LocationActivityHistoryItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hintText: string;
+  noResultsMessage: string;
+}
+
+export interface LocationActivityHistoryRequest {
+  page?: number;
+  pageSize?: number;
+  timezoneOffsetMinutes?: number;
+  sortDescending?: boolean;
+  searchTerm?: string;
+  categoryFilter?: string;
+  sortBy?: string;
+}
+
+export interface LocationActivityHistoryExportRequest {
+  searchTerm?: string;
+  categoryFilter?: string;
+  timezoneOffsetMinutes?: number;
 }

@@ -8,7 +8,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { DataGridPro, GridColDef, GridDensity } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
+import { faArrowsRotate, faDownload, faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
 import NextLink from 'next/link';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -42,6 +42,9 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { locationsApi } from 'src/app/api/locations';
+import { LocationActivityHistoryResponse, LocationActivityHistoryRequest } from '@/types/location-types';
+import { useParams } from 'next/navigation';
 
 type AppliedFilters = {
   category: string[];
@@ -52,6 +55,8 @@ type AppliedFilters = {
 
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
+  const locationId = params.id as string;
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const theme = useTheme();
@@ -64,11 +69,43 @@ const Page = () => {
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
+  // API state management
+  const [activityData, setActivityData] = useState<LocationActivityHistoryResponse | null>(null);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [paginationModel, setPaginationModel] = useState({
+    page: 0,
+    pageSize: 100,
+  });
+  const [sortModel, setSortModel] = useState([{ field: 'dateTime', sort: 'desc' as const }]);
+  const [searchValue, setSearchValue] = useState('');
+
+  // Fetch activity history data
+  const fetchActivityHistory = async (request: LocationActivityHistoryRequest = {}) => {
+    if (!locationId) return;
+
+    setApiLoading(true);
+    try {
+      const response = await locationsApi.getLocationActivityHistory(locationId, {
+        page: paginationModel.page + 1, // API uses 1-based pagination
+        pageSize: paginationModel.pageSize,
+        sortDescending: sortModel[0]?.sort === 'desc',
+        sortBy: sortModel[0]?.field === 'dateTime' ? 'Timestamp' : sortModel[0]?.field,
+        searchTerm: searchValue,
+        categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
+        ...request,
+      });
+      setActivityData(response);
+    } catch (error) {
+      console.error('Error fetching activity history:', error);
+    } finally {
+      setApiLoading(false);
+    }
+  };
+
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const showPagination = ActivityRowsData.length >= 100; // Determine if pagination should be shown
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
 
@@ -136,47 +173,28 @@ const Page = () => {
     'date&Time': null,
   });
 
+  // Transform API data to match the expected format
+  const transformedRows = useMemo(() => {
+    if (!activityData?.items) return [];
+
+    return activityData.items.map((item, index) => ({
+      id: index + 1,
+      title: item.category,
+      action: item.action,
+      createdBy: item.performedBy,
+      date: new Date(item.dateTime).toLocaleDateString(),
+      time: new Date(item.dateTime).toLocaleTimeString(),
+      dateTime: new Date(item.dateTime),
+      actionLink: '', // Add if needed
+      redirectUrl: '', // Add if needed
+    }));
+  }, [activityData]);
+
   const customFilteredRows = useMemo(() => {
-    return ActivityRowsData.filter(row => {
-      let matches = true;
-
-      if (appliedFilters?.category?.length > 0) {
-        matches = matches && appliedFilters.category?.some(category => row.title === category);
-      }
-
-      if (appliedFilters?.performedBy?.length > 0) {
-        matches = matches && appliedFilters.performedBy?.some(performedBy => row.createdBy === performedBy);
-      }
-
-      if (appliedFilters?.['date&Time']) {
-        const rowDate = row?.date;
-        // Convert the row time to 24-hour format and create a combined DateTime object
-        const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
-        const [hours, minutes] = time24.split(':'); // Extract hours and minutes
-        const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
-
-        // Set the hours and minutes for combinedRowDateTime
-        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
-
-        // Parse the selected date and time from the filters
-        const selectedDateTime = new Date(appliedFilters['date&Time']);
-
-        if (!isNaN(selectedDateTime.getTime())) {
-          // Compare the date and time parts
-          matches =
-            matches &&
-            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-        } else {
-          console.error('Invalid selectedDateTime:', appliedFilters['date&Time']);
-        }
-      }
-      return matches;
-    });
-  }, [appliedFilters]);
+    // Since filtering is now handled by the API, we just return the transformed rows
+    // Additional client-side filtering can be added here if needed
+    return transformedRows;
+  }, [transformedRows, appliedFilters]);
 
   const resetFilters = () => {
     console.log('reset filters');
@@ -189,6 +207,8 @@ const Page = () => {
     setCategory(initialCategory);
     setAction(initialAction);
     setCreatedBy(initialPerformedBy);
+    setSearchValue('');
+    setPaginationModel({ page: 0, pageSize: 100 });
 
     if (advancedFiltersPanelRef.current) {
       console.log('clear all clicked');
@@ -235,6 +255,34 @@ const Page = () => {
   const handleApplyFilters = (filters: any) => {
     console.log('Applied Filters:', filters);
     setAppliedFilters(filters);
+  };
+
+  // Export functionality
+  const handleExportToExcel = async () => {
+    if (!locationId) return;
+
+    try {
+      setApiLoading(true);
+      const excelBlob = await locationsApi.exportLocationActivityHistoryToExcel(locationId, {
+        searchTerm: searchValue,
+        categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
+        timezoneOffsetMinutes: 0, // You can adjust this based on user's timezone
+      });
+
+      // Create download link
+      const url = window.URL.createObjectURL(excelBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${locationId} Activity Log.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error exporting activity history:', error);
+    } finally {
+      setApiLoading(false);
+    }
   };
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
@@ -478,19 +526,21 @@ const Page = () => {
   //   ------------------------------------------------------ useEffect ------------------------------------------------
 
   useEffect(() => {
+    if (!activityData?.items) return;
+
     const categoryCountMap: { [key: string]: number } = {};
     const actionCountMap: { [key: string]: number } = {};
     const performedByCountMap: { [key: string]: number } = {};
 
-    // Iterate over the ticketRows to count occurrences of both projects and statuses
-    ActivityRowsData.forEach(activityLog => {
-      const { title, action, createdBy } = activityLog;
+    // Iterate over the API data to count occurrences
+    activityData.items.forEach(activityLog => {
+      const { category, action, performedBy } = activityLog;
 
-      // Count projects
-      if (categoryCountMap[title]) {
-        categoryCountMap[title]++;
+      // Count categories
+      if (categoryCountMap[category]) {
+        categoryCountMap[category]++;
       } else {
-        categoryCountMap[title] = 1;
+        categoryCountMap[category] = 1;
       }
 
       if (actionCountMap[action]) {
@@ -499,11 +549,11 @@ const Page = () => {
         actionCountMap[action] = 1;
       }
 
-      // Count performedBy (createdBy is now a single value, not an array)
-      if (performedByCountMap[createdBy]) {
-        performedByCountMap[createdBy]++;
+      // Count performedBy
+      if (performedByCountMap[performedBy]) {
+        performedByCountMap[performedBy]++;
       } else {
-        performedByCountMap[createdBy] = 1;
+        performedByCountMap[performedBy] = 1;
       }
     });
 
@@ -530,7 +580,14 @@ const Page = () => {
     setInitialCategory(categoryArray);
     setInitialAction(actionArray);
     setInitialPerformedBy(performedByArray);
-  }, []);
+  }, [activityData]);
+
+  // Initial data load
+  useEffect(() => {
+    if (locationId) {
+      fetchActivityHistory();
+    }
+  }, [locationId, paginationModel, sortModel, searchValue, appliedFilters]);
 
   useEffect(() => {
     const storedState = localStorage.getItem('Banner') === 'true';
@@ -610,14 +667,22 @@ const Page = () => {
               density={density}
               onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesListView}
-              pagination={showPagination}
+              pagination={true}
+              paginationMode='server'
+              rowCount={activityData?.totalCount || 0}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={setSortModel}
+              loading={apiLoading || loading}
               initialState={{
                 pagination: {
                   paginationModel: {
                     pageSize: 100,
                   },
                 },
-                sorting: { sortModel: [{ field: 'date', sort: 'desc' }] },
+                sorting: { sortModel: [{ field: 'dateTime', sort: 'desc' }] },
               }}
               getRowClassName={params => `super-app-theme--${params.row.status}`}
               pageSizeOptions={[25, 50, 100]}
@@ -641,12 +706,31 @@ const Page = () => {
                   setFilterButtonEl,
                   setColumnsButtonEl,
                   setFilterActive,
-                  loadingState: loading,
+                  loadingState: apiLoading || loading,
                   showFilterButton: true,
                   onCustomFilterButtonClick,
                   showCustomFilterButton: false,
+                  showExportButton: true,
+                  onExportButtonClick: handleExportToExcel,
+                  exportButtonText: 'Export',
+                  exportButtonIcon: faDownload,
+                  exportMenuItems: [
+                    {
+                      label: 'Export',
+                      icon: faDownload,
+                      onClick: () => {
+                        handleExportToExcel;
+                      },
+                    },
+                  ],
                   appliedFilterCount, // Use memoized filter count here
                   resetFilters,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: (searchValue: string) => {
+                    setSearchValue(searchValue);
+                  },
                 },
                 columnsPanel: {
                   sx: {

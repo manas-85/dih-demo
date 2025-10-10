@@ -132,7 +132,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
               onInputChange={freeSolo ? onInputChange : undefined}
               filterSelectedOptions
               readOnly={isDisable}
-              // isOptionEqualToValue={(option, value) => option === value || value === ''}
+              isOptionEqualToValue={(option, value) => option === value || value === '' || !value}
               sx={{
                 '& .MuiFilledInput-root': {
                   pt: 1,

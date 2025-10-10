@@ -15,7 +15,8 @@ import {
   DataTypesConfigurationDTO,
   Section,
   DataConfigurationDraftResponse,
-  ConfigurationPublishResponseDTO, LocationCategoryCreationResponseDTO,
+  ConfigurationPublishResponseDTO,
+  LocationCategoryCreationResponseDTO,
 } from '@/types/location-types';
 
 class LocationTypeApi {
@@ -226,7 +227,7 @@ class LocationTypeApi {
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}`, apiVersion);
 
-       let response= await handleApiCall<LocationCategoryCreationResponseDTO>(() =>
+        let response = await handleApiCall<LocationCategoryCreationResponseDTO>(() =>
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
@@ -279,8 +280,6 @@ class LocationTypeApi {
   async FetchCategoryConfigurationData(categoryId: string): Promise<CategoryConfigurationDTO> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Deleting location category...');
-
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
