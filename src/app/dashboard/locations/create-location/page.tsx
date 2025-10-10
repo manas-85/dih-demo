@@ -874,7 +874,7 @@ const Page = () => {
                       >
                         <Stack gap={1.5}>
                           {emptyFields.map(field => (
-                            <CustomRouterLink key={field} href={`#${field}`}>
+                            // <CustomRouterLink key={field} href={`#${field}`}>
                               <Stack direction='row' gap={1} justifyItems='center' alignItems='center'>
                                 <Typography
                                   variant='body1'
@@ -890,7 +890,7 @@ const Page = () => {
                                   {field}
                                 </Typography>
                               </Stack>
-                            </CustomRouterLink>
+                            // </CustomRouterLink>
                           ))}
                           {emptyUserDefinedFields.map((fieldInfo, index) => {
                             const displayText = fieldInfo.sectionName
@@ -898,7 +898,7 @@ const Page = () => {
                               : fieldInfo.label;
 
                             return (
-                              <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
+                              // <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
                                 <Stack direction='row' gap={1} justifyItems='center' alignItems='center'>
                                   <Typography
                                     variant='body1'
@@ -913,7 +913,7 @@ const Page = () => {
                                     {displayText}
                                   </Typography>
                                 </Stack>
-                              </CustomRouterLink>
+                              // </CustomRouterLink>
                             );
                           })}
                         </Stack>
