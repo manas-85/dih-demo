@@ -86,7 +86,7 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, locationSummaryResponse]);
 
   return <>{<SummaryDetails locationSummary={locationSummaryResponse} loading={loading} />}</>;
 };
