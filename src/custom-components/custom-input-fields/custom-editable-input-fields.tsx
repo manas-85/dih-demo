@@ -11,6 +11,7 @@ import {
   Chip,
   Button,
   styled,
+  CircularProgress,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -100,6 +101,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
+  
+  const [uploadingState,setUploadingState]=useState<boolean>(false);
+  
   const { showSnackbar, clearComponent } = useUI();
 
   const handleBlur = (event: any) => {
@@ -140,6 +144,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
   };
 
   const handleDocumentUpload = async (files: FileList | null) => {
+    setUploadingState(true);
     if (!files || files.length === 0) return;
 
     try {
@@ -150,6 +155,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
         // Upload file to storage
         const uploadResponse = await storageApi.uploadFile(file);
         showSnackbar('success', 'Document/Picture uploaded successfully.');
+        setUploadingState(false);
 
         // You can also update the field value with the upload response
         if (uploadResponse && uploadResponse.objectPath) {
@@ -164,6 +170,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     } catch (error) {
       console.error('File upload failed:', error);
       showSnackbar('error', 'File upload failed');
+      setUploadingState(false);
     }
   };
 
@@ -550,7 +557,8 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     role={undefined}
                     variant="outlined"
                     tabIndex={-1}
-                    startIcon={<CloudUploadIcon />}
+                    startIcon={uploadingState ? <CircularProgress size={20} /> : <CloudUploadIcon />}
+                    disabled={uploadingState}
                   >
                     {inputLabel}
                     <VisuallyHiddenInput
