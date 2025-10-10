@@ -470,6 +470,57 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
                 )
               }
+
+
+              {
+                typeId == FieldType.Phone && (
+                  <>
+                    <TextField
+                      fullWidth
+                      label={inputLabel}
+                      required={required}
+                      value={value || ''}
+                      name={inputFieldName}
+                      error={required && !value ? error : false}
+                      helperText={helperText}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      onKeyDown={handleKeyPress}
+                      type={'tel'} // Pass the type prop here
+                      inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 20 }}
+                      {...(isMaxLength
+                        ? { multiline: true, rows: tabletSize && !mobileSize ? 1 : 2 }
+                        : { multiline: false, rows: 0 })} // Set rows to control height
+                      InputProps={{ readOnly: !readOnly }}
+                      sx={{
+                        flexGrow: 1,
+                        '&.MuiFormControl-root': {
+                          pointerEvents: readOnly ? 'auto' : 'none',
+                        },
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderStyle: readOnly ? 'solid' : 'dashed',
+                        },
+                        '&.MuiTextField-root .MuiInputBase-root': {
+                          borderColor: readOnly ? '' : 'transparent',
+                        },
+                        '&.MuiTextField-root .MuiInputBase-root:hover': {
+                          borderColor: 'neutral.200',
+                        },
+                        '& .MuiFormLabel-asterisk': {
+                          color: 'error.main',
+                        },
+                        '& .MuiInputBase-root': {
+                          overflow: 'hidden', // Prevent scrollbar from appearing
+                        },
+                      }}
+                    />
+                  </>
+
+                )
+              }
+              
+              
+              
                 {typeId == FieldType.DateTime && (
                   <>
                     <LocalizationProvider dateAdapter={AdapterDayjs}>

@@ -118,6 +118,19 @@ const userDefinedValidationSchema = Yup.object({
 interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
 }
+
+// Extended FieldsMapper to track instance information
+interface FieldsMapperWithInstance extends FieldsMapper {
+  instanceNumber?: number;
+  originalFieldId?: string;
+}
+
+// Type for tracking empty fields with section info
+interface EmptyFieldInfo {
+  label: string;
+  sectionName?: string;
+  instanceNumber?: number;
+}
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -144,20 +157,28 @@ const Page = () => {
   const [onEmptySave, setOnEmptySave] = useState<boolean>(false);
   const [emptyFields, setEmptyFields] = React.useState<string[]>([]);
   const [filledFields, setFilledFields] = useState<string[]>([]);
-  const [emptyUserDefinedFields, setEmptyUserDefinedFields] = useState<string[]>([]);
+  const [emptyUserDefinedFields, setEmptyUserDefinedFields] = useState<EmptyFieldInfo[]>([]);
   const [filledUserDefinedFields, setFilledUserDefinedFields] = useState<string[]>([]);
   const hasEmptyFields = emptyFields.length > 0 || emptyUserDefinedFields.length > 0;
   console.log('hasEmptyFields', hasEmptyFields);
 
   const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
 
-  const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapper[]>([]);
+  const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapperWithInstance[]>([]);
   const [userDefinedSections, setUserDefinedSections] = useState<Section[] >([]);
+
+  // Track section instances: { sectionId: number of instances }
+  const [sectionInstances, setSectionInstances] = useState<{ [sectionId: string]: number }>({});
 
   // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
   const handleCreateAnother = () => {
     handleDialogClose();
+    window.location.reload();
+  };
+
+  // Function to refresh/reset the page data
+  const resetPageData = () => {
     window.location.reload();
   };
 
@@ -211,7 +232,7 @@ const Page = () => {
   };
   const handleFieldFilled = (label: string, isUserDefined: boolean) => {
     if (isUserDefined) {
-      setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field !== label));
+      setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field.label !== label));
       setFilledUserDefinedFields(prevFilledFields => [...prevFilledFields, label]);
     } else {
       setEmptyFields(prevEmptyFields => prevEmptyFields.filter(field => field !== label));
@@ -363,7 +384,7 @@ const Page = () => {
   });
 
   // Mapper function to transform Field[] to FieldsMapper[]
-  const mapFieldsToFieldsMapper = (fields: Field[]): FieldsMapper[] => {
+  const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number): FieldsMapperWithInstance[] => {
     return fields.map(field => ({
       id: field.id,
       label: field.fieldAlias || field.displayName || '',
@@ -378,7 +399,44 @@ const Page = () => {
       type: field.dataType?.displayName,
       typeId:field.dataType?.id,
       maxLength: field.dataType?.maxLength,
+      instanceNumber: instanceNumber,
+      originalFieldId: field.id,
     }));
+  };
+
+  // Function to create a new instance of a section
+  const createSectionInstance = (sectionId: string, section: Section) => {
+    const currentInstanceCount = sectionInstances[sectionId] || 1;
+    const newInstanceNumber = currentInstanceCount + 1;
+
+    // Check repeat limit
+    if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
+      showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+      return;
+    }
+
+    // Get the original fields for this section
+    const sectionFields = section.fields?.filter(field => field.isActive) || [];
+    const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber);
+
+    // Add section information to each field
+    newInstanceFields.forEach(field => {
+      field.sectionId = section.id;
+      field.sectionName = section.displayName || section.sectionName;
+      // Make field name unique for this instance
+      field.name = `${field.name}_instance_${newInstanceNumber}`;
+    });
+
+    // Update section instances count
+    setSectionInstances(prev => ({
+      ...prev,
+      [sectionId]: newInstanceNumber,
+    }));
+
+    // Add new fields to userDefinedFields
+    setUserDefinedFields(prev => [...prev, ...newInstanceFields]);
+
+    console.log(`Created instance ${newInstanceNumber} for section ${section.displayName}`);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -449,25 +507,33 @@ const Page = () => {
         
         debugger;
         const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
-        
+
         // Process user-defined sections and their fields
-        const allUserDefinedFields: FieldsMapper[] = [];
+        const allUserDefinedFields: FieldsMapperWithInstance[] = [];
+        const initialSectionInstances: { [sectionId: string]: number } = {};
+
         userDefinedSections.forEach(section => {
           if (section.isActive && section.fields) {
             const sectionFields = section.fields.filter(field => field.isActive);
-            const mappedFields = mapFieldsToFieldsMapper(sectionFields);
+            const mappedFields = mapFieldsToFieldsMapper(sectionFields, 1); // Start with instance 1
             // Add section information to each field
             mappedFields.forEach(field => {
               field.sectionId = section.id;
               field.sectionName = section.displayName || section.sectionName;
             });
             allUserDefinedFields.push(...mappedFields);
+
+            // Initialize section instance count
+            if (section.id) {
+              initialSectionInstances[section.id] = 1;
+            }
           }
         });
-        
+
         debugger;
         setUserDefinedSections(userDefinedSections);
         setUserDefinedFields(allUserDefinedFields);
+        setSectionInstances(initialSectionInstances);
 
         console.log('Category configuration data:', configData);
         console.log('User defined sections:', userDefinedSections);
@@ -521,7 +587,11 @@ const Page = () => {
     console.log('emptyLocationFields', emptySystemDefinedFields);
     const emptyUserFields = userDefinedFields
       .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required)
-      .map(field => field.label);
+      .map(field => ({
+        label: field.label,
+        sectionName: field.sectionName,
+        instanceNumber: field.instanceNumber,
+      }));
     setEmptyUserDefinedFields(emptyUserFields);
     console.log('emptyUserFields', emptyUserFields);
     if (hasEmptyFields && onEmptySave) {
@@ -660,83 +730,104 @@ const Page = () => {
                 </Grid>
               </Grid>
               {/* Render user-defined sections */}
-             
+
               {userDefinedSections.map((section, sectionIndex) => {
                 const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
-                
+
                 if (sectionFields.length === 0) return null;
 
-                function triggerSectionInstance() {
-                  
-                }
+                // Group fields by instance number
+                const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
+                sectionFields.forEach(field => {
+                  const instanceNum = field.instanceNumber || 1;
+                  if (!instanceGroups[instanceNum]) {
+                    instanceGroups[instanceNum] = [];
+                  }
+                  instanceGroups[instanceNum].push(field);
+                });
+
+                const instances = Object.keys(instanceGroups).map(Number).sort((a, b) => a - b);
 
                 return (
-                    <>
-                      {/*{JSON.stringify(section, null, 4)}*/}
-                     
-                     
-                      <Grid container mt={2} key={section.id}>
-                        <Grid xl={12} lg={12} sx={{margin: '0 auto'}}>
-                          <Card>
-                            <CardContent sx={{padding: 3, paddingBottom: '24px !important'}}>
-                              <Stack>
-                                <Typography variant='h6'>
-                                  {section.displayName || section.sectionName}
-                                  {
-                                    section.isRepeatable ? <>
-                                      <IconButton onClick={triggerSectionInstance} aria-label="add section" size="small">
-                                        <AddCircleOutlineOutlinedIcon  fontSize="inherit" />
-                                      </IconButton>
-                                    </> : <></>
-                                  }
-                                </Typography>
-                                
-                                <Typography
-                                    variant='body2'>{section.description || 'Customized location details based on specific requirements'}</Typography>
-                              </Stack>
-                              <Grid mt={1} container spacing={2}>
-                                <Stack width='100%'>
-                                  <Grid xs={12} md={12}>
-                                    <Stack spacing={2}>
-                                      <Grid container spacing={3}>
-                                        {sectionFields.map((field, fieldIndex) => {
-                                          // Calculate the global index for this field
-                                          const globalIndex = userDefinedFields.findIndex(f => f.id === field.id);
+                    <React.Fragment key={section.id}>
+                      {instances.map((instanceNumber, instanceIndex) => {
+                        const instanceFields = instanceGroups[instanceNumber];
+                        const isFirstInstance = instanceNumber === 1;
 
-                                          return (
-                                              <CustomEditableInputFields
-                                                  loadingState={false}
-                                                  key={`${section.id}-${field.id}`}
-                                                  inputLabel={field.label}
-                                                  value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
-                                                  inputFieldName={field.name}
-                                                  required={field.required}
-                                                  readOnly={true}
-                                                  gridWidthLG={4}
-                                                  gridWidthMD={6}
-                                                  onEnterPress={handleEnterPress(field.label, (formikUserDefined.values as FormikValuesExtended)[field.name], globalIndex, true)}
-                                                  onChange={event => {
-                                                    formikUserDefined.handleChange(event);
-                                                    handleFieldBlur(field.label, event.target.value, globalIndex, true);
-                                                  }}
-                                                  onBlur={formikUserDefined.handleBlur}
-                                                  error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                                  options={field.options}
-                                                  isMaxLength={!!field.maxLength}
-                                                  maxLength={field.maxLength}
-                                                  type={field.type}
-                                                  typeId={field?.typeId}/>
-                                          );
-                                        })}
+                        return (
+                          <Grid container mt={2} key={`${section.id}-instance-${instanceNumber}`}>
+                            <Grid xl={12} lg={12} sx={{margin: '0 auto'}}>
+                              <Card>
+                                <CardContent sx={{padding: 3, paddingBottom: '24px !important'}}>
+                                  <Stack>
+                                    <Typography variant='h6'>
+                                      {section.displayName || section.sectionName}
+                                      {instanceNumber > 1 && ` - Instance ${instanceNumber}`}
+                                      {
+                                        section.isRepeatable && isFirstInstance ? (
+                                          <IconButton
+                                            onClick={() => createSectionInstance(section.id!, section)}
+                                            aria-label="add section"
+                                            size="small"
+                                          >
+                                            <AddCircleOutlineOutlinedIcon fontSize="inherit" />
+                                          </IconButton>
+                                        ) : null
+                                      }
+                                    </Typography>
+
+                                    <Typography
+                                        variant='body2'>{section.description || 'Customized location details based on specific requirements'}</Typography>
+                                  </Stack>
+                                  <Grid mt={1} container spacing={2}>
+                                    <Stack width='100%'>
+                                      <Grid xs={12} md={12}>
+                                        <Stack spacing={2}>
+                                          <Grid container spacing={3}>
+                                            {instanceFields.map((field, fieldIndex) => {
+                                              // Calculate the global index for this field
+                                              const globalIndex = userDefinedFields.findIndex(f =>
+                                                f.name === field.name &&
+                                                f.instanceNumber === field.instanceNumber
+                                              );
+
+                                              return (
+                                                  <CustomEditableInputFields
+                                                      loadingState={false}
+                                                      key={`${section.id}-${field.id}-instance-${instanceNumber}`}
+                                                      inputLabel={field.label}
+                                                      value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
+                                                      inputFieldName={field.name}
+                                                      required={field.required}
+                                                      readOnly={true}
+                                                      gridWidthLG={4}
+                                                      gridWidthMD={6}
+                                                      onEnterPress={handleEnterPress(field.label, (formikUserDefined.values as FormikValuesExtended)[field.name], globalIndex, true)}
+                                                      onChange={event => {
+                                                        formikUserDefined.handleChange(event);
+                                                        handleFieldBlur(field.label, event.target.value, globalIndex, true);
+                                                      }}
+                                                      onBlur={formikUserDefined.handleBlur}
+                                                      error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
+                                                      options={field.options}
+                                                      isMaxLength={!!field.maxLength}
+                                                      maxLength={field.maxLength}
+                                                      type={field.type}
+                                                      typeId={field?.typeId}/>
+                                              );
+                                            })}
+                                          </Grid>
+                                        </Stack>
                                       </Grid>
                                     </Stack>
                                   </Grid>
-                                </Stack>
-                              </Grid>
-                            </CardContent>
-                          </Card>
-                        </Grid>
-                      </Grid></>
+                                </CardContent>
+                              </Card>
+                            </Grid>
+                          </Grid>
+                        );
+                      })}
+                    </React.Fragment>
                 );
               })}
             </Grid>
@@ -801,24 +892,30 @@ const Page = () => {
                               </Stack>
                             </CustomRouterLink>
                           ))}
-                          {emptyUserDefinedFields.map(field => (
-                            <CustomRouterLink key={field} href={`#${field}`}>
-                              <Stack direction='row' gap={1} justifyItems='center' alignItems='center'>
-                                <Typography
-                                  variant='body1'
-                                  sx={{
-                                    fontWeight: 500,
-                                    textDecoration: 'none !important',
-                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
-                                    '& .MuiTypography-root': { textDecoration: 'none !important' },
-                                  }}
-                                >
-                                  {' '}
-                                  {field}
-                                </Typography>
-                              </Stack>
-                            </CustomRouterLink>
-                          ))}
+                          {emptyUserDefinedFields.map((fieldInfo, index) => {
+                            const displayText = fieldInfo.sectionName
+                              ? `${fieldInfo.label} (${fieldInfo.sectionName}${fieldInfo.instanceNumber && fieldInfo.instanceNumber > 1 ? ` - Instance ${fieldInfo.instanceNumber}` : ''})`
+                              : fieldInfo.label;
+
+                            return (
+                              <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
+                                <Stack direction='row' gap={1} justifyItems='center' alignItems='center'>
+                                  <Typography
+                                    variant='body1'
+                                    sx={{
+                                      fontWeight: 500,
+                                      textDecoration: 'none !important',
+                                      color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
+                                      '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                    }}
+                                  >
+                                    {' '}
+                                    {displayText}
+                                  </Typography>
+                                </Stack>
+                              </CustomRouterLink>
+                            );
+                          })}
                         </Stack>
                       </Scrollbar>
                       <Stack direction='row' justifyContent='space-between' alignItems='center'>
@@ -887,6 +984,17 @@ const Page = () => {
             }}
           >
             <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
+
+              <Button
+                  variant='text'
+                  color='inherit'
+                  onClick={() => {
+                   resetPageData()
+                  }}
+              >
+                Discard
+              </Button>
+              
               <Button
                 variant='text'
                 color='inherit'
