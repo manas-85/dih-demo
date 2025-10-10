@@ -120,12 +120,13 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     onChange(event);
   };
 
-  const handleAutocompleteChange = (_: any, newValue: string | string[] | any[] | null) => {
+  const handleAutocompleteChange = (_: any, newValue: string | string[] | any[] | any) => {
+    debugger;
     console.log('newval', newValue);
     onChange({
       target: {
         name: inputFieldName,
-        value: newValue ?? '',
+        value: newValue?.id ?? '',
       },
     });
   };
@@ -227,154 +228,148 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
               height={52}
             />
           ) : typeId == FieldType.Dropdown ? (
-            <Autocomplete
-              multiple={Array.isArray(value)}
-              freeSolo={freeSolo}
-              options={options || []}
-              value={Array.isArray(value) ? value : value ? [value] : ''}
-              onChange={handleAutocompleteChange}
-              onInputChange={freeSolo ? onInputChange : undefined}
-              filterSelectedOptions
-              readOnly={isDisable}
-              getOptionLabel={(option) => {
-                if (typeof option === 'string') return option;
-                if (option && typeof option === 'object' && option.name) return option.name;
-                return '';
-              }}
-              isOptionEqualToValue={(option, value) => {
-                if (typeof option === 'string' && typeof value === 'string') {
-                  return option === value;
-                }
-                if (option && value && typeof option === 'object' && typeof value === 'object') {
-                  return option.id === value.id;
-                }
-                return option === value || value === '' || !value;
-              }}
-              sx={{
-                '& .MuiFilledInput-root': {
-                  pt: 1,
-                  pb: 0,
-                  '& .MuiAutocomplete-endAdornment': { display: readOnly ? 'unset' : 'none' },
-                },
-                '&.MuiAutocomplete-root': {
-                  '&.Mui-focused': {
-                    '& .MuiFormLabel-root.Mui-focused': {
-                      color: readOnly ? 'primary.main' : 'neutral.500',
-                    },
-                    '& .MuiFilledInput-root.Mui-focused': {
-                      boxShadow: readOnly ? '' : 'none',
+            <Autocomplete            
+                freeSolo={freeSolo}
+                multiple={Array.isArray(value)}
+                options={options || []}
+                value={value}
+                onChange={handleAutocompleteChange}
+                onInputChange={freeSolo ? onInputChange : undefined}
+                filterSelectedOptions
+                readOnly={isDisable}
+                noOptionsText="No options available"
+                getOptionLabel={(option) => {
+                  if (typeof option === 'string') return option;
+                  if (option && typeof option === 'object' && option.name) return option.name;
+                  return '';
+                }}
+                isOptionEqualToValue={(option, value) => {
+                  if (typeof option === 'string' && typeof value === 'string') {
+                    return option === value;
+                  }
+                  if (option && value && typeof option === 'object' && typeof value === 'object') {
+                    return option.id === value.id;
+                  }
+                  return option === value || value === '' || !value;
+                }}
+                sx={{
+                  '& .MuiFilledInput-root': {
+                    pt: 1,
+                    pb: 0,
+                    '& .MuiAutocomplete-endAdornment': { display: readOnly ? 'unset' : 'none' },
+                  },
+                  '&.MuiAutocomplete-root': {
+                    '&.Mui-focused': {
+                      '& .MuiFormLabel-root.Mui-focused': {
+                        color: readOnly ? 'primary.main' : 'neutral.500',
+                      },
+                      '& .MuiFilledInput-root.Mui-focused': {
+                        boxShadow: readOnly ? '' : 'none',
+                      },
                     },
                   },
-                },
-                '& .MuiInputBase-input': { marginTop: '8px' },
-                '& .MuiAutocomplete-clearIndicator': { display: 'none' },
-              }}
-              ChipProps={{
-                size: 'small',
-              }}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  fullWidth
-                  label={inputLabel}
-                  required={required}
-                  error={required && !value ? error : false}
-                  helperText={helperText}
-                  onBlur={handleBlur}
-                  onKeyDown={handleKeyPress}
-                  InputProps={{
-                    ...params.InputProps,
-                    readOnly: !readOnly,
-                    endAdornment: freeSolo ? (
-                      <InputAdornment
-                        position="end"
-                        sx={{ position: 'relative', left: '24px' }}
-                      >
-                        {(value && value?.length > 0) || params.inputProps.value ? (
-                          !isDisable ? (
-                            <IconButton
-                              sx={{ position: 'relative', left: '8px' }}
-                              onClick={handleInputClear}
-                            >
-                              <SvgIcon
-                                sx={{ mb: 0.5 }}
-                                fontSize="small"
-                              >
-                                <FontAwesomeIcon icon={faTimes} />
-                              </SvgIcon>
-                            </IconButton>
-                          ) : (
-                            params.InputProps.endAdornment
-                          )
-                        ) : (
-                          <SvgIcon
-                            sx={{ mb: 0.5 }}
-                            fontSize="small"
-                          >
-                            <FontAwesomeIcon icon={faSearch} />
-                          </SvgIcon>
-                        )}
-                      </InputAdornment>
-                    ) : value && value?.length > 0 && !isDisable ? (
-                      <InputAdornment
-                        position="end"
-                        sx={{ position: 'relative', left: '24px' }}
-                      >
-                        <IconButton
-                          sx={{ position: 'absolute', left: '2px' }}
-                          onClick={handleInputClear}
+                  '& .MuiInputBase-input': { marginTop: '8px' },
+                  '& .MuiAutocomplete-clearIndicator': { display: 'none' },
+                }}
+                ChipProps={{
+                  size: 'small',
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    fullWidth
+                    label={inputLabel}
+                    required={required}
+                    error={required && !value ? error : false}
+                    helperText={helperText}
+                    onBlur={handleBlur}
+                    onKeyDown={handleKeyPress}
+                    InputProps={{
+                      ...params.InputProps,
+                      readOnly: !readOnly,
+                      endAdornment: freeSolo ? (
+                        <InputAdornment
+                          position="end"
+                          sx={{ position: 'relative', left: '24px' }}
                         >
-                          <SvgIcon
-                            sx={{ mb: 0.5 }}
-                            fontSize="small"
+                          {(value && value?.length > 0) || params.inputProps.value ? (
+                            !isDisable ? (
+                              <IconButton
+                                sx={{ position: 'relative', left: '8px' }}
+                                onClick={handleInputClear}
+                              >
+                                <SvgIcon
+                                  sx={{ mb: 0.5 }}
+                                  fontSize="small"
+                                >
+                                  <FontAwesomeIcon icon={faTimes} />
+                                </SvgIcon>
+                              </IconButton>
+                            ) : (
+                              params.InputProps.endAdornment
+                            )
+                          ) : (
+                            <SvgIcon
+                              sx={{ mb: 0.5 }}
+                              fontSize="small"
+                            >
+                              <FontAwesomeIcon icon={faSearch} />
+                            </SvgIcon>
+                          )}
+                        </InputAdornment>
+                      ) : value && value?.length > 0 && !isDisable ? (
+                        <InputAdornment
+                          position="end"
+                          sx={{ position: 'relative', left: '24px' }}
+                        >
+                          <IconButton
+                            sx={{ position: 'absolute', left: '2px' }}
+                            onClick={handleInputClear}
                           >
-                            <FontAwesomeIcon icon={faTimes} />
-                          </SvgIcon>
-                        </IconButton>
-                      </InputAdornment>
-                    ) : (
-                      params.InputProps.endAdornment
-                    ),
-                  }}
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiFormControl-root': {
-                      pointerEvents: readOnly ? 'auto' : 'none',
-                    },
-                    '& .MuiOutlinedInput-notchedOutline': {
-                      borderStyle: readOnly ? 'solid' : 'dashed',
-                    },
-                    '&.MuiTextField-root .MuiInputBase-root': {
-                      borderColor: readOnly ? '' : 'transparent',
-                    },
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden', // Prevent scrollbar from appearing
-                    },
-                  }}
-                />
-              )}
-              renderTags={(value, getTagProps) =>
-                value.map((option, index) => (
+                            <SvgIcon
+                              sx={{ mb: 0.5 }}
+                              fontSize="small"
+                            >
+                              <FontAwesomeIcon icon={faTimes} />
+                            </SvgIcon>
+                          </IconButton>
+                        </InputAdornment>
+                      ) : (
+                        params.InputProps.endAdornment
+                      ),
+                    }}
+                    sx={{
+                      flexGrow: 1,
+                      '&.MuiFormControl-root': {
+                        pointerEvents: readOnly ? 'auto' : 'none',
+                      },
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderStyle: readOnly ? 'solid' : 'dashed',
+                      },
+                      '&.MuiTextField-root .MuiInputBase-root': {
+                        borderColor: readOnly ? '' : 'transparent',
+                      },
+                      '&.MuiTextField-root .MuiInputBase-root:hover': {
+                        borderColor: 'neutral.200',
+                      },
+                      '& .MuiFormLabel-asterisk': {
+                        color: 'error.main',
+                      },
+                      '& .MuiInputBase-root': {
+                        overflow: 'hidden', // Prevent scrollbar from appearing
+                      },
+                    }} />
+                )}
+                renderTags={(value, getTagProps) => value.map((option, index) => (
                   <Chip
                     key={index}
-                    label={option}
+                    label={typeof option === 'string' ? option : option?.name || ''}
                     size="small"
-                    onDelete={() =>
-                      handleAutocompleteChange(
-                        null,
-                        value.filter((v) => v !== option),
-                      )
-                    }
-                  />
-                ))
-              }
-            />
+                    onDelete={() => handleAutocompleteChange(
+                      null,
+                      value.filter((v) => v !== option),
+                    )} />
+                ))} />
           ) : (
 
             <>

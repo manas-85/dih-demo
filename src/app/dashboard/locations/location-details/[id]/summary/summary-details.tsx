@@ -48,6 +48,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { googleMapConfig } from '@/config';
 
 interface Information {
   id: number;
@@ -117,6 +118,8 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
   const internalLoading = useLoadingDelay(1000);
   const loading = externalLoading || internalLoading;
   const theme = useTheme();
+  
+  const googleMapsAPIKey=googleMapConfig.apiKey;
 
   // Helper function to handle null/undefined values
   const getValueOrFallback = (value: any, fallback: string = '--'): string => {
@@ -539,7 +542,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                           <Stack>
                             <Typography variant='body2'>Site Status</Typography>
                             <Chip
-                              label={getValueOrFallback(locationSummary?.locationTypeName)}
+                              label={getValueOrFallback(locationSummary?.locationStatus)}
                               variant='filled'
                               color='primary'
                               size='small'
@@ -852,7 +855,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   />
                 ) : (
                   <iframe
-                    src='https://maps.google.com/maps?width=100%25&amp;height=600&amp;hl=en&amp;q=4481%20County%20Rd%20suite%20772,%20Linden,%20FL+(My%20Business%20Name)&amp;t=&amp;z=14&amp;ie=UTF8&amp;iwloc=B&amp;output=embed'
+                    src={ 'https://www.google.com/maps/embed/v1/place?key='+googleMapsAPIKey+'&zoom=13&q='+getValueOrFallback(locationSummary?.coreFields?.latitude)+ ','+getValueOrFallback(locationSummary?.coreFields?.longitude)}
                     style={{
                       width: '100%',
                       height: '100%',
