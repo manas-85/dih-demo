@@ -32,6 +32,7 @@ import {
     Card,
     CardContent,
     Chip,
+    CircularProgress,
     InputAdornment,
     Link,
     Stack,
@@ -174,7 +175,8 @@ const Page = () => {
 
     const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapperWithInstance[]>([]);
     const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
-    const [newLocationId, setNewLocationId] = useState<string | null>(null);
+  const [newLocationId, setNewLocationId] = useState<string | null>(null);
+  const [isLoadingCreation,setIsLoadingCreation]=useState<boolean>(false);
 
     // Track section instances: { sectionId: number of instances }
     const [sectionInstances, setSectionInstances] = useState<{ [sectionId: string]: number }>({});
@@ -462,10 +464,13 @@ const Page = () => {
 
             try {
 
+              
+              setIsLoadingCreation(true);
                 var locationCreationResponse = await locationsApi.createLocation(payload) as CreateLocationResponse;
                 setNewLocationId(locationCreationResponse.id ?? '');
                 // console.log('Location creation response:', JSON.stringify(locationCreationResponse, null, 2));
-                setDialogOpen(true);
+              setDialogOpen(true);
+               setIsLoadingCreation(false);
 
             } catch (error) {
                 const statusCode = error?.status;
@@ -491,7 +496,8 @@ const Page = () => {
                 } else {
                     const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
                     showSnackbar('warning', errorMessage);
-                }
+              }
+              setIsLoadingCreation(false);
             }
 
 
@@ -1132,7 +1138,8 @@ const Page = () => {
                         <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
 
                             <Button
-                                variant='text'
+                  variant='text'
+                  
                                 color='inherit'
                                 onClick={() => {
                                     resetPageData()
@@ -1153,13 +1160,14 @@ const Page = () => {
                             <Button
                                 type='submit'
                                 variant='contained'
-                                // disabled={!formik.isValid || !formik.dirty}
+                                disabled={isLoadingCreation}
                                 onClick={() => {
                                     handleCreate();
                                     // setDialogOpen(true);
                                 }}
+                                startIcon={isLoadingCreation ? <CircularProgress size={20} color="inherit" /> : null}
                             >
-                                Create
+                                {isLoadingCreation ? 'Creating...' : 'Create'}
                             </Button>
                         </Stack>
                     </Grid>
