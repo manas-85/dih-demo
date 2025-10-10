@@ -821,7 +821,7 @@ const Page = () => {
                 </Grid>
             </Grid>
 
-            {selectedType && selectedCategory && (
+            {selectedType && selectedCategory && systemDefinedFields.length > 0 && (
                 <>
                     <Grid container spacing={2}>
                         <Grid lg={onEmptySave ? 9 : 12}>
