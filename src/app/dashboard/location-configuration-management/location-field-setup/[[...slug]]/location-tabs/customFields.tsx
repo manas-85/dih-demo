@@ -1358,13 +1358,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                           onChange={e => {
                                             const next = e.target.checked;
                                             if (next) {
-                                              const currentCount = getSelectedSummaryFieldsCount();
-                                              // If this field already counted, allow; otherwise enforce limit
-                                              const wasSelected = field.showOnSummaryPage === true;
-                                              const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
-                                              if (effectiveCount >= 8) {
-                                                showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
-                                                return;
+                                              // Only enforce the 8-field limit for non-repeatable sections
+                                              if (currentSection?.isRepeatable !== true) {
+                                                const currentCount = getSelectedSummaryFieldsCount();
+                                                // If this field already counted, allow; otherwise enforce limit
+                                                const wasSelected = field.showOnSummaryPage === true;
+                                                const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                                                if (effectiveCount >= 8) {
+                                                  showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                                  return;
+                                                }
                                               }
                                             }
                                             // Update this field within current section
@@ -1556,14 +1559,17 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     control={
                       <Switch
                         checked={newField.showOnSummaryPage}
-                        disabled={!newField.showOnSummaryPage && getSelectedSummaryFieldsCount() >= 8}
+                        disabled={!newField.showOnSummaryPage && currentSection?.isRepeatable !== true && getSelectedSummaryFieldsCount() >= 8}
                         onChange={e => {
                           const next = e.target.checked;
                           if (next) {
-                            const currentCount = getSelectedSummaryFieldsCount();
-                            if (currentCount >= 8) {
-                              showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
-                              return; // do not enable
+                            // Only enforce the 8-field limit for non-repeatable sections
+                            if (currentSection?.isRepeatable !== true) {
+                              const currentCount = getSelectedSummaryFieldsCount();
+                              if (currentCount >= 8) {
+                                showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                return; // do not enable
+                              }
                             }
                           }
                           setNewField({
@@ -1838,8 +1844,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         disabled={
                           !editCustomField.showOnSummaryPage &&
                           (() => {
-                            const currentCount = getSelectedSummaryFieldsCount();
                             const currentSectionRef = sections.find(s => s.id === selectedSection);
+                            // Only enforce the 8-field limit for non-repeatable sections
+                            if (currentSectionRef?.isRepeatable === true) {
+                              return false;
+                            }
+                            const currentCount = getSelectedSummaryFieldsCount();
                             const wasSelected = currentSectionRef?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
                             const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
                             return effectiveCount >= 8;
@@ -1848,15 +1858,18 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         onChange={e => {
                           const next = e.target.checked;
                           if (next) {
-                            const currentCount = getSelectedSummaryFieldsCount();
-                            // If the field is currently not counted, adding would exceed if >=8
-                            // When editing, we should also ignore this field if it was already selected.
                             const currentSection = sections.find(s => s.id === selectedSection);
-                            const wasSelected = currentSection?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
-                            const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
-                            if (effectiveCount >= 8) {
-                              showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
-                              return;
+                            // Only enforce the 8-field limit for non-repeatable sections
+                            if (currentSection?.isRepeatable !== true) {
+                              const currentCount = getSelectedSummaryFieldsCount();
+                              // If the field is currently not counted, adding would exceed if >=8
+                              // When editing, we should also ignore this field if it was already selected.
+                              const wasSelected = currentSection?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
+                              const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                              if (effectiveCount >= 8) {
+                                showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                return;
+                              }
                             }
                           }
                           setEditCustomField({
