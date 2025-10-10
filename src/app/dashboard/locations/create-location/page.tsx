@@ -64,7 +64,7 @@ import {LocationTypeAPI} from 'src/app/api/locations/types';
 import AddIcon from "@mui/icons-material/Add";
 
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
-import { HttpStatusCode } from 'axios';
+import {HttpStatusCode} from 'axios';
 
 
 // Initial values for the system defined fields
@@ -173,8 +173,8 @@ const Page = () => {
     const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
 
     const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapperWithInstance[]>([]);
-  const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
-  const [newLocationId,setNewLocationId] = useState<string | null>(null);
+    const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
+    const [newLocationId, setNewLocationId] = useState<string | null>(null);
 
     // Track section instances: { sectionId: number of instances }
     const [sectionInstances, setSectionInstances] = useState<{ [sectionId: string]: number }>({});
@@ -227,7 +227,7 @@ const Page = () => {
 
     const handleOnOK = () => {
         handleDialogClose();
-        router.push(paths.dashboard.locations.summary.index);
+        router.push(paths.dashboard.locations.detailspages.index+ '/' + newLocationId+'/summary');
     };
     const setAllFieldsTouched = (fields: any, formikInstance: any) => {
         const touchedFields = fields.reduce(
@@ -453,47 +453,48 @@ const Page = () => {
             payload.cityId = systemDefinedFields.find(x => x.name == 'City')?.value?.toString();
             payload.stateId = systemDefinedFields.find(x => x.name == 'State')?.value?.toString();
             payload.ownerId = systemDefinedFields.find(x => x.name == 'locationCode')?.value?.toString();
+            payload.statusId = systemDefinedFields.find(x => x.name == 'Status')?.value?.toString();
             payload.attachment = systemDefinedFields.find(x => x.name == 'Attachment')?.value?.toString();
+            payload.locationCategoryId =selectedCategory.id;
+            payload.locationTypeId = selectedType.id ;
+
+            console.log('Mapped payload:', JSON.stringify(payload, null, 2));
+
+            try {
+
+                var locationCreationResponse = await locationsApi.createLocation(payload) as CreateLocationResponse;
+                setNewLocationId(locationCreationResponse.id ?? '');
+                // console.log('Location creation response:', JSON.stringify(locationCreationResponse, null, 2));
+                setDialogOpen(true);
+
+            } catch (error) {
+                const statusCode = error?.status;
+                let errorData = error?.error || error?.message;
+
+                debugger;
+                if (error.status == HttpStatusCode.BadRequest) {
+                    console.log(error);
+                    let errorMessage = 'Bad Request - Invalid data provided';
+
+                    if (errorData?.errors && Array.isArray(errorData.errors)) {
+                        errorMessage = errorData.errors.join(', ');
+                    } else if (errorData?.message) {
+                        errorMessage = errorData.message;
+                    } else if (typeof errorData === 'string') {
+                        errorMessage = errorData;
+                    } else if (typeof errorData?.error === 'string') {
+                        errorMessage = errorData.error;
+                    }
+
+                    showSnackbar('error', errorMessage);
+
+                } else {
+                    const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
+                    showSnackbar('warning', errorMessage);
+                }
+            }
 
 
-          console.log('Mapped payload:', JSON.stringify(payload, null, 2));
-          
-          try {
-
-            var locationCreationResponse = await locationsApi.createLocation(payload) as CreateLocationResponse;
-            setNewLocationId(locationCreationResponse.id ?? '');
-            // console.log('Location creation response:', JSON.stringify(locationCreationResponse, null, 2));
-            setDialogOpen(true);
-
-          }
-          catch (error) { 
-                    const statusCode = error?.status;
-        let errorData = error?.error || error?.message;
-
-        debugger;
-        if (error.status == HttpStatusCode.BadRequest) {
-          console.log(error);
-          let errorMessage = 'Bad Request - Invalid data provided';
-
-          if (errorData?.errors && Array.isArray(errorData.errors)) {
-            errorMessage = errorData.errors.join(', ');
-          } else if (errorData?.message) {
-            errorMessage = errorData.message;
-          } else if (typeof errorData === 'string') {
-            errorMessage = errorData;
-          } else if (typeof errorData?.error === 'string') {
-            errorMessage = errorData.error;
-          }
-
-          showSnackbar('error', errorMessage);
-
-        } else {
-          const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
-          showSnackbar('warning', errorMessage);
-        }
-          }
-
-            
             // setDialogOpen(true);
             console.log('All required fields are filled. Proceeding to save.');
         }
