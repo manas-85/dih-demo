@@ -1,4 +1,8 @@
-import { createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
+import {
+  createMultiOptionAPIString,
+  createMultiOptionAPIStringNoMethodName,
+  getHeaders
+} from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
@@ -356,7 +360,7 @@ class LocationsApi {
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', '', apiVersion);
+        const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'locations', apiVersion, 'POST');
 
         const data = await handleApiCall<CreateLocationResponse>(() =>
           axios.post(apiURL, request, {
@@ -758,6 +762,10 @@ class LocationsApi {
       }
     });
   }
+  
+  
+  
+  
 }
 
 export const locationsApi = new LocationsApi();

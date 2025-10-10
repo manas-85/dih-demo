@@ -109,6 +109,7 @@ export interface FieldsMapper {
   typeId?: string;
   maxLength?: number;
   sectionId?: string;
+  fieldName?:string;
   sectionName?: string;
 }
 
@@ -134,8 +135,10 @@ export class Field {
 export class DataType {
   id?: string;
   typeName?: string;
+  fieldName?:string;
   displayName?: string;
   validationRegex?: string;
+  defaultFieldId?: string;
   minLength?: number;
   maxLength?: number;
   minValue?: number;
@@ -311,6 +314,7 @@ export interface CreateLocationRequest {
   cityId?: string;
   stateId?: string;
   ownerId?: string;
+  attachment?:string | string[];
   statusId?: string;
   sections: LocationSection[];
 }
@@ -336,7 +340,9 @@ export interface LocationField {
 }
 
 export interface CreateLocationResponse {
-  id: string;
+  id?: string;
+  locationCode?:string;
+  createdAt?:string;
 }
 
 export interface LocationDetailResponse {
@@ -487,16 +493,17 @@ export interface ApiError {
 // Location Summary API Types
 
 export interface LocationSummaryResponse {
-  id: string;
-  locationCode: string;
-  locationTypeName: string;
+  id?: string;
+  locationCode?: string;
+  locationStatus?:string;
+  locationTypeName?: string;
   locationCategoryName?: string;
-  coreFields: LocationCoreFieldsDto;
-  optionalFields: SummaryFieldDto[];
+  coreFields?: LocationCoreFieldsDto;
+  optionalFields?: SummaryFieldDto[];
   primaryImage?: LocationMediaFileDto;
-  nonRepeatableFields: SummaryFieldDto[];
-  repeatableSections: SummaryRepeatableSectionDto[];
-  createdAt: string;
+  nonRepeatableFields?: SummaryFieldDto[];
+  repeatableSections?: SummaryRepeatableSectionDto[];
+  createdAt?: string;
   createdBy?: string;
   updatedAt?: string;
   updatedBy?: string;
