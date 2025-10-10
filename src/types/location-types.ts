@@ -92,18 +92,24 @@ export class Section {
 }
 
 export interface FieldsMapper {
+  freeSolo?: boolean | any;
+  hintText?: string;
   label: string;
   id?: string;
   value: string;
   required: boolean;
   isActive: boolean;
+  solo?:any;
   name: string;
   options?: {
     id: number | string;
     name: string;
   }[];
   type?: string;
+  typeId?: string;
   maxLength?: number;
+  sectionId?: string;
+  sectionName?: string;
 }
 
 export class Field {

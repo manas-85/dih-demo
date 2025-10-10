@@ -173,6 +173,7 @@ const Page = () => {
 
       // Upload file to storage
       const uploadResponse = await storageApi.uploadFile(file);
+      showSnackbar('success', 'Profile picture uploaded successfully', '0');
 
       // Update form data with the new profile picture path (object name)
       setFormData(prev => ({
@@ -181,7 +182,7 @@ const Page = () => {
       }));
 
       console.log('Profile picture uploaded successfully:', uploadResponse.objectName);
-      showSnackbar('success', 'Profile picture uploaded successfully', '0');
+      
     } catch (error) {
       console.error('Error uploading profile picture:', error);
       showSnackbar('error', 'Failed to upload profile picture', '0');

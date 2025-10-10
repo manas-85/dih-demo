@@ -705,6 +705,7 @@ const Page = () => {
   const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
 
   const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapper[]>([]);
+  const [userDefinedSections, setUserDefinedSections] = useState<any[]>([]);
 
   // const [userDefinedFields, setUserDefinedFields] = useState([]);
 
@@ -935,6 +936,7 @@ const Page = () => {
         name: value.displayText || '',
       })),
       type: field.dataType?.displayName,
+      typeId:field.dataType?.id,
       maxLength: field.dataType?.maxLength,
     }));
   };
@@ -1005,13 +1007,31 @@ const Page = () => {
         const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
         
+        debugger;
+        const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
         
-        const userDefinedSection=configData.sections.filter(x => x.isSystemDefined != true);
+        // Process user-defined sections and their fields
+        const allUserDefinedFields: FieldsMapper[] = [];
+        userDefinedSections.forEach(section => {
+          if (section.isActive && section.fields) {
+            const sectionFields = section.fields.filter(field => field.isActive);
+            const mappedFields = mapFieldsToFieldsMapper(sectionFields);
+            // Add section information to each field
+            mappedFields.forEach(field => {
+              field.sectionId = section.id;
+              field.sectionName = section.displayName || section.sectionName;
+            });
+            allUserDefinedFields.push(...mappedFields);
+          }
+        });
         
-        
-        
+        debugger;
+        setUserDefinedSections(userDefinedSections);
+        setUserDefinedFields(allUserDefinedFields);
 
         console.log('Category configuration data:', configData);
+        console.log('User defined sections:', userDefinedSections);
+        console.log('All user defined fields:', allUserDefinedFields);
       } catch (error) {
         console.error('Error fetching category configuration:', error);
         showSnackbar('error', 'Failed to load category configuration');
@@ -1185,6 +1205,7 @@ const Page = () => {
                                   onInputChange={field?.freeSolo ? handleInputChange : undefined}
                                   onClearInput={field?.freeSolo ? handleClearInput : undefined}
                                   type={field.type}
+                                  typeId={field?.typeId}
                                 />
                               );
                             })}
@@ -1195,57 +1216,68 @@ const Page = () => {
                   </Card>
                 </Grid>
               </Grid>
-              <Grid container mt={2}>
-                <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
-                  <Card>
-                    <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-                      <Stack>
-                        <Typography variant='h6'>User Defined</Typography>
-                        <Typography variant='body2'>Customized location details based on specific requirements</Typography>
-                      </Stack>
-                      <Grid mt={1} container spacing={2}>
-                        <Stack width='100%'>
-                          <Grid xs={12} md={12}>
-                            <Stack spacing={2}>
-                              <Grid container spacing={3}>
-                                  
-                                {userDefinedFields.map((field, index) => {
-                                  return (
-                                    <CustomEditableInputFields
-                                      loadingState={false}
-                                      key={index}
-                                      inputLabel={field.label}
-                                      value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
-                                      inputFieldName={field.name}
-                                      required={field.required}
-                                      readOnly={true}
-                                      gridWidthLG={4}
-                                      gridWidthMD={6}
-                                      onEnterPress={handleEnterPress(field.label, (formikUserDefined.values as FormikValuesExtended)[field.name], index, true)}
-                                      onChange={event => {
-                                        formikUserDefined.handleChange(event);
-                                        handleFieldBlur(field.label, event.target.value, index, true);
-                                      }}
-                                      onBlur={formikUserDefined.handleBlur}
-                                      error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                      options={field.options} // Add this line to pass options
-                                      isMaxLength={!!field.maxLength} // This will be true if field.maxLength exists, false otherwise
-                                      maxLength={field.maxLength}
-                                      type={field.type}
-                                    />
-                                  );
-                                })}
-                                  
-                                  
+              {/* Render user-defined sections */}
+             
+              {userDefinedSections.map((section, sectionIndex) => {
+                const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
+                
+                if (sectionFields.length === 0) return null;
+                
+                return (
+                  <Grid container mt={2} key={section.id}>
+                    <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+                      <Card>
+                        <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                          <Stack>
+                            <Typography variant='h6'>{section.displayName || section.sectionName}</Typography>
+                            <Typography variant='body2'>{section.description || 'Customized location details based on specific requirements'}</Typography>
+                          </Stack>
+                          <Grid mt={1} container spacing={2}>
+                            <Stack width='100%'>
+                              <Grid xs={12} md={12}>
+                                <Stack spacing={2}>
+                                  <Grid container spacing={3}>
+                                    {sectionFields.map((field, fieldIndex) => {
+                                      // Calculate the global index for this field
+                                      const globalIndex = userDefinedFields.findIndex(f => f.id === field.id);
+                                      
+                                      return (
+                                        <CustomEditableInputFields
+                                          loadingState={false}
+                                          key={`${section.id}-${field.id}`}
+                                          inputLabel={field.label}
+                                          value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
+                                          inputFieldName={field.name}
+                                          required={field.required}
+                                          readOnly={true}
+                                          gridWidthLG={4}
+                                          gridWidthMD={6}
+                                          onEnterPress={handleEnterPress(field.label, (formikUserDefined.values as FormikValuesExtended)[field.name], globalIndex, true)}
+                                          onChange={event => {
+                                            formikUserDefined.handleChange(event);
+                                            handleFieldBlur(field.label, event.target.value, globalIndex, true);
+                                          }}
+                                          onBlur={formikUserDefined.handleBlur}
+                                          error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
+                                          options={field.options}
+                                          isMaxLength={!!field.maxLength}
+                                          maxLength={field.maxLength}
+                                          type={field.type}
+                                          typeId={field?.typeId}
+                                        />
+                                      );
+                                    })}
+                                  </Grid>
+                                </Stack>
                               </Grid>
                             </Stack>
                           </Grid>
-                        </Stack>
-                      </Grid>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              </Grid>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  </Grid>
+                );
+              })}
             </Grid>
 
             {onEmptySave && (
