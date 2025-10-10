@@ -517,3 +517,37 @@ export interface LocationMediaFileDto {
   createdAt: string;
   downloadUrl?: string;
 }
+
+// Location Activity History Types
+export interface LocationActivityHistoryItem {
+  category: string;
+  action: string;
+  performedBy: string;
+  dateTime: string;
+}
+
+export interface LocationActivityHistoryResponse {
+  items: LocationActivityHistoryItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hintText: string;
+  noResultsMessage: string;
+}
+
+export interface LocationActivityHistoryRequest {
+  page?: number;
+  pageSize?: number;
+  timezoneOffsetMinutes?: number;
+  sortDescending?: boolean;
+  searchTerm?: string;
+  categoryFilter?: string;
+  sortBy?: string;
+}
+
+export interface LocationActivityHistoryExportRequest {
+  searchTerm?: string;
+  categoryFilter?: string;
+  timezoneOffsetMinutes?: number;
+}
