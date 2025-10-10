@@ -306,6 +306,7 @@ const Page = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
   const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'createdAt', sort: 'desc' }]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
@@ -362,24 +363,27 @@ const Page = () => {
   // Server-side filtering and sorting handlers
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
-      // Check if filters have actually changed (deep comparison via JSON)
-      const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+      setFilterModelApi(newFilterModel);
+      if (newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        // Check if filters have actually changed (deep comparison via JSON)
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
-      // Update state immediately for UI responsiveness
-      setFilterModel(newFilterModel);
+        // Update state immediately for UI responsiveness
+        setFilterModel(newFilterModel);
 
-      // Check if any filter has a meaningful value (not undefined, null, or empty string)
-      const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+        // Check if any filter has a meaningful value (not undefined, null, or empty string)
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
 
-      // Scenario 1: Filters changed and have values → Apply filters
-      if (hasFiltersChanged && hasFilterValues) {
-        debouncedFilterChange(newFilterModel);
+        // Scenario 1: Filters changed and have values → Apply filters
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        }
+        // Scenario 2: Filters changed, no values now, but had values before → Clear filters
+        else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+        // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
       }
-      // Scenario 2: Filters changed, no values now, but had values before → Clear filters
-      else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-        debouncedFilterChange(newFilterModel);
-      }
-      // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
     },
     [debouncedFilterChange, filterModel]
   );
@@ -388,13 +392,33 @@ const Page = () => {
     setSortModel(newSortModel);
   };
 
+  // Function to get the correct API field name from gridFilterOptions
+  const getApiFieldName = (columnField: string): string => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+    );
+    return filterData?.filterField || ''; // Fallback to original field name if not found
+  };
+
+  // Function to get the correct API value from gridFilterOptions
+  const getApiValue = (columnField: string, itemValue: any): any => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+    );
+
+    // Find the matching filter option value
+    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
+
+    return matchingOption?.value || itemValue || '';
+  };
+
   // Convert MUI Grid types to API types
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
     return {
       items: gridFilter.items.map(item => ({
-        field: item.field,
+        field: getApiFieldName(item.field),
         operator: item.operator,
-        value: item.value || '',
+        value: getApiValue(item.field, item.value),
       })),
       linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
     };
@@ -403,10 +427,20 @@ const Page = () => {
   const fetchGridFilterOptions = async () => {
     try {
       const response = await locationsApi.getGridFilterOptions();
+      console.log('response', response);
       setGridFilterOptions(response);
     } catch (error) {
       console.error('Error fetching filter options:', error);
     }
+  };
+
+  // Function to get filterOptions for a column by matching field name
+  const getFilterOptions = (fieldName: string) => {
+    debugger;
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOptions;
   };
 
   const handleDeleteLocation = async (locationId: string) => {
@@ -1191,6 +1225,7 @@ const Page = () => {
 
   useEffect(() => {
     fetchLocationTypes();
+    fetchGridFilterOptions();
   }, []);
 
   // Fetch locations data when page, pageSize, or sortModel changes
@@ -1212,6 +1247,7 @@ const Page = () => {
       hideable: false,
       flex: 0.2,
       display: 'flex',
+      type: 'string',
       renderHeader: () => {
         return (
           <>
@@ -1254,6 +1290,7 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
+      type: 'number',
       renderHeader: () => {
         return (
           <>
@@ -1276,6 +1313,7 @@ const Page = () => {
       flex: 0.1,
       editable: false,
       display: 'flex',
+      type: 'number',
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1316,6 +1354,7 @@ const Page = () => {
       minWidth: 200,
       flex: 0.2,
       display: 'flex',
+      type: 'string',
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1337,6 +1376,8 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('stateName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1376,6 +1417,8 @@ const Page = () => {
       minWidth: 100,
       flex: 0.1,
       display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('cityName'),
       renderHeader: () => {
         return (
           <>
@@ -1397,6 +1440,8 @@ const Page = () => {
       minWidth: 120,
       flex: 0.1,
       display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('regionName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1418,6 +1463,8 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('ownerName'),
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
@@ -1468,6 +1515,7 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
+      type: 'string',
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1489,6 +1537,8 @@ const Page = () => {
       minWidth: 160,
       flex: 0.1,
       display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('statusName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1780,8 +1830,9 @@ const Page = () => {
               sortModel={sortModel}
               onSortModelChange={handleSortModelChange}
               filterMode='server'
-              filterModel={filterModel}
+              filterModel={filterModelApi}
               onFilterModelChange={onFilterChange}
+              loading={isLoadingLocations}
               disableRowSelectionOnClick
               disableAggregation
               disableRowGrouping
@@ -2034,7 +2085,6 @@ const Page = () => {
                 setSelectedRows(newRowSelectionModel);
               }}
             />
-           
           </div>
         </Card>
       ) : (
@@ -2154,7 +2204,7 @@ const Page = () => {
             <Box sx={{ width: '100%', height: '100%', overflow: 'hidden' }}>
               <Box sx={{ width: '100%', height: '100%' }}>
                 {/* <LocationsMapBox locationData={locationData} /> */}
-                <LocationsGoogleMap/>
+                <LocationsGoogleMap />
               </Box>
             </Box>
           </Box>

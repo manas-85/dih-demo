@@ -477,3 +477,92 @@ export interface ApiError {
   code: string;
   message: string;
 }
+
+// Location Summary API Types
+
+export interface LocationSummaryResponse {
+  id: string;
+  locationCode: string;
+  locationTypeName: string;
+  locationCategoryName?: string;
+  coreFields: LocationCoreFieldsDto;
+  optionalFields: SummaryFieldDto[];
+  primaryImage?: LocationMediaFileDto;
+  nonRepeatableFields: SummaryFieldDto[];
+  repeatableSections: SummaryRepeatableSectionDto[];
+  createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface LocationCoreFieldsDto {
+  locationCode: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface SummaryFieldDto {
+  key: string;
+  value?: string;
+}
+
+export interface SummaryRepeatableSectionDto {
+  id: string;
+  displayName: string;
+  instances: SummaryInstanceDto[];
+}
+
+export interface SummaryInstanceDto {
+  id: string;
+  instanceNumber: number;
+  instanceName?: string;
+  fields: SummaryFieldDto[];
+}
+
+export interface LocationMediaFileDto {
+  id: string;
+  fileName: string;
+  fileUrl?: string;
+  contentType: string;
+  fileSizeBytes: number;
+  sectionName?: string;
+  description?: string;
+  createdAt: string;
+  downloadUrl?: string;
+}
+
+// Location Activity History Types
+export interface LocationActivityHistoryItem {
+  category: string;
+  action: string;
+  performedBy: string;
+  dateTime: string;
+}
+
+export interface LocationActivityHistoryResponse {
+  items: LocationActivityHistoryItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hintText: string;
+  noResultsMessage: string;
+}
+
+export interface LocationActivityHistoryRequest {
+  page?: number;
+  pageSize?: number;
+  timezoneOffsetMinutes?: number;
+  sortDescending?: boolean;
+  searchTerm?: string;
+  categoryFilter?: string;
+  sortBy?: string;
+}
+
+export interface LocationActivityHistoryExportRequest {
+  searchTerm?: string;
+  categoryFilter?: string;
+  timezoneOffsetMinutes?: number;
+}

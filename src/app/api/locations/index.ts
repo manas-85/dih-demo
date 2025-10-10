@@ -16,11 +16,15 @@ import {
   CreateLocationRequest,
   CreateLocationResponse,
   LocationDetailResponse,
+  LocationSummaryResponse,
   UpdateLocationRequest,
   AddSectionInstanceRequest,
   AddSectionInstanceResponse,
   UploadMediaRequest,
   UploadMediaResponse,
+  LocationActivityHistoryRequest,
+  LocationActivityHistoryResponse,
+  LocationActivityHistoryExportRequest,
 } from '@/types/location-types';
 
 class LocationsApi {
@@ -400,6 +404,37 @@ class LocationsApi {
   }
 
   /**
+   * Get location summary by ID
+   * GET /api/v1/locations/{id}/summary
+   * @param {string} id
+   * @returns {Promise<LocationSummaryResponse>}
+   */
+  async getLocationSummary(id: string): Promise<LocationSummaryResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting location summary...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/summary`, apiVersion);
+
+        const data = await handleApiCall<LocationSummaryResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
    * Get location by code
    * GET /api/v1/locations/by-code/{code}
    * @param {string} code
@@ -635,6 +670,89 @@ class LocationsApi {
         );
 
         resolve();
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get location activity history
+   * GET /api/v1/locations/{id}/history
+   * @param {string} id
+   * @param {LocationActivityHistoryRequest} request
+   * @returns {Promise<LocationActivityHistoryResponse>}
+   */
+  async getLocationActivityHistory(id: string, request: LocationActivityHistoryRequest = {}): Promise<LocationActivityHistoryResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting location activity history...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/history`, apiVersion);
+
+        // Build query parameters
+        const queryParams = new URLSearchParams();
+        if (request.page !== undefined) queryParams.append('page', request.page.toString());
+        if (request.pageSize !== undefined) queryParams.append('pageSize', request.pageSize.toString());
+        if (request.timezoneOffsetMinutes !== undefined) queryParams.append('timezoneOffsetMinutes', request.timezoneOffsetMinutes.toString());
+        if (request.sortDescending !== undefined) queryParams.append('sortDescending', request.sortDescending.toString());
+        if (request.searchTerm) queryParams.append('searchTerm', request.searchTerm);
+        if (request.categoryFilter) queryParams.append('categoryFilter', request.categoryFilter);
+        if (request.sortBy) queryParams.append('sortBy', request.sortBy);
+
+        const fullURL = queryParams.toString() ? `${apiURL}?${queryParams.toString()}` : apiURL;
+
+        const data = await handleApiCall<LocationActivityHistoryResponse>(() =>
+          axios.get(fullURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Export location activity history to Excel
+   * GET /api/v1/locations/{id}/history/export
+   * @param {string} id
+   * @param {LocationActivityHistoryExportRequest} request
+   * @returns {Promise<Blob>}
+   */
+  async exportLocationActivityHistoryToExcel(id: string, request: LocationActivityHistoryExportRequest = {}): Promise<Blob> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Exporting location activity history to Excel...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}/history/export`, apiVersion);
+
+        // Build query parameters
+        const queryParams = new URLSearchParams();
+        if (request.searchTerm) queryParams.append('searchTerm', request.searchTerm);
+        if (request.categoryFilter) queryParams.append('categoryFilter', request.categoryFilter);
+        if (request.timezoneOffsetMinutes !== undefined) queryParams.append('timezoneOffsetMinutes', request.timezoneOffsetMinutes.toString());
+
+        const fullURL = queryParams.toString() ? `${apiURL}?${queryParams.toString()}` : apiURL;
+
+        const response = await axios.get(fullURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+          responseType: 'blob', // Important for file downloads
+        });
+
+        resolve(response.data);
       } catch (error) {
         reject(handleApiError(error));
       }
