@@ -304,9 +304,9 @@ export interface FilterOption {
 }
 
 export interface CreateLocationRequest {
-  locationCode: string;
-  locationTypeId: string;
-  locationCategoryId: string;
+  locationCode?: string;
+  locationTypeId?: string;
+  locationCategoryId?: string;
   latitude: number;
   longitude: number;
   address: string;
