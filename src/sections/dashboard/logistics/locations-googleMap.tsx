@@ -13,11 +13,6 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import { googleMapConfig, mapboxConfig } from 'src/config';
-import type { Vehicle } from 'src/types/logistics';
-import type { FlyToOptions } from 'mapbox-gl';
-import { LocationsMapBoxDrawer } from './locations-mapBox-drawer';
-import { LogisticsFleetToolbar } from './logistics-fleet-toolbar';
-import { LocationsMapBoxList } from './locations-mapBox-list';
 import { GoogleMap, LoadScript, Marker, useLoadScript, InfoWindow } from '@react-google-maps/api';
 import { MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
