@@ -388,7 +388,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     onBlur={handleBlur}
                     onKeyDown={handleKeyPress}
                     type={'number'} // Pass the type prop here
-                    inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 20 }}
+                    inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 40 }}
                     {...(isMaxLength
                       ? { multiline: true, rows: tabletSize && !mobileSize ? 1 : 2 }
                       : { multiline: false, rows: 0 })} // Set rows to control height

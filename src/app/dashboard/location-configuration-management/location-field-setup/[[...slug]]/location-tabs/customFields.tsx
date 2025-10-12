@@ -136,13 +136,22 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   const [originalSections, setOriginalSections] = useState<Section[]>([]);
   const [isSectionsDirty, setIsSectionsDirty] = useState<boolean>(false);
 
+  // Ref to track if fetchAllDataTypes has been called to prevent duplicate calls
+  const hasFetchedDataTypes = useRef(false);
+
   // Fetch data types on component mount
   useEffect(() => {
+    // Prevent duplicate calls if already fetched
+    if (hasFetchedDataTypes.current) return;
+    
     const fetchDataTypes = async () => {
       try {
+        hasFetchedDataTypes.current = true;
         const dataTypes = await LocationTypeAPI.fetchAllDataTypes();
         setFieldTypes(dataTypes);
       } catch (error) {
+        // Reset the flag on error so it can be retried
+        hasFetchedDataTypes.current = false;
         console.error('Error fetching data types:', error);
         showSnackbar('error', 'Failed to fetch data types');
       }

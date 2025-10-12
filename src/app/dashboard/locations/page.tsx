@@ -1780,7 +1780,7 @@ const Page = () => {
   // Convert MUI Grid types to API types
   const getFilterModelForLocationType = (name: string): FilterModel => {
     return {
-      items: [{ field: 'locationTypeName', operator: 'equals', value: name }],
+      items: [{ field: 'locationTypeName', operator: 'is', value: name }],
       linkOperator: 'And',
     };
   };
