@@ -1,8 +1,4 @@
-import {
-  createMultiOptionAPIString,
-  createMultiOptionAPIStringNoMethodName,
-  getHeaders
-} from '@/lib/utils/api-url-create';
+import { createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
@@ -29,6 +25,7 @@ import {
   LocationActivityHistoryRequest,
   LocationActivityHistoryResponse,
   LocationActivityHistoryExportRequest,
+  LocationDetailsDTO,
 } from '@/types/location-types';
 
 class LocationsApi {
@@ -290,7 +287,7 @@ class LocationsApi {
    * @param {LocationGridRequest} request
    * @returns {Promise<LocationGridResponse>}
    */
-  async getLocationsGrid(request: LocationGridRequest): Promise<LocationGridResponse> {
+  async getLocationsGrid(request: LocationGridRequest, signal?: AbortSignal): Promise<LocationGridResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting locations grid...');
@@ -305,12 +302,21 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+            signal: signal, // Add abort signal
           })
         );
 
         resolve(data);
       } catch (error) {
-        reject(handleApiError(error));
+        const apiError = handleApiError(error);
+
+        // If request was cancelled, reject with a specific error to identify it
+        if (apiError.status === 0 && apiError.message === 'Request was cancelled') {
+          reject({ ...apiError, isCancelled: true });
+          return;
+        }
+
+        reject(apiError);
       }
     });
   }
@@ -762,10 +768,37 @@ class LocationsApi {
       }
     });
   }
-  
-  
-  
-  
+
+  /**
+   * Fetch location details with sections and instances
+   * GET /api/v1/locations/{id}
+   * @param {string} incomingLocationId - The location ID to fetch
+   * @returns {Promise<LocationDetailsDTO>}
+   */
+  async fetchLocationDetails(incomingLocationId?: string): Promise<LocationDetailsDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Fetching location details...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}`, apiVersion);
+
+        const data = await handleApiCall<LocationDetailsDTO>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
 
 export const locationsApi = new LocationsApi();

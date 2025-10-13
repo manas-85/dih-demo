@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, ElementRef } from 'react';
+import React, { useEffect, useState, ElementRef, useCallback } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { RouterLink } from 'src/components/router-link';
@@ -50,6 +50,13 @@ import { ErrorMessage, Field, Form, Formik, FormikHelpers, FormikValues, useForm
 import * as Yup from 'yup';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { CustomEditableInputFields } from 'src/custom-components/custom-input-fields/custom-editable-input-fields';
+import { useParams } from 'next/navigation';
+import { locationsApi } from '@/app/api/locations';
+import { HttpStatusCode } from 'axios';
+import { googleMapConfig } from '@/config';
+import { FieldsMapper, FieldsMapperWithInstance, LocationDetailsDTO, Field as LocationField, Section, CoreFieldDefaultIds } from '@/types/location-types';
+
+const googleMapsAPIKey = googleMapConfig.apiKey;
 
 const State = [
   {
@@ -739,6 +746,7 @@ interface FormikValuesExtended extends FormikValues {
 }
 
 const Page = () => {
+  const params = useParams();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const { showSnackbar } = useUI();
@@ -757,14 +765,165 @@ const Page = () => {
   const [filledUserDefinedFields, setFilledUserDefinedFields] = useState<string[]>([]);
   const [isCancelDialogOpen, setCancelDialogOpen] = React.useState(false);
 
+  // State variable for current location ID
+  const [currentLocationId, setCurrentLocationId] = useState<string>(params.id as string);
+  const [currentLocationName, setCurrentLocationName] = useState<string>('');
+  const [currentLongitude, setCurrentLongitude] = useState<number>(0);
+  const [currentLatitude, setCurrentLatitude] = useState<number>(0);
+  const [currentLocationDetails, setCurrentLocationDetails] = useState<LocationDetailsDTO>({});
+
+  const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
+  const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
+  const [userDefinedFieldsFromAPI, setUserDefinedFieldsFromAPI] = useState<FieldsMapperWithInstance[]>([]);
+
   const storedIsEdit = localStorage.getItem('isEdit');
   const [isEdit, setEdit] = useState<boolean>(storedIsEdit ? JSON.parse(storedIsEdit) : false);
+
+  /**
+   * Optimized mapper function to transform Field[] to FieldsMapper[]
+   * Time Complexity: O(n × m) where n = fields, m = avg dropdown values
+   * Space Complexity: O(n × m)
+   */
+  const mapFieldsToFieldsMapper = (fields: LocationField[], instanceNumber?: number): FieldsMapperWithInstance[] => {
+    // Pre-allocate array with known size for better memory performance
+    const result: FieldsMapperWithInstance[] = new Array(fields.length);
+
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i];
+      const dataType = field.dataType; // Cache nested object reference
+      const dropdownGroup = field.dropdownGroup; // Cache nested object reference
+
+      // Process dropdown options only if they exist (early return pattern)
+      let options: { id: number | string; name: string }[] | undefined = undefined;
+      if (dropdownGroup?.values) {
+        const values = dropdownGroup.values;
+        options = new Array(values.length);
+        for (let j = 0; j < values.length; j++) {
+          const value = values[j];
+          options[j] = {
+            id: value.id ?? j,
+            name: value.displayText || '',
+          };
+        }
+      }
+
+      result[i] = {
+        id: field.locationFieldTemplateId || field.id,
+        label: field.fieldAlias || field.displayName || '',
+        value: field.value,
+        validationPattern: dataType?.validationRegex || '',
+        required: field.isRequired ?? false,
+        isActive: field.isActive ?? false,
+        name: field.fieldName || '',
+        options: options,
+        type: dataType?.displayName || field.dataTypeName,
+        fieldName: dataType?.fieldName,
+        typeId: dataType?.id,
+        maxLength: dataType?.maxLength,
+        instanceNumber: instanceNumber,
+        originalFieldId: field.id,
+      };
+    }
+
+    return result;
+  };
+
+  // Function to fetch location details
+  const fetchLocationDetails = useCallback(async () => {
+    try {
+      console.log('🔄 Fetching location details for ID:', currentLocationId);
+
+      let locationDetails = await locationsApi.fetchLocationDetails(currentLocationId);
+
+      locationDetails.latitude = parseFloat(
+        locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Latitude).value
+      );
+      locationDetails.longitude = parseFloat(
+        locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude).value
+      );
+
+      console.log('✅ Location details fetched successfully:', locationDetails);
+      console.log('📍 Location code from API:', locationDetails.locationCode);
+
+      // Set the location name with proper fallback
+      if (locationDetails.locationCode) {
+        setCurrentLocationName(locationDetails.locationCode);
+        console.log('✅ Location name set to:', locationDetails.locationCode);
+      } else {
+        console.warn('⚠️ Location code is undefined in API response');
+        setCurrentLocationName('Unknown Location');
+      }
+
+      setCurrentLatitude(locationDetails.latitude);
+      setCurrentLongitude(locationDetails.longitude);
+      setCurrentLocationDetails(locationDetails);
+
+      // Process system-defined section
+      const systemDefinedSection = locationDetails.sections.find(x => x.isSystemSection == true);
+      if (systemDefinedSection) {
+        const systemFields = systemDefinedSection.fields;
+        setSystemDefinedFields(mapFieldsToFieldsMapper(systemFields));
+      }
+
+      // Process user-defined sections
+      const userSections = locationDetails.sections.filter(x => x.isSystemSection != true);
+      setUserDefinedSections(userSections);
+
+      // Flatten all fields from all instances of all user-defined sections
+      const allUserFields: FieldsMapperWithInstance[] = [];
+      userSections.forEach(section => {
+        if (section.instances) {
+          section.instances.forEach(instance => {
+            if (instance.fields) {
+              const mappedFields = mapFieldsToFieldsMapper(instance.fields, instance.instanceNumber);
+              // Add section information to each field
+              mappedFields.forEach(field => {
+                field.sectionId = section.id;
+                field.sectionName = section.displayName || section.sectionName;
+                field.instanceNumber = instance.instanceNumber;
+              });
+              allUserFields.push(...mappedFields);
+            }
+          });
+        }
+      });
+      setUserDefinedFieldsFromAPI(allUserFields);
+    } catch (error) {
+      console.error('❌ Error fetching location details:', error);
+      // Handle error appropriately
+
+      const statusCode = error?.status;
+      let errorData = error?.error || error?.message;
+
+      debugger;
+      if (statusCode == HttpStatusCode.BadRequest) {
+        console.log(error);
+        let errorMessage = 'Bad Request - Invalid data provided';
+
+        if (errorData?.errors && Array.isArray(errorData.errors)) {
+          errorMessage = errorData.errors.join(', ');
+        } else if (errorData?.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'string') {
+          errorMessage = errorData;
+        } else if (typeof errorData?.error === 'string') {
+          errorMessage = errorData.error;
+        }
+
+        showSnackbar('error', errorMessage);
+      } else {
+        const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
+        showSnackbar('warning', errorMessage);
+      }
+    }
+  }, [currentLocationId, showSnackbar]);
 
   const hasEmptyFields = emptyFields.length > 0 || emptyUserDefinedFields.length > 0;
   const [inputValue, setInputValue] = useState<string>('');
   const [selectedCity, setSelectedCity] = useState<string[]>([]);
   const [locationInformationFields, setLocationInformationFields] = useState([
     {
+      validationPattern: '',
       label: 'Location ID',
       value: 'FL04A',
       required: true,
@@ -1057,6 +1216,18 @@ const Page = () => {
     },
   ]);
 
+  // Fetch location details when page loads
+  useEffect(() => {
+    if (currentLocationId) {
+      fetchLocationDetails();
+    }
+  }, [currentLocationId, fetchLocationDetails]);
+
+  // Debug: Monitor currentLocationName changes
+  useEffect(() => {
+    console.log('🔄 currentLocationName state changed to:', currentLocationName);
+  }, [currentLocationName]);
+
   // Update local storage whenever isEdit changes
   useEffect(() => {
     localStorage.setItem('isEdit', JSON.stringify(isEdit));
@@ -1271,7 +1442,14 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography
+                        sx={{
+                          fontWeight: 700,
+                          fontSize: '20px',
+                        }}
+                      >
+                        {currentLocationName}
+                      </Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
@@ -1308,6 +1486,7 @@ const Page = () => {
     hasEmptyFields,
     locationInformationFields,
     userDefinedFields,
+    currentLocationName,
     // emptyFields,
     // emptyUserDefinedFields,
   ]);
@@ -1315,14 +1494,13 @@ const Page = () => {
     return;
   };
   const formikLocation = useFormik({
-    initialValues: locationDefinedInitialValues,
-    validationSchema: locationDefinedValidationSchema,
+    initialValues: systemDefinedFields,
     onSubmit,
   });
 
   const formikUserDefined = useFormik({
     initialValues: userDefinedInitialValues,
-    validationSchema: userDefinedValidationSchema,
+
     onSubmit,
   });
   return (
@@ -1430,30 +1608,33 @@ const Page = () => {
                       <Grid xs={12} md={12}>
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
-                            {locationInformationFields.map((field, index) => {
+                            <code>{JSON.stringify(systemDefinedFields)}</code>
+
+                            {systemDefinedFields.map((field, index) => {
                               return (
                                 <CustomEditableInputFields
                                   loadingState={loading}
                                   key={index}
-                                  inputLabel={field.label}
-                                  value={(formikLocation.values as FormikValuesExtended)[field.name]}
-                                  inputFieldName={field.name}
-                                  required={field.required}
+                                  inputLabel={field?.label}
+                                  value={field?.value}
+                                  inputFieldName={field?.name}
+                                  required={field?.required}
                                   readOnly={isEdit}
-                                  gridWidthLG={4}
+                                  gridWidthLG={6}
                                   gridWidthMD={6}
-                                  onEnterPress={handleEnterPress(field.label, (formikLocation.values as FormikValuesExtended)[field.name], index, false)}
+                                  onEnterPress={handleEnterPress(field?.label, field?.value, index, false)}
                                   onChange={event => {
                                     formikLocation.handleChange(event);
-                                    handleFieldBlur(field.label, event.target.value, index, false);
+                                    handleFieldBlur(field?.label, event.target.value, index, false);
                                   }}
                                   onBlur={formikLocation.handleBlur}
                                   error={(formikLocation.touched as FormikValuesExtended)[field.name]}
-                                  options={field.options} // Add this line to pass options
-                                  freeSolo={field.freeSolo} // Optional: Add this line to allow free input
-                                  onInputChange={field.freeSolo ? handleInputChange : undefined}
-                                  onClearInput={field.freeSolo ? handleClearInput : undefined}
-                                  type={field.type}
+                                  options={field?.options}
+                                  freeSolo={field?.freeSolo}
+                                  onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                  onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                  type={field?.type}
+                                  typeId={field?.typeId}
                                   isDisable={!isEdit}
                                 />
                               );
@@ -1466,63 +1647,97 @@ const Page = () => {
                 </Card>
               </Grid>
             </Grid>
-            {/* User Defined */}
-            <Grid container spacing={4}>
-              <Grid lg={12}>
-                <Card>
-                  <CardContent
-                    sx={{
-                      '&.MuiCardContent-root': {
-                        padding: '24px ',
-                      },
-                    }}
-                  >
-                    <Stack>
-                      <Typography variant='h6'>{loading ? <Skeleton width={150} height={30} /> : 'User Defined'}</Typography>
-                      <Typography variant='body2'>
-                        {loading ? <Skeleton width={300} height={30} /> : 'Customized location details based on specific requirements'}
-                      </Typography>
-                    </Stack>
-                    <Grid mt={1} container spacing={3}>
-                      <Grid xs={12} md={12}>
-                        <Stack spacing={2}>
-                          <Grid container spacing={3}>
-                            {userDefinedFields.map((field, index) => {
-                              return (
-                                <CustomEditableInputFields
-                                  display={(formikUserDefined.values as FormikValuesExtended)[field.name] ? true : showData}
-                                  loadingState={loading}
-                                  key={index}
-                                  inputLabel={field.label}
-                                  value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
-                                  inputFieldName={field.name}
-                                  required={field.required}
-                                  readOnly={isEdit}
-                                  gridWidthLG={4}
-                                  gridWidthMD={6}
-                                  onEnterPress={handleEnterPress(field.label, (formikUserDefined.values as FormikValuesExtended)[field.name], index, true)}
-                                  onChange={event => {
-                                    formikUserDefined.handleChange(event);
-                                    handleFieldBlur(field.label, event.target.value, index, true);
-                                  }}
-                                  onBlur={formikUserDefined.handleBlur}
-                                  error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                  options={field.options} // Add this line to pass options
-                                  isMaxLength={!!field.maxLength} // This will be true if field.maxLength exists, false otherwise
-                                  maxLength={field.maxLength}
-                                  type={field.type}
-                                  isDisable={!isEdit}
-                                />
-                              );
-                            })}
-                          </Grid>
-                        </Stack>
+            {/* User Defined Sections with Instances */}
+            {userDefinedSections.map((section, sectionIndex) => {
+              // Group fields by instance number for this section
+              const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
+
+              if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
+
+              // Get instances from the section
+              const instances = section.instances || [];
+
+              return (
+                <React.Fragment key={section.id}>
+                  {instances.map((instance, instanceIndex) => {
+                    // Get fields for this specific instance
+                    const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
+
+                    return (
+                      <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
+                        <Grid lg={12}>
+                          <Card>
+                            <CardContent
+                              sx={{
+                                '&.MuiCardContent-root': {
+                                  padding: '24px ',
+                                },
+                              }}
+                            >
+                              <Stack>
+                                <Typography variant='h6'>
+                                  {loading ? (
+                                    <Skeleton width={150} height={30} />
+                                  ) : (
+                                    <>
+                                      {section.displayName || section.sectionName}
+                                      {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                    </>
+                                  )}
+                                </Typography>
+                                <Typography variant='body2'>
+                                  {loading ? (
+                                    <Skeleton width={300} height={30} />
+                                  ) : (
+                                    section.hintText || 'Customized location details based on specific requirements'
+                                  )}
+                                </Typography>
+                              </Stack>
+                              <Grid mt={1} container spacing={3}>
+                                <Grid xs={12} md={12}>
+                                  <Stack spacing={2}>
+                                    <Grid container spacing={3}>
+                                      {instanceFields.map((field, fieldIndex) => {
+                                        return (
+                                          <CustomEditableInputFields
+                                            loadingState={loading}
+                                            key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
+                                            inputLabel={field?.label}
+                                            value={field?.value}
+                                            inputFieldName={field?.name}
+                                            required={field?.required}
+                                            readOnly={isEdit}
+                                            gridWidthLG={4}
+                                            gridWidthMD={6}
+                                            onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                            onChange={event => {
+                                              formikUserDefined.handleChange(event);
+                                              handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                            }}
+                                            onBlur={formikUserDefined.handleBlur}
+                                            error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
+                                            options={field?.options}
+                                            isMaxLength={!!field.maxLength}
+                                            maxLength={field?.maxLength}
+                                            type={field?.type}
+                                            typeId={field?.typeId}
+                                            isDisable={!isEdit}
+                                          />
+                                        );
+                                      })}
+                                    </Grid>
+                                  </Stack>
+                                </Grid>
+                              </Grid>
+                            </CardContent>
+                          </Card>
+                        </Grid>
                       </Grid>
-                    </Grid>
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
             <Grid container spacing={4}>
               <Grid lg={12} md={12} pb={0}>
                 <Card>
@@ -1552,14 +1767,21 @@ const Page = () => {
                               <Skeleton width='100%' height={272} />
                             ) : (
                               <iframe
-                                src='https://maps.google.com/maps?q=4481%20County%20Rd%20suite%20772,%20Linden,%20FL&t=&z=14&ie=UTF8&iwloc=B&output=embed'
+                                src={
+                                  'https://www.google.com/maps/embed/v1/place?key=' +
+                                  googleMapsAPIKey +
+                                  '&zoom=16&q=' +
+                                  currentLatitude +
+                                  ',' +
+                                  currentLongitude
+                                }
                                 style={{
                                   width: '100%',
                                   height: tabletSize ? '115%' : '150%',
                                   objectFit: 'cover',
                                   borderRadius: '15px',
                                 }}
-                                loading='eager'
+                                loading='lazy'
                                 frameBorder={0}
                                 allowFullScreen
                                 aria-hidden={false}
