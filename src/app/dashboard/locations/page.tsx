@@ -1528,6 +1528,7 @@ const Page = () => {
       flex: 0.1,
       display: 'flex',
       type: 'singleSelect',
+      valueOptions: getFilterOptions('locationTypeName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1858,26 +1859,21 @@ const Page = () => {
                 sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
                 columns: {
                   columnVisibilityModel: {
-                    latitude: false,
-                    longitude: false,
-                    address: false,
-                    siteStatus: false,
-                    structureType: false,
-                    structureHeight: false,
-                    coTowerOwner: false,
-                    coAssetSiteNumber: false,
-                    siteAccessCombo: false,
-                    rfAntennaPanelCount: false,
-                    coUtilityCompanyName: false,
-                    ndUtilityAccountNumber: false,
-                    ndUtilityPhone: false,
+                    stateName: false,
+                    cityName: false,
+                    regionName: false,
+                    ownerName: false,
+                    statusName: false,
                   },
                 },
               }}
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: ConditionalNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
+                noRowsOverlay: CustomNoResultOverlay,
+                noResultsOverlay: CustomNoRowsOverlay({
+                  text: 'No locations have been created yet. ',
+                  description: 'Use the + Create button to create the first location in the system',
+                }),
               }}
               slotProps={{
                 panel: {
