@@ -4,14 +4,14 @@
 const loadEnvironmentConfig = () => {
   const env = process.env.NODE_ENV || 'development';
   const targetEnv = process.env.TARGET_ENV || env;
-  
+
   // Load environment-specific .env file
   if (targetEnv === 'qa' && env === 'production') {
     require('dotenv').config({ path: '.env.qa' });
   } else if (targetEnv === 'production' && env === 'production') {
     require('dotenv').config({ path: '.env.production' });
   }
-  
+
   // Always load .env.local for overrides (highest priority)
   require('dotenv').config({ path: '.env.local' });
 };
@@ -41,10 +41,10 @@ const getSecurityHeaders = () => {
   const env = process.env.NEXT_PUBLIC_ENV || 'development';
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
   const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
-  
+
   // Base CSP for all environments
   let connectSrc = `'self' ${apiUrl} ${wsUrl}`;
-  
+
   // Add environment-specific domains
   if (env === 'qa') {
     connectSrc += ' https://*.augmentgroup.ai wss://*.augmentgroup.ai';
@@ -93,8 +93,8 @@ const getSecurityHeaders = () => {
 
 const securityHeaders = getSecurityHeaders();
 
-
-const nextConfig={
+const nextConfig = {
+  reactStrictMode: false,
   transpilePackages: ['ui'],
   output: 'standalone',
   typescript: {
@@ -115,10 +115,10 @@ const nextConfig={
       test: /\.(test|spec)\.(ts|tsx|js|jsx)$/,
       use: 'ignore-loader',
     });
-    
+
     return config;
   },
-}
+};
 
 // const nextConfig = {
 //   reactStrictMode: true,
@@ -140,13 +140,13 @@ const nextConfig={
 //       allowedOrigins: (() => {
 //         const env = process.env.NEXT_PUBLIC_ENV || 'development';
 //         const baseOrigins = ['localhost:3000', 'localhost:3002'];
-//        
+//
 //         if (env === 'qa') {
 //           return [...baseOrigins, 'qa.augmentgroup.ai'];
 //         } else if (env === 'production') {
 //           return [...baseOrigins, 'app.augmentgroup.ai'];
 //         }
-//        
+//
 //         return baseOrigins;
 //       })(),
 //     },
@@ -219,7 +219,6 @@ const nextConfig={
 // };
 
 module.exports = nextConfig;
-
 
 // module.exports = {
 //   transpilePackages: ['ui'],
