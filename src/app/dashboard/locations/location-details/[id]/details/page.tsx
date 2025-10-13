@@ -54,13 +54,7 @@ import { useParams } from 'next/navigation';
 import { locationsApi } from '@/app/api/locations';
 import { HttpStatusCode } from 'axios';
 import { googleMapConfig } from '@/config';
-import {
-  FieldsMapper,
-  FieldsMapperWithInstance,
-  LocationDetailsDTO,
-  Field as LocationField,
-  Section, CoreFieldDefaultIds,
-} from '@/types/location-types';
+import { FieldsMapper, FieldsMapperWithInstance, LocationDetailsDTO, Field as LocationField, Section, CoreFieldDefaultIds } from '@/types/location-types';
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -335,7 +329,7 @@ const Country = [
   { id: 50, name: 'Congo, The Democratic Republic of the', code: 'CD' },
   { id: 51, name: 'Cook Islands', code: 'CK' },
   { id: 52, name: 'Costa Rica', code: 'CR' },
-  { id: 53, name: 'Cote D\'Ivoire', code: 'CI' },
+  { id: 53, name: "Cote D'Ivoire", code: 'CI' },
   { id: 54, name: 'Croatia', code: 'HR' },
   { id: 55, name: 'Cuba', code: 'CU' },
   { id: 56, name: 'Cyprus', code: 'CY' },
@@ -397,11 +391,11 @@ const Country = [
   { id: 112, name: 'Kazakhstan', code: 'KZ' },
   { id: 113, name: 'Kenya', code: 'KE' },
   { id: 114, name: 'Kiribati', code: 'KI' },
-  { id: 115, name: 'Korea, Democratic People\'S Republic of', code: 'KP' },
+  { id: 115, name: "Korea, Democratic People'S Republic of", code: 'KP' },
   { id: 116, name: 'Korea, Republic of', code: 'KR' },
   { id: 117, name: 'Kuwait', code: 'KW' },
   { id: 118, name: 'Kyrgyzstan', code: 'KG' },
-  { id: 119, name: 'Lao People\'S Democratic Republic', code: 'LA' },
+  { id: 119, name: "Lao People'S Democratic Republic", code: 'LA' },
   { id: 120, name: 'Latvia', code: 'LV' },
   { id: 121, name: 'Lebanon', code: 'LB' },
   { id: 122, name: 'Lesotho', code: 'LS' },
@@ -785,27 +779,53 @@ const Page = () => {
   const storedIsEdit = localStorage.getItem('isEdit');
   const [isEdit, setEdit] = useState<boolean>(storedIsEdit ? JSON.parse(storedIsEdit) : false);
 
-  // Mapper function to transform Field[] to FieldsMapper[]
+  /**
+   * Optimized mapper function to transform Field[] to FieldsMapper[]
+   * Time Complexity: O(n × m) where n = fields, m = avg dropdown values
+   * Space Complexity: O(n × m)
+   */
   const mapFieldsToFieldsMapper = (fields: LocationField[], instanceNumber?: number): FieldsMapperWithInstance[] => {
-    return fields.map(field => ({
-      id: field.locationFieldTemplateId || field.id,
-      label: field.fieldAlias || field.displayName || '',
-      value: field.value,
-      validationPattern: field.dataType.validationRegex || '',
-      required: field.isRequired ?? false,
-      isActive: field.isActive ?? false,
-      name: field.fieldName || '',
-      options: field.dropdownGroup?.values?.map((value, index) => ({
-        id: value.id ? value.id : index,
-        name: value.displayText || '',
-      })),
-      type: field.dataType?.displayName || field.dataTypeName,
-      fieldName: field.dataType?.fieldName,
-      typeId: field.dataType?.id,
-      maxLength: field.dataType?.maxLength,
-      instanceNumber: instanceNumber,
-      originalFieldId: field.id,
-    }));
+    // Pre-allocate array with known size for better memory performance
+    const result: FieldsMapperWithInstance[] = new Array(fields.length);
+
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i];
+      const dataType = field.dataType; // Cache nested object reference
+      const dropdownGroup = field.dropdownGroup; // Cache nested object reference
+
+      // Process dropdown options only if they exist (early return pattern)
+      let options: { id: number | string; name: string }[] | undefined = undefined;
+      if (dropdownGroup?.values) {
+        const values = dropdownGroup.values;
+        options = new Array(values.length);
+        for (let j = 0; j < values.length; j++) {
+          const value = values[j];
+          options[j] = {
+            id: value.id ?? j,
+            name: value.displayText || '',
+          };
+        }
+      }
+
+      result[i] = {
+        id: field.locationFieldTemplateId || field.id,
+        label: field.fieldAlias || field.displayName || '',
+        value: field.value,
+        validationPattern: dataType?.validationRegex || '',
+        required: field.isRequired ?? false,
+        isActive: field.isActive ?? false,
+        name: field.fieldName || '',
+        options: options,
+        type: dataType?.displayName || field.dataTypeName,
+        fieldName: dataType?.fieldName,
+        typeId: dataType?.id,
+        maxLength: dataType?.maxLength,
+        instanceNumber: instanceNumber,
+        originalFieldId: field.id,
+      };
+    }
+
+    return result;
   };
 
   // Function to fetch location details
@@ -814,9 +834,13 @@ const Page = () => {
       console.log('🔄 Fetching location details for ID:', currentLocationId);
 
       let locationDetails = await locationsApi.fetchLocationDetails(currentLocationId);
-      
-      locationDetails.latitude = parseFloat(locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Latitude).value);
-      locationDetails.longitude = parseFloat(locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude).value);
+
+      locationDetails.latitude = parseFloat(
+        locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Latitude).value
+      );
+      locationDetails.longitude = parseFloat(
+        locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude).value
+      );
 
       console.log('✅ Location details fetched successfully:', locationDetails);
       console.log('📍 Location code from API:', locationDetails.locationCode);
@@ -836,8 +860,8 @@ const Page = () => {
 
       // Process system-defined section
       const systemDefinedSection = locationDetails.sections.find(x => x.isSystemSection == true);
-      if (systemDefinedSection && systemDefinedSection.instances && systemDefinedSection.instances.length > 0) {
-        const systemFields = systemDefinedSection.instances[0].fields;
+      if (systemDefinedSection) {
+        const systemFields = systemDefinedSection.fields;
         setSystemDefinedFields(mapFieldsToFieldsMapper(systemFields));
       }
 
@@ -864,7 +888,6 @@ const Page = () => {
         }
       });
       setUserDefinedFieldsFromAPI(allUserFields);
-
     } catch (error) {
       console.error('❌ Error fetching location details:', error);
       // Handle error appropriately
@@ -1244,7 +1267,7 @@ const Page = () => {
         ...acc,
         [field.name]: true,
       }),
-      {},
+      {}
     );
     formikInstance.setTouched(touchedFields);
   };
@@ -1405,20 +1428,20 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack direction="row" justifyItems="center" alignItems="center" gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
-                  <Link color="text.primary" component={RouterLink} href={paths.dashboard.locations.index} variant="h2">
+              <Stack direction='row' justifyItems='center' alignItems='center' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.index} variant='h2'>
                     Locations
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
                     }}
                   >
-                    <Stack direction="row" justifyItems="center" alignItems="center" gap={2}>
+                    <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
                       <Typography
                         sx={{
                           fontWeight: 700,
@@ -1435,7 +1458,7 @@ const Page = () => {
             </>
           }
           showProjectInfo={false}
-        />,
+        />
       );
     }
     const emptyLocationFields = locationInformationFields
@@ -1491,13 +1514,10 @@ const Page = () => {
             }}
             autoHide={true}
           >
-            <Stack width={'100%'} mt={2} alignItems="center" justifyContent="space-between" direction="row" mb={2}
-                   px={1}>
+            <Stack width={'100%'} mt={2} alignItems='center' justifyContent='space-between' direction='row' mb={2} px={1}>
               <Stack spacing={0.5}>
-                <Typography variant="h6">{loading ?
-                  <Skeleton height={30} width={150} /> : 'Location Details'}</Typography>
-                <Typography variant="body2">{loading ?
-                  <Skeleton width={250} /> : 'View comprehensive location details'}</Typography>
+                <Typography variant='h6'>{loading ? <Skeleton height={30} width={150} /> : 'Location Details'}</Typography>
+                <Typography variant='body2'>{loading ? <Skeleton width={250} /> : 'View comprehensive location details'}</Typography>
               </Stack>
               {!isEdit && (
                 <Stack gap={2} sx={{ flexDirection: 'row' }}>
@@ -1522,20 +1542,20 @@ const Page = () => {
                     <Skeleton width={110} height={60} />
                   ) : (
                     <Button
-                      aria-controls="simple-menu"
-                      aria-haspopup="true"
+                      aria-controls='simple-menu'
+                      aria-haspopup='true'
                       endIcon={
                         <SvgIcon>
                           <ChevronDownIcon />
                         </SvgIcon>
                       }
-                      variant="outlined"
+                      variant='outlined'
                       onClick={handleClick}
                     >
                       Actions
                     </Button>
                   )}
-                  <Menu id="simple-menu" anchorEl={anchorEl} keepMounted open={Boolean(anchorEl)} onClose={handleClose}>
+                  <Menu id='simple-menu' anchorEl={anchorEl} keepMounted open={Boolean(anchorEl)} onClose={handleClose}>
                     {!showData && hasEmptyFields && (
                       <MenuItem
                         onClick={() => {
@@ -1579,17 +1599,17 @@ const Page = () => {
                     }}
                   >
                     <Stack>
-                      <Typography variant="h6">{loading ?
-                        <Skeleton width={150} height={30} /> : 'Location Information'}</Typography>
-                      <Typography variant="body2">
-                        {loading ? <Skeleton width={300}
-                                             height={30} /> : 'The system-defined fields containing essential location details'}
+                      <Typography variant='h6'>{loading ? <Skeleton width={150} height={30} /> : 'Location Information'}</Typography>
+                      <Typography variant='body2'>
+                        {loading ? <Skeleton width={300} height={30} /> : 'The system-defined fields containing essential location details'}
                       </Typography>
                     </Stack>
                     <Grid mt={1} container spacing={3}>
                       <Grid xs={12} md={12}>
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
+                            <code>{JSON.stringify(systemDefinedFields)}</code>
+
                             {systemDefinedFields.map((field, index) => {
                               return (
                                 <CustomEditableInputFields
@@ -1644,8 +1664,7 @@ const Page = () => {
                     const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
 
                     return (
-                      <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2}
-                            key={`${section.id}-instance-${instance.instanceNumber}`}>
+                      <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
                         <Grid lg={12}>
                           <Card>
                             <CardContent
@@ -1656,7 +1675,7 @@ const Page = () => {
                               }}
                             >
                               <Stack>
-                                <Typography variant="h6">
+                                <Typography variant='h6'>
                                   {loading ? (
                                     <Skeleton width={150} height={30} />
                                   ) : (
@@ -1666,9 +1685,12 @@ const Page = () => {
                                     </>
                                   )}
                                 </Typography>
-                                <Typography variant="body2">
-                                  {loading ? <Skeleton width={300}
-                                                       height={30} /> : section.hintText || 'Customized location details based on specific requirements'}
+                                <Typography variant='body2'>
+                                  {loading ? (
+                                    <Skeleton width={300} height={30} />
+                                  ) : (
+                                    section.hintText || 'Customized location details based on specific requirements'
+                                  )}
                                 </Typography>
                               </Stack>
                               <Grid mt={1} container spacing={3}>
@@ -1727,11 +1749,9 @@ const Page = () => {
                     }}
                   >
                     <Stack>
-                      <Typography variant="h6"> {loading ?
-                        <Skeleton width={150} height={30} /> : 'Location Map'}</Typography>
-                      <Typography variant="body2">
-                        {loading ? <Skeleton width={300}
-                                             height={30} /> : 'Visualize location details on the map for enhanced geographical insights'}
+                      <Typography variant='h6'> {loading ? <Skeleton width={150} height={30} /> : 'Location Map'}</Typography>
+                      <Typography variant='body2'>
+                        {loading ? <Skeleton width={300} height={30} /> : 'Visualize location details on the map for enhanced geographical insights'}
                       </Typography>
                     </Stack>
                     <Grid mt={1} container spacing={3}>
@@ -1744,13 +1764,13 @@ const Page = () => {
                         >
                           <>
                             {loading ? (
-                              <Skeleton width="100%" height={272} />
+                              <Skeleton width='100%' height={272} />
                             ) : (
                               <iframe
                                 src={
                                   'https://www.google.com/maps/embed/v1/place?key=' +
                                   googleMapsAPIKey +
-                                  '&zoom=11&q=' +
+                                  '&zoom=16&q=' +
                                   currentLatitude +
                                   ',' +
                                   currentLongitude
@@ -1761,7 +1781,7 @@ const Page = () => {
                                   objectFit: 'cover',
                                   borderRadius: '15px',
                                 }}
-                                loading="lazy"
+                                loading='lazy'
                                 frameBorder={0}
                                 allowFullScreen
                                 aria-hidden={false}
@@ -1796,11 +1816,11 @@ const Page = () => {
                       <FontAwesomeIcon icon={faTriangleExclamation} />
                     </SvgIcon>
                     <Stack>
-                      <Typography variant="h6" color={'#F04438'}>
+                      <Typography variant='h6' color={'#F04438'}>
                         Required Data
                       </Typography>
-                      <Typography variant="body2">Please complete all mandatory fields to proceed.</Typography>
-                      <Typography variant="body2" sx={{ mt: '5px' }}>
+                      <Typography variant='body2'>Please complete all mandatory fields to proceed.</Typography>
+                      <Typography variant='body2' sx={{ mt: '5px' }}>
                         Missing data:
                       </Typography>
                     </Stack>
@@ -1815,7 +1835,7 @@ const Page = () => {
                     <Stack gap={1.5}>
                       {emptyFields.map(field => (
                         <CustomRouterLink key={field} href={`#${field}`}>
-                          <Stack direction="row" gap={1} justifyItems="center" alignItems="center">
+                          <Stack direction='row' gap={1} justifyItems='center' alignItems='center'>
                             {/* <SvgIcon
                               sx={{
                                 height: '20px',
@@ -1830,7 +1850,7 @@ const Page = () => {
                               />
                             </SvgIcon> */}
                             <Typography
-                              variant="body1"
+                              variant='body1'
                               sx={{
                                 //fontWeight: filledFields.includes(field) ? 300 : 500,
                                 fontWeight: 500,
@@ -1847,7 +1867,7 @@ const Page = () => {
                       ))}
                       {emptyUserDefinedFields.map(field => (
                         <CustomRouterLink key={field} href={`#${field}`}>
-                          <Stack direction="row" gap={1} justifyItems="center" alignItems="center">
+                          <Stack direction='row' gap={1} justifyItems='center' alignItems='center'>
                             {/* <SvgIcon
                               sx={{
                                 height: '20px',
@@ -1866,7 +1886,7 @@ const Page = () => {
                               />
                             </SvgIcon> */}
                             <Typography
-                              variant="body1"
+                              variant='body1'
                               sx={{
                                 fontWeight: 500,
                                 textDecoration: 'none !important',
@@ -1882,20 +1902,20 @@ const Page = () => {
                       ))}
                     </Stack>
                   </Scrollbar>
-                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Stack direction='row' justifyContent='space-between' alignItems='center'>
                     <Box sx={{ cursor: 'pointer' }}>
-                      <Stack direction="row" gap={0} justifyContent="center" alignItems="center">
+                      <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
                         <IconButton>
-                          <FontAwesomeIcon icon={faChevronLeft} fontSize="18px" />
+                          <FontAwesomeIcon icon={faChevronLeft} fontSize='18px' />
                         </IconButton>
-                        <Typography variant="caption">Previous</Typography>
+                        <Typography variant='caption'>Previous</Typography>
                       </Stack>
                     </Box>
                     <Box sx={{ cursor: 'pointer' }}>
-                      <Stack direction="row" gap={0} justifyContent="center" alignItems="center">
-                        <Typography variant="caption">Next</Typography>
+                      <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
+                        <Typography variant='caption'>Next</Typography>
                         <IconButton>
-                          <FontAwesomeIcon icon={faChevronRight} fontSize="18px" />
+                          <FontAwesomeIcon icon={faChevronRight} fontSize='18px' />
                         </IconButton>
                       </Stack>
                     </Box>
@@ -1918,10 +1938,9 @@ const Page = () => {
             zIndex: 1,
           }}
         >
-          <Grid mt={2} xl={12} lg={12} xs={12} sx={{ margin: '0 auto' }} display="flex" gap={2}
-                justifyContent="flex-end">
+          <Grid mt={2} xl={12} lg={12} xs={12} sx={{ margin: '0 auto' }} display='flex' gap={2} justifyContent='flex-end'>
             <Button
-              variant="outlined"
+              variant='outlined'
               onClick={() => {
                 setCancelDialogOpen(true);
               }}
@@ -1929,9 +1948,9 @@ const Page = () => {
               Cancel
             </Button>
             <Button
-              aria-controls="simple-menu"
-              aria-haspopup="true"
-              variant="contained"
+              aria-controls='simple-menu'
+              aria-haspopup='true'
+              variant='contained'
               onClick={() => {
                 handleSave();
                 //   setDialogOpen(true);
@@ -1947,7 +1966,7 @@ const Page = () => {
           isOpen={isDialogOpen}
           onClose={handleDialogClose}
           icon={faTriangleExclamation}
-          iconBackgroundColor="#f79009"
+          iconBackgroundColor='#f79009'
           title={'Save Location Details ?'}
           content={'Are you sure you want to save Location details?'}
           button1Text={'No'}
@@ -1968,11 +1987,11 @@ const Page = () => {
         isOpen={isCancelDialogOpen}
         onClose={handleClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="#f79009"
-        title="Discard"
-        content="Are you sure you want to discard the changes? All changes will be lost."
-        button1Text="No"
-        button2Text="Yes"
+        iconBackgroundColor='#f79009'
+        title='Discard'
+        content='Are you sure you want to discard the changes? All changes will be lost.'
+        button1Text='No'
+        button2Text='Yes'
         Button1={handleClose}
         Button2={() => {
           setOnEmptySave(false);
@@ -1985,32 +2004,30 @@ const Page = () => {
         isOpen={isDeleteOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Location ?'}
         // title={'Are you sure you want to delete the selected location(s)?'}
         content={
           <>
-            <Typography variant="body2">Note: Deleting these location(s) will remove all the data associated with them,
-              including:</Typography>
+            <Typography variant='body2'>Note: Deleting these location(s) will remove all the data associated with them, including:</Typography>
             <Stack pl={2.3}>
               <List sx={{ listStyleType: 'disc', pt: 0 }}>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Projects</Typography>
+                  <Typography variant='body2'>Projects</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Tickets</Typography>
+                  <Typography variant='body2'>Tickets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Assets</Typography>
+                  <Typography variant='body2'>Assets</Typography>
                 </ListItem>
                 <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                  <Typography variant="body2">Media</Typography>
+                  <Typography variant='body2'>Media</Typography>
                 </ListItem>
               </List>
             </Stack>
-            <Typography variant="body2">
-              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any
-              search or filters across the system
+            <Typography variant='body2'>
+              The location(s) will also not be seen on any dashboards or analytics and neither will they appear in any search or filters across the system
             </Typography>
           </>
         }
