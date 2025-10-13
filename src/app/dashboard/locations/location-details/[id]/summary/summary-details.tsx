@@ -26,7 +26,7 @@ import {
   Divider,
   Chip,
 } from '@mui/material';
-import { faListCheck, faSignalStrong, faTicket, faTowerCell, faWarehouse } from '@fortawesome/pro-light-svg-icons';
+import { faListCheck, faMemoCircleInfo, faServer, faSignalStrong, faTicket, faTowerCell, faWarehouse } from '@fortawesome/pro-light-svg-icons';
 import { faLocationDot } from '@fortawesome/pro-solid-svg-icons';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
@@ -118,8 +118,8 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
   const internalLoading = useLoadingDelay(1000);
   const loading = externalLoading || internalLoading;
   const theme = useTheme();
-  
-  const googleMapsAPIKey=googleMapConfig.apiKey;
+
+  const googleMapsAPIKey = googleMapConfig.apiKey;
 
   // Helper function to handle null/undefined values
   const getValueOrFallback = (value: any, fallback: string = '--'): string => {
@@ -686,6 +686,9 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   {!loading && nonRepeatableFields?.length === 0 ? (
                     <Stack width='100%' justifyContent='center' alignItems='center' sx={{ minHeight: '200px' }}>
                       <Stack spacing={1} alignItems='center'>
+                        <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                          <FontAwesomeIcon icon={faMemoCircleInfo} />
+                        </SvgIcon>
                         <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', fontWeight: 'bold' }}>
                           No summary fields configured.
                         </Typography>
@@ -855,7 +858,14 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   />
                 ) : (
                   <iframe
-                    src={ 'https://www.google.com/maps/embed/v1/place?key='+googleMapsAPIKey+'&zoom=13&q='+getValueOrFallback(locationSummary?.coreFields?.latitude)+ ','+getValueOrFallback(locationSummary?.coreFields?.longitude)}
+                    src={
+                      'https://www.google.com/maps/embed/v1/place?key=' +
+                      googleMapsAPIKey +
+                      '&zoom=13&q=' +
+                      getValueOrFallback(locationSummary?.coreFields?.latitude) +
+                      ',' +
+                      getValueOrFallback(locationSummary?.coreFields?.longitude)
+                    }
                     style={{
                       width: '100%',
                       height: '100%',
@@ -875,11 +885,17 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
       <Card sx={{ mt: 2 }}>
         <CardContent sx={{ padding: 0, paddingBottom: '0px !important' }}>
           {tableInstances.length === 0 ? (
-            <div style={{ minHeight: '255px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
-                No repeatable section data available.
+            <Stack direction='column' alignItems='center' gap={2} justifyContent='center' minHeight='255px'>
+              <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                <FontAwesomeIcon icon={faServer} />
+              </SvgIcon>
+              <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center', fontWeight: 'bold' }}>
+                No repeatable section selected for summary view.
               </Typography>
-            </div>
+              <Typography variant='body2' color='text.secondary' sx={{ textAlign: 'center' }}>
+                Choose one section in the category configuration to display its data here.
+              </Typography>
+            </Stack>
           ) : (
             <div style={{ minHeight: '255px' }}>
               <StyledDataGrid
