@@ -730,7 +730,7 @@ const Page = () => {
                   },
                 },
                 sorting: {
-                  sortModel: [{ field: 'name', sort: 'asc' }],
+                  sortModel: [{ field: 'createdAt', sort: 'desc' }],
                 },
               }}
               slots={{
