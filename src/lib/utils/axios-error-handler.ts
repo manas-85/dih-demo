@@ -63,7 +63,6 @@ export const handleApiError = (
     [key: number]: string;
   }
 ): ApiErrorResponse => {
-  debugger;
   const axiosError = error as any;
   // Server responded with error status
   if (axiosError?.response) {

@@ -948,7 +948,6 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                     searchPlaceholder: 'Search',
                     enableRealTimeFiltering: false,
                     onSearchSubmit: (searchValue: string) => {
-                      debugger;
                       setSearchValue(searchValue);
                     },
                   },

@@ -436,7 +436,6 @@ const Page = () => {
 
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = (fieldName: string) => {
-    debugger;
     const filterData = gridFilterOptions?.columns?.find(
       col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
     );

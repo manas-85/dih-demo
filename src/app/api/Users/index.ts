@@ -144,7 +144,6 @@ class UserApi {
   async createUser(request: CreateUserRequest): Promise<CreateUserResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
         console.log('🔄 Creating user...');
 
         const environmentPassing = env.api().baseUrl;
@@ -168,7 +167,6 @@ class UserApi {
           createdAt: data?.createdAt,
         });
       } catch (error) {
-        debugger;
         reject(handleApiError(error));
       }
     });

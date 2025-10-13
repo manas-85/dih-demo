@@ -458,7 +458,6 @@ const Page = () => {
         const statusCode = error?.status;
         let errorData = error?.error || error?.message;
 
-        debugger;
         if (error.status == HttpStatusCode.BadRequest) {
           console.log(error);
           let errorMessage = 'Bad Request - Invalid data provided';
@@ -623,7 +622,6 @@ const Page = () => {
         const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
 
-        debugger;
         const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
 
         // Process user-defined sections and their fields
@@ -648,7 +646,6 @@ const Page = () => {
           }
         });
 
-        debugger;
         setUserDefinedSections(userDefinedSections);
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);

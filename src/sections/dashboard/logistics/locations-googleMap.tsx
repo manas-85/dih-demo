@@ -32,7 +32,7 @@ interface StyledSelectWrapperProps {
 }
 
 const MarkerDetailDrawer = styled.div.withConfig({
-  shouldForwardProp: (prop) => prop !== 'show',
+  shouldForwardProp: prop => prop !== 'show',
 })<{ show: boolean }>`
   position: absolute;
   top: 0;
@@ -76,7 +76,7 @@ export interface LocationData {
   siteStatus?: string;
   city?: string;
   state?: string;
-  code?:any;
+  code?: any;
   region?: string;
 }
 
@@ -278,7 +278,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds);
       }, 1500); // 1.5 second debounce
     },
-    [],
+    []
   );
 
   /**
@@ -292,7 +292,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     bounds: google.maps.LatLngBounds,
     incomingSouthernWestBounds: google.maps.LatLng,
     incomingNorthEasterBounds: google.maps.LatLng,
-    searchQuery?: string,
+    searchQuery?: string
   ) => {
     // Prevent multiple simultaneous API calls
     if (isLoadingCoordinates) {
@@ -345,7 +345,6 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
       const statusCode = error?.status;
       let errorData = error?.error || error?.message;
 
-      debugger;
       if (error.status == HttpStatusCode.BadRequest) {
         console.log(error);
         let errorMessage = 'Bad Request - Invalid data provided';
@@ -402,35 +401,35 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const filteredLocationData = locationsChecked
     ? lastSelectedFilter === 'region' && selectedRegions.length > 0
       ? allLocations.filter(
-        location =>
-          location.region &&
-          selectedRegions.includes(location.region) &&
-          (!selectedStates.length || (location.state && selectedStates.includes(location.state))) &&
-          (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType))),
-      )
+          location =>
+            location.region &&
+            selectedRegions.includes(location.region) &&
+            (!selectedStates.length || (location.state && selectedStates.includes(location.state))) &&
+            (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType)))
+        )
       : lastSelectedFilter === 'state' && selectedStates.length > 0
         ? allLocations.filter(
-          location =>
-            location.state &&
-            selectedStates.includes(location.state) &&
-            (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
-            (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType))),
-        )
+            location =>
+              location.state &&
+              selectedStates.includes(location.state) &&
+              (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
+              (!selectedLocationType.length || (location.locationType && selectedLocationType.includes(location.locationType)))
+          )
         : lastSelectedFilter === 'locationType' && selectedLocationType.length > 0
           ? allLocations.filter(
-            location =>
-              location.locationType &&
-              selectedLocationType.includes(location.locationType) &&
-              (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
-              (!selectedStates.length || (location.state && selectedStates.includes(location.state))),
-          )
+              location =>
+                location.locationType &&
+                selectedLocationType.includes(location.locationType) &&
+                (!selectedRegions.length || (location.region && selectedRegions.includes(location.region))) &&
+                (!selectedStates.length || (location.state && selectedStates.includes(location.state)))
+            )
           : selectedRegions.length > 0 || selectedStates.length > 0 || selectedLocationType.length > 0
             ? allLocations.filter(
-              location =>
-                (selectedRegions.length > 0 ? location.region && selectedRegions.includes(location.region) : true) &&
-                (selectedStates.length > 0 ? location.state && selectedStates.includes(location.state) : true) &&
-                (selectedLocationType.length > 0 ? location.locationType && selectedLocationType.includes(location.locationType) : true),
-            )
+                location =>
+                  (selectedRegions.length > 0 ? location.region && selectedRegions.includes(location.region) : true) &&
+                  (selectedStates.length > 0 ? location.state && selectedStates.includes(location.state) : true) &&
+                  (selectedLocationType.length > 0 ? location.locationType && selectedLocationType.includes(location.locationType) : true)
+              )
             : allLocations
     : [];
 
@@ -529,8 +528,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                 <span style={boldTextStyle}>State:</span> {selectedLocation.state}
               </p>
               <p style={paragraphStyle}>
-                <span
-                  style={boldTextStyle}>Coordinates:</span> {selectedLocation.latitude?.toFixed(6)}, {selectedLocation.longitude?.toFixed(6)}
+                <span style={boldTextStyle}>Coordinates:</span> {selectedLocation.latitude?.toFixed(6)}, {selectedLocation.longitude?.toFixed(6)}
               </p>
             </div>
           </InfoWindow>
@@ -542,7 +540,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
                 <FontAwesomeIcon icon={faChevronLeft} />
               </BackArrow>
               <Stack spacing={1} mt={2}>
-                <Typography sx={{ mb: '16px !important' }} variant="h6">
+                <Typography sx={{ mb: '16px !important' }} variant='h6'>
                   Location Details
                 </Typography>
                 <Typography>
