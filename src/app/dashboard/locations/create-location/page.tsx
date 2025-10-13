@@ -25,6 +25,7 @@ import {
   Card,
   CardContent,
   Chip,
+  CircularProgress,
   InputAdornment,
   Link,
   Stack,
@@ -53,6 +54,8 @@ import {
   Section,
   CreateLocationRequest,
   CreateLocationResponse,
+  EmptyFieldInfo,
+  FieldsMapperWithInstance,
 } from '@/types/location-types';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
 import AddIcon from '@mui/icons-material/Add';
@@ -119,19 +122,6 @@ interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
 }
 
-// Extended FieldsMapper to track instance information
-interface FieldsMapperWithInstance extends FieldsMapper {
-  instanceNumber?: number;
-  originalFieldId?: string;
-}
-
-// Type for tracking empty fields with section info
-interface EmptyFieldInfo {
-  label: string;
-  sectionName?: string;
-  instanceNumber?: number;
-}
-
 const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -168,6 +158,7 @@ const Page = () => {
   const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapperWithInstance[]>([]);
   const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
   const [newLocationId, setNewLocationId] = useState<string | null>(null);
+  const [isLoadingCreation, setIsLoadingCreation] = useState<boolean>(false);
 
   // Track section instances: { sectionId: number of instances }
   const [sectionInstances, setSectionInstances] = useState<{ [sectionId: string]: number }>({});
@@ -219,7 +210,7 @@ const Page = () => {
 
   const handleOnOK = () => {
     handleDialogClose();
-    router.push(paths.dashboard.locations.summary.index);
+    router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/summary');
   };
   const setAllFieldsTouched = (fields: any, formikInstance: any) => {
     const touchedFields = fields.reduce(
@@ -445,15 +436,20 @@ const Page = () => {
       payload.cityId = systemDefinedFields.find(x => x.name == 'City')?.value?.toString();
       payload.stateId = systemDefinedFields.find(x => x.name == 'State')?.value?.toString();
       payload.ownerId = systemDefinedFields.find(x => x.name == 'locationCode')?.value?.toString();
+      payload.statusId = systemDefinedFields.find(x => x.name == 'Status')?.value?.toString();
       payload.attachment = systemDefinedFields.find(x => x.name == 'Attachment')?.value?.toString();
+      payload.locationCategoryId = selectedCategory.id;
+      payload.locationTypeId = selectedType.id;
 
       console.log('Mapped payload:', JSON.stringify(payload, null, 2));
 
       try {
+        setIsLoadingCreation(true);
         var locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
         setNewLocationId(locationCreationResponse.id ?? '');
         // console.log('Location creation response:', JSON.stringify(locationCreationResponse, null, 2));
         setDialogOpen(true);
+        setIsLoadingCreation(false);
       } catch (error) {
         const statusCode = error?.status;
         let errorData = error?.error || error?.message;
@@ -477,6 +473,7 @@ const Page = () => {
           const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
           showSnackbar('warning', errorMessage);
         }
+        setIsLoadingCreation(false);
       }
 
       // setDialogOpen(true);
@@ -623,11 +620,9 @@ const Page = () => {
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
 
         const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
-
         // Process user-defined sections and their fields
         const allUserDefinedFields: FieldsMapperWithInstance[] = [];
         const initialSectionInstances: { [sectionId: string]: number } = {};
-
         userDefinedSections.forEach(section => {
           if (section.isActive && section.fields) {
             const sectionFields = section.fields.filter(field => field.isActive);
@@ -646,6 +641,7 @@ const Page = () => {
           }
         });
 
+        debugger;
         setUserDefinedSections(userDefinedSections);
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
@@ -790,7 +786,7 @@ const Page = () => {
         </Grid>
       </Grid>
 
-      {selectedType && selectedCategory && (
+      {selectedType && selectedCategory && systemDefinedFields.length > 0 && (
         <>
           <Grid container spacing={2}>
             <Grid lg={onEmptySave ? 9 : 12}>
@@ -1118,13 +1114,14 @@ const Page = () => {
               <Button
                 type='submit'
                 variant='contained'
-                // disabled={!formik.isValid || !formik.dirty}
+                disabled={isLoadingCreation}
                 onClick={() => {
                   handleCreate();
                   // setDialogOpen(true);
                 }}
+                startIcon={isLoadingCreation ? <CircularProgress size={20} color='inherit' /> : null}
               >
-                Create
+                {isLoadingCreation ? 'Creating...' : 'Create'}
               </Button>
             </Stack>
           </Grid>

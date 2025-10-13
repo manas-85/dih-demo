@@ -1462,9 +1462,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             margin: '0 auto',
           }}
         >
-          Current Draft ID : {JSON.stringify(currentDraftId)}
-          <br />
-          Current Category ID: {JSON.stringify(selectedCategoryId)}
+          {/*Current Draft ID : {JSON.stringify(currentDraftId)}*/}
+          {/*<br />*/}
+          {/*Current Category ID: {JSON.stringify(selectedCategoryId)}*/}
+
           <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
             <Button
               variant='text'

@@ -478,6 +478,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
         onBoundsChanged={onBoundsChanged}
         options={{
           mapTypeControl: true,
+          fullscreenControl: true,
           minZoom: 4,
           maxZoom: 20,
           mapTypeControlOptions: {

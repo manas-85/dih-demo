@@ -34,6 +34,7 @@ const VisuallyHiddenInput = styled('input')({
 export interface CustomEditableInputFieldProps {
   loadingState?: boolean;
   typeId?: string;
+  validationPattern?: string;
   inputLabel: string;
   value?: string | string[]; // Value can be string or string array
   inputFieldName?: string;
@@ -82,6 +83,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
   isMaxLength,
   maxLength,
   typeId,
+  validationPattern,
   type = 'text', // Default type is 'text'
   isDisable = false,
   triggerDocumentUpload,
@@ -201,7 +203,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
   return (
     <>
-      {/*{typeId}*/}
       {display && (
         <Grid lg={gridWidthLG} md={gridWidthMD} xs={gridWidthXS} sx={{ width: '100%' }}>
           {loadingState ? (
@@ -351,7 +352,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     onBlur={handleBlur}
                     onKeyDown={handleKeyPress}
                     type={'number'} // Pass the type prop here
-                    inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 20 }}
+                    inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 40 }}
                     {...(isMaxLength ? { multiline: true, rows: tabletSize && !mobileSize ? 1 : 2 } : { multiline: false, rows: 0 })} // Set rows to control height
                     InputProps={{ readOnly: !readOnly }}
                     sx={{
