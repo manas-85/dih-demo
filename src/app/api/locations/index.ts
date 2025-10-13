@@ -765,22 +765,36 @@ class LocationsApi {
   }
 
 
+  /**
+   * Fetch location details with sections and instances
+   * GET /api/v1/locations/{id}
+   * @param {string} incomingLocationId - The location ID to fetch
+   * @returns {Promise<LocationDetailsDTO>}
+   */
   async fetchLocationDetails(incomingLocationId?: string): Promise<LocationDetailsDTO> {
     return new Promise(async (resolve, reject) => {
       try {
+        console.log('🔄 Fetching location details...');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}`, apiVersion, 'GET');
+        const apiURL = createMultiOptionAPIString(
+          environmentPassing,
+          'locations',
+          `${incomingLocationId}`,
+          apiVersion
+        );
 
-        const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
-          headers: getHeaders(),
-        });
+        const data = await handleApiCall<LocationDetailsDTO>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
 
-        resolve(response.data);
+        resolve(data);
       } catch (error) {
         reject(handleApiError(error));
       }
