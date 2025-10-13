@@ -351,14 +351,14 @@ const Page = () => {
     //   sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
     //   filterModel: convertGridFilterToApiFilter(newFilterModel),
     // });
-    setFilterModel(convertGridFilterToApiFilter(newFilterModel));
+    setFilterModel(newFilterModel);
     // Track the filters that were just applied
     setPendingFilters(newFilterModel);
     // } catch (error) {
     //   // Silently handle filter errors - user will see stale data
     //   console.error('Filter error:', error);
     // }
-  }, 1000); // 1 second delay to batch filter changes
+  }, 500); // 0.5 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
   const onFilterChange = useCallback(
@@ -379,7 +379,6 @@ const Page = () => {
         else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
           debouncedFilterChange(newFilterModel);
         }
-        // setFilterModel(newFilterModel);
       }
     },
     [debouncedFilterChange, filterModel]
@@ -411,6 +410,14 @@ const Page = () => {
 
   // Convert MUI Grid types to API types
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
+    console.log({
+      items: gridFilter.items.map(item => ({
+        field: getApiFieldName(item.field),
+        operator: item.operator,
+        value: getApiValue(item.field, item.value),
+      })),
+      linkOperator: gridFilter.logicOperator,
+    });
     return {
       items: gridFilter.items.map(item => ({
         field: getApiFieldName(item.field),
