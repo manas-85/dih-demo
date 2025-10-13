@@ -63,8 +63,18 @@ export const handleApiError = (
     [key: number]: string;
   }
 ): ApiErrorResponse => {
-  debugger;
   const axiosError = error as any;
+
+  // Check if the request was cancelled
+  if (axios.isCancel(error) || axiosError?.code === 'ERR_CANCELED' || axiosError?.name === 'CanceledError') {
+    console.log('Request cancelled - newer request initiated');
+    return {
+      error: 'Request cancelled',
+      status: 0,
+      message: 'Request was cancelled',
+    };
+  }
+
   // Server responded with error status
   if (axiosError?.response) {
     const status = axiosError?.response?.status;

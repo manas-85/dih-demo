@@ -454,7 +454,6 @@ const Page = () => {
         const statusCode = error?.status;
         let errorData = error?.error || error?.message;
 
-        debugger;
         if (error.status == HttpStatusCode.BadRequest) {
           console.log(error);
           let errorMessage = 'Bad Request - Invalid data provided';

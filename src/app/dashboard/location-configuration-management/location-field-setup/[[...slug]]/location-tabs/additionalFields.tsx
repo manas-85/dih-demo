@@ -41,18 +41,7 @@ import {
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
-import {
-  faArrowRight,
-  faCheck,
-  faChevronDown,
-  faChevronUp,
-  faEdit,
-  faGear,
-  faLock,
-  faPencil,
-  faTimes,
-  faTrash,
-} from '@fortawesome/pro-light-svg-icons';
+import { faArrowRight, faCheck, faChevronDown, faChevronUp, faEdit, faGear, faLock, faPencil, faTimes, faTrash } from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
@@ -409,11 +398,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       prevFields.map(field =>
         field.id == fieldId
           ? {
-            ...field,
-            isActive: !field.isActive,
-          }
-          : field,
-      ),
+              ...field,
+              isActive: !field.isActive,
+            }
+          : field
+      )
     );
     handleCancelEdit();
   };
@@ -423,11 +412,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       prevFields.map(field =>
         field.id == fieldId
           ? {
-            ...field,
-            isRequired: !field.isRequired,
-          }
-          : field,
-      ),
+              ...field,
+              isRequired: !field.isRequired,
+            }
+          : field
+      )
     );
   };
 
@@ -444,11 +433,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       prevFields.map(field =>
         field.id == fieldId
           ? {
-            ...field,
-            fieldAlias: tempAlias,
-          }
-          : field,
-      ),
+              ...field,
+              fieldAlias: tempAlias,
+            }
+          : field
+      )
     );
     setEditingFieldId(null);
     setTempAlias('');
@@ -520,11 +509,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         handleMenuClose();
         showSnackbar('success', 'Category deleted successfully');
       } catch (error: any) {
-
         const statusCode = error?.status;
         let errorData = error?.error || error?.message;
 
-        debugger;
         if (error.status == HttpStatusCode.BadRequest) {
           console.log(error);
           let errorMessage = 'Bad Request - Invalid data provided';
@@ -540,13 +527,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           }
 
           showSnackbar('error', errorMessage);
-
         } else {
           const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
           showSnackbar('warning', errorMessage);
         }
-
-
       }
     }
   }, [editingChip, selectedChipView, chipViews, showSnackbar]);
@@ -570,13 +554,13 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             prev.map(chip =>
               chip.id === editingChipId
                 ? {
-                  ...chip,
-                  name: editingChipName,
-                  label: editingChipName,
-                  value: editingChipName.toLowerCase().replace(/\s+/g, '-'),
-                }
-                : chip,
-            ),
+                    ...chip,
+                    name: editingChipName,
+                    label: editingChipName,
+                    value: editingChipName.toLowerCase().replace(/\s+/g, '-'),
+                  }
+                : chip
+            )
           );
 
           setEditingChipId(null);
@@ -600,7 +584,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         const statusCode = error?.status;
         let errorData = error?.error || error?.message;
 
-        debugger;
         if (error.status == HttpStatusCode.BadRequest) {
           console.log(error);
           let errorMessage = 'Bad Request - Invalid data provided';
@@ -616,12 +599,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           }
 
           showSnackbar('error', errorMessage);
-
         } else {
           const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
           showSnackbar('warning', error?.error);
         }
-
       } finally {
       }
     }
@@ -658,7 +639,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         const statusCode = error?.status;
         let errorData = error?.error || error?.message;
 
-        debugger;
         if (error.status == HttpStatusCode.BadRequest) {
           console.log(error);
           let errorMessage = 'Bad Request - Invalid data provided';
@@ -674,7 +654,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           }
 
           showSnackbar('error', errorMessage);
-
         } else {
           const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
           showSnackbar('warning', error?.error);
@@ -705,18 +684,16 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setIsUserDefinedSectionsDirty(isDirty);
   }, []);
 
-
   /**
    *
    * @param combined
    * @param incomingSnackbarPrompt
    */
   const callingConfigurationPatch = async (combined: Section[], incomingSnackbarPrompt: boolean) => {
-
     const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
       currentDraftIdRef.current,
       selectedCategoryId,
-      combined,
+      combined
     )) as DataConfigurationDraftResponse;
 
     // Show success notification if enabled
@@ -733,8 +710,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     currentDraftIdRef.current = updatedDraftId;
     setHasUnsavedChanges(false);
     return updatedDraftId;
-
-
   };
   /**
    * Saves configuration changes as a draft to the backend API
@@ -767,7 +742,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    */
   const triggerDraftChanges = useCallback(
     async (incomingSnackbarPrompt: boolean = true): Promise<string | null> => {
-      debugger;
       // Find the system-defined section from the category configuration data
       const defaultSectionInstance = categoryConfigurationData.sections.find(x => x.isSystemDefined == true);
 
@@ -788,14 +762,13 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       let combined = [...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
 
       try {
-        debugger;
         // Determine whether to create a new draft or update an existing one
         if (currentDraftIdRef.current == null || currentDraftIdRef.current == '') {
           // Create a new configuration draft
           const responseDraft: DataConfigurationDraftResponse = (await APILocationTypeInstance.createConfigurationDraft(
             locationTypeId,
             selectedCategoryId,
-            combined,
+            combined
           )) as DataConfigurationDraftResponse;
 
           // Show success notification if enabled
@@ -803,7 +776,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             showSnackbar('info', 'Draft have been saved.');
           }
 
-          debugger;
           // Log the draft creation for debugging purposes
           console.log('Setting Draft ID from Create Draft', responseDraft?.draftId);
 
@@ -815,14 +787,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           return newDraftId;
         } else {
           // Update the existing configuration draft
-
-          debugger;
           return await callingConfigurationPatch(combined, incomingSnackbarPrompt);
-
         }
-
       } catch (error) {
-        debugger;
         // Extract error information for proper handling
         let errorData = error?.error || error?.message;
 
@@ -843,7 +810,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           }
 
           showSnackbar('error', errorMessage);
-
         } else if (error.status == HttpStatusCode.Conflict) {
           const temporaryDraftId = errorData?.data?.draftId;
           setCurrentDraftId(temporaryDraftId);
@@ -866,14 +832,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         // Cleanup operations can be added here if needed
         // Currently no cleanup is required for this operation
       }
-
     },
-    [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields],
+    [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]
   );
 
   async function savePublishChanges(draftId: string | null) {
     console.log('Entering Save Publish Changes');
-    debugger;
 
     if (draftId == null || draftId == '') {
       console.log('No Draft Id Found');
@@ -900,14 +864,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    */
   const triggerPublishChanges = useCallback(async (): Promise<void> => {
     try {
-      debugger;
       // Save the draft first and get the draft ID
       const draftId = await triggerDraftChanges(false);
       await awaitTaskReplay();
-      debugger;
       const publishResponse = (await savePublishChanges(draftId)) as ConfigurationPublishResponseDTO;
 
-      debugger;
       if (publishResponse?.status == HttpStatusCode.BadRequest || publishResponse?.error) {
         showSnackbar('error', publishResponse.errors?.field?.join('') || publishResponse.error);
       } else {
@@ -926,10 +887,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         await FetchCategoryConfigurationData();
       }
     } catch (error) {
-
       let errorData = error?.error || error?.message;
 
-      debugger;
       if (error.status == HttpStatusCode.BadRequest) {
         console.log(error);
         let errorMessage = 'Bad Request - Invalid data provided';
@@ -945,9 +904,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         }
 
         showSnackbar('error', errorMessage);
-
       } else if (error.status == HttpStatusCode.Conflict) {
-
         showSnackbar('warning', errorData);
       } else {
         const errorMessage = errorData?.message || errorData?.error || 'Unknown error occurred';
@@ -999,8 +956,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    * Closes the dialog and refreshes the configuration data
    */
   const handleConflictDismiss = useCallback(async (): Promise<void> => {
-
-
     // Clear all tracks and refresh the configuration data
     await clearAllTracks();
     await FetchCategoryConfigurationData();
@@ -1022,7 +977,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           }}
         >
           <Box sx={{ mt: '0 !important', py: 2, '&:hover': { '.menu-button': { opacity: 1 } } }}>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction='row' spacing={1} alignItems='center'>
               {/* {JSON.stringify(chipViews)} */}
               {chipViews.map(view => (
                 <Box
@@ -1040,8 +995,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                       <TextField
                         value={editingChipName}
                         onChange={e => setEditingChipName(e.target.value)}
-                        variant="outlined"
-                        size="small"
+                        variant='outlined'
+                        size='small'
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             borderRadius: '20px',
@@ -1052,12 +1007,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                         }}
                         autoFocus
                       />
-                      <IconButton size="small" onClick={handleSaveEdit}
-                                  sx={{ color: 'success.main' }}>
+                      <IconButton size='small' onClick={handleSaveEdit} sx={{ color: 'success.main' }}>
                         <FontAwesomeIcon icon={faCheck} fontSize={16} />
                       </IconButton>
-                      <IconButton size="small" onClick={handleCancelEdit}
-                                  sx={{ color: 'error.main' }}>
+                      <IconButton size='small' onClick={handleCancelEdit} sx={{ color: 'error.main' }}>
                         <FontAwesomeIcon icon={faTimes} fontSize={16} />
                       </IconButton>
                     </Box>
@@ -1066,8 +1019,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                     <>
                       <Chip
                         label={view.label || view.name}
-                        icon={ (selectedChipView == view.name ) && hasUnsavedChanges ? <DriveFileRenameOutlineIcon /> : undefined}
-                        size="small"
+                        icon={selectedChipView == view.name && hasUnsavedChanges ? <DriveFileRenameOutlineIcon /> : undefined}
+                        size='small'
                         onClick={() => handleChipViewChange(view)}
                         variant={selectedChipView == view.name ? 'filled' : 'outlined'}
                         sx={{
@@ -1087,9 +1040,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                       />
                       {
                         <IconButton
-                          size="small"
+                          size='small'
                           onClick={e => handleMenuOpen(e, view)}
-                          className="menu-button"
+                          className='menu-button'
                           sx={{
                             width: '24px',
                             height: '24px',
@@ -1102,7 +1055,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                             },
                           }}
                         >
-                          <MoreVertIcon fontSize="small" />
+                          <MoreVertIcon fontSize='small' />
                         </IconButton>
                       }
                     </>
@@ -1115,9 +1068,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   <TextField
                     value={newChipName}
                     onChange={e => setNewChipName(e.target.value)}
-                    variant="outlined"
-                    size="small"
-                    placeholder="Enter category name"
+                    variant='outlined'
+                    size='small'
+                    placeholder='Enter category name'
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '20px',
@@ -1128,11 +1081,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                     }}
                     autoFocus
                   />
-                  <IconButton size="small" onClick={handleSaveNew} disabled={!newChipName.trim()}
-                              sx={{ color: 'success.main' }}>
+                  <IconButton size='small' onClick={handleSaveNew} disabled={!newChipName.trim()} sx={{ color: 'success.main' }}>
                     <FontAwesomeIcon icon={faCheck} fontSize={16} />
                   </IconButton>
-                  <IconButton size="small" onClick={handleCancelNew} sx={{ color: 'error.main' }}>
+                  <IconButton size='small' onClick={handleCancelNew} sx={{ color: 'error.main' }}>
                     <FontAwesomeIcon icon={faTimes} fontSize={16} />
                   </IconButton>
                 </Box>
@@ -1161,8 +1113,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           </Box>
         </Grid>
       </Grid>
-      <Scrollbar sx={{ height: 'calc(100vh - 238px)', marginTop: '0 !important', overflowX: 'hidden' }}
-                 autoHide={true}>
+      <Scrollbar sx={{ height: 'calc(100vh - 238px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
         <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={12}
@@ -1182,15 +1133,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   },
                 }}
                 action={
-                  <IconButton sx={{ color: 'text.secondary' }} size="small"
-                              onClick={() => setIsCoreFieldsExpanded(!isCoreFieldsExpanded)}>
+                  <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsCoreFieldsExpanded(!isCoreFieldsExpanded)}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
                       <FontAwesomeIcon icon={isCoreFieldsExpanded ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
                 }
-                title="Core Fields"
-                subheader="Mandatory system fields that cannot be removed or modified"
+                title='Core Fields'
+                subheader='Mandatory system fields that cannot be removed or modified'
                 titleTypographyProps={{
                   color: 'text.primary',
                   fontWeight: '600',
@@ -1205,15 +1155,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               {isCoreFieldsExpanded && <Divider />}
 
               {isDataLoading ? (
-                <Skeleton width={300} height={30} animation="wave" variant="rounded" />
+                <Skeleton width={300} height={30} animation='wave' variant='rounded' />
               ) : (
                 <>
                   {isCoreFieldsExpanded && systemDefinedEssentialsFields && (
                     <CardContent sx={{ padding: '24px !important' }}>
                       <Stack>
                         <Grid container spacing={2}>
-                          <Grid xs={12} display="grid" gridTemplateColumns="repeat(2, 1fr)"
-                                gap={2}>
+                          <Grid xs={12} display='grid' gridTemplateColumns='repeat(2, 1fr)' gap={2}>
                             {systemDefinedEssentialsFields.map(field => (
                               <Card
                                 sx={{
@@ -1223,8 +1172,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                 }}
                                 key={field.id}
                               >
-                                <Box p={2} display="flex" alignItems="center"
-                                     flexDirection="row" gap={1.5} height="100%">
+                                <Box p={2} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
                                   <Stack>
                                     <SvgIcon
                                       sx={{
@@ -1237,7 +1185,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                     </SvgIcon>
                                   </Stack>
                                   <Stack>
-                                    <Typography variant="h6" sx={{ lineHeight: 1 }}>
+                                    <Typography variant='h6' sx={{ lineHeight: 1 }}>
                                       {field.displayName || field.fieldAlias}
                                     </Typography>
                                   </Stack>
@@ -1273,16 +1221,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   },
                 }}
                 action={
-                  <IconButton sx={{ color: 'text.secondary' }} size="small"
-                              onClick={() => setIsAdditionalFieldsExpanded(!isAdditionalFieldsExpanded)}>
+                  <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsAdditionalFieldsExpanded(!isAdditionalFieldsExpanded)}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon
-                        icon={isAdditionalFieldsExpanded ? faChevronUp : faChevronDown} />
+                      <FontAwesomeIcon icon={isAdditionalFieldsExpanded ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
                 }
-                title="Optional Fields"
-                subheader="Additional system-provided fields that can be toggled on or off based on your needs"
+                title='Optional Fields'
+                subheader='Additional system-provided fields that can be toggled on or off based on your needs'
                 titleTypographyProps={{
                   color: 'text.primary',
                   fontWeight: '600',
@@ -1298,7 +1244,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               {isAdditionalFieldsExpanded && <Divider />}
 
               {isDataLoading ? (
-                <Skeleton width={300} height={30} animation="wave" variant="rounded" />
+                <Skeleton width={300} height={30} animation='wave' variant='rounded' />
               ) : (
                 <>
                   {isAdditionalFieldsExpanded && (
@@ -1307,8 +1253,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                         <Grid container spacing={2} flex={1}>
                           {systemDefinedOpenFields && systemDefinedOpenFields.length ? (
                             <>
-                              <Grid xs={12} display="grid"
-                                    gridTemplateColumns="repeat(2, 1fr)" gap={2}>
+                              <Grid xs={12} display='grid' gridTemplateColumns='repeat(2, 1fr)' gap={2}>
                                 {systemDefinedOpenFields.map(field => (
                                   <Card
                                     sx={{
@@ -1323,25 +1268,15 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                     }}
                                     key={field.id}
                                   >
-                                    <Box p={2} display="flex" alignItems="center"
-                                         flexDirection="row" gap={1.5}>
-                                      <Stack direction="row" gap={2}
-                                             justifyContent="space-between"
-                                             alignItems="center" flex={1}>
-                                        <Stack flexDirection="row" gap={1}
-                                               alignItems="center">
+                                    <Box p={2} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
+                                      <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1}>
+                                        <Stack flexDirection='row' gap={1} alignItems='center'>
                                           <Stack>
-                                            <Checkbox
-                                              checked={field.isActive}
-                                              onChange={() => handleFieldToggle(field.id)} />
+                                            <Checkbox checked={field.isActive} onChange={() => handleFieldToggle(field.id)} />
                                           </Stack>
                                           <Stack gap={1}>
-                                            <Stack direction="row"
-                                                   alignItems="center"
-                                                   gap={1}
-                                                   minHeight={'32px'}>
-                                              <Typography variant="h6"
-                                                          sx={{ lineHeight: 1 }}>
+                                            <Stack direction='row' alignItems='center' gap={1} minHeight={'32px'}>
+                                              <Typography variant='h6' sx={{ lineHeight: 1 }}>
                                                 {field.displayName || field.fieldName}
                                               </Typography>
                                               <SvgIcon
@@ -1350,15 +1285,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                                   color: 'text.secondary',
                                                 }}
                                               >
-                                                <FontAwesomeIcon
-                                                  icon={faArrowRight} />
+                                                <FontAwesomeIcon icon={faArrowRight} />
                                               </SvgIcon>
                                               {editingFieldId == field.id ? (
                                                 <>
                                                   <TextField
                                                     value={tempAlias}
                                                     onChange={e => setTempAlias(e.target.value)}
-                                                    size="small"
+                                                    size='small'
                                                     inputProps={{
                                                       maxLength: 20,
                                                     }}
@@ -1380,55 +1314,40 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                                       },
                                                     }}
                                                   />
-                                                  <IconButton
-                                                    sx={{ color: 'success.main' }}
-                                                    onClick={() => handleSaveAlias(field.id)}>
-                                                    <FontAwesomeIcon
-                                                      icon={faCheck}
-                                                      fontSize={16} />
+                                                  <IconButton sx={{ color: 'success.main' }} onClick={() => handleSaveAlias(field.id)}>
+                                                    <FontAwesomeIcon icon={faCheck} fontSize={16} />
                                                   </IconButton>
-                                                  <IconButton
-                                                    sx={{ color: 'error.main' }}
-                                                    onClick={handleCancelEditField}>
-                                                    <FontAwesomeIcon
-                                                      icon={faTimes}
-                                                      fontSize={16} />
+                                                  <IconButton sx={{ color: 'error.main' }} onClick={handleCancelEditField}>
+                                                    <FontAwesomeIcon icon={faTimes} fontSize={16} />
                                                   </IconButton>
                                                 </>
                                               ) : (
                                                 <>
-                                                  <Typography
-                                                    variant="h6"
-                                                    sx={{ lineHeight: 1 }}>
+                                                  <Typography variant='h6' sx={{ lineHeight: 1 }}>
                                                     {field.fieldAlias || ''}
                                                   </Typography>
                                                   {field.isActive && (
                                                     <IconButton
                                                       onClick={() => handleEditField(field.id)}
-                                                      className="hover-button"
+                                                      className='hover-button'
                                                       sx={{
                                                         opacity: 0,
                                                         transition: 'opacity 0.3s ease-in-out',
                                                         color: 'text.secondary',
                                                       }}
                                                     >
-                                                      <FontAwesomeIcon
-                                                        icon={faEdit}
-                                                        fontSize={16} />
+                                                      <FontAwesomeIcon icon={faEdit} fontSize={16} />
                                                     </IconButton>
                                                   )}
                                                 </>
                                               )}
                                             </Stack>
 
-                                            <Stack direction="row"
-                                                   alignItems="center"
-                                                   gap={1}>
-                                              <SeverityPill
-                                                color={'primary'}>{field?.dataType?.displayName || ''}</SeverityPill>
+                                            <Stack direction='row' alignItems='center' gap={1}>
+                                              <SeverityPill color={'primary'}>{field?.dataType?.displayName || ''}</SeverityPill>
                                               {field.dataType.typeName == 'Dropdown' && field.isActive && (
                                                 <Box
-                                                  className="hover-button"
+                                                  className='hover-button'
                                                   sx={{
                                                     opacity: 0,
                                                     transition: 'opacity 0.3s ease-in-out',
@@ -1436,14 +1355,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                                 >
                                                   <IconButton
                                                     sx={{ color: 'text.secondary' }}
-                                                    size="small"
+                                                    size='small'
                                                     disabled={!field.isActive}
                                                     onClick={() => handleDDOptionsOpen(field.fieldName || field.fieldAlias)}
                                                   >
-                                                    <SvgIcon
-                                                      sx={{ fontSize: '16px' }}>
-                                                      <FontAwesomeIcon
-                                                        icon={faGear} />
+                                                    <SvgIcon sx={{ fontSize: '16px' }}>
+                                                      <FontAwesomeIcon icon={faGear} />
                                                     </SvgIcon>
                                                   </IconButton>
                                                 </Box>
@@ -1451,16 +1368,13 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                             </Stack>
                                           </Stack>
                                         </Stack>
-                                        <Stack direction="row" gap={1}>
+                                        <Stack direction='row' gap={1}>
                                           <FormControlLabel
                                             sx={{ margin: 0 }}
                                             control={
-                                              <Switch
-                                                disabled={!field.isActive}
-                                                checked={field.isRequired}
-                                                onChange={() => handleMandatoryToggle(field.id)} />
+                                              <Switch disabled={!field.isActive} checked={field.isRequired} onChange={() => handleMandatoryToggle(field.id)} />
                                             }
-                                            label="Required"
+                                            label='Required'
                                           />
                                         </Stack>
                                       </Stack>
@@ -1471,9 +1385,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                             </>
                           ) : (
                             <>
-                              <Typography variant="h6" sx={{ lineHeight: 1 }}>
-                                Sorry , System-provided optional fields are not
-                                available.
+                              <Typography variant='h6' sx={{ lineHeight: 1 }}>
+                                Sorry , System-provided optional fields are not available.
                               </Typography>
                             </>
                           )}
@@ -1505,16 +1418,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   },
                 }}
                 action={
-                  <IconButton sx={{ color: 'text.secondary' }} size="small"
-                              onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}>
+                  <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsCustomFieldsExpanded(!isCustomFieldsExpanded)}>
                     <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon
-                        icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown} />
+                      <FontAwesomeIcon icon={isCustomFieldsExpanded ? faChevronUp : faChevronDown} />
                     </SvgIcon>
                   </IconButton>
                 }
-                title="Custom Sections & Fields"
-                subheader="Create custom sections and fields to organize your data effectively"
+                title='Custom Sections & Fields'
+                subheader='Create custom sections and fields to organize your data effectively'
                 titleTypographyProps={{
                   color: 'text.primary',
                   fontWeight: '600',
@@ -1529,13 +1440,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               {isCustomFieldsExpanded && <Divider />}
 
               {isDataLoading ? (
-                <Skeleton width={300} height={30} animation="wave" variant="rounded" />
+                <Skeleton width={300} height={30} animation='wave' variant='rounded' />
               ) : (
                 <>
                   {isCustomFieldsExpanded && (
                     <CardContent sx={{ padding: '24px !important' }}>
-                      <EntityCustomFields userDefinedOpenFields={userDefinedOpenFields}
-                                          onSectionsChange={handleSectionsChange} />
+                      <EntityCustomFields userDefinedOpenFields={userDefinedOpenFields} onSectionsChange={handleSectionsChange} />
                     </CardContent>
                   )}
                 </>
@@ -1552,15 +1462,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             margin: '0 auto',
           }}
         >
-
           {/*Current Draft ID : {JSON.stringify(currentDraftId)}*/}
           {/*<br />*/}
           {/*Current Category ID: {JSON.stringify(selectedCategoryId)}*/}
 
           <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
             <Button
-              variant="text"
-              color="inherit"
+              variant='text'
+              color='inherit'
               onClick={() => {
                 router.push(paths.dashboard.configuration.location.index);
               }}
@@ -1569,9 +1478,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             </Button>
 
             <Button
-              id="btn-draft-survey"
-              variant="text"
-              color="primary"
+              id='btn-draft-survey'
+              variant='text'
+              color='primary'
               disabled={!isSystemDefinedOpenFieldsDirty && !isUserDefinedSectionsDirty}
               onClick={() => {
                 triggerDraftChanges();
@@ -1582,9 +1491,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             </Button>
 
             <Button
-              id="btn-publish-survey"
-              variant="contained"
-              color="primary"
+              id='btn-publish-survey'
+              variant='contained'
+              color='primary'
               disabled={!currentDraftId || currentDraftId.length === 0}
               onClick={async () => {
                 await triggerPublishChanges();
@@ -1618,12 +1527,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         }}
       >
         <MenuItem onClick={handleEditChip}>
-          <EditIcon fontSize="small" sx={{ mr: 1 }} />
+          <EditIcon fontSize='small' sx={{ mr: 1 }} />
           Rename
         </MenuItem>
         {chipViews.length > 1 && !editingChip?.isDefault && (
           <MenuItem onClick={handleDeleteChip} sx={{ color: 'error.main' }}>
-            <DeleteIcon fontSize="small" sx={{ mr: 1 }} />
+            <DeleteIcon fontSize='small' sx={{ mr: 1 }} />
             Delete
           </MenuItem>
         )}
@@ -1632,23 +1541,23 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       <CustomDrawer
         isOpen={openDDOptions}
         onClose={handleDDOptionsClose}
-        title="Manage Options"
+        title='Manage Options'
         subTitle={selectedFieldLable || ''}
-        titleColor="text.primary"
-        subTitleColor="text.secondary"
-        subTitleVariant="body1"
+        titleColor='text.primary'
+        subTitleColor='text.secondary'
+        subTitleVariant='body1'
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
         drawerWidth={'350px'}
         content={
           <Stack gap={2}>
-            <Typography variant="body1">Add New Option</Typography>
-            <Stack direction="row" gap={1}>
+            <Typography variant='body1'>Add New Option</Typography>
+            <Stack direction='row' gap={1}>
               <TextField
                 fullWidth
-                placeholder="Option"
-                size="small"
+                placeholder='Option'
+                size='small'
                 value={inputValue}
                 onChange={e => setInputValue(e.target.value)}
                 sx={{
@@ -1668,7 +1577,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   },
                 }}
               />
-              <Button variant="contained" color="primary" size="small" onClick={handleAddOption}>
+              <Button variant='contained' color='primary' size='small' onClick={handleAddOption}>
                 Add
               </Button>
             </Stack>
@@ -1692,8 +1601,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                       <ListItemText primary={option.label} />
                       <ListItemSecondaryAction>
                         <IconButton
-                          edge="end"
-                          aria-label="delete"
+                          edge='end'
+                          aria-label='delete'
                           sx={{ fontSize: '16px', '&:hover': { color: 'error.main' } }}
                           onClick={() => handleDeleteOption(option.id)}
                         >
@@ -1705,14 +1614,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                 </List>
               </Stack>
             </Scrollbar>
-            <Stack flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end">
-              <Button variant="text" color="primary" size="small" onClick={handleDDOptionsClose}>
+            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+              <Button variant='text' color='primary' size='small' onClick={handleDDOptionsClose}>
                 Cancel
               </Button>
               <Button
-                variant="contained"
-                color="primary"
-                size="small"
+                variant='contained'
+                color='primary'
+                size='small'
                 onClick={() => {
                   handleDDOptionsClose();
                   showSnackbar('success', 'Option added successfully');
@@ -1729,33 +1638,22 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       <Dialog
         open={isConflictDialogOpen}
         onClose={handleConflictDismiss}
-        maxWidth="sm"
+        maxWidth='sm'
         fullWidth
-        aria-labelledby="conflict-dialog-title"
-        aria-describedby="conflict-dialog-description"
+        aria-labelledby='conflict-dialog-title'
+        aria-describedby='conflict-dialog-description'
       >
-        <DialogTitle id="conflict-dialog-title">
-          Draft Conflict Detected
-        </DialogTitle>
+        <DialogTitle id='conflict-dialog-title'>Draft Conflict Detected</DialogTitle>
         <DialogContent>
-          <Typography variant="body1" id="conflict-dialog-description">
+          <Typography variant='body1' id='conflict-dialog-description'>
             Existing draft detected for this category. Proceed to overwrite the previous draft with the current version?
           </Typography>
         </DialogContent>
         <DialogActions sx={{ padding: 2, gap: 1 }}>
-          <Button
-            onClick={handleConflictDismiss}
-            variant="outlined"
-            color="inherit"
-          >
+          <Button onClick={handleConflictDismiss} variant='outlined' color='inherit'>
             Dismiss Draft
           </Button>
-          <Button
-            onClick={handleConflictOverwrite}
-            variant="contained"
-            color="primary"
-            autoFocus
-          >
+          <Button onClick={handleConflictOverwrite} variant='contained' color='primary' autoFocus>
             Overwrite Draft
           </Button>
         </DialogActions>
@@ -1763,5 +1661,3 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     </>
   );
 };
-
-

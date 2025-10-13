@@ -307,9 +307,12 @@ const Page = () => {
   const [pageSize, setPageSize] = useState(100);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
   const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
-  const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'createdAt', sort: 'desc' }]);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
+
+  // AbortController ref for cancelling pending requests
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const [selectedLocationType, setSelectedLocationType] = useState<string>('');
 
@@ -322,22 +325,44 @@ const Page = () => {
 
   // API Functions
   const fetchLocationsData = async (request: LocationGridRequest) => {
+    // Cancel any pending request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Create new AbortController for this request
+    const currentController = new AbortController();
+    abortControllerRef.current = currentController;
+
     try {
       setIsLoadingLocations(true);
       setLocationsError(null);
 
-      const response = await locationsApi.getLocationsGrid(request);
-      setLocationsData(response.data);
-      setTotalCount(response.totalCount);
-      setTotalPages(response.totalPages);
-      setCurrentPage(response.page);
-      setPageSize(response.pageSize);
-    } catch (error) {
-      console.error('Error fetching locations:', error);
-      setLocationsError('Failed to fetch locations data');
-      showSnackbar('error', 'Failed to load locations data');
-    } finally {
-      setIsLoadingLocations(false);
+      const response = await locationsApi.getLocationsGrid(request, currentController.signal);
+
+      // Only update state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        setLocationsData(response.data);
+        setTotalCount(response.totalCount);
+        setTotalPages(response.totalPages);
+        setCurrentPage(response.page);
+        setPageSize(response.pageSize);
+        setIsLoadingLocations(false);
+      }
+    } catch (error: any) {
+      // Don't show error or update loading state if request was cancelled
+      if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
+        console.log('Request cancelled - newer request initiated');
+        return;
+      }
+
+      // Only update error state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        console.error('Error fetching locations:', error);
+        setLocationsError('Failed to fetch locations data');
+        showSnackbar('error', 'Failed to load locations data');
+        setIsLoadingLocations(false);
+      }
     }
   };
 
@@ -351,25 +376,22 @@ const Page = () => {
     //   sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
     //   filterModel: convertGridFilterToApiFilter(newFilterModel),
     // });
-    setFilterModel(convertGridFilterToApiFilter(newFilterModel));
+    setFilterModel(newFilterModel);
     // Track the filters that were just applied
     setPendingFilters(newFilterModel);
     // } catch (error) {
     //   // Silently handle filter errors - user will see stale data
     //   console.error('Filter error:', error);
     // }
-  }, 1000); // 1 second delay to batch filter changes
+  }, 500); // 0.5 second delay to batch filter changes
 
   // Server-side filtering and sorting handlers
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
       setFilterModelApi(newFilterModel);
-      if (newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
         // Check if filters have actually changed (deep comparison via JSON)
         const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
-
-        // Update state immediately for UI responsiveness
-        setFilterModel(newFilterModel);
 
         // Check if any filter has a meaningful value (not undefined, null, or empty string)
         const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
@@ -382,7 +404,6 @@ const Page = () => {
         else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
           debouncedFilterChange(newFilterModel);
         }
-        // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
       }
     },
     [debouncedFilterChange, filterModel]
@@ -414,6 +435,14 @@ const Page = () => {
 
   // Convert MUI Grid types to API types
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
+    console.log({
+      items: gridFilter.items.map(item => ({
+        field: getApiFieldName(item.field),
+        operator: item.operator,
+        value: getApiValue(item.field, item.value),
+      })),
+      linkOperator: gridFilter.logicOperator,
+    });
     return {
       items: gridFilter.items.map(item => ({
         field: getApiFieldName(item.field),
@@ -436,7 +465,6 @@ const Page = () => {
 
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = (fieldName: string) => {
-    debugger;
     const filterData = gridFilterOptions?.columns?.find(
       col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
     );
@@ -1151,6 +1179,22 @@ const Page = () => {
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Check if any filters are active
+  const hasActiveFilters = useMemo(() => {
+    const hasGridFilters = filterModel.items.length > 0;
+    const hasSearchQuery = searchQuery.trim() !== '';
+    const hasLocationTypeFilter = selectedLocationType && selectedLocationType !== 'All';
+    return hasGridFilters || hasSearchQuery || hasLocationTypeFilter;
+  }, [filterModel, searchQuery, selectedLocationType]);
+
+  // Conditional No Rows Overlay - shows appropriate message based on filter state
+  const ConditionalNoRowsOverlay = () => {
+    if (hasActiveFilters) {
+      return <CustomNoResultOverlay />;
+    }
+    return <CustomNoRowsOverlay />;
+  };
+
   // Derived state for pagination
   const showPagination = totalCount >= 100;
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
@@ -1221,6 +1265,13 @@ const Page = () => {
   // Initialize data on component mount
   useEffect(() => {
     initializeData();
+
+    // Cleanup: abort any pending requests when dependencies change or component unmounts
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [currentPage, pageSize, sortModel, searchQuery, filterModel]);
 
   useEffect(() => {
@@ -1515,7 +1566,8 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
-      type: 'string',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('locationTypeName'),
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1778,9 +1830,9 @@ const Page = () => {
   }
 
   // Convert MUI Grid types to API types
-  const getFilterModelForLocationType = (name: string): FilterModel => {
+  const getFilterModelForLocationType = (value: string): FilterModel => {
     return {
-      items: [{ field: 'locationTypeName', operator: 'is', value: name }],
+      items: [{ field: 'locationTypeName', operator: 'is', value: value }],
       linkOperator: 'And',
     };
   };
@@ -1846,26 +1898,21 @@ const Page = () => {
                 sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
                 columns: {
                   columnVisibilityModel: {
-                    latitude: false,
-                    longitude: false,
-                    address: false,
-                    siteStatus: false,
-                    structureType: false,
-                    structureHeight: false,
-                    coTowerOwner: false,
-                    coAssetSiteNumber: false,
-                    siteAccessCombo: false,
-                    rfAntennaPanelCount: false,
-                    coUtilityCompanyName: false,
-                    ndUtilityAccountNumber: false,
-                    ndUtilityPhone: false,
+                    stateName: false,
+                    cityName: false,
+                    regionName: false,
+                    ownerName: false,
+                    statusName: false,
                   },
                 },
               }}
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
+                noRowsOverlay: CustomNoResultOverlay,
+                noResultsOverlay: CustomNoRowsOverlay({
+                  text: 'No locations have been created yet. ',
+                  description: 'Use the + Create button to create the first location in the system',
+                }),
               }}
               slotProps={{
                 panel: {
