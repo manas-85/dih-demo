@@ -307,7 +307,7 @@ const Page = () => {
   const [pageSize, setPageSize] = useState(100);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
   const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
-  const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'createdAt', sort: 'desc' }]);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
 
@@ -364,12 +364,9 @@ const Page = () => {
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
       setFilterModelApi(newFilterModel);
-      if (newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
         // Check if filters have actually changed (deep comparison via JSON)
         const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
-
-        // Update state immediately for UI responsiveness
-        setFilterModel(newFilterModel);
 
         // Check if any filter has a meaningful value (not undefined, null, or empty string)
         const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
@@ -382,7 +379,7 @@ const Page = () => {
         else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
           debouncedFilterChange(newFilterModel);
         }
-        // Scenario 3: No meaningful change → Do nothing (prevents empty panel API calls)
+        // setFilterModel(newFilterModel);
       }
     },
     [debouncedFilterChange, filterModel]
@@ -1150,6 +1147,22 @@ const Page = () => {
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Check if any filters are active
+  const hasActiveFilters = useMemo(() => {
+    const hasGridFilters = filterModel.items.length > 0;
+    const hasSearchQuery = searchQuery.trim() !== '';
+    const hasLocationTypeFilter = selectedLocationType && selectedLocationType !== 'All';
+    return hasGridFilters || hasSearchQuery || hasLocationTypeFilter;
+  }, [filterModel, searchQuery, selectedLocationType]);
+
+  // Conditional No Rows Overlay - shows appropriate message based on filter state
+  const ConditionalNoRowsOverlay = () => {
+    if (hasActiveFilters) {
+      return <CustomNoResultOverlay />;
+    }
+    return <CustomNoRowsOverlay />;
+  };
+
   // Derived state for pagination
   const showPagination = totalCount >= 100;
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
@@ -1514,7 +1527,7 @@ const Page = () => {
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
-      type: 'string',
+      type: 'singleSelect',
       renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       renderHeader: () => {
         return (
@@ -1777,9 +1790,9 @@ const Page = () => {
   }
 
   // Convert MUI Grid types to API types
-  const getFilterModelForLocationType = (name: string): FilterModel => {
+  const getFilterModelForLocationType = (value: string): FilterModel => {
     return {
-      items: [{ field: 'locationTypeName', operator: 'equals', value: name }],
+      items: [{ field: 'locationTypeName', operator: 'is', value: value }],
       linkOperator: 'And',
     };
   };
@@ -1863,7 +1876,7 @@ const Page = () => {
               }}
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
+                noRowsOverlay: ConditionalNoRowsOverlay,
                 noResultsOverlay: CustomNoResultOverlay,
               }}
               slotProps={{
