@@ -311,6 +311,9 @@ const Page = () => {
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [pendingFilters, setPendingFilters] = useState<GridFilterModel>({ items: [] });
 
+  // AbortController ref for cancelling pending requests
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const [selectedLocationType, setSelectedLocationType] = useState<string>('');
 
   // Clear all filters
@@ -322,22 +325,44 @@ const Page = () => {
 
   // API Functions
   const fetchLocationsData = async (request: LocationGridRequest) => {
+    // Cancel any pending request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Create new AbortController for this request
+    const currentController = new AbortController();
+    abortControllerRef.current = currentController;
+
     try {
       setIsLoadingLocations(true);
       setLocationsError(null);
 
-      const response = await locationsApi.getLocationsGrid(request);
-      setLocationsData(response.data);
-      setTotalCount(response.totalCount);
-      setTotalPages(response.totalPages);
-      setCurrentPage(response.page);
-      setPageSize(response.pageSize);
-    } catch (error) {
-      console.error('Error fetching locations:', error);
-      setLocationsError('Failed to fetch locations data');
-      showSnackbar('error', 'Failed to load locations data');
-    } finally {
-      setIsLoadingLocations(false);
+      const response = await locationsApi.getLocationsGrid(request, currentController.signal);
+
+      // Only update state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        setLocationsData(response.data);
+        setTotalCount(response.totalCount);
+        setTotalPages(response.totalPages);
+        setCurrentPage(response.page);
+        setPageSize(response.pageSize);
+        setIsLoadingLocations(false);
+      }
+    } catch (error: any) {
+      // Don't show error or update loading state if request was cancelled
+      if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
+        console.log('Request cancelled - newer request initiated');
+        return;
+      }
+
+      // Only update error state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        console.error('Error fetching locations:', error);
+        setLocationsError('Failed to fetch locations data');
+        showSnackbar('error', 'Failed to load locations data');
+        setIsLoadingLocations(false);
+      }
     }
   };
 
@@ -1240,6 +1265,13 @@ const Page = () => {
   // Initialize data on component mount
   useEffect(() => {
     initializeData();
+
+    // Cleanup: abort any pending requests when dependencies change or component unmounts
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [currentPage, pageSize, sortModel, searchQuery, filterModel]);
 
   useEffect(() => {
