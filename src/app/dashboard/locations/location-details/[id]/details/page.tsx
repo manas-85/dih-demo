@@ -55,7 +55,6 @@ import { locationsApi } from '@/app/api/locations';
 import { HttpStatusCode } from 'axios';
 import { googleMapConfig } from '@/config';
 import { FieldsMapper, FieldsMapperWithInstance, LocationDetailsDTO, Field as LocationField, Section, CoreFieldDefaultIds } from '@/types/location-types';
-import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -796,8 +795,6 @@ const Page = () => {
 
       // Process dropdown options only if they exist (early return pattern)
       let options: { id: number | string; name: string }[] | undefined = undefined;
-      let processedValue = field.value;
-
       if (dropdownGroup?.values) {
         const values = dropdownGroup.values;
         options = new Array(values.length);
@@ -808,29 +805,12 @@ const Page = () => {
             name: value.displayText || '',
           };
         }
-
-        // Use dropdownSelections to get the selected value(s)
-        if (field.dropdownSelections && field.dropdownSelections.length > 0) {
-          const selectedValues = field.dropdownSelections.map(selection => ({
-            id: selection.valueId,
-            name: selection.displayText || selection.value || '',
-          }));
-
-          // For single select, use first item; for multi-select, use array
-          processedValue = dropdownGroup.allowMultiSelect ? selectedValues : selectedValues[0];
-        } else if (field.value && typeof field.value === 'string') {
-          // Fallback: Convert string value to option object for dropdown fields
-          const matchedOption = options.find(opt =>
-            opt.name === field.value || opt.id === field.value
-          );
-          processedValue = matchedOption || field.value;
-        }
       }
 
       result[i] = {
         id: field.locationFieldTemplateId || field.id,
         label: field.fieldAlias || field.displayName || '',
-        value: processedValue,
+        value: field.value,
         validationPattern: dataType?.validationRegex || '',
         required: field.isRequired ?? false,
         isActive: field.isActive ?? false,
@@ -846,50 +826,6 @@ const Page = () => {
     }
 
     return result;
-  };
-
-  /**
-   * Creates a new instance of a repeatable section
-   * Makes API call to create the instance on the backend
-   * @param sectionResponseId - The section response ID from the API
-   * @param section - The section configuration
-   */
-  const createSectionInstance = async (sectionResponseId: string, section: Section) => {
-    try {
-      // Check if section is repeatable
-      if (!section.isRepeatable) {
-        showSnackbar('warning', 'This section is not repeatable');
-        return;
-      }
-
-      // Get current instances count
-      const currentInstances = section.instances || [];
-      const newInstanceNumber = currentInstances.length + 1;
-
-      // Check repeat limit
-      if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
-        showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section`);
-        return;
-      }
-
-      console.log(`🔄 Creating instance ${newInstanceNumber} for section: ${section.displayName}`);
-
-      // Call API to create instance
-      const response = await locationsApi.createLocationSectionInstance({
-        locationId: currentLocationId,
-        sectionResponseId: sectionResponseId,
-      });
-
-      console.log('✅ Instance created successfully:', response);
-      showSnackbar('success', `Instance ${newInstanceNumber} created successfully for ${section.displayName || section.sectionName}`);
-
-      // Refresh location details to get the new instance
-      await fetchLocationDetails();
-    } catch (error) {
-      console.error('❌ Error creating section instance:', error);
-      const errorMessage = error?.message || 'Failed to create section instance';
-      showSnackbar('error', errorMessage);
-    }
   };
 
   // Function to fetch location details
@@ -1673,11 +1609,12 @@ const Page = () => {
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
                             <code>{JSON.stringify(systemDefinedFields)}</code>
+
                             {systemDefinedFields.map((field, index) => {
                               return (
                                 <CustomEditableInputFields
                                   loadingState={loading}
-                                  key={field?.id || `system-field-${index}`}
+                                  key={index}
                                   inputLabel={field?.label}
                                   value={field?.value}
                                   inputFieldName={field?.name}
@@ -1722,7 +1659,6 @@ const Page = () => {
 
               return (
                 <React.Fragment key={section.id}>
-                  <>{JSON.stringify(sectionFields)}</>
                   {instances.map((instance, instanceIndex) => {
                     // Get fields for this specific instance
                     const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
@@ -1738,36 +1674,24 @@ const Page = () => {
                                 },
                               }}
                             >
-                              <Stack direction='row' justifyContent='space-between' alignItems='flex-start'>
-                                <Stack>
-                                  <Typography variant='h6'>
-                                    {loading ? (
-                                      <Skeleton width={150} height={30} />
-                                    ) : (
-                                      <>
-                                        {section.displayName || section.sectionName}
-                                        {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
-                                        {section.isRepeatable && instanceIndex === 0 && isEdit && (
-                                          <IconButton
-                                            onClick={() => createSectionInstance(section.id!, section)}
-                                            aria-label='add instance'
-                                            size='small'
-                                            sx={{ ml: 1 }}
-                                          >
-                                            <AddCircleOutlineOutlinedIcon fontSize='small' />
-                                          </IconButton>
-                                        )}
-                                      </>
-                                    )}
-                                  </Typography>
-                                  <Typography variant='body2'>
-                                    {loading ? (
-                                      <Skeleton width={300} height={30} />
-                                    ) : (
-                                      section.hintText || 'Customized location details based on specific requirements'
-                                    )}
-                                  </Typography>
-                                </Stack>
+                              <Stack>
+                                <Typography variant='h6'>
+                                  {loading ? (
+                                    <Skeleton width={150} height={30} />
+                                  ) : (
+                                    <>
+                                      {section.displayName || section.sectionName}
+                                      {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                    </>
+                                  )}
+                                </Typography>
+                                <Typography variant='body2'>
+                                  {loading ? (
+                                    <Skeleton width={300} height={30} />
+                                  ) : (
+                                    section.hintText || 'Customized location details based on specific requirements'
+                                  )}
+                                </Typography>
                               </Stack>
                               <Grid mt={1} container spacing={3}>
                                 <Grid xs={12} md={12}>
