@@ -784,7 +784,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                         </SvgIcon>
                         <Stack>
                           <Typography variant='body2'>Projects</Typography>
-                          <Typography variant='subtitle2'>5</Typography>
+                          <Typography variant='subtitle2'>--</Typography>
                         </Stack>
                       </>
                     )}
@@ -799,7 +799,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                         </SvgIcon>
                         <Stack>
                           <Typography variant='body2'>Assets</Typography>
-                          <Typography variant='subtitle2'>320</Typography>
+                          <Typography variant='subtitle2'>--</Typography>
                         </Stack>
                       </>
                     )}
@@ -814,7 +814,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                         </SvgIcon>
                         <Stack>
                           <Typography variant='body2'>Tickets</Typography>
-                          <Typography variant='subtitle2'>12</Typography>
+                          <Typography variant='subtitle2'>--</Typography>
                         </Stack>
                       </>
                     )}
