@@ -108,7 +108,7 @@ export class FieldsMapper {
   hintText?: string;
   label?: string;
   id?: string;
-  value?: string;
+  value?: string | any; // Simple field value (text, number, etc.)
   required?: boolean;
   isActive?: boolean;
   solo?: any;
@@ -124,6 +124,10 @@ export class FieldsMapper {
   fieldName?: string;
   sectionName?: string;
   validationPattern?: string;
+  allowMultiSelect?: boolean;
+  // Dropdown-specific properties
+  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
 }
 
 export class Field {
@@ -338,6 +342,7 @@ export interface CreateLocationRequest {
   attachment?: string | string[];
   statusId?: string;
   sections: LocationSection[];
+  id?:string;
 }
 
 export interface LocationSection {
@@ -426,7 +431,7 @@ export interface DropdownSelection {
   dropdownGroupValueId: string;
   value: string;
   displayText: string;
-
+  valueId?:string;
   selectionOrder?: number;
 }
 
@@ -449,17 +454,17 @@ export interface MediaFile {
 }
 
 export interface UpdateLocationRequest {
-  id: string;
-  locationCode: string;
-  latitude: number;
-  longitude: number;
-  address: string;
+  id?: string;
+  locationCode?: string;
+  latitude?: number;
+  longitude?: number;
+  address?: string;
   regionId?: string;
   cityId?: string;
   stateId?: string;
   ownerId?: string;
   statusId?: string;
-  sections: UpdateLocationSection[];
+  sections?: UpdateLocationSection[];
 }
 
 export interface UpdateLocationSection {

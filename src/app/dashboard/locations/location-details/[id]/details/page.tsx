@@ -54,7 +54,10 @@ import { useParams } from 'next/navigation';
 import { locationsApi } from '@/app/api/locations';
 import { HttpStatusCode } from 'axios';
 import { googleMapConfig } from '@/config';
-import { FieldsMapper, FieldsMapperWithInstance, LocationDetailsDTO, Field as LocationField, Section, CoreFieldDefaultIds } from '@/types/location-types';
+import {
+  FieldsMapper, FieldsMapperWithInstance, LocationDetailsDTO, Field as LocationField, Section, CoreFieldDefaultIds,
+  CreateLocationRequest
+} from '@/types/location-types';
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -776,6 +779,10 @@ const Page = () => {
   const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
   const [userDefinedFieldsFromAPI, setUserDefinedFieldsFromAPI] = useState<FieldsMapperWithInstance[]>([]);
 
+  // Separate state for non-repeatable and repeatable section fields
+  const [nonRepeatableFields, setNonRepeatableFields] = useState<FieldsMapperWithInstance[]>([]);
+  const [repeatableFields, setRepeatableFields] = useState<FieldsMapperWithInstance[]>([]);
+
   const storedIsEdit = localStorage.getItem('isEdit');
   const [isEdit, setEdit] = useState<boolean>(storedIsEdit ? JSON.parse(storedIsEdit) : false);
 
@@ -807,10 +814,47 @@ const Page = () => {
         }
       }
 
+      // Determine the value for the field
+      // For dropdown fields, map dropdownSelections to selectedOptions
+      // For other fields, use the field.value directly
+      let fieldValue: string | undefined = field.value;
+      let selectedOptions: any = undefined;
+      let defaultSelectedOptions: any = undefined;
+
+      if (dropdownGroup && field.dropdownSelections && field.dropdownSelections.length > 0) {
+        console.log(`🔍 Processing dropdown field: ${field.fieldName}`, {
+          allowMultiSelect: dropdownGroup.allowMultiSelect,
+          selectionsCount: field.dropdownSelections.length,
+          selections: field.dropdownSelections,
+          availableOptions: options,
+        });
+
+        // If dropdown has selections, map them to option objects
+        if (dropdownGroup.allowMultiSelect) {
+          // For multi-select, map to an array of option objects
+          selectedOptions = field.dropdownSelections.map(selection => {
+            const matchingOption = options?.find(opt => opt.id === selection.valueId);
+            return matchingOption || { id: selection.valueId, name: selection.displayText };
+          });
+          console.log(`✅ Multi-select selectedOptions:`, selectedOptions);
+        } else {
+          // For single-select, map to a single option object
+          const selection = field.dropdownSelections[0];
+          const matchingOption = options?.find(opt => opt.id === selection.valueId);
+          selectedOptions = matchingOption || { id: selection.valueId, name: selection.displayText };
+          console.log(`✅ Single-select selectedOptions:`, selectedOptions);
+        }
+
+        // Store original selected options as default
+        defaultSelectedOptions = selectedOptions;
+        // Clear the simple value for dropdown fields
+        fieldValue = undefined;
+      }
+
       result[i] = {
         id: field.locationFieldTemplateId || field.id,
         label: field.fieldAlias || field.displayName || '',
-        value: field.value,
+        value: options?.length ? selectedOptions: fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
         validationPattern: dataType?.validationRegex || '',
         required: field.isRequired ?? false,
         isActive: field.isActive ?? false,
@@ -822,6 +866,9 @@ const Page = () => {
         maxLength: dataType?.maxLength,
         instanceNumber: instanceNumber,
         originalFieldId: field.id,
+        allowMultiSelect: dropdownGroup?.allowMultiSelect ?? false,
+        selectedOptions: selectedOptions, // Current dropdown selection(s)
+        defaultSelectedOptions: defaultSelectedOptions, // Default dropdown selection(s)
       };
     }
 
@@ -871,6 +918,9 @@ const Page = () => {
 
       // Flatten all fields from all instances of all user-defined sections
       const allUserFields: FieldsMapperWithInstance[] = [];
+      const nonRepFields: FieldsMapperWithInstance[] = [];
+      const repFields: FieldsMapperWithInstance[] = [];
+
       userSections.forEach(section => {
         if (section.instances) {
           section.instances.forEach(instance => {
@@ -882,12 +932,23 @@ const Page = () => {
                 field.sectionName = section.displayName || section.sectionName;
                 field.instanceNumber = instance.instanceNumber;
               });
+
+              // Separate fields by section type
+              if (section.isRepeatable) {
+                repFields.push(...mappedFields);
+              } else {
+                nonRepFields.push(...mappedFields);
+              }
+
               allUserFields.push(...mappedFields);
             }
           });
         }
       });
+
       setUserDefinedFieldsFromAPI(allUserFields);
+      setNonRepeatableFields(nonRepFields);
+      setRepeatableFields(repFields);
     } catch (error) {
       console.error('❌ Error fetching location details:', error);
       // Handle error appropriately
@@ -1004,217 +1065,6 @@ const Page = () => {
     },
   ]);
 
-  const [userDefinedFields, setUserDefinedFields] = useState([
-    {
-      label: 'County',
-      value: 'Sumter',
-      required: false,
-      name: 'county',
-    },
-    {
-      label: 'Country',
-      value: 'USA',
-      required: true,
-      name: 'country',
-      options: Country.map(type => type.name),
-    },
-    {
-      label: 'Site Status',
-      value: 'In Buildout',
-      required: true,
-      name: 'siteStatus',
-      options: SiteStatus.map(type => type.name),
-    },
-    {
-      label: 'Site Name',
-      value: 'Linden - AT&T Acquisition',
-      required: false,
-      name: 'siteName',
-    },
-    {
-      label: 'Structure Type',
-      value: 'Self Support',
-      required: true,
-      name: 'structureType',
-      options: StructureType.map(type => type.name),
-    },
-    {
-      label: 'Tower Owner',
-      value: 'ATC',
-      required: false,
-      name: 'towerOwner',
-    },
-    {
-      label: 'Asset Site Number',
-      value: '88447',
-      required: false,
-      name: 'assetSiteNumber',
-    },
-    // {
-    //   label: 'ND-SSN PM',
-    //    value: 'Emily Mottola',
-    //   required: false,
-    //   name: 'nDSSNPM',
-    //   options: NDSSNPM.map((type) => type.name),
-    // },
-    // {
-    //   label: 'TWR CO-PM',
-    //   value: 'Kevin Pattison',
-    //   required: false,
-    //   name: 'pMTWRCO',
-    // },
-    // {
-    //   label: 'TWR CO-CM',
-    //   value: 'Steven Rick',
-    //   required: false,
-    //   name: 'cMTWRCO',
-    // },
-    {
-      label: 'Structure Height (ft)',
-      value: '90',
-      required: true,
-      name: 'structureHeight',
-    },
-    {
-      label: 'Antenna Panel Count',
-      value: '90',
-      required: true,
-      name: 'antennaPanelCount',
-    },
-    {
-      label: 'Mounting Bracket Azimuth',
-      value: '105/135/165/195/225/225',
-      required: false,
-      name: 'mountingBracketAzimuth',
-    },
-    {
-      label: 'Sector Azimuth for Physical Antenna Face',
-      value: '105',
-      required: false,
-      name: 'physicalAntennaFace',
-      type: 'number',
-    },
-    {
-      label: 'Notes',
-      value: 'N/A',
-      required: false,
-      name: 'notes',
-    },
-    {
-      label: 'Proposed RAD',
-      value: '6',
-      required: false,
-      name: 'proposedRAD',
-    },
-    {
-      label: 'Dish Size',
-      value: '1.2',
-      required: false,
-      name: 'dishSize',
-    },
-    {
-      label: 'Approved RAD Height',
-      value: '90 pending amend',
-      required: false,
-      name: 'approvedRADHeight',
-    },
-    {
-      label: 'AC Power Source',
-      value: 'Commercial',
-      required: false,
-      name: 'aCPowerSource',
-      options: COACPowerSource.map(type => type.name),
-    },
-    {
-      label: 'Zoning Contact Number',
-      value: '352-851-5525',
-      required: false,
-      name: 'cNZoningContactNumber',
-    },
-    {
-      label: 'Zoning Contact Name',
-      value: 'Tim Kelly',
-      required: false,
-      name: 'zoningContactName',
-    },
-    {
-      label: 'BH-CFN-Backhaul Solution (Fiber, DS3 or Microwave)',
-      value: 'Microwave',
-      required: false,
-      name: 'backhaulSolution',
-      options: BHCFNBackhaulSolution.map(type => type.name),
-    },
-    {
-      label: 'Power Inverter Installed',
-      value: 'Yes',
-      required: false,
-      name: 'powerInverterInstalled',
-      options: PowerInverterInstalled.map(type => type.name),
-    },
-    {
-      label: 'Fire Hazard',
-      value: 'No',
-      required: false,
-      name: 'fireHazard',
-      options: FireHazard.map(type => type.name),
-    },
-    {
-      label: 'Site Access Combo',
-      value: 'ATC NOC 877-518-6937',
-      required: false,
-      name: 'siteAccessCombo',
-      maxLength: 500, // Add maxLength if needed
-    },
-    {
-      label: 'Site Driving Directions',
-      value: 'From Interstate 75 take exit 301 Highway 50 and go on East on 50 for 15 miles to CR772 and turn right then immediate left. Site is on the right',
-      required: false,
-      name: 'siteDrivingDirections',
-      maxLength: 500,
-    },
-    {
-      label: 'Proposed RAD Height',
-      value: '90',
-      required: false,
-      name: 'rfProposedRadHeight',
-      maxLength: 500,
-    },
-    {
-      label: 'Utility Company Name',
-      value: 'SECO Energy',
-      required: false,
-      name: 'utilityCompanyName',
-      maxLength: 500,
-    },
-    {
-      label: 'Utility Account Number',
-      value: '9603733001',
-      required: false,
-      name: 'utilityAccountNumber',
-      maxLength: 500,
-    },
-    {
-      label: 'Utility Phone/Email',
-      value: '352-429-2195 Groveland Office',
-      required: false,
-      name: 'utilityPhone',
-      maxLength: 500,
-    },
-    {
-      label: 'Zoning Jurisdiction',
-      value: 'Sumter County',
-      required: false,
-      name: 'zoningJurisdiction',
-      maxLength: 500,
-    },
-    {
-      label: 'Zoning Notes',
-      value: 'N/A',
-      required: false,
-      name: 'zoningNotes',
-      maxLength: 500,
-    },
-  ]);
 
   // Fetch location details when page loads
   useEffect(() => {
@@ -1277,9 +1127,9 @@ const Page = () => {
       console.log('Some required fields are still empty.');
 
       // Mark empty fields as touched to show validation errors
-      setAllFieldsTouched(locationInformationFields, formikLocation);
-      setAllFieldsTouched(userDefinedFields, formikUserDefined);
-
+      setAllFieldsTouched(systemDefinedFields, formikSystemDefined);
+      setAllFieldsTouched(nonRepeatableFields, formikNonRepeatable);
+      setAllFieldsTouched(repeatableFields, formikRepeatable);
       setOnEmptySave(true);
       // setDialogOpen(true);
     } else {
@@ -1295,9 +1145,147 @@ const Page = () => {
     setDialogOpen(false);
   };
 
+
+  const mapFormDataToPayload = () => {
+    const sections = userDefinedSections.map(section => {
+      // Get all fields for this section
+      const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
+      const sectionRepeatable=section.isRepeatable;
+
+      // Group fields by instance number
+      const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
+      sectionFields.forEach(field => {
+        const instanceNum = field.instanceNumber || 1;
+        if (!instanceGroups[instanceNum]) {
+          instanceGroups[instanceNum] = [];
+        }
+        instanceGroups[instanceNum].push(field);
+      });
+
+      // Create instances array
+      const instances = Object.keys(instanceGroups)
+          .map(Number)
+          .sort((a, b) => a - b)
+          .map(instanceNumber => {
+            const instanceFields = instanceGroups[instanceNumber];
+
+            // Map fields for this instance
+            const fields = instanceFields.map(field => {
+              var fieldValue;
+              if(sectionRepeatable)
+              {
+
+                 fieldValue = (formikRepeatable.values as FormikValuesExtended)[field.name+'_instance_'+instanceNumber];
+
+              }
+              else
+              {
+                fieldValue = (formikNonRepeatable.values as FormikValuesExtended)[field.name+'_instance_'+instanceNumber];
+
+              }
+
+              // Determine if this is a dropdown field
+              const isDropdownField = field.options && field.options.length > 0;
+
+              return {
+                locationFieldTemplateId: field.originalFieldId || field.id,
+                value: isDropdownField ? null : fieldValue || null,
+                isNotApplicable: false,
+                dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+              };
+            });
+
+            return {
+              instanceNumber: instanceNumber,
+              instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
+              isNotApplicable: false,
+              fields: fields,
+            };
+          });
+
+      return {
+        locationSectionTemplateId: section.id,
+        isNotApplicable: false,
+        instances: instances,
+      };
+    });
+
+    return {
+      sections: sections,
+      locationCode: '',
+      locationTypeId: '',
+      locationCategoryId: '',
+      latitude: 0,
+      longitude: 0,
+      address: '',
+      regionId: null,
+      cityId: null,
+      stateId: null,
+      ownerId: null,
+      attachment: null,
+      statusId: null,
+    };
+  };
+  
   const handleSaveAnyway = () => {
-    setEdit(false);
-    router.push(paths.dashboard.locations.summary.index);
+    // setEdit(false);
+    // router.push(paths.dashboard.locations.summary.index);
+
+    let payload: CreateLocationRequest = mapFormDataToPayload();
+
+    payload.locationCode = systemDefinedFields.find(x => x.name == 'LocationCode')?.value.toString();
+    payload.latitude = parseFloat(systemDefinedFields.find(x => x.name == 'Latitude')?.value);
+    payload.longitude = parseFloat(systemDefinedFields.find(x => x.name == 'Longitude')?.value);
+    payload.address = systemDefinedFields.find(x => x.name == 'Address')?.value?.toString();
+
+    payload.regionId = systemDefinedFields.find(x => x.name == 'Region')?.value?.id?.toString();
+    payload.cityId = systemDefinedFields.find(x => x.name == 'City')?.value?.id?.toString();
+    payload.stateId = systemDefinedFields.find(x => x.name == 'State')?.value?.id?.toString();
+    payload.ownerId = systemDefinedFields.find(x => x.name == 'locationCode')?.value?.id?.toString();
+    payload.statusId = systemDefinedFields.find(x => x.name == 'Status')?.value?.id?.toString();
+
+    payload.attachment = systemDefinedFields.find(x => x.name == 'Attachment')?.value?.toString();
+
+    payload.id = currentLocationId;
+    
+    console.table(payload);
+    
+    try {
+      const responseUpdateLocation= locationsApi.updateLocation(currentLocationId,payload);
+      console.info(responseUpdateLocation);
+    }
+    catch (error) {
+      console.error('❌ Error fetching location details:', error);
+      // Handle error appropriately
+
+      const statusCode = error?.status;
+      let errorData = error?.error || error?.message;
+
+      debugger;
+      if (statusCode == HttpStatusCode.BadRequest) {
+        console.log(error);
+        let errorMessage = 'Bad Request - Invalid data provided';
+
+        if (errorData?.errors && Array.isArray(errorData.errors)) {
+          errorMessage = errorData.errors.join(', ');
+        } else if (errorData?.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'string') {
+          errorMessage = errorData;
+        } else if (typeof errorData?.error === 'string') {
+          errorMessage = errorData.error;
+        }
+
+        showSnackbar('error', errorMessage);
+      } else {
+        const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
+        showSnackbar('warning', errorMessage);
+      }
+    }
+    
+
+    
+    
   };
 
   const handleFieldFilled = (label: string, isUserDefined: boolean) => {
@@ -1310,116 +1298,116 @@ const Page = () => {
     }
   };
   const handleEnterPress = (label: string, value: any, index: number, isUserDefined: boolean) => (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      if (value) {
-        handleFieldFilled(label, isUserDefined);
-        let fieldsArray = isUserDefined ? userDefinedFields : locationInformationFields;
-        if (isUserDefined) {
-          const updatedFields = [...userDefinedFields];
-
-          updatedFields[index].value = value;
-          setUserDefinedFields(updatedFields);
-        } else {
-          const updatedFields = [...locationInformationFields];
-          updatedFields[index].value = value;
-          setLocationInformationFields(updatedFields);
-        }
-
-        let nextEmptyIndex = fieldsArray.findIndex((field, i) => i > index && (!field.value || (typeof field.value === 'string' && field.value.trim() === '')));
-
-        // If it's locationInformationFields and there's no next empty field in the current array,
-        // look for the first empty field in userDefinedFields.
-        if (nextEmptyIndex === -1 && !isUserDefined) {
-          fieldsArray = userDefinedFields;
-          nextEmptyIndex = fieldsArray.findIndex(field => !field.value || field.value?.trim() === '');
-          isUserDefined = true;
-        }
-
-        if (nextEmptyIndex !== -1) {
-          const nextEmptyField = fieldsArray[nextEmptyIndex];
-          const nextEmptyFieldName = nextEmptyField.name;
-          // Use a slight delay to ensure the DOM is ready
-          setTimeout(() => {
-            const nextFieldInput = document.getElementsByName(nextEmptyFieldName)[0];
-            if (nextFieldInput) {
-              nextFieldInput.focus();
-            }
-          }, 0);
-        }
-      } else {
-        // If value does not exist, set the updated array values
-        if (isUserDefined) {
-          const updatedFields = [...userDefinedFields];
-
-          updatedFields[index].value = value;
-          setUserDefinedFields(updatedFields);
-        } else {
-          const updatedFields = [...locationInformationFields];
-          updatedFields[index].value = value;
-          setLocationInformationFields(updatedFields);
-        }
-        // If value does not exist, remove the last index from the filled fields array
-        if (isUserDefined) {
-          setFilledUserDefinedFields(prevFilledFields => {
-            if (prevFilledFields.length > 0) {
-              return prevFilledFields.slice(0, prevFilledFields.length - 1);
-            }
-            return prevFilledFields;
-          });
-        } else {
-          setFilledFields(prevFilledFields => {
-            if (prevFilledFields.length > 0) {
-              return prevFilledFields.slice(0, prevFilledFields.length - 1);
-            }
-            return prevFilledFields;
-          });
-        }
-      }
-    }
+    // if (event.key === 'Enter') {
+    //   if (value) {
+    //     handleFieldFilled(label, isUserDefined);
+    //     let fieldsArray = isUserDefined ? userDefinedFieldsFromAPI : locationInformationFields;
+    //     if (isUserDefined) {
+    //       const updatedFields = [...userDefinedFieldsFromAPI];
+    //
+    //       updatedFields[index].value = value;
+    //       // setUserDefinedFields(updatedFields);
+    //     } else {
+    //       const updatedFields = [...locationInformationFields];
+    //       updatedFields[index].value = value;
+    //       setLocationInformationFields(updatedFields);
+    //     }
+    //
+    //     let nextEmptyIndex = fieldsArray.findIndex((field, i) => i > index && (!field.value || (typeof field.value === 'string' && field.value.trim() === '')));
+    //
+    //     // If it's locationInformationFields and there's no next empty field in the current array,
+    //     // look for the first empty field in userDefinedFields.
+    //     if (nextEmptyIndex === -1 && !isUserDefined) {
+    //       fieldsArray = userDefinedFields;
+    //       nextEmptyIndex = fieldsArray.findIndex(field => !field.value || field.value?.trim() === '');
+    //       isUserDefined = true;
+    //     }
+    //
+    //     if (nextEmptyIndex !== -1) {
+    //       const nextEmptyField = fieldsArray[nextEmptyIndex];
+    //       const nextEmptyFieldName = nextEmptyField.name;
+    //       // Use a slight delay to ensure the DOM is ready
+    //       setTimeout(() => {
+    //         const nextFieldInput = document.getElementsByName(nextEmptyFieldName)[0];
+    //         if (nextFieldInput) {
+    //           nextFieldInput.focus();
+    //         }
+    //       }, 0);
+    //     }
+    //   } else {
+    //     // If value does not exist, set the updated array values
+    //     if (isUserDefined) {
+    //       const updatedFields = [...userDefinedFields];
+    //
+    //       updatedFields[index].value = value;
+    //       setUserDefinedFields(updatedFields);
+    //     } else {
+    //       const updatedFields = [...locationInformationFields];
+    //       updatedFields[index].value = value;
+    //       setLocationInformationFields(updatedFields);
+    //     }
+    //     // If value does not exist, remove the last index from the filled fields array
+    //     if (isUserDefined) {
+    //       setFilledUserDefinedFields(prevFilledFields => {
+    //         if (prevFilledFields.length > 0) {
+    //           return prevFilledFields.slice(0, prevFilledFields.length - 1);
+    //         }
+    //         return prevFilledFields;
+    //       });
+    //     } else {
+    //       setFilledFields(prevFilledFields => {
+    //         if (prevFilledFields.length > 0) {
+    //           return prevFilledFields.slice(0, prevFilledFields.length - 1);
+    //         }
+    //         return prevFilledFields;
+    //       });
+    //     }
+    //   }
+    // }
   };
 
   const handleFieldBlur = (label: string, value: any, index: number, isUserDefined: boolean) => {
-    if (value) {
-      handleFieldFilled(label, isUserDefined);
-      if (isUserDefined) {
-        const updatedFields = [...userDefinedFields];
-
-        updatedFields[index].value = value;
-        setUserDefinedFields(updatedFields);
-      } else {
-        const updatedFields = [...locationInformationFields];
-        updatedFields[index].value = value;
-        setLocationInformationFields(updatedFields);
-      }
-    } else {
-      // If value does not exist, set the updated array values
-      if (isUserDefined) {
-        const updatedFields = [...userDefinedFields];
-
-        updatedFields[index].value = value;
-        setUserDefinedFields(updatedFields);
-      } else {
-        const updatedFields = [...locationInformationFields];
-        updatedFields[index].value = value;
-        setLocationInformationFields(updatedFields);
-      }
-      // If value does not exist, remove the last index from the filled fields array
-      if (isUserDefined) {
-        setFilledUserDefinedFields(prevFilledFields => {
-          if (prevFilledFields.length > 0) {
-            return prevFilledFields.slice(0, prevFilledFields.length - 1);
-          }
-          return prevFilledFields;
-        });
-      } else {
-        setFilledFields(prevFilledFields => {
-          if (prevFilledFields.length > 0) {
-            return prevFilledFields.slice(0, prevFilledFields.length - 1);
-          }
-          return prevFilledFields;
-        });
-      }
-    }
+    // if (value) {
+    //   handleFieldFilled(label, isUserDefined);
+    //   if (isUserDefined) {
+    //     const updatedFields = [...userDefinedFields];
+    //
+    //     updatedFields[index].value = value;
+    //     setUserDefinedFields(updatedFields);
+    //   } else {
+    //     const updatedFields = [...locationInformationFields];
+    //     updatedFields[index].value = value;
+    //     setLocationInformationFields(updatedFields);
+    //   }
+    // } else {
+    //   // If value does not exist, set the updated array values
+    //   if (isUserDefined) {
+    //     const updatedFields = [...userDefinedFields];
+    //
+    //     updatedFields[index].value = value;
+    //     setUserDefinedFields(updatedFields);
+    //   } else {
+    //     const updatedFields = [...locationInformationFields];
+    //     updatedFields[index].value = value;
+    //     setLocationInformationFields(updatedFields);
+    //   }
+    //   // If value does not exist, remove the last index from the filled fields array
+    //   if (isUserDefined) {
+    //     setFilledUserDefinedFields(prevFilledFields => {
+    //       if (prevFilledFields.length > 0) {
+    //         return prevFilledFields.slice(0, prevFilledFields.length - 1);
+    //       }
+    //       return prevFilledFields;
+    //     });
+    //   } else {
+    //     setFilledFields(prevFilledFields => {
+    //       if (prevFilledFields.length > 0) {
+    //         return prevFilledFields.slice(0, prevFilledFields.length - 1);
+    //       }
+    //       return prevFilledFields;
+    //     });
+    //   }
+    // }
   };
 
   useEffect(() => {
@@ -1461,13 +1449,15 @@ const Page = () => {
         />
       );
     }
+    
+    
     const emptyLocationFields = locationInformationFields
       .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required) // Filter based on both conditions
       .map(field => field.label); // Map each filtered field to its label
 
     setEmptyFields(emptyLocationFields);
     console.log('emptyLocationFields', emptyLocationFields);
-    const emptyUserFields = userDefinedFields
+    const emptyUserFields = userDefinedFieldsFromAPI
       .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required)
       .map(field => field.label);
     setEmptyUserDefinedFields(emptyUserFields);
@@ -1485,24 +1475,82 @@ const Page = () => {
     onEmptySave,
     hasEmptyFields,
     locationInformationFields,
-    userDefinedFields,
+    userDefinedFieldsFromAPI,
     currentLocationName,
     // emptyFields,
     // emptyUserDefinedFields,
   ]);
+  
   const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
     return;
   };
-  const formikLocation = useFormik({
-    initialValues: systemDefinedFields,
+
+  // Formik for System-Defined Fields
+  const formikSystemDefined = useFormik({
+    initialValues: {},
     onSubmit,
   });
 
-  const formikUserDefined = useFormik({
-    initialValues: userDefinedInitialValues,
-
+  // Formik for Non-Repeatable User-Defined Sections
+  const formikNonRepeatable = useFormik({
+    initialValues: {},
     onSubmit,
   });
+
+  // Formik for Repeatable User-Defined Sections
+  const formikRepeatable = useFormik({
+    initialValues: {},
+    onSubmit,
+  });
+
+  // Initialize formikSystemDefined with system-defined fields
+  useEffect(() => {
+    if (systemDefinedFields.length > 0) {
+      const formikValues = systemDefinedFields.reduce((acc, field) => {
+        acc[field.name] = field.value || '';
+        return acc;
+      }, {} as any);
+
+      console.log('🔧 Initializing formikSystemDefined with values:', formikValues);
+      formikSystemDefined.setValues(formikValues);
+      formikSystemDefined.setTouched({});
+      formikSystemDefined.setErrors({});
+    }
+  }, [systemDefinedFields]);
+
+  // Initialize formikNonRepeatable with non-repeatable section fields
+  useEffect(() => {
+    if (nonRepeatableFields.length > 0) {
+      const formikValues = nonRepeatableFields.reduce((acc, field) => {
+        // Create unique key for each field including instance number
+        const fieldKey = `${field.name}_instance_${field.instanceNumber}`;
+        acc[fieldKey] = field.value || '';
+        return acc;
+      }, {} as any);
+
+      console.log('🔧 Initializing formikNonRepeatable with values:', formikValues);
+      formikNonRepeatable.setValues(formikValues);
+      formikNonRepeatable.setTouched({});
+      formikNonRepeatable.setErrors({});
+    }
+  }, [nonRepeatableFields]);
+
+  // Initialize formikRepeatable with repeatable section fields
+  useEffect(() => {
+    if (repeatableFields.length > 0) {
+      const formikValues = repeatableFields.reduce((acc, field) => {
+        // Create unique key for each field including instance number
+        const fieldKey = `${field.name}_instance_${field.instanceNumber}`;
+        acc[fieldKey] = field.value || '';
+        return acc;
+      }, {} as any);
+
+      console.log('🔧 Initializing formikRepeatable with values:', formikValues);
+      formikRepeatable.setValues(formikValues);
+      formikRepeatable.setTouched({});
+      formikRepeatable.setErrors({});
+    }
+  }, [repeatableFields]);
   return (
     <>
       <Grid container spacing={2}>
@@ -1608,7 +1656,7 @@ const Page = () => {
                       <Grid xs={12} md={12}>
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
-                            <code>{JSON.stringify(systemDefinedFields)}</code>
+                            {/*<code>{JSON.stringify(systemDefinedFields)}</code>*/}
 
                             {systemDefinedFields.map((field, index) => {
                               return (
@@ -1616,7 +1664,7 @@ const Page = () => {
                                   loadingState={loading}
                                   key={index}
                                   inputLabel={field?.label}
-                                  value={field?.value}
+                                  value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
                                   inputFieldName={field?.name}
                                   required={field?.required}
                                   readOnly={isEdit}
@@ -1624,11 +1672,11 @@ const Page = () => {
                                   gridWidthMD={6}
                                   onEnterPress={handleEnterPress(field?.label, field?.value, index, false)}
                                   onChange={event => {
-                                    formikLocation.handleChange(event);
+                                    formikSystemDefined.handleChange(event);
                                     handleFieldBlur(field?.label, event.target.value, index, false);
                                   }}
-                                  onBlur={formikLocation.handleBlur}
-                                  error={(formikLocation.touched as FormikValuesExtended)[field.name]}
+                                  onBlur={formikSystemDefined.handleBlur}
+                                  error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
                                   options={field?.options}
                                   freeSolo={field?.freeSolo}
                                   onInputChange={field?.freeSolo ? handleInputChange : undefined}
@@ -1636,6 +1684,14 @@ const Page = () => {
                                   type={field?.type}
                                   typeId={field?.typeId}
                                   isDisable={!isEdit}
+                                  allowMultiSelect={field?.allowMultiSelect}
+                                 
+                                  onDropdownChange={(newValue) => {
+                                    debugger;
+                                    console.log('🔸 System field dropdown changed:', field?.name, newValue);
+                                    // Update Formik with the dropdown selection
+                                    formikSystemDefined.setFieldValue(field?.name, newValue);
+                                  }}
                                 />
                               );
                             })}
@@ -1647,97 +1703,209 @@ const Page = () => {
                 </Card>
               </Grid>
             </Grid>
-            {/* User Defined Sections with Instances */}
-            {userDefinedSections.map((section, sectionIndex) => {
-              // Group fields by instance number for this section
-              const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
+            {/* NON-REPEATABLE User Defined Sections */}
+            {userDefinedSections
+              .filter(section => section.isRepeatable === false)
+              .map((section, sectionIndex) => {
+                // Group fields by instance number for this section
+                const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
 
-              if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
+                if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
 
-              // Get instances from the section
-              const instances = section.instances || [];
+                // Get instances from the section
+                const instances = section.instances || [];
 
-              return (
-                <React.Fragment key={section.id}>
-                  {instances.map((instance, instanceIndex) => {
-                    // Get fields for this specific instance
-                    const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
+                return (
+                  <React.Fragment key={section.id}>
+                    {instances.map((instance, instanceIndex) => {
+                      // Get fields for this specific instance
+                      const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
 
-                    return (
-                      <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
-                        <Grid lg={12}>
-                          <Card>
-                            <CardContent
-                              sx={{
-                                '&.MuiCardContent-root': {
-                                  padding: '24px ',
-                                },
-                              }}
-                            >
-                              <Stack>
-                                <Typography variant='h6'>
-                                  {loading ? (
-                                    <Skeleton width={150} height={30} />
-                                  ) : (
-                                    <>
-                                      {section.displayName || section.sectionName}
-                                      {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
-                                    </>
-                                  )}
-                                </Typography>
-                                <Typography variant='body2'>
-                                  {loading ? (
-                                    <Skeleton width={300} height={30} />
-                                  ) : (
-                                    section.hintText || 'Customized location details based on specific requirements'
-                                  )}
-                                </Typography>
-                              </Stack>
-                              <Grid mt={1} container spacing={3}>
-                                <Grid xs={12} md={12}>
-                                  <Stack spacing={2}>
-                                    <Grid container spacing={3}>
-                                      {instanceFields.map((field, fieldIndex) => {
-                                        return (
-                                          <CustomEditableInputFields
-                                            loadingState={loading}
-                                            key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
-                                            inputLabel={field?.label}
-                                            value={field?.value}
-                                            inputFieldName={field?.name}
-                                            required={field?.required}
-                                            readOnly={isEdit}
-                                            gridWidthLG={4}
-                                            gridWidthMD={6}
-                                            onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
-                                            onChange={event => {
-                                              formikUserDefined.handleChange(event);
-                                              handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
-                                            }}
-                                            onBlur={formikUserDefined.handleBlur}
-                                            error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                            options={field?.options}
-                                            isMaxLength={!!field.maxLength}
-                                            maxLength={field?.maxLength}
-                                            type={field?.type}
-                                            typeId={field?.typeId}
-                                            isDisable={!isEdit}
-                                          />
-                                        );
-                                      })}
-                                    </Grid>
-                                  </Stack>
+                      return (
+                        <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
+                          <Grid lg={12}>
+                            <Card>
+                              <CardContent
+                                sx={{
+                                  '&.MuiCardContent-root': {
+                                    padding: '24px ',
+                                  },
+                                }}
+                              >
+                                <Stack>
+                                  <Typography variant='h6'>
+                                    {loading ? (
+                                      <Skeleton width={150} height={30} />
+                                    ) : (
+                                      <>
+                                        {section.displayName || section.sectionName}
+                                        {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                      </>
+                                    )}
+                                  </Typography>
+                                  <Typography variant='body2'>
+                                    {loading ? (
+                                      <Skeleton width={300} height={30} />
+                                    ) : (
+                                      section.hintText || 'Customized location details based on specific requirements'
+                                    )}
+                                  </Typography>
+                                </Stack>
+                                <Grid mt={1} container spacing={3}>
+                                  <Grid xs={12} md={12}>
+                                    <Stack spacing={2}>
+                                      <Grid container spacing={3}>
+                                        {instanceFields.map((field, fieldIndex) => {
+                                          // Create unique field name with instance number
+                                          const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
+                                          return (
+                                            <CustomEditableInputFields
+                                              loadingState={loading}
+                                              key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
+                                              inputLabel={field?.label}
+                                              value={(formikNonRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
+                                              inputFieldName={uniqueFieldName}
+                                              required={field?.required}
+                                              readOnly={isEdit}
+                                              gridWidthLG={4}
+                                              gridWidthMD={6}
+                                              onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                              onChange={event => {
+                                                formikNonRepeatable.handleChange(event);
+                                                handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                              }}
+                                              onBlur={formikNonRepeatable.handleBlur}
+                                              error={(formikNonRepeatable.touched as FormikValuesExtended)[uniqueFieldName]}
+                                              options={field?.options}
+                                              isMaxLength={!!field.maxLength}
+                                              maxLength={field?.maxLength}
+                                              type={field?.type}
+                                              typeId={field?.typeId}
+                                              isDisable={!isEdit}
+                                              allowMultiSelect={field?.allowMultiSelect}
+                                             
+                                              onDropdownChange={(newValue) => {
+                                                console.log('🔸 Non-repeatable field dropdown changed:', uniqueFieldName, newValue);
+                                                formikNonRepeatable.setFieldValue(uniqueFieldName, newValue);
+                                              }}
+                                            />
+                                          );
+                                        })}
+                                      </Grid>
+                                    </Stack>
+                                  </Grid>
                                 </Grid>
-                              </Grid>
-                            </CardContent>
-                          </Card>
+                              </CardContent>
+                            </Card>
+                          </Grid>
                         </Grid>
-                      </Grid>
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
+
+            {/* REPEATABLE User Defined Sections */}
+            {userDefinedSections
+              .filter(section => section.isRepeatable === true)
+              .map((section, sectionIndex) => {
+                // Group fields by instance number for this section
+                const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
+
+                if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
+
+                // Get instances from the section
+                const instances = section.instances || [];
+
+                return (
+                  <React.Fragment key={section.id}>
+                    {instances.map((instance, instanceIndex) => {
+                      // Get fields for this specific instance
+                      const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
+
+                      return (
+                        <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
+                          <Grid lg={12}>
+                            <Card>
+                              <CardContent
+                                sx={{
+                                  '&.MuiCardContent-root': {
+                                    padding: '24px ',
+                                  },
+                                }}
+                              >
+                                <Stack>
+                                  <Typography variant='h6'>
+                                    {loading ? (
+                                      <Skeleton width={150} height={30} />
+                                    ) : (
+                                      <>
+                                        {section.displayName || section.sectionName}
+                                        {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                      </>
+                                    )}
+                                  </Typography>
+                                  <Typography variant='body2'>
+                                    {loading ? (
+                                      <Skeleton width={300} height={30} />
+                                    ) : (
+                                      section.hintText || 'Customized location details based on specific requirements'
+                                    )}
+                                  </Typography>
+                                </Stack>
+                                <Grid mt={1} container spacing={3}>
+                                  <Grid xs={12} md={12}>
+                                    <Stack spacing={2}>
+                                      <Grid container spacing={3}>
+                                        {instanceFields.map((field, fieldIndex) => {
+                                          // Create unique field name with instance number
+                                          const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
+                                          return (
+                                            <CustomEditableInputFields
+                                              loadingState={loading}
+                                              key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
+                                              inputLabel={field?.label}
+                                              value={(formikRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
+                                              inputFieldName={uniqueFieldName}
+                                              required={field?.required}
+                                              readOnly={isEdit}
+                                              gridWidthLG={4}
+                                              gridWidthMD={6}
+                                              onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                              onChange={event => {
+                                                formikRepeatable.handleChange(event);
+                                                handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                              }}
+                                              onBlur={formikRepeatable.handleBlur}
+                                              error={(formikRepeatable.touched as FormikValuesExtended)[uniqueFieldName]}
+                                              options={field?.options}
+                                              isMaxLength={!!field.maxLength}
+                                              maxLength={field?.maxLength}
+                                              type={field?.type}
+                                              typeId={field?.typeId}
+                                              isDisable={!isEdit}
+                                              allowMultiSelect={field?.allowMultiSelect}
+                                             
+                                              onDropdownChange={(newValue) => {
+                                                console.log('🔸 Repeatable field dropdown changed:', uniqueFieldName, newValue);
+                                                formikRepeatable.setFieldValue(uniqueFieldName, newValue);
+                                              }}
+                                            />
+                                          );
+                                        })}
+                                      </Grid>
+                                    </Stack>
+                                  </Grid>
+                                </Grid>
+                              </CardContent>
+                            </Card>
+                          </Grid>
+                        </Grid>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
             <Grid container spacing={4}>
               <Grid lg={12} md={12} pb={0}>
                 <Card>
@@ -1968,7 +2136,7 @@ const Page = () => {
           icon={faTriangleExclamation}
           iconBackgroundColor='#f79009'
           title={'Save Location Details ?'}
-          content={'Are you sure you want to save Location details?'}
+          content={'Are you sure you want to update Location details?'}
           button1Text={'No'}
           button2Text={'Yes'}
           Button1={() => {
@@ -1978,7 +2146,7 @@ const Page = () => {
             handleSaveAnyway();
             //showSnackbar('success', 'There are empty fields in the location details!');
             setDialogOpen(false);
-            router.push(paths.dashboard.locations.summary.index);
+            // router.push(paths.dashboard.locations.summary.index);
           }}
         />
       }

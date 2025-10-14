@@ -68,17 +68,17 @@ const systemDefinedInitialValues = {
   locationID: '',
   latitude: null,
   longitude: null,
-  state: '',
-  city: '',
-  address: '',
-  region: '',
-  fieldEngineer: '',
-  locationType: '',
-  locationManager: '',
+  state: {},
+  city: {},
+  address: {},
+  region: {},
+  fieldEngineer: {},
+  locationType: {},
+  locationManager: {},
 };
 
 const systemDefinedValidationSchema = Yup.object().shape({
-  locationID: Yup.string().required('Location ID is required').max(20),
+  locationID: Yup.string().required('Location ID is required').max(40),
   latitude: Yup.number()
     .required('Latitude is required')
     .min(-90, 'Latitude must be greater than or equal to -90')
@@ -191,7 +191,7 @@ const Page = () => {
 
   const handleClearInput = () => {
     setInputValue('');
-    setSelectedCity([]);
+   
   };
 
   const handleYesOnCancel = () => {
@@ -378,13 +378,13 @@ const Page = () => {
               locationFieldTemplateId: field.originalFieldId || field.id,
               value: isDropdownField ? null : fieldValue || null,
               isNotApplicable: false,
-              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue] : null,
+              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
             };
           });
 
           return {
             instanceNumber: instanceNumber,
-            instanceName: instanceNumber > 1 ? `Instance-${instanceNumber}` : null,
+            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
             isNotApplicable: false,
             fields: fields,
           };
@@ -432,12 +432,15 @@ const Page = () => {
       payload.latitude = parseFloat(systemDefinedFields.find(x => x.name == 'Latitude')?.value);
       payload.longitude = parseFloat(systemDefinedFields.find(x => x.name == 'Longitude')?.value);
       payload.address = systemDefinedFields.find(x => x.name == 'Address')?.value?.toString();
-      payload.regionId = systemDefinedFields.find(x => x.name == 'Region')?.value?.toString();
-      payload.cityId = systemDefinedFields.find(x => x.name == 'City')?.value?.toString();
-      payload.stateId = systemDefinedFields.find(x => x.name == 'State')?.value?.toString();
-      payload.ownerId = systemDefinedFields.find(x => x.name == 'locationCode')?.value?.toString();
-      payload.statusId = systemDefinedFields.find(x => x.name == 'Status')?.value?.toString();
+      
+      payload.regionId = systemDefinedFields.find(x => x.name == 'Region')?.value?.id?.toString();
+      payload.cityId = systemDefinedFields.find(x => x.name == 'City')?.value?.id?.toString();
+      payload.stateId = systemDefinedFields.find(x => x.name == 'State')?.value?.id?.toString();
+      payload.ownerId = systemDefinedFields.find(x => x.name == 'locationCode')?.value?.id?.toString();
+      payload.statusId = systemDefinedFields.find(x => x.name == 'Status')?.value?.id?.toString();
+      
       payload.attachment = systemDefinedFields.find(x => x.name == 'Attachment')?.value?.toString();
+      
       payload.locationCategoryId = selectedCategory.id;
       payload.locationTypeId = selectedType.id;
 
@@ -493,7 +496,6 @@ const Page = () => {
 
   const formikUserDefined = useFormik({
     initialValues: userDefinedInitialValues,
-    validationSchema: userDefinedValidationSchema,
     onSubmit,
   });
 
@@ -801,6 +803,7 @@ const Page = () => {
                       <Grid mt={1} container spacing={2}>
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
+                            {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
                             {systemDefinedFields.map((field, index) => {
                               return (
                                 <CustomEditableInputFields
