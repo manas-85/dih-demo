@@ -136,6 +136,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(routeParams[2] || '0');
   const [currentDraftId, setCurrentDraftId] = useState<string | null>('');
   const currentDraftIdRef = useRef<string | null>('');
+  const categoryConfigurationDataRef = useRef<CategoryConfigurationDTO>(null);
 
   const [fields, setFields] = useState(initialFields);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
@@ -178,12 +179,20 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const [autoSaveTimerRef, setAutoSaveTimerRef] = useState<NodeJS.Timeout | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
 
+  // Loading states
+  const [isSavingDraft, setIsSavingDraft] = useState<boolean>(false);
+  const [isPublishing, setIsPublishing] = useState<boolean>(false);
+
   // Conflict dialog state
   const [isConflictDialogOpen, setIsConflictDialogOpen] = useState<boolean>(false);
   const [conflictDialogData, setConflictDialogData] = useState<{
     combined: Section[];
     incomingSnackbarPrompt: boolean;
   } | null>(null);
+
+  // Unsaved changes dialog state
+  const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
+  const [pendingCategoryChange, setPendingCategoryChange] = useState<LocationTypeCategory | null>(null);
 
   /**
    * Fetches category data from the API when the component mounts
@@ -233,6 +242,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
       const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
       setCategoryConfigurationData(configurationData);
+      categoryConfigurationDataRef.current = configurationData;
       // Process the configuration data
       processSystemDefinedSection(configurationData);
       processUserDefinedSections(configurationData);
@@ -320,6 +330,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
         const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
         setCategoryConfigurationData(configurationData);
+        categoryConfigurationDataRef.current = configurationData;
         processSystemDefinedSection(configurationData);
         processUserDefinedSections(configurationData);
         setIsDataLoading(false);
@@ -461,15 +472,25 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   };
 
   /**
-   *
+   * Handle chip view change with unsaved changes check
    */
-  const handleChipViewChange = useCallback(async (value: LocationTypeCategory): Promise<void> => {
-    await clearAllTracks();
-    setSelectedChipView(value.name || value.label);
-    setSelectedCategoryId(value.id);
+  const handleChipViewChange = useCallback(
+    async (value: LocationTypeCategory): Promise<void> => {
+      // Check if there are unsaved changes
+      if (hasUnsavedChanges) {
+        // Store the pending category change and show confirmation dialog
+        setPendingCategoryChange(value);
+        setIsUnsavedChangesDialogOpen(true);
+        return;
+      }
 
-    // FetchCategoryConfigurationData().then(r => console.log(r));
-  }, []);
+      // No unsaved changes, proceed with the change
+      await clearAllTracks();
+      setSelectedChipView(value.name || value.label);
+      setSelectedCategoryId(value.id);
+    },
+    [hasUnsavedChanges]
+  );
 
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, chip: any): void => {
     setAnchorEl(event.currentTarget);
@@ -742,26 +763,47 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    */
   const triggerDraftChanges = useCallback(
     async (incomingSnackbarPrompt: boolean = true): Promise<string | null> => {
-      // Find the system-defined section from the category configuration data
-      const defaultSectionInstance = categoryConfigurationData.sections.find(x => x.isSystemDefined == true);
-
-      // Create a bypass section object that includes the current system-defined open fields
-      // This ensures we're saving the most up-to-date field configurations
-      let defaultSectionInstanceByPass: Section = {
-        fields: systemDefinedOpenFields,
-        isSystemDefined: true,
-        id: defaultSectionInstance.id,
-        sectionName: defaultSectionInstance.sectionName,
-        displayName: defaultSectionInstance.displayName,
-        defaultSectionId: defaultSectionInstance.id,
-        description: defaultSectionInstance.description,
-        isDeleted: defaultSectionInstance.isDeleted,
-      };
-
-      // Combine user-defined sections with the system-defined section for the complete payload
-      let combined = [...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
+      setIsSavingDraft(true);
+      let combined: Section[] = [];
 
       try {
+        // Use ref to get the latest categoryConfigurationData
+        const currentCategoryData = categoryConfigurationDataRef.current;
+
+        // Validate that categoryConfigurationData exists
+        if (!currentCategoryData || !currentCategoryData.sections) {
+          showSnackbar('error', 'Configuration data not available');
+          console.error('triggerDraftChanges: categoryConfigurationData is null or has no sections');
+          console.log('Current category data:', currentCategoryData);
+          return null;
+        }
+
+        // Find the system-defined section from the category configuration data
+        const defaultSectionInstance = currentCategoryData.sections.find(x => x.isSystemDefined == true);
+
+        // Validate that system-defined section exists
+        if (!defaultSectionInstance) {
+          showSnackbar('error', 'System-defined section not found');
+          console.error('triggerDraftChanges: No system-defined section found in sections');
+          return null;
+        }
+
+        // Create a bypass section object that includes the current system-defined open fields
+        // This ensures we're saving the most up-to-date field configurations
+        let defaultSectionInstanceByPass: Section = {
+          fields: systemDefinedOpenFields,
+          isSystemDefined: true,
+          id: defaultSectionInstance.id,
+          sectionName: defaultSectionInstance.sectionName,
+          displayName: defaultSectionInstance.displayName,
+          defaultSectionId: defaultSectionInstance.id,
+          description: defaultSectionInstance.description,
+          isDeleted: defaultSectionInstance.isDeleted,
+        };
+
+        // Combine user-defined sections with the system-defined section for the complete payload
+        combined = [...currentUserDefinedSections, ...[defaultSectionInstanceByPass]];
+
         // Determine whether to create a new draft or update an existing one
         if (currentDraftIdRef.current == null || currentDraftIdRef.current == '') {
           // Create a new configuration draft
@@ -789,7 +831,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           // Update the existing configuration draft
           return await callingConfigurationPatch(combined, incomingSnackbarPrompt);
         }
-      } catch (error) {
+      } catch (error: any) {
         // Extract error information for proper handling
         let errorData = error?.error || error?.message;
 
@@ -828,12 +870,22 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           const errorMessage = errorData?.message || 'Unknown error occurred';
           showSnackbar('warning', errorMessage);
         }
+        return null;
       } finally {
-        // Cleanup operations can be added here if needed
-        // Currently no cleanup is required for this operation
+        setIsSavingDraft(false);
       }
     },
-    [isSystemDefinedOpenFieldsDirty, isUserDefinedSectionsDirty, systemDefinedOpenFields, currentUserDefinedSections, originalSystemDefinedOpenFields]
+    [
+      categoryConfigurationData,
+      systemDefinedOpenFields,
+      currentUserDefinedSections,
+      locationTypeId,
+      selectedCategoryId,
+      showSnackbar,
+      isSystemDefinedOpenFieldsDirty,
+      isUserDefinedSectionsDirty,
+      originalSystemDefinedOpenFields,
+    ]
   );
 
   async function savePublishChanges(draftId: string | null) {
@@ -863,6 +915,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    * Handle publish changes - save draft and reset all indicators
    */
   const triggerPublishChanges = useCallback(async (): Promise<void> => {
+    setIsPublishing(true);
+
     try {
       // Save the draft first and get the draft ID
       const draftId = await triggerDraftChanges(false);
@@ -910,6 +964,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         const errorMessage = errorData?.message || errorData?.error || 'Unknown error occurred';
         showSnackbar('error', errorMessage);
       }
+    } finally {
+      setIsPublishing(false);
     }
   }, [
     isSystemDefinedOpenFieldsDirty,
@@ -927,6 +983,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setIsSystemDefinedOpenFieldsDirty(false);
     setIsUserDefinedSectionsDirty(false);
     setCategoryConfigurationData(null);
+    categoryConfigurationDataRef.current = null;
   }
 
   /**
@@ -963,6 +1020,69 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     // Close the dialog and clear the stored data
     setIsConflictDialogOpen(false);
     setConflictDialogData(null);
+  }, []);
+
+  /**
+   * Handles saving changes before switching category
+   */
+  const handleSaveAndSwitch = useCallback(async (): Promise<void> => {
+    if (!pendingCategoryChange) return;
+
+    console.log('🔄 handleSaveAndSwitch: Starting save before switching to', pendingCategoryChange.name);
+
+    try {
+      // Save the current changes as draft
+      const draftId = await triggerDraftChanges(false);
+
+      console.log('✅ handleSaveAndSwitch: Draft saved with ID:', draftId);
+
+      // Only proceed with switching if save was successful
+      if (draftId !== null) {
+        // Close the dialog
+        setIsUnsavedChangesDialogOpen(false);
+
+        // Now switch to the pending category
+        await clearAllTracks();
+        setSelectedChipView(pendingCategoryChange.name || pendingCategoryChange.label);
+        setSelectedCategoryId(pendingCategoryChange.id);
+        setPendingCategoryChange(null);
+
+        showSnackbar('success', 'Changes saved successfully');
+      } else {
+        // Save failed, just close the dialog but don't switch
+        console.error('❌ handleSaveAndSwitch: Save failed, not switching category');
+        setIsUnsavedChangesDialogOpen(false);
+        setPendingCategoryChange(null);
+      }
+    } catch (error) {
+      console.error('❌ handleSaveAndSwitch: Error saving changes:', error);
+      setIsUnsavedChangesDialogOpen(false);
+      setPendingCategoryChange(null);
+    }
+  }, [pendingCategoryChange, triggerDraftChanges, showSnackbar]);
+
+  /**
+   * Handles discarding changes and switching category
+   */
+  const handleDiscardAndSwitch = useCallback(async (): Promise<void> => {
+    if (!pendingCategoryChange) return;
+
+    // Close the dialog
+    setIsUnsavedChangesDialogOpen(false);
+
+    // Switch to the pending category without saving
+    await clearAllTracks();
+    setSelectedChipView(pendingCategoryChange.name || pendingCategoryChange.label);
+    setSelectedCategoryId(pendingCategoryChange.id);
+    setPendingCategoryChange(null);
+  }, [pendingCategoryChange]);
+
+  /**
+   * Handles canceling the category switch
+   */
+  const handleCancelSwitch = useCallback((): void => {
+    setIsUnsavedChangesDialogOpen(false);
+    setPendingCategoryChange(null);
   }, []);
 
   return (
@@ -1017,27 +1137,29 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   ) : (
                     // Normal chip display
                     <>
-                      <Chip
-                        label={view.label || view.name}
-                        icon={selectedChipView == view.name && hasUnsavedChanges ? <DriveFileRenameOutlineIcon /> : undefined}
-                        size='small'
-                        onClick={() => handleChipViewChange(view)}
-                        variant={selectedChipView == view.name ? 'filled' : 'outlined'}
-                        sx={{
-                          backgroundColor: selectedChipView === view.name ? 'primary.main' : 'transparent',
-                          color: selectedChipView === view.name ? 'white' : 'text.secondary',
-                          borderColor: selectedChipView === view.name ? 'primary.main' : 'grey.300',
-                          '&:hover': {
-                            backgroundColor: selectedChipView === view.name ? 'primary.dark' : 'grey.100',
-                          },
-                          fontWeight: selectedChipView === view.name ? 600 : 400,
-                          borderRadius: '20px',
-                          px: 2,
-                          py: 1,
-                          height: '36px',
-                          textTransform: 'uppercase',
-                        }}
-                      />
+                      <Tooltip title={selectedChipView == view.name && hasUnsavedChanges ? 'Unsaved changes' : ''} arrow>
+                        <Chip
+                          label={view.label || view.name}
+                          icon={selectedChipView == view.name && hasUnsavedChanges ? <DriveFileRenameOutlineIcon /> : undefined}
+                          size='small'
+                          onClick={() => handleChipViewChange(view)}
+                          variant={selectedChipView == view.name ? 'filled' : 'outlined'}
+                          sx={{
+                            backgroundColor: selectedChipView === view.name ? 'primary.main' : 'transparent',
+                            color: selectedChipView === view.name ? 'white' : 'text.secondary',
+                            borderColor: selectedChipView === view.name ? 'primary.main' : 'grey.300',
+                            '&:hover': {
+                              backgroundColor: selectedChipView === view.name ? 'primary.dark' : 'grey.100',
+                            },
+                            fontWeight: selectedChipView === view.name ? 600 : 400,
+                            borderRadius: '20px',
+                            px: 2,
+                            py: 1,
+                            height: '36px',
+                            textTransform: 'uppercase',
+                          }}
+                        />
+                      </Tooltip>
                       {
                         <IconButton
                           size='small'
@@ -1410,25 +1532,25 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               id='btn-draft-survey'
               variant='text'
               color='primary'
-              disabled={!isSystemDefinedOpenFieldsDirty && !isUserDefinedSectionsDirty}
+              disabled={(!isSystemDefinedOpenFieldsDirty && !isUserDefinedSectionsDirty) || isSavingDraft || isPublishing}
               onClick={() => {
                 triggerDraftChanges();
                 // Handle draft save logic here
               }}
             >
-              Draft
+              {isSavingDraft ? 'Saving...' : 'Save as Draft'}
             </Button>
 
             <Button
               id='btn-publish-survey'
               variant='contained'
               color='primary'
-              disabled={!currentDraftId || currentDraftId.length === 0}
+              disabled={(!hasUnsavedChanges && (!currentDraftId || currentDraftId.length === 0)) || isSavingDraft || isPublishing}
               onClick={async () => {
                 await triggerPublishChanges();
               }}
             >
-              Publish
+              {isPublishing ? 'Publishing...' : 'Publish'}
             </Button>
           </Stack>
         </Grid>
@@ -1584,6 +1706,34 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           </Button>
           <Button onClick={handleConflictOverwrite} variant='contained' color='primary' autoFocus>
             Overwrite Draft
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Unsaved Changes Dialog */}
+      <Dialog
+        open={isUnsavedChangesDialogOpen}
+        onClose={handleCancelSwitch}
+        maxWidth='sm'
+        fullWidth
+        aria-labelledby='unsaved-changes-dialog-title'
+        aria-describedby='unsaved-changes-dialog-description'
+      >
+        <DialogTitle id='unsaved-changes-dialog-title'>Unsaved Changes</DialogTitle>
+        <DialogContent>
+          <Typography variant='body1' id='unsaved-changes-dialog-description'>
+            You have unsaved changes in the current category. What would you like to do?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ padding: 2, gap: 1 }}>
+          <Button onClick={handleCancelSwitch} variant='outlined' color='inherit' disabled={isSavingDraft}>
+            Cancel
+          </Button>
+          <Button onClick={handleDiscardAndSwitch} variant='outlined' color='error' disabled={isSavingDraft}>
+            Discard Changes
+          </Button>
+          <Button onClick={handleSaveAndSwitch} variant='contained' color='primary' autoFocus disabled={isSavingDraft}>
+            {isSavingDraft ? 'Saving...' : 'Save as Draft'}
           </Button>
         </DialogActions>
       </Dialog>
