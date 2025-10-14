@@ -17,7 +17,7 @@ import {
   DataConfigurationDraftResponse,
   ConfigurationPublishResponseDTO,
   LocationCategoryCreationResponseDTO,
-  UpdateLocationRequestDTO,
+  UpdateLocationRequest,
 } from '@/types/location-types';
 
 class LocationTypeApi {
@@ -280,31 +280,31 @@ class LocationTypeApi {
    * @param request 
    * @returns 
    */
-  async UpdateLocationDetails(id: string, request: UpdateLocationRequestDTO): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        ///api/v1/locations/{id}
-        let apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}`, apiVersion);
-
-        let data = await handleApiCall<any>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      }
+  // async UpdateLocationDetails(id: string, request: UpdateLocationRequestDTO): Promise<void> {
+  //   return new Promise(async (resolve, reject) => {
+  //     try {
+  //       const environmentPassing = env.api().baseUrl;
+  //       const environmentTimeout = env.config().timeout;
+  //       const apiVersion = env.config().apiVersion;
+  //
+  //       ///api/v1/locations/{id}
+  //       let apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${id}`, apiVersion);
+  //
+  //       let data = await handleApiCall<any>(() =>
+  //         axios.put(apiURL, request, {
+  //           timeout: parseInt(environmentTimeout),
+  //           headers: getHeaders(),
+  //         })
+  //       );
+  //
+  //       resolve(data);
+  //     }
       
-      catch (error) {
-        reject(handleApiError(error));
-      }
-    });
-  }
+  //     catch (error) {
+  //       reject(handleApiError(error));
+  //     }
+  //   });
+  // }
   /**
    *
    * @param categoryId
