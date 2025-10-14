@@ -14,14 +14,14 @@ import {
 import MenuIcon from '@mui/icons-material/Menu';
 import { googleMapConfig, mapboxConfig } from 'src/config';
 import { GoogleMap, LoadScript, Marker, useLoadScript, InfoWindow } from '@react-google-maps/api';
-import { MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
+import { Cluster, MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/pro-solid-svg-icons';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
 import styled from 'styled-components';
 import { faChevronLeft, faTimes, faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
-import { GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
+import { GPSCluster, GPSCoordinatesRequestDTO, GPSCoordinatesResponseDTO } from '@/types/global-positioning-system';
 import { GPSRequestInterface } from '@/app/api/global-positioning-system';
 import { HttpStatusCode } from 'axios';
 import { useUI } from '@/hooks/use-ui';
@@ -113,6 +113,17 @@ const createCircleIcon = (fillColor: string, strokeColor: string, width = 15, he
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 };
 
+// Function to create custom cluster icon with count
+const createClusterIcon = (count: number, size = 40) => {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <circle cx="${size / 2}" cy="${size / 2}" r="${size / 2 - 2}" fill="#FF6B35" stroke="#FFFFFF" stroke-width="3" opacity="0.9"/>
+      <text x="${size / 2}" y="${size / 2}" text-anchor="middle" dy=".3em" font-family="Arial, sans-serif" font-size="${size / 3}" font-weight="bold" fill="#FFFFFF">${count}</text>
+    </svg>
+  `;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+};
+
 // Static libraries array to prevent LoadScript reload
 const libraries: 'places'[] = ['places'];
 
@@ -136,8 +147,10 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const [isLoadingCoordinates, setIsLoadingCoordinates] = useState<boolean>(false);
   const [coordinatesError, setCoordinatesError] = useState<string | null>(null);
   const [apiLocations, setApiLocations] = useState<LocationData[]>([]);
+  const [apiClusters, setApiClusters] = useState<GPSCluster[]>([]);
   const [isClusteringEnabled, setIsClusteringEnabled] = useState<boolean>(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [selectedCluster, setSelectedCluster] = useState<GPSCluster | null>(null);
 
   // Create custom marker icons
   const customMarkerIcon = createCircleIcon('#4285F4', '#FFFFFF', 20, 20);
@@ -152,6 +165,28 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const handleMarkerOut = () => {
     setHoveredLocation(null);
     setFocusedMarkerId('');
+  };
+
+  const handleClusterClick = useCallback(
+    (cluster: GPSCluster) => {
+      if (!mapRef.current) return;
+
+      setSelectedCluster(cluster);
+
+      // Pan to cluster center
+      if (cluster.latitude && cluster.longitude) {
+        mapRef.current.panTo({ lat: cluster.latitude, lng: cluster.longitude });
+
+        // Zoom in to show locations within the cluster
+        const newZoom = Math.min((currentZoom || defaultZoomLevel) + 3, 15);
+        mapRef.current.setZoom(newZoom);
+      }
+    },
+    [currentZoom]
+  );
+
+  const handleClusterInfoWindowClose = () => {
+    setSelectedCluster(null);
   };
 
   const { isLoaded } = useLoadScript({
@@ -265,9 +300,10 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
    * @param bounds - Current map bounds
    * @param incomingSouthernWestBounds - Southwest corner of bounds
    * @param incomingNorthEasterBounds - Northeast corner of bounds
+   * @param zoom - Current zoom level
    */
   const debouncedCallForMarkerPointers = useCallback(
-    (bounds: google.maps.LatLngBounds, incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng) => {
+    (bounds: google.maps.LatLngBounds, incomingSouthernWestBounds: google.maps.LatLng, incomingNorthEasterBounds: google.maps.LatLng, zoom: number) => {
       // Clear existing timer
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
@@ -275,7 +311,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
 
       // Set new timer
       debounceTimerRef.current = setTimeout(() => {
-        callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds);
+        callForMarkerPointers(bounds, incomingSouthernWestBounds, incomingNorthEasterBounds, undefined, zoom);
       }, 1500); // 1.5 second debounce
     },
     []
@@ -287,12 +323,14 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
    * @param incomingSouthernWestBounds - Southwest corner of bounds
    * @param incomingNorthEasterBounds - Northeast corner of bounds
    * @param searchQuery
+   * @param zoomLevel - Current zoom level (optional, falls back to currentZoom state)
    */
   const callForMarkerPointers = async (
     bounds: google.maps.LatLngBounds,
     incomingSouthernWestBounds: google.maps.LatLng,
     incomingNorthEasterBounds: google.maps.LatLng,
-    searchQuery?: string
+    searchQuery?: string,
+    zoomLevel?: number
   ) => {
     // Prevent multiple simultaneous API calls
     if (isLoadingCoordinates) {
@@ -312,27 +350,35 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           latitude: incomingSouthernWestBounds.lat(),
         },
       };
-      requestParams.zoomLevel = currentZoom as unknown as string;
+      // Use the passed zoomLevel parameter or fall back to currentZoom state
+      const effectiveZoomLevel = zoomLevel !== undefined ? zoomLevel : currentZoom;
+      requestParams.zoomLevel = effectiveZoomLevel as unknown as string;
       requestParams.limit = 1000;
       requestParams.searchTerm = searchQuery || null;
 
       console.log('🔄 Fetching coordinates for viewport...', {
         bounds: bounds.toString(),
-        zoomLevel: currentZoom,
+        zoomLevel: effectiveZoomLevel,
       });
 
       const responseCoordinatesData = (await GPSRequestInterface.FetchCoordinatesForViewport(requestParams)) as GPSCoordinatesResponseDTO;
       console.log('✅ Coordinates fetched successfully:', responseCoordinatesData);
+
       const actualCoordinates = responseCoordinatesData.locations;
+      const actualCluster = responseCoordinatesData.clusters;
+
       console.log('✅ Actual coordinates fetched successfully:', actualCoordinates);
+      console.log('✅ Actual cluster fetched successfully:', actualCluster);
 
       // Map API locations to LocationData interface and update state
       if (actualCoordinates && Array.isArray(actualCoordinates)) {
         const mappedLocations = actualCoordinates.map(mapApiLocationToLocationData);
+        setApiClusters(actualCluster);
         setApiLocations(mappedLocations);
         console.log('✅ Mapped API locations:', mappedLocations);
       } else {
         setApiLocations([]);
+        setApiClusters([]);
         console.log('⚠️ No locations found in API response');
       }
     } catch (error) {
@@ -369,6 +415,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     }
   };
   const onBoundsChanged = useCallback(() => {
+    debugger;
     if (!mapRef.current) return;
 
     // Get current bounds and zoom level
@@ -391,7 +438,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     console.log('Current zoom level:', zoom);
     console.log('Viewport corners:', { topLeft, bottomRight });
 
-    debouncedCallForMarkerPointers(bounds, sw, ne);
+    debouncedCallForMarkerPointers(bounds, sw, ne, zoom);
   }, []);
 
   // Combine existing locationData with API-fetched locations
@@ -503,6 +550,27 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           />
         ))}
 
+        {/* Render cluster markers */}
+        {apiClusters &&
+          apiClusters.length > 0 &&
+          apiClusters.map(
+            (cluster, index) =>
+              cluster.latitude &&
+              cluster.longitude && (
+                <Marker
+                  key={cluster.clusterId || `cluster-${index}`}
+                  position={{ lat: cluster.latitude, lng: cluster.longitude }}
+                  icon={{
+                    url: createClusterIcon(cluster.count || 0),
+                    scaledSize: new google.maps.Size(40, 40),
+                    anchor: new google.maps.Point(20, 20),
+                  }}
+                  onClick={() => handleClusterClick(cluster)}
+                  zIndex={1000}
+                />
+              )
+          )}
+
         {selectedLocation && selectedLocation.id && (
           <InfoWindow
             anchor={markers[selectedLocation.id]}
@@ -531,6 +599,29 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
               <p style={paragraphStyle}>
                 <span style={boldTextStyle}>Coordinates:</span> {selectedLocation.latitude?.toFixed(6)}, {selectedLocation.longitude?.toFixed(6)}
               </p>
+            </div>
+          </InfoWindow>
+        )}
+
+        {/* Cluster InfoWindow */}
+        {selectedCluster && selectedCluster.latitude && selectedCluster.longitude && (
+          <InfoWindow position={{ lat: selectedCluster.latitude, lng: selectedCluster.longitude }} onCloseClick={handleClusterInfoWindowClose}>
+            <div style={infoWindowStyle}>
+              <p style={paragraphStyle}>
+                <span style={boldTextStyle}>Cluster</span>
+              </p>
+              <p style={paragraphStyle}>
+                <span style={boldTextStyle}>Locations:</span> {selectedCluster.count}
+              </p>
+              {selectedCluster.primaryType && (
+                <p style={paragraphStyle}>
+                  <span style={boldTextStyle}>Primary Type:</span> {selectedCluster.primaryType}
+                </p>
+              )}
+              <p style={paragraphStyle}>
+                <span style={boldTextStyle}>Coordinates:</span> {selectedCluster.latitude?.toFixed(6)}, {selectedCluster.longitude?.toFixed(6)}
+              </p>
+              <p style={{ ...paragraphStyle, fontSize: '11px', color: '#666', marginTop: '8px' }}>Click to zoom in</p>
             </div>
           </InfoWindow>
         )}
