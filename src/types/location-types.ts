@@ -108,7 +108,7 @@ export class FieldsMapper {
   hintText?: string;
   label?: string;
   id?: string;
-  value?: string; // Simple field value (text, number, etc.)
+  value?: string | any; // Simple field value (text, number, etc.)
   required?: boolean;
   isActive?: boolean;
   solo?: any;
@@ -342,6 +342,7 @@ export interface CreateLocationRequest {
   attachment?: string | string[];
   statusId?: string;
   sections: LocationSection[];
+  id?:string;
 }
 
 export interface LocationSection {
@@ -453,17 +454,17 @@ export interface MediaFile {
 }
 
 export interface UpdateLocationRequest {
-  id: string;
-  locationCode: string;
-  latitude: number;
-  longitude: number;
-  address: string;
+  id?: string;
+  locationCode?: string;
+  latitude?: number;
+  longitude?: number;
+  address?: string;
   regionId?: string;
   cityId?: string;
   stateId?: string;
   ownerId?: string;
   statusId?: string;
-  sections: UpdateLocationSection[];
+  sections?: UpdateLocationSection[];
 }
 
 export interface UpdateLocationSection {
