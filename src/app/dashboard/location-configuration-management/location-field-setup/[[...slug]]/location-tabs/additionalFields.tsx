@@ -1122,7 +1122,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               margin: '0 auto',
             }}
           >
-            {/*Card for the Core Fields*/}
+            {/*Card for System Fields - Core and Optional Fields Combined*/}
             <Card>
               <CardHeader
                 sx={{
@@ -1139,8 +1139,8 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                     </SvgIcon>
                   </IconButton>
                 }
-                title='Core Fields'
-                subheader='Mandatory system fields that cannot be removed or modified'
+                title='System Fields'
+                subheader='Predefined fields that capture essential location details, with options to enable or customize additional fields as needed'
                 titleTypographyProps={{
                   color: 'text.primary',
                   fontWeight: '600',
@@ -1158,240 +1158,169 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                 <Skeleton width={300} height={30} animation='wave' variant='rounded' />
               ) : (
                 <>
-                  {isCoreFieldsExpanded && systemDefinedEssentialsFields && (
+                  {isCoreFieldsExpanded && (
                     <CardContent sx={{ padding: '24px !important' }}>
-                      <Stack>
-                        <Grid container spacing={2}>
-                          <Grid xs={12} display='grid' gridTemplateColumns='repeat(2, 1fr)' gap={2}>
-                            {systemDefinedEssentialsFields.map(field => (
-                              <Card
+                      <Grid container spacing={0}>
+                        <Grid xs={12} md={5.7}>
+                          <Stack>
+                            <Stack direction='row' alignItems='center' justifyContent='space-between'>
+                              <Typography
+                                variant='h6'
                                 sx={{
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  minHeight: '80px',
+                                  color: 'text.primary',
+                                  fontWeight: '600',
+                                  fontSize: '1.25rem',
                                 }}
-                                key={field.id}
                               >
-                                <Box p={2} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
-                                  <Stack>
-                                    <SvgIcon
-                                      sx={{
-                                        fontSize: 16,
-                                        marginTop: '1px',
-                                        color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'text.secondary'),
-                                      }}
-                                    >
-                                      <FontAwesomeIcon icon={faLock} />
-                                    </SvgIcon>
-                                  </Stack>
-                                  <Stack>
-                                    <Typography variant='h6' sx={{ lineHeight: 1 }}>
-                                      {field.displayName || field.fieldAlias}
-                                    </Typography>
-                                  </Stack>
-                                </Box>
-                              </Card>
-                            ))}
-                          </Grid>
-                        </Grid>
-                      </Stack>
-                    </CardContent>
-                  )}
-                </>
-              )}
-            </Card>
-          </Grid>
-
-          {/*System Defined Fields with Non-Required Fields*/}
-
-          <Grid
-            xl={12}
-            md={12}
-            sx={{
-              margin: '0 auto',
-            }}
-          >
-            <Card>
-              <CardHeader
-                sx={{
-                  padding: 3,
-                  '& .MuiCardHeader-action': {
-                    margin: 0,
-                    alignSelf: 'center',
-                  },
-                }}
-                action={
-                  <IconButton sx={{ color: 'text.secondary' }} size='small' onClick={() => setIsAdditionalFieldsExpanded(!isAdditionalFieldsExpanded)}>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={isAdditionalFieldsExpanded ? faChevronUp : faChevronDown} />
-                    </SvgIcon>
-                  </IconButton>
-                }
-                title='Optional Fields'
-                subheader='Additional system-provided fields that can be toggled on or off based on your needs'
-                titleTypographyProps={{
-                  color: 'text.primary',
-                  fontWeight: '600',
-                  fontSize: '1.25rem',
-                  variant: 'h6',
-                }}
-                subheaderTypographyProps={{
-                  color: 'text.secondary',
-                  variant: 'h6',
-                }}
-              ></CardHeader>
-
-              {isAdditionalFieldsExpanded && <Divider />}
-
-              {isDataLoading ? (
-                <Skeleton width={300} height={30} animation='wave' variant='rounded' />
-              ) : (
-                <>
-                  {isAdditionalFieldsExpanded && (
-                    <CardContent sx={{ padding: '24px !important' }}>
-                      <Stack>
-                        <Grid container spacing={2} flex={1}>
-                          {systemDefinedOpenFields && systemDefinedOpenFields.length ? (
-                            <>
-                              <Grid xs={12} display='grid' gridTemplateColumns='repeat(2, 1fr)' gap={2}>
-                                {systemDefinedOpenFields.map(field => (
+                                Core Fields
+                              </Typography>
+                              <SeverityPill color={'primary'} sx={{ ml: 1 }}>
+                                {systemDefinedEssentialsFields.length} Fields
+                              </SeverityPill>
+                            </Stack>
+                            <Typography variant='h6' sx={{ color: 'text.secondary', mt: 0.5 }}>
+                              Mandatory system fields that cannot be removed or modified
+                            </Typography>
+                            <Grid container spacing={2} mt={2}>
+                              <Grid xs={12} display='grid' gridTemplateColumns='repeat(1, 1fr)' gap={2}>
+                                {systemDefinedEssentialsFields.map(field => (
                                   <Card
                                     sx={{
                                       display: 'flex',
                                       flexDirection: 'column',
-                                      opacity: field.isActive ? 1 : 0.8,
-                                      '&:hover': {
-                                        '.hover-button': {
-                                          opacity: 1,
-                                        },
-                                      },
+                                      minHeight: '74px',
                                     }}
                                     key={field.id}
                                   >
-                                    <Box p={2} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
-                                      <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1}>
-                                        <Stack flexDirection='row' gap={1} alignItems='center'>
-                                          <Stack>
-                                            <Checkbox checked={field.isActive} onChange={() => handleFieldToggle(field.id)} />
-                                          </Stack>
-                                          <Stack gap={1}>
-                                            <Stack direction='row' alignItems='center' gap={1} minHeight={'32px'}>
-                                              <Typography variant='h6' sx={{ lineHeight: 1 }}>
-                                                {field.displayName || field.fieldName}
-                                              </Typography>
-                                              <SvgIcon
-                                                sx={{
-                                                  fontSize: 16,
-                                                  color: 'text.secondary',
-                                                }}
-                                              >
-                                                <FontAwesomeIcon icon={faArrowRight} />
-                                              </SvgIcon>
-                                              {editingFieldId == field.id ? (
-                                                <>
-                                                  <TextField
-                                                    value={tempAlias}
-                                                    onChange={e => setTempAlias(e.target.value)}
-                                                    size='small'
-                                                    inputProps={{
-                                                      maxLength: 20,
-                                                    }}
-                                                    sx={{
-                                                      width: '20ch',
-                                                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                                        borderColor: 'neutral.200',
-                                                      },
-                                                      '& .MuiFormLabel-asterisk': {
-                                                        color: 'error.main',
-                                                      },
-                                                      '& .MuiInputBase-root': {
-                                                        overflow: 'hidden', // Prevent scrollbar from appearing
-                                                      },
-                                                      '& .MuiFilledInput-input': {
-                                                        paddingTop: '6px !important',
-                                                        paddingBottom: '6px !important',
-                                                        fontSize: '16px',
-                                                      },
-                                                    }}
-                                                  />
-                                                  <IconButton sx={{ color: 'success.main' }} onClick={() => handleSaveAlias(field.id)}>
-                                                    <FontAwesomeIcon icon={faCheck} fontSize={16} />
-                                                  </IconButton>
-                                                  <IconButton sx={{ color: 'error.main' }} onClick={handleCancelEditField}>
-                                                    <FontAwesomeIcon icon={faTimes} fontSize={16} />
-                                                  </IconButton>
-                                                </>
-                                              ) : (
-                                                <>
-                                                  <Typography variant='h6' sx={{ lineHeight: 1 }}>
-                                                    {field.fieldAlias || ''}
-                                                  </Typography>
-                                                  {field.isActive && (
-                                                    <IconButton
-                                                      onClick={() => handleEditField(field.id)}
-                                                      className='hover-button'
-                                                      sx={{
-                                                        opacity: 0,
-                                                        transition: 'opacity 0.3s ease-in-out',
-                                                        color: 'text.secondary',
-                                                      }}
-                                                    >
-                                                      <FontAwesomeIcon icon={faEdit} fontSize={16} />
-                                                    </IconButton>
-                                                  )}
-                                                </>
-                                              )}
-                                            </Stack>
-
-                                            <Stack direction='row' alignItems='center' gap={1}>
-                                              <SeverityPill color={'primary'}>{field?.dataType?.displayName || ''}</SeverityPill>
-                                              {field.dataType.typeName == 'Dropdown' && field.isActive && (
-                                                <Box
-                                                  className='hover-button'
-                                                  sx={{
-                                                    opacity: 0,
-                                                    transition: 'opacity 0.3s ease-in-out',
-                                                  }}
-                                                >
-                                                  <IconButton
-                                                    sx={{ color: 'text.secondary' }}
-                                                    size='small'
-                                                    disabled={!field.isActive}
-                                                    onClick={() => handleDDOptionsOpen(field.fieldName || field.fieldAlias)}
-                                                  >
-                                                    <SvgIcon sx={{ fontSize: '16px' }}>
-                                                      <FontAwesomeIcon icon={faGear} />
-                                                    </SvgIcon>
-                                                  </IconButton>
-                                                </Box>
-                                              )}
-                                            </Stack>
+                                    <Box p={2} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
+                                      <Stack direction='row' gap={1} alignItems='center' justifyContent='space-between' flex={1}>
+                                        <Stack direction='row' alignItems='center' gap={0}>
+                                          <Checkbox checked={true} disabled={true} />
+                                          <Stack direction='row' alignItems='center' gap={1}>
+                                            <Typography variant='h6' sx={{ lineHeight: 1 }}>
+                                              {field.displayName || field.fieldAlias}
+                                            </Typography>
+                                            <Chip label={field?.dataType?.displayName || 'Text'} size='small' color='primary' variant='outlined' />
                                           </Stack>
                                         </Stack>
-                                        <Stack direction='row' gap={1}>
-                                          <FormControlLabel
-                                            sx={{ margin: 0 }}
-                                            control={
-                                              <Switch disabled={!field.isActive} checked={field.isRequired} onChange={() => handleMandatoryToggle(field.id)} />
-                                            }
-                                            label='Required'
-                                          />
+                                        <Stack direction='row' alignItems='center' gap={1}>
+                                          <Chip label={field.isRequired ? 'Required' : 'Optional'} size='small' color='error' variant='outlined' />
+                                          <Stack>
+                                            <SvgIcon
+                                              sx={{
+                                                fontSize: 16,
+                                                marginTop: '1px',
+                                                color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'text.secondary'),
+                                              }}
+                                            >
+                                              <FontAwesomeIcon icon={faLock} />
+                                            </SvgIcon>
+                                          </Stack>
                                         </Stack>
                                       </Stack>
                                     </Box>
                                   </Card>
                                 ))}
                               </Grid>
-                            </>
-                          ) : (
-                            <>
-                              <Typography variant='h6' sx={{ lineHeight: 1 }}>
-                                Sorry , System-provided optional fields are not available.
-                              </Typography>
-                            </>
-                          )}
+                            </Grid>
+                          </Stack>
                         </Grid>
-                      </Stack>
+                        <Grid xs={12} md={0.6}>
+                          <Stack
+                            sx={{
+                              display: 'flex',
+                              flexDirection: 'row',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              height: '100%',
+                            }}
+                          >
+                            <Divider orientation='vertical' />
+                          </Stack>
+                        </Grid>
+                        <Grid xs={12} md={5.7}>
+                          <Stack>
+                            <Stack direction='row' alignItems='center' justifyContent='space-between'>
+                              <Typography
+                                variant='h6'
+                                sx={{
+                                  color: 'text.primary',
+                                  fontWeight: '600',
+                                  fontSize: '1.25rem',
+                                }}
+                              >
+                                Optional Fields
+                              </Typography>
+                              <SeverityPill color={'primary'} sx={{ ml: 1 }}>
+                                {systemDefinedOpenFields.filter(field => field.isActive).length}/{systemDefinedOpenFields.length} Selected
+                              </SeverityPill>
+                            </Stack>
+                            <Typography variant='h6' sx={{ color: 'text.secondary', mt: 0.5 }}>
+                              Additional system-provided fields that can be toggled on or off based on your needs
+                            </Typography>
+                            <Grid container spacing={2} flex={1} mt={2}>
+                              <Grid xs={12} display='grid' gridTemplateColumns='repeat(1, 1fr)' gap={2}>
+                                {systemDefinedOpenFields && systemDefinedOpenFields.length ? (
+                                  <>
+                                    {systemDefinedOpenFields.map(field => (
+                                      <Card
+                                        sx={{
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          opacity: field.isActive ? 1 : 0.8,
+                                          '&:hover': {
+                                            '.hover-button': {
+                                              opacity: 1,
+                                            },
+                                          },
+                                        }}
+                                        key={field.id}
+                                      >
+                                        <Box p={2} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
+                                          <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1}>
+                                            <Stack flexDirection='row' gap={1} alignItems='center'>
+                                              <Stack direction='row' alignItems='center' gap={0} minHeight={'32px'}>
+                                                <Stack>
+                                                  <Checkbox checked={field.isActive} onChange={() => handleFieldToggle(field.id)} />
+                                                </Stack>
+                                                <Typography variant='h6' sx={{ lineHeight: 1 }}>
+                                                  {field.displayName || field.fieldName}
+                                                </Typography>
+                                              </Stack>
+                                              <Stack direction='row' alignItems='center' gap={1}>
+                                                <Chip label={field?.dataType?.displayName || ''} size='small' color='primary' variant='outlined' />
+                                              </Stack>
+                                            </Stack>
+                                            <Stack direction='row' gap={1} alignItems='center'>
+                                              <FormControlLabel
+                                                sx={{ margin: 0 }}
+                                                control={
+                                                  <Switch
+                                                    disabled={!field.isActive}
+                                                    checked={field.isRequired}
+                                                    onChange={() => handleMandatoryToggle(field.id)}
+                                                  />
+                                                }
+                                                label='Required'
+                                              />
+                                            </Stack>
+                                          </Stack>
+                                        </Box>
+                                      </Card>
+                                    ))}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Typography variant='h6' sx={{ lineHeight: 1 }}>
+                                      Sorry, System-provided optional fields are not available.
+                                    </Typography>
+                                  </>
+                                )}
+                              </Grid>
+                            </Grid>
+                          </Stack>
+                        </Grid>
+                      </Grid>
                     </CardContent>
                   )}
                 </>
