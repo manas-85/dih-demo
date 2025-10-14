@@ -776,6 +776,10 @@ const Page = () => {
   const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
   const [userDefinedFieldsFromAPI, setUserDefinedFieldsFromAPI] = useState<FieldsMapperWithInstance[]>([]);
 
+  // Separate state for non-repeatable and repeatable section fields
+  const [nonRepeatableFields, setNonRepeatableFields] = useState<FieldsMapperWithInstance[]>([]);
+  const [repeatableFields, setRepeatableFields] = useState<FieldsMapperWithInstance[]>([]);
+
   const storedIsEdit = localStorage.getItem('isEdit');
   const [isEdit, setEdit] = useState<boolean>(storedIsEdit ? JSON.parse(storedIsEdit) : false);
 
@@ -807,10 +811,47 @@ const Page = () => {
         }
       }
 
+      // Determine the value for the field
+      // For dropdown fields, map dropdownSelections to selectedOptions
+      // For other fields, use the field.value directly
+      let fieldValue: string | undefined = field.value;
+      let selectedOptions: any = undefined;
+      let defaultSelectedOptions: any = undefined;
+
+      if (dropdownGroup && field.dropdownSelections && field.dropdownSelections.length > 0) {
+        console.log(`🔍 Processing dropdown field: ${field.fieldName}`, {
+          allowMultiSelect: dropdownGroup.allowMultiSelect,
+          selectionsCount: field.dropdownSelections.length,
+          selections: field.dropdownSelections,
+          availableOptions: options,
+        });
+
+        // If dropdown has selections, map them to option objects
+        if (dropdownGroup.allowMultiSelect) {
+          // For multi-select, map to an array of option objects
+          selectedOptions = field.dropdownSelections.map(selection => {
+            const matchingOption = options?.find(opt => opt.id === selection.valueId);
+            return matchingOption || { id: selection.valueId, name: selection.displayText };
+          });
+          console.log(`✅ Multi-select selectedOptions:`, selectedOptions);
+        } else {
+          // For single-select, map to a single option object
+          const selection = field.dropdownSelections[0];
+          const matchingOption = options?.find(opt => opt.id === selection.valueId);
+          selectedOptions = matchingOption || { id: selection.valueId, name: selection.displayText };
+          console.log(`✅ Single-select selectedOptions:`, selectedOptions);
+        }
+
+        // Store original selected options as default
+        defaultSelectedOptions = selectedOptions;
+        // Clear the simple value for dropdown fields
+        fieldValue = undefined;
+      }
+
       result[i] = {
         id: field.locationFieldTemplateId || field.id,
         label: field.fieldAlias || field.displayName || '',
-        value: field.value,
+        value: options?.length ? selectedOptions: fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
         validationPattern: dataType?.validationRegex || '',
         required: field.isRequired ?? false,
         isActive: field.isActive ?? false,
@@ -822,6 +863,9 @@ const Page = () => {
         maxLength: dataType?.maxLength,
         instanceNumber: instanceNumber,
         originalFieldId: field.id,
+        allowMultiSelect: dropdownGroup?.allowMultiSelect ?? false,
+        selectedOptions: selectedOptions, // Current dropdown selection(s)
+        defaultSelectedOptions: defaultSelectedOptions, // Default dropdown selection(s)
       };
     }
 
@@ -871,6 +915,9 @@ const Page = () => {
 
       // Flatten all fields from all instances of all user-defined sections
       const allUserFields: FieldsMapperWithInstance[] = [];
+      const nonRepFields: FieldsMapperWithInstance[] = [];
+      const repFields: FieldsMapperWithInstance[] = [];
+
       userSections.forEach(section => {
         if (section.instances) {
           section.instances.forEach(instance => {
@@ -882,12 +929,23 @@ const Page = () => {
                 field.sectionName = section.displayName || section.sectionName;
                 field.instanceNumber = instance.instanceNumber;
               });
+
+              // Separate fields by section type
+              if (section.isRepeatable) {
+                repFields.push(...mappedFields);
+              } else {
+                nonRepFields.push(...mappedFields);
+              }
+
               allUserFields.push(...mappedFields);
             }
           });
         }
       });
+
       setUserDefinedFieldsFromAPI(allUserFields);
+      setNonRepeatableFields(nonRepFields);
+      setRepeatableFields(repFields);
     } catch (error) {
       console.error('❌ Error fetching location details:', error);
       // Handle error appropriately
@@ -1277,8 +1335,9 @@ const Page = () => {
       console.log('Some required fields are still empty.');
 
       // Mark empty fields as touched to show validation errors
-      setAllFieldsTouched(locationInformationFields, formikLocation);
-      setAllFieldsTouched(userDefinedFields, formikUserDefined);
+      setAllFieldsTouched(systemDefinedFields, formikSystemDefined);
+      setAllFieldsTouched(nonRepeatableFields, formikNonRepeatable);
+      setAllFieldsTouched(repeatableFields, formikRepeatable);
 
       setOnEmptySave(true);
       // setDialogOpen(true);
@@ -1461,6 +1520,8 @@ const Page = () => {
         />
       );
     }
+    
+    
     const emptyLocationFields = locationInformationFields
       .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required) // Filter based on both conditions
       .map(field => field.label); // Map each filtered field to its label
@@ -1490,19 +1551,77 @@ const Page = () => {
     // emptyFields,
     // emptyUserDefinedFields,
   ]);
+  
   const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
     return;
   };
-  const formikLocation = useFormik({
-    initialValues: systemDefinedFields,
+
+  // Formik for System-Defined Fields
+  const formikSystemDefined = useFormik({
+    initialValues: {},
     onSubmit,
   });
 
-  const formikUserDefined = useFormik({
-    initialValues: userDefinedInitialValues,
-
+  // Formik for Non-Repeatable User-Defined Sections
+  const formikNonRepeatable = useFormik({
+    initialValues: {},
     onSubmit,
   });
+
+  // Formik for Repeatable User-Defined Sections
+  const formikRepeatable = useFormik({
+    initialValues: {},
+    onSubmit,
+  });
+
+  // Initialize formikSystemDefined with system-defined fields
+  useEffect(() => {
+    if (systemDefinedFields.length > 0) {
+      const formikValues = systemDefinedFields.reduce((acc, field) => {
+        acc[field.name] = field.value || '';
+        return acc;
+      }, {} as any);
+
+      console.log('🔧 Initializing formikSystemDefined with values:', formikValues);
+      formikSystemDefined.setValues(formikValues);
+      formikSystemDefined.setTouched({});
+      formikSystemDefined.setErrors({});
+    }
+  }, [systemDefinedFields]);
+
+  // Initialize formikNonRepeatable with non-repeatable section fields
+  useEffect(() => {
+    if (nonRepeatableFields.length > 0) {
+      const formikValues = nonRepeatableFields.reduce((acc, field) => {
+        // Create unique key for each field including instance number
+        const fieldKey = `${field.name}_instance_${field.instanceNumber}`;
+        acc[fieldKey] = field.value || '';
+        return acc;
+      }, {} as any);
+
+      console.log('🔧 Initializing formikNonRepeatable with values:', formikValues);
+      formikNonRepeatable.setValues(formikValues);
+      formikNonRepeatable.setTouched({});
+      formikNonRepeatable.setErrors({});
+    }
+  }, [nonRepeatableFields]);
+
+  // Initialize formikRepeatable with repeatable section fields
+  useEffect(() => {
+    if (repeatableFields.length > 0) {
+      const formikValues = repeatableFields.reduce((acc, field) => {
+        // Create unique key for each field including instance number
+        const fieldKey = `${field.name}_instance_${field.instanceNumber}`;
+        acc[fieldKey] = field.value || '';
+        return acc;
+      }, {} as any);
+
+      console.log('🔧 Initializing formikRepeatable with values:', formikValues);
+      formikRepeatable.setValues(formikValues);
+      formikRepeatable.setTouched({});
+      formikRepeatable.setErrors({});
+    }
+  }, [repeatableFields]);
   return (
     <>
       <Grid container spacing={2}>
@@ -1616,7 +1735,7 @@ const Page = () => {
                                   loadingState={loading}
                                   key={index}
                                   inputLabel={field?.label}
-                                  value={field?.value}
+                                  value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
                                   inputFieldName={field?.name}
                                   required={field?.required}
                                   readOnly={isEdit}
@@ -1624,11 +1743,11 @@ const Page = () => {
                                   gridWidthMD={6}
                                   onEnterPress={handleEnterPress(field?.label, field?.value, index, false)}
                                   onChange={event => {
-                                    formikLocation.handleChange(event);
+                                    formikSystemDefined.handleChange(event);
                                     handleFieldBlur(field?.label, event.target.value, index, false);
                                   }}
-                                  onBlur={formikLocation.handleBlur}
-                                  error={(formikLocation.touched as FormikValuesExtended)[field.name]}
+                                  onBlur={formikSystemDefined.handleBlur}
+                                  error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
                                   options={field?.options}
                                   freeSolo={field?.freeSolo}
                                   onInputChange={field?.freeSolo ? handleInputChange : undefined}
@@ -1636,6 +1755,14 @@ const Page = () => {
                                   type={field?.type}
                                   typeId={field?.typeId}
                                   isDisable={!isEdit}
+                                  allowMultiSelect={field?.allowMultiSelect}
+                                 
+                                  onDropdownChange={(newValue) => {
+                                    debugger;
+                                    console.log('🔸 System field dropdown changed:', field?.name, newValue);
+                                    // Update Formik with the dropdown selection
+                                    formikSystemDefined.setFieldValue(field?.name, newValue);
+                                  }}
                                 />
                               );
                             })}
@@ -1647,97 +1774,209 @@ const Page = () => {
                 </Card>
               </Grid>
             </Grid>
-            {/* User Defined Sections with Instances */}
-            {userDefinedSections.map((section, sectionIndex) => {
-              // Group fields by instance number for this section
-              const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
+            {/* NON-REPEATABLE User Defined Sections */}
+            {userDefinedSections
+              .filter(section => section.isRepeatable === false)
+              .map((section, sectionIndex) => {
+                // Group fields by instance number for this section
+                const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
 
-              if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
+                if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
 
-              // Get instances from the section
-              const instances = section.instances || [];
+                // Get instances from the section
+                const instances = section.instances || [];
 
-              return (
-                <React.Fragment key={section.id}>
-                  {instances.map((instance, instanceIndex) => {
-                    // Get fields for this specific instance
-                    const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
+                return (
+                  <React.Fragment key={section.id}>
+                    {instances.map((instance, instanceIndex) => {
+                      // Get fields for this specific instance
+                      const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
 
-                    return (
-                      <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
-                        <Grid lg={12}>
-                          <Card>
-                            <CardContent
-                              sx={{
-                                '&.MuiCardContent-root': {
-                                  padding: '24px ',
-                                },
-                              }}
-                            >
-                              <Stack>
-                                <Typography variant='h6'>
-                                  {loading ? (
-                                    <Skeleton width={150} height={30} />
-                                  ) : (
-                                    <>
-                                      {section.displayName || section.sectionName}
-                                      {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
-                                    </>
-                                  )}
-                                </Typography>
-                                <Typography variant='body2'>
-                                  {loading ? (
-                                    <Skeleton width={300} height={30} />
-                                  ) : (
-                                    section.hintText || 'Customized location details based on specific requirements'
-                                  )}
-                                </Typography>
-                              </Stack>
-                              <Grid mt={1} container spacing={3}>
-                                <Grid xs={12} md={12}>
-                                  <Stack spacing={2}>
-                                    <Grid container spacing={3}>
-                                      {instanceFields.map((field, fieldIndex) => {
-                                        return (
-                                          <CustomEditableInputFields
-                                            loadingState={loading}
-                                            key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
-                                            inputLabel={field?.label}
-                                            value={field?.value}
-                                            inputFieldName={field?.name}
-                                            required={field?.required}
-                                            readOnly={isEdit}
-                                            gridWidthLG={4}
-                                            gridWidthMD={6}
-                                            onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
-                                            onChange={event => {
-                                              formikUserDefined.handleChange(event);
-                                              handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
-                                            }}
-                                            onBlur={formikUserDefined.handleBlur}
-                                            error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                            options={field?.options}
-                                            isMaxLength={!!field.maxLength}
-                                            maxLength={field?.maxLength}
-                                            type={field?.type}
-                                            typeId={field?.typeId}
-                                            isDisable={!isEdit}
-                                          />
-                                        );
-                                      })}
-                                    </Grid>
-                                  </Stack>
+                      return (
+                        <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
+                          <Grid lg={12}>
+                            <Card>
+                              <CardContent
+                                sx={{
+                                  '&.MuiCardContent-root': {
+                                    padding: '24px ',
+                                  },
+                                }}
+                              >
+                                <Stack>
+                                  <Typography variant='h6'>
+                                    {loading ? (
+                                      <Skeleton width={150} height={30} />
+                                    ) : (
+                                      <>
+                                        {section.displayName || section.sectionName}
+                                        {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                      </>
+                                    )}
+                                  </Typography>
+                                  <Typography variant='body2'>
+                                    {loading ? (
+                                      <Skeleton width={300} height={30} />
+                                    ) : (
+                                      section.hintText || 'Customized location details based on specific requirements'
+                                    )}
+                                  </Typography>
+                                </Stack>
+                                <Grid mt={1} container spacing={3}>
+                                  <Grid xs={12} md={12}>
+                                    <Stack spacing={2}>
+                                      <Grid container spacing={3}>
+                                        {instanceFields.map((field, fieldIndex) => {
+                                          // Create unique field name with instance number
+                                          const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
+                                          return (
+                                            <CustomEditableInputFields
+                                              loadingState={loading}
+                                              key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
+                                              inputLabel={field?.label}
+                                              value={(formikNonRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
+                                              inputFieldName={uniqueFieldName}
+                                              required={field?.required}
+                                              readOnly={isEdit}
+                                              gridWidthLG={4}
+                                              gridWidthMD={6}
+                                              onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                              onChange={event => {
+                                                formikNonRepeatable.handleChange(event);
+                                                handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                              }}
+                                              onBlur={formikNonRepeatable.handleBlur}
+                                              error={(formikNonRepeatable.touched as FormikValuesExtended)[uniqueFieldName]}
+                                              options={field?.options}
+                                              isMaxLength={!!field.maxLength}
+                                              maxLength={field?.maxLength}
+                                              type={field?.type}
+                                              typeId={field?.typeId}
+                                              isDisable={!isEdit}
+                                              allowMultiSelect={field?.allowMultiSelect}
+                                             
+                                              onDropdownChange={(newValue) => {
+                                                console.log('🔸 Non-repeatable field dropdown changed:', uniqueFieldName, newValue);
+                                                formikNonRepeatable.setFieldValue(uniqueFieldName, newValue);
+                                              }}
+                                            />
+                                          );
+                                        })}
+                                      </Grid>
+                                    </Stack>
+                                  </Grid>
                                 </Grid>
-                              </Grid>
-                            </CardContent>
-                          </Card>
+                              </CardContent>
+                            </Card>
+                          </Grid>
                         </Grid>
-                      </Grid>
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
+
+            {/* REPEATABLE User Defined Sections */}
+            {userDefinedSections
+              .filter(section => section.isRepeatable === true)
+              .map((section, sectionIndex) => {
+                // Group fields by instance number for this section
+                const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
+
+                if (sectionFields.length === 0 && section.instances && section.instances.length === 0) return null;
+
+                // Get instances from the section
+                const instances = section.instances || [];
+
+                return (
+                  <React.Fragment key={section.id}>
+                    {instances.map((instance, instanceIndex) => {
+                      // Get fields for this specific instance
+                      const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
+
+                      return (
+                        <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2} key={`${section.id}-instance-${instance.instanceNumber}`}>
+                          <Grid lg={12}>
+                            <Card>
+                              <CardContent
+                                sx={{
+                                  '&.MuiCardContent-root': {
+                                    padding: '24px ',
+                                  },
+                                }}
+                              >
+                                <Stack>
+                                  <Typography variant='h6'>
+                                    {loading ? (
+                                      <Skeleton width={150} height={30} />
+                                    ) : (
+                                      <>
+                                        {section.displayName || section.sectionName}
+                                        {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                      </>
+                                    )}
+                                  </Typography>
+                                  <Typography variant='body2'>
+                                    {loading ? (
+                                      <Skeleton width={300} height={30} />
+                                    ) : (
+                                      section.hintText || 'Customized location details based on specific requirements'
+                                    )}
+                                  </Typography>
+                                </Stack>
+                                <Grid mt={1} container spacing={3}>
+                                  <Grid xs={12} md={12}>
+                                    <Stack spacing={2}>
+                                      <Grid container spacing={3}>
+                                        {instanceFields.map((field, fieldIndex) => {
+                                          // Create unique field name with instance number
+                                          const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
+                                          return (
+                                            <CustomEditableInputFields
+                                              loadingState={loading}
+                                              key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
+                                              inputLabel={field?.label}
+                                              value={(formikRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
+                                              inputFieldName={uniqueFieldName}
+                                              required={field?.required}
+                                              readOnly={isEdit}
+                                              gridWidthLG={4}
+                                              gridWidthMD={6}
+                                              onEnterPress={handleEnterPress(field?.label, field?.value, fieldIndex, true)}
+                                              onChange={event => {
+                                                formikRepeatable.handleChange(event);
+                                                handleFieldBlur(field?.label, event.target.value, fieldIndex, true);
+                                              }}
+                                              onBlur={formikRepeatable.handleBlur}
+                                              error={(formikRepeatable.touched as FormikValuesExtended)[uniqueFieldName]}
+                                              options={field?.options}
+                                              isMaxLength={!!field.maxLength}
+                                              maxLength={field?.maxLength}
+                                              type={field?.type}
+                                              typeId={field?.typeId}
+                                              isDisable={!isEdit}
+                                              allowMultiSelect={field?.allowMultiSelect}
+                                             
+                                              onDropdownChange={(newValue) => {
+                                                console.log('🔸 Repeatable field dropdown changed:', uniqueFieldName, newValue);
+                                                formikRepeatable.setFieldValue(uniqueFieldName, newValue);
+                                              }}
+                                            />
+                                          );
+                                        })}
+                                      </Grid>
+                                    </Stack>
+                                  </Grid>
+                                </Grid>
+                              </CardContent>
+                            </Card>
+                          </Grid>
+                        </Grid>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
             <Grid container spacing={4}>
               <Grid lg={12} md={12} pb={0}>
                 <Card>

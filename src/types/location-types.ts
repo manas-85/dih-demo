@@ -108,7 +108,7 @@ export class FieldsMapper {
   hintText?: string;
   label?: string;
   id?: string;
-  value?: string;
+  value?: string; // Simple field value (text, number, etc.)
   required?: boolean;
   isActive?: boolean;
   solo?: any;
@@ -124,6 +124,10 @@ export class FieldsMapper {
   fieldName?: string;
   sectionName?: string;
   validationPattern?: string;
+  allowMultiSelect?: boolean;
+  // Dropdown-specific properties
+  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
 }
 
 export class Field {
@@ -426,7 +430,7 @@ export interface DropdownSelection {
   dropdownGroupValueId: string;
   value: string;
   displayText: string;
-
+  valueId?:string;
   selectionOrder?: number;
 }
 

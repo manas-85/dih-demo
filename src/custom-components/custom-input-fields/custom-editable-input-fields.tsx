@@ -1,11 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { TextField, Skeleton, Autocomplete, InputAdornment, SvgIcon, IconButton, Chip, Button, styled, CircularProgress } from '@mui/material';
+import React, { useState } from 'react';
+import { Autocomplete, Button, Chip, CircularProgress, Skeleton, styled, TextField } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSearch } from '@fortawesome/pro-light-svg-icons';
-import { faTimes } from '@fortawesome/pro-regular-svg-icons';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { FieldType } from '@/types/field-types';
@@ -14,7 +11,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import { storageApi } from '@/app/api/storage';
 import { useUI } from '@/hooks/use-ui';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker/DateTimePicker';
-import { DateTimeField, DesktopDatePicker } from '@mui/x-date-pickers';
+import { DesktopDatePicker,DateTimeField } from '@mui/x-date-pickers';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
@@ -36,7 +33,7 @@ export interface CustomEditableInputFieldProps {
   typeId?: string;
   validationPattern?: string;
   inputLabel: string;
-  value?: string | string[]; // Value can be string or string array
+  value?: string | string[]; // Value for simple text/number fields only
   inputFieldName?: string;
   required?: boolean;
   readOnly?: boolean;
@@ -48,7 +45,7 @@ export interface CustomEditableInputFieldProps {
   onChange: (event: any) => void;
   error: any;
   onBlur: (event: any) => void;
-  options?: string[] | any[]; // Options for autocomplete
+  options?: string[] | any[]; // Options for autocomplete/dropdown
   freeSolo?: boolean; // Allow free input for autocomplete
   onInputChange?: (event: any, newInputValue: string) => void;
   onClearInput?: () => void;
@@ -58,6 +55,11 @@ export interface CustomEditableInputFieldProps {
   type?: any;
   isDisable?: boolean;
   triggerDocumentUpload?: (files: FileList | null) => void;
+  allowMultiSelect?: boolean; // For dropdown fields
+  // Dropdown-specific props
+  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[]; // Currently selected dropdown option(s)
+  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[]; // Default/initial dropdown selection
+  onDropdownChange?: (selectedOptions: any) => void; // Callback for dropdown changes
 }
 
 export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> = ({
@@ -87,6 +89,10 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
   type = 'text', // Default type is 'text'
   isDisable = false,
   triggerDocumentUpload,
+  allowMultiSelect = false,
+  selectedOptions,
+  defaultSelectedOptions,
+  onDropdownChange,
 }) => {
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -112,10 +118,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
   const handleAutocompleteChange = (_: any, newValue: string | string[] | any[] | any) => {
     console.log('newval', newValue);
+    // For dropdown fields, don't extract the id - pass the full object
+    // The onDropdownChange callback will handle it separately
     onChange({
       target: {
         name: inputFieldName,
-        value: newValue?.id ?? '',
+        value: newValue, // Pass the full object/array, not just the id
       },
     });
   };
@@ -208,134 +216,116 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
           {loadingState ? (
             <Skeleton width='100%' height={52} />
           ) : typeId == FieldType.Dropdown ? (
-            <Autocomplete
-              freeSolo={freeSolo}
-              multiple={Array.isArray(value)}
-              options={options || []}
-              value={value}
-              onChange={handleAutocompleteChange}
-              onInputChange={freeSolo ? onInputChange : undefined}
-              filterSelectedOptions
-              readOnly={isDisable}
-              noOptionsText='No options available'
-              getOptionLabel={option => {
-                if (typeof option === 'string') return option;
-                if (option && typeof option === 'object' && option.name) return option.name;
-                return '';
-              }}
-              isOptionEqualToValue={(option, value) => {
-                if (typeof option === 'string' && typeof value === 'string') {
-                  return option === value;
-                }
-                if (option && value && typeof option === 'object' && typeof value === 'object') {
-                  return option.id === value.id;
-                }
-                return option === value || value === '' || !value;
-              }}
-              sx={{
-                '& .MuiFilledInput-root': {
-                  pt: 1,
-                  pb: 0,
-                  '& .MuiAutocomplete-endAdornment': { display: readOnly ? 'unset' : 'none' },
-                },
-                '&.MuiAutocomplete-root': {
-                  '&.Mui-focused': {
-                    '& .MuiFormLabel-root.Mui-focused': {
-                      color: readOnly ? 'primary.main' : 'neutral.500',
-                    },
-                    '& .MuiFilledInput-root.Mui-focused': {
-                      boxShadow: readOnly ? '' : 'none',
+            <>
+              {/* <>{JSON.stringify(selectedOptions)},{JSON.stringify(defaultSelectedOptions)},{JSON.stringify(value)}</> */}
+              <Autocomplete
+                freeSolo={freeSolo}
+                multiple={allowMultiSelect}
+                options={options || []}
+                value={value}
+                onChange={(event, newValue) => {
+                  console.log('🔹 Dropdown value changed:', newValue);
+                  // Call the dropdown-specific change handler if provided
+                  if (onDropdownChange) {
+                    onDropdownChange(newValue);
+                  }
+                  // Also call the standard handleAutocompleteChange for backward compatibility
+                  handleAutocompleteChange(event, newValue);
+                }}
+                onInputChange={freeSolo ? onInputChange : undefined}
+                filterSelectedOptions
+                readOnly={isDisable}
+                disabled={isDisable}
+                noOptionsText='No options available'
+                getOptionLabel={option => {
+                  if (typeof option === 'string') return option;
+                  if (option && typeof option === 'object' && option.name) return option.name;
+
+                  return '';
+                }}
+                // isOptionEqualToValue={(option, value) => {
+                //   if (typeof option === 'string' && typeof value === 'string') {
+                //     return option === value;
+                //   }
+                //   if (option && value && typeof option === 'object' && typeof value === 'object')
+                //   {
+                //     debugger;
+                //     return option.id === value.id;
+                //   }
+                //   return option === value || value === '' || !value;
+                // }}
+                sx={{
+                  '& .MuiFilledInput-root': {
+                    pt: 1,
+                    pb: 0,
+                    '& .MuiAutocomplete-endAdornment': { display: readOnly ? 'unset' : 'none' },
+                  },
+                  '&.MuiAutocomplete-root': {
+                    '&.Mui-focused': {
+                      '& .MuiFormLabel-root.Mui-focused': {
+                        color: readOnly ? 'primary.main' : 'neutral.500',
+                      },
+                      '& .MuiFilledInput-root.Mui-focused': {
+                        boxShadow: readOnly ? '' : 'none',
+                      },
                     },
                   },
-                },
-                '& .MuiInputBase-input': { marginTop: '8px' },
-                '& .MuiAutocomplete-clearIndicator': { display: 'none' },
-              }}
-              ChipProps={{
-                size: 'small',
-              }}
-              renderInput={params => (
-                <TextField
-                  {...params}
-                  fullWidth
-                  label={inputLabel}
-                  required={required}
-                  error={required && !value ? error : false}
-                  helperText={helperText}
-                  onBlur={handleBlur}
-                  onKeyDown={handleKeyPress}
-                  InputProps={{
-                    ...params.InputProps,
-                    readOnly: !readOnly,
-                    endAdornment: freeSolo ? (
-                      <InputAdornment position='end' sx={{ position: 'relative', left: '24px' }}>
-                        {(value && value?.length > 0) || params.inputProps.value ? (
-                          !isDisable ? (
-                            <IconButton sx={{ position: 'relative', left: '8px' }} onClick={handleInputClear}>
-                              <SvgIcon sx={{ mb: 0.5 }} fontSize='small'>
-                                <FontAwesomeIcon icon={faTimes} />
-                              </SvgIcon>
-                            </IconButton>
-                          ) : (
-                            params.InputProps.endAdornment
-                          )
-                        ) : (
-                          <SvgIcon sx={{ mb: 0.5 }} fontSize='small'>
-                            <FontAwesomeIcon icon={faSearch} />
-                          </SvgIcon>
-                        )}
-                      </InputAdornment>
-                    ) : value && value?.length > 0 && !isDisable ? (
-                      <InputAdornment position='end' sx={{ position: 'relative', left: '24px' }}>
-                        <IconButton sx={{ position: 'absolute', left: '2px' }} onClick={handleInputClear}>
-                          <SvgIcon sx={{ mb: 0.5 }} fontSize='small'>
-                            <FontAwesomeIcon icon={faTimes} />
-                          </SvgIcon>
-                        </IconButton>
-                      </InputAdornment>
-                    ) : (
-                      params.InputProps.endAdornment
-                    ),
-                  }}
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiFormControl-root': {
-                      pointerEvents: readOnly ? 'auto' : 'none',
-                    },
-                    '& .MuiOutlinedInput-notchedOutline': {
-                      borderStyle: readOnly ? 'solid' : 'dashed',
-                    },
-                    '&.MuiTextField-root .MuiInputBase-root': {
-                      borderColor: readOnly ? '' : 'transparent',
-                    },
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden', // Prevent scrollbar from appearing
-                    },
-                  }}
-                />
-              )}
-              renderTags={(value, getTagProps) =>
-                value.map((option, index) => (
-                  <Chip
-                    key={index}
-                    label={typeof option === 'string' ? option : option?.name || ''}
-                    size='small'
-                    onDelete={() =>
-                      handleAutocompleteChange(
-                        null,
-                        value.filter(v => v !== option)
-                      )
-                    }
+                  '& .MuiInputBase-input': { marginTop: '8px' },
+                  '& .MuiAutocomplete-clearIndicator': { display: 'none' },
+                }}
+                ChipProps={{
+                  size: 'small',
+                }}
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    fullWidth
+                    label={inputLabel}
+                    required={required}
+                    error={required && !selectedOptions && !defaultSelectedOptions ? error : false}
+                    helperText={helperText}
+                    onBlur={handleBlur}
+                    onKeyDown={handleKeyPress}
+                    InputProps={{
+                      ...params.InputProps,
+                      readOnly: !readOnly,
+                    }}
+                    sx={{
+                      flexGrow: 1,
+                      '&.MuiFormControl-root': {
+                        pointerEvents: readOnly ? 'auto' : 'none',
+                      },
+                      '& .MuiOutlinedInput-notchedOutline': {
+                        borderStyle: readOnly ? 'solid' : 'dashed',
+                      },
+                      '&.MuiTextField-root .MuiInputBase-root': {
+                        borderColor: readOnly ? '' : 'transparent',
+                      },
+                      '&.MuiTextField-root .MuiInputBase-root:hover': {
+                        borderColor: 'neutral.200',
+                      },
+                      '& .MuiFormLabel-asterisk': {
+                        color: 'error.main',
+                      },
+                      '& .MuiInputBase-root': {
+                        overflow: 'hidden',
+                      },
+                    }}
                   />
-                ))
-              }
-            />
+                )}
+                renderTags={(value, getTagProps) =>
+                  value.map((option: any, index: number) => (
+                    <Chip
+                      key={index}
+                      label={typeof option === 'string' ? option : option?.name || ''}
+                      size='small'
+                      {...getTagProps({ index })}
+                      onDelete={!isDisable ? getTagProps({ index }).onDelete : undefined}
+                    />
+                  ))
+                }
+              />
+            </>
           ) : (
             <>
               {typeId == FieldType.Number && (
