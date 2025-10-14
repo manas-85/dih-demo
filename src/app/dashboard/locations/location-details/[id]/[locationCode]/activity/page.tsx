@@ -77,7 +77,7 @@ const Page = () => {
     page: 0,
     pageSize: 100,
   });
-  const [sortModel, setSortModel] = useState([{ field: 'dateTime', sort: 'desc' as const }]);
+  const [sortModel, setSortModel] = useState([]);
   const [searchValue, setSearchValue] = useState('');
 
   // Fetch activity history data
@@ -180,7 +180,7 @@ const Page = () => {
 
     return activityData.items.map((item, index) => ({
       id: index + 1,
-      title: item.category,
+      category: item.category,
       action: item.action,
       createdBy: item.performedBy,
       date: new Date(item.dateTime).toLocaleDateString(),
@@ -309,9 +309,10 @@ const Page = () => {
       row.classList.remove('Mui-hovered');
     });
   };
+
   const columns: GridColDef[] = [
     {
-      field: 'title',
+      field: 'category',
       headerName: 'Category',
       minWidth: 100,
       flex: 0.2,
