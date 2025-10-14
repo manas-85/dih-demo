@@ -732,15 +732,21 @@ const Page = () => {
                 sorting: {
                   sortModel: [{ field: 'createdAt', sort: 'desc' }],
                 },
+                // pinnedColumns: {
+                //   left: ['__check__', 'name'],
+                // },
               }}
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: () => (
-                  <CustomNoRowsOverlay
-                    text='No Location Types have been created yet.'
-                    description='Use the + Create button to create the first type in the system.'
-                  />
-                ),
+                noRowsOverlay: () =>
+                  searchValue.trim() ? (
+                    <CustomNoResultOverlay />
+                  ) : (
+                    <CustomNoRowsOverlay
+                      text='No Location Types have been created yet.'
+                      description='Use the + Create button to create the first type in the system.'
+                    />
+                  ),
                 noResultsOverlay: CustomNoResultOverlay,
               }}
               slotProps={{
