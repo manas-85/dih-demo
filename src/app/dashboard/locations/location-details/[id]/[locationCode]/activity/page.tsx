@@ -57,6 +57,7 @@ const Page = () => {
   const router = useRouter();
   const params = useParams();
   const locationId = params.id as string;
+  const locationCode = params.locationCode as string;
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const theme = useTheme();
@@ -273,7 +274,7 @@ const Page = () => {
       const url = window.URL.createObjectURL(excelBlob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${locationId} Activity Log.xlsx`;
+      link.download = `${locationCode} Activity Log.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -625,7 +626,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>{locationCode || 'Loading...'}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
@@ -637,7 +638,7 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, locationCode]);
 
   return (
     <>

@@ -277,6 +277,7 @@ const Page = () => {
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [selectedRowId, setSelectedRowId] = React.useState<number | null>(null);
+  const [selectedLocationCode, setSelectedLocationCode] = React.useState<string | null>(null);
   const [batchDrawerDialogOpen, setBatchDrawerDialogOpen] = React.useState(false);
   const [editDrawerCancelDialogOpen, setEditDrawerCancelDialogOpen] = React.useState(false);
   const [drawerPanelOpen, setDrawerPanelOpen] = React.useState<boolean>(true);
@@ -962,9 +963,10 @@ const Page = () => {
     setDrawerPanelOpen(false);
   };
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number, locationCode: string) => {
     setAnchorProjectBtn(event.currentTarget);
     setSelectedRowId(rowId);
+    setSelectedLocationCode(locationCode);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -975,7 +977,9 @@ const Page = () => {
 
   const handleEdit = () => {
     localStorage.setItem('isEdit', JSON.stringify(true));
-    router.push(paths.dashboard.locations.details.index);
+    if (selectedRowId && selectedLocationCode) {
+      router.push(`${paths.dashboard.locations.detailspages.index}/${selectedRowId}/${selectedLocationCode}/details`);
+    }
   };
 
   const handleClose = () => {
@@ -1004,6 +1008,7 @@ const Page = () => {
     setBatchDrawerDialogOpen(false);
     setEditDrawerCancelDialogOpen(false);
     setSelectedRowId(null);
+    setSelectedLocationCode(null);
   };
 
   const resetFilters = () => {
@@ -1329,7 +1334,9 @@ const Page = () => {
                 },
               }}
             >
-              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/summary'}>{params.value || '--'}</NextLink>
+              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/' + params.row.locationCode + '/summary'}>
+                {params.value || '--'}
+              </NextLink>
             </Box>
           )}
         </>
@@ -1629,7 +1636,7 @@ const Page = () => {
               aria-label='project-menu'
               sx={{ width: '34px' }}
               onClick={e => {
-                handleProjectBtn(e, params.row.id);
+                handleProjectBtn(e, params.row.id, params.row.locationCode);
               }}
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />

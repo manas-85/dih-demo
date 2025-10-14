@@ -45,20 +45,19 @@ const tabs = [
   { label: 'Activity Logs', value: 'activity', href: paths.dashboard.locations.activity.index, urlSlug: 'activity' },
 ];
 
-export const TabLayout: FC<TabLayoutProps> = (props) => {
+export const TabLayout: FC<TabLayoutProps> = props => {
   const { children } = props;
   const pathname = usePathname();
-  const pathNames = pathname.split('/').filter((path) => path);
-  
-  // Extract the [id] parameter from the URL
+  const pathNames = pathname.split('/').filter(path => path);
+
+  // Extract the [id] and [locationCode] parameters from the URL
   const params = useParams();
   const locationId = params.id as string;
+  const locationCode = params.locationCode as string;
   // Get the last segment of the pathname to determine the current tab
   const currentPathSegment = pathNames[pathNames.length - 1];
-  let selectedTab = tabs.find((tab) => tab.urlSlug === currentPathSegment);
-  const [currentTab, setCurrentTab] = useState<UsersTabsValueType>(
-    (selectedTab?.value as UsersTabsValueType) ?? 'summary',
-  );
+  let selectedTab = tabs.find(tab => tab.urlSlug === currentPathSegment);
+  const [currentTab, setCurrentTab] = useState<UsersTabsValueType>((selectedTab?.value as UsersTabsValueType) ?? 'summary');
   const router = useRouter();
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -66,38 +65,35 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
   // Update current tab when pathname changes
   useEffect(() => {
     const currentPathSegment = pathNames[pathNames.length - 1];
-    const selectedTab = tabs.find((tab) => tab.urlSlug === currentPathSegment);
+    const selectedTab = tabs.find(tab => tab.urlSlug === currentPathSegment);
     if (selectedTab) {
       setCurrentTab(selectedTab.value as UsersTabsValueType);
     }
   }, [pathname, pathNames]);
 
-  const handleTabsChange = useCallback(
-    (event: ChangeEvent<any>, value: UsersTabsValueType): void => {
-      setCurrentTab(value);
-    },
-    [],
-  );
+  const handleTabsChange = useCallback((event: ChangeEvent<any>, value: UsersTabsValueType): void => {
+    setCurrentTab(value);
+  }, []);
   return (
     <>
       <Box
-        sx={(theme) => ({
+        sx={theme => ({
           borderBottom: 1,
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           backdropFilter: 'blur(6px)',
-          backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
+          backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
           position: 'sticky',
           top: '58px',
-          zIndex: (theme) => theme.zIndex.appBar,
+          zIndex: theme => theme.zIndex.appBar,
         })}
       >
         <Tabs
-          indicatorColor="primary"
+          indicatorColor='primary'
           onChange={handleTabsChange}
-          scrollButtons="auto"
-          textColor="primary"
+          scrollButtons='auto'
+          textColor='primary'
           value={currentTab}
-          variant="scrollable"
+          variant='scrollable'
           sx={{
             minHeight: '36px',
             '& .MuiTab-root': {
@@ -107,12 +103,12 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
             },
           }}
         >
-          {tabs.map((tab) => (
+          {tabs.map(tab => (
             <Tab
               onClick={() => {
-                // Construct the URL with the location ID
-                const hrefWithId = tab.href.replace('/location-details/', `/location-details/${locationId}/`);
-                router.push(hrefWithId);
+                // Construct the URL with the location ID and locationCode
+                const hrefWithParams = tab.href.replace('/location-details/', `/location-details/${locationId}/${locationCode}/`);
+                router.push(hrefWithParams);
                 localStorage.setItem('isEdit', JSON.stringify(false));
               }}
               key={tab.value}
