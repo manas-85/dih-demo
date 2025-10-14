@@ -87,14 +87,7 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
                 sx={{
                   mr: 0,
                 }}
-                control={
-                  <Checkbox
-                    checked={selectedValue === item.value}
-                    onChange={() => {
-                      item.onClick();
-                    }}
-                  />
-                }
+                control={<Checkbox checked={selectedValue === item.value} />}
                 label={item.title}
               />
             </Stack>

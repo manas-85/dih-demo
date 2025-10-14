@@ -163,7 +163,6 @@ const Page = () => {
 
         await Promise.all(categoryPromises);
       }
-      debugger;
       // await fetchLocationTypes();
 
       // Route to the created type configuration
@@ -731,7 +730,7 @@ const Page = () => {
                   },
                 },
                 sorting: {
-                  sortModel: [{ field: 'name', sort: 'asc' }],
+                  sortModel: [{ field: 'createdAt', sort: 'desc' }],
                 },
               }}
               slots={{
