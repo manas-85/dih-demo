@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack';
 import SvgIcon from '@mui/material/SvgIcon';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { Dialog, DialogActions, DialogContent, IconButton, InputAdornment } from '@mui/material';
+import { Dialog, DialogActions, DialogContent, IconButton, InputAdornment, Theme, Tooltip, useMediaQuery } from '@mui/material';
 import 'src/sections/dashboard/users/create-user/dialog.css';
 import { paths } from 'src/paths';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -23,10 +23,18 @@ import { faDoNotEnter } from '@fortawesome/pro-light-svg-icons';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
+import { PasswordTooltipContent } from 'src/custom-components/password-tooltip-content/password-tooltip-content';
 import { GetUserDetailsResponse } from '@/types/user';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { authApi } from '@/app/api/auth';
 import { VerifyPasswordRequest } from '@/types/auth';
+import * as Yup from 'yup';
+import { useFormik } from 'formik';
+
+interface Requirement {
+  text: string;
+  valid: boolean;
+}
 
 interface UserSecuritySettingsProps {
   user?: GetUserDetailsResponse | null;
@@ -35,29 +43,81 @@ interface UserSecuritySettingsProps {
   highlightPassword?: boolean;
 }
 
+interface Values {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+  submit: null;
+}
+
+const getInitialValues = (): Values => ({
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+  submit: null,
+});
+
+const validationSchema = Yup.object({
+  currentPassword: Yup.string().required('Current password is required'),
+  newPassword: Yup.string()
+    .min(12, 'Must be at least 12 characters')
+    .max(255)
+    .required('New password is required')
+    .test('passwordRequirements', 'Password does not meet the requirements', function (value) {
+      const passwordRequirements = [
+        { text: '12 characters long', valid: value && value.length >= 12 },
+        { text: '1 special character', valid: /[!@#$%^&*]/.test(value || '') },
+        { text: '1 number', valid: /\d/.test(value || '') },
+        { text: '1 uppercase letter', valid: /[A-Z]/.test(value || '') },
+      ];
+      return passwordRequirements.every(req => req.valid);
+    }),
+  confirmPassword: Yup.string()
+    .oneOf([Yup.ref('newPassword')], 'Passwords do not match')
+    .required('Please confirm your new password'),
+});
+
 export const UserSecuritySettings = ({ user, loading = false, onResetPassword, highlightPassword = false }: UserSecuritySettingsProps) => {
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isDisabledDialogOpen, setDisabledDialogOpen] = React.useState(false);
   const [isPasswordEdit, setPasswordEdit] = React.useState<Boolean>(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordTooltipOpen, setPasswordTooltipOpen] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
-
-  // Password form state
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordErrors, setPasswordErrors] = useState<{
-    current?: string;
-    new?: string;
-    confirm?: string;
-  }>({});
+  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(900));
 
   const { showSnackbar } = useUI();
   const router = useRouter();
 
   const authStore = useAuthStore.getState();
+
+  const formik = useFormik({
+    enableReinitialize: true,
+    initialValues: getInitialValues(),
+    validationSchema,
+    onSubmit: async (values, helpers): Promise<void> => {
+      try {
+        const allValid = passwordRequirements.every(req => req.valid);
+        if (!allValid) {
+          helpers.setErrors({ newPassword: 'Password does not meet the requirements' });
+          return;
+        }
+        await handleSavePassword();
+      } catch (err) {
+        console.error(err);
+      }
+    },
+  });
+
+  const passwordRequirements = [
+    { text: '12 characters long', valid: formik.values.newPassword.length >= 12 },
+    { text: '1 special character', valid: /[!@#$%^&*]/.test(formik.values.newPassword) },
+    { text: '1 number', valid: /\d/.test(formik.values.newPassword) },
+    { text: '1 uppercase letter', valid: /[A-Z]/.test(formik.values.newPassword) },
+  ];
 
   const handleEdit = useCallback((): void => {
     setIsEditing(prevState => !prevState);
@@ -79,10 +139,8 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
   const handleCancelPasswordEdit = () => {
     setPasswordEdit(false);
     // Clear form data when canceling
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordErrors({});
+    formik.resetForm();
+    setPasswordTooltipOpen(false);
 
     // Remove highlight and tab parameters from URL when canceling
     if (highlightPassword) {
@@ -116,34 +174,7 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
     }
   };
 
-  const validatePasswordForm = () => {
-    const errors: { current?: string; new?: string; confirm?: string } = {};
-
-    if (!currentPassword.trim()) {
-      errors.current = 'Current password is required';
-    }
-
-    if (!newPassword.trim()) {
-      errors.new = 'New password is required';
-    } else if (newPassword.length < 8) {
-      errors.new = 'New password must be at least 8 characters long';
-    }
-
-    if (!confirmPassword.trim()) {
-      errors.confirm = 'Please confirm your new password';
-    } else if (newPassword !== confirmPassword) {
-      errors.confirm = 'Passwords do not match';
-    }
-
-    setPasswordErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
   const handleSavePassword = async () => {
-    if (!validatePasswordForm()) {
-      return;
-    }
-
     if (!user?.id) {
       showSnackbar('error', 'User ID not available');
       return;
@@ -160,8 +191,8 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
 
       const request: VerifyPasswordRequest = {
         userId: user.id,
-        newPassword,
-        confirmPassword,
+        newPassword: formik.values.newPassword,
+        confirmPassword: formik.values.confirmPassword,
         accessToken: token,
         tenantId: authUser.tenantId,
       };
@@ -169,11 +200,9 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
       const result = await authApi.verifyPassword(request);
 
       // Clear form and close edit mode
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordErrors({});
+      formik.resetForm();
       setPasswordEdit(false);
+      setPasswordTooltipOpen(false);
 
       // Remove highlight and tab parameters from URL after successful password change
       if (highlightPassword) {
@@ -252,73 +281,92 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
                       </Stack>
                     )}
                     {isPasswordEdit && (
-                      <Stack alignItems='center' display='flex' justifyContent='flex-end' spacing={2}>
-                        <TextField
-                          label='Current Password *'
-                          placeholder='Password'
-                          type={showPassword ? 'text' : 'password'}
-                          fullWidth
-                          value={currentPassword}
-                          onChange={e => setCurrentPassword(e.target.value)}
-                          error={!!passwordErrors.current}
-                          helperText={passwordErrors.current}
-                          InputProps={{
-                            endAdornment: (
-                              <InputAdornment position='end'>
-                                <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
-                                  {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                                </IconButton>
-                              </InputAdornment>
-                            ),
-                          }}
-                        />
-                        <TextField
-                          fullWidth={true}
-                          label='New Password *'
-                          type={showPassword ? 'text' : 'password'}
-                          value={newPassword}
-                          onChange={e => setNewPassword(e.target.value)}
-                          error={!!passwordErrors.new}
-                          helperText={passwordErrors.new}
-                          InputProps={{
-                            endAdornment: (
-                              <InputAdornment position='end'>
-                                <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
-                                  {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                                </IconButton>
-                              </InputAdornment>
-                            ),
-                          }}
-                        />
-                        <TextField
-                          fullWidth={true}
-                          label='Confirm New Password *'
-                          type={showPassword ? 'text' : 'password'}
-                          value={confirmPassword}
-                          onChange={e => setConfirmPassword(e.target.value)}
-                          error={!!passwordErrors.confirm}
-                          helperText={passwordErrors.confirm}
-                          InputProps={{
-                            endAdornment: (
-                              <InputAdornment position='end'>
-                                <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
-                                  {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                                </IconButton>
-                              </InputAdornment>
-                            ),
-                          }}
-                        />
-                        <Grid xl={12} lg={12} xs={12} sx={{ margin: '0 auto', padding: 0 }}>
-                          <Stack direction='row' justifyContent='flex-end' spacing={2}>
-                            <Button variant='outlined' onClick={handleCancelPasswordEdit} disabled={isSavingPassword}>
-                              Cancel
-                            </Button>
-                            <Button variant='contained' onClick={handleSavePassword} disabled={isSavingPassword}>
-                              {isSavingPassword ? 'Saving...' : 'Save'}
-                            </Button>
-                          </Stack>
-                        </Grid>
-                      </Stack>
+                      <form noValidate onSubmit={formik.handleSubmit}>
+                        <Stack alignItems='center' display='flex' justifyContent='flex-end' spacing={2}>
+                          <TextField
+                            label='Current Password *'
+                            placeholder='Password'
+                            type={showPassword ? 'text' : 'password'}
+                            fullWidth
+                            name='currentPassword'
+                            value={formik.values.currentPassword}
+                            onChange={formik.handleChange}
+                            onBlur={formik.handleBlur}
+                            error={!!(formik.touched.currentPassword && formik.errors.currentPassword)}
+                            helperText={formik.touched.currentPassword && formik.errors.currentPassword}
+                            InputProps={{
+                              endAdornment: (
+                                <InputAdornment position='end'>
+                                  <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
+                                    {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                  </IconButton>
+                                </InputAdornment>
+                              ),
+                            }}
+                          />
+                          <Tooltip
+                            arrow
+                            placement={TabletSize ? 'top-start' : 'left-start'}
+                            title={<PasswordTooltipContent requirement={passwordRequirements} />}
+                            open={passwordTooltipOpen}
+                          >
+                            <TextField
+                              fullWidth={true}
+                              label='New Password'
+                              name='newPassword'
+                              type={showPassword ? 'text' : 'password'}
+                              value={formik.values.newPassword}
+                              onChange={formik.handleChange}
+                              onBlur={e => {
+                                formik.handleBlur(e);
+                                setPasswordTooltipOpen(false);
+                              }}
+                              onFocus={() => setPasswordTooltipOpen(true)}
+                              error={!!(formik.touched.newPassword && formik.errors.newPassword)}
+                              helperText={formik.touched.newPassword && formik.errors.newPassword}
+                              InputProps={{
+                                endAdornment: (
+                                  <InputAdornment position='end'>
+                                    <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
+                                      {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                    </IconButton>
+                                  </InputAdornment>
+                                ),
+                              }}
+                            />
+                          </Tooltip>
+                          <TextField
+                            fullWidth={true}
+                            label='Confirm New Password'
+                            name='confirmPassword'
+                            type={showPassword ? 'text' : 'password'}
+                            value={formik.values.confirmPassword}
+                            onChange={formik.handleChange}
+                            onBlur={formik.handleBlur}
+                            error={!!(formik.touched.confirmPassword && formik.errors.confirmPassword)}
+                            helperText={formik.touched.confirmPassword && formik.errors.confirmPassword}
+                            InputProps={{
+                              endAdornment: (
+                                <InputAdornment position='end'>
+                                  <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
+                                    {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                  </IconButton>
+                                </InputAdornment>
+                              ),
+                            }}
+                          />
+                          <Grid xl={12} lg={12} xs={12} sx={{ margin: '0 auto', padding: 0 }}>
+                            <Stack direction='row' justifyContent='flex-end' spacing={2}>
+                              <Button variant='outlined' onClick={handleCancelPasswordEdit} disabled={isSavingPassword}>
+                                Cancel
+                              </Button>
+                              <Button type='submit' variant='contained' disabled={isSavingPassword}>
+                                {isSavingPassword ? 'Saving...' : 'Save'}
+                              </Button>
+                            </Stack>
+                          </Grid>
+                        </Stack>
+                      </form>
                     )}
                   </Grid>
                 </Grid>
