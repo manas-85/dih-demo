@@ -344,7 +344,7 @@ export interface CreateLocationRequest {
   attachment?: string | string[];
   statusId?: string;
   sections: LocationSection[];
-  id?:string;
+  id?: string;
 }
 
 export interface LocationSection {
@@ -433,7 +433,7 @@ export interface DropdownSelection {
   dropdownGroupValueId: string;
   value: string;
   displayText: string;
-  valueId?:string;
+  valueId?: string;
   selectionOrder?: number;
 }
 
@@ -445,7 +445,6 @@ export interface MediaFile {
   storagePath: string;
   uploadedAt: string;
   uploadedBy: string;
-
 
   fileUrl?: string;
   contentType?: string;
@@ -618,6 +617,44 @@ export interface LocationActivityHistoryExportRequest {
   timezoneOffsetMinutes?: number;
 }
 
+// Export to Excel Types
+export interface ExportLocationsRequest {
+  gridRequest: {
+    sortModel: Array<{
+      field: string;
+      sort: string;
+    }>;
+    filterModel: {
+      items: Array<{
+        field: string;
+        operator: string;
+      }>;
+      LinkOperator: string;
+    };
+  };
+  options: {
+    selectedColumns: Array<string | null>;
+  } | null;
+}
+
+export interface ExportLocationsResponse {
+  mode: string;
+  fileContents: string;
+  fileName: string;
+  contentType: string;
+  jobId: string | null;
+  statusUrl: string;
+  totalRecords: number;
+  estimatedSeconds: number;
+}
+
+export interface ExportJobStatusResponse {
+  status: string;
+  progress: number;
+  message: string;
+  fileUrl: string;
+  errorMessage: string;
+}
 
 export type LocationDetailsDTO = {
   id?: string;
@@ -635,8 +672,7 @@ export type LocationDetailsDTO = {
   createdBy?: string;
   updatedAt?: Date;
   updatedBy?: string;
-}
-
+};
 
 export type Instance = {
   id?: string;
@@ -644,8 +680,7 @@ export type Instance = {
   instanceName?: string;
   isNotApplicable?: boolean;
   fields?: any[];
-}
-
+};
 
 // Extended FieldsMapper to track instance information
 export class FieldsMapperWithInstance extends FieldsMapper {
@@ -660,13 +695,11 @@ export interface EmptyFieldInfo {
   instanceNumber?: number;
 }
 
-
 export enum CoreFieldDefaultIds {
   Latitude = '01JCNB2AAAAAAAAAAAAAAAAAAB',
   Longitude = '01JCNB2AAAAAAAAAAAAAAAAAAC',
   Address = '01JCNB2AAAAAAAAAAAAAAAAAAD',
   Region = '01JCNB2AAAAAAAAAAAAAAAAAAE',
   City = '01JCNB2AAAAAAAAAAAAAAAAAAF',
-  State = '01JCNB2AAAAAAAAAAAAAAAAAAG'
-
+  State = '01JCNB2AAAAAAAAAAAAAAAAAAG',
 }

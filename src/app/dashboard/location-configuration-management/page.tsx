@@ -732,9 +732,9 @@ const Page = () => {
                 sorting: {
                   sortModel: [{ field: 'createdAt', sort: 'desc' }],
                 },
-                // pinnedColumns: {
-                //   left: ['__check__', 'name'],
-                // },
+                pinnedColumns: {
+                  left: ['__check__', 'name'],
+                },
               }}
               slots={{
                 toolbar: CustomToolbar,
