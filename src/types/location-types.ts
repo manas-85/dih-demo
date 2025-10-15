@@ -125,7 +125,7 @@ export class FieldsMapper {
   sectionName?: string;
   validationPattern?: string;
   fileExtension?: string;
-  fileSize?:number;
+  fileSize?: number;
   allowMultiSelect?: boolean;
   // Dropdown-specific properties
   selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
@@ -686,6 +686,8 @@ export type Instance = {
 export class FieldsMapperWithInstance extends FieldsMapper {
   instanceNumber?: number;
   originalFieldId?: string;
+  maxValue?: number;
+  minValue?: number;
 }
 
 // Type for tracking empty fields with section info
