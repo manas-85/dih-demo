@@ -1517,13 +1517,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       {fieldTypes.map(type => (
                         <MenuItem key={type.id} value={type.id}>
                           <Stack direction="row" alignItems="center" spacing={1}>
-                            {iconMapping[type.typeName || ''] ? (
-                              <>
-                                <FontAwesomeIcon icon={iconMapping[type.typeName || 'circle-check']} />
-                              </>
-                            ) : (
-                              <></>
-                            )}
+                            
 
                             <Typography>{type.displayName}</Typography>
                           </Stack>
