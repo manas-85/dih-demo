@@ -257,8 +257,8 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
                   </Grid>
                   <Grid xs={12} sm={12} md={8}>
                     {!isPasswordEdit && (
-                      <Stack alignItems='center' direction='row' spacing={2}>
-                        <TextField
+                      <Stack alignItems='center' direction='row' justifyContent='flex-end' spacing={2}>
+                        {/* <TextField
                           disabled={true}
                           label='Password'
                           type='password'
@@ -271,10 +271,10 @@ export const UserSecuritySettings = ({ user, loading = false, onResetPassword, h
                               },
                             }),
                           }}
-                        />
-                        <Button variant='outlined' onClick={handlePasswordEdit}>
+                        /> */}
+                        {/* <Button variant='outlined' onClick={handlePasswordEdit}>
                           Change
-                        </Button>
+                        </Button> */}
                         <Button variant='outlined' color='secondary' onClick={handleResetPassword} disabled={isResettingPassword || loading}>
                           {isResettingPassword ? 'Sending...' : 'Send Reset Password Email'}
                         </Button>
