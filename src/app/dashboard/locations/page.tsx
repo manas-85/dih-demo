@@ -650,23 +650,23 @@ const Page = () => {
 
         if (statusResponse.status === 'completed') {
           // Download the completed file
-          showSnackbar('info', `Locations list export download started.`, null, 6000);
+          showSnackbar('info', `Locations list export download started.`);
           const fileBlob = await locationsApi.downloadExportFile(jobId);
           try {
             downloadFileFromBlob(fileBlob, fileName);
             showSnackbar('success', 'Locations list exported successfully.');
           } catch (error) {
             console.error('Error downloading file:', error);
-            showSnackbar('error', 'Failed to download export file', null, 6000);
+            showSnackbar('error', 'Failed to download export file');
           }
         } else if (statusResponse.status === 'failed') {
           showSnackbar('error', `Export failed: ${statusResponse.errorMessage || 'Unknown error'}`);
         } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
           // Update progress and continue polling
-          showSnackbar('info', `Export in progress...`, null, 6000);
+          showSnackbar('info', `Export in progress...`);
           setTimeout(poll, 2000); // Poll every 2 seconds
         } else if (attempts >= maxAttempts) {
-          showSnackbar('error', 'Export timed out. Please try again.', null, 6000);
+          showSnackbar('error', 'Export timed out. Please try again.');
         }
       } catch (error) {
         console.error('Error polling export status:', error);
