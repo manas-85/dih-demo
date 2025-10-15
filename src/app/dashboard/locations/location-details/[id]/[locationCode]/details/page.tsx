@@ -55,8 +55,13 @@ import { locationsApi } from '@/app/api/locations';
 import { HttpStatusCode } from 'axios';
 import { googleMapConfig } from '@/config';
 import {
-  FieldsMapper, FieldsMapperWithInstance, LocationDetailsDTO, Field as LocationField, Section, CoreFieldDefaultIds,
-  CreateLocationRequest
+  FieldsMapper,
+  FieldsMapperWithInstance,
+  LocationDetailsDTO,
+  Field as LocationField,
+  Section,
+  CoreFieldDefaultIds,
+  CreateLocationRequest,
 } from '@/types/location-types';
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
@@ -854,7 +859,7 @@ const Page = () => {
       result[i] = {
         id: field.locationFieldTemplateId || field.id,
         label: field.fieldAlias || field.displayName || '',
-        value: options?.length ? selectedOptions: fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
+        value: options?.length ? selectedOptions : fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
         validationPattern: dataType?.validationRegex || '',
         required: field.isRequired ?? false,
         isActive: field.isActive ?? false,
@@ -864,6 +869,8 @@ const Page = () => {
         fieldName: dataType?.fieldName,
         typeId: dataType?.id,
         maxLength: dataType?.maxLength,
+        maxValue: dataType?.maxValue,
+        minValue: dataType?.minValue,
         instanceNumber: instanceNumber,
         originalFieldId: field.id,
         allowMultiSelect: dropdownGroup?.allowMultiSelect ?? false,
@@ -1065,7 +1072,6 @@ const Page = () => {
     },
   ]);
 
-
   // Fetch location details when page loads
   useEffect(() => {
     if (currentLocationId) {
@@ -1145,12 +1151,11 @@ const Page = () => {
     setDialogOpen(false);
   };
 
-
   const mapFormDataToPayload = () => {
     const sections = userDefinedSections.map(section => {
       // Get all fields for this section
       const sectionFields = userDefinedFieldsFromAPI.filter(field => field.sectionId === section.id);
-      const sectionRepeatable=section.isRepeatable;
+      const sectionRepeatable = section.isRepeatable;
 
       // Group fields by instance number
       const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
@@ -1164,44 +1169,38 @@ const Page = () => {
 
       // Create instances array
       const instances = Object.keys(instanceGroups)
-          .map(Number)
-          .sort((a, b) => a - b)
-          .map(instanceNumber => {
-            const instanceFields = instanceGroups[instanceNumber];
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map(instanceNumber => {
+          const instanceFields = instanceGroups[instanceNumber];
 
-            // Map fields for this instance
-            const fields = instanceFields.map(field => {
-              var fieldValue;
-              if(sectionRepeatable)
-              {
+          // Map fields for this instance
+          const fields = instanceFields.map(field => {
+            var fieldValue;
+            if (sectionRepeatable) {
+              fieldValue = (formikRepeatable.values as FormikValuesExtended)[field.name + '_instance_' + instanceNumber];
+            } else {
+              fieldValue = (formikNonRepeatable.values as FormikValuesExtended)[field.name + '_instance_' + instanceNumber];
+            }
 
-                 fieldValue = (formikRepeatable.values as FormikValuesExtended)[field.name+'_instance_'+instanceNumber];
-
-              }
-              else
-              {
-                fieldValue = (formikNonRepeatable.values as FormikValuesExtended)[field.name+'_instance_'+instanceNumber];
-
-              }
-
-              // Determine if this is a dropdown field
-              const isDropdownField = field.options && field.options.length > 0;
-
-              return {
-                locationFieldTemplateId: field.originalFieldId || field.id,
-                value: isDropdownField ? null : fieldValue || null,
-                isNotApplicable: false,
-                dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
-              };
-            });
+            // Determine if this is a dropdown field
+            const isDropdownField = field.options && field.options.length > 0;
 
             return {
-              instanceNumber: instanceNumber,
-              instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
+              locationFieldTemplateId: field.originalFieldId || field.id,
+              value: isDropdownField ? null : fieldValue || null,
               isNotApplicable: false,
-              fields: fields,
+              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
             };
           });
+
+          return {
+            instanceNumber: instanceNumber,
+            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
+            isNotApplicable: false,
+            fields: fields,
+          };
+        });
 
       return {
         locationSectionTemplateId: section.id,
@@ -1226,7 +1225,7 @@ const Page = () => {
       statusId: null,
     };
   };
-  
+
   const handleSaveAnyway = () => {
     // setEdit(false);
     // router.push(paths.dashboard.locations.summary.index);
@@ -1247,14 +1246,13 @@ const Page = () => {
     payload.attachment = systemDefinedFields.find(x => x.name == 'Attachment')?.value?.toString();
 
     payload.id = currentLocationId;
-    
+
     console.table(payload);
-    
+
     try {
-      const responseUpdateLocation= locationsApi.updateLocation(currentLocationId,payload);
+      const responseUpdateLocation = locationsApi.updateLocation(currentLocationId, payload);
       console.info(responseUpdateLocation);
-    }
-    catch (error) {
+    } catch (error) {
       console.error('❌ Error fetching location details:', error);
       // Handle error appropriately
 
@@ -1282,10 +1280,6 @@ const Page = () => {
         showSnackbar('warning', errorMessage);
       }
     }
-    
-
-    
-    
   };
 
   const handleFieldFilled = (label: string, isUserDefined: boolean) => {
@@ -1449,8 +1443,7 @@ const Page = () => {
         />
       );
     }
-    
-    
+
     const emptyLocationFields = locationInformationFields
       .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required) // Filter based on both conditions
       .map(field => field.label); // Map each filtered field to its label
@@ -1480,7 +1473,7 @@ const Page = () => {
     // emptyFields,
     // emptyUserDefinedFields,
   ]);
-  
+
   const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
     return;
   };
@@ -1686,8 +1679,7 @@ const Page = () => {
                                   validationPattern={field?.validationPattern}
                                   isDisable={!isEdit}
                                   allowMultiSelect={field?.allowMultiSelect}
-                                 
-                                  onDropdownChange={(newValue) => {
+                                  onDropdownChange={newValue => {
                                     debugger;
                                     console.log('🔸 System field dropdown changed:', field?.name, newValue);
                                     // Update Formik with the dropdown selection
@@ -1785,8 +1777,7 @@ const Page = () => {
                                               validationPattern={field?.validationPattern}
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
-                                             
-                                              onDropdownChange={(newValue) => {
+                                              onDropdownChange={newValue => {
                                                 console.log('🔸 Non-repeatable field dropdown changed:', uniqueFieldName, newValue);
                                                 formikNonRepeatable.setFieldValue(uniqueFieldName, newValue);
                                               }}
@@ -1888,8 +1879,7 @@ const Page = () => {
                                               validationPattern={field?.validationPattern}
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
-                                             
-                                              onDropdownChange={(newValue) => {
+                                              onDropdownChange={newValue => {
                                                 console.log('🔸 Repeatable field dropdown changed:', uniqueFieldName, newValue);
                                                 formikRepeatable.setFieldValue(uniqueFieldName, newValue);
                                               }}
