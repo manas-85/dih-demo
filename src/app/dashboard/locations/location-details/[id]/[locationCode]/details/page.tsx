@@ -1683,6 +1683,7 @@ const Page = () => {
                                   onClearInput={field?.freeSolo ? handleClearInput : undefined}
                                   type={field?.type}
                                   typeId={field?.typeId}
+                                  validationPattern={field?.validationPattern}
                                   isDisable={!isEdit}
                                   allowMultiSelect={field?.allowMultiSelect}
                                  
@@ -1781,6 +1782,7 @@ const Page = () => {
                                               maxLength={field?.maxLength}
                                               type={field?.type}
                                               typeId={field?.typeId}
+                                              validationPattern={field?.validationPattern}
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
                                              
@@ -1883,6 +1885,7 @@ const Page = () => {
                                               maxLength={field?.maxLength}
                                               type={field?.type}
                                               typeId={field?.typeId}
+                                              validationPattern={field?.validationPattern}
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
                                              

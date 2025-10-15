@@ -124,6 +124,8 @@ export class FieldsMapper {
   fieldName?: string;
   sectionName?: string;
   validationPattern?: string;
+  fileExtension?: string;
+  fileSize?:number;
   allowMultiSelect?: boolean;
   // Dropdown-specific properties
   selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
