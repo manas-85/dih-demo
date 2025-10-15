@@ -554,7 +554,7 @@ const Page = () => {
       const statusCode = error?.status;
       const errorMessage = extractErrorMessage(error);
 
-      if (statusCode === HttpStatusCode.BadRequest) {
+      if (statusCode == HttpStatusCode.BadRequest) {
         console.log(error);
         showSnackbar('error', errorMessage);
       } else {
@@ -639,34 +639,7 @@ const Page = () => {
     console.log(`Created instance ${newInstanceNumber} for section ${section.displayName}`);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && inputValue.trim() !== '') {
-      e.preventDefault();
 
-      if (selectedAssignee.length < 5 && !selectedAssignee.includes(inputValue.trim())) {
-        setSelectedAssignee(prevAssignee => [...prevAssignee, inputValue.trim()]);
-        setInputValue('');
-      }
-    }
-  };
-
-  const handleDelete = (index: number) => {
-    const newAssignee = [...selectedAssignee];
-    newAssignee.splice(index, 1);
-    setSelectedAssignee(newAssignee);
-  };
-
-  const handleFilesDrop = useCallback((newFiles: File[]): void => {
-    setFiles(prevFiles => [...prevFiles, ...newFiles]);
-  }, []);
-
-  const handleFileRemove = useCallback((file: File): void => {
-    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
-  }, []);
-
-  const handleFilesRemoveAll = useCallback((): void => {
-    setFiles([]);
-  }, []);
 
   // Fetch location types on page load
   useEffect(() => {
