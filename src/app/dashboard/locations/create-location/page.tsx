@@ -414,6 +414,106 @@ const Page = () => {
     };
   };
 
+  // Helper function to create field lookup map for O(1) access
+  const createFieldLookupMap = (fields: FieldsMapper[]) => {
+    return fields.reduce((map, field) => {
+      map[field.name] = field;
+      return map;
+    }, {} as Record<string, FieldsMapper>);
+  };
+
+  // Helper function to extract error message from error object
+  const extractErrorMessage = (error: any): string => {
+    const errorData = error?.error || error?.message;
+    
+    if (errorData?.errors && Array.isArray(errorData.errors)) {
+      return errorData.errors.join(', ');
+    }
+    if (errorData?.message) {
+      return errorData.message;
+    }
+    if (typeof errorData === 'string') {
+      return errorData;
+    }
+    if (typeof errorData?.error === 'string') {
+      return errorData.error;
+    }
+    
+    return 'Unknown error occurred';
+  };
+
+  // Helper function to populate payload with system defined fields
+  const populateSystemDefinedPayload = (payload: CreateLocationRequest, fieldMap: Record<string, FieldsMapper>) => {
+    const fieldMappings = [
+      { 
+        fieldName: 'LocationCode', 
+        payloadKey: 'locationCode', 
+        transform: (value: any) => value?.toString() || null 
+      },
+      { 
+        fieldName: 'Latitude', 
+        payloadKey: 'latitude', 
+        transform: (value: any) => {
+          const numValue = parseFloat(value);
+          return !isNaN(numValue) ? numValue : null;
+        }
+      },
+      { 
+        fieldName: 'Longitude', 
+        payloadKey: 'longitude', 
+        transform: (value: any) => {
+          const numValue = parseFloat(value);
+          return !isNaN(numValue) ? numValue : null;
+        }
+      },
+      { 
+        fieldName: 'Address', 
+        payloadKey: 'address', 
+        transform: (value: any) => value?.toString() || null 
+      },
+      { 
+        fieldName: 'Region', 
+        payloadKey: 'regionId', 
+        transform: (value: any) => value?.id?.toString() || null 
+      },
+      { 
+        fieldName: 'City', 
+        payloadKey: 'cityId', 
+        transform: (value: any) => value?.id?.toString() || null 
+      },
+      { 
+        fieldName: 'State', 
+        payloadKey: 'stateId', 
+        transform: (value: any) => value?.id?.toString() || null 
+      },
+      { 
+        fieldName: 'locationCode', 
+        payloadKey: 'ownerId', 
+        transform: (value: any) => value?.id?.toString() || null 
+      },
+      { 
+        fieldName: 'Status', 
+        payloadKey: 'statusId', 
+        transform: (value: any) => value?.id?.toString() || null 
+      },
+      { 
+        fieldName: 'Attachment', 
+        payloadKey: 'attachment', 
+        transform: (value: any) => value?.toString() || null 
+      },
+    ];
+
+    fieldMappings.forEach(({ fieldName, payloadKey, transform }) => {
+      const field = fieldMap[fieldName];
+      const fieldValue = field?.value;
+      
+      // Always set the payload key, either with transformed value or null
+      (payload as any)[payloadKey] = fieldValue !== undefined && fieldValue !== null && fieldValue !== '' 
+        ? transform(fieldValue) 
+        : null;
+    });
+  };
+
   const handleCreate = async () => {
     if (hasEmptyFields) {
       console.log('Some required fields are still empty.');
@@ -423,65 +523,48 @@ const Page = () => {
       setAllFieldsTouched(userDefinedFields, formikUserDefined);
 
       setOnEmptySave(true);
-    } else {
-      setOnEmptySave(false);
+      return;
+    }
+
+    setOnEmptySave(false);
+
+    try {
+      setIsLoadingCreation(true);
+
+      // Create field lookup map for O(1) access instead of multiple array.find() calls
+      const systemFieldMap = createFieldLookupMap(systemDefinedFields);
 
       // Map form data to API payload format
-      let payload: CreateLocationRequest = mapFormDataToPayload();
-      payload.locationCode = systemDefinedFields.find(x => x.name == 'LocationCode')?.value.toString();
-      payload.latitude = parseFloat(systemDefinedFields.find(x => x.name == 'Latitude')?.value);
-      payload.longitude = parseFloat(systemDefinedFields.find(x => x.name == 'Longitude')?.value);
-      payload.address = systemDefinedFields.find(x => x.name == 'Address')?.value?.toString();
+      const payload: CreateLocationRequest = mapFormDataToPayload();
       
-      payload.regionId = systemDefinedFields.find(x => x.name == 'Region')?.value?.id?.toString();
-      payload.cityId = systemDefinedFields.find(x => x.name == 'City')?.value?.id?.toString();
-      payload.stateId = systemDefinedFields.find(x => x.name == 'State')?.value?.id?.toString();
-      payload.ownerId = systemDefinedFields.find(x => x.name == 'locationCode')?.value?.id?.toString();
-      payload.statusId = systemDefinedFields.find(x => x.name == 'Status')?.value?.id?.toString();
+      // Populate system defined fields efficiently
+      populateSystemDefinedPayload(payload, systemFieldMap);
       
-      payload.attachment = systemDefinedFields.find(x => x.name == 'Attachment')?.value?.toString();
-      
+      // Set category and type IDs
       payload.locationCategoryId = selectedCategory.id;
       payload.locationTypeId = selectedType.id;
 
       console.log('Mapped payload:', JSON.stringify(payload, null, 2));
 
-      try {
-        setIsLoadingCreation(true);
-        var locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
-        setNewLocationId(locationCreationResponse.id ?? '');
-        // console.log('Location creation response:', JSON.stringify(locationCreationResponse, null, 2));
-        setDialogOpen(true);
-        setIsLoadingCreation(false);
-      } catch (error) {
-        const statusCode = error?.status;
-        let errorData = error?.error || error?.message;
+      const locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
+      setNewLocationId(locationCreationResponse.id ?? '');
+      setDialogOpen(true);
+      
+    } catch (error) {
+      const statusCode = error?.status;
+      const errorMessage = extractErrorMessage(error);
 
-        if (error.status == HttpStatusCode.BadRequest) {
-          console.log(error);
-          let errorMessage = 'Bad Request - Invalid data provided';
-
-          if (errorData?.errors && Array.isArray(errorData.errors)) {
-            errorMessage = errorData.errors.join(', ');
-          } else if (errorData?.message) {
-            errorMessage = errorData.message;
-          } else if (typeof errorData === 'string') {
-            errorMessage = errorData;
-          } else if (typeof errorData?.error === 'string') {
-            errorMessage = errorData.error;
-          }
-
-          showSnackbar('error', errorMessage);
-        } else {
-          const errorMessage = errorData?.message || error?.message || 'Unknown error occurred';
-          showSnackbar('warning', errorMessage);
-        }
-        setIsLoadingCreation(false);
+      if (statusCode === HttpStatusCode.BadRequest) {
+        console.log(error);
+        showSnackbar('error', errorMessage);
+      } else {
+        showSnackbar('warning', errorMessage);
       }
-
-      // setDialogOpen(true);
-      console.log('All required fields are filled. Proceeding to save.');
+    } finally {
+      setIsLoadingCreation(false);
     }
+
+    console.log('All required fields are filled. Proceeding to save.');
   };
 
   const onSubmit = async (values: any, helpers: FormikHelpers<any>) => {
