@@ -393,7 +393,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
    * @param data - Widget data containing filter configuration
    */
   const handleWidgetClick = (data: any) => {
-    
     console.log('Widget clicked:', data);
 
     // Update selected widget state
@@ -494,11 +493,9 @@ const Page = ({ bulkFormReset }: PageProps) => {
    */
   const onFilterChange = useCallback(
     (newFilterModel: GridFilterModel) => {
-      
       // Check if filters have actually changed (deep comparison via JSON)
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
 
-      
       // console.log(filterOptions);
 
       // if (filterOptions && newFilterModel) {
@@ -1008,18 +1005,18 @@ const Page = ({ bulkFormReset }: PageProps) => {
                 {`${params?.row?.fullName || '--'} `}
               </Typography>
               {density !== 'compact' && (
-              <Typography
-                variant='subtitle2'
-                color='text.secondary'
-                sx={{
-                  mt: 0.5,
-                  textOverflow: 'ellipsis',
-                  overflow: 'hidden',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {params?.row?.email}
-              </Typography>
+                <Typography
+                  variant='subtitle2'
+                  color='text.secondary'
+                  sx={{
+                    mt: 0.5,
+                    textOverflow: 'ellipsis',
+                    overflow: 'hidden',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {params?.row?.email}
+                </Typography>
               )}
             </Box>
           )}
@@ -1056,7 +1053,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       flex: 1,
       display: 'flex',
       hideable: false,
-      minWidth: 150,
+      minWidth: 160,
       type: 'singleSelect',
       valueOptions: getFilterOptions('status'),
       renderCell: (params: any) => {
@@ -1426,7 +1423,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
           }
         });
       }
-      
 
       const response = await userApi.GetUserGridData(passingParams);
       console.log('User grid data response:', response);
@@ -1970,7 +1966,6 @@ const Page = ({ bulkFormReset }: PageProps) => {
    * - queryOptions is used here for widget-based filtering, not grid filter panel
    */
   useEffect(() => {
-    
     setTimeout(() => {
       loadGridData(paginationModel.page, paginationModel.pageSize, searchQuery, sortModel, queryOptions);
     }, 10); // Wait 0.01 second after initial load

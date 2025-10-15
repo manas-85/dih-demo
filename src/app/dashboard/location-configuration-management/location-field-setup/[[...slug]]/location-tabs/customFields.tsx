@@ -857,21 +857,6 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     setDragOverFieldId(null);
   };
 
-  const createCircleIcon = (fillColor, strokeColor, width = 15, height = 15) => {
-    const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 16 16">
-            <circle cx="8" cy="8" r="6" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2" />
-        </svg>
-    `;
-    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
-  };
-
-  const createSiteIcon = (color: any, s: string) => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="40" xml:space="preserve" version="1.1" viewBox="0 0 40 40">
-  <image width="40" height="40" xlink:href="data:image/png;base64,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"/>
-</svg>`;
-    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
-  };
 
 
   const handleFieldDrop = (e: React.DragEvent, targetFieldId: string) => {
@@ -1532,13 +1517,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       {fieldTypes.map(type => (
                         <MenuItem key={type.id} value={type.id}>
                           <Stack direction="row" alignItems="center" spacing={1}>
-                            {iconMapping[type.typeName || ''] ? (
-                              <>
-                                <FontAwesomeIcon icon={iconMapping[type.typeName || 'circle-check']} />
-                              </>
-                            ) : (
-                              <></>
-                            )}
+                            
 
                             <Typography>{type.displayName}</Typography>
                           </Stack>
@@ -1815,13 +1794,13 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       {fieldTypes.map(type => (
                         <MenuItem key={type.id} value={type.id}>
                           <Stack direction="row" alignItems="center" spacing={1}>
-                            {iconMapping[type.typeName || ''] ? (
+                            {/* {iconMapping[type.typeName || ''] ? (
                               <>
                                 <FontAwesomeIcon icon={iconMapping[type.typeName || '']} />
                               </>
                             ) : (
                               <></>
-                            )}
+                            )} */}
 
                             <Typography>{type.displayName}</Typography>
                           </Stack>
