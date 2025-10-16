@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ai.augment",
+      "sha256_cert_fingerprints": [
+        "F9:96:88:85:16:4E:5B:7B:C0:CF:D8:E9:C0:F4:C7:D1:8F:F4:85:0E:B3:FF:A0:33:88:79:71:01:22:B6:DB:1E",
+        "78:50:79:A0:06:38:1E:B7:3C:63:0A:DC:B4:CC:5B:52:40:54:BE:8F:F1:BE:CF:E8:36:9B:D2:15:38:26:8D:1F"
+      ]
+    }
+  }
+]
