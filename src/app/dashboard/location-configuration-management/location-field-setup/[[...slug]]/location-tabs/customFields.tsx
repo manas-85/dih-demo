@@ -275,6 +275,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     return sections.some(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true && s.id !== currentSectionId);
   };
 
+  const getRepeatableSectionsCountForSummary = (): number => {
+    return sections.filter(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true).length;
+  };
+
   const hasEmptySections = (): boolean => {
     return sections.some(s => s.isDeleted !== true && (s.fields?.filter(f => f.isDeleted !== true).length || 0) === 0);
   };
@@ -1105,13 +1109,38 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         <Typography variant='caption' color='text.secondary'>
                           {newSectionName.length}/70 characters
                         </Typography>
-                        <Tooltip title='Enables adding more than one instance of this section when filling the form.'>
+                        <Tooltip
+                          title={
+                            newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1
+                              ? 'You can only have one repeatable section for the Location Summary display.'
+                              : 'Enables adding more than one instance of this section when filling the form.'
+                          }
+                        >
                           <FormControlLabel
-                            control={<Checkbox checked={newSectionRepeatable} onChange={e => setNewSectionRepeatable(e.target.checked)} />}
+                            control={
+                              <Checkbox
+                                checked={newSectionRepeatable}
+                                onChange={e => {
+                                  const next = e.target.checked;
+                                  if (next && newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1) {
+                                    showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                    return;
+                                  }
+                                  setNewSectionRepeatable(next);
+                                }}
+                                disabled={newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1}
+                              />
+                            }
                             label='Repeatable section'
                           />
                         </Tooltip>
-                        <Tooltip title='Enable this to display the section on the Location Summary view.'>
+                        <Tooltip
+                          title={
+                            newSectionRepeatable && getRepeatableSectionsCountForSummary() >= 1
+                              ? 'You can only have one repeatable section for the Location Summary display.'
+                              : 'Enable this to display the section on the Location Summary view.'
+                          }
+                        >
                           <FormControlLabel
                             control={
                               <Switch
@@ -1126,7 +1155,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                   }
                                   setNewSectionShowInSummary(next);
                                 }}
-                                disabled={!newSectionShowInSummary && newSectionRepeatable && isAnotherRepeatableSectionSelectedForSummary(null)}
+                                disabled={newSectionRepeatable && getRepeatableSectionsCountForSummary() >= 1}
                               />
                             }
                             label='Show in Summary'
@@ -1172,13 +1201,64 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                 <Typography variant='caption' color='text.secondary'>
                                   {editSectionName.length}/70 characters
                                 </Typography>
-                                <Tooltip title='Enables adding more than one instance of this section when filling the form.'>
+                                <Tooltip
+                                  title={
+                                    editSectionShowInSummary &&
+                                    (() => {
+                                      const current = sections.find(s => s.id === editingSectionId);
+                                      const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                      return !isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1;
+                                    })()
+                                      ? 'You can only have one repeatable section for the Location Summary display.'
+                                      : 'Enables adding more than one instance of this section when filling the form.'
+                                  }
+                                >
                                   <FormControlLabel
-                                    control={<Checkbox checked={editSectionRepeatable} onChange={e => setEditSectionRepeatable(e.target.checked)} />}
+                                    control={
+                                      <Checkbox
+                                        checked={editSectionRepeatable}
+                                        onChange={e => {
+                                          const next = e.target.checked;
+                                          if (next && editSectionShowInSummary) {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                            if (!isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1) {
+                                              showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                              return;
+                                            }
+                                          }
+                                          setEditSectionRepeatable(next);
+                                        }}
+                                        disabled={
+                                          editSectionShowInSummary &&
+                                          (() => {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                            return !isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1;
+                                          })()
+                                        }
+                                      />
+                                    }
                                     label='Repeatable section'
                                   />
                                 </Tooltip>
-                                <Tooltip title='Enable this to display the section on the Location Summary view.'>
+                                <Tooltip
+                                  title={(() => {
+                                    const current = sections.find(s => s.id === editingSectionId);
+                                    const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                    if (!isCurrentRepeatable) return 'Enable this to display the section on the Location Summary view.';
+
+                                    // If current section is already selected for summary, allow toggling off
+                                    if (editSectionShowInSummary) return 'Enable this to display the section on the Location Summary view.';
+
+                                    // If current section is not selected and there's already a repeatable section selected, show error
+                                    if (getRepeatableSectionsCountForSummary() >= 1) {
+                                      return 'You can only have one repeatable section for the Location Summary display.';
+                                    }
+
+                                    return 'Enable this to display the section on the Location Summary view.';
+                                  })()}
+                                >
                                   <FormControlLabel
                                     control={
                                       <Switch
@@ -1195,14 +1275,17 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                           }
                                           setEditSectionShowInSummary(next);
                                         }}
-                                        disabled={
-                                          !editSectionShowInSummary &&
-                                          (() => {
-                                            const current = sections.find(s => s.id === editingSectionId);
-                                            const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
-                                            return isCurrentRepeatable && isAnotherRepeatableSectionSelectedForSummary(editingSectionId);
-                                          })()
-                                        }
+                                        disabled={(() => {
+                                          const current = sections.find(s => s.id === editingSectionId);
+                                          const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                          if (!isCurrentRepeatable) return false;
+
+                                          // If current section is already selected for summary, allow toggling off
+                                          if (editSectionShowInSummary) return false;
+
+                                          // If current section is not selected and there's already a repeatable section selected, disable
+                                          return getRepeatableSectionsCountForSummary() >= 1;
+                                        })()}
                                       />
                                     }
                                     label='Show in Summary'
