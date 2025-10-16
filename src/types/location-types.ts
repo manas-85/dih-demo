@@ -1,672 +1,693 @@
 // Location Types API Types
 
-import { Draft } from 'immer';
-import { useMounted } from '@/hooks/use-mounted';
-import { useUI } from '@/hooks/use-ui';
-import { UiContextType } from '@/providers/ui';
-import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
-import { useRouter } from '@/hooks/use-router';
-import { useTheme } from '@mui/material/styles';
+import {Draft} from 'immer';
+import {useMounted} from '@/hooks/use-mounted';
+import {useUI} from '@/hooks/use-ui';
+import {UiContextType} from '@/providers/ui';
+import {useLoadingDelay} from '@/custom-hooks/useLoadingDelay';
+import {useRouter} from '@/hooks/use-router';
+import {useTheme} from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 export interface LocationTypeCategory {
-  id?: string;
-  label?: string;
-  name?: string;
-  description?: string;
-  version?: number;
-  isDefault?: boolean;
-  sortOrder?: number;
-  createdAt?: string;
+    id?: string;
+    label?: string;
+    name?: string;
+    description?: string;
+    version?: number;
+    isDefault?: boolean;
+    sortOrder?: number;
+    createdAt?: string;
 }
 
 export interface LocationType {
-  id: string;
-  name: string;
-  description?: string;
-  categories: LocationTypeCategory[];
-  createdAt: string;
-  createdByName: string;
+    id: string;
+    name: string;
+    description?: string;
+    categories: LocationTypeCategory[];
+    createdAt: string;
+    createdByName: string;
 }
 
 export interface CreateLocationTypeRequest {
-  name: string;
-  description?: string;
+    name: string;
+    description?: string;
 }
 
 export interface CreateLocationTypeResponse {
-  id: string;
-  name: string;
-  defaultCategoryId: string;
-  createdAt: string;
+    id: string;
+    name: string;
+    defaultCategoryId: string;
+    createdAt: string;
 }
 
 export interface UpdateLocationTypeRequest {
-  id: string;
-  name: string;
-  description?: string;
+    id: string;
+    name: string;
+    description?: string;
 }
 
 export interface AddCategoryRequest {
-  name: string;
-  description?: string;
+    name: string;
+    description?: string;
 }
 
 export interface AddCategoryResponse {
-  id: string;
-  locationTypeId: string;
-  name: string;
-  version: number;
-  createdAt: string;
+    id: string;
+    locationTypeId: string;
+    name: string;
+    version: number;
+    createdAt: string;
 }
 
 export interface UpdateCategoryRequest {
-  name: string;
-  description?: string;
+    name: string;
+    description?: string;
 }
 
 export class DraftConfiguration {
-  draftId: string;
+    draftId: string;
 }
 
 export class CategoryConfigurationDTO {
-  id?: string;
-  name?: string;
-  description?: string;
-  locationTypeId?: string;
-  locationTypeName?: string;
-  version?: number;
-  isDefault?: boolean;
-  sections?: Section[];
-  draft?: DraftConfiguration;
+    id?: string;
+    name?: string;
+    description?: string;
+    locationTypeId?: string;
+    locationTypeName?: string;
+    version?: number;
+    isDefault?: boolean;
+    sections?: Section[];
+    draft?: DraftConfiguration;
 }
 
 export class Section {
-  id?: string;
-  sectionName?: string;
-  displayName?: string;
-  description?: string;
-  isActive?: boolean;
-  isRepeatable?: boolean;
-  repeatLimit?: number;
-  sortOrder?: number;
-  showOnSummaryPage?: boolean;
-  isDeleted?: boolean;
-  isSystemDefined?: boolean;
-  defaultSectionId?: string;
-  fields?: Field[];
-  isSelected?: boolean;
-  locationSectionTemplateId?: string;
-  hintText?: string;
-  isSystemSection?: boolean;
-  isNotApplicable?: boolean;
-  instances?: Instance[];
+    id?: string;
+    sectionName?: string;
+    displayName?: string;
+    description?: string;
+    isActive?: boolean;
+    isRepeatable?: boolean;
+    repeatLimit?: number;
+    sortOrder?: number;
+    showOnSummaryPage?: boolean;
+    isDeleted?: boolean;
+    isSystemDefined?: boolean;
+    defaultSectionId?: string;
+    fields?: Field[];
+    isSelected?: boolean;
+    locationSectionTemplateId?: string;
+    hintText?: string;
+    isSystemSection?: boolean;
+    isNotApplicable?: boolean;
+    instances?: Instance[];
 }
 
 export class FieldsMapper {
-  freeSolo?: boolean | any;
-  hintText?: string;
-  label?: string;
-  id?: string;
-  value?: string | any; // Simple field value (text, number, etc.)
-  required?: boolean;
-  isActive?: boolean;
-  solo?: any;
-  name?: string;
-  options?: {
-    id: number | string;
-    name: string;
-  }[];
-  type?: string;
-  typeId?: string;
-  maxLength?: number;
-  sectionId?: string;
-  fieldName?: string;
-  sectionName?: string;
-  validationPattern?: string;
-  fileExtension?: string;
-  fileSize?:number;
-  allowMultiSelect?: boolean;
-  // Dropdown-specific properties
-  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
-  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+    freeSolo?: boolean | any;
+    hintText?: string;
+    label?: string;
+    id?: string;
+    locationFieldTemplateId?:string;
+    value?: string | any; // Simple field value (text, number, etc.)
+    required?: boolean;
+    isActive?: boolean;
+    solo?: any;
+    name?: string;
+    maxValue?: number;
+    minValue?: number;
+    options?: {
+        id: number | string;
+        name: string;
+    }[];
+    type?: string;
+    typeId?: string;
+    maxLength?: number;
+    sectionId?: string;
+    fieldName?: string;
+    sectionName?: string;
+    validationPattern?: string;
+    fileExtension?: string;
+    fileSize?: number;
+    allowMultiSelect?: boolean;
+    // Dropdown-specific properties
+    selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+    defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+}
+
+export class UserGroupDTO {
+    email?: string;
+    id?: string;
+    fullName?: string;
 }
 
 export class Field {
-  id?: string;
-  fieldName?: string;
-  displayName?: string;
-  fieldAlias?: string;
-  description?: string;
-  dataType?: DataType;
-  dropdownGroup?: DropdownGroup;
-  isRequired?: boolean;
-  isActive?: boolean;
-  isCore?: boolean;
-  isSystemDefined?: boolean;
-  sortOrder?: number;
-  showOnSummaryPage?: boolean;
-  maxDropdownSelections?: number;
-  defaultFieldId?: string;
-  isDeleted?: boolean;
+    id?: string;
+    fieldName?: string;
+    displayName?: string;
+    fieldAlias?: string;
+    description?: string;
+    dataType?: DataType;
+    dropdownGroup?: DropdownGroup;
+    userOptions?: UserGroupDTO[];
+    isRequired?: boolean;
+    isActive?: boolean;
+    isCore?: boolean;
+    isSystemDefined?: boolean;
+    sortOrder?: number;
+    showOnSummaryPage?: boolean;
+    maxDropdownSelections?: number;
+    defaultFieldId?: string;
+    isDeleted?: boolean;
 
-  locationFieldTemplateId?: string;
-  dataTypeName?: string;
-  value?: string;
-  isNotApplicable?: boolean;
-  dropdownSelections?: DropdownSelection[];
-  mediaFiles?: MediaFile[];
+    locationFieldTemplateId?: string;
+    dataTypeName?: string;
+    value?: string;
+    isNotApplicable?: boolean;
+    dropdownSelections?: DropdownSelection[];
+    mediaFiles?: MediaFile[];
 }
 
 export class DataType {
-  id?: string;
-  typeName?: string;
-  fieldName?: string;
-  displayName?: string;
-  validationRegex?: string;
-  defaultFieldId?: string;
-  minLength?: number;
-  maxLength?: number;
-  minValue?: number;
-  maxValue?: number;
-  allowedMediaTypes?: string;
-  maxFileSizeMB?: number;
+    id?: string;
+    typeName?: string;
+    fieldName?: string;
+    displayName?: string;
+    validationRegex?: string;
+    defaultFieldId?: string;
+    minLength?: number;
+    maxLength?: number;
+    minValue?: number;
+    maxValue?: number;
+    allowedMediaTypes?: string;
+    maxFileSizeMB?: number;
 }
 
 export class DropdownGroup {
-  id?: string;
-  groupName?: string;
-  isGlobal?: boolean;
-  allowMultiSelect?: boolean;
-  values?: Value[];
+    id?: string;
+    groupName?: string;
+    isGlobal?: boolean;
+    allowMultiSelect?: boolean;
+    values?: Value[];
 }
 
 export interface Value {
-  id?: string;
-  value?: string;
-  isDeleted?: boolean;
-  displayText?: string;
-  sortOrder?: number;
-  isActive?: boolean;
+    id?: string;
+    value?: string;
+    isDeleted?: boolean;
+    displayText?: string;
+    sortOrder?: number;
+    isActive?: boolean;
 }
 
 export type DataTypesConfigurationDTO = {
-  id?: string;
-  typeName?: string;
-  displayName?: string;
-  validationRegex?: string;
-  minLength?: number;
-  maxLength?: number;
-  minValue?: number;
-  maxValue?: number;
-  allowedMediaTypes?: string;
-  maxFileSizeMb?: number;
-  description?: string;
+    id?: string;
+    typeName?: string;
+    displayName?: string;
+    validationRegex?: string;
+    minLength?: number;
+    maxLength?: number;
+    minValue?: number;
+    maxValue?: number;
+    allowedMediaTypes?: string;
+    maxFileSizeMb?: number;
+    description?: string;
 };
 
 export type DataConfigurationDraftResponse = {
-  categoryId?: string;
-  draftId?: string;
-  userId?: string;
-  updatedAt?: string;
-  error?: any;
+    categoryId?: string;
+    draftId?: string;
+    userId?: string;
+    updatedAt?: string;
+    error?: any;
 };
 
 export type ConfigurationPublishResponseDTO = {
-  categoryId?: string;
-  newVersion?: number;
-  error?: string;
-  message?: string;
-  sectionsCreated?: number;
-  sectionsUpdated?: number;
-  fieldsCreated?: number;
-  fieldsUpdated?: number;
-  publishedAt?: Date;
-  type?: string;
-  title?: string;
-  status?: number;
-  errors?: Errors;
+    categoryId?: string;
+    newVersion?: number;
+    error?: string;
+    message?: string;
+    sectionsCreated?: number;
+    sectionsUpdated?: number;
+    fieldsCreated?: number;
+    fieldsUpdated?: number;
+    publishedAt?: Date;
+    type?: string;
+    title?: string;
+    status?: number;
+    errors?: Errors;
 };
 
 export type Errors = {
-  field?: string[];
+    field?: string[];
 };
 
 export class LocationCategoryCreationResponseDTO {
-  id?: string;
-  name?: string;
-  description?: string;
-  version?: number;
-  createdAt?: string;
-  locationTypeId?: string;
-  error?: Errors | string;
-  message?: string;
-  'retryAfter': 60;
+    id?: string;
+    name?: string;
+    description?: string;
+    version?: number;
+    createdAt?: string;
+    locationTypeId?: string;
+    error?: Errors | string;
+    message?: string;
+    'retryAfter': 60;
 }
 
 // Location Data API Types
 
 export interface LocationGridRequest {
-  page: number;
-  pageSize: number;
-  sortModel?: SortModel[];
-  filterModel?: FilterModel;
-  globalSearch?: string;
+    page: number;
+    pageSize: number;
+    sortModel?: SortModel[];
+    filterModel?: FilterModel;
+    globalSearch?: string;
 }
 
 export interface SortModel {
-  field: string;
-  sort: 'asc' | 'desc';
+    field: string;
+    sort: 'asc' | 'desc';
 }
 
 export interface FilterModel {
-  items: FilterItem[];
-  linkOperator: 'And' | 'Or';
+    items: FilterItem[];
+    linkOperator: 'And' | 'Or';
 }
 
 export interface FilterItem {
-  field: string;
-  operator: string;
-  value: any;
+    field: string;
+    operator: string;
+    value: any;
 }
 
 export interface LocationGridResponse {
-  data: LocationGridItem[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
+    data: LocationGridItem[];
+    totalCount: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
 }
 
 export interface LocationGridItem {
-  id: string;
-  locationCode: string;
-  locationTypeName: string;
-  locationTypeId: string;
-  locationCategoryName: string;
-  locationCategoryId: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  regionName?: string;
-  regionId?: string;
-  cityName?: string;
-  cityId?: string;
-  stateName?: string;
-  stateId?: string;
-  statusName?: string;
-  statusId?: string;
-  ownerName?: string;
-  ownerId?: string;
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-  updatedBy: string;
+    id: string;
+    locationCode: string;
+    locationTypeName: string;
+    locationTypeId: string;
+    locationCategoryName: string;
+    locationCategoryId: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+    regionName?: string;
+    regionId?: string;
+    cityName?: string;
+    cityId?: string;
+    stateName?: string;
+    stateId?: string;
+    statusName?: string;
+    statusId?: string;
+    ownerName?: string;
+    ownerId?: string;
+    createdAt: string;
+    updatedAt: string;
+    createdBy: string;
+    updatedBy: string;
 }
 
 export interface GridFilterOptionsResponse {
-  columns: GridColumn[];
-  timestamp: string;
+    columns: GridColumn[];
+    timestamp: string;
 }
 
 export interface GridColumn {
-  field: string;
-  headerName: string;
-  dataType: string;
-  filterable: boolean;
-  sortable: boolean;
-  filterOperators: FilterOperator[];
-  filterOptions?: FilterOption[];
-  filterField?: string;
+    field: string;
+    headerName: string;
+    dataType: string;
+    filterable: boolean;
+    sortable: boolean;
+    filterOperators: FilterOperator[];
+    filterOptions?: FilterOption[];
+    filterField?: string;
 }
 
 export interface FilterOperator {
-  value: string;
-  label: string;
+    value: string;
+    label: string;
 }
 
 export interface FilterOption {
-  value: string;
-  label: string;
+    value: string;
+    label: string;
 }
 
 export interface CreateLocationRequest {
-  locationCode?: string;
-  locationTypeId?: string;
-  locationCategoryId?: string;
-  latitude: number;
-  longitude: number;
-  address: string;
-  regionId?: string;
-  cityId?: string;
-  stateId?: string;
-  ownerId?: string;
-  attachment?: string | string[];
-  statusId?: string;
-  sections: LocationSection[];
-  id?:string;
+    locationCode?: string;
+    locationTypeId?: string;
+    locationCategoryId?: string;
+    latitude: number;
+    longitude: number;
+    address: string;
+    regionId?: string;
+    cityId?: string;
+    stateId?: string;
+    ownerId?: string;
+    managerId?: string;
+    attachment?: string | string[];
+    statusId?: string;
+    sections: LocationSection[];
+    id?: string;
+    locationMedia?: MediaFile[];
+
 }
 
 export interface LocationSection {
-  locationSectionTemplateId: string;
-  isNotApplicable?: boolean;
-  instances: LocationInstance[];
+    locationSectionTemplateId: string;
+    isNotApplicable?: boolean;
+    instances: LocationInstance[];
 }
 
 export interface LocationInstance {
-  instanceNumber: number;
-  instanceName?: string;
-  isNotApplicable?: boolean;
-  fields: LocationField[];
+    instanceNumber: number;
+    instanceName?: string;
+    isNotApplicable?: boolean;
+    fields: LocationField[];
 }
 
 export interface LocationField {
-  locationFieldTemplateId: string;
-  value?: string;
-  isNotApplicable?: boolean;
-  dropdownValueIds?: string[];
+    locationFieldTemplateId: string;
+    value?: string;
+    isNotApplicable?: boolean;
+    dropdownValueIds?: string[];
 }
 
 export interface CreateLocationResponse {
-  id?: string;
-  locationCode?: string;
-  createdAt?: string;
+    id?: string;
+    locationCode?: string;
+    createdAt?: string;
 }
 
 export interface LocationDetailResponse {
-  id: string;
-  locationCode: string;
-  locationTypeId: string;
-  locationTypeName: string;
-  locationCategoryId: string;
-  locationCategoryName: string;
-  latitude: number;
-  longitude: number;
-  address: string;
-  regionId?: string;
-  regionName?: string;
-  cityId?: string;
-  cityName?: string;
-  stateId?: string;
-  stateName?: string;
-  ownerId?: string;
-  ownerName?: string;
-  statusId?: string;
-  statusName?: string;
-  sections: LocationSectionResponse[];
-  mediaFiles: MediaFile[];
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-  updatedBy: string;
+    id: string;
+    locationCode: string;
+    locationTypeId: string;
+    locationTypeName: string;
+    locationCategoryId: string;
+    locationCategoryName: string;
+    latitude: number;
+    longitude: number;
+    address: string;
+    regionId?: string;
+    regionName?: string;
+    cityId?: string;
+    cityName?: string;
+    stateId?: string;
+    stateName?: string;
+    ownerId?: string;
+    ownerName?: string;
+    statusId?: string;
+    statusName?: string;
+    sections: LocationSectionResponse[];
+    mediaFiles: MediaFile[];
+    createdAt: string;
+    updatedAt: string;
+    createdBy: string;
+    updatedBy: string;
 }
 
 export interface LocationSectionResponse {
-  id: string;
-  locationSectionTemplateId: string;
-  sectionName: string;
-  isNotApplicable: boolean;
-  instances: LocationInstanceResponse[];
+    id: string;
+    locationSectionTemplateId: string;
+    sectionName: string;
+    isNotApplicable: boolean;
+    instances: LocationInstanceResponse[];
 }
 
 export interface LocationInstanceResponse {
-  id: string;
-  instanceNumber: number;
-  instanceName: string;
-  isNotApplicable: boolean;
-  fields: LocationFieldResponse[];
+    id: string;
+    instanceNumber: number;
+    instanceName: string;
+    isNotApplicable: boolean;
+    fields: LocationFieldResponse[];
 }
 
 export interface LocationFieldResponse {
-  id: string;
-  locationFieldTemplateId: string;
-  fieldName: string;
-  displayName: string;
-  dataType: string;
-  value?: string;
-  isNotApplicable: boolean;
-  dropdownSelections: DropdownSelection[];
+    id: string;
+    locationFieldTemplateId: string;
+    fieldName: string;
+    displayName: string;
+    dataType: string;
+    value?: string;
+    isNotApplicable: boolean;
+    dropdownSelections: DropdownSelection[];
 }
 
 export interface DropdownSelection {
-  id: string;
-  dropdownGroupValueId: string;
-  value: string;
-  displayText: string;
-  valueId?:string;
-  selectionOrder?: number;
+    id: string;
+    dropdownGroupValueId: string;
+    value: string;
+    displayText: string;
+    valueId?: string;
+    selectionOrder?: number;
 }
 
 export interface MediaFile {
-  id: string;
-  fileName: string;
-  fileSize: number;
-  mimeType: string;
-  storagePath: string;
-  uploadedAt: string;
-  uploadedBy: string;
+    id?: string;
+    locationFieldTemplateId?: string;
+    fileName?: string;
+    fileSize?: number;
+    mimeType?: string;
+
+    storagePath?: string;
+    filePath?: string;
+    uploadedAt?: string;
+    uploadedBy?: string;
 
 
-  fileUrl?: string;
-  contentType?: string;
-  fileSizeBytes?: number;
-  sectionName?: string;
-  description?: string;
-  createdAt?: Date;
+    fileUrl?: string;
+    contentType?: string;
+    fileSizeBytes?: number;
+    sectionName?: string;
+    description?: string;
+    createdAt?: Date;
+
+    isDeleted?: boolean;
+
 }
 
 export interface UpdateLocationRequest {
-  id?: string;
-  locationCode?: string;
-  latitude?: number;
-  longitude?: number;
-  address?: string;
-  regionId?: string;
-  cityId?: string;
-  stateId?: string;
-  ownerId?: string;
-  statusId?: string;
-  sections?: UpdateLocationSection[];
+    id?: string;
+    locationCode?: string;
+    latitude?: number;
+    longitude?: number;
+    address?: string;
+    regionId?: string;
+    cityId?: string;
+    stateId?: string;
+    ownerId?: string;
+    statusId?: string;
+    sections?: UpdateLocationSection[];
 }
 
 export interface UpdateLocationSection {
-  id?: string;
-  locationSectionTemplateId: string;
-  isNotApplicable?: boolean;
-  instances: UpdateLocationInstance[];
+    id?: string;
+    locationSectionTemplateId: string;
+    isNotApplicable?: boolean;
+    instances: UpdateLocationInstance[];
 }
 
 export interface UpdateLocationInstance {
-  id?: string;
-  instanceNumber: number;
-  instanceName?: string;
-  isNotApplicable?: boolean;
-  fields: UpdateLocationField[];
+    id?: string;
+    instanceNumber: number;
+    instanceName?: string;
+    isNotApplicable?: boolean;
+    fields: UpdateLocationField[];
 }
 
 export interface UpdateLocationField {
-  id?: string;
-  locationFieldTemplateId: string;
-  value?: string;
-  isNotApplicable?: boolean;
-  dropdownValueIds?: string[];
+    id?: string;
+    locationFieldTemplateId: string;
+    value?: string;
+    isNotApplicable?: boolean;
+    dropdownValueIds?: string[];
 }
 
 export interface AddSectionInstanceRequest {
-  locationId: string;
-  locationSectionTemplateId: string;
-  instanceName?: string;
-  fields: LocationField[];
+    locationId: string;
+    locationSectionTemplateId: string;
+    instanceName?: string;
+    fields: LocationField[];
 }
 
 export interface AddSectionInstanceResponse {
-  instanceId: string;
+    instanceId: string;
 }
 
 export interface UploadMediaRequest {
-  locationId: string;
-  file: File;
-  sectionInstanceId?: string;
-  fieldResponseId?: string;
+    locationId: string;
+    file: File;
+    sectionInstanceId?: string;
+    fieldResponseId?: string;
 }
 
 export interface UploadMediaResponse {
-  mediaFileId: string;
+    mediaFileId: string;
 }
 
 export interface LocationApiErrorResponse {
-  success?: boolean;
-  errors?: ApiError[];
-  error?: {
-    code: string;
-    message: string;
-  };
+    success?: boolean;
+    errors?: ApiError[];
+    error?: {
+        code: string;
+        message: string;
+    };
 }
 
 export interface ApiError {
-  code: string;
-  message: string;
+    code: string;
+    message: string;
 }
 
 // Location Summary API Types
 
 export interface LocationSummaryResponse {
-  id?: string;
-  locationCode?: string;
-  locationStatus?: string;
-  locationTypeName?: string;
-  locationCategoryName?: string;
-  coreFields?: LocationCoreFieldsDto;
-  optionalFields?: SummaryFieldDto[];
-  primaryImage?: LocationMediaFileDto;
-  nonRepeatableFields?: SummaryFieldDto[];
-  repeatableSections?: SummaryRepeatableSectionDto[];
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
+    id?: string;
+    locationCode?: string;
+    locationStatus?: string;
+    locationTypeName?: string;
+    locationCategoryName?: string;
+    coreFields?: LocationCoreFieldsDto;
+    optionalFields?: SummaryFieldDto[];
+    primaryImage?: LocationMediaFileDto;
+    nonRepeatableFields?: SummaryFieldDto[];
+    repeatableSections?: SummaryRepeatableSectionDto[];
+    createdAt?: string;
+    createdBy?: string;
+    updatedAt?: string;
+    updatedBy?: string;
 }
 
 export interface LocationCoreFieldsDto {
-  locationCode: string;
-  address: string;
-  latitude: number;
-  longitude: number;
+    locationCode: string;
+    address: string;
+    latitude: number;
+    longitude: number;
 }
 
 export interface SummaryFieldDto {
-  key: string;
-  value?: string;
+    key: string;
+    value?: string;
 }
 
 export interface SummaryRepeatableSectionDto {
-  id: string;
-  displayName: string;
-  instances: SummaryInstanceDto[];
+    id: string;
+    displayName: string;
+    instances: SummaryInstanceDto[];
 }
 
 export interface SummaryInstanceDto {
-  id: string;
-  instanceNumber: number;
-  instanceName?: string;
-  fields: SummaryFieldDto[];
+    id: string;
+    instanceNumber: number;
+    instanceName?: string;
+    fields: SummaryFieldDto[];
 }
 
 export interface LocationMediaFileDto {
-  id: string;
-  fileName: string;
-  fileUrl?: string;
-  contentType: string;
-  fileSizeBytes: number;
-  sectionName?: string;
-  description?: string;
-  createdAt: string;
-  downloadUrl?: string;
+    id: string;
+    fileName: string;
+    fileUrl?: string;
+    contentType: string;
+    fileSizeBytes: number;
+    sectionName?: string;
+    description?: string;
+    createdAt: string;
+    downloadUrl?: string;
 }
 
 // Location Activity History Types
 export interface LocationActivityHistoryItem {
-  category: string;
-  action: string;
-  performedBy: string;
-  dateTime: string;
+    category: string;
+    action: string;
+    performedBy: string;
+    dateTime: string;
 }
 
 export interface LocationActivityHistoryResponse {
-  items: LocationActivityHistoryItem[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-  hintText: string;
-  noResultsMessage: string;
+    items: LocationActivityHistoryItem[];
+    totalCount: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    hintText: string;
+    noResultsMessage: string;
 }
 
 export interface LocationActivityHistoryRequest {
-  page?: number;
-  pageSize?: number;
-  timezoneOffsetMinutes?: number;
-  sortDescending?: boolean;
-  searchTerm?: string;
-  categoryFilter?: string;
-  sortBy?: string;
+    page?: number;
+    pageSize?: number;
+    timezoneOffsetMinutes?: number;
+    sortDescending?: boolean;
+    searchTerm?: string;
+    categoryFilter?: string;
+    sortBy?: string;
 }
 
 export interface LocationActivityHistoryExportRequest {
-  searchTerm?: string;
-  categoryFilter?: string;
-  timezoneOffsetMinutes?: number;
+    searchTerm?: string;
+    categoryFilter?: string;
+    timezoneOffsetMinutes?: number;
 }
 
 
 export type LocationDetailsDTO = {
-  id?: string;
-  locationCode?: string;
-  locationTypeId?: string;
-  locationTypeName?: string;
-  locationCategoryId?: string;
-  locationCategoryName?: string;
-  configurationVersion?: number;
-  latitude?: number;
-  longitude?: number;
-  sections?: Section[];
-  mediaFiles?: any[];
-  createdAt?: Date;
-  createdBy?: string;
-  updatedAt?: Date;
-  updatedBy?: string;
+    id?: string;
+    locationCode?: string;
+    locationTypeId?: string;
+    locationTypeName?: string;
+    locationCategoryId?: string;
+    locationCategoryName?: string;
+    configurationVersion?: number;
+    latitude?: number;
+    longitude?: number;
+    sections?: Section[];
+    mediaFiles?: MediaFile[];
+    createdAt?: Date;
+    createdBy?: string;
+    updatedAt?: Date;
+    updatedBy?: string;
 }
 
 
 export type Instance = {
-  id?: string;
-  instanceNumber?: number;
-  instanceName?: string;
-  isNotApplicable?: boolean;
-  fields?: any[];
+    id?: string;
+    instanceNumber?: number;
+    instanceName?: string;
+    isNotApplicable?: boolean;
+    fields?: any[];
 }
 
 
 // Extended FieldsMapper to track instance information
 export class FieldsMapperWithInstance extends FieldsMapper {
-  instanceNumber?: number;
-  originalFieldId?: string;
+    instanceNumber?: number;
+    instanceId?: number | string;
+    originalFieldId?: string;
+    id?: string;
 }
 
 // Type for tracking empty fields with section info
 export interface EmptyFieldInfo {
-  label: string;
-  sectionName?: string;
-  instanceNumber?: number;
+    label: string;
+    sectionName?: string;
+    instanceNumber?: number;
 }
 
 
 export enum CoreFieldDefaultIds {
-  Latitude = '01JCNB2AAAAAAAAAAAAAAAAAAB',
-  Longitude = '01JCNB2AAAAAAAAAAAAAAAAAAC',
-  Address = '01JCNB2AAAAAAAAAAAAAAAAAAD',
-  Region = '01JCNB2AAAAAAAAAAAAAAAAAAE',
-  City = '01JCNB2AAAAAAAAAAAAAAAAAAF',
-  State = '01JCNB2AAAAAAAAAAAAAAAAAAG'
+    Latitude = '01JCNB2AAAAAAAAAAAAAAAAAAB',
+    Longitude = '01JCNB2AAAAAAAAAAAAAAAAAAC',
+    Address = '01JCNB2AAAAAAAAAAAAAAAAAAD',
+    Region = '01JCNB2AAAAAAAAAAAAAAAAAAE',
+    City = '01JCNB2AAAAAAAAAAAAAAAAAAF',
+    State = '01JCNB2AAAAAAAAAAAAAAAAAAG'
 
 }
