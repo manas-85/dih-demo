@@ -1558,6 +1558,9 @@ const Page = () => {
         onSubmit,
     });
 
+    // Check if any Formik instance is dirty (has unsaved changes)
+    const isAnyFormikDirty = formikSystemDefined.dirty || formikNonRepeatable.dirty || formikRepeatable.dirty;
+
     // Initialize formikSystemDefined with system-defined fields
     useEffect(() => {
         if (systemDefinedFields.length > 0) {
@@ -2197,12 +2200,13 @@ const Page = () => {
                             aria-controls="simple-menu"
                             aria-haspopup="true"
                             variant="contained"
+                            disabled={!isAnyFormikDirty}
                             onClick={() => {
                                 handleSave();
                                 //   setDialogOpen(true);
                             }}
                         >
-                            Save
+                            Update
                         </Button>
                     </Grid>
                 </Grid>
