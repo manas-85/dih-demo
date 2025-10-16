@@ -2375,7 +2375,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                     },
                     {
                       icon: faUsers,
-                      title: 'Bulk User',
+                      title: 'Bulk Users',
                       text: 'Set up accounts for multiple users',
                       onClick: () => {
                         BulkCreationDrawerOpen();
@@ -2404,7 +2404,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
                     },
                     {
                       icon: faUsers,
-                      title: 'Bulk User',
+                      title: 'Bulk Users',
                       text: 'Set up accounts for multiple users',
                       onClick: () => {
                         BulkCreationDrawerOpen();
@@ -3431,7 +3431,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
       <CustomDrawer
         isOpen={openBulkCreationDrawer}
         onClose={BulkCreationDrawerClose}
-        title={'User'}
+        title={'Users'}
         subTitle={'Bulk Creation'}
         showComponent={false}
         fullWidthDrawer={true}

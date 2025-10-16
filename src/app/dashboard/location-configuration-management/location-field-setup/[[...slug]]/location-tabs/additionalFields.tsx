@@ -174,6 +174,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   // State to track user-defined sections dirty state
   const [currentUserDefinedSections, setCurrentUserDefinedSections] = useState<Section[]>([]);
   const [isUserDefinedSectionsDirty, setIsUserDefinedSectionsDirty] = useState<boolean>(false);
+  const [hasEmptySections, setHasEmptySections] = useState<boolean>(false);
 
   // Auto-save state
   const [autoSaveTimerRef, setAutoSaveTimerRef] = useState<NodeJS.Timeout | null>(null);
@@ -700,9 +701,10 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    * @param sections - Updated sections array
    * @param isDirty - Whether sections have been modified
    */
-  const handleSectionsChange = useCallback((sections: Section[], isDirty: boolean): void => {
+  const handleSectionsChange = useCallback((sections: Section[], isDirty: boolean, hasEmptySections: boolean): void => {
     setCurrentUserDefinedSections(sections);
     setIsUserDefinedSectionsDirty(isDirty);
+    setHasEmptySections(hasEmptySections);
   }, []);
 
   /**
@@ -1545,7 +1547,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               id='btn-publish-survey'
               variant='contained'
               color='primary'
-              disabled={(!hasUnsavedChanges && (!currentDraftId || currentDraftId.length === 0)) || isSavingDraft || isPublishing}
+              disabled={(!hasUnsavedChanges && (!currentDraftId || currentDraftId.length === 0)) || isSavingDraft || isPublishing || hasEmptySections}
               onClick={async () => {
                 await triggerPublishChanges();
               }}

@@ -33,20 +33,15 @@ import {
   faCheck,
   faMemoCircleInfo,
   faServer,
+  faClock,
+  faInputNumeric,
+  faFile,
+  faEnvelope,
+  faPhone,
+  faGlobe,
+  faText,
 } from '@fortawesome/pro-regular-svg-icons';
-import {
-  Avatar,
-  SvgIcon,
-  Switch,
-  Tooltip,
-  Menu,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-  Snackbar,
-} from '@mui/material';
+import { Avatar, SvgIcon, Switch, Tooltip, Menu, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Snackbar } from '@mui/material';
 import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-types';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
@@ -77,7 +72,7 @@ const initialSections: UISection[] = [];
 
 interface EntityCustomFieldsProps {
   userDefinedOpenFields?: Section[];
-  onSectionsChange?: (sections: Section[], isDirty: boolean) => void;
+  onSectionsChange?: (sections: Section[], isDirty: boolean, hasEmptySections: boolean) => void;
 }
 
 export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: EntityCustomFieldsProps) => {
@@ -143,11 +138,38 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   useEffect(() => {
     // Prevent duplicate calls if already fetched
     if (hasFetchedDataTypes.current) return;
-    
+
     const fetchDataTypes = async () => {
       try {
         hasFetchedDataTypes.current = true;
         const dataTypes = await LocationTypeAPI.fetchAllDataTypes();
+        const fieldTypes2 = [
+          { value: 'alphanumeric', label: 'Alphanumeric Text', icon: faText },
+          { value: 'date', label: 'Date', icon: faCalendar },
+          { value: 'datetime', label: 'Date & Time', icon: faClock },
+          { value: 'time', label: 'Time', icon: faClock },
+          { value: 'dropdown', label: 'Dropdown', icon: faList },
+          { value: 'image', label: 'Image', icon: faImage },
+          { value: 'picture', label: 'Picture', icon: faImage },
+          { value: 'user', label: 'User picker', icon: faUser },
+          { value: 'location', label: 'Location', icon: faMapMarkerAlt },
+          { value: 'latitude', label: 'Latitude', icon: faGlobe },
+          { value: 'longitude', label: 'Longitude', icon: faGlobe },
+          { value: 'number', label: 'Number', icon: faInputNumeric },
+          { value: 'email', label: 'Email', icon: faEnvelope },
+          { value: 'phone', label: 'Phone Number', icon: faPhone },
+          { value: 'document', label: 'Document', icon: faFile },
+          { value: 'text', label: 'Text', icon: faText },
+        ];
+        dataTypes.map(type => {
+          const fieldType = fieldTypes2.find(ft => ft.value === type.typeName);
+          if (fieldType) {
+            type.icon = fieldType.icon;
+          } else {
+            // Fallback icon for any field types not in our list
+            type.icon = faEdit;
+          }
+        });
         setFieldTypes(dataTypes);
       } catch (error) {
         // Reset the flag on error so it can be retried
@@ -163,14 +185,25 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   // Set sections from parent component data
   useEffect(() => {
     if (userDefinedOpenFields && userDefinedOpenFields.length > 0) {
-      userDefinedOpenFields[0].isSelected = true;
-      setSections(userDefinedOpenFields);
+      // Create a deep copy and set the first section as selected
+      const sectionsWithSelection = userDefinedOpenFields.map((section, index) => ({
+        ...section,
+        id: section.id || generateId(), // Ensure each section has a unique ID
+        isSelected: index === 0,
+        // Ensure fields array exists and each field has a unique ID
+        fields: (section.fields || []).map(field => ({
+          ...field,
+          id: field.id || generateId(), // Ensure each field has a unique ID
+        })),
+      }));
+
+      setSections(sectionsWithSelection);
 
       // Store original data for comparison (deep copy)
       setOriginalSections(JSON.parse(JSON.stringify(userDefinedOpenFields)));
-      setSelectedSection(userDefinedOpenFields[0].id);
 
-      // handleSelectSection(sections[0]?.id);
+      // Set selectedSection to the first section's ID from the processed sections
+      setSelectedSection(sectionsWithSelection[0].id);
     }
   }, [userDefinedOpenFields]);
 
@@ -196,7 +229,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
     // Notify parent component of changes
     if (onSectionsChange) {
-      onSectionsChange(sections, isDirty);
+      onSectionsChange(sections, isDirty, hasEmptySections());
     }
   }, [sections, originalSections, onSectionsChange]);
 
@@ -220,9 +253,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   // Use useRef to persist the generator across re-renders
   const idGeneratorRef = useRef<IterableIterator<number>>(getNextEmptyId());
 
-  // Generate unique string IDs
+  // Generate unique string IDs with timestamp and random component to ensure uniqueness
   const generateId = (): string => {
-    return String(idGeneratorRef.current.next().value);
+    const baseId = idGeneratorRef.current.next().value;
+    const timestamp = Date.now();
+    const random = Math.random().toString(36).substr(2, 9);
+    return `${baseId}_${timestamp}_${random}`;
   };
 
   // Summary constraints helpers
@@ -239,6 +275,22 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     return sections.some(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true && s.id !== currentSectionId);
   };
 
+  const getRepeatableSectionsCountForSummary = (): number => {
+    return sections.filter(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true).length;
+  };
+
+  const hasEmptySections = (): boolean => {
+    return sections.some(s => s.isDeleted !== true && (s.fields?.filter(f => f.isDeleted !== true).length || 0) === 0);
+  };
+
+  const isSectionEmpty = (sectionId: string): boolean => {
+    const section = sections.find(s => s.id === sectionId);
+    if (!section) return false;
+
+    const activeFields = section.fields?.filter(f => f.isDeleted !== true) || [];
+    return activeFields.length === 0;
+  };
+
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     const option = isEdit ? editDropdownOption : newDropdownOption;
     if (option.trim()) {
@@ -248,7 +300,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       const existingValues = isEdit ? editCustomField.dropdownGroup?.values || [] : newField.dropdownGroup?.values || [];
 
       const isDuplicate = existingValues.some(
-        val => val.value?.toLowerCase() === trimmedOption.toLowerCase() || val.displayText?.toLowerCase() === trimmedOption.toLowerCase(),
+        val => val.value?.toLowerCase() === trimmedOption.toLowerCase() || val.displayText?.toLowerCase() === trimmedOption.toLowerCase()
       );
 
       if (isDuplicate) {
@@ -320,6 +372,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       return;
     }
     if (newSectionName.trim()) {
+      // Check for duplicate section names (case-insensitive)
+      const trimmedName = newSectionName.trim();
+      const isDuplicate = sections.some(
+        s => s.isDeleted !== true && (s.displayName?.toLowerCase() === trimmedName.toLowerCase() || s.sectionName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A section with this name already exists.');
+        return;
+      }
       const newSectionId = generateId();
       const newSection: UISection = {
         id: newSectionId,
@@ -363,7 +425,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
           };
         }
         return s;
-      }),
+      })
     );
     if (selectedSection === sectionId) {
       const remainingSections = sections.filter(s => s.id !== sectionId && !s.isDeleted);
@@ -392,6 +454,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       return;
     }
     if (newField.displayName?.trim()) {
+      // Check for duplicate field names within the current section (case-insensitive)
+      const trimmedName = newField.displayName.trim();
+      const isDuplicate = targetSection?.fields?.some(
+        f => f.isDeleted !== true && (f.displayName?.toLowerCase() === trimmedName.toLowerCase() || f.fieldName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A field with this name already exists in this section.');
+        return;
+      }
       const updatedSections = sections.map(section => {
         if (section.id === selectedSection) {
           const newFieldObj: UIField = {
@@ -463,6 +535,20 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleUpdateCustomField = () => {
     if (editCustomField.displayName?.trim() && editingCustomFieldId) {
+      // Check for duplicate field names within the current section (case-insensitive, excluding current field)
+      const targetSection = sections.find(section => section.id === selectedSection);
+      const trimmedName = editCustomField.displayName.trim();
+      const isDuplicate = targetSection?.fields?.some(
+        f =>
+          f.isDeleted !== true &&
+          f.id !== editingCustomFieldId &&
+          (f.displayName?.toLowerCase() === trimmedName.toLowerCase() || f.fieldName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A field with this name already exists in this section.');
+        return;
+      }
       const updatedSections = sections.map(section => {
         if (section.id === selectedSection) {
           return {
@@ -498,16 +584,29 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleUpdateSection = () => {
     if (editSectionName.trim() && editingSectionId) {
+      // Check for duplicate section names (case-insensitive, excluding current section)
+      const trimmedName = editSectionName.trim();
+      const isDuplicate = sections.some(
+        s =>
+          s.isDeleted !== true &&
+          s.id !== editingSectionId &&
+          (s.displayName?.toLowerCase() === trimmedName.toLowerCase() || s.sectionName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A section with this name already exists.');
+        return;
+      }
       const updatedSections = sections.map(section =>
         section.id === editingSectionId
           ? {
-            ...section,
-            sectionName: editSectionName.toLowerCase().replace(/\s+/g, '_'),
-            displayName: editSectionName,
-            isRepeatable: editSectionRepeatable,
-            showOnSummaryPage: editSectionShowInSummary,
-          }
-          : section,
+              ...section,
+              sectionName: editSectionName.toLowerCase().replace(/\s+/g, '_'),
+              displayName: editSectionName,
+              isRepeatable: editSectionRepeatable,
+              showOnSummaryPage: editSectionShowInSummary,
+            }
+          : section
       );
       setSections(updatedSections);
       setEditingSectionId(null);
@@ -587,11 +686,26 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         }
         const newSectionId = generateId();
         const sectionDisplayName = sectionToClone.displayName || sectionToClone.sectionName || 'Section';
+        const clonedDisplayName = `${sectionDisplayName} (Copy)`;
+
+        // Check for duplicate section names (case-insensitive)
+        const isDuplicate = sections.some(
+          s =>
+            s.isDeleted !== true &&
+            (s.displayName?.toLowerCase() === clonedDisplayName.toLowerCase() || s.sectionName?.toLowerCase() === clonedDisplayName.toLowerCase())
+        );
+
+        if (isDuplicate) {
+          showSnackbar('error', 'A section with this name already exists.');
+          handleSectionMenuClose();
+          return;
+        }
+
         const clonedSection: UISection = {
           ...sectionToClone,
           id: newSectionId,
           sectionName: `${sectionToClone.sectionName}_copy`,
-          displayName: `${sectionDisplayName} (Copy)`,
+          displayName: clonedDisplayName,
           isSelected: true,
           sortOrder: sections.length,
           fields:
@@ -624,6 +738,20 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         }
         const newFieldId = generateId();
         const fieldDisplayName = fieldToClone.displayName || fieldToClone.fieldName || 'Field';
+        const clonedFieldDisplayName = `${fieldDisplayName} (Copy)`;
+
+        // Check for duplicate field names within the current section (case-insensitive)
+        const isDuplicate = currentSection.fields?.some(
+          f =>
+            f.isDeleted !== true &&
+            (f.displayName?.toLowerCase() === clonedFieldDisplayName.toLowerCase() || f.fieldName?.toLowerCase() === clonedFieldDisplayName.toLowerCase())
+        );
+
+        if (isDuplicate) {
+          showSnackbar('error', 'A field with this name already exists in this section.');
+          handleFieldMenuClose();
+          return;
+        }
 
         // Clone dropdown options with new IDs and "(Copy)" appended to names
         let clonedDropdownGroup = fieldToClone.dropdownGroup;
@@ -647,7 +775,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
           ...fieldToClone,
           id: newFieldId,
           fieldName: `${fieldToClone.fieldName}_copy`,
-          displayName: `${fieldDisplayName} (Copy)`,
+          displayName: clonedFieldDisplayName,
           sortOrder: currentSection.fields?.length || 0,
           dropdownGroup: clonedDropdownGroup,
         };
@@ -701,7 +829,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
       const isDuplicate = existingValues.some(
         (val, idx) =>
-          idx !== index && (val.value?.toLowerCase() === trimmedValue.toLowerCase() || val.displayText?.toLowerCase() === trimmedValue.toLowerCase()),
+          idx !== index && (val.value?.toLowerCase() === trimmedValue.toLowerCase() || val.displayText?.toLowerCase() === trimmedValue.toLowerCase())
       );
 
       if (isDuplicate) {
@@ -857,8 +985,6 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     setDragOverFieldId(null);
   };
 
-
-
   const handleFieldDrop = (e: React.DragEvent, targetFieldId: string) => {
     e.preventDefault();
     const draggedId = draggedFieldId;
@@ -943,18 +1069,18 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   return (
     <>
-      <Stack direction="row" gap={2}>
+      <Stack direction='row' gap={2}>
         {sections.length > 0 || hideEmptyState ? (
           <>
             <Stack width={'30%'}>
               <Card sx={{ p: 2, height: 'fit-content' }}>
                 <Stack spacing={2}>
-                  <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-                    <Typography variant="subtitle1" sx={{ fontWeight: '600' }}>
+                  <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
+                    <Typography variant='subtitle1' sx={{ fontWeight: '600' }}>
                       Sections
                     </Typography>
                     <Button
-                      variant="contained"
+                      variant='contained'
                       startIcon={<FontAwesomeIcon icon={faPlus} />}
                       onClick={() => {
                         const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
@@ -973,24 +1099,48 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
                       <Stack spacing={2}>
                         <TextField
-                          placeholder="Enter section name"
-                          label="Section Name"
+                          placeholder='Enter section name'
+                          label='Section Name'
                           required
                           value={newSectionName}
                           onChange={e => setNewSectionName(e.target.value)}
                           inputProps={{ maxLength: 70 }}
                         />
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant='caption' color='text.secondary'>
                           {newSectionName.length}/70 characters
                         </Typography>
-                        <Tooltip title="Enables adding more than one instance of this section when filling the form.">
+                        <Tooltip
+                          title={
+                            newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1
+                              ? 'You can only have one repeatable section for the Location Summary display.'
+                              : 'Enables adding more than one instance of this section when filling the form.'
+                          }
+                        >
                           <FormControlLabel
-                            control={<Checkbox checked={newSectionRepeatable}
-                                               onChange={e => setNewSectionRepeatable(e.target.checked)} />}
-                            label="Repeatable section"
+                            control={
+                              <Checkbox
+                                checked={newSectionRepeatable}
+                                onChange={e => {
+                                  const next = e.target.checked;
+                                  if (next && newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1) {
+                                    showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                    return;
+                                  }
+                                  setNewSectionRepeatable(next);
+                                }}
+                                disabled={newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1}
+                              />
+                            }
+                            label='Repeatable section'
                           />
                         </Tooltip>
-                        <Tooltip title="Enable this to display the section on the Location Summary view.">
+                        <Tooltip
+                          title={
+                            newSectionRepeatable && getRepeatableSectionsCountForSummary() >= 1
+                              ? 'You can only have one repeatable section for the Location Summary display.'
+                              : 'Enable this to display the section on the Location Summary view.'
+                          }
+                        >
                           <FormControlLabel
                             control={
                               <Switch
@@ -1005,15 +1155,15 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                   }
                                   setNewSectionShowInSummary(next);
                                 }}
-                                disabled={!newSectionShowInSummary && newSectionRepeatable && isAnotherRepeatableSectionSelectedForSummary(null)}
+                                disabled={newSectionRepeatable && getRepeatableSectionsCountForSummary() >= 1}
                               />
                             }
-                            label="Show in Summary"
+                            label='Show in Summary'
                           />
                         </Tooltip>
-                        <Stack direction="row" spacing={1}>
+                        <Stack direction='row' spacing={1}>
                           <Button
-                            variant="outlined"
+                            variant='outlined'
                             onClick={() => {
                               setShowAddSectionForm(false);
                               setNewSectionName('');
@@ -1025,7 +1175,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                           >
                             Cancel
                           </Button>
-                          <Button variant="contained" onClick={handleAddSection} disabled={!newSectionName.trim()}>
+                          <Button variant='contained' onClick={handleAddSection} disabled={!newSectionName.trim()}>
                             Add
                           </Button>
                         </Stack>
@@ -1041,25 +1191,74 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                             <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
                               <Stack spacing={2}>
                                 <TextField
-                                  placeholder="Enter section name"
-                                  label="Section Name"
+                                  placeholder='Enter section name'
+                                  label='Section Name'
                                   required
                                   value={editSectionName}
                                   onChange={e => setEditSectionName(e.target.value)}
                                   inputProps={{ maxLength: 70 }}
                                 />
-                                <Typography variant="caption" color="text.secondary">
+                                <Typography variant='caption' color='text.secondary'>
                                   {editSectionName.length}/70 characters
                                 </Typography>
                                 <Tooltip
-                                  title="Enables adding more than one instance of this section when filling the form.">
+                                  title={
+                                    editSectionShowInSummary &&
+                                    (() => {
+                                      const current = sections.find(s => s.id === editingSectionId);
+                                      const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                      return !isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1;
+                                    })()
+                                      ? 'You can only have one repeatable section for the Location Summary display.'
+                                      : 'Enables adding more than one instance of this section when filling the form.'
+                                  }
+                                >
                                   <FormControlLabel
-                                    control={<Checkbox checked={editSectionRepeatable}
-                                                       onChange={e => setEditSectionRepeatable(e.target.checked)} />}
-                                    label="Repeatable section"
+                                    control={
+                                      <Checkbox
+                                        checked={editSectionRepeatable}
+                                        onChange={e => {
+                                          const next = e.target.checked;
+                                          if (next && editSectionShowInSummary) {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                            if (!isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1) {
+                                              showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                              return;
+                                            }
+                                          }
+                                          setEditSectionRepeatable(next);
+                                        }}
+                                        disabled={
+                                          editSectionShowInSummary &&
+                                          (() => {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                            return !isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1;
+                                          })()
+                                        }
+                                      />
+                                    }
+                                    label='Repeatable section'
                                   />
                                 </Tooltip>
-                                <Tooltip title="Enable this to display the section on the Location Summary view.">
+                                <Tooltip
+                                  title={(() => {
+                                    const current = sections.find(s => s.id === editingSectionId);
+                                    const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                    if (!isCurrentRepeatable) return 'Enable this to display the section on the Location Summary view.';
+
+                                    // If current section is already selected for summary, allow toggling off
+                                    if (editSectionShowInSummary) return 'Enable this to display the section on the Location Summary view.';
+
+                                    // If current section is not selected and there's already a repeatable section selected, show error
+                                    if (getRepeatableSectionsCountForSummary() >= 1) {
+                                      return 'You can only have one repeatable section for the Location Summary display.';
+                                    }
+
+                                    return 'Enable this to display the section on the Location Summary view.';
+                                  })()}
+                                >
                                   <FormControlLabel
                                     control={
                                       <Switch
@@ -1076,137 +1275,151 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                           }
                                           setEditSectionShowInSummary(next);
                                         }}
-                                        disabled={
-                                          !editSectionShowInSummary &&
-                                          (() => {
-                                            const current = sections.find(s => s.id === editingSectionId);
-                                            const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
-                                            return isCurrentRepeatable && isAnotherRepeatableSectionSelectedForSummary(editingSectionId);
-                                          })()
-                                        }
+                                        disabled={(() => {
+                                          const current = sections.find(s => s.id === editingSectionId);
+                                          const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                          if (!isCurrentRepeatable) return false;
+
+                                          // If current section is already selected for summary, allow toggling off
+                                          if (editSectionShowInSummary) return false;
+
+                                          // If current section is not selected and there's already a repeatable section selected, disable
+                                          return getRepeatableSectionsCountForSummary() >= 1;
+                                        })()}
                                       />
                                     }
-                                    label="Show in Summary"
+                                    label='Show in Summary'
                                   />
                                 </Tooltip>
-                                <Stack direction="row" spacing={1}>
-                                  <Button variant="outlined" onClick={handleCancelEditSection}>
+                                <Stack direction='row' spacing={1}>
+                                  <Button variant='outlined' onClick={handleCancelEditSection}>
                                     Cancel
                                   </Button>
-                                  <Button variant="contained" onClick={handleUpdateSection}
-                                          disabled={!editSectionName.trim()}>
+                                  <Button variant='contained' onClick={handleUpdateSection} disabled={!editSectionName.trim()}>
                                     Update
                                   </Button>
                                 </Stack>
                               </Stack>
                             </Card>
                           ) : (
-                            <Card
-                              onDragOver={e => handleSectionDragOver(e, section.id)}
-                              onDragLeave={handleSectionDragLeave}
-                              onDrop={e => handleSectionDrop(e, section.id)}
-                              sx={{
-                                p: 2,
-                                border: section.isSelected ? '2px solid' : '1px solid',
-                                borderColor: section.isSelected ? 'primary.main' : 'divider',
-                                backgroundColor: section.isSelected ? 'primary.50' : 'background.paper',
-                                opacity: draggedSectionId === section.id ? 0.5 : 1,
-                                transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
-                                transition: 'all 0.2s ease-in-out',
-                                '& .actions-container': {
-                                  opacity: 0,
-                                  transition: 'opacity 0.2s ease-in-out',
-                                },
-                                '&:hover': {
-                                  backgroundColor: 'action.hover',
-                                  '& .actions-container': {
-                                    opacity: 1,
-                                  },
-                                },
-                              }}
-                              onClick={() => handleSelectSection(section.id)}
+                            <Tooltip
+                              title={isSectionEmpty(section.id) ? 'Each section should have at least one field.' : ''}
+                              open={isSectionEmpty(section.id) ? openTooltipSectionId === section.id : false}
+                              onOpen={() => isSectionEmpty(section.id) && handleOpenTooltip(section.id || '', '', 0)}
+                              onClose={handleCloseTooltip}
                             >
-                              <Stack direction="row" justifyContent="space-between" alignItems="center">
-                                <Stack direction="row" alignItems="center" spacing={1} sx={{ width: '96%' }}>
-                                  {sections.length > 1 && (
-                                    <IconButton
-                                      className="actions-container"
-                                      size="small"
-                                      draggable
-                                      onDragStart={e => handleSectionDragStart(e, section.id)}
-                                      sx={{
-                                        color: 'text.secondary',
-                                        cursor: 'grab',
-                                        '&:active': {
-                                          cursor: 'grabbing',
-                                        },
-                                      }}
-                                      onMouseDown={e => e.stopPropagation()}
-                                      onClick={e => e.stopPropagation()}
-                                    >
-                                      <FontAwesomeIcon icon={faGripDotsVertical} />
-                                    </IconButton>
-                                  )}
-                                  <Stack sx={{ width: '90%' }} spacing={1}>
-                                    <Tooltip
-                                      title={section.displayName || section.sectionName}
-                                      open={openTooltipSectionId === section.id}
-                                      onOpen={() => handleOpenTooltip(section.id || '', section.displayName || section.sectionName || '', 42)}
-                                      onClose={handleCloseTooltip}
-                                    >
-                                      <Typography
-                                        variant="h6"
+                              <Card
+                                onDragOver={e => handleSectionDragOver(e, section.id)}
+                                onDragLeave={handleSectionDragLeave}
+                                onDrop={e => handleSectionDrop(e, section.id)}
+                                sx={{
+                                  p: 2,
+                                  border: section.isSelected ? '2px solid' : '1px solid',
+                                  borderColor: isSectionEmpty(section.id) ? 'error.main' : section.isSelected ? 'primary.main' : 'divider',
+                                  backgroundColor: isSectionEmpty(section.id) ? 'error.50' : section.isSelected ? 'primary.50' : 'background.paper',
+                                  opacity: draggedSectionId === section.id ? 0.5 : 1,
+                                  transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
+                                  transition: 'all 0.2s ease-in-out',
+                                  '& .actions-container': {
+                                    opacity: 0,
+                                    transition: 'opacity 0.2s ease-in-out',
+                                  },
+                                  '&:hover': {
+                                    backgroundColor: isSectionEmpty(section.id) ? 'error.100' : 'action.hover',
+                                    '& .actions-container': {
+                                      opacity: 1,
+                                    },
+                                  },
+                                }}
+                                onClick={() => handleSelectSection(section.id)}
+                              >
+                                <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                  <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
+                                    {sections.length > 1 && (
+                                      <IconButton
+                                        className='actions-container'
+                                        size='small'
+                                        draggable
+                                        onDragStart={e => handleSectionDragStart(e, section.id)}
                                         sx={{
-                                          maxWidth: '100%',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          whiteSpace: 'nowrap',
+                                          color: 'text.secondary',
+                                          cursor: 'grab',
+                                          '&:active': {
+                                            cursor: 'grabbing',
+                                          },
                                         }}
+                                        onMouseDown={e => e.stopPropagation()}
+                                        onClick={e => e.stopPropagation()}
                                       >
-                                        {section.displayName || section.sectionName}
-                                      </Typography>
-                                    </Tooltip>
-                                    <Stack direction="row" spacing={1} alignItems="center">
-                                      <Typography variant="body2" color="text.secondary">
-                                        {section.fields?.filter(x => x.isDeleted != true).length || 0} fields
-                                      </Typography>
-                                      {section.isRepeatable && (
-                                        <Chip
-                                          label="Repeatable"
-                                          size="small"
-                                          color="info"
-                                          variant="outlined"
+                                        <FontAwesomeIcon icon={faGripDotsVertical} />
+                                      </IconButton>
+                                    )}
+                                    <Stack sx={{ width: '90%' }} spacing={1}>
+                                      <Tooltip
+                                        title={section.displayName || section.sectionName}
+                                        open={openTooltipSectionId === section.id}
+                                        onOpen={() => handleOpenTooltip(section.id || '', section.displayName || section.sectionName || '', 42)}
+                                        onClose={handleCloseTooltip}
+                                      >
+                                        <Typography
+                                          variant='h6'
                                           sx={{
-                                            fontSize: '0.75rem',
-                                            height: '20px',
+                                            maxWidth: '100%',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
                                           }}
-                                        />
-                                      )}
-                                      {section.showOnSummaryPage && (
-                                        <Chip
-                                          label="Show in Summary"
-                                          size="small"
-                                          color="success"
-                                          variant="outlined"
-                                          sx={{
-                                            fontSize: '0.75rem',
-                                            height: '20px',
-                                          }}
-                                        />
-                                      )}
+                                        >
+                                          {section.displayName || section.sectionName}
+                                        </Typography>
+                                      </Tooltip>
+                                      <Stack direction='row' spacing={1} alignItems='center'>
+                                        <Typography variant='body2' color={isSectionEmpty(section.id) ? 'error.main' : 'text.secondary'}>
+                                          {section.fields?.filter(x => x.isDeleted != true).length || 0} fields
+                                        </Typography>
+                                        {isSectionEmpty(section.id) && (
+                                          <Tooltip title='Each section should have at least one field.'>
+                                            <FontAwesomeIcon icon={faMemoCircleInfo} style={{ color: '#d32f2f', fontSize: '14px' }} />
+                                          </Tooltip>
+                                        )}
+                                        {section.isRepeatable && (
+                                          <Chip
+                                            label='Repeatable'
+                                            size='small'
+                                            color='info'
+                                            variant='outlined'
+                                            sx={{
+                                              fontSize: '0.75rem',
+                                              height: '20px',
+                                            }}
+                                          />
+                                        )}
+                                        {section.showOnSummaryPage && (
+                                          <Chip
+                                            label='Show in Summary'
+                                            size='small'
+                                            color='success'
+                                            variant='outlined'
+                                            sx={{
+                                              fontSize: '0.75rem',
+                                              height: '20px',
+                                            }}
+                                          />
+                                        )}
+                                      </Stack>
                                     </Stack>
                                   </Stack>
+                                  <IconButton
+                                    size='small'
+                                    className='actions-container'
+                                    onClick={e => handleSectionMenuOpen(e, section.id)}
+                                    sx={{ color: 'text.secondary' }}
+                                  >
+                                    <FontAwesomeIcon icon={faEllipsisVertical} />
+                                  </IconButton>
                                 </Stack>
-                                <IconButton
-                                  size="small"
-                                  className="actions-container"
-                                  onClick={e => handleSectionMenuOpen(e, section.id)}
-                                  sx={{ color: 'text.secondary' }}
-                                >
-                                  <FontAwesomeIcon icon={faEllipsisVertical} />
-                                </IconButton>
-                              </Stack>
-                            </Card>
+                              </Card>
+                            </Tooltip>
                           )}
                         </div>
                       ))}
@@ -1218,7 +1431,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
               {currentSection ? (
                 <Card sx={{ p: 3 }}>
                   <Stack spacing={3}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Stack direction='row' justifyContent='space-between' alignItems='center'>
                       <Stack sx={{ width: 'calc(100% - 140px)' }}>
                         <Tooltip
                           title={currentSection.displayName || currentSection.sectionName}
@@ -1229,7 +1442,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                           onClose={handleCloseTooltipRightPanel}
                         >
                           <Typography
-                            variant="h6"
+                            variant='h6'
                             sx={{
                               fontWeight: 600,
                               fontSize: '1.125rem',
@@ -1244,7 +1457,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         </Tooltip>
                       </Stack>
                       <Button
-                        variant="contained"
+                        variant='contained'
                         startIcon={<FontAwesomeIcon icon={faPlus} />}
                         onClick={() => {
                           const count = (currentSection?.fields || []).filter(f => f.isDeleted !== true).length;
@@ -1286,12 +1499,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                               },
                             }}
                           >
-                            <Stack direction="row" justifyContent="space-between" alignItems="center">
-                              <Stack spacing={1} direction="row" alignItems="center" sx={{ flex: 1, maxWidth: '98%' }}>
+                            <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                              <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
                                 {(currentSection.fields?.length || 0) > 1 && (
                                   <IconButton
-                                    className="actions-container"
-                                    size="small"
+                                    className='actions-container'
+                                    size='small'
                                     draggable
                                     onDragStart={e => handleFieldDragStart(e, field.id || '')}
                                     sx={{
@@ -1308,7 +1521,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                   </IconButton>
                                 )}
                                 <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
-                                  <Stack direction="row" alignItems="center" spacing={1}>
+                                  <Stack direction='row' alignItems='center' spacing={1}>
                                     <Tooltip
                                       title={field.displayName || field.fieldName}
                                       open={openTooltipFieldId === field.id}
@@ -1316,7 +1529,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                       onClose={handleCloseTooltipField}
                                     >
                                       <Typography
-                                        variant="h6"
+                                        variant='h6'
                                         sx={{
                                           maxWidth: '96%',
                                           overflow: 'hidden',
@@ -1329,25 +1542,23 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                     </Tooltip>
                                   </Stack>
 
-                                  <Stack direction="row" alignItems="center" spacing={1}>
+                                  <Stack direction='row' alignItems='center' spacing={1}>
                                     <Chip
                                       label={
                                         fieldTypes.find(t => t.id === field.dataType?.typeName)?.displayName ||
                                         field.dataType?.displayName ||
                                         field.dataType?.typeName
                                       }
-                                      size="small"
-                                      color="primary"
-                                      variant="outlined"
+                                      size='small'
+                                      color='primary'
+                                      variant='outlined'
                                     />
-                                    {field.isRequired &&
-                                      <Chip label="Required" size="small" color="error" variant="outlined" />}
-                                    {field.showOnSummaryPage &&
-                                      <Chip label="Show in Summary" size="small" color="success" variant="outlined" />}
-                                    <FormControlLabel
+                                    {field.isRequired && <Chip label='Required' size='small' color='error' variant='outlined' />}
+                                    {field.showOnSummaryPage && <Chip label='Show in Summary' size='small' color='success' variant='outlined' />}
+                                    {/* <FormControlLabel
                                       control={
                                         <Switch
-                                          size="small"
+                                          size='small'
                                           checked={field.showOnSummaryPage === true}
                                           onChange={e => {
                                             const next = e.target.checked;
@@ -1370,26 +1581,30 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                                 if (s.id !== currentSection?.id) return s;
                                                 return {
                                                   ...s,
-                                                  fields: (s.fields || []).map(f => (f.id === field.id ? {
-                                                    ...f,
-                                                    showOnSummaryPage: next,
-                                                  } : f)),
+                                                  fields: (s.fields || []).map(f =>
+                                                    f.id === field.id
+                                                      ? {
+                                                          ...f,
+                                                          showOnSummaryPage: next,
+                                                        }
+                                                      : f
+                                                  ),
                                                 };
-                                              }),
+                                              })
                                             );
                                           }}
                                         />
                                       }
-                                      label="Show in Summary"
+                                      label='Show in Summary'
                                       sx={{ ml: 1 }}
-                                    />
+                                    /> */}
                                   </Stack>
                                 </Stack>
                               </Stack>
 
                               <IconButton
-                                size="small"
-                                className="actions-container"
+                                size='small'
+                                className='actions-container'
                                 onClick={e => handleFieldMenuOpen(e, field.id || '')}
                                 sx={{ color: 'text.secondary' }}
                               >
@@ -1399,11 +1614,11 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                           </Card>
                         ))}
                       {(currentSection.fields.length === 0 || currentSection?.fields?.filter(field => !field.isDeleted).length == 0) && (
-                        <Stack direction="column" alignItems="center" gap={2}>
+                        <Stack direction='column' alignItems='center' gap={2}>
                           <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                             <FontAwesomeIcon icon={faMemoCircleInfo} />
                           </SvgIcon>
-                          <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+                          <Typography variant='h6' sx={{ color: 'text.secondary' }}>
                             No fields have been added to this section yet. Add fields to get started.
                           </Typography>
                         </Stack>
@@ -1412,11 +1627,11 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                   </Stack>
                 </Card>
               ) : (
-                <Stack direction="column" alignItems="center" gap={2} justifyContent="center" height="100%">
+                <Stack direction='column' alignItems='center' gap={2} justifyContent='center' height='100%'>
                   <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                     <FontAwesomeIcon icon={faServer} />
                   </SvgIcon>
-                  <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+                  <Typography variant='h6' sx={{ color: 'text.secondary' }}>
                     No sections have been created yet. Add a section to get started.
                   </Typography>
                 </Stack>
@@ -1424,22 +1639,22 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
             </Stack>
           </>
         ) : (
-          <Stack justifyContent="center" gap={2} width={'100%'}>
-            <Box display="flex" alignItems="center" flexDirection="column" gap={2}>
+          <Stack justifyContent='center' gap={2} width={'100%'}>
+            <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
               <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                 <FontAwesomeIcon icon={faServer} />
               </SvgIcon>
-              <Box display="flex" flexDirection="column" alignItems="center" gap={0.5}>
-                <Typography variant="h6" sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
+              <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
+                <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
                   No custom sections created yet.
                 </Typography>
-                <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+                <Typography variant='h6' sx={{ color: 'text.secondary' }}>
                   Use the + Add Section button to create your first section.
                 </Typography>
               </Box>
             </Box>
             <Button
-              variant="contained"
+              variant='contained'
               startIcon={<FontAwesomeIcon icon={faPlus} />}
               onClick={() => {
                 const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
@@ -1463,10 +1678,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         isOpen={openAddField}
         onClose={() => setOpenAddField(false)}
         title={currentSection?.displayName || ''}
-        subTitle="Add Field"
-        titleColor="text.primary"
-        subTitleVariant="subtitle1"
-        subTitleColor="text.secondary"
+        subTitle='Add Field'
+        titleColor='text.primary'
+        subTitleVariant='subtitle1'
+        subTitleColor='text.secondary'
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
@@ -1483,24 +1698,24 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
               <Stack spacing={2} sx={{ mt: '2px', px: '2px' }}>
                 <Box>
                   <TextField
-                    placeholder="Enter Field Name"
-                    label="Field Name"
+                    placeholder='Enter Field Name'
+                    label='Field Name'
                     required
                     fullWidth
                     value={newField.displayName}
                     onChange={e => setNewField({ ...newField, displayName: e.target.value })}
                     inputProps={{ maxLength: 100 }}
                   />
-                  <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                  <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
                     {newField.displayName?.length || 0}/100 characters
                   </Typography>
                 </Box>
 
                 <Box>
-                  <FormControl fullWidth variant="filled">
-                    <InputLabel id="select-label">Field Type</InputLabel>
+                  <FormControl fullWidth variant='filled'>
+                    <InputLabel id='select-label'>Field Type</InputLabel>
                     <Select
-                      labelId="select-label"
+                      labelId='select-label'
                       value={newField.dataType?.id}
                       onChange={e =>
                         setNewField({
@@ -1516,9 +1731,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     >
                       {fieldTypes.map(type => (
                         <MenuItem key={type.id} value={type.id}>
-                          <Stack direction="row" alignItems="center" spacing={1}>
-                            
-
+                          <Stack direction='row' alignItems='center' spacing={1}>
+                            <FontAwesomeIcon icon={type.icon} />
                             <Typography>{type.displayName}</Typography>
                           </Stack>
                         </MenuItem>
@@ -1539,10 +1753,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       }
                     />
                   }
-                  label="Required field"
+                  label='Required field'
                 />
 
-                <Tooltip title="Enable this to display the field on the Location Summary view.">
+                <Tooltip title='Enable this to display the field on the Location Summary view.'>
                   <FormControlLabel
                     control={
                       <Switch
@@ -1567,7 +1781,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         }}
                       />
                     }
-                    label="Show in Summary"
+                    label='Show in Summary'
                   />
                 </Tooltip>
 
@@ -1575,17 +1789,17 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
                 {(newField.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK' || newField.dataType?.displayName == 'Dropdown') && (
                   <Box>
-                    <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    <Typography variant='subtitle2' sx={{ mb: 1 }}>
                       Dropdown Options
                     </Typography>
                     <Stack spacing={2}>
-                      <Stack direction="row" alignItems="flex-start" spacing={1}>
+                      <Stack direction='row' alignItems='flex-start' spacing={1}>
                         <Stack flex={1}>
                           <TextField
                             fullWidth
-                            label="Add new option"
+                            label='Add new option'
                             required
-                            placeholder="Add new option"
+                            placeholder='Add new option'
                             inputProps={{ maxLength: 50 }}
                             value={newDropdownOption}
                             onChange={e => setNewDropdownOption(e.target.value)}
@@ -1595,13 +1809,13 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                               }
                             }}
                           />
-                          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                          <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
                             {newDropdownOption.length}/50 characters
                           </Typography>
                         </Stack>
                         <Button
                           sx={{ mt: '8px !important' }}
-                          variant="contained"
+                          variant='contained'
                           onClick={() => handleAddDropdownOption(false)}
                           disabled={!newDropdownOption.trim()}
                         >
@@ -1611,8 +1825,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       {newField.dropdownGroup?.values?.map((option, index) => (
                         <Stack
                           key={index}
-                          direction="row"
-                          alignItems="center"
+                          direction='row'
+                          alignItems='center'
                           spacing={1}
                           onDragOver={(newField.dropdownGroup?.values?.length || 0) > 1 ? e => handleDropdownOptionDragOver(e, index) : undefined}
                           onDragLeave={(newField.dropdownGroup?.values?.length || 0) > 1 ? handleDropdownOptionDragLeave : undefined}
@@ -1629,7 +1843,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         >
                           {(newField.dropdownGroup?.values?.length || 0) > 1 && (
                             <IconButton
-                              size="small"
+                              size='small'
                               draggable
                               onDragStart={e => handleDropdownOptionDragStart(e, index)}
                               sx={{
@@ -1668,7 +1882,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                 });
                               }
                             }}
-                            placeholder="Enter option"
+                            placeholder='Enter option'
                             sx={{
                               flexGrow: 1,
                               '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -1687,23 +1901,21 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                             }}
                           />
                           {editingDropdownOptionIndex === index ? (
-                            <Stack direction="row" spacing={0.5}>
+                            <Stack direction='row' spacing={0.5}>
                               <IconButton
-                                size="small"
+                                size='small'
                                 onClick={handleUpdateDropdownOption}
                                 disabled={!editingDropdownOptionValue.trim()}
                                 sx={{ color: 'success.main' }}
                               >
                                 <FontAwesomeIcon icon={faCheck} fontSize={16} />
                               </IconButton>
-                              <IconButton size="small" onClick={handleCancelEditDropdownOption}
-                                          sx={{ color: 'error.main' }}>
+                              <IconButton size='small' onClick={handleCancelEditDropdownOption} sx={{ color: 'error.main' }}>
                                 <FontAwesomeIcon icon={faTimes} fontSize={16} />
                               </IconButton>
                             </Stack>
                           ) : (
-                            <IconButton size="small" onClick={e => handleDropdownOptionMenuOpen(e, index, false)}
-                                        sx={{ color: 'text.secondary' }}>
+                            <IconButton size='small' onClick={e => handleDropdownOptionMenuOpen(e, index, false)} sx={{ color: 'text.secondary' }}>
                               <FontAwesomeIcon icon={faEllipsisVertical} />
                             </IconButton>
                           )}
@@ -1714,13 +1926,13 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                 )}
               </Stack>
             </Scrollbar>
-            <Stack flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end">
-              <Button onClick={() => setOpenAddField(false)} variant="outlined">
+            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+              <Button onClick={() => setOpenAddField(false)} variant='outlined'>
                 Cancel
               </Button>
               <Button
                 onClick={handleAddField}
-                variant="contained"
+                variant='contained'
                 disabled={
                   !newField.displayName?.trim() || (newField.dataType?.displayName == 'Dropdown' && (newField.dropdownGroup?.values?.length || 0) === 0)
                 }
@@ -1736,10 +1948,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         isOpen={openEditField}
         onClose={() => setOpenEditField(false)}
         title={currentSection?.sectionName || ''}
-        subTitle="Edit Field"
-        titleColor="text.primary"
-        subTitleVariant="subtitle1"
-        subTitleColor="text.secondary"
+        subTitle='Edit Field'
+        titleColor='text.primary'
+        subTitleVariant='subtitle1'
+        subTitleColor='text.secondary'
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
@@ -1756,8 +1968,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
               <Stack spacing={2} sx={{ mt: '2px', px: '2px' }}>
                 <Box>
                   <TextField
-                    placeholder="Enter field label"
-                    label="Field Label"
+                    placeholder='Enter field label'
+                    label='Field Label'
                     fullWidth
                     value={editCustomField.displayName}
                     onChange={e =>
@@ -1768,17 +1980,17 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     }
                     inputProps={{ maxLength: 40 }}
                   />
-                  <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                  <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
                     {editCustomField.displayName?.length || 0}/40 characters
                   </Typography>
                 </Box>
 
                 <Box>
-                  <FormControl fullWidth variant="filled">
-                    <InputLabel id="select-label">Field Type</InputLabel>
+                  <FormControl fullWidth variant='filled'>
+                    <InputLabel id='select-label'>Field Type</InputLabel>
                     <Select
-                      labelId="select-label"
-                      placeholder="Select field type"
+                      labelId='select-label'
+                      placeholder='Select field type'
                       value={editCustomField.dataType?.id}
                       onChange={e =>
                         setEditCustomField({
@@ -1793,7 +2005,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     >
                       {fieldTypes.map(type => (
                         <MenuItem key={type.id} value={type.id}>
-                          <Stack direction="row" alignItems="center" spacing={1}>
+                          <Stack direction='row' alignItems='center' spacing={1}>
                             {/* {iconMapping[type.typeName || ''] ? (
                               <>
                                 <FontAwesomeIcon icon={iconMapping[type.typeName || '']} />
@@ -1822,9 +2034,9 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       }
                     />
                   }
-                  label="Required field"
+                  label='Required field'
                 />
-                <Tooltip title="Enable this to display the field on the Location Summary view.">
+                <Tooltip title='Enable this to display the field on the Location Summary view.'>
                   <FormControlLabel
                     control={
                       <Switch
@@ -1867,7 +2079,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         }}
                       />
                     }
-                    label="Show in Summary"
+                    label='Show in Summary'
                   />
                 </Tooltip>
 
@@ -1875,17 +2087,17 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
                 {(editCustomField.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK' || editCustomField.dataType?.displayName == 'Dropdown') && (
                   <Box sx={{ mb: 1.5 }}>
-                    <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    <Typography variant='subtitle2' sx={{ mb: 1 }}>
                       Dropdown Options
                     </Typography>
                     <Stack spacing={2}>
-                      <Stack direction="row" alignItems="flex-start" spacing={1}>
+                      <Stack direction='row' alignItems='flex-start' spacing={1}>
                         <Stack flex={1}>
                           <TextField
                             fullWidth
-                            label="Add new option"
+                            label='Add new option'
                             required
-                            placeholder="Add new option"
+                            placeholder='Add new option'
                             inputProps={{ maxLength: 50 }}
                             value={editDropdownOption}
                             onChange={e => setEditDropdownOption(e.target.value)}
@@ -1895,14 +2107,14 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                               }
                             }}
                           />
-                          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                          <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
                             {editDropdownOption.length}/50 characters
                           </Typography>
                         </Stack>
 
                         <Button
                           sx={{ mt: '8px !important' }}
-                          variant="contained"
+                          variant='contained'
                           onClick={() => handleAddDropdownOption(true)}
                           disabled={!editDropdownOption.trim()}
                         >
@@ -1912,8 +2124,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       {editCustomField.dropdownGroup?.values.map((option, index) => (
                         <Stack
                           key={index}
-                          direction="row"
-                          alignItems="center"
+                          direction='row'
+                          alignItems='center'
                           spacing={1}
                           onDragOver={editCustomField.dropdownGroup?.values.length > 1 ? e => handleDropdownOptionDragOver(e, index) : undefined}
                           onDragLeave={editCustomField.dropdownGroup?.values.length > 1 ? handleDropdownOptionDragLeave : undefined}
@@ -1930,7 +2142,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                         >
                           {editCustomField.dropdownGroup?.values.length > 1 && (
                             <IconButton
-                              size="small"
+                              size='small'
                               draggable
                               onDragStart={e => handleDropdownOptionDragStart(e, index)}
                               sx={{
@@ -1969,7 +2181,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                                 });
                               }
                             }}
-                            placeholder="Enter option"
+                            placeholder='Enter option'
                             sx={{
                               flexGrow: 1,
                               '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -1988,23 +2200,21 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                             }}
                           />
                           {editingDropdownOptionIndex === index ? (
-                            <Stack direction="row" spacing={0.5}>
+                            <Stack direction='row' spacing={0.5}>
                               <IconButton
-                                size="small"
+                                size='small'
                                 onClick={handleUpdateDropdownOption}
                                 disabled={!editingDropdownOptionValue.trim()}
                                 sx={{ color: 'success.main' }}
                               >
                                 <FontAwesomeIcon icon={faCheck} fontSize={16} />
                               </IconButton>
-                              <IconButton size="small" onClick={handleCancelEditDropdownOption}
-                                          sx={{ color: 'error.main' }}>
+                              <IconButton size='small' onClick={handleCancelEditDropdownOption} sx={{ color: 'error.main' }}>
                                 <FontAwesomeIcon icon={faTimes} fontSize={16} />
                               </IconButton>
                             </Stack>
                           ) : (
-                            <IconButton size="small" onClick={e => handleDropdownOptionMenuOpen(e, index, true)}
-                                        sx={{ color: 'text.secondary' }}>
+                            <IconButton size='small' onClick={e => handleDropdownOptionMenuOpen(e, index, true)} sx={{ color: 'text.secondary' }}>
                               <FontAwesomeIcon icon={faEllipsisVertical} />
                             </IconButton>
                           )}
@@ -2015,13 +2225,13 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                 )}
               </Stack>
             </Scrollbar>
-            <Stack flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end">
-              <Button onClick={() => setOpenEditField(false)} variant="outlined">
+            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+              <Button onClick={() => setOpenEditField(false)} variant='outlined'>
                 Cancel
               </Button>
               <Button
                 onClick={handleUpdateCustomField}
-                variant="contained"
+                variant='contained'
                 disabled={
                   !editCustomField.displayName?.trim() ||
                   (editCustomField.dataType?.displayName == 'Dropdown' && (editCustomField.dropdownGroup?.values?.length || 0) === 0)
@@ -2112,18 +2322,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       </Menu>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteConfirmationOpen} onClose={handleCancelDelete} aria-labelledby="delete-dialog-title"
-              aria-describedby="delete-dialog-description">
-        <DialogTitle id="delete-dialog-title">Delete Section</DialogTitle>
+      <Dialog open={deleteConfirmationOpen} onClose={handleCancelDelete} aria-labelledby='delete-dialog-title' aria-describedby='delete-dialog-description'>
+        <DialogTitle id='delete-dialog-title'>Delete Section</DialogTitle>
         <DialogContent>
-          <DialogContentText id="delete-dialog-description">Deleting this section will remove all its fields.
-            Continue?</DialogContentText>
+          <DialogContentText id='delete-dialog-description'>Deleting this section will remove all its fields. Continue?</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCancelDelete} color="primary">
+          <Button onClick={handleCancelDelete} color='primary'>
             Cancel
           </Button>
-          <Button onClick={handleConfirmDelete} color="error" variant="contained">
+          <Button onClick={handleConfirmDelete} color='error' variant='contained'>
             Delete
           </Button>
         </DialogActions>

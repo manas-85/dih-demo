@@ -8,6 +8,7 @@ import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
 import { useRouter } from '@/hooks/use-router';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { IconProp } from '@fortawesome/fontawesome-svg-core';
 
 export interface LocationTypeCategory {
   id?: string;
@@ -237,6 +238,7 @@ export type DataTypesConfigurationDTO = {
   allowedMediaTypes?: string;
   maxFileSizeMb?: number;
   description?: string;
+  icon?: IconProp;
 };
 
 export type DataConfigurationDraftResponse = {
