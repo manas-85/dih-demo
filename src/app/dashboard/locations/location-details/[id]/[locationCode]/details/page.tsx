@@ -1445,10 +1445,20 @@ const Page = () => {
 
     };
 
-    const handleFieldFilled = (label: string, isUserDefined: boolean) => {
+    const handleFieldFilled = (label: string, isUserDefined: boolean, sectionName?: string, instanceNumber?: number) => {
         if (isUserDefined) {
-            setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field !== label));
-            setFilledUserDefinedFields(prevFilledFields => [...prevFilledFields, label]);
+            // Create the same field description format used in the empty fields logic
+            let fieldDescription = label;
+            if (sectionName) {
+                fieldDescription += ` (${sectionName}`;
+                if (instanceNumber && instanceNumber > 1) {
+                    fieldDescription += ` - Instance ${instanceNumber}`;
+                }
+                fieldDescription += ')';
+            }
+            
+            setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field !== fieldDescription));
+            setFilledUserDefinedFields(prevFilledFields => [...prevFilledFields, fieldDescription]);
         } else {
             setEmptyFields(prevEmptyFields => prevEmptyFields.filter(field => field !== label));
             setFilledFields(prevFilledFields => [...prevFilledFields, label]);
@@ -1612,14 +1622,29 @@ const Page = () => {
         const emptyLocationFields = locationInformationFields
             .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required) // Filter based on both conditions
             .map(field => field.label); // Map each filtered field to its label
-
         setEmptyFields(emptyLocationFields);
-        console.log('emptyLocationFields', emptyLocationFields);
+        
+        
         const emptyUserFields = userDefinedFieldsFromAPI
             .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required)
-            .map(field => field.label);
+            .map(field => {
+                // Create descriptive field name with section and instance context
+                let fieldDescription = field.label;
+                
+                if (field.sectionName) {
+                    fieldDescription += ` (${field.sectionName}`;
+                    
+                    if (field.instanceNumber && field.instanceNumber > 1) {
+                        fieldDescription += ` - Instance ${field.instanceNumber}`;
+                    }
+                    
+                    fieldDescription += ')';
+                }
+                
+                return fieldDescription;
+            });
         setEmptyUserDefinedFields(emptyUserFields);
-        console.log('emptyUserFields', emptyUserFields);
+        
 
         if (hasEmptyFields && isEdit && onEmptySave) {
             setOnEmptySave(true);
@@ -2198,75 +2223,60 @@ const Page = () => {
                                         autoHide={true}
                                     >
                                         <Stack gap={1.5}>
-                                            {emptyFields.map(field => (
-                                                <CustomRouterLink key={field} href={`#${field}`}>
-                                                    <Stack direction="row" gap={1} justifyItems="center"
-                                                           alignItems="center">
-                                                        {/* <SvgIcon
-                              sx={{
-                                height: '20px',
-                                width: '20px',
-                                color: filledFields.includes(field) ? '#00CC66' : '#6C737F',
-                              }}
-                            >
-                              <FontAwesomeIcon
-                                icon={
-                                  filledFields.includes(field) ? circleCheckSolid : circleCheckLight
-                                }
-                              />
-                            </SvgIcon> */}
-                                                        <Typography
-                                                            variant="body1"
-                                                            sx={{
-                                                                //fontWeight: filledFields.includes(field) ? 300 : 500,
-                                                                fontWeight: 500,
-                                                                textDecoration: 'none !important',
-                                                                color: 'black',
-                                                                '& .MuiTypography-root': {textDecoration: 'none !important'},
-                                                            }}
-                                                        >
-                                                            {' '}
-                                                            {field}
-                                                        </Typography>
-                                                    </Stack>
-                                                </CustomRouterLink>
-                                            ))}
-                                            {emptyUserDefinedFields.map(field => (
-                                                <CustomRouterLink key={field} href={`#${field}`}>
-                                                    <Stack direction="row" gap={1} justifyItems="center"
-                                                           alignItems="center">
-                                                        {/* <SvgIcon
-                              sx={{
-                                height: '20px',
-                                width: '20px',
-                                color: filledUserDefinedFields.includes(field)
-                                  ? '#00CC66'
-                                  : '#6C737F',
-                              }}
-                            >
-                              <FontAwesomeIcon
-                                icon={
-                                  filledUserDefinedFields.includes(field)
-                                    ? circleCheckSolid
-                                    : circleCheckLight
-                                }
-                              />
-                            </SvgIcon> */}
-                                                        <Typography
-                                                            variant="body1"
-                                                            sx={{
-                                                                fontWeight: 500,
-                                                                textDecoration: 'none !important',
-                                                                color: 'black',
-                                                                '& .MuiTypography-root': {textDecoration: 'none !important'},
-                                                            }}
-                                                        >
-                                                            {' '}
-                                                            {field}
-                                                        </Typography>
-                                                    </Stack>
-                                                </CustomRouterLink>
-                                            ))}
+                                            {/* System-defined fields */}
+                                            {emptyFields.length > 0 && (
+                                                <>
+                                                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#666', mb: 0.5 }}>
+                                                        System Fields:
+                                                    </Typography>
+                                                    {emptyFields.map(field => (
+                                                        // <CustomRouterLink key={field} href={`#${field}`}>
+                                                            <Stack direction="row" gap={1} justifyItems="center"
+                                                                   alignItems="center">
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    sx={{
+                                                                        fontWeight: 500,
+                                                                        textDecoration: 'none !important',
+                                                                        color: '#333',
+                                                                        '& .MuiTypography-root': {textDecoration: 'none !important'},
+                                                                    }}
+                                                                >
+                                                                    • {field}
+                                                                </Typography>
+                                                            </Stack>
+                                                        // </CustomRouterLink>
+                                                    ))}
+                                                </>
+                                            )}
+                                            
+                                            {/* User-defined fields */}
+                                            {emptyUserDefinedFields.length > 0 && (
+                                                <>
+                                                    {emptyFields.length > 0 && <Box sx={{ mt: 1 }} />}
+                                                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#666', mb: 0.5 }}>
+                                                        Custom Fields:
+                                                    </Typography>
+                                                    {emptyUserDefinedFields.map(field => (
+                                                        // <CustomRouterLink key={field} href={`#${field}`}>
+                                                            <Stack direction="row" gap={1} justifyItems="center"
+                                                                   alignItems="center">
+                                                                <Typography
+                                                                    variant="body2"
+                                                                    sx={{
+                                                                        fontWeight: 500,
+                                                                        textDecoration: 'none !important',
+                                                                        color: '#333',
+                                                                        '& .MuiTypography-root': {textDecoration: 'none !important'},
+                                                                    }}
+                                                                >
+                                                                    • {field}
+                                                                </Typography>
+                                                            </Stack>
+                                                        // </CustomRouterLink>
+                                                    ))}
+                                                </>
+                                            )}
                                         </Stack>
                                     </Scrollbar>
                                     <Stack direction="row" justifyContent="space-between" alignItems="center">
