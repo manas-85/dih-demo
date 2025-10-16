@@ -368,6 +368,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       return;
     }
     if (newSectionName.trim()) {
+      // Check for duplicate section names (case-insensitive)
+      const trimmedName = newSectionName.trim();
+      const isDuplicate = sections.some(
+        s => s.isDeleted !== true && (s.displayName?.toLowerCase() === trimmedName.toLowerCase() || s.sectionName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A section with this name already exists.');
+        return;
+      }
       const newSectionId = generateId();
       const newSection: UISection = {
         id: newSectionId,
@@ -440,6 +450,16 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       return;
     }
     if (newField.displayName?.trim()) {
+      // Check for duplicate field names within the current section (case-insensitive)
+      const trimmedName = newField.displayName.trim();
+      const isDuplicate = targetSection?.fields?.some(
+        f => f.isDeleted !== true && (f.displayName?.toLowerCase() === trimmedName.toLowerCase() || f.fieldName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A field with this name already exists in this section.');
+        return;
+      }
       const updatedSections = sections.map(section => {
         if (section.id === selectedSection) {
           const newFieldObj: UIField = {
@@ -511,6 +531,20 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleUpdateCustomField = () => {
     if (editCustomField.displayName?.trim() && editingCustomFieldId) {
+      // Check for duplicate field names within the current section (case-insensitive, excluding current field)
+      const targetSection = sections.find(section => section.id === selectedSection);
+      const trimmedName = editCustomField.displayName.trim();
+      const isDuplicate = targetSection?.fields?.some(
+        f =>
+          f.isDeleted !== true &&
+          f.id !== editingCustomFieldId &&
+          (f.displayName?.toLowerCase() === trimmedName.toLowerCase() || f.fieldName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A field with this name already exists in this section.');
+        return;
+      }
       const updatedSections = sections.map(section => {
         if (section.id === selectedSection) {
           return {
@@ -546,6 +580,19 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
   const handleUpdateSection = () => {
     if (editSectionName.trim() && editingSectionId) {
+      // Check for duplicate section names (case-insensitive, excluding current section)
+      const trimmedName = editSectionName.trim();
+      const isDuplicate = sections.some(
+        s =>
+          s.isDeleted !== true &&
+          s.id !== editingSectionId &&
+          (s.displayName?.toLowerCase() === trimmedName.toLowerCase() || s.sectionName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A section with this name already exists.');
+        return;
+      }
       const updatedSections = sections.map(section =>
         section.id === editingSectionId
           ? {
@@ -635,11 +682,26 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         }
         const newSectionId = generateId();
         const sectionDisplayName = sectionToClone.displayName || sectionToClone.sectionName || 'Section';
+        const clonedDisplayName = `${sectionDisplayName} (Copy)`;
+
+        // Check for duplicate section names (case-insensitive)
+        const isDuplicate = sections.some(
+          s =>
+            s.isDeleted !== true &&
+            (s.displayName?.toLowerCase() === clonedDisplayName.toLowerCase() || s.sectionName?.toLowerCase() === clonedDisplayName.toLowerCase())
+        );
+
+        if (isDuplicate) {
+          showSnackbar('error', 'A section with this name already exists.');
+          handleSectionMenuClose();
+          return;
+        }
+
         const clonedSection: UISection = {
           ...sectionToClone,
           id: newSectionId,
           sectionName: `${sectionToClone.sectionName}_copy`,
-          displayName: `${sectionDisplayName} (Copy)`,
+          displayName: clonedDisplayName,
           isSelected: true,
           sortOrder: sections.length,
           fields:
@@ -672,6 +734,20 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         }
         const newFieldId = generateId();
         const fieldDisplayName = fieldToClone.displayName || fieldToClone.fieldName || 'Field';
+        const clonedFieldDisplayName = `${fieldDisplayName} (Copy)`;
+
+        // Check for duplicate field names within the current section (case-insensitive)
+        const isDuplicate = currentSection.fields?.some(
+          f =>
+            f.isDeleted !== true &&
+            (f.displayName?.toLowerCase() === clonedFieldDisplayName.toLowerCase() || f.fieldName?.toLowerCase() === clonedFieldDisplayName.toLowerCase())
+        );
+
+        if (isDuplicate) {
+          showSnackbar('error', 'A field with this name already exists in this section.');
+          handleFieldMenuClose();
+          return;
+        }
 
         // Clone dropdown options with new IDs and "(Copy)" appended to names
         let clonedDropdownGroup = fieldToClone.dropdownGroup;
@@ -695,7 +771,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
           ...fieldToClone,
           id: newFieldId,
           fieldName: `${fieldToClone.fieldName}_copy`,
-          displayName: `${fieldDisplayName} (Copy)`,
+          displayName: clonedFieldDisplayName,
           sortOrder: currentSection.fields?.length || 0,
           dropdownGroup: clonedDropdownGroup,
         };
