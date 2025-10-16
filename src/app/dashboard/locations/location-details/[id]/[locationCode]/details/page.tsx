@@ -1911,7 +1911,7 @@ const Page = () => {
                                                                             <Skeleton width={150} height={30}/>
                                                                         ) : (
                                                                             <>
-                                                                                {section.displayName || section.sectionName}
+                                                                                {section.displayName || section.sectionName} 
                                                                                 {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
                                                                             </>
                                                                         )}
@@ -1997,7 +1997,7 @@ const Page = () => {
                                         {instances.map((instance, instanceIndex) => {
                                             // Get fields for this specific instance
                                             const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
-                                            const isFirstInstance = instance.instanceNumber === 1;
+                                            let isFirstInstance = instance.instanceNumber == 1;
 
                                             return (
                                                 <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2}
@@ -2017,10 +2017,12 @@ const Page = () => {
                                                                             <Skeleton width={150} height={30}/>
                                                                         ) : (
                                                                             <>
-                                                                                {section.displayName || section.sectionName}
+                                                                                {section.displayName || section.sectionName} 
+                                                                               
                                                                                 {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
-                                                                                {isFirstInstance && isEdit && (
+                                                                                {isFirstInstance  && (
                                                                                     <IconButton
+                                                                                        disabled={!isEdit}
                                                                                         onClick={() => createSectionInstance(section.id!, section)}
                                                                                         aria-label='add section instance'
                                                                                         size='small'
