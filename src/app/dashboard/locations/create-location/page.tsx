@@ -158,6 +158,7 @@ const Page = () => {
   const [userDefinedFields, setUserDefinedFields] = useState<FieldsMapperWithInstance[]>([]);
   const [userDefinedSections, setUserDefinedSections] = useState<Section[]>([]);
   const [newLocationId, setNewLocationId] = useState<string | null>(null);
+  const [newLocationCode, setNewLocationCode] = useState<string | null>(null);
   const [isLoadingCreation, setIsLoadingCreation] = useState<boolean>(false);
 
   // Track section instances: { sectionId: number of instances }
@@ -209,7 +210,7 @@ const Page = () => {
 
   const handleOnOK = () => {
     handleDialogClose();
-    router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/summary');
+    router.push(paths.dashboard.locations.detailspages.index + '/' + newLocationId + '/' + newLocationCode + '/summary');
   };
   const setAllFieldsTouched = (fields: any, formikInstance: any) => {
     const touchedFields = fields.reduce(
@@ -548,6 +549,7 @@ const Page = () => {
 
       const locationCreationResponse = (await locationsApi.createLocation(payload)) as CreateLocationResponse;
       setNewLocationId(locationCreationResponse.id ?? '');
+      setNewLocationCode(locationCreationResponse.locationCode ?? '');
       setDialogOpen(true);
     } catch (error) {
       const statusCode = error?.status;
