@@ -109,6 +109,40 @@ export class FieldsMapper {
   hintText?: string;
   label?: string;
   id?: string;
+  locationFieldTemplateId?: string;
+  value?: string | any; // Simple field value (text, number, etc.)
+  required?: boolean;
+  isActive?: boolean;
+  solo?: any;
+  name?: string;
+  maxValue?: number;
+  minValue?: number;
+  options?: {
+    id: number | string;
+    name: string;
+  }[];
+  type?: string;
+  typeId?: string;
+  maxLength?: number;
+  sectionId?: string;
+  fieldName?: string;
+  sectionName?: string;
+  validationPattern?: string;
+  fileExtension?: string;
+  fileSize?: number;
+  allowMultiSelect?: boolean;
+  // Dropdown-specific properties
+  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+}
+
+export class UserGroupDTO {
+  email?: string;
+  id?: string;
+  fullName?: string;
+  freeSolo?: boolean | any;
+  hintText?: string;
+  label?: string;
   value?: string | any; // Simple field value (text, number, etc.)
   required?: boolean;
   isActive?: boolean;
@@ -141,6 +175,7 @@ export class Field {
   description?: string;
   dataType?: DataType;
   dropdownGroup?: DropdownGroup;
+  userOptions?: UserGroupDTO[];
   isRequired?: boolean;
   isActive?: boolean;
   isCore?: boolean;
@@ -343,10 +378,12 @@ export interface CreateLocationRequest {
   cityId?: string;
   stateId?: string;
   ownerId?: string;
+  managerId?: string;
   attachment?: string | string[];
   statusId?: string;
   sections: LocationSection[];
   id?: string;
+  locationMedia?: MediaFile[];
 }
 
 export interface LocationSection {
@@ -440,13 +477,16 @@ export interface DropdownSelection {
 }
 
 export interface MediaFile {
-  id: string;
-  fileName: string;
-  fileSize: number;
-  mimeType: string;
-  storagePath: string;
-  uploadedAt: string;
-  uploadedBy: string;
+  id?: string;
+  locationFieldTemplateId?: string;
+  fileName?: string;
+  fileSize?: number;
+  mimeType?: string;
+
+  storagePath?: string;
+  filePath?: string;
+  uploadedAt?: string;
+  uploadedBy?: string;
 
   fileUrl?: string;
   contentType?: string;
@@ -454,6 +494,8 @@ export interface MediaFile {
   sectionName?: string;
   description?: string;
   createdAt?: Date;
+
+  isDeleted?: boolean;
 }
 
 export interface UpdateLocationRequest {
@@ -669,12 +711,37 @@ export type LocationDetailsDTO = {
   latitude?: number;
   longitude?: number;
   sections?: Section[];
-  mediaFiles?: any[];
+  mediaFiles?: MediaFile[];
   createdAt?: Date;
   createdBy?: string;
   updatedAt?: Date;
   updatedBy?: string;
 };
+
+// Extended FieldsMapper to track instance information
+export class FieldsMapperWithInstance extends FieldsMapper {
+  instanceNumber?: number;
+  instanceId?: number | string;
+  originalFieldId?: string;
+  id?: string;
+  locationCode?: string;
+  locationTypeId?: string;
+  locationTypeName?: string;
+  locationCategoryId?: string;
+  locationCategoryName?: string;
+  configurationVersion?: number;
+  latitude?: number;
+  longitude?: number;
+  sections?: Section[];
+  mediaFiles?: any[];
+  createdAt?: Date;
+  createdBy?: string;
+  updatedAt?: Date;
+  updatedBy?: string;
+
+  maxValue?: number;
+  minValue?: number;
+}
 
 export type Instance = {
   id?: string;
@@ -683,14 +750,6 @@ export type Instance = {
   isNotApplicable?: boolean;
   fields?: any[];
 };
-
-// Extended FieldsMapper to track instance information
-export class FieldsMapperWithInstance extends FieldsMapper {
-  instanceNumber?: number;
-  originalFieldId?: string;
-  maxValue?: number;
-  minValue?: number;
-}
 
 // Type for tracking empty fields with section info
 export interface EmptyFieldInfo {

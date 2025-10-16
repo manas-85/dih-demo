@@ -56,12 +56,14 @@ import {
   CreateLocationResponse,
   EmptyFieldInfo,
   FieldsMapperWithInstance,
+  MediaFile,
 } from '@/types/location-types';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
 import AddIcon from '@mui/icons-material/Add';
 
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';
+import { FieldType } from '@/types/field-types';
 
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
@@ -373,10 +375,11 @@ const Page = () => {
 
             // Determine if this is a dropdown field
             const isDropdownField = field.options && field.options.length > 0;
+            const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
 
             return {
               locationFieldTemplateId: field.originalFieldId || field.id,
-              value: isDropdownField ? null : fieldValue || null,
+              value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
             };
@@ -409,6 +412,7 @@ const Page = () => {
       cityId: null,
       stateId: null,
       ownerId: null,
+      managerId: null,
       attachment: null,
       statusId: null,
     };
@@ -490,19 +494,14 @@ const Page = () => {
         transform: (value: any) => value?.id?.toString() || null,
       },
       {
-        fieldName: 'locationCode',
-        payloadKey: 'ownerId',
+        fieldName: 'Manager',
+        payloadKey: 'managerId',
         transform: (value: any) => value?.id?.toString() || null,
       },
       {
         fieldName: 'Status',
         payloadKey: 'statusId',
         transform: (value: any) => value?.id?.toString() || null,
-      },
-      {
-        fieldName: 'Attachment',
-        payloadKey: 'attachment',
-        transform: (value: any) => value?.toString() || null,
       },
     ];
 
@@ -529,11 +528,28 @@ const Page = () => {
 
     setOnEmptySave(false);
 
+    /**
+     *
+     * @param incomingFields
+     */
+    const createMediaLockup = (incomingFields: FieldsMapper[]) => {
+      const allMediaFiles = incomingFields.filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture).map(x => x.value);
+      const concatenatedArray: MediaFile[] = allMediaFiles.flat();
+      concatenatedArray.forEach(x => (x.id = null));
+      return concatenatedArray as MediaFile[];
+    };
+
     try {
+      debugger;
       setIsLoadingCreation(true);
 
       // Create field lookup map for O(1) access instead of multiple array.find() calls
       const systemFieldMap = createFieldLookupMap(systemDefinedFields);
+
+      const systemFieldMedia = createMediaLockup(systemDefinedFields);
+      const userFieldMedia = createMediaLockup(userDefinedFields);
+
+      const allFieldsMedia = [...systemFieldMedia, ...userFieldMedia];
 
       // Map form data to API payload format
       const payload: CreateLocationRequest = mapFormDataToPayload();
@@ -544,6 +560,7 @@ const Page = () => {
       // Set category and type IDs
       payload.locationCategoryId = selectedCategory.id;
       payload.locationTypeId = selectedType.id;
+      payload.locationMedia = allFieldsMedia;
 
       console.log('Mapped payload:', JSON.stringify(payload, null, 2));
 
@@ -601,10 +618,10 @@ const Page = () => {
       fileExtension: field.dataType?.allowedMediaTypes ?? null,
       fileSize: field.dataType.maxFileSizeMB,
       fieldName: field.dataType?.fieldName,
-      typeId: field.dataType?.id,
-      maxLength: field.dataType?.maxLength,
       maxValue: field.dataType?.maxValue,
       minValue: field.dataType?.minValue,
+      typeId: field.dataType?.id,
+      maxLength: field.dataType?.maxLength,
       instanceNumber: instanceNumber,
       originalFieldId: field.id,
     }));
@@ -970,8 +987,8 @@ const Page = () => {
                                                 <CustomEditableInputFields
                                                   loadingState={false}
                                                   id={field.id}
-                                                  maxValue={field.maxValue}
-                                                  minValue={field.minValue}
+                                                  maxValue={field?.maxValue}
+                                                  minValue={field?.minValue}
                                                   key={`${section.id}-${field.id}-instance-${instanceNumber}`}
                                                   inputLabel={field.label}
                                                   value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
