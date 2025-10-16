@@ -865,389 +865,416 @@ const Page = () => {
         </Grid>
       </Grid>
 
-      {selectedType && selectedCategory && systemDefinedFields.length > 0 && (
+      {isLoadingConfiguration ? (
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            minHeight: '50vh',
+            gap: 2,
+          }}
+        >
+          <CircularProgress size={40} />
+          <Typography variant='body2' color='text.secondary'>
+            Please wait while we load the category configurations...
+          </Typography>
+        </Box>
+      ) : (
         <>
-          <Grid container spacing={2}>
-            <Grid lg={onEmptySave ? 9 : 12}>
-              <Grid container mt={2}>
-                <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
-                  <Card>
-                    <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-                      <Stack>
-                        <Typography variant='h6'>System Defined</Typography>
-                        <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
-                      </Stack>
-                      <Grid mt={1} container spacing={2}>
-                        <Stack spacing={2}>
-                          <Grid container spacing={3}>
-                            {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
-                            {systemDefinedFields.map((field, index) => {
-                              return (
-                                <>
-                                  <CustomEditableInputFields
-                                    id={field.id}
-                                    loadingState={false}
-                                    key={index}
-                                    inputLabel={field.label}
-                                    value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                    inputFieldName={field.name}
-                                    required={field.required}
-                                    maxLength={field.maxLength}
-                                    isMaxLength={!!field.maxLength}
-                                    readOnly={true}
-                                    gridWidthLG={4}
-                                    gridWidthMD={6}
-                                    gridWidthXS={12}
-                                    onEnterPress={handleEnterPress(field.label, (formikSystemDefined.values as FormikValuesExtended)[field.name], index, false)}
-                                    onChange={event => {
-                                      formikSystemDefined.handleChange(event);
-                                      handleFieldBlur(field.label, event.target.value, index, false);
-                                    }}
-                                    onBlur={formikSystemDefined.handleBlur}
-                                    error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                    options={field?.options} // Add this line to pass options
-                                    freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
-                                    helperText={field?.hintText}
-                                    onInputChange={field?.freeSolo ? handleInputChange : undefined}
-                                    onClearInput={field?.freeSolo ? handleClearInput : undefined}
-                                    type={field.type}
-                                    typeId={field?.typeId}
-                                    validationPattern={field?.validationPattern}
-                                    fileExtension={field?.fileExtension}
-                                    maxFileSize={field?.fileSize}
-                                  />
-                                </>
-                              );
-                            })}
+          {selectedType && selectedCategory && systemDefinedFields.length > 0 && (
+            <>
+              <Grid container spacing={2}>
+                <Grid lg={onEmptySave ? 9 : 12}>
+                  <Grid container mt={2}>
+                    <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+                      <Card>
+                        <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                          <Stack>
+                            <Typography variant='h6'>System Defined</Typography>
+                            <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
+                          </Stack>
+                          <Grid mt={1} container spacing={2}>
+                            <Stack spacing={2}>
+                              <Grid container spacing={3}>
+                                {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
+                                {systemDefinedFields.map((field, index) => {
+                                  return (
+                                    <>
+                                      <CustomEditableInputFields
+                                        id={field.id}
+                                        loadingState={false}
+                                        key={index}
+                                        inputLabel={field.label}
+                                        value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                        inputFieldName={field.name}
+                                        required={field.required}
+                                        maxLength={field.maxLength}
+                                        isMaxLength={!!field.maxLength}
+                                        readOnly={true}
+                                        gridWidthLG={4}
+                                        gridWidthMD={6}
+                                        gridWidthXS={12}
+                                        onEnterPress={handleEnterPress(
+                                          field.label,
+                                          (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                          index,
+                                          false
+                                        )}
+                                        onChange={event => {
+                                          formikSystemDefined.handleChange(event);
+                                          handleFieldBlur(field.label, event.target.value, index, false);
+                                        }}
+                                        onBlur={formikSystemDefined.handleBlur}
+                                        error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                        options={field?.options} // Add this line to pass options
+                                        freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                        helperText={field?.hintText}
+                                        onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                        onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                        type={field.type}
+                                        typeId={field?.typeId}
+                                        validationPattern={field?.validationPattern}
+                                        fileExtension={field?.fileExtension}
+                                        maxFileSize={field?.fileSize}
+                                      />
+                                    </>
+                                  );
+                                })}
+                              </Grid>
+                            </Stack>
                           </Grid>
-                        </Stack>
-                      </Grid>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              </Grid>
-              {/* Render user-defined sections */}
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  </Grid>
+                  {/* Render user-defined sections */}
 
-              {userDefinedSections.map((section, sectionIndex) => {
-                const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
+                  {userDefinedSections.map((section, sectionIndex) => {
+                    const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
 
-                if (sectionFields.length === 0) return null;
+                    if (sectionFields.length === 0) return null;
 
-                // Group fields by instance number
-                const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
-                sectionFields.forEach(field => {
-                  const instanceNum = field.instanceNumber || 1;
-                  if (!instanceGroups[instanceNum]) {
-                    instanceGroups[instanceNum] = [];
-                  }
-                  instanceGroups[instanceNum].push(field);
-                });
+                    // Group fields by instance number
+                    const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
+                    sectionFields.forEach(field => {
+                      const instanceNum = field.instanceNumber || 1;
+                      if (!instanceGroups[instanceNum]) {
+                        instanceGroups[instanceNum] = [];
+                      }
+                      instanceGroups[instanceNum].push(field);
+                    });
 
-                const instances = Object.keys(instanceGroups)
-                  .map(Number)
-                  .sort((a, b) => a - b);
+                    const instances = Object.keys(instanceGroups)
+                      .map(Number)
+                      .sort((a, b) => a - b);
 
-                return (
-                  <React.Fragment key={section.id}>
-                    {instances.map((instanceNumber, instanceIndex) => {
-                      const instanceFields = instanceGroups[instanceNumber];
-                      const isFirstInstance = instanceNumber === 1;
+                    return (
+                      <React.Fragment key={section.id}>
+                        {instances.map((instanceNumber, instanceIndex) => {
+                          const instanceFields = instanceGroups[instanceNumber];
+                          const isFirstInstance = instanceNumber === 1;
 
-                      return (
-                        <Grid container mt={2} key={`${section.id}-instance-${instanceNumber}`}>
-                          <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
-                            <Card>
-                              <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-                                <Stack>
-                                  <Typography variant='h6'>
-                                    {section.displayName || section.sectionName}
-                                    {instanceNumber > 1 && ` - Instance ${instanceNumber}`}
-                                    {section.isRepeatable && isFirstInstance ? (
-                                      <IconButton onClick={() => createSectionInstance(section.id!, section)} aria-label='add section' size='small'>
-                                        <AddCircleOutlineOutlinedIcon fontSize='inherit' />
-                                      </IconButton>
-                                    ) : null}
-                                  </Typography>
+                          return (
+                            <Grid container mt={2} key={`${section.id}-instance-${instanceNumber}`}>
+                              <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+                                <Card>
+                                  <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                                    <Stack>
+                                      <Typography variant='h6'>
+                                        {section.displayName || section.sectionName}
+                                        {instanceNumber > 1 && ` - Instance ${instanceNumber}`}
+                                        {section.isRepeatable && isFirstInstance ? (
+                                          <IconButton onClick={() => createSectionInstance(section.id!, section)} aria-label='add section' size='small'>
+                                            <AddCircleOutlineOutlinedIcon fontSize='inherit' />
+                                          </IconButton>
+                                        ) : null}
+                                      </Typography>
 
-                                  <Typography variant='body2'>{section.description || 'Customized location details based on specific requirements'}</Typography>
-                                </Stack>
-                                <Grid mt={1} container spacing={2}>
-                                  <Stack width='100%'>
-                                    <Grid xs={12} md={12}>
-                                      <Stack spacing={2}>
-                                        <Grid container spacing={3}>
-                                          {instanceFields.map((field, fieldIndex) => {
-                                            // Calculate the global index for this field
-                                            const globalIndex = userDefinedFields.findIndex(
-                                              f => f.name === field.name && f.instanceNumber === field.instanceNumber
-                                            );
+                                      <Typography variant='body2'>
+                                        {section.description || 'Customized location details based on specific requirements'}
+                                      </Typography>
+                                    </Stack>
+                                    <Grid mt={1} container spacing={2}>
+                                      <Stack width='100%'>
+                                        <Grid xs={12} md={12}>
+                                          <Stack spacing={2}>
+                                            <Grid container spacing={3}>
+                                              {instanceFields.map((field, fieldIndex) => {
+                                                // Calculate the global index for this field
+                                                const globalIndex = userDefinedFields.findIndex(
+                                                  f => f.name === field.name && f.instanceNumber === field.instanceNumber
+                                                );
 
-                                            return (
-                                              <>
-                                                <CustomEditableInputFields
-                                                  loadingState={false}
-                                                  id={field.id}
-                                                  maxValue={field?.maxValue}
-                                                  minValue={field?.minValue}
-                                                  key={`${section.id}-${field.id}-instance-${instanceNumber}`}
-                                                  inputLabel={field.label}
-                                                  value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
-                                                  inputFieldName={field.name}
-                                                  required={field.required}
-                                                  readOnly={true}
-                                                  gridWidthLG={4}
-                                                  gridWidthMD={6}
-                                                  gridWidthXS={12}
-                                                  onEnterPress={handleEnterPress(
-                                                    field.label,
-                                                    (formikUserDefined.values as FormikValuesExtended)[field.name],
-                                                    globalIndex,
-                                                    true
-                                                  )}
-                                                  onChange={event => {
-                                                    formikUserDefined.handleChange(event);
-                                                    handleFieldBlur(field.label, event.target.value, globalIndex, true);
-                                                  }}
-                                                  onBlur={formikUserDefined.handleBlur}
-                                                  error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
-                                                  options={field.options}
-                                                  maxLength={field.maxLength}
-                                                  isMaxLength={!!field.maxLength}
-                                                  validationPattern={field?.validationPattern}
-                                                  type={field.type}
-                                                  typeId={field?.typeId}
-                                                  fileExtension={field?.fileExtension}
-                                                  maxFileSize={field?.fileSize}
-                                                />
-                                              </>
-                                            );
-                                          })}
+                                                return (
+                                                  <>
+                                                    <CustomEditableInputFields
+                                                      loadingState={false}
+                                                      id={field.id}
+                                                      maxValue={field?.maxValue}
+                                                      minValue={field?.minValue}
+                                                      key={`${section.id}-${field.id}-instance-${instanceNumber}`}
+                                                      inputLabel={field.label}
+                                                      value={(formikUserDefined.values as FormikValuesExtended)[field.name]}
+                                                      inputFieldName={field.name}
+                                                      required={field.required}
+                                                      readOnly={true}
+                                                      gridWidthLG={4}
+                                                      gridWidthMD={6}
+                                                      gridWidthXS={12}
+                                                      onEnterPress={handleEnterPress(
+                                                        field.label,
+                                                        (formikUserDefined.values as FormikValuesExtended)[field.name],
+                                                        globalIndex,
+                                                        true
+                                                      )}
+                                                      onChange={event => {
+                                                        formikUserDefined.handleChange(event);
+                                                        handleFieldBlur(field.label, event.target.value, globalIndex, true);
+                                                      }}
+                                                      onBlur={formikUserDefined.handleBlur}
+                                                      error={(formikUserDefined.touched as FormikValuesExtended)[field.name]}
+                                                      options={field.options}
+                                                      maxLength={field.maxLength}
+                                                      isMaxLength={!!field.maxLength}
+                                                      validationPattern={field?.validationPattern}
+                                                      type={field.type}
+                                                      typeId={field?.typeId}
+                                                      fileExtension={field?.fileExtension}
+                                                      maxFileSize={field?.fileSize}
+                                                    />
+                                                  </>
+                                                );
+                                              })}
+                                            </Grid>
+                                          </Stack>
                                         </Grid>
                                       </Stack>
                                     </Grid>
-                                  </Stack>
-                                </Grid>
-                              </CardContent>
-                            </Card>
-                          </Grid>
-                        </Grid>
-                      );
-                    })}
-                  </React.Fragment>
-                );
-              })}
-            </Grid>
+                                  </CardContent>
+                                </Card>
+                              </Grid>
+                            </Grid>
+                          );
+                        })}
+                      </React.Fragment>
+                    );
+                  })}
+                </Grid>
 
-            {onEmptySave && (
-              <Grid lg={3}>
-                <Card
-                  sx={{
-                    width: '100%',
-                    height: 'calc(100% - 16px)',
-                    backgroundColor: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[800] : '#FFF8E8'),
-                    marginTop: 2,
-                  }}
-                >
-                  <CardContent sx={{ padding: 3 }}>
-                    <Stack gap={3}>
-                      <Stack gap={1}>
-                        <SvgIcon sx={{ height: '54px', width: '66px', color: '#FF4242' }}>
-                          <FontAwesomeIcon icon={faTriangleExclamation} />
-                        </SvgIcon>
-                        <Stack>
-                          <Typography variant='h6' color={'#F04438'}>
-                            Required Data
-                          </Typography>
-                          <Typography
-                            variant='body2'
-                            sx={{
-                              color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                            }}
-                          >
-                            Please complete all mandatory fields to proceed.
-                          </Typography>
-                          <Typography variant='body2' sx={{ mt: '5px' }}>
-                            Missing data:
-                          </Typography>
-                        </Stack>
-                      </Stack>
-                      <Scrollbar
-                        sx={{
-                          maxHeight: 'calc(100vh - 400px)',
-                          overflowX: 'hidden',
-                        }}
-                        autoHide={true}
-                      >
-                        <Stack gap={1.5}>
-                          {emptyFields.map(field => (
-                            // <CustomRouterLink key={field} href={`#${field}`}>
-                            <Stack key={field} direction='row' gap={1} justifyItems='center' alignItems='center'>
+                {onEmptySave && (
+                  <Grid lg={3}>
+                    <Card
+                      sx={{
+                        width: '100%',
+                        height: 'calc(100% - 16px)',
+                        backgroundColor: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[800] : '#FFF8E8'),
+                        marginTop: 2,
+                      }}
+                    >
+                      <CardContent sx={{ padding: 3 }}>
+                        <Stack gap={3}>
+                          <Stack gap={1}>
+                            <SvgIcon sx={{ height: '54px', width: '66px', color: '#FF4242' }}>
+                              <FontAwesomeIcon icon={faTriangleExclamation} />
+                            </SvgIcon>
+                            <Stack>
+                              <Typography variant='h6' color={'#F04438'}>
+                                Required Data
+                              </Typography>
                               <Typography
-                                variant='body1'
+                                variant='body2'
                                 sx={{
-                                  //fontWeight: filledFields.includes(field) ? 300 : 500,
-                                  fontWeight: 500,
-                                  textDecoration: 'none !important',
-                                  color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
-                                  '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                  color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                                 }}
                               >
-                                {' '}
-                                {field}
+                                Please complete all mandatory fields to proceed.
+                              </Typography>
+                              <Typography variant='body2' sx={{ mt: '5px' }}>
+                                Missing data:
                               </Typography>
                             </Stack>
-                            // </CustomRouterLink>
-                          ))}
-                          {emptyUserDefinedFields.map((fieldInfo, index) => {
-                            const displayText = fieldInfo.sectionName
-                              ? `${fieldInfo.label} (${fieldInfo.sectionName}${fieldInfo.instanceNumber && fieldInfo.instanceNumber > 1 ? ` - Instance ${fieldInfo.instanceNumber}` : ''})`
-                              : fieldInfo.label;
+                          </Stack>
+                          <Scrollbar
+                            sx={{
+                              maxHeight: 'calc(100vh - 400px)',
+                              overflowX: 'hidden',
+                            }}
+                            autoHide={true}
+                          >
+                            <Stack gap={1.5}>
+                              {emptyFields.map(field => (
+                                // <CustomRouterLink key={field} href={`#${field}`}>
+                                <Stack key={field} direction='row' gap={1} justifyItems='center' alignItems='center'>
+                                  <Typography
+                                    variant='body1'
+                                    sx={{
+                                      //fontWeight: filledFields.includes(field) ? 300 : 500,
+                                      fontWeight: 500,
+                                      textDecoration: 'none !important',
+                                      color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
+                                      '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                    }}
+                                  >
+                                    {' '}
+                                    {field}
+                                  </Typography>
+                                </Stack>
+                                // </CustomRouterLink>
+                              ))}
+                              {emptyUserDefinedFields.map((fieldInfo, index) => {
+                                const displayText = fieldInfo.sectionName
+                                  ? `${fieldInfo.label} (${fieldInfo.sectionName}${fieldInfo.instanceNumber && fieldInfo.instanceNumber > 1 ? ` - Instance ${fieldInfo.instanceNumber}` : ''})`
+                                  : fieldInfo.label;
 
-                            return (
-                              // <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
-                              <Stack key={`${fieldInfo.label}-${index}`} direction='row' gap={1} justifyItems='center' alignItems='center'>
+                                return (
+                                  // <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
+                                  <Stack key={`${fieldInfo.label}-${index}`} direction='row' gap={1} justifyItems='center' alignItems='center'>
+                                    <Typography
+                                      variant='body1'
+                                      sx={{
+                                        fontWeight: 500,
+                                        textDecoration: 'none !important',
+                                        color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
+                                        '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                      }}
+                                    >
+                                      {' '}
+                                      {displayText}
+                                    </Typography>
+                                  </Stack>
+                                  // </CustomRouterLink>
+                                );
+                              })}
+                            </Stack>
+                          </Scrollbar>
+                          <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                            <Box
+                              sx={{
+                                cursor: 'pointer',
+                                color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                              }}
+                            >
+                              <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
+                                <IconButton>
+                                  <FontAwesomeIcon icon={faChevronLeft} fontSize='18px' />
+                                </IconButton>
                                 <Typography
-                                  variant='body1'
+                                  variant='caption'
                                   sx={{
-                                    fontWeight: 500,
-                                    textDecoration: 'none !important',
-                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.neutral[200] : theme.palette.common.black),
-                                    '& .MuiTypography-root': { textDecoration: 'none !important' },
+                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                                   }}
                                 >
-                                  {' '}
-                                  {displayText}
+                                  Previous
                                 </Typography>
                               </Stack>
-                              // </CustomRouterLink>
-                            );
-                          })}
+                            </Box>
+                            <Box
+                              sx={{
+                                cursor: 'pointer',
+                                color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                              }}
+                            >
+                              <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
+                                <Typography
+                                  variant='caption'
+                                  sx={{
+                                    color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
+                                  }}
+                                >
+                                  Next
+                                </Typography>
+                                <IconButton>
+                                  <FontAwesomeIcon icon={faChevronRight} fontSize='18px' />
+                                </IconButton>
+                              </Stack>
+                            </Box>
+                          </Stack>
                         </Stack>
-                      </Scrollbar>
-                      <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                        <Box
-                          sx={{
-                            cursor: 'pointer',
-                            color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                          }}
-                        >
-                          <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
-                            <IconButton>
-                              <FontAwesomeIcon icon={faChevronLeft} fontSize='18px' />
-                            </IconButton>
-                            <Typography
-                              variant='caption'
-                              sx={{
-                                color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                              }}
-                            >
-                              Previous
-                            </Typography>
-                          </Stack>
-                        </Box>
-                        <Box
-                          sx={{
-                            cursor: 'pointer',
-                            color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                          }}
-                        >
-                          <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
-                            <Typography
-                              variant='caption'
-                              sx={{
-                                color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
-                              }}
-                            >
-                              Next
-                            </Typography>
-                            <IconButton>
-                              <FontAwesomeIcon icon={faChevronRight} fontSize='18px' />
-                            </IconButton>
-                          </Stack>
-                        </Box>
-                      </Stack>
-                    </Stack>
-                  </CardContent>
-                </Card>
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                )}
               </Grid>
-            )}
-          </Grid>
-          <Grid
-            container
-            mt={1}
-            pt={1}
-            pb={2}
-            xl={12}
-            lg={12}
-            sx={{
-              margin: '8px auto',
-              position: 'sticky',
-              bottom: 0,
-              // width: '100%',
-              backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
-              zIndex: 1,
-              marginBottom: '-24px',
-            }}
-          >
-            <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
-              <Button
-                variant='text'
-                color='inherit'
-                onClick={() => {
-                  resetPageData();
+              <Grid
+                container
+                mt={1}
+                pt={1}
+                pb={2}
+                xl={12}
+                lg={12}
+                sx={{
+                  margin: '8px auto',
+                  position: 'sticky',
+                  bottom: 0,
+                  // width: '100%',
+                  backgroundColor: theme => (theme.palette.mode === 'dark' ? '#0B0F19' : 'neutral.50'),
+                  zIndex: 1,
+                  marginBottom: '-24px',
                 }}
               >
-                Discard
-              </Button>
+                <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
+                  <Button
+                    variant='text'
+                    color='inherit'
+                    onClick={() => {
+                      resetPageData();
+                    }}
+                  >
+                    Discard
+                  </Button>
 
-              <Button
-                variant='text'
-                color='inherit'
-                onClick={() => {
-                  setCancelDialogOpen(true);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                type='submit'
-                variant='contained'
-                disabled={isLoadingCreation}
-                onClick={() => {
-                  handleCreate();
-                  // setDialogOpen(true);
-                }}
-                startIcon={isLoadingCreation ? <CircularProgress size={20} color='inherit' /> : null}
-              >
-                {isLoadingCreation ? 'Creating...' : 'Create'}
-              </Button>
-            </Stack>
-          </Grid>
+                  <Button
+                    variant='text'
+                    color='inherit'
+                    onClick={() => {
+                      setCancelDialogOpen(true);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type='submit'
+                    variant='contained'
+                    disabled={isLoadingCreation}
+                    onClick={() => {
+                      handleCreate();
+                      // setDialogOpen(true);
+                    }}
+                    startIcon={isLoadingCreation ? <CircularProgress size={20} color='inherit' /> : null}
+                  >
+                    {isLoadingCreation ? 'Creating...' : 'Create'}
+                  </Button>
+                </Stack>
+              </Grid>
 
-          <CustomDialog
-            isOpen={isDialogOpen}
-            onClose={handleDialogClose}
-            icon={faLocationCheck}
-            iconBackgroundColor='#16B364'
-            title='Success'
-            content='The location has been successfully created.'
-            button1Text='Create Another Location'
-            button2Text='OK'
-            Button1={handleCreateAnother}
-            Button2={handleOnOK}
-          />
-          <CustomDialog
-            isOpen={isCancelDialogOpen}
-            onClose={handleDialogClose}
-            icon={faTriangleExclamation}
-            iconBackgroundColor='#f79009'
-            title='Discard'
-            content='Are you sure you want to discard this location creation? All entered information will be lost.'
-            button1Text='No'
-            button2Text='Yes'
-            Button1={handleDialogClose}
-            Button2={handleYesOnCancel}
-          />
+              <CustomDialog
+                isOpen={isDialogOpen}
+                onClose={handleDialogClose}
+                icon={faLocationCheck}
+                iconBackgroundColor='#16B364'
+                title='Success'
+                content='The location has been successfully created.'
+                button1Text='Create Another Location'
+                button2Text='OK'
+                Button1={handleCreateAnother}
+                Button2={handleOnOK}
+              />
+              <CustomDialog
+                isOpen={isCancelDialogOpen}
+                onClose={handleDialogClose}
+                icon={faTriangleExclamation}
+                iconBackgroundColor='#f79009'
+                title='Discard'
+                content='Are you sure you want to discard this location creation? All entered information will be lost.'
+                button1Text='No'
+                button2Text='Yes'
+                Button1={handleDialogClose}
+                Button2={handleYesOnCancel}
+              />
+            </>
+          )}
         </>
       )}
     </>

@@ -225,6 +225,8 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       if (firstNameError) {
         errors.firstName = firstNameError;
       }
+    } else {
+      errors.firstName = 'First Name is required';
     }
     // No error if firstName is empty - it's optional
 
@@ -766,7 +768,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              First Name
+              First Name *
             </Typography>
           )}
         </>
@@ -792,7 +794,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             ) : (
               <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
                 <Typography variant='body2' color='text.secondary'>
-                  Enter First Name
+                  Enter First Name *
                 </Typography>
                 {error && (
                   <Tooltip title={error}>
