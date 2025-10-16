@@ -6,6 +6,7 @@ import {useUI} from 'src/lib/hooks/use-ui';
 import {RouterLink} from 'src/components/router-link';
 import {UiContextType} from 'src/providers/ui';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import {paths} from 'src/paths';
 import {useTheme} from '@mui/material/styles';
@@ -784,6 +785,9 @@ const Page = () => {
     const [nonRepeatableFields, setNonRepeatableFields] = useState<FieldsMapperWithInstance[]>([]);
     const [repeatableFields, setRepeatableFields] = useState<FieldsMapperWithInstance[]>([]);
 
+    // Track section instances: { sectionId: number of instances }
+    const [sectionInstances, setSectionInstances] = useState<{ [sectionId: string]: number }>({});
+
     const storedIsEdit = localStorage.getItem('isEdit');
     const [isEdit, setEdit] = useState<boolean>(storedIsEdit ? JSON.parse(storedIsEdit) : false);
 
@@ -819,7 +823,6 @@ const Page = () => {
             }
 
             if (userGroup && userGroup.length) {
-                debugger;
                 const values = userGroup;
                 options = new Array(values.length);
                 for (let j = 0; j < values.length; j++) {
@@ -863,7 +866,6 @@ const Page = () => {
                 fieldValue = undefined;
             }
 
-            debugger;
             const associatedFields = locationDetails?.mediaFiles?.filter(x => x.locationFieldTemplateId == field.locationFieldTemplateId);
             if (associatedFields && associatedFields.length > 0) {
                 fieldValue = associatedFields;
@@ -981,6 +983,17 @@ const Page = () => {
             setUserDefinedFieldsFromAPI(allUserFields);
             setNonRepeatableFields(nonRepFields);
             setRepeatableFields(repFields);
+
+            // Initialize section instances count based on fetched data
+            const initialSectionInstances: { [sectionId: string]: number } = {};
+            userSections.forEach(section => {
+                if (section.id && section.instances && section.instances.length > 0) {
+                    // Find the maximum instance number for this section
+                    const maxInstanceNumber = Math.max(...section.instances.map(inst => inst.instanceNumber || 1));
+                    initialSectionInstances[section.id] = maxInstanceNumber;
+                }
+            });
+            setSectionInstances(initialSectionInstances);
         } catch (error) {
             console.error('❌ Error fetching location details:', error);
             // Handle error appropriately
@@ -988,7 +1001,6 @@ const Page = () => {
             const statusCode = error?.status;
             let errorData = error?.error || error?.message;
 
-            debugger;
             if (statusCode == HttpStatusCode.BadRequest) {
                 console.log(error);
                 let errorMessage = 'Bad Request - Invalid data provided';
@@ -1010,6 +1022,74 @@ const Page = () => {
             }
         }
     }, [currentLocationId, showSnackbar]);
+
+    // Function to create a new instance of a repeatable section
+    const createSectionInstance = useCallback((sectionId: string, section: Section) => {
+        const currentInstanceCount = sectionInstances[sectionId] || 1;
+        const newInstanceNumber = currentInstanceCount + 1;
+
+        // Check repeat limit
+        if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
+            showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+            return;
+        }
+
+        // Get the original fields for this section from the first instance
+        const firstInstance = section.instances?.[0];
+        if (!firstInstance || !firstInstance.fields) {
+            showSnackbar('error', 'Unable to create new instance - no template fields found.');
+            return;
+        }
+
+        const sectionFields = firstInstance.fields.filter(field => field.isActive);
+        const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails);
+
+        // Add section information to each field
+        newInstanceFields.forEach(field => {
+            field.sectionId = section.id;
+            field.sectionName = section.displayName || section.sectionName;
+            field.instanceNumber = newInstanceNumber;
+            // Generate a temporary instance ID (will be replaced when saved to backend)
+            field.instanceId = `temp_${section.id}_${newInstanceNumber}`;
+        });
+
+        // Update section instances count
+        setSectionInstances(prev => ({
+            ...prev,
+            [sectionId]: newInstanceNumber,
+        }));
+
+        // Add new fields to the appropriate state based on section type
+        if (section.isRepeatable) {
+            setRepeatableFields(prev => [...prev, ...newInstanceFields]);
+        }
+
+        // Also add to the combined userDefinedFieldsFromAPI
+        setUserDefinedFieldsFromAPI(prev => [...prev, ...newInstanceFields]);
+
+        // Update the section to include the new instance
+        setUserDefinedSections(prev => {
+            return prev.map(s => {
+                if (s.id === sectionId) {
+                    const newInstance = {
+                        id: `temp_${section.id}_${newInstanceNumber}`,
+                        instanceNumber: newInstanceNumber,
+                        instanceName: newInstanceNumber > 1 ? `Instance ${newInstanceNumber}` : null,
+                        fields: sectionFields,
+                        isNotApplicable: false,
+                    };
+                    return {
+                        ...s,
+                        instances: [...(s.instances || []), newInstance],
+                    };
+                }
+                return s;
+            });
+        });
+
+        console.log(`✅ Created instance ${newInstanceNumber} for section ${section.displayName || section.sectionName}`);
+        showSnackbar('success', `Instance ${newInstanceNumber} created successfully.`);
+    }, [sectionInstances, currentLocationDetails, showSnackbar, mapFieldsToFieldsMapper]);
 
     const hasEmptyFields = emptyFields.length > 0 || emptyUserDefinedFields.length > 0;
     const [inputValue, setInputValue] = useState<string>('');
@@ -1193,7 +1273,6 @@ const Page = () => {
                 instanceGroups[instanceNum].push(field);
             });
 
-            debugger;
             // Create instances array
             const instances = Object.keys(instanceGroups)
                 .map(Number)
@@ -1217,8 +1296,7 @@ const Page = () => {
                         // Determine if this is a dropdown field
                         const isDropdownField = field.options && field.options.length > 0;
                         const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
-                        debugger;
-                        return {
+                                    return {
 
                             locationFieldTemplateId: field.locationFieldTemplateId,
                             id: field.id,
@@ -1278,7 +1356,6 @@ const Page = () => {
          * @param formikValues
          */
         const createMediaLockup = (fields: FieldsMapper[], formikValues: FormikValuesExtended) => {
-            debugger;
             const allMediaFiles = fields
                 .filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture)
                 .map(field => {
@@ -1343,7 +1420,6 @@ const Page = () => {
             const statusCode = error?.status;
             let errorData = error?.error || error?.message;
 
-            debugger;
             if (statusCode == HttpStatusCode.BadRequest) {
                 console.log(error);
                 let errorMessage = 'Bad Request - Invalid data provided';
@@ -1590,7 +1666,6 @@ const Page = () => {
     // Initialize formikSystemDefined with system-defined fields
     useEffect(() => {
         if (systemDefinedFields.length > 0) {
-            debugger;
             const formikValues = systemDefinedFields.reduce((acc, field) => {
                 acc[field.name] = field.value || '';
                 return acc;
@@ -1783,8 +1858,7 @@ const Page = () => {
                                                                     allowMultiSelect={field?.allowMultiSelect}
 
                                                                     onDropdownChange={(newValue) => {
-                                                                        debugger;
-                                                                        console.log('🔸 System field dropdown changed:', field?.name, newValue);
+                                                                                                                                    console.log('🔸 System field dropdown changed:', field?.name, newValue);
                                                                         // Update Formik with the dropdown selection
                                                                         formikSystemDefined.setFieldValue(field?.name, newValue);
                                                                     }}
@@ -1923,6 +1997,7 @@ const Page = () => {
                                         {instances.map((instance, instanceIndex) => {
                                             // Get fields for this specific instance
                                             const instanceFields = sectionFields.filter(field => field.instanceNumber === instance.instanceNumber);
+                                            const isFirstInstance = instance.instanceNumber === 1;
 
                                             return (
                                                 <Grid container spacing={4} mt={instanceIndex === 0 ? 0 : 2}
@@ -1944,6 +2019,16 @@ const Page = () => {
                                                                             <>
                                                                                 {section.displayName || section.sectionName}
                                                                                 {instance.instanceNumber && instance.instanceNumber > 1 && ` - Instance ${instance.instanceNumber}`}
+                                                                                {isFirstInstance && isEdit && (
+                                                                                    <IconButton
+                                                                                        onClick={() => createSectionInstance(section.id!, section)}
+                                                                                        aria-label='add section instance'
+                                                                                        size='small'
+                                                                                        sx={{ ml: 1 }}
+                                                                                    >
+                                                                                        <AddCircleOutlineOutlinedIcon fontSize='inherit' />
+                                                                                    </IconButton>
+                                                                                )}
                                                                             </>
                                                                         )}
                                                                     </Typography>
