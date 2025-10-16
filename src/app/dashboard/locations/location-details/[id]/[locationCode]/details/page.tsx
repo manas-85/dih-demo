@@ -1025,6 +1025,7 @@ const Page = () => {
 
     // Function to create a new instance of a repeatable section
     const createSectionInstance = useCallback((sectionId: string, section: Section) => {
+        debugger;
         const currentInstanceCount = sectionInstances[sectionId] || 1;
         const newInstanceNumber = currentInstanceCount + 1;
 
@@ -1041,7 +1042,7 @@ const Page = () => {
             return;
         }
 
-        const sectionFields = firstInstance.fields.filter(field => field.isActive);
+        const sectionFields = firstInstance.fields;
         const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails);
 
         // Add section information to each field
@@ -1075,7 +1076,7 @@ const Page = () => {
                         id: `temp_${section.id}_${newInstanceNumber}`,
                         instanceNumber: newInstanceNumber,
                         instanceName: newInstanceNumber > 1 ? `Instance ${newInstanceNumber}` : null,
-                        fields: sectionFields,
+                        fields: newInstanceFields,
                         isNotApplicable: false,
                     };
                     return {
@@ -2046,6 +2047,8 @@ const Page = () => {
                                                                     <Grid xs={12} md={12}>
                                                                         <Stack spacing={2}>
                                                                             <Grid container spacing={3}>
+                                                                               Instance FIelds:  {JSON.stringify(instanceFields)}
+                                                                               Instance:  {JSON.stringify(instances)}
                                                                                 {instanceFields.map((field, fieldIndex) => {
                                                                                     // Create unique field name with instance number
                                                                                     const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
