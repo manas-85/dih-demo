@@ -543,7 +543,7 @@ const Page = () => {
 
             const allMediaFiles = incomingFields.filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture).map(x => x.value);
             const concatenatedArray: MediaFile[] = allMediaFiles.flat();
-            concatenatedArray.forEach(x => x.id = '');
+            concatenatedArray.forEach(x => x.id = null);
             return concatenatedArray as MediaFile[];
 
         };
