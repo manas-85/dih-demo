@@ -360,7 +360,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         <Skeleton width="100%" height={52}/>
                     ) : typeId == FieldType.Dropdown ? (
                         <>
-                            <>{JSON.stringify(selectedOptions)},{JSON.stringify(defaultSelectedOptions)},{JSON.stringify(value)}</>
+                            {/*<>{JSON.stringify(selectedOptions)},{JSON.stringify(defaultSelectedOptions)},{JSON.stringify(value)}</>*/}
                             <Autocomplete
                                 freeSolo={freeSolo}
                                 multiple={allowMultiSelect}
@@ -794,7 +794,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
                                     </Button>
 
-                                    {JSON.stringify(value)}
+                                    {/*{JSON.stringify(value)}*/}
                                     {value && value.length ? (
                                         <Box mt={1} mb={1}>
                                             {Array.isArray(value) ? (
