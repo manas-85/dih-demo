@@ -885,6 +885,10 @@ const Page = () => {
                 maxLength: dataType?.maxLength,
                 instanceNumber: instanceNumber,
                 originalFieldId: field.id,
+      fileExtension: dataType?.allowedMediaTypes ?? null,
+      fileSize: dataType.maxFileSizeMB,
+      maxValue: dataType.maxValue,
+      minValue: dataType.minValue,
                 allowMultiSelect: dropdownGroup?.allowMultiSelect ?? false,
                 selectedOptions: selectedOptions, // Current dropdown selection(s)
                 defaultSelectedOptions: defaultSelectedOptions, // Default dropdown selection(s)
@@ -1163,8 +1167,7 @@ const Page = () => {
         } else {
             setOnEmptySave(false);
             setDialogOpen(true);
-            console.log('All required fields are filled. Proceeding to save.');
-            localStorage.setItem('isEdit', JSON.stringify(false));
+
             //router.push(paths.dashboard.locations.summary.index);
         }
     };
@@ -1271,11 +1274,17 @@ const Page = () => {
 
         /**
          *
-         * @param incomingFields
+         * @param fields
+         * @param formikValues
          */
-        const createMediaLockup = (incomingFields: FieldsMapper[]) => {
-
-            const allMediaFiles = incomingFields.filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture).map(x => x.value);
+        const createMediaLockup = (fields: FieldsMapper[], formikValues: FormikValuesExtended) => {
+            debugger;
+            const allMediaFiles = fields
+                .filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture)
+                .map(field => {
+                    const fieldValue = formikValues[field.name];
+                    return fieldValue || [];
+                });
             const concatenatedArray = allMediaFiles.flat();
             return concatenatedArray as MediaFile[];
 
@@ -1293,7 +1302,7 @@ const Page = () => {
             return concatenatedArray as MediaFile[];
         };
 
-        const systemFieldMedia = createMediaLockup(systemDefinedFields);
+        const systemFieldMedia = createMediaLockup(systemDefinedFields, formikSystemDefined.values as FormikValuesExtended);
         const userFieldMediaNonRepeatable = createMediaLockupFromFormik(nonRepeatableFields, formikNonRepeatable.values as FormikValuesExtended);
         const userFieldMediaRepeatable = createMediaLockupFromFormik(repeatableFields, formikRepeatable.values as FormikValuesExtended);
         const userFieldMedia = [...userFieldMediaNonRepeatable, ...userFieldMediaRepeatable];
@@ -1324,6 +1333,9 @@ const Page = () => {
             const responseUpdateLocation = await locationsApi.updateLocation(currentLocationId, payload);
             console.info(responseUpdateLocation);
             showSnackbar('success', 'The location has been updated successfully.');
+            localStorage.setItem('isEdit', JSON.stringify(false));
+            
+
         } catch (error) {
             console.error('❌ Error fetching location details:', error);
             // Handle error appropriately
@@ -1744,6 +1756,7 @@ const Page = () => {
 
                                                                 <CustomEditableInputFields
                                                                     loadingState={loading}
+                                                                    id={field.id}
                                                                     key={index}
                                                                     inputLabel={field?.label}
                                                                     value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
@@ -1847,6 +1860,7 @@ const Page = () => {
                                                                                     return (
                                                                                         <CustomEditableInputFields
                                                                                             loadingState={loading}
+                                                                                            id={field.id}
                                                                                             key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
                                                                                             inputLabel={field?.label}
                                                                                             value={(formikNonRepeatable.values as FormikValuesExtended)[uniqueFieldName]}
@@ -1950,6 +1964,7 @@ const Page = () => {
                                                                                     const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
                                                                                     return (
                                                                                         <CustomEditableInputFields
+                                                                                            id={field.id}
                                                                                             loadingState={loading}
                                                                                             key={`${section.id}-${field.id}-instance-${instance.instanceNumber}-field-${fieldIndex}`}
                                                                                             inputLabel={field?.label}
