@@ -33,6 +33,13 @@ import {
   faCheck,
   faMemoCircleInfo,
   faServer,
+  faClock,
+  faInputNumeric,
+  faFile,
+  faEnvelope,
+  faPhone,
+  faGlobe,
+  faText,
 } from '@fortawesome/pro-regular-svg-icons';
 import { Avatar, SvgIcon, Switch, Tooltip, Menu, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Snackbar } from '@mui/material';
 import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-types';
@@ -136,6 +143,33 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       try {
         hasFetchedDataTypes.current = true;
         const dataTypes = await LocationTypeAPI.fetchAllDataTypes();
+        const fieldTypes2 = [
+          { value: 'alphanumeric', label: 'Alphanumeric Text', icon: faText },
+          { value: 'date', label: 'Date', icon: faCalendar },
+          { value: 'datetime', label: 'Date & Time', icon: faClock },
+          { value: 'time', label: 'Time', icon: faClock },
+          { value: 'dropdown', label: 'Dropdown', icon: faList },
+          { value: 'image', label: 'Image', icon: faImage },
+          { value: 'picture', label: 'Picture', icon: faImage },
+          { value: 'user', label: 'User picker', icon: faUser },
+          { value: 'location', label: 'Location', icon: faMapMarkerAlt },
+          { value: 'latitude', label: 'Latitude', icon: faGlobe },
+          { value: 'longitude', label: 'Longitude', icon: faGlobe },
+          { value: 'number', label: 'Number', icon: faInputNumeric },
+          { value: 'email', label: 'Email', icon: faEnvelope },
+          { value: 'phone', label: 'Phone Number', icon: faPhone },
+          { value: 'document', label: 'Document', icon: faFile },
+          { value: 'text', label: 'Text', icon: faText },
+        ];
+        dataTypes.map(type => {
+          const fieldType = fieldTypes2.find(ft => ft.value === type.typeName);
+          if (fieldType) {
+            type.icon = fieldType.icon;
+          } else {
+            // Fallback icon for any field types not in our list
+            type.icon = faEdit;
+          }
+        });
         setFieldTypes(dataTypes);
       } catch (error) {
         // Reset the flag on error so it can be retried
@@ -1539,6 +1573,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                       {fieldTypes.map(type => (
                         <MenuItem key={type.id} value={type.id}>
                           <Stack direction='row' alignItems='center' spacing={1}>
+                            <FontAwesomeIcon icon={type.icon} />
                             <Typography>{type.displayName}</Typography>
                           </Stack>
                         </MenuItem>
