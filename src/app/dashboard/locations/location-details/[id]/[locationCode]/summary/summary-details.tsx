@@ -570,7 +570,8 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   </Stack>
                 </Stack>
                 <Divider />
-                <Stack height='100%' direction='row' spacing={2} alignItems='flex-end' justifyContent='space-between'>
+                <Stack height='100%' direction='row' spacing={4} alignItems='flex-start' justifyContent='flex-start' sx={{ mt: 4 }}>
+                  {/* Location Type - Keep as static since it's not in optionalFields */}
                   <Stack gap={0.5}>
                     {loading ? (
                       <Skeleton width={100} height={45} animation='wave' variant='rounded' />
@@ -581,65 +582,38 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                       </>
                     )}
                   </Stack>
-                  <Stack gap={0.5}>
-                    {loading ? (
-                      <Skeleton width={100} height={45} animation='wave' variant='rounded' />
-                    ) : (
-                      <>
-                        <Typography variant='body2'>Region</Typography>
-                        <Typography variant='subtitle2'>
-                          {getValueOrFallback(locationSummary?.optionalFields?.find(field => field.key === 'Region')?.value)}
-                        </Typography>
-                      </>
-                    )}
-                  </Stack>
-                  <Stack gap={0.5}>
-                    {loading ? (
-                      <Skeleton width={100} height={45} animation='wave' variant='rounded' />
-                    ) : (
-                      <>
-                        <Typography variant='body2'>City</Typography>
-                        <Typography variant='subtitle2'>
-                          {getValueOrFallback(locationSummary?.optionalFields?.find(field => field.key === 'City')?.value)}
-                        </Typography>
-                      </>
-                    )}
-                  </Stack>
-                  <Stack gap={0.5}>
-                    {loading ? (
-                      <Skeleton width={100} height={45} animation='wave' variant='rounded' />
-                    ) : (
-                      <>
-                        <Typography variant='body2'>State</Typography>
-                        <Typography variant='subtitle2'>
-                          {getValueOrFallback(locationSummary?.optionalFields?.find(field => field.key === 'State')?.value)}
-                        </Typography>
-                      </>
-                    )}
-                  </Stack>
-                  <Stack gap={0.5}>
-                    {loading ? (
-                      <Skeleton width={100} height={45} animation='wave' variant='rounded' />
-                    ) : (
-                      <>
-                        <Typography variant='body2'>Location Owner</Typography>
-                        <Stack alignItems='center' gap={1} direction='row'>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: '#C9C9FF',
-                            }}
-                            {...stringAvatar(getValueOrFallback(locationSummary?.optionalFields?.find(field => field.key === 'Owner')?.value))}
-                          />
-                          <Typography variant='subtitle2'>
-                            {getValueOrFallback(locationSummary?.optionalFields?.find(field => field.key === 'Owner')?.value)}
-                          </Typography>
+
+                  {/* Dynamic optional fields */}
+                  {loading
+                    ? // Show skeleton placeholders for optional fields
+                      Array.from({ length: 4 }).map((_, index) => (
+                        <Stack key={index} gap={0.25}>
+                          <Skeleton width={100} height={45} animation='wave' variant='rounded' />
                         </Stack>
-                      </>
-                    )}
-                  </Stack>
+                      ))
+                    : locationSummary?.optionalFields
+                        ?.filter(field => field.key !== 'Location Picture' && field.key !== 'Supporting Document')
+                        ?.map((field, index) => (
+                          <Stack key={field.key || index} gap={0.5}>
+                            <Typography variant='body2'>{field.key}</Typography>
+                            {field.key === 'Manager' || field.key === 'Location Owner' ? (
+                              <Stack alignItems='center' gap={1} direction='row'>
+                                <Avatar
+                                  sx={{
+                                    width: '25px',
+                                    height: '25px',
+                                    fontSize: '12px',
+                                    backgroundColor: '#C9C9FF',
+                                  }}
+                                  {...stringAvatar(getValueOrFallback(field.value))}
+                                />
+                                <Typography variant='subtitle2'>{getValueOrFallback(field.value)}</Typography>
+                              </Stack>
+                            ) : (
+                              <Typography variant='subtitle2'>{getValueOrFallback(field.value)}</Typography>
+                            )}
+                          </Stack>
+                        ))}
                   {/* <Stack gap={0.5}>
                     {loading ? (
                       <Skeleton width={100} height={45} animation='wave' variant='rounded' />
