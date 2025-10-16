@@ -1281,8 +1281,22 @@ const Page = () => {
 
         };
 
+        // Create media lookup from Formik instances instead of stale state
+        const createMediaLockupFromFormik = (fields: FieldsMapperWithInstance[], formikValues: FormikValuesExtended) => {
+            const allMediaFiles = fields
+                .filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture)
+                .map(field => {
+                    const fieldValue = formikValues[field.name + '_instance_' + (field.instanceNumber || 1)];
+                    return fieldValue || [];
+                });
+            const concatenatedArray = allMediaFiles.flat();
+            return concatenatedArray as MediaFile[];
+        };
+
         const systemFieldMedia = createMediaLockup(systemDefinedFields);
-        const userFieldMedia = createMediaLockup(userDefinedFieldsFromAPI);
+        const userFieldMediaNonRepeatable = createMediaLockupFromFormik(nonRepeatableFields, formikNonRepeatable.values as FormikValuesExtended);
+        const userFieldMediaRepeatable = createMediaLockupFromFormik(repeatableFields, formikRepeatable.values as FormikValuesExtended);
+        const userFieldMedia = [...userFieldMediaNonRepeatable, ...userFieldMediaRepeatable];
 
         const allFieldsMedia = [...systemFieldMedia, ...userFieldMedia];
         const responseUpdate = formikSystemDefined.values;
