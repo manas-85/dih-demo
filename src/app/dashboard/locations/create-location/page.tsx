@@ -1,5 +1,5 @@
 'use client';
-
+import { ulid } from 'ulid';
 import React, { useCallback, useEffect, useState, useRef, RefObject } from 'react';
 import * as Yup from 'yup';
 import { useFormik, FormikHelpers, FormikValues } from 'formik';
@@ -369,6 +369,7 @@ const Page = () => {
         instanceGroups[instanceNum].push(field);
       });
 
+      debugger;
       // Create instances array
       const instances = Object.keys(instanceGroups)
         .map(Number)
@@ -384,8 +385,11 @@ const Page = () => {
             const isDropdownField = field.options && field.options.length > 0;
             const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
 
+            debugger;
             return {
-              locationFieldTemplateId: field.locationFieldTemplateId || field.id,
+              locationFieldTemplateId: field.locationFieldTemplateId,
+              id: ulid(),
+              originalId: field.id,
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
@@ -394,6 +398,7 @@ const Page = () => {
 
           return {
             instanceNumber: instanceNumber,
+            id: ulid(),
             instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
             isNotApplicable: false,
             fields: fields,
@@ -402,6 +407,7 @@ const Page = () => {
 
       return {
         locationSectionTemplateId: section.id,
+        id: ulid(),
         isNotApplicable: false,
         instances: instances,
       };
@@ -577,10 +583,34 @@ const Page = () => {
       const systemFieldMedia = createMediaLockup(systemDefinedFields);
       const userFieldMedia = createMediaLockup(userDefinedFields);
 
-      const allFieldsMedia = [...systemFieldMedia, ...userFieldMedia];
+      let allFieldsMedia = [...systemFieldMedia, ...userFieldMedia];
 
       // Map form data to API payload format
-      const payload: CreateLocationRequest = mapFormDataToPayload();
+      let payload: CreateLocationRequest = mapFormDataToPayload();
+
+      // Update allFieldsMedia with matching field IDs from payload
+      allFieldsMedia = allFieldsMedia.map(media => {
+        // Search through all sections, instances, and fields in payload
+        for (const section of payload?.sections) {
+          for (const instance of section?.instances) {
+            for (const field of instance?.fields) {
+              // Type assertion: field has id and originalId properties added dynamically in mapFormDataToPayload
+              const fieldWithIds = field as any;
+
+              // Check if locationFieldTemplateId and locationFieldResponseId match
+              if (media.locationFieldTemplateId == fieldWithIds.locationFieldTemplateId && media.locationFieldResponseId == fieldWithIds.originalId) {
+                // Update locationFieldResponseId with the new field id
+                return {
+                  ...media,
+                  locationFieldResponseId: fieldWithIds.id,
+                };
+              }
+            }
+          }
+        }
+        // Return original media if no match found
+        return media;
+      });
 
       // Populate system defined fields efficiently
       populateSystemDefinedPayload(payload, systemFieldMap);
@@ -588,6 +618,7 @@ const Page = () => {
       // Set category and type IDs
       payload.locationCategoryId = selectedCategory.id;
       payload.locationTypeId = selectedType.id;
+
       payload.locationMedia = allFieldsMedia;
 
       console.log('Mapped payload:', JSON.stringify(payload, null, 2));
@@ -630,10 +661,11 @@ const Page = () => {
   });
 
   // Mapper function to transform Field[] to FieldsMapper[]
-  const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number): FieldsMapperWithInstance[] => {
+  const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number, instanceUlid?: string): FieldsMapperWithInstance[] => {
     debugger;
     return fields.map(field => ({
-      id: field.id,
+      id: instanceNumber ? instanceUlid : field.id,
+      locationFieldTemplateId: field.id,
       label: field.fieldAlias || field.displayName || '',
       value: '', // Default empty value
       required: field.isRequired ?? false,
@@ -653,8 +685,6 @@ const Page = () => {
       maxLength: field.dataType?.maxLength,
       instanceNumber: instanceNumber,
       originalFieldId: field.id,
-      locationFieldTemplateId: field.locationFieldTemplateId,
-
     }));
   };
 
@@ -664,14 +694,23 @@ const Page = () => {
     const newInstanceNumber = currentInstanceCount + 1;
 
     // Check repeat limit
-    if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
-      showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+    // if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
+    //   showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+    //   return;
+    // }
+
+    // Check repeat limit
+    // if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
+    if (section.repeatLimit && newInstanceNumber > 10) {
+      // showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+      showSnackbar('warning', `Maximum of 10 instances allowed for this section.`);
       return;
     }
 
     // Get the original fields for this section
     const sectionFields = section.fields?.filter(field => field.isActive) || [];
-    const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber);
+    const instanceId = ulid();
+    const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, instanceId);
 
     // Add section information to each field
     newInstanceFields.forEach(field => {
@@ -728,15 +767,17 @@ const Page = () => {
         const systemDefinedFields = systemDefinedSection.fields;
         const visibleSystemDefinedFields = systemDefinedFields.filter(x => x.isActive == true);
         setSystemDefinedFields(mapFieldsToFieldsMapper(visibleSystemDefinedFields));
-
         const userDefinedSections = configData.sections.filter(x => x.isSystemDefined != true);
+
         // Process user-defined sections and their fields
         const allUserDefinedFields: FieldsMapperWithInstance[] = [];
         const initialSectionInstances: { [sectionId: string]: number } = {};
+
         userDefinedSections.forEach(section => {
           if (section.isActive && section.fields) {
             const sectionFields = section.fields.filter(field => field.isActive);
-            const mappedFields = mapFieldsToFieldsMapper(sectionFields, 1); // Start with instance 1
+            let copId = ulid();
+            const mappedFields = mapFieldsToFieldsMapper(sectionFields, 1, copId); // Start with instance 1
             // Add section information to each field
             mappedFields.forEach(field => {
               field.sectionId = section.id;

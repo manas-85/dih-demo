@@ -273,7 +273,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         storagePath: item,
                         filePath: item,
                         isDeleted: false,
-                        
+
                     } : item,
                 );
                 const newValue = [...normalizedCurrentValue, ...uploadedFiles];
@@ -284,7 +284,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         locationFieldTemplateId: locationFieldTemplateId as string,
                         name: inputFieldName,
                         value: newValue,
-                       
+
                     },
                 });
 
@@ -314,7 +314,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
         onChange({
             target: {
-                
+
                 locationFieldTemplateId: locationFieldTemplateId as string,
                 locationFieldResponseId: id as string,
                 name: inputFieldName,
@@ -368,8 +368,8 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         <Skeleton width="100%" height={52}/>
                     ) : typeId == FieldType.Dropdown ? (
                         <>
-                            <>{JSON.stringify(id)}</>
-                            <>{JSON.stringify(locationFieldTemplateId)}</>
+                            {/*<>{JSON.stringify(id)}</>*/}
+                            {/*<>{JSON.stringify(locationFieldTemplateId)}</>*/}
 
                             <Autocomplete
                                 freeSolo={freeSolo}
@@ -804,8 +804,8 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
                                     </Button>
 
-                                    <>{JSON.stringify(id)}</>
-                                    <>{JSON.stringify(locationFieldTemplateId)}</>
+                                    {/*<>{JSON.stringify(id)}</>*/}
+                                    {/*<>{JSON.stringify(locationFieldTemplateId)}</>*/}
                                     {value && value.length ? (
                                         <Box mt={1} mb={1}>
                                             {Array.isArray(value) ? (

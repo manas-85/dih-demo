@@ -397,6 +397,7 @@ export interface LocationInstance {
   instanceName?: string;
   isNotApplicable?: boolean;
   fields: LocationField[];
+  OriginalId: string;
 }
 
 export interface LocationField {
@@ -479,7 +480,7 @@ export interface DropdownSelection {
 export class MediaFile {
   id?: string;
   locationFieldTemplateId?: string;
-  locationFieldResponseId?:string;
+  locationFieldResponseId?: string;
   fileName?: string;
   fileSize?: number;
   mimeType?: string;
@@ -497,7 +498,7 @@ export class MediaFile {
   createdAt?: Date;
 
   isDeleted?: boolean;
-  objectName?:string;
+  objectName?: string;
 }
 
 export interface UpdateLocationRequest {
