@@ -64,6 +64,8 @@ import AddIcon from '@mui/icons-material/Add';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';
 import { FieldType } from '@/types/field-types';
+import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
+import { FireplaceRounded } from '@mui/icons-material';
 
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
@@ -515,6 +517,7 @@ const Page = () => {
   };
 
   const handleCreate = async () => {
+    console.log('formikSystemDefined', formikSystemDefined);
     if (hasEmptyFields) {
       console.log('Some required fields are still empty.');
 
@@ -624,6 +627,7 @@ const Page = () => {
       maxLength: field.dataType?.maxLength,
       instanceNumber: instanceNumber,
       originalFieldId: field.id,
+      isSearchable: field.isSearchable ?? false,
     }));
   };
 
@@ -790,7 +794,31 @@ const Page = () => {
       setOnEmptySave(false);
     }
   }, [isMounted, setComponent, hasEmptyFields, onEmptySave, systemDefinedFields, userDefinedFields]);
-
+  const [searchInputValue, setSearchInputValue] = useState('');
+  const transformDropdownResponse = (response: any) => {
+    if (response.values && Array.isArray(response.values)) {
+      return {
+        data: response.values.map((item: any) => ({
+          id: item.id,
+          label: item.displayText,
+          value: item.value,
+          sortOrder: item.sortOrder,
+          isActive: item.isActive,
+          ...item,
+        })),
+        meta: {
+          pagination: {
+            page: 1,
+            limit: response.values.length,
+            total: response.values.length,
+            totalPages: 1,
+          },
+          timestamp: new Date().toISOString(),
+        },
+        errors: response.errors,
+      };
+    }
+  };
   return (
     <>
       <Box
@@ -902,43 +930,103 @@ const Page = () => {
                                 {systemDefinedFields.map((field, index) => {
                                   return (
                                     <>
-                                      <CustomEditableInputFields
-                                        id={field.id}
-                                        loadingState={false}
-                                        key={index}
-                                        inputLabel={field.label}
-                                        value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                        inputFieldName={field.name}
-                                        required={field.required}
-                                        maxLength={field.maxLength}
-                                        isMaxLength={!!field.maxLength}
-                                        readOnly={true}
-                                        gridWidthLG={4}
-                                        gridWidthMD={6}
-                                        gridWidthXS={12}
-                                        onEnterPress={handleEnterPress(
-                                          field.label,
-                                          (formikSystemDefined.values as FormikValuesExtended)[field.name],
-                                          index,
-                                          false
-                                        )}
-                                        onChange={event => {
-                                          formikSystemDefined.handleChange(event);
-                                          handleFieldBlur(field.label, event.target.value, index, false);
-                                        }}
-                                        onBlur={formikSystemDefined.handleBlur}
-                                        error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                        options={field?.options} // Add this line to pass options
-                                        freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
-                                        helperText={field?.hintText}
-                                        onInputChange={field?.freeSolo ? handleInputChange : undefined}
-                                        onClearInput={field?.freeSolo ? handleClearInput : undefined}
-                                        type={field.type}
-                                        typeId={field?.typeId}
-                                        validationPattern={field?.validationPattern}
-                                        fileExtension={field?.fileExtension}
-                                        maxFileSize={field?.fileSize}
-                                      />
+                                      {field.isSearchable ? (
+                                        <Grid xs={12} md={6} lg={4}>
+                                          <CustomApiSearchDropdown
+                                            apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search?searchText=${searchInputValue}`}
+                                            label={field.label}
+                                            placeholder={field.hintText}
+                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                            onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
+                                              console.log('api search dropdown value', value);
+                                              // Set the value in Formik for the specific field
+                                              formikSystemDefined.setFieldValue(field.name, value, false);
+                                              handleFieldBlur(field.label, value, index, false);
+                                            }}
+                                            onBlur={() => {
+                                              // Mark the field as touched when user leaves the dropdown
+                                              formikSystemDefined.setFieldTouched(field.name, true);
+                                            }}
+                                            onInputChange={setSearchInputValue}
+                                            defaultOptions={field.options?.map(option => ({
+                                              id: option.id,
+                                              label: option.name,
+                                              value: option.id,
+                                            }))}
+                                            minSearchLength={2}
+                                            debounceMs={500}
+                                            maxResults={20}
+                                            onError={error => console.error('Search error:', error)}
+                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                            required={field.required}
+                                            helperText={field.hintText}
+                                            showSearchIcon={true}
+                                            transformResponse={transformDropdownResponse}
+                                            sx={{
+                                              '& .MuiOutlinedInput-root': {
+                                                borderRadius: '8px',
+                                                backgroundColor: '#ffffff',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                  borderColor: '#d1d5db',
+                                                },
+                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                  borderColor: '#3b82f6',
+                                                  borderWidth: '2px',
+                                                },
+                                              },
+                                              '& .MuiInputLabel-root': {
+                                                color: '#6b7280',
+                                                '&.Mui-focused': {
+                                                  color: '#3b82f6',
+                                                },
+                                              },
+                                              '& .MuiFormHelperText-root': {
+                                                color: '#6b7280',
+                                                fontSize: '0.75rem',
+                                                marginTop: '4px',
+                                              },
+                                            }}
+                                          />
+                                        </Grid>
+                                      ) : (
+                                        <CustomEditableInputFields
+                                          id={field.id}
+                                          loadingState={false}
+                                          key={index}
+                                          inputLabel={field.label}
+                                          value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                          inputFieldName={field.name}
+                                          required={field.required}
+                                          maxLength={field.maxLength}
+                                          isMaxLength={!!field.maxLength}
+                                          readOnly={true}
+                                          gridWidthLG={4}
+                                          gridWidthMD={6}
+                                          gridWidthXS={12}
+                                          onEnterPress={handleEnterPress(
+                                            field.label,
+                                            (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                            index,
+                                            false
+                                          )}
+                                          onChange={event => {
+                                            formikSystemDefined.handleChange(event);
+                                            handleFieldBlur(field.label, event.target.value, index, false);
+                                          }}
+                                          onBlur={formikSystemDefined.handleBlur}
+                                          error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                          options={field?.options} // Add this line to pass options
+                                          freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                          helperText={field?.hintText}
+                                          onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                          onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                          type={field.type}
+                                          typeId={field?.typeId}
+                                          validationPattern={field?.validationPattern}
+                                          fileExtension={field?.fileExtension}
+                                          maxFileSize={field?.fileSize}
+                                        />
+                                      )}
                                     </>
                                   );
                                 })}
