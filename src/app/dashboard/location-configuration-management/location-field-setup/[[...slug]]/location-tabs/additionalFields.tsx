@@ -41,7 +41,19 @@ import {
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { faArrowRight, faCheck, faChevronDown, faChevronUp, faEdit, faGear, faLock, faPencil, faTimes, faTrash } from '@fortawesome/pro-light-svg-icons';
+import {
+  faArrowRight,
+  faCheck,
+  faChevronDown,
+  faChevronUp,
+  faEdit,
+  faGear,
+  faLock,
+  faPencil,
+  faTimes,
+  faTrash,
+  faTriangleExclamation,
+} from '@fortawesome/pro-light-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
@@ -55,6 +67,7 @@ import {
   LocationTypeCategory,
   Section,
 } from '@/types/location-types';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 
 const initialFields = [
   {
@@ -1139,7 +1152,19 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                   ) : (
                     // Normal chip display
                     <>
-                      <Tooltip title={selectedChipView == view.name && hasUnsavedChanges ? 'Unsaved changes' : ''} arrow>
+                      <Tooltip
+                        title={(() => {
+                          const tooltips = [];
+                          if (view.isDefault) {
+                            tooltips.push('Default category');
+                          }
+                          if (selectedChipView == view.name && hasUnsavedChanges) {
+                            tooltips.push('Unsaved changes');
+                          }
+                          return tooltips.join(' • ');
+                        })()}
+                        arrow
+                      >
                         <Chip
                           label={view.label || view.name}
                           icon={selectedChipView == view.name && hasUnsavedChanges ? <DriveFileRenameOutlineIcon /> : undefined}
@@ -1195,6 +1220,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                     variant='outlined'
                     size='small'
                     placeholder='Enter category name'
+                    inputProps={{ maxLength: 50 }}
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '20px',
@@ -1713,32 +1739,30 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       </Dialog>
 
       {/* Unsaved Changes Dialog */}
-      <Dialog
-        open={isUnsavedChangesDialogOpen}
+      <CustomDialog
+        id='unsaved-changes-dialog-title'
+        isOpen={isUnsavedChangesDialogOpen}
         onClose={handleCancelSwitch}
-        maxWidth='sm'
-        fullWidth
-        aria-labelledby='unsaved-changes-dialog-title'
-        aria-describedby='unsaved-changes-dialog-description'
-      >
-        <DialogTitle id='unsaved-changes-dialog-title'>Unsaved Changes</DialogTitle>
-        <DialogContent>
-          <Typography variant='body1' id='unsaved-changes-dialog-description'>
-            You have unsaved changes in the current category. What would you like to do?
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ padding: 2, gap: 1 }}>
-          <Button onClick={handleCancelSwitch} variant='outlined' color='inherit' disabled={isSavingDraft}>
-            Cancel
-          </Button>
-          <Button onClick={handleDiscardAndSwitch} variant='outlined' color='error' disabled={isSavingDraft}>
-            Discard Changes
-          </Button>
-          <Button onClick={handleSaveAndSwitch} variant='contained' color='primary' autoFocus disabled={isSavingDraft}>
-            {isSavingDraft ? 'Saving...' : 'Save as Draft'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        icon={faTriangleExclamation}
+        iconBackgroundColor='warning.main'
+        title={'Unsaved Changes'}
+        content={'You have unsaved changes in the current category. What would you like to do?'}
+        button1Text={'Cancel'}
+        button2Text={'Discard Changes'}
+        button3Text={isSavingDraft ? 'Saving...' : 'Save as Draft'}
+        button1Disabled={isSavingDraft}
+        button2Disabled={isSavingDraft}
+        button3Disabled={isSavingDraft}
+        Button1={() => {
+          handleCancelSwitch();
+        }}
+        Button2={async () => {
+          handleDiscardAndSwitch();
+        }}
+        Button3={() => {
+          handleSaveAndSwitch();
+        }}
+      />
     </>
   );
 };
