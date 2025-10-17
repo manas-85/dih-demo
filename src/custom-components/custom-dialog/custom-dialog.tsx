@@ -1,16 +1,6 @@
 // CustomDialog.tsx
 import React, { FC } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Stack,
-  Box,
-  SvgIcon,
-  Typography,
-  Theme,
-} from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, Stack, Box, SvgIcon, Typography, Theme } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import 'src/custom-components/custom-dialog/dialog.css';
@@ -32,12 +22,17 @@ interface CustomDialogProps {
     | 'warning.main'
     | string;
   title: string;
-  id?:string;
+  id?: string;
   content: string | React.ReactNode;
   button1Text: string;
   button2Text?: string;
+  button3Text?: string;
+  button1Disabled?: boolean;
+  button2Disabled?: boolean;
+  button3Disabled?: boolean;
   Button1: () => void;
-  Button2: () => void;
+  Button2?: () => void;
+  Button3?: () => void;
 }
 
 const CustomDialog: FC<CustomDialogProps> = ({
@@ -49,17 +44,22 @@ const CustomDialog: FC<CustomDialogProps> = ({
   content,
   button1Text,
   button2Text,
+  button3Text,
+  button1Disabled = false,
+  button2Disabled = false,
+  button3Disabled = false,
   Button1,
   Button2,
+  Button3,
 }) => {
   return (
     <>
       <Dialog
         open={isOpen}
         onClose={onClose}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
-        maxWidth="sm"
+        aria-labelledby='alert-dialog-title'
+        aria-describedby='alert-dialog-description'
+        maxWidth='sm'
         fullWidth
         PaperProps={{
           sx: {
@@ -67,17 +67,9 @@ const CustomDialog: FC<CustomDialogProps> = ({
           },
         }}
       >
-        <Stack
-          alignItems="center"
-          gap={2}
-          justifyContent="space-between"
-          sx={{ margin: 'auto', padding: 3, width: '100%' }}
-        >
+        <Stack alignItems='center' gap={2} justifyContent='space-between' sx={{ margin: 'auto', padding: 3, width: '100%' }}>
           {icon && iconBackgroundColor && (
-            <Stack
-              className="iconBg"
-              sx={{ backgroundColor: iconBackgroundColor }}
-            >
+            <Stack className='iconBg' sx={{ backgroundColor: iconBackgroundColor }}>
               <SvgIcon sx={{ color: 'white', fontSize: '55px', margin: 'auto' }}>
                 <FontAwesomeIcon icon={icon} />
               </SvgIcon>
@@ -91,12 +83,9 @@ const CustomDialog: FC<CustomDialogProps> = ({
                 justifyContent: 'center',
               }}
             >
-              <Typography variant="h5">{title}</Typography>
+              <Typography variant='h5'>{title}</Typography>
               {typeof content === 'string' ? (
-                <Typography
-                  variant="body2"
-                  fontWeight={500}
-                >
+                <Typography variant='body2' fontWeight={500}>
                   {content}
                 </Typography>
               ) : (
@@ -107,29 +96,41 @@ const CustomDialog: FC<CustomDialogProps> = ({
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Stack
-              direction="row"
-              spacing={2}
-            >
+            <Stack direction='row' spacing={2}>
               <Button
                 onClick={() => {
                   onClose();
                   Button1();
                 }}
-                color="inherit"
+                color='inherit'
+                disabled={button1Disabled}
               >
                 {button1Text}
               </Button>
-              <Button
-                component="a"
-                autoFocus
-                onClick={() => {
-                  Button2();
-                }}
-                variant="contained"
-              >
-                {button2Text}
-              </Button>
+              {button2Text && Button2 && (
+                <Button
+                  onClick={() => {
+                    Button2();
+                  }}
+                  variant='outlined'
+                  disabled={button2Disabled}
+                >
+                  {button2Text}
+                </Button>
+              )}
+              {button3Text && Button3 && (
+                <Button
+                  component='a'
+                  autoFocus
+                  onClick={() => {
+                    Button3();
+                  }}
+                  variant='contained'
+                  disabled={button3Disabled}
+                >
+                  {button3Text}
+                </Button>
+              )}
             </Stack>
           </DialogActions>
         </Stack>
