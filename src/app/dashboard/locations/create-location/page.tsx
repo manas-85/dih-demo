@@ -380,7 +380,7 @@ const Page = () => {
             const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
 
             return {
-              locationFieldTemplateId: field.originalFieldId || field.id,
+              locationFieldTemplateId: field.locationFieldTemplateId || field.id,
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
@@ -536,10 +536,31 @@ const Page = () => {
      * @param incomingFields
      */
     const createMediaLockup = (incomingFields: FieldsMapper[]) => {
-      const allMediaFiles = incomingFields.filter(x => x.typeId == FieldType.Document || x.typeId == FieldType.Picture).map(x => x.value);
-      const concatenatedArray: MediaFile[] = allMediaFiles.flat();
-      concatenatedArray.forEach(x => (x.id = null));
-      return concatenatedArray as MediaFile[];
+      if (!incomingFields || !Array.isArray(incomingFields)) {
+        return [];
+      }
+
+      const allMediaFiles = incomingFields
+        .filter(x => x?.typeId === FieldType.Document || x?.typeId === FieldType.Picture)
+        .map(x => x.value)
+        .filter(value => value && typeof value != 'string' && typeof value == 'object');
+
+      const concatenatedArray: MediaFile[] = allMediaFiles.flat().filter(Boolean);
+
+      const filteredArray = concatenatedArray.filter(x => {
+        if (x && typeof x == 'object') {
+          // If isDeleted is true, only include if it has a valid id
+          if (x.isDeleted === true) {
+            return x.id != null && x.id !== undefined;
+          }
+          // For non-deleted items, set id to null and include them
+          x.id = null;
+          return true;
+        }
+        return false;
+      });
+
+      return filteredArray;
     };
 
     try {
@@ -572,6 +593,7 @@ const Page = () => {
       setNewLocationCode(locationCreationResponse.locationCode ?? '');
       setDialogOpen(true);
     } catch (error) {
+      console.info(error);
       const statusCode = error?.status;
       const errorMessage = extractErrorMessage(error);
 
@@ -627,6 +649,8 @@ const Page = () => {
       maxLength: field.dataType?.maxLength,
       instanceNumber: instanceNumber,
       originalFieldId: field.id,
+      locationFieldTemplateId: field.locationFieldTemplateId,
+
       isSearchable: field.isSearchable ?? false,
     }));
   };
@@ -1027,6 +1051,44 @@ const Page = () => {
                                           maxFileSize={field?.fileSize}
                                         />
                                       )}
+                                      <CustomEditableInputFields
+                                        id={field.id}
+                                        locationFieldTemplateId={field.locationFieldTemplateId}
+                                        loadingState={false}
+                                        key={index}
+                                        inputLabel={field.label}
+                                        value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                        inputFieldName={field.name}
+                                        required={field.required}
+                                        maxLength={field.maxLength}
+                                        isMaxLength={!!field.maxLength}
+                                        validationPattern={field?.validationPattern}
+                                        fileExtension={field?.fileExtension}
+                                        maxFileSize={field?.fileSize}
+                                        readOnly={true}
+                                        gridWidthLG={4}
+                                        gridWidthMD={6}
+                                        gridWidthXS={12}
+                                        onEnterPress={handleEnterPress(
+                                          field.label,
+                                          (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                          index,
+                                          false
+                                        )}
+                                        onChange={event => {
+                                          formikSystemDefined.handleChange(event);
+                                          handleFieldBlur(field.label, event.target.value, index, false);
+                                        }}
+                                        onBlur={formikSystemDefined.handleBlur}
+                                        error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                        options={field?.options} // Add this line to pass options
+                                        freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                        helperText={field?.hintText}
+                                        onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                        onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                        type={field.type}
+                                        typeId={field?.typeId}
+                                      />
                                     </>
                                   );
                                 })}
@@ -1100,6 +1162,7 @@ const Page = () => {
                                                     <CustomEditableInputFields
                                                       loadingState={false}
                                                       id={field.id}
+                                                      locationFieldTemplateId={field.locationFieldTemplateId}
                                                       maxValue={field?.maxValue}
                                                       minValue={field?.minValue}
                                                       key={`${section.id}-${field.id}-instance-${instanceNumber}`}

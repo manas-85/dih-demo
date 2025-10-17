@@ -478,9 +478,10 @@ export interface DropdownSelection {
   selectionOrder?: number;
 }
 
-export interface MediaFile {
+export class MediaFile {
   id?: string;
   locationFieldTemplateId?: string;
+  locationFieldResponseId?:string;
   fileName?: string;
   fileSize?: number;
   mimeType?: string;
@@ -498,6 +499,7 @@ export interface MediaFile {
   createdAt?: Date;
 
   isDeleted?: boolean;
+  objectName?:string;
 }
 
 export interface UpdateLocationRequest {
