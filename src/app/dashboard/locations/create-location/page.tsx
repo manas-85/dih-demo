@@ -15,14 +15,7 @@ import { RouterLink } from 'src/components/router-link';
 import { UiContextType } from 'src/providers/ui';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
-import {
-  faLocationCheck,
-  faTriangleExclamation,
-  faSearch,
-  faTimes,
-  faChevronLeft,
-  faChevronRight,
-} from '@fortawesome/pro-light-svg-icons';
+import { faLocationCheck, faTriangleExclamation, faSearch, faTimes, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   Autocomplete,
@@ -71,6 +64,8 @@ import AddIcon from '@mui/icons-material/Add';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';
 import { FieldType } from '@/types/field-types';
+import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
+import { FireplaceRounded } from '@mui/icons-material';
 
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
@@ -227,7 +222,7 @@ const Page = () => {
         ...acc,
         [field.name]: true,
       }),
-      {},
+      {}
     );
     formikInstance.setTouched(touchedFields);
   };
@@ -432,7 +427,7 @@ const Page = () => {
         map[field.name] = field;
         return map;
       },
-      {} as Record<string, FieldsMapper>,
+      {} as Record<string, FieldsMapper>
     );
   };
 
@@ -522,6 +517,7 @@ const Page = () => {
   };
 
   const handleCreate = async () => {
+    console.log('formikSystemDefined', formikSystemDefined);
     if (hasEmptyFields) {
       console.log('Some required fields are still empty.');
 
@@ -655,6 +651,7 @@ const Page = () => {
       originalFieldId: field.id,
       locationFieldTemplateId: field.locationFieldTemplateId,
 
+      isSearchable: field.isSearchable ?? false,
     }));
   };
 
@@ -776,14 +773,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack direction="row" gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
-                  <Link color="text.primary" component={RouterLink} href={paths.dashboard.locations.index} variant="h2">
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.index} variant='h2'>
                     Locations
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 500,
@@ -796,8 +793,8 @@ const Page = () => {
             </>
           }
           showProjectInfo={true}
-          subTitle="Provide the details below to create a location within the system"
-        />,
+          subTitle='Provide the details below to create a location within the system'
+        />
       );
     }
     const emptySystemDefinedFields = systemDefinedFields
@@ -821,7 +818,31 @@ const Page = () => {
       setOnEmptySave(false);
     }
   }, [isMounted, setComponent, hasEmptyFields, onEmptySave, systemDefinedFields, userDefinedFields]);
-
+  const [searchInputValue, setSearchInputValue] = useState('');
+  const transformDropdownResponse = (response: any) => {
+    if (response.values && Array.isArray(response.values)) {
+      return {
+        data: response.values.map((item: any) => ({
+          id: item.id,
+          label: item.displayText,
+          value: item.value,
+          sortOrder: item.sortOrder,
+          isActive: item.isActive,
+          ...item,
+        })),
+        meta: {
+          pagination: {
+            page: 1,
+            limit: response.values.length,
+            total: response.values.length,
+            totalPages: 1,
+          },
+          timestamp: new Date().toISOString(),
+        },
+        errors: response.errors,
+      };
+    }
+  };
   return (
     <>
       <Box
@@ -841,16 +862,15 @@ const Page = () => {
           <Card>
             <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
               <Stack>
-                <Typography variant="h6">Select Location Template</Typography>
-                <Typography variant="body2">Select the desired location template to proceed with location
-                  creation</Typography>
+                <Typography variant='h6'>Select Location Template</Typography>
+                <Typography variant='body2'>Select the desired location template to proceed with location creation</Typography>
               </Stack>
               <Grid mt={1} container spacing={2}>
-                <Stack width="100%">
+                <Stack width='100%'>
                   <Grid xs={12} md={12}>
                     <Stack spacing={2}>
                       <Autocomplete
-                        id="types"
+                        id='types'
                         fullWidth
                         loading={isLoadingTypes}
                         disabled={!!selectedCategory}
@@ -866,11 +886,11 @@ const Page = () => {
                           },
                           '& .MuiInputBase-input': { marginTop: '8px' },
                         }}
-                        renderInput={params => <TextField {...params} fullWidth label="Location Type" />}
+                        renderInput={params => <TextField {...params} fullWidth label='Location Type' />}
                       />
 
                       <Autocomplete
-                        id="categories"
+                        id='categories'
                         fullWidth
                         loading={isLoadingConfiguration}
                         disabled={!selectedType || !!selectedCategory}
@@ -886,7 +906,7 @@ const Page = () => {
                           },
                           '& .MuiInputBase-input': { marginTop: '8px' },
                         }}
-                        renderInput={params => <TextField {...params} fullWidth label="Category" />}
+                        renderInput={params => <TextField {...params} fullWidth label='Category' />}
                       />
                     </Stack>
                   </Grid>
@@ -909,7 +929,7 @@ const Page = () => {
           }}
         >
           <CircularProgress size={40} />
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant='body2' color='text.secondary'>
             Please wait while we load the category configurations...
           </Typography>
         </Box>
@@ -924,9 +944,8 @@ const Page = () => {
                       <Card>
                         <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
                           <Stack>
-                            <Typography variant="h6">System Defined</Typography>
-                            <Typography variant="body2">The system-defined fields containing essential location
-                              details</Typography>
+                            <Typography variant='h6'>System Defined</Typography>
+                            <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
                           </Stack>
                           <Grid mt={1} container spacing={2}>
                             <Stack spacing={2}>
@@ -935,6 +954,103 @@ const Page = () => {
                                 {systemDefinedFields.map((field, index) => {
                                   return (
                                     <>
+                                      {field.isSearchable ? (
+                                        <Grid xs={12} md={6} lg={4}>
+                                          <CustomApiSearchDropdown
+                                            apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search?searchText=${searchInputValue}`}
+                                            label={field.label}
+                                            placeholder={field.hintText}
+                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                            onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
+                                              console.log('api search dropdown value', value);
+                                              // Set the value in Formik for the specific field
+                                              formikSystemDefined.setFieldValue(field.name, value, false);
+                                              handleFieldBlur(field.label, value, index, false);
+                                            }}
+                                            onBlur={() => {
+                                              // Mark the field as touched when user leaves the dropdown
+                                              formikSystemDefined.setFieldTouched(field.name, true);
+                                            }}
+                                            onInputChange={setSearchInputValue}
+                                            defaultOptions={field.options?.map(option => ({
+                                              id: option.id,
+                                              label: option.name,
+                                              value: option.id,
+                                            }))}
+                                            minSearchLength={2}
+                                            debounceMs={500}
+                                            maxResults={20}
+                                            onError={error => console.error('Search error:', error)}
+                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                            required={field.required}
+                                            helperText={field.hintText}
+                                            showSearchIcon={true}
+                                            transformResponse={transformDropdownResponse}
+                                            sx={{
+                                              '& .MuiOutlinedInput-root': {
+                                                borderRadius: '8px',
+                                                backgroundColor: '#ffffff',
+                                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                                  borderColor: '#d1d5db',
+                                                },
+                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                                                  borderColor: '#3b82f6',
+                                                  borderWidth: '2px',
+                                                },
+                                              },
+                                              '& .MuiInputLabel-root': {
+                                                color: '#6b7280',
+                                                '&.Mui-focused': {
+                                                  color: '#3b82f6',
+                                                },
+                                              },
+                                              '& .MuiFormHelperText-root': {
+                                                color: '#6b7280',
+                                                fontSize: '0.75rem',
+                                                marginTop: '4px',
+                                              },
+                                            }}
+                                          />
+                                        </Grid>
+                                      ) : (
+                                        <CustomEditableInputFields
+                                          id={field.id}
+                                          loadingState={false}
+                                          key={index}
+                                          inputLabel={field.label}
+                                          value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                          inputFieldName={field.name}
+                                          required={field.required}
+                                          maxLength={field.maxLength}
+                                          isMaxLength={!!field.maxLength}
+                                          readOnly={true}
+                                          gridWidthLG={4}
+                                          gridWidthMD={6}
+                                          gridWidthXS={12}
+                                          onEnterPress={handleEnterPress(
+                                            field.label,
+                                            (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                            index,
+                                            false
+                                          )}
+                                          onChange={event => {
+                                            formikSystemDefined.handleChange(event);
+                                            handleFieldBlur(field.label, event.target.value, index, false);
+                                          }}
+                                          onBlur={formikSystemDefined.handleBlur}
+                                          error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                          options={field?.options} // Add this line to pass options
+                                          freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                          helperText={field?.hintText}
+                                          onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                          onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                          type={field.type}
+                                          typeId={field?.typeId}
+                                          validationPattern={field?.validationPattern}
+                                          fileExtension={field?.fileExtension}
+                                          maxFileSize={field?.fileSize}
+                                        />
+                                      )}
                                       <CustomEditableInputFields
                                         id={field.id}
                                         locationFieldTemplateId={field.locationFieldTemplateId}
@@ -957,7 +1073,7 @@ const Page = () => {
                                           field.label,
                                           (formikSystemDefined.values as FormikValuesExtended)[field.name],
                                           index,
-                                          false,
+                                          false
                                         )}
                                         onChange={event => {
                                           formikSystemDefined.handleChange(event);
@@ -1016,30 +1132,29 @@ const Page = () => {
                                 <Card>
                                   <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
                                     <Stack>
-                                      <Typography variant="h6">
+                                      <Typography variant='h6'>
                                         {section.displayName || section.sectionName}
                                         {instanceNumber > 1 && ` - Instance ${instanceNumber}`}
                                         {section.isRepeatable && isFirstInstance ? (
-                                          <IconButton onClick={() => createSectionInstance(section.id!, section)}
-                                                      aria-label="add section" size="small">
-                                            <AddCircleOutlineOutlinedIcon fontSize="inherit" />
+                                          <IconButton onClick={() => createSectionInstance(section.id!, section)} aria-label='add section' size='small'>
+                                            <AddCircleOutlineOutlinedIcon fontSize='inherit' />
                                           </IconButton>
                                         ) : null}
                                       </Typography>
 
-                                      <Typography variant="body2">
+                                      <Typography variant='body2'>
                                         {section.description || 'Customized location details based on specific requirements'}
                                       </Typography>
                                     </Stack>
                                     <Grid mt={1} container spacing={2}>
-                                      <Stack width="100%">
+                                      <Stack width='100%'>
                                         <Grid xs={12} md={12}>
                                           <Stack spacing={2}>
                                             <Grid container spacing={3}>
                                               {instanceFields.map((field, fieldIndex) => {
                                                 // Calculate the global index for this field
                                                 const globalIndex = userDefinedFields.findIndex(
-                                                  f => f.name === field.name && f.instanceNumber === field.instanceNumber,
+                                                  f => f.name === field.name && f.instanceNumber === field.instanceNumber
                                                 );
 
                                                 return (
@@ -1063,7 +1178,7 @@ const Page = () => {
                                                         field.label,
                                                         (formikUserDefined.values as FormikValuesExtended)[field.name],
                                                         globalIndex,
-                                                        true,
+                                                        true
                                                       )}
                                                       onChange={event => {
                                                         formikUserDefined.handleChange(event);
@@ -1116,18 +1231,18 @@ const Page = () => {
                               <FontAwesomeIcon icon={faTriangleExclamation} />
                             </SvgIcon>
                             <Stack>
-                              <Typography variant="h6" color={'#F04438'}>
+                              <Typography variant='h6' color={'#F04438'}>
                                 Required Data
                               </Typography>
                               <Typography
-                                variant="body2"
+                                variant='body2'
                                 sx={{
                                   color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                                 }}
                               >
                                 Please complete all mandatory fields to proceed.
                               </Typography>
-                              <Typography variant="body2" sx={{ mt: '5px' }}>
+                              <Typography variant='body2' sx={{ mt: '5px' }}>
                                 Missing data:
                               </Typography>
                             </Stack>
@@ -1142,9 +1257,9 @@ const Page = () => {
                             <Stack gap={1.5}>
                               {emptyFields.map(field => (
                                 // <CustomRouterLink key={field} href={`#${field}`}>
-                                <Stack key={field} direction="row" gap={1} justifyItems="center" alignItems="center">
+                                <Stack key={field} direction='row' gap={1} justifyItems='center' alignItems='center'>
                                   <Typography
-                                    variant="body1"
+                                    variant='body1'
                                     sx={{
                                       //fontWeight: filledFields.includes(field) ? 300 : 500,
                                       fontWeight: 500,
@@ -1166,10 +1281,9 @@ const Page = () => {
 
                                 return (
                                   // <CustomRouterLink key={`${fieldInfo.label}-${index}`} href={`#${fieldInfo.label}`}>
-                                  <Stack key={`${fieldInfo.label}-${index}`} direction="row" gap={1}
-                                         justifyItems="center" alignItems="center">
+                                  <Stack key={`${fieldInfo.label}-${index}`} direction='row' gap={1} justifyItems='center' alignItems='center'>
                                     <Typography
-                                      variant="body1"
+                                      variant='body1'
                                       sx={{
                                         fontWeight: 500,
                                         textDecoration: 'none !important',
@@ -1186,19 +1300,19 @@ const Page = () => {
                               })}
                             </Stack>
                           </Scrollbar>
-                          <Stack direction="row" justifyContent="space-between" alignItems="center">
+                          <Stack direction='row' justifyContent='space-between' alignItems='center'>
                             <Box
                               sx={{
                                 cursor: 'pointer',
                                 color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                               }}
                             >
-                              <Stack direction="row" gap={0} justifyContent="center" alignItems="center">
+                              <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
                                 <IconButton>
-                                  <FontAwesomeIcon icon={faChevronLeft} fontSize="18px" />
+                                  <FontAwesomeIcon icon={faChevronLeft} fontSize='18px' />
                                 </IconButton>
                                 <Typography
-                                  variant="caption"
+                                  variant='caption'
                                   sx={{
                                     color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                                   }}
@@ -1213,9 +1327,9 @@ const Page = () => {
                                 color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                               }}
                             >
-                              <Stack direction="row" gap={0} justifyContent="center" alignItems="center">
+                              <Stack direction='row' gap={0} justifyContent='center' alignItems='center'>
                                 <Typography
-                                  variant="caption"
+                                  variant='caption'
                                   sx={{
                                     color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                                   }}
@@ -1223,7 +1337,7 @@ const Page = () => {
                                   Next
                                 </Typography>
                                 <IconButton>
-                                  <FontAwesomeIcon icon={faChevronRight} fontSize="18px" />
+                                  <FontAwesomeIcon icon={faChevronRight} fontSize='18px' />
                                 </IconButton>
                               </Stack>
                             </Box>
@@ -1251,10 +1365,10 @@ const Page = () => {
                   marginBottom: '-24px',
                 }}
               >
-                <Stack mb={1} display="flex" direction="row" width="100%" spacing={2} justifyContent="flex-end">
+                <Stack mb={1} display='flex' direction='row' width='100%' spacing={2} justifyContent='flex-end'>
                   <Button
-                    variant="text"
-                    color="inherit"
+                    variant='text'
+                    color='inherit'
                     onClick={() => {
                       resetPageData();
                     }}
@@ -1263,8 +1377,8 @@ const Page = () => {
                   </Button>
 
                   <Button
-                    variant="text"
-                    color="inherit"
+                    variant='text'
+                    color='inherit'
                     onClick={() => {
                       setCancelDialogOpen(true);
                     }}
@@ -1272,14 +1386,14 @@ const Page = () => {
                     Cancel
                   </Button>
                   <Button
-                    type="submit"
-                    variant="contained"
+                    type='submit'
+                    variant='contained'
                     disabled={isLoadingCreation}
                     onClick={() => {
                       handleCreate();
                       // setDialogOpen(true);
                     }}
-                    startIcon={isLoadingCreation ? <CircularProgress size={20} color="inherit" /> : null}
+                    startIcon={isLoadingCreation ? <CircularProgress size={20} color='inherit' /> : null}
                   >
                     {isLoadingCreation ? 'Creating...' : 'Create'}
                   </Button>
@@ -1290,11 +1404,11 @@ const Page = () => {
                 isOpen={isDialogOpen}
                 onClose={handleDialogClose}
                 icon={faLocationCheck}
-                iconBackgroundColor="#16B364"
-                title="Success"
-                content="The location has been successfully created."
-                button1Text="Create Another Location"
-                button2Text="OK"
+                iconBackgroundColor='#16B364'
+                title='Success'
+                content='The location has been successfully created.'
+                button1Text='Create Another Location'
+                button2Text='OK'
                 Button1={handleCreateAnother}
                 Button2={handleOnOK}
               />
@@ -1302,11 +1416,11 @@ const Page = () => {
                 isOpen={isCancelDialogOpen}
                 onClose={handleDialogClose}
                 icon={faTriangleExclamation}
-                iconBackgroundColor="#f79009"
-                title="Discard"
-                content="Are you sure you want to discard this location creation? All entered information will be lost."
-                button1Text="No"
-                button2Text="Yes"
+                iconBackgroundColor='#f79009'
+                title='Discard'
+                content='Are you sure you want to discard this location creation? All entered information will be lost.'
+                button1Text='No'
+                button2Text='Yes'
                 Button1={handleDialogClose}
                 Button2={handleYesOnCancel}
               />
