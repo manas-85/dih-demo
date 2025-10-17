@@ -26,6 +26,7 @@ import { GPSRequestInterface } from '@/app/api/global-positioning-system';
 import { HttpStatusCode } from 'axios';
 import { useUI } from '@/hooks/use-ui';
 import { PlacesAutocomplete } from '@/sections/dashboard/logistics/places-Autocomplete-location-maps';
+import { faXmark } from '@fortawesome/pro-light-svg-icons';
 
 interface StyledSelectWrapperProps {
   show: boolean;
@@ -78,6 +79,8 @@ export interface LocationData {
   state?: string;
   code?: any;
   region?: string;
+  manager?: string;
+  address?: string;
 }
 
 interface LogisticsFleetMapProps {
@@ -160,11 +163,13 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
   const handleMarkerHover = (location: LocationData) => {
     setHoveredLocation(location);
     setFocusedMarkerId(location.id);
+    setSelectedLocation(location); // Show InfoWindow on hover
   };
 
   const handleMarkerOut = () => {
     setHoveredLocation(null);
     setFocusedMarkerId('');
+    setSelectedLocation(null); // Hide InfoWindow on mouse out
   };
 
   const handleClusterClick = useCallback(
@@ -242,24 +247,18 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     if (!ev.latLng) return;
     console.log('marker clicked:', ev.latLng.toString());
 
-    handleInfoWindowClose();
-
-    // Give a short delay to ensure the InfoWindow closes before setting the new location
-    setTimeout(() => {
-      setSelectedLocation(location);
-      handleMarkerClick(location);
-      if (ev.latLng) {
-        mapRef.current?.panTo(ev.latLng);
-      }
-      // Don't change zoom level - preserve current zoom
-    }, 0);
+    // Only handle marker detail drawer on click, not InfoWindow
+    handleMarkerClick(location);
+    if (ev.latLng) {
+      mapRef.current?.panTo(ev.latLng);
+    }
   }, []);
 
   useEffect(() => {
     if (selectedLocation && mapRef.current) {
       const { latitude, longitude } = selectedLocation;
-      mapRef.current.panTo({ lat: latitude, lng: longitude });
-      // Don't change zoom level - preserve current zoom
+      // Only pan to location on click, not on hover
+      // mapRef.current.panTo({ lat: latitude, lng: longitude });
     }
   }, [selectedLocation]);
 
@@ -287,11 +286,13 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
       id: apiLocation.code || apiLocation.id || `api-${Math.random().toString(36).substr(2, 9)}`,
       latitude: apiLocation.latitude || 0,
       longitude: apiLocation.longitude || 0,
-      locationType: apiLocation.type || 'Unknown',
-      siteStatus: apiLocation.status || 'Unknown',
-      city: apiLocation.city || 'Unknown',
-      state: apiLocation.state || 'Unknown',
-      region: apiLocation.region || 'Unknown',
+      locationType: apiLocation.type || '-',
+      siteStatus: apiLocation.status || '-',
+      manager: apiLocation.manager || '-',
+      address: apiLocation.address || '-',
+      city: apiLocation.city || '-',
+      state: apiLocation.state || '-',
+      region: apiLocation.region || '-',
     };
   };
 
@@ -573,33 +574,50 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
 
         {selectedLocation && selectedLocation.id && (
           <InfoWindow
+           
             anchor={markers[selectedLocation.id]}
             position={{ lat: selectedLocation.latitude, lng: selectedLocation.longitude }}
             onCloseClick={handleInfoWindowClose}
           >
             <div style={infoWindowStyle}>
               <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Location ID:</span> {selectedLocation.id}
+                <span title={selectedLocation.id} style={boldTextStyle}>ID:</span> {selectedLocation.id}
               </p>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Location Type:</span> {selectedLocation.locationType}
-              </p>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Status:</span> {selectedLocation.siteStatus}
-              </p>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>City:</span> {selectedLocation.city}
-              </p>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>Region:</span> {selectedLocation.region}
-              </p>
-              <p style={paragraphStyle}>
-                <span style={boldTextStyle}>State:</span> {selectedLocation.state}
-              </p>
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span style={boldTextStyle}>Type:</span> {selectedLocation.locationType}*/}
+              {/*</p>*/}
               <p style={paragraphStyle}>
                 <span
-                  style={boldTextStyle}>Coordinates:</span> {selectedLocation.latitude?.toFixed(6)}, {selectedLocation.longitude?.toFixed(6)}
+                  style={boldTextStyle}>Lat/Long:</span> {selectedLocation.latitude?.toFixed(4)}, {selectedLocation.longitude?.toFixed(4)}
               </p>
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span*/}
+              {/*    style={boldTextStyle}>Address:</span> {selectedLocation.address}*/}
+              {/*</p>*/}
+
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span style={boldTextStyle}>City:</span> {selectedLocation.city}*/}
+              {/*</p>*/}
+
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span style={boldTextStyle}>State:</span> {selectedLocation.state}*/}
+              {/*</p>*/}
+
+
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span style={boldTextStyle}>Region:</span> {selectedLocation.region}*/}
+              {/*</p>*/}
+
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span style={boldTextStyle}>Manager:</span> {selectedLocation.manager}*/}
+              {/*</p>*/}
+
+
+              {/*<p style={paragraphStyle}>*/}
+              {/*  <span style={boldTextStyle}>Status:</span> {selectedLocation.siteStatus}*/}
+              {/*</p>*/}
+
+
             </div>
           </InfoWindow>
         )}
@@ -632,36 +650,53 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
           {MarkerDetaildrawerContent && (
             <>
               <BackArrow onClick={handleMarkerDetailDrawerClose}>
-                <FontAwesomeIcon icon={faChevronLeft} />
+                <FontAwesomeIcon icon={faXmark} />
               </BackArrow>
               <Stack spacing={1} mt={2}>
                 <Typography sx={{ mb: '16px !important' }} variant="h6">
                   Location Details
                 </Typography>
                 <Typography>
-                  <strong>Location ID:</strong> {MarkerDetaildrawerContent.id}
+                  <strong>Name:</strong> {MarkerDetaildrawerContent.id}
                 </Typography>
+
+
                 <Typography>
-                  <strong>Location Type:</strong> {MarkerDetaildrawerContent.locationType}
+                  <strong>Type:</strong> {MarkerDetaildrawerContent.locationType}
                 </Typography>
+
                 <Typography>
-                  <strong>Status:</strong> {MarkerDetaildrawerContent.siteStatus}
+                  <strong>Lat/Long:</strong> {MarkerDetaildrawerContent.latitude.toFixed(4)},{MarkerDetaildrawerContent.longitude.toFixed(4)}
                 </Typography>
+
+
+                <Typography>
+                  <strong>Address:</strong> {MarkerDetaildrawerContent.address}
+                </Typography>
+
                 <Typography>
                   <strong>City:</strong> {MarkerDetaildrawerContent.city}
                 </Typography>
-                <Typography>
-                  <strong>Region:</strong> {MarkerDetaildrawerContent.region}
-                </Typography>
+
                 <Typography>
                   <strong>State:</strong> {MarkerDetaildrawerContent.state}
                 </Typography>
+
                 <Typography>
-                  <strong>Latitude:</strong> {MarkerDetaildrawerContent.latitude?.toFixed(6)}
+                  <strong>Region:</strong> {MarkerDetaildrawerContent.region}
                 </Typography>
+
+
                 <Typography>
-                  <strong>Longitude:</strong> {MarkerDetaildrawerContent.longitude?.toFixed(6)}
+                  <strong>Manager:</strong> {MarkerDetaildrawerContent.manager}
                 </Typography>
+
+
+                <Typography>
+                  <strong>Status:</strong> {MarkerDetaildrawerContent.siteStatus}
+                </Typography>
+
+
               </Stack>
             </>
           )}

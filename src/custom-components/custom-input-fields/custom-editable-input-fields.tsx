@@ -51,6 +51,7 @@ export interface CustomEditableInputFieldProps {
     maxFileSize?: number;
     validationPattern?: string;
     inputLabel: string;
+    locationFieldTemplateId?: string;
     value?: string | string[] | any; // Value for simple text/number fields only
     inputFieldName?: string;
     required?: boolean;
@@ -110,6 +111,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                                                                                        maxFileSize,
                                                                                        validationPattern,
                                                                                        id,
+                                                                                       locationFieldTemplateId,
                                                                                        maxValue,
                                                                                        minValue,
                                                                                        type = 'text', // Default type is 'text'
@@ -239,18 +241,20 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 // Collect uploaded file objects with isDeleted flag
                 if (uploadResponse && uploadResponse.objectPath) {
                     uploadedFiles.push({
-                        fileUrl: uploadResponse.objectPath,
-                        fileName: uploadResponse.fileName,
-                        fileSizeBytes: uploadResponse.fileSizeBytes,
-                        fileSize: uploadResponse.fileSizeBytes,
-                        mimeType: uploadResponse.contentType,
-                        contentType: uploadResponse.contentType,
-                        storagePath: uploadResponse.objectPath,
+                        fileUrl: uploadResponse?.objectPath,
+                        fileName: uploadResponse?.fileName,
+                        objectName: uploadResponse?.objectName,
+                        fileSizeBytes: uploadResponse?.fileSizeBytes,
+                        fileSize: uploadResponse?.fileSizeBytes,
+                        mimeType: uploadResponse?.contentType,
+                        contentType: uploadResponse?.contentType,
+                        storagePath: uploadResponse?.objectPath,
                         description: '',
-                        filePath: uploadResponse.objectPath,
-                        uploadedAt: uploadResponse.uploadedAt,
-                        id: id as string,
-                        locationFieldTemplateId: id as string,
+                        filePath: uploadResponse?.objectPath,
+                        uploadedAt: uploadResponse?.uploadedAt,
+                        id: null,
+                        locationFieldTemplateId: locationFieldTemplateId as string,
+                        locationFieldResponseId: id as string,
                         isDeleted: false,
                     });
                 }
@@ -263,22 +267,24 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 const normalizedCurrentValue = currentValue.map(item =>
                     typeof item === 'string' ? {
                         fileUrl: item,
-                        locationFieldTemplateId: id as string,
-                        id: id as string,
+                        locationFieldTemplateId: locationFieldTemplateId as string,
+                        locationFieldResponseId: id as string,
                         fileName: item.split('/').pop() || 'Unknown File',
                         storagePath: item,
                         filePath: item,
                         isDeleted: false,
+                        
                     } : item,
                 );
                 const newValue = [...normalizedCurrentValue, ...uploadedFiles];
 
                 onChange({
                     target: {
-                        id: id,
-                        locationFieldTemplateId: id as string,
+                        locationFieldResponseId: id as string,
+                        locationFieldTemplateId: locationFieldTemplateId as string,
                         name: inputFieldName,
                         value: newValue,
+                       
                     },
                 });
 
@@ -308,7 +314,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
         onChange({
             target: {
-                id: id,
+                
+                locationFieldTemplateId: locationFieldTemplateId as string,
+                locationFieldResponseId: id as string,
                 name: inputFieldName,
                 value: updatedFiles,
             },
@@ -360,7 +368,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         <Skeleton width="100%" height={52}/>
                     ) : typeId == FieldType.Dropdown ? (
                         <>
-                            {/*<>{JSON.stringify(selectedOptions)},{JSON.stringify(defaultSelectedOptions)},{JSON.stringify(value)}</>*/}
+                            <>{JSON.stringify(id)}</>
+                            <>{JSON.stringify(locationFieldTemplateId)}</>
+
                             <Autocomplete
                                 freeSolo={freeSolo}
                                 multiple={allowMultiSelect}
@@ -794,7 +804,8 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
                                     </Button>
 
-                                    {/*{JSON.stringify(value)}*/}
+                                    <>{JSON.stringify(id)}</>
+                                    <>{JSON.stringify(locationFieldTemplateId)}</>
                                     {value && value.length ? (
                                         <Box mt={1} mb={1}>
                                             {Array.isArray(value) ? (
