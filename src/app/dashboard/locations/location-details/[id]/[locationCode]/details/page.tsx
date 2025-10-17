@@ -61,6 +61,7 @@ import {
     Section,
 } from '@/types/location-types';
 import {FieldType} from '@/types/field-types';
+import {ulid} from "ulid";
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -112,7 +113,7 @@ const Page = () => {
      * Time Complexity: O(n × m) where n = fields, m = avg dropdown values
      * Space Complexity: O(n × m)
      */
-    const mapFieldsToFieldsMapper = (fields: LocationField[], instanceNumber?: number, locationDetails?: LocationDetailsDTO): FieldsMapperWithInstance[] => {
+    const mapFieldsToFieldsMapper = (fields: LocationField[], instanceNumber?: number, locationDetails?: LocationDetailsDTO, viaNewInstance?: boolean): FieldsMapperWithInstance[] => {
         // Pre-allocate array with known size for better memory performance
         const result: FieldsMapperWithInstance[] = new Array(fields.length);
 
@@ -185,7 +186,8 @@ const Page = () => {
             }
 
             result[i] = {
-                id: field.id,
+
+                id: viaNewInstance ? ulid() : field.id,
                 locationFieldTemplateId: field.locationFieldTemplateId,
                 label: field.fieldAlias || field.displayName || '',
                 value: options?.length ? selectedOptions : fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
@@ -342,8 +344,10 @@ const Page = () => {
             const newInstanceNumber = currentInstanceCount + 1;
 
             // Check repeat limit
-            if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
-                showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+            // if (section.repeatLimit && newInstanceNumber > section.repeatLimit) {
+            if (section.repeatLimit && newInstanceNumber > 10) {
+                // showSnackbar('warning', `Maximum of ${section.repeatLimit} instances allowed for this section.`);
+                showSnackbar('warning', `Maximum of 10 instances allowed for this section.`);
                 return;
             }
 
@@ -355,7 +359,7 @@ const Page = () => {
             }
 
             const sectionFields = firstInstance.fields;
-            const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails);
+            const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails, true);
 
             // Add section information to each field
             newInstanceFields.forEach(field => {
@@ -1238,7 +1242,7 @@ const Page = () => {
                                                                                     // Create unique field name with instance number
                                                                                     const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
                                                                                     return (
-                                                                                        
+
                                                                                         <CustomEditableInputFields
                                                                                             loadingState={loading}
                                                                                             id={field.id}
