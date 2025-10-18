@@ -45,6 +45,7 @@ import { Avatar, SvgIcon, Switch, Tooltip, Menu, Dialog, DialogTitle, DialogCont
 import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-types';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 
 // Extended interfaces for UI state management
 interface UIField extends Field {
@@ -2322,20 +2323,21 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       </Menu>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteConfirmationOpen} onClose={handleCancelDelete} aria-labelledby='delete-dialog-title' aria-describedby='delete-dialog-description'>
-        <DialogTitle id='delete-dialog-title'>Delete Section</DialogTitle>
-        <DialogContent>
-          <DialogContentText id='delete-dialog-description'>Deleting this section will remove all its fields. Continue?</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCancelDelete} color='primary'>
-            Cancel
-          </Button>
-          <Button onClick={handleConfirmDelete} color='error' variant='contained'>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <CustomDialog
+        aria-labelledby='delete-dialog-title'
+        aria-describedby='delete-dialog-description'
+        id='delete-dialog-title'
+        isOpen={deleteConfirmationOpen}
+        onClose={handleCancelDelete}
+        icon={faTrash}
+        iconBackgroundColor='error.main'
+        title={'Delete Section'}
+        content={'Deleting this section will remove all its fields. Continue?'}
+        button1Text={'No'}
+        button2Text={'Yes'}
+        Button1={handleCancelDelete}
+        Button2={handleConfirmDelete}
+      />
     </>
   );
 };

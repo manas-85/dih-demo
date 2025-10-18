@@ -105,6 +105,7 @@ export class Section {
 }
 
 export class FieldsMapper {
+  isSearchable?: boolean;
   freeSolo?: boolean | any;
   hintText?: string;
   label?: string;
@@ -192,6 +193,7 @@ export class Field {
   isNotApplicable?: boolean;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
+  isSearchable?: boolean;
 }
 
 export class DataType {
