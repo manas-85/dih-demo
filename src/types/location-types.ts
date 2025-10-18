@@ -396,8 +396,8 @@ export interface LocationInstance {
   instanceNumber: number;
   instanceName?: string;
   isNotApplicable?: boolean;
-  fields: LocationField[];
-  OriginalId: string;
+  fields?: LocationField[];
+  OriginalId?: string;
 }
 
 export interface LocationField {
@@ -519,15 +519,15 @@ export interface UpdateLocationSection {
   id?: string;
   locationSectionTemplateId: string;
   isNotApplicable?: boolean;
-  instances: UpdateLocationInstance[];
+  instances?: UpdateLocationInstance[];
 }
 
 export interface UpdateLocationInstance {
   id?: string;
-  instanceNumber: number;
+  instanceNumber?: number;
   instanceName?: string;
   isNotApplicable?: boolean;
-  fields: UpdateLocationField[];
+  fields?: UpdateLocationField[];
 }
 
 export interface UpdateLocationField {

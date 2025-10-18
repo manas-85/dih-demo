@@ -978,6 +978,7 @@ const Page = () => {
                                     <>
                                       <CustomEditableInputFields
                                         id={field.id}
+                                        isSystemDefined={true}
                                         locationFieldTemplateId={field.locationFieldTemplateId}
                                         loadingState={false}
                                         key={index}
