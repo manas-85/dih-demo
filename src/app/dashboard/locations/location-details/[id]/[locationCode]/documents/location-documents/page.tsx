@@ -79,7 +79,8 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRowsV2 } from 'src/app/dashboard/locations/location-details/documents/location-documents/RowData/media-row-data-v2';
+// import { DocRowsV2 } from 'src/app/dashboard/locations/location-details/documents/location-documents/RowData/media-row-data-v2';
+import {DocRowsV2} from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/location-documents/RowData/media-row-data-v2';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';

@@ -75,9 +75,11 @@ import {
     replaceWithAnchorTag,
 } from 'src/custom-components/reusable-functions/functions';
 import {CustomToolbarDrawer} from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
-import {
-    DocRows
-} from 'src/app/dashboard/locations/location-details/documents/location-documents/RowData/media-row-data';
+// import {
+//     DocRows
+// } from 'src/app/dashboard/locations/location-details/documents/location-documents/RowData/media-row-data';
+import {DocRows} from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/location-documents/RowData/media-row-data';
+
 import {ActivitySummaryRowsData} from 'src/app/dashboard/locations/table-data/activitylog-summaryView-row-data';
 import {SeverityPill} from 'src/components/severity-pill';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker/DatePicker';
