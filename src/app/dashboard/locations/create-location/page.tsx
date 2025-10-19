@@ -661,6 +661,7 @@ const Page = () => {
       maxValue: field.dataType?.maxValue,
       minValue: field.dataType?.minValue,
       typeId: field.dataType?.id,
+      validationPattern: field.dataType?.validationRegex,
       maxLength: field.dataType?.maxLength,
       instanceNumber: instanceNumber,
       originalFieldId: field.id,
@@ -834,7 +835,15 @@ const Page = () => {
           field.maxValue !== field.minValue &&
           (formikValue > field.maxValue || formikValue < field.minValue);
 
-        return (field.required && isEmpty) || isOutOfRange;
+        // Check regex pattern validation if pattern exists and field is not empty
+        const isInvalidPattern =
+          !isEmpty &&
+          field.validationPattern &&
+          typeof field.validationPattern === 'string' &&
+          field.validationPattern.trim() !== '' &&
+          !new RegExp(field.validationPattern).test(formikValue);
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
       })
       .map(field => field.label); // Map each filtered field to its label
 
@@ -856,7 +865,15 @@ const Page = () => {
           field.maxValue !== field.minValue &&
           (formikValue > field.maxValue || formikValue < field.minValue);
 
-        return (field.required && isEmpty) || isOutOfRange;
+        // Check regex pattern validation if pattern exists and field is not empty
+        const isInvalidPattern =
+          !isEmpty &&
+          field.validationPattern &&
+          typeof field.validationPattern === 'string' &&
+          field.validationPattern.trim() !== '' &&
+          !new RegExp(field.validationPattern).test(formikValue);
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
       })
       .map(field => ({
         label: field.label,
@@ -938,6 +955,9 @@ const Page = () => {
                         }}
                         renderInput={params => <TextField {...params} fullWidth label='Category' />}
                       />
+                      <Typography variant='caption' color='text.secondary' sx={{ mb: 1, ml: 1 }}>
+                        Select the desired category to proceed with location creation.
+                      </Typography>
                     </Stack>
                   </Grid>
                 </Stack>
