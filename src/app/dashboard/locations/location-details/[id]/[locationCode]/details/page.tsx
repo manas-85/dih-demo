@@ -113,7 +113,7 @@ const Page = () => {
    * Time Complexity: O(n × m) where n = fields, m = avg dropdown values
    * Space Complexity: O(n × m)
    */
-  const mapFieldsToFieldsMapper = (fields: LocationField[], instanceNumber?: number, locationDetails?: LocationDetailsDTO, viaNewInstance?: boolean): FieldsMapperWithInstance[] => {
+  const mapFieldsToFieldsMapper = (fields: LocationField[], instanceNumber?: number, locationDetails?: LocationDetailsDTO, viaNewInstance?: boolean, instanceUlid?: string): FieldsMapperWithInstance[] => {
     // Pre-allocate array with known size for better memory performance
     const result: FieldsMapperWithInstance[] = new Array(fields.length);
 
@@ -196,28 +196,29 @@ const Page = () => {
         id: viaNewInstance ? ulid() : field.id,
         locationFieldTemplateId: field.locationFieldTemplateId,
         label: field.fieldAlias || field.displayName || '',
-        value: options?.length ? selectedOptions : fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
-        validationPattern: dataType?.validationRegex || '',
+        value: viaNewInstance ? null : options?.length ? selectedOptions : fieldValue, // Simple field value (text, number, etc.) - undefined for dropdowns
+        validationPattern: field.dataType?.validationRegex || '',
         required: field.isRequired ?? false,
         isActive: field.isActive ?? false,
         name: field.fieldName || '',
         options: options,
-        type: dataType?.displayName || field.dataTypeName,
-        fieldName: dataType?.fieldName,
-        typeId: dataType?.id,
-        maxLength: dataType?.maxLength,
+        type: field.dataType?.displayName || field.dataTypeName,
+        fieldName: field.dataType?.fieldName,
+        typeId: field.dataType?.id,
+        maxLength: field.dataType?.maxLength,
         instanceNumber: instanceNumber,
         originalFieldId: field.id,
-        fileExtension: dataType?.allowedMediaTypes ?? null,
-        fileSize: dataType.maxFileSizeMB,
-        maxValue: dataType.maxValue,
-        minValue: dataType.minValue,
+        fileExtension: field.dataType?.allowedMediaTypes ?? null,
+        fileSize: field.dataType?.maxFileSizeMB,
+        maxValue: field.dataType?.maxValue,
+        minValue: field.dataType?.minValue,
         allowMultiSelect: dropdownGroup?.allowMultiSelect ?? false,
         selectedOptions: selectedOptions, // Current dropdown selection(s)
         defaultSelectedOptions: defaultSelectedOptions, // Default dropdown selection(s)
       };
     }
 
+    console.log('✅ Result:', result);
     return result;
   };
 
@@ -365,7 +366,8 @@ const Page = () => {
       }
 
       const sectionFields = firstInstance.fields;
-      const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails, true);
+      const instanceId = ulid();
+      const newInstanceFields = mapFieldsToFieldsMapper(sectionFields, newInstanceNumber, currentLocationDetails, true, instanceId);
 
       // Add section information to each field
       newInstanceFields.forEach(field => {
@@ -373,7 +375,7 @@ const Page = () => {
         field.sectionName = section.displayName || section.sectionName;
         field.instanceNumber = newInstanceNumber;
         // Generate a temporary instance ID (will be replaced when saved to backend)
-        field.instanceId = `temp_${section.id}_${newInstanceNumber}`;
+        field.instanceId = instanceId;
       });
 
       // Update section instances count
@@ -395,7 +397,7 @@ const Page = () => {
         return prev.map(s => {
           if (s.id === sectionId) {
             const newInstance = {
-              id: `temp_${section.id}_${newInstanceNumber}`,
+              id: instanceId,
               instanceNumber: newInstanceNumber,
               instanceName: newInstanceNumber > 1 ? `Instance ${newInstanceNumber}` : null,
               fields: newInstanceFields,
@@ -964,9 +966,17 @@ const Page = () => {
     const emptyLocationFields = systemDefinedFields
       .filter(field => {
         const formikValue = formikSystemDefined.values[field.name];
-        return (formikValue === '' || formikValue === null || formikValue === undefined) && field.required;
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+        const isOutOfRange = formikValue !== '' && formikValue !== null && formikValue !== undefined &&
+          typeof field.maxValue === 'number' && typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        return (field.required && isEmpty) || isOutOfRange;
       })
       .map(field => field.label);
+    
     setEmptyFields(emptyLocationFields);
 
     // Non-repeatable user-defined fields from formikNonRepeatable
@@ -974,7 +984,12 @@ const Page = () => {
       .filter(field => {
         const fieldKey = `${field.name}_instance_${field.instanceNumber}`;
         const formikValue = formikNonRepeatable.values[fieldKey];
-        return (formikValue === '' || formikValue === null || formikValue === undefined) && field.required;
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+        const isOutOfRange = formikValue !== '' && formikValue !== null && formikValue !== undefined &&
+          typeof field.maxValue === 'number' && typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+        return (field.required && isEmpty) || isOutOfRange;
       })
       .map(field => {
         let fieldDescription = field.label;
@@ -993,7 +1008,12 @@ const Page = () => {
       .filter(field => {
         const fieldKey = `${field.name}_instance_${field.instanceNumber}`;
         const formikValue = formikRepeatable.values[fieldKey];
-        return (formikValue === '' || formikValue === null || formikValue === undefined) && field.required;
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+        const isOutOfRange = formikValue !== '' && formikValue !== null && formikValue !== undefined &&
+          typeof field.maxValue === 'number' && typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+        return (field.required && isEmpty) || isOutOfRange;
       })
       .map(field => {
         let fieldDescription = field.label;
@@ -1175,6 +1195,8 @@ const Page = () => {
                                   isMaxLength={!!field.maxLength}
                                   fileExtension={field?.fileExtension}
                                   maxFileSize={field?.fileSize}
+                                  maxValue={field?.maxValue}
+                                  minValue={field?.minValue}
                                   allowMultiSelect={field?.allowMultiSelect}
                                   onDropdownChange={newValue => {
                                     console.log('🔸 System field dropdown changed:', field?.name, newValue);
@@ -1277,6 +1299,8 @@ const Page = () => {
                                               validationPattern={field?.validationPattern}
                                               fileExtension={field?.fileExtension}
                                               maxFileSize={field?.fileSize}
+                                              maxValue={field?.maxValue}
+                                              minValue={field?.minValue}
                                               isDisable={!isEdit}
                                               allowMultiSelect={field?.allowMultiSelect}
                                               onDropdownChange={newValue => {
@@ -1399,6 +1423,8 @@ const Page = () => {
                                               validationPattern={field?.validationPattern}
                                               fileExtension={field?.fileExtension}
                                               maxFileSize={field?.fileSize}
+                                              maxValue={field?.maxValue}
+                                              minValue={field?.minValue}
                                               type={field?.type}
                                               typeId={field?.typeId}
                                               isDisable={!isEdit}
@@ -1509,7 +1535,7 @@ const Page = () => {
                       <Typography variant="body2">Please complete all mandatory fields to
                         proceed.</Typography>
                       <Typography variant="body2" sx={{ mt: '5px' }}>
-                        Missing data:
+                        Missing data / Corrupt Data:
                       </Typography>
                     </Stack>
                   </Stack>

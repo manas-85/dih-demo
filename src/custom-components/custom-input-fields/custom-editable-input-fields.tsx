@@ -130,6 +130,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
   const [uploadingState, setUploadingState] = useState<boolean>(false);
   const [regexValidationError, setRegexValidationError] = useState<string>('');
+  const [minMaxValidationError, setMinMaxValidationError] = useState<string>('');
   const [showAllFiles, setShowAllFiles] = useState<boolean>(false);
 
   const { showSnackbar, clearComponent } = useUI();
@@ -159,11 +160,48 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     }
   };
 
+  // Function to validate min/max values for number fields
+  const validateMinMaxValues = (inputValue: string): boolean => {
+    if (!inputValue || inputValue === '') {
+      setMinMaxValidationError('');
+      return true;
+    }
+
+    const numericValue = parseFloat(inputValue);
+    
+    // Check if the value is a valid number
+    if (isNaN(numericValue)) {
+      setMinMaxValidationError('');
+      return true; // Let other validations handle non-numeric input
+    }
+
+    let errorMessage = '';
+
+    // Check minimum value
+    if (minValue !== undefined && minValue !== null && numericValue < minValue) {
+      errorMessage = inputLabel + ` must be at least ${minValue}`;
+    }
+    
+    // Check maximum value
+    if (maxValue !== undefined && maxValue !== null && numericValue > maxValue) {
+      errorMessage = inputLabel + ` must be at most ${maxValue}`;
+    }
+
+    setMinMaxValidationError(errorMessage);
+    return errorMessage === '';
+  };
+
   const handleBlur = (event: any) => {
     // Validate regex pattern on blur
     if (validationPattern && event.target.value) {
       validateRegexPattern(event.target.value);
     }
+    
+    // Validate min/max values on blur for number fields
+    if ((typeId === FieldType.Number || typeId === FieldType.Latitude || typeId === FieldType.Longitude) && event.target.value) {
+      validateMinMaxValues(event.target.value);
+    }
+    
     onBlur(event);
   };
 
@@ -178,6 +216,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     if (validationPattern && event.target.value) {
       validateRegexPattern(event.target.value);
     }
+    
+    // Validate min/max values on change for number fields
+    if ((typeId === FieldType.Number || typeId === FieldType.Latitude || typeId === FieldType.Longitude) && event.target.value) {
+      validateMinMaxValues(event.target.value);
+    }
+    
     onChange(event);
   };
 
@@ -225,9 +269,44 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     return value?.length || 0;
   };
 
+  const validateFileSizes = (files: FileList | null): boolean => {
+    debugger;
+    if (!files || files.length === 0 || !maxFileSize) return true;
+    
+    const oversizedFiles: string[] = [];
+
+    function bytesToMB(bytes: number, decimals: number = 3) {
+      if (bytes == 0) return 0;
+      const mb = bytes / (1024 * 1024);
+      return parseFloat(mb.toFixed(decimals));
+    }
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const sizeInMB = bytesToMB(file.size); 
+
+      if (sizeInMB > maxFileSize) {
+        oversizedFiles.push(file.name);
+      }
+    }
+    
+    if (oversizedFiles.length > 0) {
+      showSnackbar('error', `File size exceeds limit: ${oversizedFiles.join(', ')}. Maximum allowed size is ${(maxFileSize ).toFixed(2)} MB.`);
+      return false;
+    }
+    
+    return true;
+  };
+
   const handleDocumentUpload = async (files: FileList | null) => {
     setUploadingState(true);
     if (!files || files.length === 0) return;
+
+    // Check file sizes before processing
+    if (!validateFileSizes(files)) {
+      setUploadingState(false);
+      return;
+    }
 
     try {
       const uploadedFiles: Array<MediaFile> = [];
@@ -494,11 +573,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     label={inputLabel}
                     required={required}
                     value={value || ''}
-
                     name={inputFieldName}
-
-                    error={required && !value ? error : false || !!regexValidationError}
-                    helperText={regexValidationError || helperText}
+                    error={required && !value ? error : false || !!regexValidationError || !!minMaxValidationError}
+                    helperText={minMaxValidationError || regexValidationError || helperText}
                     onChange={handleChange}
                     onBlur={handleBlur}
                     onKeyDown={handleKeyPress}
@@ -789,7 +866,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     startIcon={uploadingState ? <CircularProgress size={20} /> : <CloudUploadIcon />}
                     disabled={uploadingState || !readOnly}
                   >
-                    {inputLabel} {required ? <span> * </span> : <></>}
+                    {inputLabel} {required ? <span> * </span> : <></>} 
                     <VisuallyHiddenInput
                       accept={fileExtension}
                       type="file"
@@ -797,7 +874,10 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                       onChange={event => {
                         console.log(event.target.files);
                         if (triggerDocumentUpload) {
-                          triggerDocumentUpload(event.target.files);
+                          // Validate file sizes before calling external handler
+                          if (validateFileSizes(event.target.files)) {
+                            triggerDocumentUpload(event.target.files);
+                          }
                         } else {
                           handleDocumentUpload(event.target.files);
                         }
