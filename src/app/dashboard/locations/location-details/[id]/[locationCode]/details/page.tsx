@@ -1161,7 +1161,6 @@ const Page = () => {
                       <Grid xs={12} md={12}>
                         <Stack spacing={2}>
                           <Grid container spacing={3}>
-                            {/*<code>{JSON.stringify(systemDefinedFields)}</code>*/}
 
                             {systemDefinedFields.map((field, index) => {
                               return (
@@ -1389,9 +1388,7 @@ const Page = () => {
                                   <Grid xs={12} md={12}>
                                     <Stack spacing={2}>
                                       <Grid container spacing={3}>
-                                        {/*Instance*/}
-                                        {/*FIelds: {JSON.stringify(instanceFields)}*/}
-                                        {/*Instance: {JSON.stringify(instances)}*/}
+
                                         {instanceFields.map((field, fieldIndex) => {
                                           // Create unique field name with instance number
                                           const uniqueFieldName = `${field.name}_instance_${instance.instanceNumber}`;
@@ -1460,7 +1457,7 @@ const Page = () => {
                     <Stack>
                       <Typography variant='h6'> {loading ? <Skeleton width={150} height={30} /> : 'Location Map'}</Typography>
                       <Typography variant='body2'>
-                        {loading ? <Skeleton width={300} height={30} /> : 'Visualize location details on the map for enhanced geographical insights'}
+                        {loading ? <Skeleton width={300} height={30} /> : 'Visualize location details on the map for enhanced geographical insights.'}
                       </Typography>
                     </Stack>
                     <Grid mt={1} container spacing={3}>
