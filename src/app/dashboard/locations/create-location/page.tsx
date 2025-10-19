@@ -7,15 +7,13 @@ import { useRouter } from 'src/lib/hooks/use-router';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import Grid from '@mui/material/Unstable_Grid2';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { paths } from 'src/paths';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { RouterLink } from 'src/components/router-link';
 import { UiContextType } from 'src/providers/ui';
 import type { File } from 'src/components/file-dropzone';
-import { FileDropzone } from 'src/components/file-dropzone';
-import { faLocationCheck, faTriangleExclamation, faSearch, faTimes, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
+import { faLocationCheck, faTriangleExclamation, faChevronLeft, faChevronRight } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   Autocomplete,
@@ -35,7 +33,6 @@ import {
   SvgIcon,
   Drawer,
 } from '@mui/material';
-import toast from 'react-hot-toast';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
 import { CustomRouterLink } from 'src/custom-components/reusable-functions/functions';
@@ -64,8 +61,6 @@ import AddIcon from '@mui/icons-material/Add';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';
 import { FieldType } from '@/types/field-types';
-import { ApiSearchOption, CustomApiSearchDropdown } from '@/custom-components/custom-api-search-dropdown';
-import { FireplaceRounded } from '@mui/icons-material';
 
 // Initial values for the system defined fields
 const systemDefinedInitialValues = {
@@ -110,17 +105,6 @@ type FieldRefs = {
   latitude: RefObject<HTMLInputElement>;
   longitude: RefObject<HTMLInputElement>;
 };
-
-const userDefinedValidationSchema = Yup.object({
-  siteAccessCombo: Yup.string().max(500),
-  siteDrivingDirections: Yup.string().max(500),
-  rfProposedRadHeight: Yup.string().max(500),
-  CoUtilityCompanyName: Yup.string().max(500),
-  NdUtilityAccountNumber: Yup.string().max(500),
-  NdUtilityPhone: Yup.string().max(500),
-  CoZoningJurisdiction: Yup.string().max(500),
-  CoZoningNotes: Yup.string().max(500),
-});
 
 interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
@@ -523,7 +507,6 @@ const Page = () => {
   };
 
   const handleCreate = async () => {
-    console.log('formikSystemDefined', formikSystemDefined);
     if (hasEmptyFields) {
       console.log('Some required fields are still empty.');
 
@@ -678,6 +661,7 @@ const Page = () => {
       maxValue: field.dataType?.maxValue,
       minValue: field.dataType?.minValue,
       typeId: field.dataType?.id,
+      validationPattern: field.dataType?.validationRegex,
       maxLength: field.dataType?.maxLength,
       instanceNumber: instanceNumber,
       originalFieldId: field.id,
@@ -839,18 +823,65 @@ const Page = () => {
       );
     }
     const emptySystemDefinedFields = systemDefinedFields
-      .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required) // Filter based on both conditions
+      .filter(field => {
+        const formikValue = field.value;
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+        const isOutOfRange =
+          formikValue !== '' &&
+          formikValue !== null &&
+          formikValue !== undefined &&
+          typeof field.maxValue === 'number' &&
+          typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        // Check regex pattern validation if pattern exists and field is not empty
+        const isInvalidPattern =
+          !isEmpty &&
+          field.validationPattern &&
+          typeof field.validationPattern === 'string' &&
+          field.validationPattern.trim() !== '' &&
+          !new RegExp(field.validationPattern).test(formikValue);
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+      })
       .map(field => field.label); // Map each filtered field to its label
 
     setEmptyFields(emptySystemDefinedFields);
+
     console.log('emptyLocationFields', emptySystemDefinedFields);
+
     const emptyUserFields = userDefinedFields
-      .filter(field => (field.value === '' || field.value === null || field.value === undefined) && field.required)
+      .filter(field => {
+        const formikValue = field.value;
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+        const isOutOfRange =
+          formikValue !== '' &&
+          formikValue !== null &&
+          formikValue !== undefined &&
+          typeof field.maxValue === 'number' &&
+          typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        // Check regex pattern validation if pattern exists and field is not empty
+        const isInvalidPattern =
+          !isEmpty &&
+          field.validationPattern &&
+          typeof field.validationPattern === 'string' &&
+          field.validationPattern.trim() !== '' &&
+          !new RegExp(field.validationPattern).test(formikValue);
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+      })
       .map(field => ({
         label: field.label,
         sectionName: field.sectionName,
         instanceNumber: field.instanceNumber,
       }));
+
     setEmptyUserDefinedFields(emptyUserFields);
     console.log('emptyUserFields', emptyUserFields);
     if (hasEmptyFields && onEmptySave) {
@@ -859,31 +890,7 @@ const Page = () => {
       setOnEmptySave(false);
     }
   }, [isMounted, setComponent, hasEmptyFields, onEmptySave, systemDefinedFields, userDefinedFields]);
-  const [searchInputValue, setSearchInputValue] = useState('');
-  const transformDropdownResponse = (response: any) => {
-    if (response.values && Array.isArray(response.values)) {
-      return {
-        data: response.values.map((item: any) => ({
-          id: item.id,
-          label: item.displayText,
-          value: item.value,
-          sortOrder: item.sortOrder,
-          isActive: item.isActive,
-          ...item,
-        })),
-        meta: {
-          pagination: {
-            page: 1,
-            limit: response.values.length,
-            total: response.values.length,
-            totalPages: 1,
-          },
-          timestamp: new Date().toISOString(),
-        },
-        errors: response.errors,
-      };
-    }
-  };
+
   return (
     <>
       <Box
@@ -949,6 +956,9 @@ const Page = () => {
                         }}
                         renderInput={params => <TextField {...params} fullWidth label='Category' />}
                       />
+                      <Typography variant='caption' color='text.secondary' sx={{ mb: 1, ml: 1 }}>
+                        Select the desired category to proceed with location creation.
+                      </Typography>
                     </Stack>
                   </Grid>
                 </Stack>
@@ -995,107 +1005,13 @@ const Page = () => {
                                 {systemDefinedFields.map((field, index) => {
                                   return (
                                     <>
-                                      {field.isSearchable ? (
-                                        <Grid xs={12} md={6} lg={4}>
-                                          <CustomApiSearchDropdown
-                                            apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search?searchText=${searchInputValue}`}
-                                            label={field.label}
-                                            placeholder={field.hintText}
-                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                            onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
-                                              console.log('api search dropdown value', value);
-                                              // Set the value in Formik for the specific field
-                                              formikSystemDefined.setFieldValue(field.name, value, false);
-                                              handleFieldBlur(field.label, value, index, false);
-                                            }}
-                                            onBlur={() => {
-                                              // Mark the field as touched when user leaves the dropdown
-                                              formikSystemDefined.setFieldTouched(field.name, true);
-                                            }}
-                                            onInputChange={setSearchInputValue}
-                                            defaultOptions={field.options?.map(option => ({
-                                              id: option.id,
-                                              label: option.name,
-                                              value: option.id,
-                                            }))}
-                                            minSearchLength={2}
-                                            debounceMs={500}
-                                            maxResults={20}
-                                            onError={error => console.error('Search error:', error)}
-                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                            required={field.required}
-                                            helperText={field.hintText}
-                                            showSearchIcon={true}
-                                            transformResponse={transformDropdownResponse}
-                                            sx={{
-                                              '& .MuiOutlinedInput-root': {
-                                                borderRadius: '8px',
-                                                backgroundColor: '#ffffff',
-                                                '&:hover .MuiOutlinedInput-notchedOutline': {
-                                                  borderColor: '#d1d5db',
-                                                },
-                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                                  borderColor: '#3b82f6',
-                                                  borderWidth: '2px',
-                                                },
-                                              },
-                                              '& .MuiInputLabel-root': {
-                                                color: '#6b7280',
-                                                '&.Mui-focused': {
-                                                  color: '#3b82f6',
-                                                },
-                                              },
-                                              '& .MuiFormHelperText-root': {
-                                                color: '#6b7280',
-                                                fontSize: '0.75rem',
-                                                marginTop: '4px',
-                                              },
-                                            }}
-                                          />
-                                        </Grid>
-                                      ) : (
-                                        <CustomEditableInputFields
-                                          id={field.id}
-                                          loadingState={false}
-                                          key={index}
-                                          inputLabel={field.label}
-                                          value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                          inputFieldName={field.name}
-                                          required={field.required}
-                                          maxLength={field.maxLength}
-                                          isMaxLength={!!field.maxLength}
-                                          readOnly={true}
-                                          gridWidthLG={4}
-                                          gridWidthMD={6}
-                                          gridWidthXS={12}
-                                          onEnterPress={handleEnterPress(
-                                            field.label,
-                                            (formikSystemDefined.values as FormikValuesExtended)[field.name],
-                                            index,
-                                            false
-                                          )}
-                                          onChange={event => {
-                                            formikSystemDefined.handleChange(event);
-                                            handleFieldBlur(field.label, event.target.value, index, false);
-                                          }}
-                                          onBlur={formikSystemDefined.handleBlur}
-                                          error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                          options={field?.options} // Add this line to pass options
-                                          freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
-                                          helperText={field?.hintText}
-                                          onInputChange={field?.freeSolo ? handleInputChange : undefined}
-                                          onClearInput={field?.freeSolo ? handleClearInput : undefined}
-                                          type={field.type}
-                                          typeId={field?.typeId}
-                                          validationPattern={field?.validationPattern}
-                                          fileExtension={field?.fileExtension}
-                                          maxFileSize={field?.fileSize}
-                                        />
-                                      )}
                                       <CustomEditableInputFields
                                         id={field.id}
+                                        isSystemDefined={true}
                                         locationFieldTemplateId={field.locationFieldTemplateId}
                                         loadingState={false}
+                                        maxValue={field?.maxValue}
+                                        minValue={field?.minValue}
                                         key={index}
                                         inputLabel={field.label}
                                         value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
@@ -1148,7 +1064,9 @@ const Page = () => {
                     if (sectionFields.length === 0) return null;
 
                     // Group fields by instance number
-                    const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
+                    const instanceGroups: {
+                      [instanceNumber: number]: FieldsMapperWithInstance[];
+                    } = {};
                     sectionFields.forEach(field => {
                       const instanceNum = field.instanceNumber || 1;
                       if (!instanceGroups[instanceNum]) {
@@ -1171,7 +1089,12 @@ const Page = () => {
                             <Grid container mt={2} key={`${section.id}-instance-${instanceNumber}`}>
                               <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
                                 <Card>
-                                  <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                                  <CardContent
+                                    sx={{
+                                      padding: 3,
+                                      paddingBottom: '24px !important',
+                                    }}
+                                  >
                                     <Stack>
                                       <Typography variant='h6'>
                                         {section.displayName || section.sectionName}
@@ -1273,7 +1196,7 @@ const Page = () => {
                             </SvgIcon>
                             <Stack>
                               <Typography variant='h6' color={'#F04438'}>
-                                Required Data
+                                Required Data / Corrupt Data
                               </Typography>
                               <Typography
                                 variant='body2'
@@ -1281,7 +1204,7 @@ const Page = () => {
                                   color: theme => (theme.palette.mode === 'dark' ? theme.palette.text.secondary : theme.palette.common.black),
                                 }}
                               >
-                                Please complete all mandatory fields to proceed.
+                                Please check all mandatory fields are filled and fields have correct data.
                               </Typography>
                               <Typography variant='body2' sx={{ mt: '5px' }}>
                                 Missing data:
