@@ -398,7 +398,8 @@ export interface LocationInstance {
   instanceNumber: number;
   instanceName?: string;
   isNotApplicable?: boolean;
-  fields: LocationField[];
+  fields?: LocationField[];
+  OriginalId?: string;
 }
 
 export interface LocationField {
@@ -481,7 +482,7 @@ export interface DropdownSelection {
 export class MediaFile {
   id?: string;
   locationFieldTemplateId?: string;
-  locationFieldResponseId?:string;
+  locationFieldResponseId?: string;
   fileName?: string;
   fileSize?: number;
   mimeType?: string;
@@ -499,7 +500,7 @@ export class MediaFile {
   createdAt?: Date;
 
   isDeleted?: boolean;
-  objectName?:string;
+  objectName?: string;
 }
 
 export interface UpdateLocationRequest {
@@ -520,15 +521,15 @@ export interface UpdateLocationSection {
   id?: string;
   locationSectionTemplateId: string;
   isNotApplicable?: boolean;
-  instances: UpdateLocationInstance[];
+  instances?: UpdateLocationInstance[];
 }
 
 export interface UpdateLocationInstance {
   id?: string;
-  instanceNumber: number;
+  instanceNumber?: number;
   instanceName?: string;
   isNotApplicable?: boolean;
-  fields: UpdateLocationField[];
+  fields?: UpdateLocationField[];
 }
 
 export interface UpdateLocationField {
