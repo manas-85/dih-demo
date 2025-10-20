@@ -215,13 +215,13 @@ export const createComponents = ({ palette }: Config): Components => {
           },
           '& .MuiDataGrid-cell--pinnedLeft, & .MuiDataGrid-cell--pinnedRight': {
             boxShadow: 'none',
-            backgroundColor: (palette.primary as PaletteColor).lightest,
+            backgroundColor: alpha(palette.neutral![100], 0.5),
             '& .MuiDataGrid-row': {
-              backgroundColor: (palette.primary as PaletteColor).lightest,
+              backgroundColor: alpha(palette.neutral![100], 0.5),
             },
           },
           '& .MuiDataGrid-filler--pinnedLeft': {
-            backgroundColor: (palette.primary as PaletteColor).lightest,
+            backgroundColor: alpha(palette.neutral![100], 0.5),
           },
           '& .MuiDataGrid-virtualScrollerContent': {
             '& .MuiDataGrid-row': {
@@ -290,7 +290,7 @@ export const createComponents = ({ palette }: Config): Components => {
             backgroundColor: '#F3F4F6 !important',
           },
           '& .MuiDataGrid-columnHeader--pinnedLeft, & .MuiDataGrid-columnHeader--pinnedRight': {
-            backgroundColor: (palette.primary as PaletteColor).lightest,
+            /* backgroundColor:  alpha(palette.neutral![100], 0.1), */
             boxShadow: 'none',
           },
         },
