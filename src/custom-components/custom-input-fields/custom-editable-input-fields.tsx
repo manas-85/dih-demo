@@ -1,19 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Autocomplete,
-  Button,
-  Chip,
-  CircularProgress,
-  Skeleton,
-  styled,
-  TextField,
-  Typography,
-  IconButton,
-  Collapse,
-  Box,
-} from '@mui/material';
+import { Autocomplete, Button, Chip, CircularProgress, Skeleton, styled, TextField, Typography, IconButton, Collapse, Box } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -86,44 +74,44 @@ export interface CustomEditableInputFieldProps {
 }
 
 export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> = ({
-                                                                                     loadingState = true,
-                                                                                     inputLabel,
-                                                                                     value,
-                                                                                     inputFieldName,
-                                                                                     required = false,
-                                                                                     readOnly = false,
-                                                                                     gridWidthLG = 6,
-                                                                                     gridWidthMD = 6,
-                                                                                     gridWidthXS = 12,
-                                                                                     display = true,
-                                                                                     onEnterPress,
-                                                                                     onChange,
-                                                                                     error,
-                                                                                     onBlur,
-                                                                                     options,
-                                                                                     freeSolo = false,
-                                                                                     onInputChange,
-                                                                                     onClearInput,
-                                                                                     helperText,
-                                                                                     isMaxLength,
-                                                                                     maxLength,
-                                                                                     typeId,
-                                                                                     fileExtension,
-                                                                                     maxFileSize,
-                                                                                     validationPattern,
-                                                                                     id,
-                                                                                     locationFieldTemplateId,
-                                                                                     maxValue,
-                                                                                     minValue,
-                                                                                     type = 'text', // Default type is 'text'
-                                                                                     isDisable = false,
-                                                                                     triggerDocumentUpload,
-                                                                                     isSystemDefined,
-                                                                                     allowMultiSelect = false,
-                                                                                     selectedOptions,
-                                                                                     defaultSelectedOptions,
-                                                                                     onDropdownChange,
-                                                                                   }) => {
+  loadingState = true,
+  inputLabel,
+  value,
+  inputFieldName,
+  required = false,
+  readOnly = false,
+  gridWidthLG = 6,
+  gridWidthMD = 6,
+  gridWidthXS = 12,
+  display = true,
+  onEnterPress,
+  onChange,
+  error,
+  onBlur,
+  options,
+  freeSolo = false,
+  onInputChange,
+  onClearInput,
+  helperText,
+  isMaxLength,
+  maxLength,
+  typeId,
+  fileExtension,
+  maxFileSize,
+  validationPattern,
+  id,
+  locationFieldTemplateId,
+  maxValue,
+  minValue,
+  type = 'text', // Default type is 'text'
+  isDisable = false,
+  triggerDocumentUpload,
+  isSystemDefined,
+  allowMultiSelect = false,
+  selectedOptions,
+  defaultSelectedOptions,
+  onDropdownChange,
+}) => {
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
@@ -168,7 +156,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     }
 
     const numericValue = parseFloat(inputValue);
-    
+
     // Check if the value is a valid number
     if (isNaN(numericValue)) {
       setMinMaxValidationError('');
@@ -181,7 +169,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     if (minValue !== undefined && minValue !== null && numericValue < minValue) {
       errorMessage = inputLabel + ` must be at least ${minValue}`;
     }
-    
+
     // Check maximum value
     if (maxValue !== undefined && maxValue !== null && numericValue > maxValue) {
       errorMessage = inputLabel + ` must be at most ${maxValue}`;
@@ -196,12 +184,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     if (validationPattern && event.target.value) {
       validateRegexPattern(event.target.value);
     }
-    
+
     // Validate min/max values on blur for number fields
     if ((typeId === FieldType.Number || typeId === FieldType.Latitude || typeId === FieldType.Longitude) && event.target.value) {
       validateMinMaxValues(event.target.value);
     }
-    
+
     onBlur(event);
   };
 
@@ -216,12 +204,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     if (validationPattern && event.target.value) {
       validateRegexPattern(event.target.value);
     }
-    
+
     // Validate min/max values on change for number fields
     if ((typeId === FieldType.Number || typeId === FieldType.Latitude || typeId === FieldType.Longitude) && event.target.value) {
       validateMinMaxValues(event.target.value);
     }
-    
+
     onChange(event);
   };
 
@@ -234,9 +222,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
       if (typeof newValue === 'string') {
         valueToValidate = newValue;
       } else if (Array.isArray(newValue)) {
-        valueToValidate = newValue.map(item =>
-          typeof item === 'string' ? item : item?.name || '',
-        ).join(', ');
+        valueToValidate = newValue.map(item => (typeof item === 'string' ? item : item?.name || '')).join(', ');
       } else if (newValue && typeof newValue === 'object' && newValue.name) {
         valueToValidate = newValue.name;
       }
@@ -272,7 +258,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
   const validateFileSizes = (files: FileList | null): boolean => {
     debugger;
     if (!files || files.length === 0 || !maxFileSize) return true;
-    
+
     const oversizedFiles: string[] = [];
 
     function bytesToMB(bytes: number, decimals: number = 3) {
@@ -283,18 +269,18 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      const sizeInMB = bytesToMB(file.size); 
+      const sizeInMB = bytesToMB(file.size);
 
       if (sizeInMB > maxFileSize) {
         oversizedFiles.push(file.name);
       }
     }
-    
+
     if (oversizedFiles.length > 0) {
-      showSnackbar('error', `File size exceeds limit: ${oversizedFiles.join(', ')}. Maximum allowed size is ${(maxFileSize ).toFixed(2)} MB.`);
+      showSnackbar('error', `File size exceeds limit: ${oversizedFiles.join(', ')}. Maximum allowed size is ${maxFileSize.toFixed(2)} MB.`);
       return false;
     }
-    
+
     return true;
   };
 
@@ -335,7 +321,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
             uploadedAt: uploadResponse?.uploadedAt,
             id: null,
             locationFieldTemplateId: locationFieldTemplateId as string,
-            locationFieldResponseId: isSystemDefined ? null : id as string,
+            locationFieldResponseId: isSystemDefined ? null : (id as string),
             isDeleted: false,
           });
         }
@@ -343,19 +329,20 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
       // Update field value with all uploaded file objects
       if (uploadedFiles.length > 0) {
-        const currentValue = Array.isArray(value) ? value : (value ? [value] : []);
+        const currentValue = Array.isArray(value) ? value : value ? [value] : [];
         // Convert existing string values to MediaFile objects if needed
         const normalizedCurrentValue = currentValue.map(item =>
-          typeof item === 'string' ? {
-            fileUrl: item,
-            locationFieldTemplateId: locationFieldTemplateId as string,
-            locationFieldResponseId: id as string,
-            fileName: item.split('/').pop() || 'Unknown File',
-            storagePath: item,
-            filePath: item,
-            isDeleted: false,
-
-          } : item,
+          typeof item === 'string'
+            ? {
+                fileUrl: item,
+                locationFieldTemplateId: locationFieldTemplateId as string,
+                locationFieldResponseId: id as string,
+                fileName: item.split('/').pop() || 'Unknown File',
+                storagePath: item,
+                filePath: item,
+                isDeleted: false,
+              }
+            : item
         );
         const newValue = [...normalizedCurrentValue, ...uploadedFiles];
 
@@ -365,7 +352,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
             locationFieldTemplateId: locationFieldTemplateId as string,
             name: inputFieldName,
             value: newValue,
-
           },
         });
 
@@ -386,16 +372,13 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
     const updatedFiles = value.map((file, index) => {
       if (index === indexToDelete) {
         // If it's already an object, update isDeleted, otherwise convert to object
-        return typeof file === 'string'
-          ? { path: file, isDeleted: true }
-          : { ...file, isDeleted: true };
+        return typeof file === 'string' ? { path: file, isDeleted: true } : { ...file, isDeleted: true };
       }
       return file;
     });
 
     onChange({
       target: {
-
         locationFieldTemplateId: locationFieldTemplateId as string,
         locationFieldResponseId: id as string,
         name: inputFieldName,
@@ -446,10 +429,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
       {display && (
         <Grid lg={gridWidthLG} md={gridWidthMD} xs={gridWidthXS} sx={{ width: '100%' }}>
           {loadingState ? (
-            <Skeleton width="100%" height={52} />
+            <Skeleton width='100%' height={52} />
           ) : typeId == FieldType.Dropdown ? (
             <>
-              
               <Autocomplete
                 freeSolo={freeSolo}
                 multiple={allowMultiSelect}
@@ -468,9 +450,8 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 filterSelectedOptions
                 readOnly={isDisable}
                 disabled={isDisable}
-                noOptionsText="No options available"
+                noOptionsText='No options available'
                 getOptionLabel={option => {
-
                   if (typeof option === 'string') return option;
                   if (option && typeof option === 'object' && option.name) return option.name;
 
@@ -510,7 +491,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                   size: 'small',
                 }}
                 renderInput={params => (
-
                   <TextField
                     {...params}
                     fullWidth
@@ -546,14 +526,13 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                       },
                     }}
                   />
-
                 )}
                 renderTags={(value, getTagProps) =>
                   value.map((option: any, index: number) => (
                     <Chip
                       key={index}
                       label={typeof option === 'string' ? option : option?.name || ''}
-                      size="small"
+                      size='small'
                       {...getTagProps({ index })}
                       onDelete={!isDisable ? getTagProps({ index }).onDelete : undefined}
                     />
@@ -563,7 +542,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
             </>
           ) : (
             <>
-
               {(typeId == FieldType.Number || typeId == FieldType.Latitude || typeId == FieldType.Longitude) && (
                 <>
                   <TextField
@@ -579,10 +557,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     onKeyDown={handleKeyPress}
                     type={'number'} // Pass the type prop here
                     inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 40 }}
-                    {...(isMaxLength ? {
-                      multiline: false,
-                      rows: tabletSize && !mobileSize ? 1 : 2,
-                    } : { multiline: false, rows: 0 })} // Set rows to control height
+                    {...(isMaxLength
+                      ? {
+                          multiline: false,
+                          rows: tabletSize && !mobileSize ? 1 : 2,
+                        }
+                      : { multiline: false, rows: 0 })} // Set rows to control height
                     InputProps={{ readOnly: !readOnly }}
                     sx={{
                       flexGrow: 1,
@@ -605,13 +585,11 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         overflow: 'hidden', // Prevent scrollbar from appearing
                       },
                     }}
-
                   />
                 </>
               )}
 
-
-              {typeId == FieldType.Text && (
+              {(typeId == FieldType.Text || typeId == FieldType.TextArea) && (
                 <>
                   <TextField
                     fullWidth
@@ -626,10 +604,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     onKeyDown={handleKeyPress}
                     type={'text'} // Pass the type prop here
                     inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 40 }}
-                    {...(isMaxLength ? {
-                      multiline: false,
-                      rows: tabletSize && !mobileSize ? 1 : 2,
-                    } : { multiline: false, rows: 0 })} // Set rows to control height
+                    {...(isMaxLength
+                      ? {
+                          multiline: false,
+                          rows: tabletSize && !mobileSize ? 1 : 2,
+                        }
+                      : { multiline: false, rows: 0 })} // Set rows to control height
                     InputProps={{ readOnly: !readOnly }}
                     sx={{
                       flexGrow: 1,
@@ -655,7 +635,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                   />
                 </>
               )}
-
 
               {typeId == FieldType.Email && (
                 <>
@@ -672,10 +651,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     onKeyDown={handleKeyPress}
                     type={'email'} // Pass the type prop here
                     inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 40 }}
-                    {...(isMaxLength ? {
-                      multiline: false,
-                      rows: tabletSize && !mobileSize ? 1 : 2,
-                    } : { multiline: false, rows: 0 })} // Set rows to control height
+                    {...(isMaxLength
+                      ? {
+                          multiline: false,
+                          rows: tabletSize && !mobileSize ? 1 : 2,
+                        }
+                      : { multiline: false, rows: 0 })} // Set rows to control height
                     InputProps={{ readOnly: !readOnly }}
                     sx={{
                       flexGrow: 1,
@@ -717,10 +698,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                     onKeyDown={handleKeyPress}
                     type={'tel'} // Pass the type prop here
                     inputProps={isMaxLength ? { maxLength: maxLength } : { maxLength: 40 }}
-                    {...(isMaxLength ? {
-                      multiline: false,
-                      rows: tabletSize && !mobileSize ? 1 : 2,
-                    } : { multiline: false, rows: 0 })} // Set rows to control height
+                    {...(isMaxLength
+                      ? {
+                          multiline: false,
+                          rows: tabletSize && !mobileSize ? 1 : 2,
+                        }
+                      : { multiline: false, rows: 0 })} // Set rows to control height
                     InputProps={{ readOnly: !readOnly }}
                     sx={{
                       flexGrow: 1,
@@ -811,6 +794,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                   </LocalizationProvider>
                 </>
               )}
+
               {typeId == FieldType.Date && (
                 <>
                   <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -854,20 +838,21 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                   </LocalizationProvider>
                 </>
               )}
+
               {(typeId == FieldType.Document || typeId == FieldType.Picture) && (
                 <>
                   <Button
-                    component="label"
+                    component='label'
                     role={undefined}
-                    variant="outlined"
+                    variant='outlined'
                     tabIndex={-1}
                     startIcon={uploadingState ? <CircularProgress size={20} /> : <CloudUploadIcon />}
                     disabled={uploadingState || !readOnly}
                   >
-                    {inputLabel} {required ? <span> * </span> : <></>} 
+                    {inputLabel} {required ? <span> * </span> : <></>}
                     <VisuallyHiddenInput
                       accept={fileExtension}
-                      type="file"
+                      type='file'
                       multiple
                       onChange={event => {
                         console.log(event.target.files);
@@ -881,7 +866,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                         }
                       }}
                     />
-
                   </Button>
 
                   {value && value.length ? (
@@ -904,17 +888,15 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                           return (
                             <Box>
                               {/* File count summary */}
-                              <Box display="flex" alignItems="center"
-                                   justifyContent="space-between" mb={1}>
-                                <Typography variant="subtitle2" color="text.secondary">
+                              <Box display='flex' alignItems='center' justifyContent='space-between' mb={1}>
+                                <Typography variant='subtitle2' color='text.secondary'>
                                   {activeFiles.length} file(s) attached
                                 </Typography>
                                 {shouldShowToggle && (
                                   <Button
-                                    size="small"
+                                    size='small'
                                     onClick={() => setShowAllFiles(!showAllFiles)}
-                                    endIcon={showAllFiles ? <ExpandLessIcon /> :
-                                      <ExpandMoreIcon />}
+                                    endIcon={showAllFiles ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                                     sx={{
                                       minWidth: 'auto',
                                       padding: '4px 8px',
@@ -934,10 +916,9 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                                     // Skip deleted files in rendering
                                     if (typeof file === 'object' && file.isDeleted) return null;
 
-                                    const filePath = typeof file === 'string' ? file : (file.fileUrl || file.storagePath || '');
-                                    const fileName = typeof file === 'string' ? filePath.split('/').pop() : (file.fileName || filePath.split('/').pop());
-                                    const fileSize = typeof file === 'object' && file.fileSize ?
-                                      `${(file.fileSize / 1024).toFixed(1)} KB` : '';
+                                    const filePath = typeof file === 'string' ? file : file.fileUrl || file.storagePath || '';
+                                    const fileName = typeof file === 'string' ? filePath.split('/').pop() : file.fileName || filePath.split('/').pop();
+                                    const fileSize = typeof file === 'object' && file.fileSize ? `${(file.fileSize / 1024).toFixed(1)} KB` : '';
 
                                     return (
                                       <Box
@@ -958,8 +939,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                                           },
                                         }}
                                       >
-                                        <Box display="flex" alignItems="center"
-                                             flex={1}>
+                                        <Box display='flex' alignItems='center' flex={1}>
                                           <Box
                                             sx={{
                                               width: '32px',
@@ -976,16 +956,11 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                                             📄
                                           </Box>
                                           <Box>
-                                            <Typography title={fileName}
-                                                        variant="body2"
-                                                        fontWeight={500}
-                                                        noWrap>
+                                            <Typography title={fileName} variant='body2' fontWeight={500} noWrap>
                                               {fileName}
                                             </Typography>
                                             {fileSize && (
-                                              <Typography
-                                                variant="caption"
-                                                color="text.secondary">
+                                              <Typography variant='caption' color='text.secondary'>
                                                 {fileSize}
                                               </Typography>
                                             )}
@@ -993,7 +968,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                                         </Box>
                                         {readOnly && (
                                           <IconButton
-                                            size="small"
+                                            size='small'
                                             onClick={() => handleFileDelete(index)}
                                             sx={{
                                               padding: '4px',
@@ -1004,7 +979,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                                               },
                                             }}
                                           >
-                                            <CloseIcon fontSize="small" />
+                                            <CloseIcon fontSize='small' />
                                           </IconButton>
                                         )}
                                       </Box>
@@ -1016,13 +991,12 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                           );
                         })()
                       ) : (
-                        <Typography variant="subtitle2" color="text.secondary">
+                        <Typography variant='subtitle2' color='text.secondary'>
                           File Attached: {value}
                         </Typography>
                       )}
                     </Box>
                   ) : null}
-
                 </>
               )}
 
