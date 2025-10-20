@@ -311,6 +311,7 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
       disabled={disabled}
       size={size}
       sx={sx}
+      clearOnBlur={false}
       renderInput={params => (
         <TextField
           {...params}
@@ -330,14 +331,7 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
             endAdornment: (
               <>
                 {loading && <CircularProgress color='inherit' size={20} />}
-                {inputValue && !loading && (
-                  <InputAdornment position='end'>
-                    <IconButton aria-label='clear search' onClick={handleClear} edge='end' size='small'>
-                      <ClearIcon />
-                    </IconButton>
-                  </InputAdornment>
-                )}
-                {/* Don't include params.InputProps.endAdornment to prevent double clear icons */}
+                {params.InputProps.endAdornment}
               </>
             ),
           }}

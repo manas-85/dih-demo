@@ -1063,35 +1063,14 @@ const Page = () => {
                                             debounceMs={500}
                                             maxResults={20}
                                             onError={error => console.error('Search error:', error)}
-                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                            error={
+                                              !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
+                                              !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
+                                            }
                                             required={field.required}
                                             helperText={field.hintText}
                                             showSearchIcon={true}
                                             transformResponse={transformDropdownResponse}
-                                            sx={{
-                                              '& .MuiOutlinedInput-root': {
-                                                borderRadius: '8px',
-                                                backgroundColor: '#ffffff',
-                                                '&:hover .MuiOutlinedInput-notchedOutline': {
-                                                  borderColor: '#d1d5db',
-                                                },
-                                                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                                                  borderColor: '#3b82f6',
-                                                  borderWidth: '2px',
-                                                },
-                                              },
-                                              '& .MuiInputLabel-root': {
-                                                color: '#6b7280',
-                                                '&.Mui-focused': {
-                                                  color: '#3b82f6',
-                                                },
-                                              },
-                                              '& .MuiFormHelperText-root': {
-                                                color: '#6b7280',
-                                                fontSize: '0.75rem',
-                                                marginTop: '4px',
-                                              },
-                                            }}
                                           />
                                         </Grid>
                                       ) : (
