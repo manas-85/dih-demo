@@ -432,7 +432,6 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
             <Skeleton width='100%' height={52} />
           ) : typeId == FieldType.Dropdown ? (
             <>
-              
               <Autocomplete
                 freeSolo={freeSolo}
                 multiple={allowMultiSelect}
@@ -590,7 +589,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 </>
               )}
 
-              {typeId == FieldType.Text && (
+              {(typeId == FieldType.Text || typeId == FieldType.TextArea) && (
                 <>
                   <TextField
                     fullWidth
@@ -795,6 +794,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                   </LocalizationProvider>
                 </>
               )}
+
               {typeId == FieldType.Date && (
                 <>
                   <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -838,6 +838,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                   </LocalizationProvider>
                 </>
               )}
+
               {(typeId == FieldType.Document || typeId == FieldType.Picture) && (
                 <>
                   <Button
