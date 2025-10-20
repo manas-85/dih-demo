@@ -29,9 +29,9 @@ const Page = () => {
         setLoading(true);
         const data = await locationsApi.getLocationSummary(params.id as string);
         setLocationSummaryResponse(data);
-        if (data.primaryImage?.fileUrl) {
+        if (data.primaryImage?.objectName) {
           storageApi
-            .downloadFile(data.primaryImage?.fileUrl as string)
+            .downloadFile(data.primaryImage?.objectName as string)
             .then(image => {
               setLocationSummaryResponse({ ...data, primaryImage: { ...data.primaryImage, downloadUrl: image } });
             })
