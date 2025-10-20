@@ -630,6 +630,9 @@ export interface LocationMediaFileDto {
   description?: string;
   createdAt: string;
   downloadUrl?: string;
+  locationFieldResponseId: string;
+  locationFieldTemplateId: string;
+  objectName: string;
 }
 
 // Location Activity History Types
