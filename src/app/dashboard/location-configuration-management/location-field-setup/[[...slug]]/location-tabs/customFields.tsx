@@ -713,10 +713,8 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
             sectionToClone.fields?.map(field => {
               // Clone dropdown options with new IDs if the field is a dropdown
               let clonedDropdownGroup = field.dropdownGroup;
-              if (
-                (field.dataType?.displayName == 'Dropdown' || field.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK') &&
-                field.dropdownGroup?.values
-              ) {
+
+              if ((field.dataType?.displayName == 'Dropdown' || field.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK') && field.dropdownGroup?.values) {
                 clonedDropdownGroup = {
                   ...field.dropdownGroup,
                   id: generateId(),
