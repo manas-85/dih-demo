@@ -191,10 +191,17 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
 
         const apiURL = `${environmentPassing}/api/${apiVersion}/${apiEndpoint}`;
 
+        // Build query params with search term and any additional params
+        const queryParams: Record<string, any> = {
+          ...additionalParams,
+          [searchParam]: searchTerm,
+        };
+
         const response = await handleApiCall<any>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
+            headers: { ...getHeaders(), ...headers },
+            params: queryParams,
             signal: abortControllerRef.current.signal,
           })
         );
