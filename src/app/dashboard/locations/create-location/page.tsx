@@ -649,7 +649,7 @@ const Page = () => {
       value: '', // Default empty value
       required: field.isRequired ?? false,
       isActive: field.isActive ?? false,
-      name: field.fieldName || '',
+      name: instanceNumber ? field.fieldName + field.id || '' : field.fieldName || '',
       options: field.dropdownGroup?.values?.map((value, index) => ({
         id: value.id ? value.id : index,
         name: value.displayText || '',
