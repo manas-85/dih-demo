@@ -664,7 +664,7 @@ const Page = () => {
         <>
           {isLoading ? (
             <Skeleton width={30} height={30} animation='wave' variant='rounded' />
-          ) : (
+          ) : !selectedRows.includes(params.row.id) ? (
             <IconButton
               aria-label='project-menu'
               sx={{ width: '34px' }}
@@ -674,7 +674,7 @@ const Page = () => {
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
-          )}
+          ) : null}
         </>
       ),
     },
