@@ -41,7 +41,11 @@ export const useSectionsAdmin = () => {
             items: [
               {
                 title: 'Location Types',
-                path: paths.dashboard.locationConfigurationManagement,
+                path: paths.dashboard.locationTypes,
+              },
+              {
+                title: 'Ticket Types',
+                path: paths.dashboard.ticketTypes.index,
               },
             ],
           },
