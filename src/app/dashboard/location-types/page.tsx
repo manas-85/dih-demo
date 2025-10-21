@@ -169,10 +169,10 @@ const Page = () => {
       const categoryId = createResponse.defaultCategoryId;
 
       if (categoryId) {
-        router.push(`/dashboard/location-configuration-management/location-field-setup/${createResponse.id}/${createResponse.name}/${categoryId}`);
+        router.push(`/dashboard/location-types/location-field-setup/${createResponse.id}/${createResponse.name}/${categoryId}`);
       } else {
         // If no default category exists, route without category ID (let the target page handle it)
-        router.push(`/dashboard/location-configuration-management/location-field-setup/${createResponse.id}/${createResponse.name}`);
+        router.push(`/dashboard/location-types/location-field-setup/${createResponse.id}/${createResponse.name}`);
       }
 
       showSnackbar('success', 'Location Type created successfully');
@@ -526,7 +526,7 @@ const Page = () => {
             >
               <Link
                 prefetch={false}
-                href={`/dashboard/location-configuration-management/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
+                href={`/dashboard/location-types/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
               >
                 {params.value}
               </Link>
@@ -664,7 +664,7 @@ const Page = () => {
         <>
           {isLoading ? (
             <Skeleton width={30} height={30} animation='wave' variant='rounded' />
-          ) : (
+          ) : !selectedRows.includes(params.row.id) ? (
             <IconButton
               aria-label='project-menu'
               sx={{ width: '34px' }}
@@ -674,7 +674,7 @@ const Page = () => {
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
-          )}
+          ) : null}
         </>
       ),
     },

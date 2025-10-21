@@ -89,7 +89,7 @@ const Page = () => {
       const response = await locationsApi.getLocationActivityHistory(locationId, {
         page: paginationModel.page + 1, // API uses 1-based pagination
         pageSize: paginationModel.pageSize,
-        sortDescending: sortModel[0]?.sort === 'desc',
+        sortDescending: sortModel && sortModel.length > 0 ? sortModel[0]?.sort === 'desc' : true,
         sortBy: sortModel[0]?.field === 'dateTime' ? 'Timestamp' : sortModel[0]?.field,
         searchTerm: searchValue,
         categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
