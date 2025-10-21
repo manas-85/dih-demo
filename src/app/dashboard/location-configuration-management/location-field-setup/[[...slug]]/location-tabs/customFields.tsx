@@ -26,7 +26,6 @@ import {
   faUser,
   faMapMarkerAlt,
   faGripDotsVertical,
-  faTableRows,
   faEllipsisVertical,
   faClone,
   faTimes,
@@ -41,11 +40,13 @@ import {
   faGlobe,
   faText,
 } from '@fortawesome/pro-regular-svg-icons';
-import { Avatar, SvgIcon, Switch, Tooltip, Menu, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Snackbar } from '@mui/material';
+import { SvgIcon, Switch, Tooltip, Menu } from '@mui/material';
 import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-types';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
+import { ulid } from 'ulid';
+import { FieldType } from '@/types/field-types';
 
 // Extended interfaces for UI state management
 interface UIField extends Field {
@@ -55,19 +56,6 @@ interface UIField extends Field {
 interface UISection extends Section {
   isSelected?: boolean;
 }
-
-// Icon mapping for data types
-const iconMapping: Record<string, any> = {
-  alphanumeric: faEdit,
-  date: faCalendar,
-  dropdown: faList,
-  image: faImage,
-  user: faUser,
-  location: faMapMarkerAlt,
-  number: faEdit,
-  email: faEdit,
-  phone: faEdit,
-};
 
 const initialSections: UISection[] = [];
 
@@ -240,26 +228,14 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   const [dragOverFieldId, setDragOverFieldId] = useState<string | null>(null);
 
-  /**
-   * Generator for negative IDs that persist across re-renders
-   * Uses useRef to maintain state between renders
-   */
-  const getNextEmptyId = function* (): IterableIterator<number> {
-    let current = -1;
-    while (true) {
-      yield current--;
-    }
-  };
-
-  // Use useRef to persist the generator across re-renders
-  const idGeneratorRef = useRef<IterableIterator<number>>(getNextEmptyId());
-
   // Generate unique string IDs with timestamp and random component to ensure uniqueness
   const generateId = (): string => {
-    const baseId = idGeneratorRef.current.next().value;
-    const timestamp = Date.now();
-    const random = Math.random().toString(36).substr(2, 9);
-    return `${baseId}_${timestamp}_${random}`;
+    // const baseId = idGeneratorRef.current.next().value;
+    // const timestamp = Date.now();
+    // const random = Math.random().toString(36).substr(2, 9);
+    // return `${baseId}_${timestamp}_${random}`;
+
+    return ulid();
   };
 
   // Summary constraints helpers
@@ -518,6 +494,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     setSections(updatedSections);
   };
 
+  /**
+   *
+   * @param fieldId
+   */
   const handleEditCustomField = (fieldId: string) => {
     const currentSection = sections.find(s => s.id === selectedSection);
     const field = currentSection?.fields?.find(f => f.id === fieldId);
@@ -534,6 +514,9 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
     }
   };
 
+  /**
+   *
+   */
   const handleUpdateCustomField = () => {
     if (editCustomField.displayName?.trim() && editingCustomFieldId) {
       // Check for duplicate field names within the current section (case-insensitive, excluding current field)
@@ -714,7 +697,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
               // Clone dropdown options with new IDs if the field is a dropdown
               let clonedDropdownGroup = field.dropdownGroup;
 
-              if ((field.dataType?.displayName == 'Dropdown' || field.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK') && field.dropdownGroup?.values) {
+              if ((field.dataType?.displayName == 'Dropdown' || field.dataType?.id == FieldType.Dropdown) && field.dropdownGroup?.values) {
                 clonedDropdownGroup = {
                   ...field.dropdownGroup,
                   id: generateId(),
@@ -773,10 +756,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
         // Clone dropdown options with new IDs and "(Copy)" appended to names
         let clonedDropdownGroup = fieldToClone.dropdownGroup;
-        if (
-          (fieldToClone.dataType?.displayName == 'Dropdown' || fieldToClone.dataType.id == '01JCNA1AAAAAAAAAAAAAAAAAWK') &&
-          fieldToClone.dropdownGroup?.values
-        ) {
+        if ((fieldToClone.dataType?.displayName == 'Dropdown' || fieldToClone.dataType.id == FieldType.Dropdown) && fieldToClone.dropdownGroup?.values) {
           clonedDropdownGroup = {
             ...fieldToClone.dropdownGroup,
             id: generateId(),
@@ -1805,7 +1785,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
                 {/*{JSON.stringify(newField)}*/}
 
-                {(newField.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK' || newField.dataType?.displayName == 'Dropdown') && (
+                {(newField.dataType?.id == FieldType.Dropdown || newField.dataType?.displayName == 'Dropdown') && (
                   <Box>
                     <Typography variant='subtitle2' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -2103,7 +2083,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
 
                 {/*{JSON.stringify(editCustomField.dataType)}*/}
 
-                {(editCustomField.dataType?.id == '01JCNA1AAAAAAAAAAAAAAAAAWK' || editCustomField.dataType?.displayName == 'Dropdown') && (
+                {(editCustomField.dataType?.id == FieldType.Dropdown || editCustomField.dataType?.displayName == 'Dropdown') && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle2' sx={{ mb: 1 }}>
                       Dropdown Options
