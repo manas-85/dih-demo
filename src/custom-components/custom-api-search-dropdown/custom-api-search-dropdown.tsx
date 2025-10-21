@@ -191,10 +191,17 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
 
         const apiURL = `${environmentPassing}/api/${apiVersion}/${apiEndpoint}`;
 
+        // Build query params with search term and any additional params
+        const queryParams: Record<string, any> = {
+          ...additionalParams,
+          [searchParam]: searchTerm,
+        };
+
         const response = await handleApiCall<any>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
+            headers: { ...getHeaders(), ...headers },
+            params: queryParams,
             signal: abortControllerRef.current.signal,
           })
         );
@@ -304,6 +311,7 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
       disabled={disabled}
       size={size}
       sx={sx}
+      clearOnBlur={false}
       renderInput={params => (
         <TextField
           {...params}
@@ -323,14 +331,7 @@ const CustomApiSearchDropdown: React.FC<CustomApiSearchDropdownProps> = ({
             endAdornment: (
               <>
                 {loading && <CircularProgress color='inherit' size={20} />}
-                {inputValue && !loading && (
-                  <InputAdornment position='end'>
-                    <IconButton aria-label='clear search' onClick={handleClear} edge='end' size='small'>
-                      <ClearIcon />
-                    </IconButton>
-                  </InputAdornment>
-                )}
-                {/* Don't include params.InputProps.endAdornment to prevent double clear icons */}
+                {params.InputProps.endAdornment}
               </>
             ),
           }}
