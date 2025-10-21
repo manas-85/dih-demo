@@ -1671,7 +1671,6 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         )}
       </Stack>
 
-      {/*{JSON.stringify(currentSection)}*/}
       <CustomDrawer
         isOpen={openAddField}
         onClose={() => setOpenAddField(false)}
@@ -1782,8 +1781,6 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                     label='Show in Summary'
                   />
                 </Tooltip>
-
-                {/*{JSON.stringify(newField)}*/}
 
                 {(newField.dataType?.id == FieldType.Dropdown || newField.dataType?.displayName == 'Dropdown') && (
                   <Box>
@@ -1932,7 +1929,9 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
                 onClick={handleAddField}
                 variant='contained'
                 disabled={
-                  !newField.displayName?.trim() || (newField.dataType?.displayName == 'Dropdown' && (newField.dropdownGroup?.values?.length || 0) === 0)
+                  !newField.displayName?.trim() ||
+                  !newField.dataType?.id ||
+                  (newField.dataType?.displayName == 'Dropdown' && (newField.dropdownGroup?.values?.length || 0) === 0)
                 }
               >
                 Add Field
