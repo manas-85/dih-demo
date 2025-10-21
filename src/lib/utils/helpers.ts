@@ -58,6 +58,22 @@ export const getRelativeTime = (date: Date | string): string => {
   return formatDate(dateObj);
 };
 
+export const formatTimestampForExport = (date?: Date | string): string => {
+  const now = date ? (typeof date === 'string' ? new Date(date) : date) : new Date();
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+  const year = now.getFullYear();
+
+  let hours = now.getHours();
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours === 0 ? 12 : hours; // the hour '0' should be '12'
+  const formattedHours = String(hours).padStart(2, '0');
+
+  return `${day}-${month}-${year} ${formattedHours} ${minutes} ${ampm}`;
+};
+
 // Number utilities
 export const formatNumber = (num: number, options?: Intl.NumberFormatOptions): string => {
   return new Intl.NumberFormat('en-US', options).format(num);
