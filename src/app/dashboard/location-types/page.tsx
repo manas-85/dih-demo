@@ -40,7 +40,7 @@ import {
 } from '@mui/material';
 import { Box, Stack } from '@mui/system';
 import { useRouter } from 'next/navigation';
-import { DataGridPro, GridColDef, useGridApiRef } from '@mui/x-data-grid-pro';
+import { DataGridPro, GridColDef, GridDensity, useGridApiRef } from '@mui/x-data-grid-pro';
 import Link from 'next/link';
 import { Scrollbar } from 'src/components/scrollbar';
 import { UiContextType } from 'src/providers/ui';
@@ -103,6 +103,10 @@ const Page = () => {
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
   const openExportMenu = Boolean(exportAnchorEl);
+
+  // Density state management
+  const storedGridDensity = (localStorage.getItem('gridDensity') || 'comfortable').toLowerCase();
+  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
   // API Functions
   const fetchLocationTypes = async () => {
@@ -695,6 +699,11 @@ const Page = () => {
     fetchLocationTypes();
   }, []);
 
+  // Persist density changes to localStorage
+  useEffect(() => {
+    localStorage.setItem('gridDensity', density);
+  }, [density]);
+
   return (
     <>
       <UserGroupPermissionGuard>
@@ -719,7 +728,8 @@ const Page = () => {
               apiRef={apiRef}
               rows={filteredLocationTypes}
               columns={columns}
-              density='standard'
+              density={density}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
               sx={dataGridStylesListView}
               pagination={showPagination}
               loading={isLoading}
