@@ -216,10 +216,10 @@ export class DropdownGroup {
   groupName?: string;
   isGlobal?: boolean;
   allowMultiSelect?: boolean;
-  values?: Value[];
+  values?: DropdownValue[];
 }
 
-export interface Value {
+export interface DropdownValue {
   id?: string;
   value?: string;
   isDeleted?: boolean;
@@ -477,6 +477,7 @@ export interface DropdownSelection {
   displayText: string;
   valueId?: string;
   selectionOrder?: number;
+  isDeleted?: boolean;
 }
 
 export class MediaFile {

@@ -18,6 +18,7 @@ import {
   ConfigurationPublishResponseDTO,
   LocationCategoryCreationResponseDTO,
   UpdateLocationRequest,
+  DropdownSelection,
 } from '@/types/location-types';
 import { StringValueToken } from 'html2canvas/dist/types/css/syntax/tokenizer';
 
@@ -325,6 +326,149 @@ class LocationTypeApi {
 
         let data = await handleApiCall<CategoryConfigurationDTO>(() =>
           axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Add a new dropdown option to a field
+   * POST /api/v1/locations/types/fields/{fieldId}/dropdown-options
+   * @param {string} fieldId
+   * @param {string} value
+   * @param {number} sortOrder
+   * @returns {Promise<DropdownSelection>}
+   */
+  async addDropdownOption(fieldId: string, value: string, sortOrder: number): Promise<DropdownSelection> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Adding dropdown option...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options`, apiVersion);
+
+        const request = {
+          value,
+          sortOrder,
+        };
+
+        const data = await handleApiCall<DropdownSelection>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Update a dropdown option
+   * PUT /api/v1/locations/types/fields/{fieldId}/dropdown-options/{optionId}
+   * @param {string} fieldId
+   * @param {string} optionId
+   * @param {string} value
+   * @returns {Promise<DropdownSelection>}
+   */
+  async updateDropdownOption(fieldId: string, optionId: string, value: string): Promise<DropdownSelection> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Updating dropdown option...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options/${optionId}`, apiVersion);
+
+        const request = {
+          value,
+        };
+
+        const data = await handleApiCall<DropdownSelection>(() =>
+          axios.put(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Delete a dropdown option
+   * DELETE /api/v1/locations/types/fields/{fieldId}/dropdown-options/{optionId}
+   * @param {string} fieldId
+   * @param {string} optionId
+   * @returns {Promise<void>}
+   */
+  async deleteDropdownOption(fieldId: string, optionId: string): Promise<void> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Deleting dropdown option...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options/${optionId}`, apiVersion);
+
+        await handleApiCall<void>(() =>
+          axios.delete(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve();
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Reorder dropdown options
+   * PUT /api/v1/locations/types/fields/{fieldId}/dropdown-options/reorder
+   * @param {string} fieldId
+   * @param {Array<{id: string, sortOrder: number}>} options
+   * @returns {Promise<DropdownSelection[]>}
+   */
+  async reorderDropdownOptions(fieldId: string, options: Array<{ id: string; sortOrder: number }>): Promise<DropdownSelection[]> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Reordering dropdown options...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/fields/${fieldId}/dropdown-options/reorder`, apiVersion);
+
+        const request = {
+          options,
+        };
+
+        const data = await handleApiCall<DropdownSelection[]>(() =>
+          axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
           })

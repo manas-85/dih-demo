@@ -59,6 +59,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HttpStatusCode } from 'axios';
+import { DropdownOptionsManager } from '@/components/dropdown-options-manager';
 import {
   CategoryConfigurationDTO,
   ConfigurationPublishResponseDTO,
@@ -68,6 +69,8 @@ import {
   Section,
 } from '@/types/location-types';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
+import { FieldType } from '@/types/field-types';
+import { ulid } from 'ulid';
 
 const initialFields = [
   {
@@ -151,13 +154,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const currentDraftIdRef = useRef<string | null>('');
   const categoryConfigurationDataRef = useRef<CategoryConfigurationDTO>(null);
 
-  const [fields, setFields] = useState(initialFields);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
   const [openDDOptions, setOpenDDOptions] = useState(false);
-  const [selectedFieldLable, setSelectedFieldLable] = useState<string | null>(null);
-  const [inputValue, setInputValue] = useState<string>('');
-  const [options, setOptions] = useState(InitialOptions);
+  const [inputValue, setInputValue] = useState<string | null>(null);
+  const [options, setOptions] = useState<any>([]);
+  const [selectedFieldLabel, setSelectedFieldLabel] = useState<string | null>(null);
   const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(true);
   const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(true);
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
@@ -207,6 +209,15 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   // Unsaved changes dialog state
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingCategoryChange, setPendingCategoryChange] = useState<LocationTypeCategory | null>(null);
+
+  // Dropdown options management state
+  const [selectedFieldForOptions, setSelectedFieldForOptions] = useState<Field | null>(null);
+
+  // Dropdown option menu state
+  const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
+  const [editingDropdownOption, setEditingDropdownOption] = useState<any>(null);
+  const [editingDropdownOptionId, setEditingDropdownOptionId] = useState<string | null>(null);
+  const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState<string>('');
 
   /**
    * Fetches category data from the API when the component mounts
@@ -412,10 +423,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
   const handleDDOptionsClose = () => {
     setOpenDDOptions(false);
-  };
-  const handleDDOptionsOpen = (fieldLable: string) => {
-    setSelectedFieldLable(fieldLable);
-    setOpenDDOptions(true);
+    setSelectedFieldForOptions(null);
   };
 
   const handleFieldToggle = (fieldId: string) => {
@@ -445,44 +453,16 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     );
   };
 
-  const handleEditField = (fieldId: string) => {
-    const field = systemDefinedOpenFields.find(f => f.id == fieldId);
-    if (field) {
-      setEditingFieldId(fieldId);
-      setTempAlias(field.fieldAlias || '');
-    }
-  };
-
-  const handleSaveAlias = (fieldId: string) => {
-    setSystemDefinedOpenFields(prevFields =>
-      prevFields.map(field =>
-        field.id == fieldId
-          ? {
-              ...field,
-              fieldAlias: tempAlias,
-            }
-          : field
-      )
-    );
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
-  const handleCancelEditField = () => {
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-  const handleManageOptions = (id: string) => {
-    console.log(id);
-  };
-
-  const handleDeleteOption = (id: number) => {
-    setOptions(options.filter(option => option.id !== id));
-  };
-
-  const handleAddOption = () => {
-    setOptions([...options, { id: options.length, label: inputValue }]);
-    setInputValue('');
+  /**
+   *
+   * @param field
+   */
+  const handleManageOptions = (field: Field) => {
+    debugger;
+    setSelectedFieldForOptions(field);
+    setSelectedFieldLabel(field.displayName || field.fieldName || '');
+    setOpenDDOptions(true);
+    console.table(selectedFieldForOptions);
   };
 
   /**
@@ -1100,6 +1080,344 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setPendingCategoryChange(null);
   }, []);
 
+  function handleAddOption() {
+    // Validate input is not empty
+    if (!inputValue || inputValue.trim() === '') {
+      showSnackbar('error', 'Please enter a value.');
+      return;
+    }
+
+    // Validate alphanumeric and spaces only (reject special characters)
+    const alphanumericRegex = /^[a-zA-Z0-9\s]+$/;
+    if (!alphanumericRegex.test(inputValue.trim())) {
+      showSnackbar('error', 'Only alphanumeric characters and spaces are allowed.');
+      return;
+    }
+
+    // Check if selectedFieldForOptions has dropdownGroup values
+    if (!selectedFieldForOptions?.dropdownGroup?.values) {
+      showSnackbar('error', 'Unable to add option. Dropdown configuration not found.');
+      return;
+    }
+
+    // Check for duplicate (case-insensitive comparison) in a single pass
+    const trimmedValue = inputValue.trim();
+    const trimmedLower = trimmedValue.toLowerCase();
+    let duplicateInActive = false;
+    let duplicateInDeleted = false;
+
+    for (const option of selectedFieldForOptions.dropdownGroup.values) {
+      const isMatch = option.value?.toLowerCase() === trimmedLower || option.displayText?.toLowerCase() === trimmedLower;
+
+      if (isMatch) {
+        if (option.isDeleted) {
+          duplicateInDeleted = true;
+        } else {
+          duplicateInActive = true;
+          break; // Exit early if active duplicate found
+        }
+      }
+    }
+
+    if (duplicateInActive) {
+      showSnackbar('error', 'This value already exists in the list.');
+      return;
+    }
+
+    if (duplicateInDeleted) {
+      showSnackbar('error', 'This value already exists in previously deleted entries. Please use a different name.');
+      return;
+    }
+
+    // Add new option to the list using ulid for ID
+    const newOption = {
+      id: ulid(),
+      value: trimmedValue,
+      displayText: trimmedValue,
+      isActive: true,
+      isDeleted: false,
+    };
+
+    // Update selectedFieldForOptions with new option
+    setSelectedFieldForOptions(prev => ({
+      ...prev,
+      dropdownGroup: {
+        ...prev.dropdownGroup,
+        values: [...prev.dropdownGroup.values, newOption],
+      },
+    }));
+
+    setInputValue('');
+    showSnackbar('success', 'Option added successfully.');
+  }
+
+  function handleDeleteOption(id: string) {
+    // Check if selectedFieldForOptions has dropdownGroup values
+    if (!selectedFieldForOptions?.dropdownGroup?.values) {
+      showSnackbar('error', 'Unable to delete option. Dropdown configuration not found.');
+      return;
+    }
+
+    // Count active (non-deleted) options in a single pass without creating a new array
+    let activeCount = 0;
+    for (const option of selectedFieldForOptions.dropdownGroup.values) {
+      if (!option.isDeleted) {
+        activeCount++;
+        if (activeCount > 1) break; // Early exit once we know there's more than 1
+      }
+    }
+
+    // Prevent deletion if this is the last active option and the field is enabled
+    if (activeCount === 1 && selectedFieldForOptions.isActive) {
+      showSnackbar('error', 'Cannot delete the last option. At least one option must exist for an enabled dropdown field.');
+      return;
+    }
+
+    // Update the option to set isDeleted to true
+    setSelectedFieldForOptions(prev => ({
+      ...prev,
+      dropdownGroup: {
+        ...prev.dropdownGroup,
+        values: prev.dropdownGroup.values.map(option =>
+          option.id === id
+            ? {
+                ...option,
+                isDeleted: true,
+              }
+            : option
+        ),
+      },
+    }));
+
+    showSnackbar('warning', 'Option deleted successfully.');
+  }
+
+  /**
+   * Open dropdown option menu
+   */
+  const handleDropdownOptionMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, option: any): void => {
+    event.stopPropagation();
+    setDropdownOptionMenuAnchor(event.currentTarget);
+    setEditingDropdownOption(option);
+  }, []);
+
+  /**
+   * Close dropdown option menu
+   */
+  const handleDropdownOptionMenuClose = useCallback((): void => {
+    setDropdownOptionMenuAnchor(null);
+    // Only reset if not in edit mode
+    if (!editingDropdownOptionValue && editingDropdownOptionId === null) {
+      setEditingDropdownOption(null);
+    }
+  }, [editingDropdownOptionValue, editingDropdownOptionId]);
+
+  /**
+   * Start editing dropdown option
+   */
+  const handleEditDropdownOption = useCallback((): void => {
+    if (editingDropdownOption) {
+      setEditingDropdownOptionValue(editingDropdownOption.displayText || editingDropdownOption.value || '');
+      setEditingDropdownOptionId(editingDropdownOption.id);
+      setDropdownOptionMenuAnchor(null);
+    }
+  }, [editingDropdownOption]);
+
+  /**
+   * Save edited dropdown option
+   */
+  const handleSaveDropdownOptionEdit = useCallback((): void => {
+    if (editingDropdownOptionId !== null && editingDropdownOptionValue.trim()) {
+      // Validate input is not empty
+      if (!editingDropdownOptionValue || editingDropdownOptionValue.trim() === '') {
+        showSnackbar('error', 'Option value cannot be empty.');
+        return;
+      }
+
+      // Validate alphanumeric and spaces only
+      const alphanumericRegex = /^[a-zA-Z0-9\s]+$/;
+      if (!alphanumericRegex.test(editingDropdownOptionValue.trim())) {
+        showSnackbar('error', 'Only alphanumeric characters and spaces are allowed.');
+        return;
+      }
+
+      // Check for duplicates (case-insensitive)
+      if (!selectedFieldForOptions?.dropdownGroup?.values) {
+        showSnackbar('error', 'Unable to update option. Dropdown configuration not found.');
+        return;
+      }
+
+      const trimmedValue = editingDropdownOptionValue.trim();
+      const trimmedLower = trimmedValue.toLowerCase();
+
+      // Check if value already exists (excluding the current option being edited)
+      const duplicate = selectedFieldForOptions.dropdownGroup.values.find(
+        option =>
+          option.id !== editingDropdownOptionId &&
+          !option.isDeleted &&
+          (option.value?.toLowerCase() === trimmedLower || option.displayText?.toLowerCase() === trimmedLower),
+      );
+
+      if (duplicate) {
+        showSnackbar('error', 'This value already exists in the list.');
+        return;
+      }
+
+      // Update the option
+      setSelectedFieldForOptions(prev => ({
+        ...prev,
+        dropdownGroup: {
+          ...prev.dropdownGroup,
+          values: prev.dropdownGroup.values.map(option =>
+            option.id === editingDropdownOptionId
+              ? {
+                  ...option,
+                  value: trimmedValue,
+                  displayText: trimmedValue,
+                }
+              : option,
+          ),
+        },
+      }));
+
+      // Clear editing state
+      setEditingDropdownOptionId(null);
+      setEditingDropdownOptionValue('');
+      setEditingDropdownOption(null);
+      showSnackbar('success', 'Option updated successfully.');
+    }
+  }, [editingDropdownOptionId, editingDropdownOptionValue, selectedFieldForOptions, showSnackbar]);
+
+  /**
+   * Cancel dropdown option edit
+   */
+  const handleCancelDropdownOptionEdit = useCallback((): void => {
+    setEditingDropdownOptionId(null);
+    setEditingDropdownOptionValue('');
+    setEditingDropdownOption(null);
+    setDropdownOptionMenuAnchor(null);
+  }, []);
+
+  /**
+   * Save dropdown option changes back to the main field state
+   * Updates the systemDefinedOpenFields with the modified dropdown options
+   */
+  function triggerOptionUpdate() {
+    if (!selectedFieldForOptions) {
+      showSnackbar('error', 'No field selected for option update');
+      return;
+    }
+
+    // Update the systemDefinedOpenFields with the modified dropdown options
+    setSystemDefinedOpenFields(prevFields =>
+      prevFields.map(field =>
+        field.id === selectedFieldForOptions.id
+          ? {
+              ...field,
+              dropdownGroup: selectedFieldForOptions.dropdownGroup,
+            }
+          : field
+      )
+    );
+
+    showSnackbar('success', 'Dropdown options updated successfully');
+  }
+
+  // State for drag and drop
+  const [draggedOptionId, setDraggedOptionId] = useState<string | null>(null);
+  const [dragOverOptionId, setDragOverOptionId] = useState<string | null>(null);
+
+  /**
+   * Handle drag start event
+   * @param e - Drag event
+   * @param id - ID of the dragged option
+   */
+  const handleDropdownOptionDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedOptionId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  /**
+   * Handle drag over event - determines if drop is allowed
+   * @param e - Drag event
+   * @param id - ID of the option being dragged over
+   */
+  const handleDropdownOptionDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+
+    if (draggedOptionId !== id) {
+      setDragOverOptionId(id);
+    }
+  };
+
+  /**
+   * Handle drop event - reorder the options and update sortOrder
+   * @param e - Drag event
+   * @param targetId - ID of the option where the item is dropped
+   */
+  const handleDropdownOptionDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+
+    if (!draggedOptionId || !selectedFieldForOptions?.dropdownGroup?.values) {
+      return;
+    }
+
+    // Don't do anything if dropped on itself
+    if (draggedOptionId === targetId) {
+      setDraggedOptionId(null);
+      setDragOverOptionId(null);
+      return;
+    }
+
+    const values = selectedFieldForOptions.dropdownGroup.values;
+    const draggedIndex = values.findIndex(opt => opt.id === draggedOptionId);
+    const targetIndex = values.findIndex(opt => opt.id === targetId);
+
+    if (draggedIndex === -1 || targetIndex === -1) {
+      return;
+    }
+
+    // Create a new array with reordered items
+    const newValues = [...values];
+    const [draggedItem] = newValues.splice(draggedIndex, 1);
+    newValues.splice(targetIndex, 0, draggedItem);
+
+    // Update sortOrder for all items based on new positions
+    const reorderedValues = newValues.map((val, idx) => ({
+      ...val,
+      sortOrder: idx,
+    }));
+
+    // Update the selectedFieldForOptions state
+    setSelectedFieldForOptions(prev => ({
+      ...prev,
+      dropdownGroup: {
+        ...prev.dropdownGroup,
+        values: reorderedValues,
+      },
+    }));
+
+    // Clear drag state
+    setDraggedOptionId(null);
+    setDragOverOptionId(null);
+  };
+
+  /**
+   * Handle drag leave event - clear visual feedback
+   */
+  const handleDropdownOptionDragLeave = () => {
+    setDragOverOptionId(null);
+  };
+
+  /**
+   * Handle drag end event - cleanup drag state
+   */
+  const handleDropdownOptionDragEnd = () => {
+    setDraggedOptionId(null);
+    setDragOverOptionId(null);
+  };
+
   return (
     <>
       {/* Chip-style switch buttons */}
@@ -1439,6 +1757,22 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                               </Stack>
                                               <Stack direction='row' alignItems='center' gap={1}>
                                                 <Chip label={field?.dataType?.displayName || ''} size='small' color='primary' variant='outlined' />
+                                                {field.dataType?.id == FieldType.Dropdown && (
+                                                  <Tooltip title='Manage dropdown options'>
+                                                    <IconButton
+                                                      size='small'
+                                                      onClick={() => handleManageOptions(field)}
+                                                      sx={{
+                                                        color: 'primary.main',
+                                                        '&:hover': {
+                                                          backgroundColor: 'primary.50',
+                                                        },
+                                                      }}
+                                                    >
+                                                      <FontAwesomeIcon icon={faGear} />
+                                                    </IconButton>
+                                                  </Tooltip>
+                                                )}
                                               </Stack>
                                             </Stack>
                                             <Stack direction='row' gap={1} alignItems='center'>
@@ -1477,9 +1811,185 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               )}
             </Card>
           </Grid>
+          {/*System Define dFields DD Customization*/}
+          {/*{JSON.stringify(selectedFieldForOptions)}*/}
+          <CustomDrawer
+            isOpen={openDDOptions}
+            onClose={handleDDOptionsClose}
+            title='Manage Options'
+            subTitle={selectedFieldLabel}
+            titleColor='text.primary'
+            subTitleColor='text.secondary'
+            subTitleVariant='body1'
+            hideBackDrop={true}
+            commentStyle={false}
+            selectableBackground={true}
+            drawerWidth={'450px'}
+            content={
+              <Stack gap={2}>
+                <Typography variant='body1'>Add New Option </Typography>
+                <Stack direction='row' gap={1}>
+                  <TextField
+                    fullWidth
+                    placeholder='Option'
+                    size='small'
+                    value={inputValue}
+                    onChange={e => setInputValue(e.target.value)}
+                    inputProps={{ maxLength: 50 }}
+                    sx={{
+                      '&.MuiTextField-root .MuiInputBase-root:hover': {
+                        borderColor: 'neutral.200',
+                      },
+                      '& .MuiFormLabel-asterisk': {
+                        color: 'error.main',
+                      },
+                      '& .MuiInputBase-root': {
+                        overflow: 'hidden', // Prevent scrollbar from appearing
+                      },
+                      '& .MuiFilledInput-input': {
+                        paddingTop: '8px !important',
+                        paddingBottom: '8px !important',
+                        fontSize: '16px',
+                      },
+                    }}
+                  />
+                  <Button variant='contained' color='primary' size='small' onClick={handleAddOption}>
+                    Add
+                  </Button>
+                </Stack>
+                <Scrollbar
+                  sx={{
+                    height: 'calc(100vh - 296px)',
+                    overflowX: 'hidden',
+                  }}
+                  autoHide={true}
+                >
+                  <Stack spacing={2}>
+                    <List sx={{ gap: 1, display: 'flex', flexDirection: 'column', padding: 0 }}>
+                      {(() => {
+                        const activeOptions = selectedFieldForOptions?.dropdownGroup?.values?.filter(option => !option.isDeleted) || [];
+                        const isDraggable = activeOptions.length > 1;
 
+                        return activeOptions.map(option => {
+                          const isBeingDragged = draggedOptionId === option.id;
+                          const isDraggedOver = dragOverOptionId === option.id;
+                          const isEditing = editingDropdownOptionId === option.id;
+
+                          // If this option is being edited, show inline edit mode
+                          if (isEditing) {
+                            return (
+                              <ListItem
+                                key={option.id}
+                                sx={{
+                                  borderRadius: '8px',
+                                  backgroundColor: 'action.hover',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 1,
+                                  padding: 2,
+                                }}
+                              >
+                                <TextField
+                                  value={editingDropdownOptionValue}
+                                  onChange={e => setEditingDropdownOptionValue(e.target.value)}
+                                  variant='outlined'
+                                  size='small'
+                                  fullWidth
+                                  inputProps={{ maxLength: 50 }}
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      backgroundColor: 'white',
+                                    },
+                                  }}
+                                  autoFocus
+                                />
+                                <IconButton size='small' onClick={handleSaveDropdownOptionEdit} sx={{ color: 'success.main' }}>
+                                  <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                </IconButton>
+                                <IconButton size='small' onClick={handleCancelDropdownOptionEdit} sx={{ color: 'error.main' }}>
+                                  <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                </IconButton>
+                              </ListItem>
+                            );
+                          }
+
+                          // Normal display mode with menu
+                          return (
+                            <ListItem
+                              draggable={isDraggable}
+                              onDragStart={isDraggable ? e => handleDropdownOptionDragStart(e, option.id) : undefined}
+                              onDragOver={isDraggable ? e => handleDropdownOptionDragOver(e, option.id) : undefined}
+                              onDragLeave={isDraggable ? handleDropdownOptionDragLeave : undefined}
+                              onDrop={isDraggable ? e => handleDropdownOptionDrop(e, option.id) : undefined}
+                              onDragEnd={isDraggable ? handleDropdownOptionDragEnd : undefined}
+                              key={option.id}
+                              sx={{
+                                borderRadius: '8px',
+                                backgroundColor: isBeingDragged ? 'action.selected' : isDraggedOver ? 'primary.lighter' : 'action.hover',
+                                opacity: isBeingDragged ? 0.5 : 1,
+                                border: isDraggedOver ? '2px dashed' : '2px solid transparent',
+                                borderColor: isDraggedOver ? 'primary.main' : 'transparent',
+                                transition: isDraggable ? 'all 0.2s ease-in-out' : 'none',
+                                cursor: isDraggable ? 'grab' : 'default',
+                                '&:active': {
+                                  cursor: isDraggable ? 'grabbing' : 'default',
+                                },
+                                transform: isDraggedOver ? 'scale(1.02)' : 'scale(1)',
+                              }}
+                            >
+                              <ListItemText primary={option.displayText} />
+                              <ListItemSecondaryAction>
+                                <Stack direction='row' spacing={0.5}>
+                                  <IconButton
+                                    size='small'
+                                    onClick={e => handleDropdownOptionMenuOpen(e, option)}
+                                    sx={{
+                                      fontSize: '16px',
+                                      '&:hover': { color: 'primary.main' },
+                                    }}
+                                  >
+                                    <MoreVertIcon fontSize='small' />
+                                  </IconButton>
+                                  <IconButton
+                                    edge='end'
+                                    aria-label='delete'
+                                    sx={{
+                                      fontSize: '16px',
+                                      '&:hover': { color: 'error.main' },
+                                    }}
+                                    onClick={() => handleDeleteOption(option.id)}
+                                  >
+                                    <FontAwesomeIcon icon={faTrash} />
+                                  </IconButton>
+                                </Stack>
+                              </ListItemSecondaryAction>
+                            </ListItem>
+                          );
+                        });
+                      })()}
+                    </List>
+                  </Stack>
+                </Scrollbar>
+                <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+                  <Button variant='text' color='primary' size='small' onClick={handleDDOptionsClose}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant='contained'
+                    color='primary'
+                    size='small'
+                    onClick={() => {
+                      triggerOptionUpdate();
+                      handleDDOptionsClose();
+                    }}
+                  >
+                    Save Changes
+                  </Button>
+                </Stack>
+              </Stack>
+            }
+          />
           {/*User Defined Fields Rendering*/}
-
           <Grid
             xl={12}
             md={12}
@@ -1584,7 +2094,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         </Grid>
       </Grid>
 
-      {/* Three-dots menu */}
+      {/* Three-dots menu for category chips */}
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
@@ -1617,101 +2127,32 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         )}
       </Menu>
 
-      <CustomDrawer
-        isOpen={openDDOptions}
-        onClose={handleDDOptionsClose}
-        title='Manage Options'
-        subTitle={selectedFieldLable || ''}
-        titleColor='text.primary'
-        subTitleColor='text.secondary'
-        subTitleVariant='body1'
-        hideBackDrop={true}
-        commentStyle={true}
-        selectableBackground={true}
-        drawerWidth={'350px'}
-        content={
-          <Stack gap={2}>
-            <Typography variant='body1'>Add New Option</Typography>
-            <Stack direction='row' gap={1}>
-              <TextField
-                fullWidth
-                placeholder='Option'
-                size='small'
-                value={inputValue}
-                onChange={e => setInputValue(e.target.value)}
-                sx={{
-                  '&.MuiTextField-root .MuiInputBase-root:hover': {
-                    borderColor: 'neutral.200',
-                  },
-                  '& .MuiFormLabel-asterisk': {
-                    color: 'error.main',
-                  },
-                  '& .MuiInputBase-root': {
-                    overflow: 'hidden', // Prevent scrollbar from appearing
-                  },
-                  '& .MuiFilledInput-input': {
-                    paddingTop: '8px !important',
-                    paddingBottom: '8px !important',
-                    fontSize: '16px',
-                  },
-                }}
-              />
-              <Button variant='contained' color='primary' size='small' onClick={handleAddOption}>
-                Add
-              </Button>
-            </Stack>
-            <Scrollbar
-              sx={{
-                height: 'calc(100vh - 296px)',
-                overflowX: 'hidden',
-              }}
-              autoHide={true}
-            >
-              <Stack spacing={2}>
-                <List sx={{ gap: 1, display: 'flex', flexDirection: 'column', padding: 0 }}>
-                  {options.map(option => (
-                    <ListItem
-                      key={option.id}
-                      sx={{
-                        borderRadius: '8px',
-                        backgroundColor: 'action.hover',
-                      }}
-                    >
-                      <ListItemText primary={option.label} />
-                      <ListItemSecondaryAction>
-                        <IconButton
-                          edge='end'
-                          aria-label='delete'
-                          sx={{ fontSize: '16px', '&:hover': { color: 'error.main' } }}
-                          onClick={() => handleDeleteOption(option.id)}
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </IconButton>
-                      </ListItemSecondaryAction>
-                    </ListItem>
-                  ))}
-                </List>
-              </Stack>
-            </Scrollbar>
-            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button variant='text' color='primary' size='small' onClick={handleDDOptionsClose}>
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                color='primary'
-                size='small'
-                onClick={() => {
-                  handleDDOptionsClose();
-                  showSnackbar('success', 'Option added successfully');
-                }}
-              >
-                Add Option
-              </Button>
-            </Stack>
-          </Stack>
-        }
-      />
+      {/* Three-dots menu for dropdown options */}
+      <Menu
+        anchorEl={dropdownOptionMenuAnchor}
+        open={Boolean(dropdownOptionMenuAnchor)}
+        onClose={handleDropdownOptionMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1,
+            },
+          },
+        }}
+      >
+        <MenuItem onClick={handleEditDropdownOption}>
+          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+          Edit Option
+        </MenuItem>
+      </Menu>
 
       {/* Conflict Resolution Dialog */}
       <Dialog
