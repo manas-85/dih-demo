@@ -534,7 +534,7 @@ const Page = () => {
             const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
             return {
               locationFieldTemplateId: field.locationFieldTemplateId,
-              id: field.id,
+              id: field.id || ulid(),
               value: isDropdownField || isMediaField ? null : fieldValue || null,
               isNotApplicable: false,
               dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
