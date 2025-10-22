@@ -447,34 +447,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     );
   };
 
-  const handleEditField = (fieldId: string) => {
-    const field = systemDefinedOpenFields.find(f => f.id == fieldId);
-    if (field) {
-      setEditingFieldId(fieldId);
-      setTempAlias(field.fieldAlias || '');
-    }
-  };
-
-  const handleSaveAlias = (fieldId: string) => {
-    setSystemDefinedOpenFields(prevFields =>
-      prevFields.map(field =>
-        field.id == fieldId
-          ? {
-              ...field,
-              fieldAlias: tempAlias,
-            }
-          : field
-      )
-    );
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
-  const handleCancelEditField = () => {
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
   /**
    *
    * @param field
@@ -1200,16 +1172,139 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       ...prev,
       dropdownGroup: {
         ...prev.dropdownGroup,
-        values: prev.dropdownGroup.values.map(option => (option.id === id ? { ...option, isDeleted: true } : option)),
+        values: prev.dropdownGroup.values.map(option =>
+          option.id === id
+            ? {
+                ...option,
+                isDeleted: true,
+              }
+            : option
+        ),
       },
     }));
 
     showSnackbar('warning', 'Option deleted successfully.');
   }
 
+  /**
+   * Save dropdown option changes back to the main field state
+   * Updates the systemDefinedOpenFields with the modified dropdown options
+   */
   function triggerOptionUpdate() {
-    throw new Error('Function not implemented.');
+    if (!selectedFieldForOptions) {
+      showSnackbar('error', 'No field selected for option update');
+      return;
+    }
+
+    // Update the systemDefinedOpenFields with the modified dropdown options
+    setSystemDefinedOpenFields(prevFields =>
+      prevFields.map(field =>
+        field.id === selectedFieldForOptions.id
+          ? {
+              ...field,
+              dropdownGroup: selectedFieldForOptions.dropdownGroup,
+            }
+          : field
+      )
+    );
+
+    showSnackbar('success', 'Dropdown options updated successfully');
   }
+
+  // State for drag and drop
+  const [draggedOptionId, setDraggedOptionId] = useState<string | null>(null);
+  const [dragOverOptionId, setDragOverOptionId] = useState<string | null>(null);
+
+  /**
+   * Handle drag start event
+   * @param e - Drag event
+   * @param id - ID of the dragged option
+   */
+  const handleDropdownOptionDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedOptionId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  /**
+   * Handle drag over event - determines if drop is allowed
+   * @param e - Drag event
+   * @param id - ID of the option being dragged over
+   */
+  const handleDropdownOptionDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+
+    if (draggedOptionId !== id) {
+      setDragOverOptionId(id);
+    }
+  };
+
+  /**
+   * Handle drop event - reorder the options and update sortOrder
+   * @param e - Drag event
+   * @param targetId - ID of the option where the item is dropped
+   */
+  const handleDropdownOptionDrop = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+
+    if (!draggedOptionId || !selectedFieldForOptions?.dropdownGroup?.values) {
+      return;
+    }
+
+    // Don't do anything if dropped on itself
+    if (draggedOptionId === targetId) {
+      setDraggedOptionId(null);
+      setDragOverOptionId(null);
+      return;
+    }
+
+    const values = selectedFieldForOptions.dropdownGroup.values;
+    const draggedIndex = values.findIndex(opt => opt.id === draggedOptionId);
+    const targetIndex = values.findIndex(opt => opt.id === targetId);
+
+    if (draggedIndex === -1 || targetIndex === -1) {
+      return;
+    }
+
+    // Create a new array with reordered items
+    const newValues = [...values];
+    const [draggedItem] = newValues.splice(draggedIndex, 1);
+    newValues.splice(targetIndex, 0, draggedItem);
+
+    // Update sortOrder for all items based on new positions
+    const reorderedValues = newValues.map((val, idx) => ({
+      ...val,
+      sortOrder: idx,
+    }));
+
+    // Update the selectedFieldForOptions state
+    setSelectedFieldForOptions(prev => ({
+      ...prev,
+      dropdownGroup: {
+        ...prev.dropdownGroup,
+        values: reorderedValues,
+      },
+    }));
+
+    // Clear drag state
+    setDraggedOptionId(null);
+    setDragOverOptionId(null);
+  };
+
+  /**
+   * Handle drag leave event - clear visual feedback
+   */
+  const handleDropdownOptionDragLeave = () => {
+    setDragOverOptionId(null);
+  };
+
+  /**
+   * Handle drag end event - cleanup drag state
+   */
+  const handleDropdownOptionDragEnd = () => {
+    setDraggedOptionId(null);
+    setDragOverOptionId(null);
+  };
 
   return (
     <>
@@ -1605,22 +1700,22 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             </Card>
           </Grid>
           {/*System Define dFields DD Customization*/}
-          {JSON.stringify(selectedFieldLabel)},{JSON.stringify(selectedFieldForOptions)}
+          {/*{JSON.stringify(selectedFieldForOptions)}*/}
           <CustomDrawer
             isOpen={openDDOptions}
             onClose={handleDDOptionsClose}
             title='Manage Options'
-            subTitle={selectedFieldLabel || ''}
+            subTitle={selectedFieldLabel}
             titleColor='text.primary'
             subTitleColor='text.secondary'
             subTitleVariant='body1'
             hideBackDrop={true}
-            commentStyle={true}
+            commentStyle={false}
             selectableBackground={true}
             drawerWidth={'450px'}
             content={
               <Stack gap={2}>
-                <Typography variant='body1'>Add New Option</Typography>
+                <Typography variant='body1'>Add New Option </Typography>
                 <Stack direction='row' gap={1}>
                   <TextField
                     fullWidth
@@ -1659,29 +1754,55 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                 >
                   <Stack spacing={2}>
                     <List sx={{ gap: 1, display: 'flex', flexDirection: 'column', padding: 0 }}>
-                      {selectedFieldForOptions?.dropdownGroup?.values
-                        ?.filter(option => !option.isDeleted)
-                        ?.map(option => (
-                          <ListItem
-                            key={option.id}
-                            sx={{
-                              borderRadius: '8px',
-                              backgroundColor: 'action.hover',
-                            }}
-                          >
-                            <ListItemText primary={option.displayText} />
-                            <ListItemSecondaryAction>
-                              <IconButton
-                                edge='end'
-                                aria-label='delete'
-                                sx={{ fontSize: '16px', '&:hover': { color: 'error.main' } }}
-                                onClick={() => handleDeleteOption(option.id)}
-                              >
-                                <FontAwesomeIcon icon={faTrash} />
-                              </IconButton>
-                            </ListItemSecondaryAction>
-                          </ListItem>
-                        ))}
+                      {(() => {
+                        const activeOptions = selectedFieldForOptions?.dropdownGroup?.values?.filter(option => !option.isDeleted) || [];
+                        const isDraggable = activeOptions.length > 1;
+
+                        return activeOptions.map(option => {
+                          const isBeingDragged = draggedOptionId === option.id;
+                          const isDraggedOver = dragOverOptionId === option.id;
+
+                          return (
+                            <ListItem
+                              draggable={isDraggable}
+                              onDragStart={isDraggable ? e => handleDropdownOptionDragStart(e, option.id) : undefined}
+                              onDragOver={isDraggable ? e => handleDropdownOptionDragOver(e, option.id) : undefined}
+                              onDragLeave={isDraggable ? handleDropdownOptionDragLeave : undefined}
+                              onDrop={isDraggable ? e => handleDropdownOptionDrop(e, option.id) : undefined}
+                              onDragEnd={isDraggable ? handleDropdownOptionDragEnd : undefined}
+                              key={option.id}
+                              sx={{
+                                borderRadius: '8px',
+                                backgroundColor: isBeingDragged ? 'action.selected' : isDraggedOver ? 'primary.lighter' : 'action.hover',
+                                opacity: isBeingDragged ? 0.5 : 1,
+                                border: isDraggedOver ? '2px dashed' : '2px solid transparent',
+                                borderColor: isDraggedOver ? 'primary.main' : 'transparent',
+                                transition: isDraggable ? 'all 0.2s ease-in-out' : 'none',
+                                cursor: isDraggable ? 'grab' : 'default',
+                                '&:active': {
+                                  cursor: isDraggable ? 'grabbing' : 'default',
+                                },
+                                transform: isDraggedOver ? 'scale(1.02)' : 'scale(1)',
+                              }}
+                            >
+                              <ListItemText primary={option.displayText} />
+                              <ListItemSecondaryAction>
+                                <IconButton
+                                  edge='end'
+                                  aria-label='delete'
+                                  sx={{
+                                    fontSize: '16px',
+                                    '&:hover': { color: 'error.main' },
+                                  }}
+                                  onClick={() => handleDeleteOption(option.id)}
+                                >
+                                  <FontAwesomeIcon icon={faTrash} />
+                                </IconButton>
+                              </ListItemSecondaryAction>
+                            </ListItem>
+                          );
+                        });
+                      })()}
                     </List>
                   </Stack>
                 </Scrollbar>
@@ -1696,10 +1817,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                     onClick={() => {
                       triggerOptionUpdate();
                       handleDDOptionsClose();
-                      showSnackbar('success', 'Option added successfully');
                     }}
                   >
-                    Add Option
+                    Save Changes
                   </Button>
                 </Stack>
               </Stack>
