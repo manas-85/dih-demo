@@ -19,10 +19,14 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
+import { IconButton, InputAdornment, Tooltip } from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
 import { Scrollbar } from 'src/components/scrollbar';
 import { authApi } from 'src/app/api/auth';
 import { useMediaQuery, useTheme } from '@mui/material';
+import { PasswordTooltipContent } from 'src/custom-components/password-tooltip-content/password-tooltip-content';
 
 interface LoginEvent {
   id: string;
@@ -30,6 +34,11 @@ interface LoginEvent {
   ip: string;
   type: string;
   userAgent: string;
+}
+
+interface Requirement {
+  text: string;
+  valid: boolean;
 }
 
 interface AccountSecuritySettingsProps {
@@ -42,6 +51,9 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordTooltipOpen, setPasswordTooltipOpen] = useState(false);
   const theme = useTheme();
   const mobileSize = useMediaQuery(theme.breakpoints.down(500));
 
@@ -57,6 +69,22 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
     confirmPassword?: string;
   }>({});
 
+  // Password requirements
+  const passwordRequirements: Requirement[] = [
+    { text: '12 characters long', valid: newPassword.length >= 12 },
+    { text: '1 special character', valid: /[!@#$%^&*]/.test(newPassword) },
+    { text: '1 number', valid: /\d/.test(newPassword) },
+    { text: '1 uppercase letter', valid: /[A-Z]/.test(newPassword) },
+  ];
+
+  const handleTogglePasswordVisibility = () => {
+    setShowPassword(prev => !prev);
+  };
+
+  const handleToggleConfirmPasswordVisibility = () => {
+    setShowConfirmPassword(prev => !prev);
+  };
+
   const validateForm = useCallback((): boolean => {
     const newErrors: typeof errors = {};
 
@@ -66,8 +94,11 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
 
     if (!newPassword.trim()) {
       newErrors.newPassword = 'New password is required';
-    } else if (newPassword.length < 8) {
-      newErrors.newPassword = 'New password must be at least 8 characters';
+    } else {
+      const allValid = passwordRequirements.every(req => req.valid);
+      if (!allValid) {
+        newErrors.newPassword = 'Password does not meet the requirements';
+      }
     }
 
     if (!confirmPassword.trim()) {
@@ -78,7 +109,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [oldPassword, newPassword, confirmPassword]);
+  }, [oldPassword, newPassword, confirmPassword, passwordRequirements]);
 
   const handleEdit = useCallback((): void => {
     if (isEditing) {
@@ -94,6 +125,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setPasswordTooltipOpen(false);
       setIsEditing(true);
     }
   }, [isEditing, validateForm]);
@@ -116,6 +148,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
       setNewPassword('');
       setConfirmPassword('');
       setErrors({});
+      setPasswordTooltipOpen(false);
     } catch (err) {
       setError(err ? err?.error?.error : 'Failed to update password');
     } finally {
@@ -149,7 +182,7 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                   <TextField
                     disabled={!isEditing || isLoading}
                     label='Old Password'
-                    type='password'
+                    type={showPassword ? 'text' : 'password'}
                     placeholder='Enter current password'
                     value={oldPassword}
                     onChange={e => setOldPassword(e.target.value)}
@@ -165,31 +198,53 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                         },
                       }),
                     }}
-                  />
-                  <TextField
-                    disabled={!isEditing || isLoading}
-                    label='New Password'
-                    type='password'
-                    placeholder='Enter new password'
-                    value={newPassword}
-                    onChange={e => setNewPassword(e.target.value)}
-                    error={!!errors.newPassword}
-                    helperText={errors.newPassword}
-                    required
-                    sx={{
-                      flexGrow: 1,
-                      width: mobileSize ? '100%' : 'auto',
-                      ...(!isEditing && {
-                        '& .MuiOutlinedInput-notchedOutline': {
-                          borderStyle: 'dotted',
-                        },
-                      }),
+                    InputProps={{
+                      endAdornment: isEditing ? (
+                        <InputAdornment position='end'>
+                          <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle old password visibility'>
+                            {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                          </IconButton>
+                        </InputAdornment>
+                      ) : undefined,
                     }}
                   />
+                  <Tooltip arrow placement='top-start' title={<PasswordTooltipContent requirement={passwordRequirements} />} open={passwordTooltipOpen}>
+                    <TextField
+                      disabled={!isEditing || isLoading}
+                      label='New Password'
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder='Enter new password'
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      onFocus={() => setPasswordTooltipOpen(true)}
+                      onBlur={() => setPasswordTooltipOpen(false)}
+                      error={!!errors.newPassword}
+                      helperText={errors.newPassword}
+                      required
+                      sx={{
+                        flexGrow: 1,
+                        width: mobileSize ? '100%' : 'auto',
+                        ...(!isEditing && {
+                          '& .MuiOutlinedInput-notchedOutline': {
+                            borderStyle: 'dotted',
+                          },
+                        }),
+                      }}
+                      InputProps={{
+                        endAdornment: isEditing ? (
+                          <InputAdornment position='end'>
+                            <IconButton edge='end' onClick={handleTogglePasswordVisibility} aria-label='toggle password visibility'>
+                              {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                            </IconButton>
+                          </InputAdornment>
+                        ) : undefined,
+                      }}
+                    />
+                  </Tooltip>
                   <TextField
                     disabled={!isEditing || isLoading}
                     label='Confirm Password'
-                    type='password'
+                    type={showConfirmPassword ? 'text' : 'password'}
                     placeholder='Confirm new password'
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
@@ -204,6 +259,15 @@ export const AccountSecuritySettings: FC<AccountSecuritySettingsProps> = props =
                           borderStyle: 'dotted',
                         },
                       }),
+                    }}
+                    InputProps={{
+                      endAdornment: isEditing ? (
+                        <InputAdornment position='end'>
+                          <IconButton edge='end' onClick={handleToggleConfirmPasswordVisibility} aria-label='toggle confirm password visibility'>
+                            {showConfirmPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                          </IconButton>
+                        </InputAdornment>
+                      ) : undefined,
                     }}
                   />
                   <Button onClick={handleEdit} disabled={isLoading} startIcon={isLoading ? <CircularProgress size={20} /> : null}>

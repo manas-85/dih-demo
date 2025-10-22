@@ -203,7 +203,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       return row; // Skip validation for empty rows
     }
 
-    // Validate email
+    // Validate email - REQUIRED
     if (row.email.trim()) {
       const emailError = validateEmail(row.email);
       if (emailError) {
@@ -219,7 +219,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       errors.email = 'Email is required';
     }
 
-    // Validate first name
+    // Validate first name - OPTIONAL (only validate format if provided)
     if (row.firstName.trim()) {
       const firstNameError = validateName(row.firstName, 'First Name');
       if (firstNameError) {
@@ -228,18 +228,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     } else {
       errors.firstName = 'First Name is required';
     }
+    // No error if firstName is empty - it's optional
 
-    // Validate last name
+    // Validate last name - OPTIONAL (only validate format if provided)
     if (row.lastName.trim()) {
       const lastNameError = validateName(row.lastName, 'Last Name');
       if (lastNameError) {
         errors.lastName = lastNameError;
       }
-    } else {
-      errors.lastName = 'Last Name is required';
     }
+    // No error if lastName is empty - it's optional
 
-    // Validate system admin
+    // Validate system admin - REQUIRED
     const systemAdminError = validateSystemAdmin(row.systemAdmin);
     if (systemAdminError) {
       errors.systemAdmin = systemAdminError;
@@ -304,8 +304,6 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   const handleSaveAll = async () => {
-    
-
     setSaveTriggered(true);
     setIsSaving(true);
 
@@ -620,7 +618,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Email*
+              Email *
             </Typography>
           )}
         </>
@@ -796,7 +794,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             ) : (
               <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
                 <Typography variant='body2' color='text.secondary'>
-                  Enter First Name
+                  Enter First Name *
                 </Typography>
                 {error && (
                   <Tooltip title={error}>
@@ -851,7 +849,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             <Skeleton animation='wave' variant='rounded' width={120} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Last Name*
+              Last Name
             </Typography>
           )}
         </>
@@ -1108,56 +1106,62 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   </>
                 )}
 
-                <Stack sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ maxHeight: 'calc(100vh - 142px)', flex: 1, overflow: 'auto' }}>
-                    <StyledDataGrid
-                      className='editableDrawerTables'
-                      apiRef={dataGridRef}
-                      rows={rowsAssetDecom}
-                      columns={gridAllColumns}
-                      density={density}
-                      onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                      disableVirtualization
-                      sx={{
-                        ...dataGridStylesListView,
-                        '& .success-no-action': {
-                          pointerEvents: 'none',
-                          opacity: 0.6,
-                          backgroundColor: 'rgba(76, 175, 80, 0.08)',
-                        },
-                      }}
-                      pagination={false}
-                      getRowClassName={params => {
-                        if (params.row.saveStatus === 'saved') {
-                          return 'success-no-action';
-                        }
-                        return `super-app-theme--${params.row.status}`;
-                      }}
-                      pageSizeOptions={[25, 50, 100]}
-                      checkboxSelection={false}
-                      disableRowSelectionOnClick
-                      disableAggregation
-                      disableRowGrouping
-                      hideFooterRowCount
-                      hideFooter
-                      hideFooterSelectedRowCount
-                      processRowUpdate={(newRow: UsersRowType, oldRow: UsersRowType) => {
-                        // Validate the updated row
-                        const validatedRow = validateRow(newRow, rowsAssetDecom);
+                <Stack sx={{ height: 'calc(100vh - 142px)', display: 'flex', flexDirection: 'column' }}>
+                  <StyledDataGrid
+                    className='editableDrawerTables'
+                    apiRef={dataGridRef}
+                    rows={rowsAssetDecom}
+                    columns={gridAllColumns}
+                    density={density}
+                    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                    sx={{
+                      ...dataGridStylesListView,
+                      height: '100%',
+                      '& .success-no-action': {
+                        pointerEvents: 'none',
+                        opacity: 0.6,
+                        backgroundColor: 'rgba(76, 175, 80, 0.08)',
+                      },
+                      '& .MuiDataGrid-columnHeaders': {
+                        position: 'sticky',
+                        top: 0,
+                        zIndex: 1,
+                        backgroundColor: 'background.paper',
+                        borderBottom: '1px solid',
+                        borderBottomColor: 'divider',
+                      },
+                    }}
+                    pagination={false}
+                    getRowClassName={params => {
+                      if (params.row.saveStatus === 'saved') {
+                        return 'success-no-action';
+                      }
+                      return `super-app-theme--${params.row.status}`;
+                    }}
+                    pageSizeOptions={[25, 50, 100]}
+                    checkboxSelection={false}
+                    disableRowSelectionOnClick
+                    disableAggregation
+                    disableRowGrouping
+                    hideFooterRowCount
+                    hideFooter
+                    hideFooterSelectedRowCount
+                    processRowUpdate={(newRow: UsersRowType, oldRow: UsersRowType) => {
+                      // Validate the updated row
+                      const validatedRow = validateRow(newRow, rowsAssetDecom);
 
-                        // Update the state with the validated row
-                        setRowsAssetDecom(prevRows => prevRows.map(row => (row.id === validatedRow.id ? validatedRow : row)));
-                        return validatedRow;
-                      }}
-                      onProcessRowUpdateError={error => {
-                        console.error('Error updating row:', error);
-                      }}
-                      slots={{
-                        noRowsOverlay: CustomNoRowsOverlay,
-                        noResultsOverlay: CustomNoResultOverlay,
-                      }}
-                    />
-                  </div>
+                      // Update the state with the validated row
+                      setRowsAssetDecom(prevRows => prevRows.map(row => (row.id === validatedRow.id ? validatedRow : row)));
+                      return validatedRow;
+                    }}
+                    onProcessRowUpdateError={error => {
+                      console.error('Error updating row:', error);
+                    }}
+                    slots={{
+                      noRowsOverlay: CustomNoRowsOverlay,
+                      noResultsOverlay: CustomNoResultOverlay,
+                    }}
+                  />
 
                   {/* Add rows control and Save button */}
                   <Stack direction='row' gap={2} ml={2} alignItems='center' justifyContent='space-between' sx={{ mt: 1 }}>

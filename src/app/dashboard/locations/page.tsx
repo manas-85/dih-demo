@@ -164,6 +164,7 @@ import AdvancedFiltersPanel, {
 import CustomGroupButton, { CustomGroupButtonProps } from 'src/custom-components/custom-group-button/custom-group-button';
 import { useAuth } from '@/lib/stores/auth-store';
 import { locationsApi } from '@/app/api/locations';
+import { downloadFileFromBase64, downloadFileFromBlob } from '@/lib/utils/helpers';
 import {
   LocationGridRequest,
   LocationGridResponse,
@@ -277,6 +278,7 @@ const Page = () => {
   const [isDialogOpen, setDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [selectedRowId, setSelectedRowId] = React.useState<number | null>(null);
+  const [selectedLocationCode, setSelectedLocationCode] = React.useState<string | null>(null);
   const [batchDrawerDialogOpen, setBatchDrawerDialogOpen] = React.useState(false);
   const [editDrawerCancelDialogOpen, setEditDrawerCancelDialogOpen] = React.useState(false);
   const [drawerPanelOpen, setDrawerPanelOpen] = React.useState<boolean>(true);
@@ -563,24 +565,65 @@ const Page = () => {
   };
 
   // Export functionality
-  const handleExport = async (format: 'CSV' | 'Excel' | 'Print' = 'CSV') => {
+  const handleExport = async (format: 'Export' | 'Print' = 'Export') => {
     try {
       // Generate filename with timestamp
       const timestamp = formatExportTimestamp();
       const fileName = `Locations Export - ${timestamp}`;
 
       // Export based on selected format
-      if (format === 'CSV') {
-        apiRef.current.exportDataAsCsv({
-          fileName: fileName,
-          includeHeaders: true,
-          includeColumnGroupsHeaders: false,
-          allColumns: false,
-          fields: ['locationCode', 'latitude', 'longitude', 'address', 'stateName', 'cityName', 'regionName', 'ownerName', 'locationTypeName', 'statusName'],
-          delimiter: ',',
-          utf8WithBom: true,
-        });
-        showSnackbar('success', 'Locations list exported successfully');
+      if (format === 'Export') {
+        // Prepare export request with current grid state
+        const exportRequest = {
+          gridRequest: {
+            sortModel:
+              sortModel.length > 0
+                ? sortModel.map(sort => ({
+                    field: sort.field,
+                    sort: sort.sort,
+                  }))
+                : [{ field: 'createdAt', sort: 'desc' }],
+            filterModel: {
+              items: convertGridFilterToApiFilter(filterModel).items,
+              LinkOperator: convertGridFilterToApiFilter(filterModel).linkOperator,
+            },
+          },
+          options: {
+            selectedColumns: [
+              'locationCode',
+              'latitude',
+              'longitude',
+              'address',
+              'stateName',
+              'cityName',
+              'regionName',
+              'ownerName',
+              'locationTypeName',
+              'statusName',
+            ],
+          },
+        };
+
+        // Start the export job
+        const exportResponse = await locationsApi.exportLocationsToExcel(exportRequest);
+        showSnackbar('info', `Starting export process, estimated time left ${exportResponse.estimatedSeconds} seconds`);
+
+        if (exportResponse.jobId) {
+          // Handle async export with job polling
+          const response = await pollExportJobStatus(exportResponse.jobId, fileName);
+          console.log('🔄 Export response:', response);
+        } else {
+          // Handle sync export (direct file download)
+          if (exportResponse.fileContents) {
+            try {
+              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
+              showSnackbar('success', 'Locations list exported successfully');
+            } catch (error) {
+              console.error('Error downloading file:', error);
+              showSnackbar('error', 'Failed to download export file');
+            }
+          }
+        }
       } else if (format === 'Print') {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
@@ -588,23 +631,50 @@ const Page = () => {
           fields: ['locationCode', 'latitude', 'longitude', 'address', 'stateName', 'cityName', 'regionName', 'ownerName', 'locationTypeName', 'statusName'],
         });
         showSnackbar('success', 'Print preview opened successfully');
-      } else if (format === 'Excel') {
-        // For Excel, we'll use CSV since DataGridPremium is not available
-        apiRef.current.exportDataAsCsv({
-          fileName: `${fileName}`, // Add .csv extension for Excel compatibility
-          includeHeaders: true,
-          includeColumnGroupsHeaders: false,
-          allColumns: false,
-          fields: ['locationCode', 'latitude', 'longitude', 'address', 'stateName', 'cityName', 'regionName', 'ownerName', 'locationTypeName', 'statusName'],
-          delimiter: ',',
-          utf8WithBom: true,
-        });
-        showSnackbar('success', 'Data exported as CSV (Excel compatible)');
       }
     } catch (error) {
       console.error(`Error exporting ${format} file:`, error);
       showSnackbar('error', `Failed to export ${format} file`);
     }
+  };
+
+  // Poll export job status and download when complete
+  const pollExportJobStatus = async (jobId: string, fileName: string) => {
+    const maxAttempts = 60; // 2 minutes max (2 second intervals)
+    let attempts = 0;
+
+    const poll = async () => {
+      try {
+        attempts++;
+        const statusResponse = await locationsApi.getExportJobStatus(jobId);
+
+        if (statusResponse.status === 'completed') {
+          // Download the completed file
+          showSnackbar('info', `Locations list export download started.`);
+          const fileBlob = await locationsApi.downloadExportFile(jobId);
+          try {
+            downloadFileFromBlob(fileBlob, fileName);
+            showSnackbar('success', 'Locations list exported successfully.');
+          } catch (error) {
+            console.error('Error downloading file:', error);
+            showSnackbar('error', 'Failed to download export file');
+          }
+        } else if (statusResponse.status === 'failed') {
+          showSnackbar('error', `Export failed: ${statusResponse.errorMessage || 'Unknown error'}`);
+        } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
+          // Update progress and continue polling
+          showSnackbar('info', `Export in progress...`);
+          setTimeout(poll, 2000); // Poll every 2 seconds
+        } else if (attempts >= maxAttempts) {
+          showSnackbar('error', 'Export timed out. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error polling export status:', error);
+        showSnackbar('error', 'Failed to check export status');
+      }
+    };
+
+    poll();
   };
 
   const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -962,9 +1032,10 @@ const Page = () => {
     setDrawerPanelOpen(false);
   };
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number, locationCode: string) => {
     setAnchorProjectBtn(event.currentTarget);
     setSelectedRowId(rowId);
+    setSelectedLocationCode(locationCode);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -975,7 +1046,9 @@ const Page = () => {
 
   const handleEdit = () => {
     localStorage.setItem('isEdit', JSON.stringify(true));
-    router.push(paths.dashboard.locations.details.index);
+    if (selectedRowId && selectedLocationCode) {
+      router.push(`${paths.dashboard.locations.detailspages.index}/${selectedRowId}/${selectedLocationCode}/details`);
+    }
   };
 
   const handleClose = () => {
@@ -1004,6 +1077,7 @@ const Page = () => {
     setBatchDrawerDialogOpen(false);
     setEditDrawerCancelDialogOpen(false);
     setSelectedRowId(null);
+    setSelectedLocationCode(null);
   };
 
   const resetFilters = () => {
@@ -1294,7 +1368,7 @@ const Page = () => {
       field: 'locationCode',
       headerName: 'Location Code',
       minWidth: 120,
-      maxWidth: 200,
+      maxWidth: 400,
       hideable: false,
       flex: 0.2,
       display: 'flex',
@@ -1329,7 +1403,9 @@ const Page = () => {
                 },
               }}
             >
-              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/summary'}>{params.value || '--'}</NextLink>
+              <NextLink href={paths.dashboard.locations.detailspages.index + '/' + params.row.id + '/' + params.row.locationCode + '/summary'}>
+                {params.value || '--'}
+              </NextLink>
             </Box>
           )}
         </>
@@ -1629,7 +1705,7 @@ const Page = () => {
               aria-label='project-menu'
               sx={{ width: '34px' }}
               onClick={e => {
-                handleProjectBtn(e, params.row.id);
+                handleProjectBtn(e, params.row.id, params.row.locationCode);
               }}
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
@@ -1953,7 +2029,7 @@ const Page = () => {
                     menuItems: [
                       {
                         icon: faLocationPlus,
-                        title: 'Create Location',
+                        title: 'Single Location',
                         onClick: () => {
                           router.push(paths.dashboard.locations.createLoc);
                           handleClose();
@@ -1961,7 +2037,7 @@ const Page = () => {
                       },
                       {
                         icon: faMapLocationDot,
-                        title: 'Create Bulk Locations',
+                        title: 'Bulk Locations',
                         onClick: handleClose,
                       },
                     ],
@@ -2039,7 +2115,7 @@ const Page = () => {
                       label: 'Export',
                       icon: faDownload,
                       onClick: () => {
-                        handleExport('CSV');
+                        handleExport('Export');
                         handleExportMenuClose();
                       },
                     },
@@ -2897,7 +2973,7 @@ const Page = () => {
       >
         <MenuItem
           onClick={() => {
-            handleExport('CSV');
+            handleExport('Export');
             handleExportMenuClose();
           }}
         >

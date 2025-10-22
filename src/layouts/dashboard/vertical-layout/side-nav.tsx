@@ -609,8 +609,6 @@ export const SideNav: FC<SideNavProps> = props => {
                       toggleMenu();
                       setLocalStorage();
                     }}
-                    component={Link}
-                    href={paths.dashboard.users.index}
                     fullWidth
                     startIcon={<FontAwesomeIcon icon={faGear} />}
                     variant='outlined'

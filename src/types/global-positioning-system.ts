@@ -7,21 +7,18 @@
   priorityTypes?: string[];
   searchTerm?: string;
 
-
-  constructor() {
-  }
+  constructor() {}
 }
 
 export type Bounds = {
   northEast?: LatLongObject;
   southWest?: LatLongObject;
-}
+};
 
 export type LatLongObject = {
   latitude?: number;
   longitude?: number;
-}
-
+};
 
 export class GPSCoordinatesResponseDTO {
   locations?: Location[];
@@ -30,9 +27,17 @@ export class GPSCoordinatesResponseDTO {
   totalPages?: number;
   hasMorePages?: boolean;
   searchTerm?: string;
+  clusters?: GPSCluster[];
+  constructor() {}
+}
 
-  constructor() {
-  }
+export class GPSCluster {
+  latitude?: number;
+  longitude?: number;
+  count?: number;
+  radius?: number;
+  primaryType?: string;
+  clusterId?: string;
 }
 
 export type Location = {
@@ -43,4 +48,4 @@ export type Location = {
   longitude?: number;
   type?: string;
   status?: string;
-}
+};

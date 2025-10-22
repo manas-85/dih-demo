@@ -26,6 +26,9 @@ import {
   LocationActivityHistoryResponse,
   LocationActivityHistoryExportRequest,
   LocationDetailsDTO,
+  ExportLocationsRequest,
+  ExportLocationsResponse,
+  ExportJobStatusResponse,
 } from '@/types/location-types';
 
 class LocationsApi {
@@ -794,6 +797,98 @@ class LocationsApi {
         );
 
         resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Export locations to Excel
+   * POST /api/v1/locations/export
+   * @param {ExportLocationsRequest} request
+   * @returns {Promise<ExportLocationsResponse>}
+   */
+  async exportLocationsToExcel(request: ExportLocationsRequest): Promise<ExportLocationsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Exporting locations to Excel...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', 'export', apiVersion);
+
+        const data = await handleApiCall<ExportLocationsResponse>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get export job status
+   * GET /api/v1/locations/export/{jobId}/status
+   * @param {string} jobId
+   * @returns {Promise<ExportJobStatusResponse>}
+   */
+  async getExportJobStatus(jobId: string): Promise<ExportJobStatusResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting export job status...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `export/${jobId}/status`, apiVersion);
+
+        const data = await handleApiCall<ExportJobStatusResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Download export file
+   * GET /api/v1/locations/export/{jobId}/file
+   * @param {string} jobId
+   * @returns {Promise<Blob>}
+   */
+  async downloadExportFile(jobId: string): Promise<Blob> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Downloading export file...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `export/${jobId}/file`, apiVersion);
+
+        const response = await axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+          responseType: 'blob', // Important for file downloads
+        });
+
+        resolve(response.data);
       } catch (error) {
         reject(handleApiError(error));
       }

@@ -5,7 +5,10 @@
       "Bash(git commit:*)",
       "Bash(powershell -Command \"Get-Content env:VSCODE_ACTIVE_FILE_PATH\")",
       "Bash(npx tsc:*)",
-      "Bash(git diff:*)"
+      "Bash(git diff:*)",
+      "Bash(git checkout:*)",
+      "Bash(npm run build)",
+      "Bash(git log -1 --format='%an %ae')"
     ],
     "deny": [],
     "ask": []

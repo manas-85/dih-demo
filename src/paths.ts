@@ -297,7 +297,13 @@ export const paths = {
     auditLog: {
       index: '/dashboard/audit-log',
     },
-    locationConfigurationManagement: '/dashboard/location-configuration-management',
+    locationTypes: '/dashboard/location-types',
+    ticketTypes: {
+      index: '/dashboard/ticket-types',
+      ticketFieldSetup: {
+        index: '/dashboard/ticket-types/ticket-field-setup',
+      },
+    },
     aiPage: {
       index: '/dashboard/ai-page',
     },
@@ -379,7 +385,7 @@ export const paths = {
     configuration: {
       index: '/dashboard/templates',
       location: {
-        index: '/dashboard/location-configuration-management',
+        index: '/dashboard/location-types',
       },
     },
     eventLogs: {
@@ -419,6 +425,7 @@ export const paths = {
     colors: '/components/colors',
     inputs: '/components/inputs',
   },
+
   docs: 'https://material-kit-pro-react-docs.devias.io',
   notAuthorized: '/errors/401',
   notFound: '/errors/404',

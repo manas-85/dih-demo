@@ -8,6 +8,7 @@ import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
 import { useRouter } from '@/hooks/use-router';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { IconProp } from '@fortawesome/fontawesome-svg-core';
 
 export interface LocationTypeCategory {
   id?: string;
@@ -104,11 +105,46 @@ export class Section {
 }
 
 export class FieldsMapper {
+  isSearchable?: boolean;
   freeSolo?: boolean | any;
   hintText?: string;
   label?: string;
   id?: string;
-  value?: string;
+  locationFieldTemplateId?: string;
+  value?: string | any; // Simple field value (text, number, etc.)
+  required?: boolean;
+  isActive?: boolean;
+  solo?: any;
+  name?: string;
+  maxValue?: number;
+  minValue?: number;
+  options?: {
+    id: number | string;
+    name: string;
+  }[];
+  type?: string;
+  typeId?: string;
+  maxLength?: number;
+  sectionId?: string;
+  fieldName?: string;
+  sectionName?: string;
+  validationPattern?: string;
+  fileExtension?: string;
+  fileSize?: number;
+  allowMultiSelect?: boolean;
+  // Dropdown-specific properties
+  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+}
+
+export class UserGroupDTO {
+  email?: string;
+  id?: string;
+  fullName?: string;
+  freeSolo?: boolean | any;
+  hintText?: string;
+  label?: string;
+  value?: string | any; // Simple field value (text, number, etc.)
   required?: boolean;
   isActive?: boolean;
   solo?: any;
@@ -124,6 +160,12 @@ export class FieldsMapper {
   fieldName?: string;
   sectionName?: string;
   validationPattern?: string;
+  fileExtension?: string;
+  fileSize?: number;
+  allowMultiSelect?: boolean;
+  // Dropdown-specific properties
+  selectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
+  defaultSelectedOptions?: { id: string | number; name: string } | { id: string | number; name: string }[];
 }
 
 export class Field {
@@ -134,6 +176,7 @@ export class Field {
   description?: string;
   dataType?: DataType;
   dropdownGroup?: DropdownGroup;
+  userOptions?: UserGroupDTO[];
   isRequired?: boolean;
   isActive?: boolean;
   isCore?: boolean;
@@ -150,6 +193,7 @@ export class Field {
   isNotApplicable?: boolean;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
+  isSearchable?: boolean;
 }
 
 export class DataType {
@@ -196,6 +240,7 @@ export type DataTypesConfigurationDTO = {
   allowedMediaTypes?: string;
   maxFileSizeMb?: number;
   description?: string;
+  icon?: IconProp;
 };
 
 export type DataConfigurationDraftResponse = {
@@ -335,9 +380,12 @@ export interface CreateLocationRequest {
   cityId?: string;
   stateId?: string;
   ownerId?: string;
+  managerId?: string;
   attachment?: string | string[];
   statusId?: string;
   sections: LocationSection[];
+  id?: string;
+  locationMedia?: MediaFile[];
 }
 
 export interface LocationSection {
@@ -350,7 +398,8 @@ export interface LocationInstance {
   instanceNumber: number;
   instanceName?: string;
   isNotApplicable?: boolean;
-  fields: LocationField[];
+  fields?: LocationField[];
+  OriginalId?: string;
 }
 
 export interface LocationField {
@@ -426,19 +475,22 @@ export interface DropdownSelection {
   dropdownGroupValueId: string;
   value: string;
   displayText: string;
-
+  valueId?: string;
   selectionOrder?: number;
 }
 
-export interface MediaFile {
-  id: string;
-  fileName: string;
-  fileSize: number;
-  mimeType: string;
-  storagePath: string;
-  uploadedAt: string;
-  uploadedBy: string;
+export class MediaFile {
+  id?: string;
+  locationFieldTemplateId?: string;
+  locationFieldResponseId?: string;
+  fileName?: string;
+  fileSize?: number;
+  mimeType?: string;
 
+  storagePath?: string;
+  filePath?: string;
+  uploadedAt?: string;
+  uploadedBy?: string;
 
   fileUrl?: string;
   contentType?: string;
@@ -446,35 +498,38 @@ export interface MediaFile {
   sectionName?: string;
   description?: string;
   createdAt?: Date;
+
+  isDeleted?: boolean;
+  objectName?: string;
 }
 
 export interface UpdateLocationRequest {
-  id: string;
-  locationCode: string;
-  latitude: number;
-  longitude: number;
-  address: string;
+  id?: string;
+  locationCode?: string;
+  latitude?: number;
+  longitude?: number;
+  address?: string;
   regionId?: string;
   cityId?: string;
   stateId?: string;
   ownerId?: string;
   statusId?: string;
-  sections: UpdateLocationSection[];
+  sections?: UpdateLocationSection[];
 }
 
 export interface UpdateLocationSection {
   id?: string;
   locationSectionTemplateId: string;
   isNotApplicable?: boolean;
-  instances: UpdateLocationInstance[];
+  instances?: UpdateLocationInstance[];
 }
 
 export interface UpdateLocationInstance {
   id?: string;
-  instanceNumber: number;
+  instanceNumber?: number;
   instanceName?: string;
   isNotApplicable?: boolean;
-  fields: UpdateLocationField[];
+  fields?: UpdateLocationField[];
 }
 
 export interface UpdateLocationField {
@@ -575,6 +630,9 @@ export interface LocationMediaFileDto {
   description?: string;
   createdAt: string;
   downloadUrl?: string;
+  locationFieldResponseId: string;
+  locationFieldTemplateId: string;
+  objectName: string;
 }
 
 // Location Activity History Types
@@ -611,8 +669,68 @@ export interface LocationActivityHistoryExportRequest {
   timezoneOffsetMinutes?: number;
 }
 
+// Export to Excel Types
+export interface ExportLocationsRequest {
+  gridRequest: {
+    sortModel: Array<{
+      field: string;
+      sort: string;
+    }>;
+    filterModel: {
+      items: Array<{
+        field: string;
+        operator: string;
+      }>;
+      LinkOperator: string;
+    };
+  };
+  options: {
+    selectedColumns: Array<string | null>;
+  } | null;
+}
+
+export interface ExportLocationsResponse {
+  mode: string;
+  fileContents: string;
+  fileName: string;
+  contentType: string;
+  jobId: string | null;
+  statusUrl: string;
+  totalRecords: number;
+  estimatedSeconds: number;
+}
+
+export interface ExportJobStatusResponse {
+  status: string;
+  progress: number;
+  message: string;
+  fileUrl: string;
+  errorMessage: string;
+}
 
 export type LocationDetailsDTO = {
+  id?: string;
+  locationCode?: string;
+  locationTypeId?: string;
+  locationTypeName?: string;
+  locationCategoryId?: string;
+  locationCategoryName?: string;
+  configurationVersion?: number;
+  latitude?: number;
+  longitude?: number;
+  sections?: Section[];
+  mediaFiles?: MediaFile[];
+  createdAt?: Date;
+  createdBy?: string;
+  updatedAt?: Date;
+  updatedBy?: string;
+};
+
+// Extended FieldsMapper to track instance information
+export class FieldsMapperWithInstance extends FieldsMapper {
+  instanceNumber?: number;
+  instanceId?: number | string;
+  originalFieldId?: string;
   id?: string;
   locationCode?: string;
   locationTypeId?: string;
@@ -628,8 +746,10 @@ export type LocationDetailsDTO = {
   createdBy?: string;
   updatedAt?: Date;
   updatedBy?: string;
-}
 
+  maxValue?: number;
+  minValue?: number;
+}
 
 export type Instance = {
   id?: string;
@@ -637,14 +757,7 @@ export type Instance = {
   instanceName?: string;
   isNotApplicable?: boolean;
   fields?: any[];
-}
-
-
-// Extended FieldsMapper to track instance information
-export class FieldsMapperWithInstance extends FieldsMapper {
-  instanceNumber?: number;
-  originalFieldId?: string;
-}
+};
 
 // Type for tracking empty fields with section info
 export interface EmptyFieldInfo {
@@ -653,13 +766,11 @@ export interface EmptyFieldInfo {
   instanceNumber?: number;
 }
 
-
 export enum CoreFieldDefaultIds {
   Latitude = '01JCNB2AAAAAAAAAAAAAAAAAAB',
   Longitude = '01JCNB2AAAAAAAAAAAAAAAAAAC',
   Address = '01JCNB2AAAAAAAAAAAAAAAAAAD',
   Region = '01JCNB2AAAAAAAAAAAAAAAAAAE',
   City = '01JCNB2AAAAAAAAAAAAAAAAAAF',
-  State = '01JCNB2AAAAAAAAAAAAAAAAAAG'
-
+  State = '01JCNB2AAAAAAAAAAAAAAAAAAG',
 }

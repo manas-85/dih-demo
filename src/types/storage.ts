@@ -6,6 +6,7 @@ export interface UploadFileResponse {
   fileSizeBytes: number;
   contentType: string;
   uploadedAt: string;
+  isDeleted: boolean;
 }
 
 export interface DownloadFileResponse {

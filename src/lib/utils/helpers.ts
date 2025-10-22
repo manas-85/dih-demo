@@ -58,6 +58,22 @@ export const getRelativeTime = (date: Date | string): string => {
   return formatDate(dateObj);
 };
 
+export const formatTimestampForExport = (date?: Date | string): string => {
+  const now = date ? (typeof date === 'string' ? new Date(date) : date) : new Date();
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+  const year = now.getFullYear();
+
+  let hours = now.getHours();
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours === 0 ? 12 : hours; // the hour '0' should be '12'
+  const formattedHours = String(hours).padStart(2, '0');
+
+  return `${day}-${month}-${year} ${formattedHours} ${minutes} ${ampm}`;
+};
+
 // Number utilities
 export const formatNumber = (num: number, options?: Intl.NumberFormatOptions): string => {
   return new Intl.NumberFormat('en-US', options).format(num);
@@ -109,10 +125,7 @@ export const omit = <T, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
   return result;
 };
 
-export const pick = <T extends Record<string, any>, K extends keyof T>(
-  obj: T,
-  keys: K[]
-): Pick<T, K> => {
+export const pick = <T extends Record<string, any>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
   const result = {} as Pick<T, K>;
   keys.forEach(key => {
     if (key in obj) {
@@ -131,10 +144,7 @@ export const sleep = (ms: number): Promise<void> => {
   return new Promise(resolve => setTimeout(resolve, ms));
 };
 
-export const debounce = <T extends (...args: any[]) => any>(
-  func: T,
-  wait: number
-): ((...args: Parameters<T>) => void) => {
+export const debounce = <T extends (...args: any[]) => any>(func: T, wait: number): ((...args: Parameters<T>) => void) => {
   let timeout: NodeJS.Timeout;
   return (...args: Parameters<T>) => {
     clearTimeout(timeout);
@@ -142,10 +152,7 @@ export const debounce = <T extends (...args: any[]) => any>(
   };
 };
 
-export const throttle = <T extends (...args: any[]) => any>(
-  func: T,
-  limit: number
-): ((...args: Parameters<T>) => void) => {
+export const throttle = <T extends (...args: any[]) => any>(func: T, limit: number): ((...args: Parameters<T>) => void) => {
   let inThrottle: boolean;
   return (...args: Parameters<T>) => {
     if (!inThrottle) {
@@ -177,6 +184,90 @@ export const downloadFile = (data: Blob | string, filename: string, type = 'text
   link.click();
   document.body.removeChild(link);
   window.URL.revokeObjectURL(url);
+};
+
+export const downloadFileFromBlob = (blob: Blob, fileName: string): void => {
+  try {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('Error downloading file:', error);
+    throw new Error('Failed to download export file');
+  }
+};
+
+export const downloadFileFromBase64 = (base64Content: string, fileName: string, contentType: string): void => {
+  try {
+    const byteCharacters = atob(base64Content);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type: contentType });
+    downloadFileWithExtension(blob, fileName, contentType);
+  } catch (error) {
+    console.error('Error downloading file from base64:', error);
+    throw new Error('Failed to download export file');
+  }
+};
+
+export const blobToBase64 = (blob: Blob): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      // Remove data URL prefix to get just the base64 content
+      const base64 = result.split(',')[1];
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+};
+
+// Helper function to get file extension from content type
+export const getFileExtensionFromContentType = (contentType: string): string => {
+  const mimeToExtension: Record<string, string> = {
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+    'application/vnd.ms-excel': '.xls',
+    'application/pdf': '.pdf',
+    'text/csv': '.csv',
+    'application/json': '.json',
+    'text/plain': '.txt',
+    'application/zip': '.zip',
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/gif': '.gif',
+    'image/svg+xml': '.svg',
+    'application/msword': '.doc',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+    'application/vnd.ms-powerpoint': '.ppt',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  };
+
+  return mimeToExtension[contentType] || '';
+};
+
+// Generic download function that automatically adds extension if missing
+export const downloadFileWithExtension = (blob: Blob, fileName: string, contentType?: string): void => {
+  let finalFileName = fileName;
+
+  // If fileName doesn't have an extension and we have contentType, try to add it
+  if (!fileName.includes('.') && contentType) {
+    const extension = getFileExtensionFromContentType(contentType);
+    if (extension) {
+      finalFileName = `${fileName}${extension}`;
+    }
+  }
+
+  downloadFileFromBlob(blob, finalFileName);
 };
 
 // Storage utilities
