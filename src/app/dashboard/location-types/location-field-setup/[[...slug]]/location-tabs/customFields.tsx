@@ -1671,6 +1671,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         )}
       </Stack>
 
+      {JSON.stringify(currentSection)}
       <CustomDrawer
         isOpen={openAddField}
         onClose={() => setOpenAddField(false)}
@@ -1944,7 +1945,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
       <CustomDrawer
         isOpen={openEditField}
         onClose={() => setOpenEditField(false)}
-        title={currentSection?.sectionName || ''}
+        title={currentSection?.displayName || ''}
         subTitle='Edit Field'
         titleColor='text.primary'
         subTitleVariant='subtitle1'

@@ -59,6 +59,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { HttpStatusCode } from 'axios';
+import { DropdownOptionsManager } from '@/components/dropdown-options-manager';
 import {
   CategoryConfigurationDTO,
   ConfigurationPublishResponseDTO,
@@ -68,6 +69,8 @@ import {
   Section,
 } from '@/types/location-types';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
+import { FieldType } from '@/types/field-types';
+import { ulid } from 'ulid';
 
 const initialFields = [
   {
@@ -151,13 +154,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   const currentDraftIdRef = useRef<string | null>('');
   const categoryConfigurationDataRef = useRef<CategoryConfigurationDTO>(null);
 
-  const [fields, setFields] = useState(initialFields);
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
   const [openDDOptions, setOpenDDOptions] = useState(false);
-  const [selectedFieldLable, setSelectedFieldLable] = useState<string | null>(null);
-  const [inputValue, setInputValue] = useState<string>('');
-  const [options, setOptions] = useState(InitialOptions);
+  const [inputValue, setInputValue] = useState<string | null>(null);
+  const [options, setOptions] = useState<any>([]);
+  const [selectedFieldLabel, setSelectedFieldLabel] = useState<string | null>(null);
   const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(true);
   const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(true);
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
@@ -207,6 +209,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   // Unsaved changes dialog state
   const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
   const [pendingCategoryChange, setPendingCategoryChange] = useState<LocationTypeCategory | null>(null);
+
+  // Dropdown options management state
+  const [selectedFieldForOptions, setSelectedFieldForOptions] = useState<Field | null>(null);
 
   /**
    * Fetches category data from the API when the component mounts
@@ -412,10 +417,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
   const handleDDOptionsClose = () => {
     setOpenDDOptions(false);
-  };
-  const handleDDOptionsOpen = (fieldLable: string) => {
-    setSelectedFieldLable(fieldLable);
-    setOpenDDOptions(true);
+    setSelectedFieldForOptions(null);
   };
 
   const handleFieldToggle = (fieldId: string) => {
@@ -472,17 +474,17 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setEditingFieldId(null);
     setTempAlias('');
   };
-  const handleManageOptions = (id: string) => {
-    console.log(id);
-  };
 
-  const handleDeleteOption = (id: number) => {
-    setOptions(options.filter(option => option.id !== id));
-  };
-
-  const handleAddOption = () => {
-    setOptions([...options, { id: options.length, label: inputValue }]);
-    setInputValue('');
+  /**
+   *
+   * @param field
+   */
+  const handleManageOptions = (field: Field) => {
+    debugger;
+    setSelectedFieldForOptions(field);
+    setSelectedFieldLabel(field.displayName || field.fieldName || '');
+    setOpenDDOptions(true);
+    console.table(selectedFieldForOptions);
   };
 
   /**
@@ -1100,6 +1102,115 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     setPendingCategoryChange(null);
   }, []);
 
+  function handleAddOption() {
+    // Validate input is not empty
+    if (!inputValue || inputValue.trim() === '') {
+      showSnackbar('error', 'Please enter a value.');
+      return;
+    }
+
+    // Validate alphanumeric and spaces only (reject special characters)
+    const alphanumericRegex = /^[a-zA-Z0-9\s]+$/;
+    if (!alphanumericRegex.test(inputValue.trim())) {
+      showSnackbar('error', 'Only alphanumeric characters and spaces are allowed.');
+      return;
+    }
+
+    // Check if selectedFieldForOptions has dropdownGroup values
+    if (!selectedFieldForOptions?.dropdownGroup?.values) {
+      showSnackbar('error', 'Unable to add option. Dropdown configuration not found.');
+      return;
+    }
+
+    // Check for duplicate (case-insensitive comparison) in a single pass
+    const trimmedValue = inputValue.trim();
+    const trimmedLower = trimmedValue.toLowerCase();
+    let duplicateInActive = false;
+    let duplicateInDeleted = false;
+
+    for (const option of selectedFieldForOptions.dropdownGroup.values) {
+      const isMatch = option.value?.toLowerCase() === trimmedLower || option.displayText?.toLowerCase() === trimmedLower;
+
+      if (isMatch) {
+        if (option.isDeleted) {
+          duplicateInDeleted = true;
+        } else {
+          duplicateInActive = true;
+          break; // Exit early if active duplicate found
+        }
+      }
+    }
+
+    if (duplicateInActive) {
+      showSnackbar('error', 'This value already exists in the list.');
+      return;
+    }
+
+    if (duplicateInDeleted) {
+      showSnackbar('error', 'This value already exists in previously deleted entries. Please use a different name.');
+      return;
+    }
+
+    // Add new option to the list using ulid for ID
+    const newOption = {
+      id: ulid(),
+      value: trimmedValue,
+      displayText: trimmedValue,
+      isActive: true,
+      isDeleted: false,
+    };
+
+    // Update selectedFieldForOptions with new option
+    setSelectedFieldForOptions(prev => ({
+      ...prev,
+      dropdownGroup: {
+        ...prev.dropdownGroup,
+        values: [...prev.dropdownGroup.values, newOption],
+      },
+    }));
+
+    setInputValue('');
+    showSnackbar('success', 'Option added successfully.');
+  }
+
+  function handleDeleteOption(id: string) {
+    // Check if selectedFieldForOptions has dropdownGroup values
+    if (!selectedFieldForOptions?.dropdownGroup?.values) {
+      showSnackbar('error', 'Unable to delete option. Dropdown configuration not found.');
+      return;
+    }
+
+    // Count active (non-deleted) options in a single pass without creating a new array
+    let activeCount = 0;
+    for (const option of selectedFieldForOptions.dropdownGroup.values) {
+      if (!option.isDeleted) {
+        activeCount++;
+        if (activeCount > 1) break; // Early exit once we know there's more than 1
+      }
+    }
+
+    // Prevent deletion if this is the last active option and the field is enabled
+    if (activeCount === 1 && selectedFieldForOptions.isActive) {
+      showSnackbar('error', 'Cannot delete the last option. At least one option must exist for an enabled dropdown field.');
+      return;
+    }
+
+    // Update the option to set isDeleted to true
+    setSelectedFieldForOptions(prev => ({
+      ...prev,
+      dropdownGroup: {
+        ...prev.dropdownGroup,
+        values: prev.dropdownGroup.values.map(option => (option.id === id ? { ...option, isDeleted: true } : option)),
+      },
+    }));
+
+    showSnackbar('warning', 'Option deleted successfully.');
+  }
+
+  function triggerOptionUpdate() {
+    throw new Error('Function not implemented.');
+  }
+
   return (
     <>
       {/* Chip-style switch buttons */}
@@ -1439,6 +1550,22 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                               </Stack>
                                               <Stack direction='row' alignItems='center' gap={1}>
                                                 <Chip label={field?.dataType?.displayName || ''} size='small' color='primary' variant='outlined' />
+                                                {field.dataType?.id == FieldType.Dropdown && (
+                                                  <Tooltip title='Manage dropdown options'>
+                                                    <IconButton
+                                                      size='small'
+                                                      onClick={() => handleManageOptions(field)}
+                                                      sx={{
+                                                        color: 'primary.main',
+                                                        '&:hover': {
+                                                          backgroundColor: 'primary.50',
+                                                        },
+                                                      }}
+                                                    >
+                                                      <FontAwesomeIcon icon={faGear} />
+                                                    </IconButton>
+                                                  </Tooltip>
+                                                )}
                                               </Stack>
                                             </Stack>
                                             <Stack direction='row' gap={1} alignItems='center'>
@@ -1477,9 +1604,108 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
               )}
             </Card>
           </Grid>
-
+          {/*System Define dFields DD Customization*/}
+          {JSON.stringify(selectedFieldLabel)},{JSON.stringify(selectedFieldForOptions)}
+          <CustomDrawer
+            isOpen={openDDOptions}
+            onClose={handleDDOptionsClose}
+            title='Manage Options'
+            subTitle={selectedFieldLabel || ''}
+            titleColor='text.primary'
+            subTitleColor='text.secondary'
+            subTitleVariant='body1'
+            hideBackDrop={true}
+            commentStyle={true}
+            selectableBackground={true}
+            drawerWidth={'450px'}
+            content={
+              <Stack gap={2}>
+                <Typography variant='body1'>Add New Option</Typography>
+                <Stack direction='row' gap={1}>
+                  <TextField
+                    fullWidth
+                    placeholder='Option'
+                    size='small'
+                    value={inputValue}
+                    onChange={e => setInputValue(e.target.value)}
+                    inputProps={{ maxLength: 50 }}
+                    sx={{
+                      '&.MuiTextField-root .MuiInputBase-root:hover': {
+                        borderColor: 'neutral.200',
+                      },
+                      '& .MuiFormLabel-asterisk': {
+                        color: 'error.main',
+                      },
+                      '& .MuiInputBase-root': {
+                        overflow: 'hidden', // Prevent scrollbar from appearing
+                      },
+                      '& .MuiFilledInput-input': {
+                        paddingTop: '8px !important',
+                        paddingBottom: '8px !important',
+                        fontSize: '16px',
+                      },
+                    }}
+                  />
+                  <Button variant='contained' color='primary' size='small' onClick={handleAddOption}>
+                    Add
+                  </Button>
+                </Stack>
+                <Scrollbar
+                  sx={{
+                    height: 'calc(100vh - 296px)',
+                    overflowX: 'hidden',
+                  }}
+                  autoHide={true}
+                >
+                  <Stack spacing={2}>
+                    <List sx={{ gap: 1, display: 'flex', flexDirection: 'column', padding: 0 }}>
+                      {selectedFieldForOptions?.dropdownGroup?.values
+                        ?.filter(option => !option.isDeleted)
+                        ?.map(option => (
+                          <ListItem
+                            key={option.id}
+                            sx={{
+                              borderRadius: '8px',
+                              backgroundColor: 'action.hover',
+                            }}
+                          >
+                            <ListItemText primary={option.displayText} />
+                            <ListItemSecondaryAction>
+                              <IconButton
+                                edge='end'
+                                aria-label='delete'
+                                sx={{ fontSize: '16px', '&:hover': { color: 'error.main' } }}
+                                onClick={() => handleDeleteOption(option.id)}
+                              >
+                                <FontAwesomeIcon icon={faTrash} />
+                              </IconButton>
+                            </ListItemSecondaryAction>
+                          </ListItem>
+                        ))}
+                    </List>
+                  </Stack>
+                </Scrollbar>
+                <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+                  <Button variant='text' color='primary' size='small' onClick={handleDDOptionsClose}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant='contained'
+                    color='primary'
+                    size='small'
+                    onClick={() => {
+                      triggerOptionUpdate();
+                      handleDDOptionsClose();
+                      showSnackbar('success', 'Option added successfully');
+                    }}
+                  >
+                    Add Option
+                  </Button>
+                </Stack>
+              </Stack>
+            }
+          />
           {/*User Defined Fields Rendering*/}
-
           <Grid
             xl={12}
             md={12}
@@ -1616,102 +1842,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           </MenuItem>
         )}
       </Menu>
-
-      <CustomDrawer
-        isOpen={openDDOptions}
-        onClose={handleDDOptionsClose}
-        title='Manage Options'
-        subTitle={selectedFieldLable || ''}
-        titleColor='text.primary'
-        subTitleColor='text.secondary'
-        subTitleVariant='body1'
-        hideBackDrop={true}
-        commentStyle={true}
-        selectableBackground={true}
-        drawerWidth={'350px'}
-        content={
-          <Stack gap={2}>
-            <Typography variant='body1'>Add New Option</Typography>
-            <Stack direction='row' gap={1}>
-              <TextField
-                fullWidth
-                placeholder='Option'
-                size='small'
-                value={inputValue}
-                onChange={e => setInputValue(e.target.value)}
-                sx={{
-                  '&.MuiTextField-root .MuiInputBase-root:hover': {
-                    borderColor: 'neutral.200',
-                  },
-                  '& .MuiFormLabel-asterisk': {
-                    color: 'error.main',
-                  },
-                  '& .MuiInputBase-root': {
-                    overflow: 'hidden', // Prevent scrollbar from appearing
-                  },
-                  '& .MuiFilledInput-input': {
-                    paddingTop: '8px !important',
-                    paddingBottom: '8px !important',
-                    fontSize: '16px',
-                  },
-                }}
-              />
-              <Button variant='contained' color='primary' size='small' onClick={handleAddOption}>
-                Add
-              </Button>
-            </Stack>
-            <Scrollbar
-              sx={{
-                height: 'calc(100vh - 296px)',
-                overflowX: 'hidden',
-              }}
-              autoHide={true}
-            >
-              <Stack spacing={2}>
-                <List sx={{ gap: 1, display: 'flex', flexDirection: 'column', padding: 0 }}>
-                  {options.map(option => (
-                    <ListItem
-                      key={option.id}
-                      sx={{
-                        borderRadius: '8px',
-                        backgroundColor: 'action.hover',
-                      }}
-                    >
-                      <ListItemText primary={option.label} />
-                      <ListItemSecondaryAction>
-                        <IconButton
-                          edge='end'
-                          aria-label='delete'
-                          sx={{ fontSize: '16px', '&:hover': { color: 'error.main' } }}
-                          onClick={() => handleDeleteOption(option.id)}
-                        >
-                          <FontAwesomeIcon icon={faTrash} />
-                        </IconButton>
-                      </ListItemSecondaryAction>
-                    </ListItem>
-                  ))}
-                </List>
-              </Stack>
-            </Scrollbar>
-            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button variant='text' color='primary' size='small' onClick={handleDDOptionsClose}>
-                Cancel
-              </Button>
-              <Button
-                variant='contained'
-                color='primary'
-                size='small'
-                onClick={() => {
-                  handleDDOptionsClose();
-                  showSnackbar('success', 'Option added successfully');
-                }}
-              >
-                Add Option
-              </Button>
-            </Stack>
-          </Stack>
-        }
-      />
 
       {/* Conflict Resolution Dialog */}
       <Dialog

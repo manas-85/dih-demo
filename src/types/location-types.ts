@@ -477,6 +477,7 @@ export interface DropdownSelection {
   displayText: string;
   valueId?: string;
   selectionOrder?: number;
+  isDeleted?: boolean;
 }
 
 export class MediaFile {
