@@ -121,7 +121,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
         >
           {!isAipage && (
             <>
-              <Stack>
+              {/* <Stack>
                 <Button
                   variant="outlined"
                   href="https://ai.getfieldforce.com/"
@@ -152,7 +152,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
                 >
                   Ask Athena
                 </Button>
-              </Stack>
+              </Stack> */}
               <Tooltip title="Create">
                 <CustomMenuButton
                   isIconButton={true}
