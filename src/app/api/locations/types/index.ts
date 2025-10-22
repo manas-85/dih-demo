@@ -19,6 +19,7 @@ import {
   LocationCategoryCreationResponseDTO,
   UpdateLocationRequest,
 } from '@/types/location-types';
+import { StringValueToken } from 'html2canvas/dist/types/css/syntax/tokenizer';
 
 class LocationTypeApi {
   /**
@@ -273,12 +274,11 @@ class LocationTypeApi {
     });
   }
 
-
   /**
-   * 
+   *
    * @param id - The ID of the location to update`
-   * @param request 
-   * @returns 
+   * @param request
+   * @returns
    */
   // async UpdateLocationDetails(id: string, request: UpdateLocationRequestDTO): Promise<void> {
   //   return new Promise(async (resolve, reject) => {
@@ -299,7 +299,7 @@ class LocationTypeApi {
   //
   //       resolve(data);
   //     }
-      
+
   //     catch (error) {
   //       reject(handleApiError(error));
   //     }
@@ -310,14 +310,18 @@ class LocationTypeApi {
    * @param categoryId
    * @constructor
    */
-  async FetchCategoryConfigurationData(categoryId: string): Promise<CategoryConfigurationDTO> {
+  async FetchCategoryConfigurationData(categoryId: string, isPublished?: boolean): Promise<CategoryConfigurationDTO> {
     return new Promise(async (resolve, reject) => {
       try {
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
-
-        let apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration`, apiVersion);
+        let apiURL: string;
+        if (isPublished) {
+          apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration/published`, apiVersion);
+        } else {
+          apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/configuration`, apiVersion);
+        }
 
         let data = await handleApiCall<CategoryConfigurationDTO>(() =>
           axios.get(apiURL, {
@@ -327,9 +331,7 @@ class LocationTypeApi {
         );
 
         resolve(data);
-      }
-      
-      catch (error) {
+      } catch (error) {
         reject(handleApiError(error));
       }
     });

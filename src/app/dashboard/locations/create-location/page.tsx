@@ -769,7 +769,7 @@ const Page = () => {
 
       try {
         setIsLoadingConfiguration(true);
-        const configData = (await LocationTypeAPI.FetchCategoryConfigurationData(selectedCategory.id)) as CategoryConfigurationDTO;
+        const configData = (await LocationTypeAPI.FetchCategoryConfigurationData(selectedCategory.id, true)) as CategoryConfigurationDTO;
         setCategoryConfiguration(configData);
 
         const systemDefinedSection = configData.sections.find(x => x.isSystemDefined == true);
