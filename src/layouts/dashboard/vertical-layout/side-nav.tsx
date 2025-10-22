@@ -24,6 +24,7 @@ import { IconButton, InputAdornment, List, ListItem, OutlinedInput, Typography }
 import Link from 'next/link';
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
+import { AiFavoritesSection } from './ai-favorites-section';
 
 const SIDE_NAV_WIDTH = 280;
 
@@ -255,6 +256,7 @@ const ToggleIconButton = styled(Button)(
 );
 const projectListItems = ['5G RAN Deployment', 'Asset Audit', 'Power System Upgrade', 'Built to Suit Towers'];
 const locationListItems = ['FL04A', 'SC105E', 'GA01A', 'AL102E', 'SC100B'];
+
 export const SideNav: FC<SideNavProps> = props => {
   const { color = 'evident', userSystemAdmin, sections = [], open, hovered, handleDrawerToggle, handleHoverToggle, onMouseEnter, onMouseLeave } = props;
   const pathname = usePathname();
@@ -306,6 +308,10 @@ export const SideNav: FC<SideNavProps> = props => {
 
   // filter locationListItems based on locationsaecrh
   const locationFilteredItems = locationListItems.filter(item => item.toLowerCase().includes(locationSearch.toLowerCase()));
+  
+  // Check if current page is an AI feature page
+  const isAIPage = pathname?.includes('/augment-insight') || pathname?.includes('/augment-hub') || pathname?.includes('/assets-detection') || pathname?.includes('/safety-detection');
+  
   return (
     <Drawer
       open={openDrawer || hovered}
@@ -438,7 +444,13 @@ export const SideNav: FC<SideNavProps> = props => {
                 handleHoverToggle={handleHoverToggle}
               />
             ))}
-            {!changeMenu && (
+            
+            {/* Conditionally render AI Favorites or Standard Favorites */}
+            {!changeMenu && isAIPage && (
+              <AiFavoritesSection color={color} openDrawer={openDrawer} hovered={hovered} />
+            )}
+
+            {!changeMenu && !isAIPage && (
               <>
                 {openDrawer || hovered ? (
                   <Box>
