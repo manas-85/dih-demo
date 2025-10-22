@@ -1671,7 +1671,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         )}
       </Stack>
 
-      {JSON.stringify(currentSection)}
+      {/*{JSON.stringify(currentSection)}*/}
       <CustomDrawer
         isOpen={openAddField}
         onClose={() => setOpenAddField(false)}

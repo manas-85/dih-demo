@@ -213,6 +213,12 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   // Dropdown options management state
   const [selectedFieldForOptions, setSelectedFieldForOptions] = useState<Field | null>(null);
 
+  // Dropdown option menu state
+  const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
+  const [editingDropdownOption, setEditingDropdownOption] = useState<any>(null);
+  const [editingDropdownOptionId, setEditingDropdownOptionId] = useState<string | null>(null);
+  const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState<string>('');
+
   /**
    * Fetches category data from the API when the component mounts
    * @remarks
@@ -1187,6 +1193,112 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   }
 
   /**
+   * Open dropdown option menu
+   */
+  const handleDropdownOptionMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, option: any): void => {
+    event.stopPropagation();
+    setDropdownOptionMenuAnchor(event.currentTarget);
+    setEditingDropdownOption(option);
+  }, []);
+
+  /**
+   * Close dropdown option menu
+   */
+  const handleDropdownOptionMenuClose = useCallback((): void => {
+    setDropdownOptionMenuAnchor(null);
+    // Only reset if not in edit mode
+    if (!editingDropdownOptionValue && editingDropdownOptionId === null) {
+      setEditingDropdownOption(null);
+    }
+  }, [editingDropdownOptionValue, editingDropdownOptionId]);
+
+  /**
+   * Start editing dropdown option
+   */
+  const handleEditDropdownOption = useCallback((): void => {
+    if (editingDropdownOption) {
+      setEditingDropdownOptionValue(editingDropdownOption.displayText || editingDropdownOption.value || '');
+      setEditingDropdownOptionId(editingDropdownOption.id);
+      setDropdownOptionMenuAnchor(null);
+    }
+  }, [editingDropdownOption]);
+
+  /**
+   * Save edited dropdown option
+   */
+  const handleSaveDropdownOptionEdit = useCallback((): void => {
+    if (editingDropdownOptionId !== null && editingDropdownOptionValue.trim()) {
+      // Validate input is not empty
+      if (!editingDropdownOptionValue || editingDropdownOptionValue.trim() === '') {
+        showSnackbar('error', 'Option value cannot be empty.');
+        return;
+      }
+
+      // Validate alphanumeric and spaces only
+      const alphanumericRegex = /^[a-zA-Z0-9\s]+$/;
+      if (!alphanumericRegex.test(editingDropdownOptionValue.trim())) {
+        showSnackbar('error', 'Only alphanumeric characters and spaces are allowed.');
+        return;
+      }
+
+      // Check for duplicates (case-insensitive)
+      if (!selectedFieldForOptions?.dropdownGroup?.values) {
+        showSnackbar('error', 'Unable to update option. Dropdown configuration not found.');
+        return;
+      }
+
+      const trimmedValue = editingDropdownOptionValue.trim();
+      const trimmedLower = trimmedValue.toLowerCase();
+
+      // Check if value already exists (excluding the current option being edited)
+      const duplicate = selectedFieldForOptions.dropdownGroup.values.find(
+        option =>
+          option.id !== editingDropdownOptionId &&
+          !option.isDeleted &&
+          (option.value?.toLowerCase() === trimmedLower || option.displayText?.toLowerCase() === trimmedLower),
+      );
+
+      if (duplicate) {
+        showSnackbar('error', 'This value already exists in the list.');
+        return;
+      }
+
+      // Update the option
+      setSelectedFieldForOptions(prev => ({
+        ...prev,
+        dropdownGroup: {
+          ...prev.dropdownGroup,
+          values: prev.dropdownGroup.values.map(option =>
+            option.id === editingDropdownOptionId
+              ? {
+                  ...option,
+                  value: trimmedValue,
+                  displayText: trimmedValue,
+                }
+              : option,
+          ),
+        },
+      }));
+
+      // Clear editing state
+      setEditingDropdownOptionId(null);
+      setEditingDropdownOptionValue('');
+      setEditingDropdownOption(null);
+      showSnackbar('success', 'Option updated successfully.');
+    }
+  }, [editingDropdownOptionId, editingDropdownOptionValue, selectedFieldForOptions, showSnackbar]);
+
+  /**
+   * Cancel dropdown option edit
+   */
+  const handleCancelDropdownOptionEdit = useCallback((): void => {
+    setEditingDropdownOptionId(null);
+    setEditingDropdownOptionValue('');
+    setEditingDropdownOption(null);
+    setDropdownOptionMenuAnchor(null);
+  }, []);
+
+  /**
    * Save dropdown option changes back to the main field state
    * Updates the systemDefinedOpenFields with the modified dropdown options
    */
@@ -1761,7 +1873,47 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                         return activeOptions.map(option => {
                           const isBeingDragged = draggedOptionId === option.id;
                           const isDraggedOver = dragOverOptionId === option.id;
+                          const isEditing = editingDropdownOptionId === option.id;
 
+                          // If this option is being edited, show inline edit mode
+                          if (isEditing) {
+                            return (
+                              <ListItem
+                                key={option.id}
+                                sx={{
+                                  borderRadius: '8px',
+                                  backgroundColor: 'action.hover',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 1,
+                                  padding: 2,
+                                }}
+                              >
+                                <TextField
+                                  value={editingDropdownOptionValue}
+                                  onChange={e => setEditingDropdownOptionValue(e.target.value)}
+                                  variant='outlined'
+                                  size='small'
+                                  fullWidth
+                                  inputProps={{ maxLength: 50 }}
+                                  sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                      backgroundColor: 'white',
+                                    },
+                                  }}
+                                  autoFocus
+                                />
+                                <IconButton size='small' onClick={handleSaveDropdownOptionEdit} sx={{ color: 'success.main' }}>
+                                  <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                </IconButton>
+                                <IconButton size='small' onClick={handleCancelDropdownOptionEdit} sx={{ color: 'error.main' }}>
+                                  <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                </IconButton>
+                              </ListItem>
+                            );
+                          }
+
+                          // Normal display mode with menu
                           return (
                             <ListItem
                               draggable={isDraggable}
@@ -1787,17 +1939,29 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                             >
                               <ListItemText primary={option.displayText} />
                               <ListItemSecondaryAction>
-                                <IconButton
-                                  edge='end'
-                                  aria-label='delete'
-                                  sx={{
-                                    fontSize: '16px',
-                                    '&:hover': { color: 'error.main' },
-                                  }}
-                                  onClick={() => handleDeleteOption(option.id)}
-                                >
-                                  <FontAwesomeIcon icon={faTrash} />
-                                </IconButton>
+                                <Stack direction='row' spacing={0.5}>
+                                  <IconButton
+                                    size='small'
+                                    onClick={e => handleDropdownOptionMenuOpen(e, option)}
+                                    sx={{
+                                      fontSize: '16px',
+                                      '&:hover': { color: 'primary.main' },
+                                    }}
+                                  >
+                                    <MoreVertIcon fontSize='small' />
+                                  </IconButton>
+                                  <IconButton
+                                    edge='end'
+                                    aria-label='delete'
+                                    sx={{
+                                      fontSize: '16px',
+                                      '&:hover': { color: 'error.main' },
+                                    }}
+                                    onClick={() => handleDeleteOption(option.id)}
+                                  >
+                                    <FontAwesomeIcon icon={faTrash} />
+                                  </IconButton>
+                                </Stack>
                               </ListItemSecondaryAction>
                             </ListItem>
                           );
@@ -1930,7 +2094,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
         </Grid>
       </Grid>
 
-      {/* Three-dots menu */}
+      {/* Three-dots menu for category chips */}
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
@@ -1961,6 +2125,33 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             Delete
           </MenuItem>
         )}
+      </Menu>
+
+      {/* Three-dots menu for dropdown options */}
+      <Menu
+        anchorEl={dropdownOptionMenuAnchor}
+        open={Boolean(dropdownOptionMenuAnchor)}
+        onClose={handleDropdownOptionMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1,
+            },
+          },
+        }}
+      >
+        <MenuItem onClick={handleEditDropdownOption}>
+          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+          Edit Option
+        </MenuItem>
       </Menu>
 
       {/* Conflict Resolution Dialog */}
