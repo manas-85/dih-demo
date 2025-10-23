@@ -186,7 +186,7 @@ export class Field {
   maxDropdownSelections?: number;
   defaultFieldId?: string;
   isDeleted?: boolean;
-
+  isConfigurable?: boolean;
   locationFieldTemplateId?: string;
   dataTypeName?: string;
   value?: string;
