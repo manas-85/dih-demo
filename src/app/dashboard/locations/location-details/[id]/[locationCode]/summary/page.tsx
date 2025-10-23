@@ -22,6 +22,7 @@ const Page = () => {
   const { setComponent, showSnackbar } = useUI<UiContextType>();
   const [locationSummaryResponse, setLocationSummaryResponse] = useState<LocationSummaryResponse>();
   const [loading, setLoading] = useState(true);
+  const [currentLocationCode, setCurrentLocationCode] = useState<string>(params?.locationCode as string);
 
   const fetchLocationSummaryData = async () => {
     if (params.id) {
@@ -74,7 +75,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{locationSummaryResponse?.locationCode}</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{currentLocationCode}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
