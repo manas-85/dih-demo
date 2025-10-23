@@ -5,9 +5,16 @@
       {
         "appID": "4ET265V3G8.ai.augment.Augment",
         "paths": [
+          "/auth/*",
+          "/auth/verify",
           "/auth/login"
         ]
       }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "4ET265V3G8.ai.augment.Augment"
     ]
   }
 }
