@@ -11,7 +11,11 @@ const initialChipViews = [
   { id: 2, label: 'Transitions', value: 'workflow' },
 ];
 
-export const WorkFlowTabs = () => {
+interface WorkFlowTabsProps {
+  ticketTypeId: string;
+}
+
+export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
   const [chipViews] = useState(initialChipViews);
   const [selectedChipView, setSelectedChipView] = useState<string>('status');
 
@@ -75,7 +79,7 @@ export const WorkFlowTabs = () => {
           </Stack>
         </Grid>
       </Grid>
-      {selectedChipView === 'status' && <WorkflowStatus />}
+      {selectedChipView === 'status' && <WorkflowStatus ticketTypeId={ticketTypeId} />}
       {selectedChipView === 'workflow' && <WorkflowTransition />}
     </>
   );

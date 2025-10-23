@@ -5,7 +5,7 @@ import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UiContextType } from '@/providers/ui';
 import { useMounted } from '@/hooks/use-mounted';
 import { useUI } from '@/hooks/use-ui';
-import { Box, Stack, Tab, Tabs, Breadcrumbs, Link, Button } from '@mui/material';
+import { Box, Stack, Tab, Tabs, Breadcrumbs, Link, Button, CircularProgress, Typography } from '@mui/material';
 import { EntityAdditionalFields } from './tickets-tabs/additionalFields';
 import { usePageView } from '@/hooks/use-page-view';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -15,6 +15,8 @@ import { paths } from '@/paths';
 import type { ChangeEvent } from 'react';
 import { WorkFlowTabs } from './tickets-tabs/workflowTabs';
 import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
+import { TicketTypeFieldBankResponse } from '@/types/ticket-types';
+import { ticketTypesApi } from '@/app/api/ticket-types';
 
 const tabs = [
   { label: 'Field Bank', value: 'form' },
@@ -22,13 +24,41 @@ const tabs = [
   { label: 'Workflow', value: 'workflow' },
 ];
 
-const TicketFieldSetup = () => {
+interface TicketFieldSetupProps {
+  ticketTypeId: string;
+  ticketTypeName: string;
+}
+
+
+const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProps) => {
   const [currentTab, setCurrentTab] = useState<string>('form');
+  const [fieldBankData, setFieldBankData] = useState<TicketTypeFieldBankResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   usePageView();
 
   const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
     setCurrentTab(value);
   }, []);
+
+  // Fetch field bank data function
+  const fetchFieldBankData = async () => {
+    try {
+      setLoading(true);
+      const data = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId);
+      setFieldBankData(data);
+    } catch (error) {
+      console.error('Failed to fetch ticket type field bank:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch field bank data on component mount
+  useEffect(() => {
+    if (ticketTypeId) {
+      fetchFieldBankData();
+    }
+  }, [ticketTypeId]);
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -51,7 +81,7 @@ const TicketFieldSetup = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    Maintenance Configuration
+                    {ticketTypeName}
                   </Link>
                 </Breadcrumbs>
               </Stack>
@@ -97,9 +127,29 @@ const TicketFieldSetup = () => {
       </Box>
 
       <Stack sx={{ marginTop: '0 !important' }}>
-        {currentTab === 'form' && <EntityAdditionalFields />}
+        {currentTab === 'form' && (
+          loading ? (
+            <Box 
+              sx={{ 
+                display: 'flex', 
+                flexDirection: 'column',
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                height: '400px',
+                gap: 2
+              }}
+            >
+              <CircularProgress size={40} />
+              <Typography variant="body1" color="text.secondary">
+                Loading field bank data...
+              </Typography>
+            </Box>
+          ) : (
+            <EntityAdditionalFields fieldBankData={fieldBankData} ticketTypeId={ticketTypeId} onDataUpdate={fetchFieldBankData} />
+          )
+        )}
         {currentTab === 'templates' && <TemplateFieldsMulti />}
-        {currentTab === 'workflow' && <WorkFlowTabs />}
+        {currentTab === 'workflow' && <WorkFlowTabs ticketTypeId={ticketTypeId} />}
       </Stack>
     </Stack>
   );

@@ -160,7 +160,7 @@ const Page = () => {
       // Reload ticket types
       await loadTicketTypes();
       
-      router.push(paths.dashboard.ticketTypes.ticketFieldSetup.index);
+      router.push(`${paths.dashboard.ticketTypes.ticketFieldSetup.index}/${response.ticketTypeId}/${encodeURI(response.typeName)}`);
     } catch (error: any) {
       console.error('Error creating ticket type:', error);
       showSnackbar('error', error.message || 'Failed to create ticket type. Please try again.');
@@ -402,7 +402,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link href={''}>{params.value}</Link>
+              <Link href={`${paths.dashboard.ticketTypes.ticketFieldSetup.index}/${params.row.id}/${encodeURI(params.value)}`}>{params.value}</Link>
               {/* {params.row.status && (
                 <Chip
                   sx={{
