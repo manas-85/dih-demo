@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
+import { AIModuleSwitcher } from 'src/components/ai-module-switcher';
 import SvgIcon from '@mui/material/SvgIcon';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faShieldCheck, faCamera, faTrash } from '@fortawesome/pro-light-svg-icons';
@@ -94,7 +95,11 @@ const Page = () => {
   };
 
   return (
-    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, minHeight: 'calc(100vh - 100px)' }}>
+    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, minHeight: 'calc(100vh - 100px)', position: 'relative' }}>
+      {/* Module Switcher */}
+      <Box sx={{ position: 'absolute', top: 20, left: 20, zIndex: 1000 }}>
+        <AIModuleSwitcher />
+      </Box>
       <Stack spacing={3} sx={{ maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
         <Box sx={{ textAlign: 'center' }}>
           <Typography variant='h4' gutterBottom>

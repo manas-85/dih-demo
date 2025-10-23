@@ -15,6 +15,8 @@ import {
   faNetworkWired,
   faRadar,
   faShieldCheck,
+  faBrain,
+  faGlobe,
 } from '@fortawesome/pro-light-svg-icons';
 import { tokens } from 'src/locales/tokens';
 import { paths } from 'src/paths';
@@ -122,38 +124,20 @@ export const useSectionsManager = () => {
     if (showAIFeatures) {
       items.push(
         {
-          title: 'Augment Insight',
-          path: paths.dashboard.augmentInsight,
+          title: 'AI Augment',
+          path: paths.dashboard.aiAugment,
           icon: (
             <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faChartLine} />
+              <FontAwesomeIcon icon={faBrain} />
             </SvgIcon>
           ),
         },
         {
-          title: 'Augment Hub',
-          path: paths.dashboard.augmentHub,
+          title: 'AI Platform',
+          path: paths.dashboard.aiPlatform,
           icon: (
             <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faNetworkWired} />
-            </SvgIcon>
-          ),
-        },
-        {
-          title: 'Assets Detection',
-          path: paths.dashboard.assetsDetection,
-          icon: (
-            <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faRadar} />
-            </SvgIcon>
-          ),
-        },
-        {
-          title: 'Safety Detection',
-          path: paths.dashboard.safetyDetection,
-          icon: (
-            <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faShieldCheck} />
+              <FontAwesomeIcon icon={faGlobe} />
             </SvgIcon>
           ),
         }

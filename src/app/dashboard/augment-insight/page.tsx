@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
+import { AIModuleSwitcher } from 'src/components/ai-module-switcher';
 import { ChatInterface } from 'src/components/chat/ChatInterface';
 import { SuggestedQuestions } from 'src/components/chat/SuggestedQuestions';
 import { getJwtToken, generateUUID } from 'src/lib/utils/api-helpers';
@@ -257,7 +258,11 @@ const Page = () => {
   const hasMessages = messages.length > 0 || currentAnswer;
 
   return (
-    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, height: 'calc(100vh - 100px)', display: 'flex', flexDirection: 'column' }}>
+    <Box component='main' sx={{ flexGrow: 1, py: 3, px: 3, height: 'calc(100vh - 100px)', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      {/* Module Switcher */}
+      <Box sx={{ position: 'absolute', top: 20, left: 20, zIndex: 1000 }}>
+        <AIModuleSwitcher />
+      </Box>
       {!hasMessages ? (
         // Initial screen with suggested questions
         <Stack spacing={3} sx={{ maxWidth: '900px', margin: '0 auto', width: '100%' }}>
