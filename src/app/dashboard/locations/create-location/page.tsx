@@ -169,7 +169,15 @@ const Page = () => {
   const handleTypeChange = (_event: any, newValue: LocationType | null) => {
     setSelectedType(newValue);
     // Clear category when type changes
-    setSelectedCategory(null);
+    
+    
+    if(newValue.categories.length==1)
+    {
+      setSelectedCategory(newValue.categories[0]);
+    }else
+    {
+      setSelectedCategory(null);
+    }
   };
 
   const handleCategoryChange = (_event: any, newValue: LocationTypeCategory | null) => {
