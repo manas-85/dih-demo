@@ -5,7 +5,7 @@ import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UiContextType } from '@/providers/ui';
 import { useMounted } from '@/hooks/use-mounted';
 import { useUI } from '@/hooks/use-ui';
-import { Box, Stack, Tab, Tabs, Breadcrumbs, Link, Button } from '@mui/material';
+import { Box, Stack, Tab, Tabs, Breadcrumbs, Link } from '@mui/material';
 import { EntityAdditionalFields } from './tickets-tabs/additionalFields';
 import { usePageView } from '@/hooks/use-page-view';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -15,6 +15,7 @@ import { paths } from '@/paths';
 import type { ChangeEvent } from 'react';
 import { WorkFlowTabs } from './tickets-tabs/workflowTabs';
 import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 const tabs = [
   { label: 'Field Bank', value: 'form' },
@@ -22,13 +23,34 @@ const tabs = [
   { label: 'Workflow', value: 'workflow' },
 ];
 
-const TicketFieldSetup = () => {
+interface TicketFieldSetupProps {
+  ticketTypeId: string;
+  ticketTypeName: string;
+}
+
+
+const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProps) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [currentTab, setCurrentTab] = useState<string>('form');
   usePageView();
 
+  // Initialize tab from URL query parameter on component mount
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab');
+    if (tabFromUrl && tabs.some(tab => tab.value === tabFromUrl)) {
+      setCurrentTab(tabFromUrl);
+    }
+  }, [searchParams]);
+
   const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
     setCurrentTab(value);
-  }, []);
+    
+    // Update URL with new tab parameter
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', value);
+    router.replace(url.pathname + url.search, { scroll: false });
+  }, [router]);
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -51,7 +73,7 @@ const TicketFieldSetup = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    Maintenance Configuration
+                    {ticketTypeName}
                   </Link>
                 </Breadcrumbs>
               </Stack>
@@ -97,9 +119,18 @@ const TicketFieldSetup = () => {
       </Box>
 
       <Stack sx={{ marginTop: '0 !important' }}>
-        {currentTab === 'form' && <EntityAdditionalFields />}
-        {currentTab === 'templates' && <TemplateFieldsMulti />}
-        {currentTab === 'workflow' && <WorkFlowTabs />}
+        {(() => {
+          switch (currentTab) {
+            case 'form':
+              return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
+            case 'templates':
+              return <TemplateFieldsMulti key="templates" />;
+            case 'workflow':
+              return <WorkFlowTabs key="workflow" ticketTypeId={ticketTypeId} />;
+            default:
+              return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
+          }
+        })()}
       </Stack>
     </Stack>
   );
