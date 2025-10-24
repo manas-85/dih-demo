@@ -517,7 +517,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    * @param field
    */
   const handleManageOptions = (field: Field) => {
-    debugger;
     setSelectedFieldForOptions(field);
     setSelectedFieldLabel(field.displayName || field.fieldName || '');
     setOpenDDOptions(true);
@@ -1506,7 +1505,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       required: field.isRequired || false,
       showInSummary: field.isActive || false,
       dropdownOptions: dropdownOptions,
-      isConfigurable: field.isConfigurable || true, // Default to true if undefined
+      isConfigurable: field.isConfigurable, // Default to true if undefined
     });
 
     setEditingFieldIdForDrawer(field?.id ?? null);
