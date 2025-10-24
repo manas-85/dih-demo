@@ -82,7 +82,7 @@ const Page = () => {
 
   // State variable for current location ID
   const [currentLocationId, setCurrentLocationId] = useState<string>(params.id as string);
-  const [currentLocationName, setCurrentLocationName] = useState<string>('');
+  const [currentLocationName, setCurrentLocationName] = useState<string>(params?.locationCode as string);
   const [currentLongitude, setCurrentLongitude] = useState<number>(0);
   const [currentLatitude, setCurrentLatitude] = useState<number>(0);
   const [currentLocationDetails, setCurrentLocationDetails] = useState<LocationDetailsDTO>({});
@@ -239,18 +239,7 @@ const Page = () => {
       locationDetails.longitude = parseFloat(
         locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude).value
       );
-
-      console.log('✅ Location details fetched successfully:', locationDetails);
-      console.log('📍 Location code from API:', locationDetails.locationCode);
-
-      // Set the location name with proper fallback
-      if (locationDetails.locationCode) {
-        setCurrentLocationName(locationDetails.locationCode);
-        console.log('✅ Location name set to:', locationDetails.locationCode);
-      } else {
-        console.warn('⚠️ Location code is undefined in API response');
-        setCurrentLocationName('Unknown Location');
-      }
+      
 
       setCurrentLatitude(locationDetails.latitude);
       setCurrentLongitude(locationDetails.longitude);
@@ -1056,6 +1045,10 @@ const Page = () => {
     onEmptySave,
   ]);
 
+  /**
+   * 
+   * @param locationIds
+   */
   const handleBatchDeleteLocations = async (locationIds: string[]) => {
     if (locationIds.length === 0) {
       showSnackbar('error', 'No locations selected for deletion');

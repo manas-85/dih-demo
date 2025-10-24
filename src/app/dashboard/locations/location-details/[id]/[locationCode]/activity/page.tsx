@@ -57,7 +57,7 @@ const Page = () => {
   const router = useRouter();
   const params = useParams();
   const locationId = params.id as string;
-  const locationCode = params.locationCode as string;
+  const locationCode = params?.locationCode as string;
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const theme = useTheme();
@@ -113,7 +113,6 @@ const Page = () => {
   const [category, setCategory] = useState<filterHeaderType[]>([]); // Specify the type here
   const [action, setAction] = useState<filterHeaderType[]>([]);
   const [createdBy, setCreatedBy] = useState<filterHeaderType[]>([]);
-  const [dateTime, setDateTime] = useState<Date | null>(null);
   const [dateFilters, setDateFilters] = useState<{
     [key: string]: Date | [Date | null, Date | null] | null;
   }>({
@@ -627,7 +626,14 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>{locationCode || 'Loading...'}</Typography>
+                      <Typography
+                        sx={{
+                          fontWeight: 700,
+                          fontSize: '20px',
+                        }}
+                      >
+                        {locationCode}
+                      </Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>

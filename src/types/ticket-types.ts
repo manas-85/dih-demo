@@ -32,3 +32,229 @@ export interface CreateTicketTypeResponse {
   coreFieldsCopied: number;
   nonCoreFieldsCopied: number;
 }
+
+// Field Bank Configuration Types
+export interface DropdownValue {
+  id: string;
+  value: string;
+  displayText: string;
+  sortOrder: number;
+  isDeleted?: boolean;
+  isActive?: boolean;
+}
+
+export interface DropdownGroup {
+  id: string;
+  groupName: string;
+  isGlobal: boolean;
+  allowMultiSelect: boolean;
+  values: DropdownValue[];
+}
+
+export interface DataType {
+  id: string | number;
+  typeName: string;
+  displayName: string;
+  validationRegex: string;
+  minLength: number;
+  maxLength: number;
+  minValue: number;
+  maxValue: number;
+}
+
+export interface TicketField {
+  id: string;
+  fieldName: string;
+  displayName: string;
+  fieldAlias: string;
+  dataTypeId?: number;
+  dataType?: DataType; // Keep for backward compatibility with API response
+  dropdownGroup: DropdownGroup;
+  isRequired: boolean;
+  isActive: boolean;
+  isCore: boolean;
+  isSystemDefined: boolean;
+  sortOrder: number;
+  showInSummary: boolean;
+  maxDropdownSelections: number;
+  defaultFieldId: string;
+}
+
+export interface TicketTypeFieldBankResponse {
+  ticketTypeId: string;
+  typeName: string;
+  description: string;
+  coreFields: TicketField[];
+  optionalFields: TicketField[];
+  customFields: TicketField[];
+  totalFieldsInSummary: number;
+}
+
+// Update Field Bank Request/Response Types
+export interface UpdateTicketTypeFieldBankRequest {
+  optionalFields: TicketField[];
+  customFields: TicketField[];
+}
+
+export interface UpdateTicketTypeFieldBankResponse {
+  ticketTypeId: string;
+  optionalFieldsUpdated: number;
+  customFieldsAdded: number;
+  customFieldsUpdated: number;
+  customFieldsDeleted: number;
+  totalFieldsInSummary: number;
+  validationWarnings: string[];
+}
+
+// Status Category Types
+export interface StatusCategory {
+  id: string;
+  categoryName: string;
+  isSystemDefined: boolean;
+  sortOrder: number;
+}
+
+// Ticket Status Types
+export interface TicketStatus {
+  id: string;
+  statusName: string;
+  statusCategoryId: string;
+  categoryName: string;
+  isDefault: boolean;
+  isDeletable: boolean;
+  sortOrder: number;
+  configurationVersion: number;
+  color?: string; // Custom property for UI
+  isDeleted?: boolean; // Soft delete flag
+}
+
+export interface StatusCategoryWithStatuses {
+  categoryId: string;
+  categoryName: string;
+  sortOrder: number;
+  statuses: TicketStatus[];
+}
+
+export interface TicketStatusesByTypeResponse {
+  ticketTypeId: string;
+  categories: StatusCategoryWithStatuses[];
+}
+
+// Create Status Request/Response
+export interface CreateTicketStatusRequest {
+  ticketTypeId: string;
+  statusCategoryId: string;
+  statusName: string;
+  sortOrder: number;
+}
+
+export interface CreateTicketStatusResponse {
+  statusId: string;
+  statusName: string;
+  statusCategoryId: string;
+  sortOrder: number;
+}
+
+// Update Status Request
+export interface UpdateTicketStatusRequest {
+  statusId: string;
+  ticketTypeId: string;
+  statusName: string;
+  statusCategoryId: string;
+  sortOrder: number;
+}
+
+// Bulk Update Types
+export interface StatusChange {
+  statusCategoryId: string;
+  statusName?: string;
+  sortOrder?: number;
+  action: 'create' | 'update' | 'delete';
+  statusId?: string;
+  isDeleted?: boolean;
+  color?: string;
+}
+
+export interface BulkUpdateStatusesRequest {
+  changes: StatusChange[];
+}
+
+export interface BulkUpdateStatusesResponse {
+  statusesCreated: number;
+  statusesUpdated: number;
+  statusesDeleted: number;
+  errors: string[];
+}
+
+// Workflow Transitions Types
+export interface StatusInfo {
+  statusId: string;
+  statusName: string;
+  statusCategoryId: string;
+  statusCategoryName: string;
+  sortOrder: number;
+  color?: string;
+}
+
+export interface TransitionGroup {
+  fromStatus: StatusInfo;
+  toStatuses: StatusInfo[];
+  transitionCount: number;
+}
+
+export interface WorkflowTransitionsResponse {
+  transitionGroups: TransitionGroup[];
+  transitionCount: number;
+  totalTransitions: number;
+}
+
+// Create Transitions Request/Response
+export interface CreateWorkflowTransitionsRequest {
+  ticketTypeId: string;
+  fromStatusId: string;
+  toStatusIds: string[];
+}
+
+export interface CreateWorkflowTransitionsResponse {
+  transitionIds: string[];
+  transitionsCreated: number;
+  fromStatusId: string;
+  toStatusIds: string[];
+}
+
+// Update Transitions Request
+export interface UpdateWorkflowTransitionsRequest {
+  ticketTypeId: string;
+  fromStatusId: string;
+  toStatusIds: string[];
+}
+
+// Bulk Update Transitions Types
+export interface TransitionChange {
+  fromStatusId: string;
+  toStatusId: string;
+  action: 'create' | 'delete';
+  isDeleted?: boolean;
+}
+
+export interface BulkUpdateTransitionsRequest {
+  changes: TransitionChange[];
+}
+
+export interface BulkUpdateTransitionsResponse {
+  transitionsCreated: number;
+  transitionsDeleted: number;
+  errors: string[];
+}
+
+// Reorder Statuses Types
+export interface StatusReorderItem {
+  statusId: string;
+  sortOrder: number;
+}
+
+export interface ReorderTicketStatusesRequest {
+  ticketTypeId: string;
+  statusCategoryId: number;
+  statuses: StatusReorderItem[];
+}
