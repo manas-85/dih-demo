@@ -238,6 +238,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     required: false,
     showInSummary: true,
     dropdownOptions: [],
+    isConfigurable: true,
   });
 
   // Dropdown option editing for edit field drawer
@@ -516,7 +517,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    * @param field
    */
   const handleManageOptions = (field: Field) => {
-    debugger;
     setSelectedFieldForOptions(field);
     setSelectedFieldLabel(field.displayName || field.fieldName || '');
     setOpenDDOptions(true);
@@ -1505,6 +1505,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       required: field.isRequired || false,
       showInSummary: field.isActive || false,
       dropdownOptions: dropdownOptions,
+      isConfigurable: field.isConfigurable, // Default to true if undefined
     });
 
     setEditingFieldIdForDrawer(field?.id ?? null);
@@ -2430,13 +2431,16 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                                 value={editFieldDropdownOption}
                                 onChange={e => setEditFieldDropdownOption(e.target.value)}
                                 onKeyPress={e => {
-                                  if (e.key === 'Enter') {
+                                  if (e.key === 'Enter' && editCustomField.isConfigurable) {
                                     handleAddEditFieldDropdownOption(true);
                                   }
                                 }}
+                                disabled={!editCustomField.isConfigurable}
                               />
                               <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
-                                {editFieldDropdownOption.length}/50 characters
+                                {editCustomField.isConfigurable
+                                  ? `${editFieldDropdownOption.length}/50 characters`
+                                  : 'Options are not configurable for this field'}
                               </Typography>
                             </Stack>
 
@@ -2444,103 +2448,108 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                               sx={{ mt: '8px !important' }}
                               variant='contained'
                               onClick={() => handleAddEditFieldDropdownOption(true)}
-                              disabled={!editFieldDropdownOption.trim()}
+                              disabled={!editFieldDropdownOption.trim() || !editCustomField.isConfigurable}
                             >
                               Add
                             </Button>
                           </Stack>
-                          {editCustomField.dropdownOptions.map((option: string, index: number) => (
-                            <Stack
-                              key={index}
-                              direction='row'
-                              alignItems='center'
-                              spacing={1}
-                              onDragOver={editCustomField.dropdownOptions.length > 1 ? e => handleEditFieldOptionDragOver(e, index) : undefined}
-                              onDragLeave={editCustomField.dropdownOptions.length > 1 ? handleEditFieldOptionDragLeave : undefined}
-                              onDrop={editCustomField.dropdownOptions.length > 1 ? e => handleEditFieldOptionDrop(e, index) : undefined}
-                              sx={{
-                                opacity: editCustomField.dropdownOptions.length > 1 && editFieldDraggedOptionIndex === index ? 0.5 : 1,
-                                transform: editCustomField.dropdownOptions.length > 1 && editFieldDragOverOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
-                                transition: editCustomField.dropdownOptions.length > 1 ? 'all 0.2s ease-in-out' : 'none',
-                                cursor: editCustomField.dropdownOptions.length > 1 ? 'grab' : 'default',
-                                '&:active': {
-                                  cursor: editCustomField.dropdownOptions.length > 1 ? 'grabbing' : 'default',
-                                },
-                              }}
-                            >
-                              {editCustomField.dropdownOptions.length > 1 && (
-                                <IconButton
-                                  size='small'
-                                  draggable
-                                  onDragStart={e => handleEditFieldOptionDragStart(e, index)}
-                                  sx={{
-                                    color: 'text.secondary',
-                                    cursor: 'grab',
-                                    '&:active': {
-                                      cursor: 'grabbing',
-                                    },
-                                  }}
-                                  onMouseDown={e => e.stopPropagation()}
-                                  onClick={e => e.stopPropagation()}
-                                >
-                                  <FontAwesomeIcon icon={faGripDotsVertical} />
-                                </IconButton>
-                              )}
-                              <TextField
-                                fullWidth
-                                value={editFieldEditingOptionIndex === index ? editFieldEditingOptionValue : option}
-                                disabled={editFieldEditingOptionIndex !== index}
-                                onChange={e => {
-                                  if (editFieldEditingOptionIndex === index) {
-                                    setEditFieldEditingOptionValue(e.target.value);
-                                  } else {
-                                    const updatedOptions = [...editCustomField.dropdownOptions];
-                                    updatedOptions[index] = e.target.value;
-                                    setEditCustomField({
-                                      ...editCustomField,
-                                      dropdownOptions: updatedOptions,
-                                    });
-                                  }
-                                }}
-                                placeholder='Enter option'
+                          {editCustomField.dropdownOptions.map((option: string, index: number) => {
+                            const isDraggable = editCustomField.dropdownOptions.length > 1 && editCustomField.isConfigurable;
+                            return (
+                              <Stack
+                                key={index}
+                                direction='row'
+                                alignItems='center'
+                                spacing={1}
+                                onDragOver={isDraggable ? e => handleEditFieldOptionDragOver(e, index) : undefined}
+                                onDragLeave={isDraggable ? handleEditFieldOptionDragLeave : undefined}
+                                onDrop={isDraggable ? e => handleEditFieldOptionDrop(e, index) : undefined}
                                 sx={{
-                                  flexGrow: 1,
-                                  '&.MuiTextField-root .MuiInputBase-root:hover': {
-                                    borderColor: 'neutral.200',
-                                  },
-                                  '& .MuiFormLabel-asterisk': {
-                                    color: 'error.main',
-                                  },
-                                  '& .MuiInputBase-root': {
-                                    overflow: 'hidden',
-                                  },
-                                  '& .MuiFilledInput-input': {
-                                    paddingTop: '16px !important',
-                                    paddingBottom: '14px !important',
+                                  opacity: isDraggable && editFieldDraggedOptionIndex === index ? 0.5 : 1,
+                                  transform: isDraggable && editFieldDragOverOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
+                                  transition: isDraggable ? 'all 0.2s ease-in-out' : 'none',
+                                  cursor: isDraggable ? 'grab' : 'default',
+                                  '&:active': {
+                                    cursor: isDraggable ? 'grabbing' : 'default',
                                   },
                                 }}
-                              />
-                              {editFieldEditingOptionIndex === index ? (
-                                <Stack direction='row' spacing={0.5}>
+                              >
+                                {isDraggable && (
                                   <IconButton
                                     size='small'
-                                    onClick={handleUpdateEditFieldDropdownOption}
-                                    disabled={!editFieldEditingOptionValue.trim()}
-                                    sx={{ color: 'success.main' }}
+                                    draggable
+                                    onDragStart={e => handleEditFieldOptionDragStart(e, index)}
+                                    sx={{
+                                      color: 'text.secondary',
+                                      cursor: 'grab',
+                                      '&:active': {
+                                        cursor: 'grabbing',
+                                      },
+                                    }}
+                                    onMouseDown={e => e.stopPropagation()}
+                                    onClick={e => e.stopPropagation()}
                                   >
-                                    <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                    <FontAwesomeIcon icon={faGripDotsVertical} />
                                   </IconButton>
-                                  <IconButton size='small' onClick={handleCancelEditFieldDropdownOption} sx={{ color: 'error.main' }}>
-                                    <FontAwesomeIcon icon={faTimes} fontSize={16} />
-                                  </IconButton>
-                                </Stack>
-                              ) : (
-                                <IconButton size='small' onClick={e => handleEditFieldOptionMenuOpen(e, index)} sx={{ color: 'text.secondary' }}>
-                                  <FontAwesomeIcon icon={faEllipsisVertical} />
-                                </IconButton>
-                              )}
-                            </Stack>
-                          ))}
+                                )}
+                                <TextField
+                                  fullWidth
+                                  value={editFieldEditingOptionIndex === index ? editFieldEditingOptionValue : option}
+                                  disabled={editFieldEditingOptionIndex !== index}
+                                  onChange={e => {
+                                    if (editFieldEditingOptionIndex === index) {
+                                      setEditFieldEditingOptionValue(e.target.value);
+                                    } else {
+                                      const updatedOptions = [...editCustomField.dropdownOptions];
+                                      updatedOptions[index] = e.target.value;
+                                      setEditCustomField({
+                                        ...editCustomField,
+                                        dropdownOptions: updatedOptions,
+                                      });
+                                    }
+                                  }}
+                                  placeholder='Enter option'
+                                  sx={{
+                                    flexGrow: 1,
+                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                      borderColor: 'neutral.200',
+                                    },
+                                    '& .MuiFormLabel-asterisk': {
+                                      color: 'error.main',
+                                    },
+                                    '& .MuiInputBase-root': {
+                                      overflow: 'hidden',
+                                    },
+                                    '& .MuiFilledInput-input': {
+                                      paddingTop: '16px !important',
+                                      paddingBottom: '14px !important',
+                                    },
+                                  }}
+                                />
+                                {editFieldEditingOptionIndex === index ? (
+                                  <Stack direction='row' spacing={0.5}>
+                                    <IconButton
+                                      size='small'
+                                      onClick={handleUpdateEditFieldDropdownOption}
+                                      disabled={!editFieldEditingOptionValue.trim()}
+                                      sx={{ color: 'success.main' }}
+                                    >
+                                      <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                    </IconButton>
+                                    <IconButton size='small' onClick={handleCancelEditFieldDropdownOption} sx={{ color: 'error.main' }}>
+                                      <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                    </IconButton>
+                                  </Stack>
+                                ) : (
+                                  editCustomField.isConfigurable && (
+                                    <IconButton size='small' onClick={e => handleEditFieldOptionMenuOpen(e, index)} sx={{ color: 'text.secondary' }}>
+                                      <FontAwesomeIcon icon={faEllipsisVertical} />
+                                    </IconButton>
+                                  )
+                                )}
+                              </Stack>
+                            );
+                          })}
                         </Stack>
                       </Box>
                     )}

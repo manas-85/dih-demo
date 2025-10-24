@@ -10,7 +10,8 @@
       "Bash(npm run build)",
       "Bash(git log -1 --format='%an %ae')",
       "Bash(claude mcp add --transport sse linear-server https://mcp.linear.app/sse)",
-      "Read(//c/Users/Zulkifel/**)"
+      "Bash(gh issue view:*)",
+      "Bash(env)"
     ],
     "deny": [],
     "ask": []
