@@ -193,11 +193,13 @@ export interface StatusInfo {
   statusCategoryId: string;
   statusCategoryName: string;
   sortOrder: number;
+  color?: string;
 }
 
 export interface TransitionGroup {
   fromStatus: StatusInfo;
   toStatuses: StatusInfo[];
+  transitionCount: number;
 }
 
 export interface WorkflowTransitionsResponse {
@@ -232,6 +234,7 @@ export interface TransitionChange {
   fromStatusId: string;
   toStatusId: string;
   action: 'create' | 'delete';
+  isDeleted?: boolean;
 }
 
 export interface BulkUpdateTransitionsRequest {

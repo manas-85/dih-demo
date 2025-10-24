@@ -96,7 +96,7 @@ export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
         </Grid>
       </Grid>
       {selectedChipView === 'status' && <WorkflowStatus ticketTypeId={ticketTypeId} />}
-      {selectedChipView === 'workflow' && <WorkflowTransition />}
+      {selectedChipView === 'workflow' && <WorkflowTransition ticketTypeId={ticketTypeId} />}
     </>
   );
 };
