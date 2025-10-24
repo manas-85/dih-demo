@@ -25,6 +25,7 @@ import {
   FormControl,
   InputLabel,
   Select,
+  CircularProgress,
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import { useCallback, useState, useEffect } from 'react';
@@ -60,38 +61,16 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 
 
 interface EntityAdditionalFieldsProps {
-  fieldBankData: TicketTypeFieldBankResponse | null;
   ticketTypeId: string;
-  onDataUpdate?: () => void;
 }
 
-export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpdate }: EntityAdditionalFieldsProps) => {
-  // Use fieldBankData if available, otherwise fallback to hardcoded data
-  const coreFieldsData = fieldBankData?.coreFields || [];
-  const optionalFieldsData = fieldBankData?.optionalFields || [];
-  const customFieldsData = fieldBankData?.customFields || [];
-  
+export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsProps) => {
+  const [fieldBankData, setFieldBankData] = useState<TicketTypeFieldBankResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(false);
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
   const { showSnackbar } = useUI();
   const router = useRouter();
-
-  // Initial form values - ensure they're always arrays
-  const initialValues = {
-    optionalFields: Array.isArray(optionalFieldsData) ? optionalFieldsData : [],
-    customFields: Array.isArray(customFieldsData) ? customFieldsData : [],
-  };
-
-  // Show loading state if no fieldBankData is provided
-  if (!fieldBankData) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
-        <Typography variant="h6" color="text.secondary">
-          Loading field bank data...
-        </Typography>
-      </Box>
-    );
-  }
 
   // Edit custom field drawer state (copied from customFields.tsx)
   const [openEditField, setOpenEditField] = useState(false);
@@ -133,6 +112,49 @@ export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpda
     { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
     { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
   ];
+
+  // Fetch field bank data function
+  const fetchFieldBankData = async () => {
+    try {
+      setLoading(true);
+      const data = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId);
+      setFieldBankData(data);
+    } catch (error) {
+      console.error('Failed to fetch ticket type field bank:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch field bank data on component mount
+  useEffect(() => {
+    if (ticketTypeId) {
+      fetchFieldBankData();
+    }
+  }, [ticketTypeId]);
+
+  // Use fieldBankData if available, otherwise fallback to hardcoded data
+  const coreFieldsData = fieldBankData?.coreFields || [];
+  const optionalFieldsData = fieldBankData?.optionalFields || [];
+  const customFieldsData = fieldBankData?.customFields || [];
+
+  // Initial form values - ensure they're always arrays
+  const initialValues = {
+    optionalFields: Array.isArray(optionalFieldsData) ? optionalFieldsData : [],
+    customFields: Array.isArray(customFieldsData) ? customFieldsData : [],
+  };
+
+  // Show loading state if no fieldBankData is provided
+  if (loading || !fieldBankData) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '400px', gap: 2 }}>
+        <CircularProgress size={40} />
+        <Typography variant="body1" color="text.secondary">
+          Loading field bank data...
+        </Typography>
+      </Box>
+    );
+  }
 
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     if (!isEdit) return;
@@ -368,9 +390,7 @@ export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpda
           showSnackbar('success', 'Configuration saved successfully.');
           
           // Refetch data after successful update
-          if (onDataUpdate) {
-            onDataUpdate();
-          }
+          await fetchFieldBankData();
         } catch (error) {
           showSnackbar('error', 'Failed to save configuration. Please try again.');
         } finally {

@@ -43,7 +43,7 @@ import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { ticketStatusesApi } from '@/app/api/ticket-types/statuses';
-import { StatusCategory, TicketStatus, StatusCategoryWithStatuses, BulkUpdateStatusesRequest, StatusChange } from '@/types/ticket-types';
+import { TicketStatus, StatusCategoryWithStatuses, BulkUpdateStatusesRequest, StatusChange } from '@/types/ticket-types';
 
 
 interface WorkflowStatusProps {
@@ -117,35 +117,22 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     loadData();
   }, [ticketTypeId]);
 
-  // Fetch status categories and statuses on component mount
+  // Fetch statuses by type - categories are already included in the response
   const fetchStatusData = async () => {
     try {
       setLoading(true);
       
-      // Fetch both status categories and statuses by type in parallel
-      const [categories, statusesResponse] = await Promise.all([
-        ticketStatusesApi.getAllStatusCategories(),
-        ticketStatusesApi.getTicketStatusesByType(ticketTypeId)
-      ]);
+      // Fetch statuses by type - this already includes categories
+      const statusesResponse = await ticketStatusesApi.getTicketStatusesByType(ticketTypeId);
 
-      // Transform the categories to include the actual statuses from the API response
-      const categoriesWithStatuses: StatusCategoryWithStatuses[] = categories.map(category => {
-        // Find the corresponding category in the statuses response
-        const categoryWithStatuses = statusesResponse.categories.find(cat => cat.categoryId === category.id);
-        
-        // Add default colors to statuses from API
-        const statusesWithColor: TicketStatus[] = (categoryWithStatuses?.statuses || []).map(status => ({
+      // Transform the response to include colors for statuses
+      const categoriesWithStatuses: StatusCategoryWithStatuses[] = statusesResponse.categories.map(category => ({
+        ...category,
+        statuses: category.statuses?.map(status => ({
           ...status,
-          color: '#00BCD4' // Default color for API statuses
-        }));
-        
-        return {
-          categoryId: category.id,
-          categoryName: category.categoryName,
-          sortOrder: category.sortOrder,
-          statuses: statusesWithColor
-        };
-      });
+          color: status.color || '#00BCD4' // Use existing color or default
+        })) || []
+      }));
 
       return categoriesWithStatuses;
     } catch (error) {
@@ -192,7 +179,6 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
 
     setFieldValue('statusCategories', updatedCategories);
     handleCancelAddStatus();
-    showSnackbar('success', 'Status added successfully.');
   };
 
   const handleContextMenu = (event: React.MouseEvent, statusId: string, categoryId: string) => {
@@ -228,13 +214,19 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
   const handleDeleteStatus = (statusId: string, categoryId: string, setFieldValue: any, values: WorkflowStatusFormValues) => {
     const updatedCategories = values.statusCategories.map(category => 
       category.categoryId === categoryId 
-        ? { ...category, statuses: (category.statuses || []).filter(s => s.id !== statusId) }
+        ? { 
+            ...category, 
+            statuses: (category.statuses || []).map(status => 
+              status.id === statusId 
+                ? { ...status, isDeleted: true }
+                : status
+            )
+          }
         : category
     );
 
     setFieldValue('statusCategories', updatedCategories);
     handleCloseContextMenu();
-    showSnackbar('success', 'Status deleted successfully.');
   };
 
   const handleSaveEdit = (setFieldValue: any, values: WorkflowStatusFormValues) => {
@@ -245,7 +237,13 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
         ? {
             ...category,
             statuses: (category.statuses || []).map(status =>
-              status.id === editingStatus.statusId ? { ...status, statusName: editingStatus.name.trim(), color: editingStatus.color } : status
+              status.id === editingStatus.statusId 
+                ? { 
+                    ...status, 
+                    statusName: editingStatus.name.trim(), 
+                    color: editingStatus.color 
+                  } 
+                : status
             ),
           }
         : category
@@ -253,7 +251,6 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
 
     setFieldValue('statusCategories', updatedCategories);
     setEditingStatus(null);
-    showSnackbar('success', 'Status updated successfully.');
   };
 
   const handleCancelEdit = () => {
@@ -288,14 +285,25 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     const updatedCategories = values.statusCategories.map(category => {
       if (category.categoryId === categoryId) {
         const statuses = [...(category.statuses || [])];
-        const draggedIndex = statuses.findIndex(s => s.id === draggedStatus.statusId);
-        const targetIndex = statuses.findIndex(s => s.id === targetStatusId);
+        const activeStatuses = statuses.filter(s => !s.isDeleted);
+        const draggedIndex = activeStatuses.findIndex(s => s.id === draggedStatus.statusId);
+        const targetIndex = activeStatuses.findIndex(s => s.id === targetStatusId);
 
         if (draggedIndex !== -1 && targetIndex !== -1) {
-          // Remove the dragged item
-          const [draggedItem] = statuses.splice(draggedIndex, 1);
+          // Remove the dragged item from active statuses
+          const [draggedItem] = activeStatuses.splice(draggedIndex, 1);
           // Insert it at the target position
-          statuses.splice(targetIndex, 0, draggedItem);
+          activeStatuses.splice(targetIndex, 0, draggedItem);
+          
+          // Update sortOrder for all active statuses
+          const updatedActiveStatuses = activeStatuses.map((status, index) => ({
+            ...status,
+            sortOrder: index,
+          }));
+          
+          // Merge back with deleted statuses
+          const deletedStatuses = statuses.filter(s => s.isDeleted);
+          return { ...category, statuses: [...updatedActiveStatuses, ...deletedStatuses] };
         }
 
         return { ...category, statuses };
@@ -306,7 +314,6 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setFieldValue('statusCategories', updatedCategories);
     setDragOverStatus(null);
     setDraggedStatus(null);
-    showSnackbar('success', 'Status order updated successfully.');
   };
 
   const handleDragEnd = () => {
@@ -344,10 +351,10 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setFieldValue('durationTracking.selectedStatuses', updatedStatuses);
   };
 
-  // Get all available statuses from all categories
+  // Get all available statuses from all categories (excluding deleted ones)
   const getAllAvailableStatuses = (values: WorkflowStatusFormValues) => {
     return values.statusCategories.flatMap(category =>
-      category.statuses?.map(status => ({
+      category.statuses?.filter(status => !status.isDeleted).map(status => ({
         ...status,
         categoryName: category.categoryName,
       })) || []
@@ -379,14 +386,19 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
           
           // Process status categories and their statuses
           values.statusCategories.forEach(category => {
-            category.statuses?.forEach((status, index) => {
+            const activeStatuses = category.statuses?.filter(status => !status.isDeleted) || [];
+            const deletedStatuses = category.statuses?.filter(status => status.isDeleted) || [];
+            
+            // Process active statuses
+            activeStatuses.forEach((status, index) => {
               // If status has no ID, it's a new status
               if (!status.id) {
                 changes.push({
                   statusCategoryId: category.categoryId,
                   statusName: status.statusName,
                   sortOrder: index,
-                  action: 'create'
+                  action: 'create',
+                  color: status.color
                 });
               } else {
                 // Check if status was modified (you might want to add more sophisticated change detection)
@@ -395,7 +407,22 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                   statusCategoryId: category.categoryId,
                   statusName: status.statusName,
                   sortOrder: index,
-                  action: 'update'
+                  action: 'update',
+                  color: status.color
+                });
+              }
+            });
+            
+            // Process deleted statuses
+            deletedStatuses.forEach(status => {
+              if (status.id) {
+                changes.push({
+                  statusId: status.id,
+                  statusCategoryId: category.categoryId,
+                  statusName: status.statusName,
+                  sortOrder: status.sortOrder,
+                  action: 'delete',
+                  isDeleted: true
                 });
               }
             });
@@ -505,7 +532,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                         </Stack>
 
                         <Stack spacing={1}>
-                          {category.statuses?.map(status => (
+                          {category.statuses?.filter(status => !status.isDeleted).map(status => (
                             <Card
                               key={status.id}
                               onDragOver={e => handleDragOver(e, status.id)}

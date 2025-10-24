@@ -125,6 +125,7 @@ export interface TicketStatus {
   sortOrder: number;
   configurationVersion: number;
   color?: string; // Custom property for UI
+  isDeleted?: boolean; // Soft delete flag
 }
 
 export interface StatusCategoryWithStatuses {
@@ -170,6 +171,8 @@ export interface StatusChange {
   sortOrder?: number;
   action: 'create' | 'update' | 'delete';
   statusId?: string;
+  isDeleted?: boolean;
+  color?: string;
 }
 
 export interface BulkUpdateStatusesRequest {

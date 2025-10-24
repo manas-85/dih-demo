@@ -1,8 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Unstable_Grid2';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { WorkflowStatus } from './workflowStatus';
 import { WorkflowTransition } from './workflowTransition';
 
@@ -16,12 +17,27 @@ interface WorkFlowTabsProps {
 }
 
 export const WorkFlowTabs = ({ ticketTypeId }: WorkFlowTabsProps) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [chipViews] = useState(initialChipViews);
   const [selectedChipView, setSelectedChipView] = useState<string>('status');
 
+  // Initialize chip view from URL query parameter on component mount
+  useEffect(() => {
+    const chipViewFromUrl = searchParams.get('workflowTab');
+    if (chipViewFromUrl && chipViews.some(chip => chip.value === chipViewFromUrl)) {
+      setSelectedChipView(chipViewFromUrl);
+    }
+  }, [searchParams, chipViews]);
+
   const handleChipViewChange = useCallback((value: string): void => {
     setSelectedChipView(value);
-  }, []);
+    
+    // Update URL with new workflow tab parameter
+    const url = new URL(window.location.href);
+    url.searchParams.set('workflowTab', value);
+    router.replace(url.pathname + url.search, { scroll: false });
+  }, [router]);
 
   return (
     <>
