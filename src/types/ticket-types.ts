@@ -39,6 +39,8 @@ export interface DropdownValue {
   value: string;
   displayText: string;
   sortOrder: number;
+  isDeleted?: boolean;
+  isActive?: boolean;
 }
 
 export interface DropdownGroup {

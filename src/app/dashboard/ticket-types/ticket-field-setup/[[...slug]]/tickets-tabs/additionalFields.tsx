@@ -254,7 +254,14 @@ export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpda
         const newFields = [...currentFields];
         const [draggedItem] = newFields.splice(draggedIndex, 1);
         newFields.splice(targetIndex, 0, draggedItem);
-        setFieldValue('optionalFields', newFields);
+        
+        // Update sortOrder for all fields based on their new positions
+        const updatedFields = newFields.map((field, index) => ({
+          ...field,
+          sortOrder: index,
+        }));
+        
+        setFieldValue('optionalFields', updatedFields);
       }
     }
     setDraggedFieldId(null);
@@ -299,61 +306,11 @@ export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpda
   };
 
   const handleDDOptionsOpen = (field: TicketField) => {
-    // Map field type to the correct dropdown value
-    const getFieldTypeValue = (fieldType: string | number) => {
-      // If it's already a number (DataTypeEnum), return it directly
-      if (typeof fieldType === 'number') {
-        return fieldType as DataTypeEnum;
-      }
-      
-      // Handle string types (legacy support)
-      const typeStr = fieldType?.toLowerCase();
-      
-      switch (typeStr) {
-        case 'dropdown':
-        case 'select':
-        case DataTypeEnum.Dropdown.toString():
-          return DataTypeEnum.Dropdown;
-        case 'image':
-        case 'file':
-        case DataTypeEnum.Image.toString():
-          return DataTypeEnum.Image;
-        case 'date':
-        case DataTypeEnum.Date.toString():
-          return DataTypeEnum.Date;
-        case 'time':
-        case DataTypeEnum.DateTime.toString():
-          return DataTypeEnum.DateTime;
-        case 'user':
-        case 'userpicker':
-          return DataTypeEnum.Text; // User picker uses text type
-        case 'location':
-          return DataTypeEnum.Text; // Location uses text type
-        case 'number':
-        case 'numeric':
-        case 'integer':
-        case DataTypeEnum.WholeNumber.toString():
-          return DataTypeEnum.WholeNumber;
-        case 'email':
-          return DataTypeEnum.Text; // Email uses text type
-        case 'phone':
-        case 'telephone':
-        case DataTypeEnum.PhoneNumber.toString():
-          return DataTypeEnum.PhoneNumber;
-        case 'text':
-        case 'string':
-        case 'alphanumeric':
-        case DataTypeEnum.Text.toString():
-        default:
-          return DataTypeEnum.Text;
-      }
-    };
-
     // Set up the edit field data
     setEditCustomField({
       label: field?.displayName || field?.fieldName || '',
       alias: field?.fieldAlias || '',
-      type: getFieldTypeValue(field?.dataTypeId || field?.dataType?.id),
+      type: field?.dataTypeId || DataTypeEnum.Text,
       required: !!field?.isRequired,
       showInSummary: !!field?.showInSummary,
       dropdownOptions: field?.dropdownGroup?.values?.map(v => v.displayText || v.value) || [],
@@ -513,7 +470,7 @@ export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpda
                                           {field.displayName || field.fieldName}
                                         </Typography>
                                         {/* <SeverityPill color={'primary'}>{field.dataType?.displayName}</SeverityPill> */}
-                                        <Chip label={field.dataTypeId ? fieldTypes.find(t => t.value === field.dataTypeId)?.label : (field.dataType?.displayName || field.dataType?.typeName) || 'Text'} size='small' color='primary' variant='outlined' />
+                                        <Chip label={fieldTypes.find(t => t.value === field.dataTypeId)?.label || 'Text'} size='small' color='primary' variant='outlined' />
                                       </Stack>
                                     </Stack>
                                     <Stack direction='row' alignItems='center' gap={1}>
@@ -642,7 +599,7 @@ export const EntityAdditionalFields = ({ fieldBankData, ticketTypeId, onDataUpda
 
                                       <Stack direction='row' alignItems='center' gap={1}>
                                         {/* <SeverityPill color={'primary'}>{field.type}</SeverityPill> */}
-                                        <Chip label={field.dataTypeId ? fieldTypes.find(t => t.value === field.dataTypeId)?.label : (field.dataType?.displayName || field.dataType?.typeName) || 'Text'} size='small' color='primary' variant='outlined' />
+                                        <Chip label={fieldTypes.find(t => t.value === field.dataTypeId)?.label || 'Text'} size='small' color='primary' variant='outlined' />
                                       </Stack>
                                     </Stack>
                                     <Stack direction='row' gap={1} alignItems='center'>

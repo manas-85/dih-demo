@@ -144,6 +144,8 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
   };
 
   const handleRemoveDropdownOption = (index: number, isEdit: boolean = false) => {
+    // For now, we'll still filter out the options from the UI
+    // but in the actual field creation, we'll mark them as deleted
     if (isEdit) {
       setEditCustomField({
         ...editCustomField,
@@ -175,6 +177,8 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
             value: option,
             displayText: option,
             sortOrder: index,
+            isDeleted: false,
+            isActive: true,
           })),
         } : null,
         isRequired: newField.required,
@@ -212,12 +216,14 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
   const handleEditCustomField = (fieldId: number | string) => {
     const field = fields.find(f => f.id === fieldId);
     if (field) {
+      // Only show active (non-deleted) dropdown options in the UI
+      const activeOptions = field.dropdownGroup?.values?.filter(v => v.isActive !== false) || [];
       setEditCustomField({
         label: field.displayName || field.fieldName,
-        type: field.dataTypeId ? field.dataTypeId : (field.dataType?.id || DataTypeEnum.Text) as DataTypeEnum,
+        type: field.dataTypeId || DataTypeEnum.Text,
         required: field.isRequired,
         showInSummary: field.showInSummary,
-        dropdownOptions: field.dropdownGroup?.values?.map(v => v.displayText || v.value) || [],
+        dropdownOptions: activeOptions.map(v => v.displayText || v.value),
       });
       setEditingCustomFieldId(fieldId);
       setOpenEditField(true);
@@ -241,12 +247,36 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
               groupName: editCustomField.label,
               isGlobal: false,
               allowMultiSelect: false,
-              values: editCustomField.dropdownOptions.map((option, index) => ({
-                id: uuidv7(),
-                value: option,
-                displayText: option,
-                sortOrder: index,
-              })),
+              values: (() => {
+                const existingValues = f.dropdownGroup?.values || [];
+                const currentOptions = editCustomField.dropdownOptions;
+                
+                // Mark existing values that are no longer in current options as deleted
+                const updatedValues = existingValues.map(existingValue => {
+                  const stillExists = currentOptions.includes(existingValue.displayText || existingValue.value);
+                  return {
+                    ...existingValue,
+                    isDeleted: !stillExists,
+                    isActive: stillExists,
+                  };
+                });
+                
+                // Add new options
+                const newOptions = currentOptions
+                  .filter(option => !existingValues.some(existing => 
+                    (existing.displayText || existing.value) === option && existing.isActive !== false
+                  ))
+                  .map((option, index) => ({
+                    id: uuidv7(),
+                    value: option,
+                    displayText: option,
+                    sortOrder: existingValues.length + index,
+                    isDeleted: false,
+                    isActive: true,
+                  }));
+                
+                return [...updatedValues, ...newOptions];
+              })(),
             } : null,
           };
         }
@@ -441,8 +471,15 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
         const newFields = [...fields];
         const [draggedField] = newFields.splice(draggedIndex, 1);
         newFields.splice(targetIndex, 0, draggedField);
-        setFields(newFields);
-        updateFormikField(newFields);
+        
+        // Update sortOrder for all fields based on their new positions
+        const updatedFields = newFields.map((field, index) => ({
+          ...field,
+          sortOrder: index,
+        }));
+        
+        setFields(updatedFields);
+        updateFormikField(updatedFields);
       }
     }
 
@@ -550,7 +587,7 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                           </Stack>
 
                           <Stack direction='row' alignItems='center' spacing={1}>
-                            <Chip label={field.dataTypeId ? fieldTypes.find(t => t.value === field.dataTypeId)?.label : (field.dataType?.displayName || field.dataType?.typeName) || 'Text'} size='small' color='primary' variant='outlined' />
+                            <Chip label={fieldTypes.find(t => t.value === field.dataTypeId)?.label || 'Text'} size='small' color='primary' variant='outlined' />
                             {field.isRequired && <Chip label='Required' size='small' color='error' variant='outlined' />}
                             {field.showInSummary && <Chip label='Show in Summary' size='small' color='success' variant='outlined' />}
                           </Stack>
