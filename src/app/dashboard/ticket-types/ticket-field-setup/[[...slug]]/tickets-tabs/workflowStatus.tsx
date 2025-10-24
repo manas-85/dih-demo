@@ -480,7 +480,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                   },
                 }}
                 action={
-                  <Button variant='contained' onClick={handleDurationTrackingOpen}>
+                  <Button disabled={true} variant='contained' onClick={handleDurationTrackingOpen}>
                     Duration Tracking
                   </Button>
                 }
