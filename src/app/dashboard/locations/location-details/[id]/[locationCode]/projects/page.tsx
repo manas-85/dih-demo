@@ -43,6 +43,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { useParams } from 'next/navigation';
 
 type AppliedFilters = {
   status: string[];
@@ -62,6 +63,7 @@ const Page = () => {
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const { setComponent } = useUI<UiContextType>();
+  const params = useParams();
   const router = useRouter();
   const { showSnackbar } = useUI();
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
@@ -783,7 +785,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}> {params?.locationCode}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
