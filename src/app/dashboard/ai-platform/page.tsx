@@ -49,7 +49,7 @@ const Page = () => {
       }}
     >
       {/* Header with controls */}
-      <Paper
+      {/* <Paper
         elevation={1}
         sx={{
           p: 2,
@@ -62,16 +62,16 @@ const Page = () => {
           backgroundColor: 'background.paper',
         }}
       >
-        {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Typography variant='h6' sx={{ fontWeight: 600 }}>
             🌐 AI Platform
           </Typography>
           <Typography variant='body2' color='text.secondary'>
             https://platform.augmentgroup.ai
           </Typography>
-        </Box> */}
+        </Box>
 
-        {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Tooltip title="Refresh">
             <IconButton onClick={handleRefresh} size="small">
               <FontAwesomeIcon icon={faRefresh} />
@@ -89,11 +89,11 @@ const Page = () => {
               <FontAwesomeIcon icon={isFullscreen ? faCompress : faExpand} />
             </IconButton>
           </Tooltip>
-        </Box> */}
-      </Paper>
+        </Box>
+      </Paper> */}
 
       {/* Loading indicator */}
-      {isLoading && (
+      {/* {isLoading && (
         <Box
           sx={{
             position: 'absolute',
@@ -126,7 +126,7 @@ const Page = () => {
             Loading AI Platform...
           </Typography>
         </Box>
-      )}
+      )} */}
 
       {/* Iframe container */}
       <Box
@@ -146,8 +146,8 @@ const Page = () => {
         }}
       >
         <iframe
-          id="ai-platform-iframe"
-          src="https://platform.augmentgroup.ai"
+          id='ai-platform-iframe'
+          src='http://localhost:5000/Dashboard?embedded=true&source=dashboard'
           onLoad={handleIframeLoad}
           style={{
             width: '100%',
@@ -155,9 +155,9 @@ const Page = () => {
             border: 'none',
             backgroundColor: '#ffffff',
           }}
-          title="AI Platform"
-          allow="camera; microphone; geolocation; clipboard-read; clipboard-write"
-          sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation"
+          title='AI Platform'
+          allow='camera; microphone; geolocation; clipboard-read; clipboard-write'
+          sandbox='allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation'
         />
       </Box>
 
@@ -173,7 +173,7 @@ const Page = () => {
             gap: 1,
           }}
         >
-          <Tooltip title="Exit fullscreen">
+          <Tooltip title='Exit fullscreen'>
             <IconButton
               onClick={toggleFullscreen}
               sx={{

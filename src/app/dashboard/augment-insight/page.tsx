@@ -113,7 +113,7 @@ const Page = () => {
     }
 
     const jwtToken = getJwtToken();
-    const apiUrl = 'https://platform.augmentgroup.ai/m2/query';
+    const apiUrl = 'http://localhost:5000/m2/query';
 
 
     const history_context =

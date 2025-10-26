@@ -109,13 +109,14 @@ const Page = () => {
     const userData = getUserDataFromCookie();
 
     // Determine API endpoint based on user email
-    let apiUrl = 'https://platform.augmentgroup.ai/m1/ask';
+    let apiUrl = 'http://localhost:5000/m1/ask';
+    //let apiUrl = 'https://platform.augmentgroup.ai/m1/ask';
     if (userData?.email === 'pg@getfieldforce.com' || userData?.email === 'pg@augmentgroup.ai') {
-      apiUrl = 'https://platform.augmentgroup.ai/m1_pg/ask';
+      apiUrl = 'http://localhost:5000/m1_pg/ask';
     } else if (userData?.email === 'ina@getfieldforce.com' || userData?.email === 'ina@augmentgroup.ai') {
-      apiUrl = 'https://platform.augmentgroup.ai/m1_ina/ask';
+      apiUrl = 'http://localhost:5000/m1_ina/ask';
     } else if (userData?.email === 'ag.demo@getfieldforce.com' || userData?.email === 'ag.demo@augmentgroup.ai') {
-      apiUrl = 'https://platform.augmentgroup.ai/m1_ag/ask';
+      apiUrl = 'http://localhost:5000/m1_ag/ask';
     }
 
     const history_context =
