@@ -8,7 +8,7 @@ import Grid from '@mui/material/Unstable_Grid2';
 
 import { UiContextType } from 'src/providers/ui';
 import type { File } from 'src/components/file-dropzone';
-import { Alert, Box, Button, MenuItem, Select, Skeleton, Stack, SvgIcon, TextField, Tooltip, Typography, useTheme } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, MenuItem, Select, Skeleton, Stack, SvgIcon, TextField, Tooltip, Typography, useTheme } from '@mui/material';
 import { bulkUploadRows, defaultTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -21,7 +21,7 @@ import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from '
 
 import { AdvancedFiltersPanelRef } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { GridCellParams } from '@mui/x-data-grid';
-import { CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon } from '@mui/icons-material';
+import { CheckCircle as CheckCircleIcon, Error as ErrorIcon, Refresh as RefreshIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { Workspace } from '@/types/workspaces';
 import { WorkspacesApiInstance } from '@/app/api/workspaces';
 import { userApi } from '@/app/api/Users';
@@ -156,6 +156,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const [rowModesModel, setRowModesModel] = useState<GridRowModesModel>({});
   const [focusedCell, setFocusedCell] = useState<{ rowId: string | number; field: string } | null>(null);
   const [isKeyboardNavigationEnabled, setIsKeyboardNavigationEnabled] = useState(true);
+  
+  // Delete confirmation dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [rowToDelete, setRowToDelete] = useState<string | number | null>(null);
 
   const triggerRouteToErrorField = () => {
     // Find the first row with validation errors or save error
@@ -225,6 +229,67 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const nextRowId = getNextRowId(rowId, 'down');
     setFocusedCell({ rowId: nextRowId, field });
   }, []);
+  
+  // Open delete confirmation dialog
+  const handleDeleteRow = useCallback((rowId: string | number) => {
+    setRowToDelete(rowId);
+    setDeleteDialogOpen(true);
+  }, []);
+  
+  // Handle dialog close without deleting
+  const handleDeleteDialogClose = useCallback(() => {
+    setDeleteDialogOpen(false);
+    setRowToDelete(null);
+  }, []);
+  
+  // Perform actual row deletion
+  const confirmDeleteRow = useCallback(() => {
+    if (rowToDelete === null) return;
+    
+    const rowId = rowToDelete;
+    
+    // Find the index of the row to be deleted
+    const rowIndex = rowsAssetDecom.findIndex(row => row.id === rowId);
+    
+    if (rowIndex === -1) {
+      setDeleteDialogOpen(false);
+      setRowToDelete(null);
+      return; // Row not found
+    }
+    
+    // Determine the next row to focus after deletion
+    let nextFocusRowId;
+    if (rowIndex < rowsAssetDecom.length - 1) {
+      // If not the last row, focus the next row
+      nextFocusRowId = rowsAssetDecom[rowIndex + 1].id;
+    } else if (rowIndex > 0) {
+      // If it's the last row, focus the previous row
+      nextFocusRowId = rowsAssetDecom[rowIndex - 1].id;
+    }
+    
+    // Remove the row and update the remaining rows
+    setRowsAssetDecom(prevRows => {
+      // Filter out the deleted row
+      const filteredRows = prevRows.filter(row => row.id !== rowId);
+      
+      // Update the newAssetDecomRowsCount to reflect the new available slots
+      setNewAssetDecomRowsCount(maxRowCount - filteredRows.length);
+      
+      return filteredRows;
+    });
+    
+    // Update focus if we have a next row to focus
+    if (nextFocusRowId !== undefined && focusedCell) {
+      setFocusedCell({ rowId: nextFocusRowId, field: focusedCell.field || editableFields[0] });
+    }
+    
+    // Close the dialog
+    setDeleteDialogOpen(false);
+    setRowToDelete(null);
+    
+    // Show success message
+    showSnackbar('success', 'Row deleted successfully');
+  }, [rowToDelete, focusedCell, editableFields, maxRowCount, showSnackbar]);
 
   const handleKeyboardNavigation = useCallback(
     (event: React.KeyboardEvent) => {
@@ -283,9 +348,17 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             [rowId]: { mode: GridRowModes.View },
           }));
           break;
+          
+        case 'Delete':
+          event.preventDefault();
+          // Only delete if not in edit mode
+          if (!rowModesModel[rowId] || rowModesModel[rowId].mode !== GridRowModes.Edit) {
+            handleDeleteRow(rowId);
+          }
+          break;
       }
     },
-    [focusedCell, isKeyboardNavigationEnabled, rowModesModel, handleCellEdit, handleCellCommit]
+    [focusedCell, isKeyboardNavigationEnabled, rowModesModel, handleCellEdit, handleCellCommit, handleDeleteRow]
   );
 
   // Validation functions
@@ -706,17 +779,22 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       maxWidth: 50,
       flex: 0.3,
       sortable: false,
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={50} />
-          ) : (
-            <Stack direction='row' alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
-              <Typography variant='subtitle2'>{params.value + 1}.</Typography>
-            </Stack>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        // Calculate the row index based on its position in the current grid
+        const rowIndex = params.api.getAllRowIds().indexOf(params.id);
+        
+        return (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={50} />
+            ) : (
+              <Stack direction='row' alignItems='center' justifyContent='center' sx={{ height: '100%' }}>
+                <Typography variant='subtitle2'>{rowIndex + 1}.</Typography>
+              </Stack>
+            )}
+          </>
+        );
+      },
     },
     {
       field: 'email',
@@ -744,36 +822,48 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       ),
       renderCell: (params: any) => {
         const error = params.row.validationErrors?.email;
+        const isFocused = focusedCell?.rowId === params.id && focusedCell?.field === params.field;
 
         return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : params.value ? (
-              <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='subtitle2' color='text.primary'>
                   {params.value}
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' sx={{ ml: 1 }} />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             ) : (
-              <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='body2' color='text.secondary'>
                   Enter Email Address
                 </Typography>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
+                )}
               </Stack>
             )}
           </>
         );
       },
       renderEditCell: params => {
+        const error = params.row.validationErrors?.email;
+        
         return (
           <>
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%' width='100%' position='relative'>
               <TextField
                 value={params.value || ''}
                 onChange={e => {
@@ -795,6 +885,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 size='small'
                 type='email'
                 autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
+                error={!!error}
+                InputProps={{
+                  endAdornment: error ? (
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  ) : null,
+                }}
               />
             </Box>
           </>
@@ -828,31 +926,36 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       ),
       renderCell: (params: any) => {
         const error = params.row.validationErrors?.firstName;
+        const isFocused = focusedCell?.rowId === params.id && focusedCell?.field === params.field;
 
         return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : params.value ? (
-              <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='subtitle2' color='text.primary'>
                   {params.value}
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' sx={{ ml: 1 }} />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             ) : (
-              <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='body2' color='text.secondary'>
                   Enter First Name *
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' sx={{ ml: 1 }} />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             )}
@@ -860,9 +963,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         );
       },
       renderEditCell: params => {
+        const error = params.row.validationErrors?.firstName;
+        
         return (
           <>
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%' width='100%' position='relative'>
               <TextField
                 value={params.value || ''}
                 onChange={e => {
@@ -883,6 +988,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 variant='outlined'
                 size='small'
                 autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
+                error={!!error}
+                InputProps={{
+                  endAdornment: error ? (
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  ) : null,
+                }}
               />
             </Box>
           </>
@@ -915,31 +1028,36 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       ),
       renderCell: (params: any) => {
         const error = params.row.validationErrors?.lastName;
+        const isFocused = focusedCell?.rowId === params.id && focusedCell?.field === params.field;
 
         return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : params.value ? (
-              <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='subtitle2' color='text.primary'>
                   {params.value}
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' sx={{ ml: 1 }} />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             ) : (
-              <Stack direction='row' alignItems='center' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='body2' color='text.secondary'>
                   Enter Last Name
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' sx={{ ml: 1 }} />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             )}
@@ -947,9 +1065,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         );
       },
       renderEditCell: params => {
+        const error = params.row.validationErrors?.lastName;
+        
         return (
           <>
-            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%' width='100%' position='relative'>
               <TextField
                 value={params.value || ''}
                 onChange={e => {
@@ -970,6 +1090,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 variant='outlined'
                 size='small'
                 autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
+                error={!!error}
+                InputProps={{
+                  endAdornment: error ? (
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  ) : null,
+                }}
               />
             </Box>
           </>
@@ -1003,84 +1131,130 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       ),
       renderCell: (params: any) => {
         const workspaceNames = Array.isArray(params.value) ? params.value.join(', ') : params.value || '';
+        const error = params.row.validationErrors?.workspace;
+        const isFocused = focusedCell?.rowId === params.id && focusedCell?.field === params.field;
 
         return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={80} />
             ) : workspaceNames ? (
-              <Stack alignItems='center' gap={1} direction='row' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography sx={{ color: 'text.primary' }} variant='body2'>
                   {workspaceNames}
                 </Typography>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
+                )}
               </Stack>
             ) : (
-              <Typography variant='body2' color='text.secondary'>
-                Select Workspace(s)
-              </Typography>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
+                <Typography variant='body2' color='text.secondary'>
+                  Select Workspace(s)
+                </Typography>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
+                )}
+              </Stack>
             )}
           </>
         );
       },
-      renderEditCell: params => (
-        <Select
-          multiple
-          displayEmpty
-          value={Array.isArray(params.value) ? params.value : []}
-          onChange={e => {
-            const newValue = e.target.value;
-            // markCellAsTouched(params.id, 'workspace');
-            params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
-          }}
-          onKeyDown={e => {
-            // Handle Tab navigation for Select component
-            if (e.key === 'Tab') {
-              e.preventDefault();
-              const direction = e.shiftKey ? 'prev' : 'next';
-              const currentIndex = editableFields.indexOf(params.field);
-              const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
-
-              if (direction === 'next') {
-                if (nextIndex < editableFields.length) {
-                  // Move to next field in same row
-                  setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
-                  // Also trigger edit mode for the target field
-                  handleCellEdit(params.id, editableFields[nextIndex]);
+      renderEditCell: params => {
+        const error = params.row.validationErrors?.workspace;
+        
+        return (
+          <Box position="relative" width="100%" height="100%">
+            <Select
+              multiple
+              displayEmpty
+              value={Array.isArray(params.value) ? params.value : []}
+              onChange={e => {
+                const newValue = e.target.value;
+                // markCellAsTouched(params.id, 'workspace');
+                params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
+              }}
+              onKeyDown={e => {
+                // Handle Tab navigation for Select component
+                if (e.key === 'Tab') {
+                  e.preventDefault();
+                  const direction = e.shiftKey ? 'prev' : 'next';
+                  const currentIndex = editableFields.indexOf(params.field);
+                  const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+    
+                  if (direction === 'next') {
+                    if (nextIndex < editableFields.length) {
+                      // Move to next field in same row
+                      setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
+                      // Also trigger edit mode for the target field
+                      handleCellEdit(params.id, editableFields[nextIndex]);
+                    } else {
+                      // Move to next row, first field
+                      const nextRowId = getNextRowId(params.id, 'down');
+                      setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
+                      handleCellEdit(nextRowId, editableFields[0]);
+                    }
+                  } else {
+                    if (nextIndex >= 0) {
+                      // Move to previous field in same row
+                      setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
+                      handleCellEdit(params.id, editableFields[nextIndex]);
+                    } else {
+                      // Move to previous row, last field
+                      const prevRowId = getNextRowId(params.id, 'up');
+                      setFocusedCell({ rowId: prevRowId, field: editableFields[editableFields.length - 1] });
+                      handleCellEdit(prevRowId, editableFields[editableFields.length - 1]);
+                    }
+                  }
                 } else {
-                  // Move to next row, first field
-                  const nextRowId = getNextRowId(params.id, 'down');
-                  setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
-                  handleCellEdit(nextRowId, editableFields[0]);
+                  // Handle other keyboard navigation
+                  handleKeyboardNavigation(e);
                 }
-              } else {
-                if (nextIndex >= 0) {
-                  // Move to previous field in same row
-                  setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
-                  handleCellEdit(params.id, editableFields[nextIndex]);
-                } else {
-                  // Move to previous row, last field
-                  const prevRowId = getNextRowId(params.id, 'up');
-                  setFocusedCell({ rowId: prevRowId, field: editableFields[editableFields.length - 1] });
-                  handleCellEdit(prevRowId, editableFields[editableFields.length - 1]);
-                }
+              }}
+              onFocus={() => handleCellFocus(params.id, params.field)}
+              fullWidth
+              sx={{ 
+                width: '100%',
+                ...(error && {
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'error.main',
+                    borderWidth: '2px',
+                  },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'error.main',
+                    borderWidth: '2px',
+                  },
+                })
+              }}
+              autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
+              error={!!error}
+              endAdornment={
+                error ? (
+                  <Box position="absolute" right="32px" top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color="error" fontSize="small" />
+                    </Tooltip>
+                  </Box>
+                ) : null
               }
-            } else {
-              // Handle other keyboard navigation
-              handleKeyboardNavigation(e);
-            }
-          }}
-          onFocus={() => handleCellFocus(params.id, params.field)}
-          fullWidth
-          sx={{ width: '100%' }}
-          autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
-        >
-          {allWorkSpacesList.map(workspace => (
-            <MenuItem key={workspace.id} value={workspace.name || ''}>
-              {workspace.name}
-            </MenuItem>
-          ))}
-        </Select>
-      ),
+            >
+              {allWorkSpacesList.map(workspace => (
+                <MenuItem key={workspace.id} value={workspace.name || ''}>
+                  {workspace.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </Box>
+        );
+      },
     },
     {
       field: 'systemAdmin',
@@ -1104,94 +1278,127 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       ),
       renderCell: (params: any) => {
         const error = params.row.validationErrors?.systemAdmin;
+        const isFocused = focusedCell?.rowId === params.id && focusedCell?.field === params.field;
 
         return (
           <>
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={80} />
             ) : params.value ? (
-              <Stack alignItems='center' gap={2} direction='row' sx={{ height: '100%' }}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography sx={{ color: 'text.primary' }} variant='body2'>
                   {params.value}
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             ) : (
-              <Stack direction='row' alignItems='center' gap={1}>
+              <Stack direction='row' alignItems='center' justifyContent='space-between' sx={{ height: '100%', width: '100%', position: 'relative' }}>
                 <Typography variant='body2' color='text.secondary'>
                   Select Type
                 </Typography>
-                {error && (
-                  <Tooltip title={error}>
-                    <ErrorIcon color='error' fontSize='small' />
-                  </Tooltip>
+                {error && !isFocused && (
+                  <Box position="absolute" right={8} top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color='error' fontSize='small' />
+                    </Tooltip>
+                  </Box>
                 )}
               </Stack>
             )}
           </>
         );
       },
-      renderEditCell: params => (
-        <Select
-          value={params.value || ''}
-          onChange={e => {
-            const newValue = e.target.value;
-            // markCellAsTouched(params.id, 'systemAdmin');
-            params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
-          }}
-          onKeyDown={e => {
-            // Handle Tab navigation for Select component
-            if (e.key === 'Tab') {
-              e.preventDefault();
-              const direction = e.shiftKey ? 'prev' : 'next';
-              const currentIndex = editableFields.indexOf(params.field);
-              const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
-
-              if (direction === 'next') {
-                if (nextIndex < editableFields.length) {
-                  // Move to next field in same row
-                  setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
-                  // Also trigger edit mode for the target field
-                  handleCellEdit(params.id, editableFields[nextIndex]);
+      renderEditCell: params => {
+        const error = params.row.validationErrors?.systemAdmin;
+        
+        return (
+          <Box position="relative" width="100%" height="100%">
+            <Select
+              value={params.value || ''}
+              onChange={e => {
+                const newValue = e.target.value;
+                // markCellAsTouched(params.id, 'systemAdmin');
+                params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
+              }}
+              onKeyDown={e => {
+                // Handle Tab navigation for Select component
+                if (e.key === 'Tab') {
+                  e.preventDefault();
+                  const direction = e.shiftKey ? 'prev' : 'next';
+                  const currentIndex = editableFields.indexOf(params.field);
+                  const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+    
+                  if (direction === 'next') {
+                    if (nextIndex < editableFields.length) {
+                      // Move to next field in same row
+                      setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
+                      // Also trigger edit mode for the target field
+                      handleCellEdit(params.id, editableFields[nextIndex]);
+                    } else {
+                      // Move to next row, first field
+                      const nextRowId = getNextRowId(params.id, 'down');
+                      setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
+                      handleCellEdit(nextRowId, editableFields[0]);
+                    }
+                  } else {
+                    if (nextIndex >= 0) {
+                      // Move to previous field in same row
+                      setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
+                      handleCellEdit(params.id, editableFields[nextIndex]);
+                    } else {
+                      // Move to previous row, last field
+                      const prevRowId = getNextRowId(params.id, 'up');
+                      setFocusedCell({ rowId: prevRowId, field: editableFields[editableFields.length - 1] });
+                      handleCellEdit(prevRowId, editableFields[editableFields.length - 1]);
+                    }
+                  }
                 } else {
-                  // Move to next row, first field
-                  const nextRowId = getNextRowId(params.id, 'down');
-                  setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
-                  handleCellEdit(nextRowId, editableFields[0]);
+                  // Handle other keyboard navigation
+                  handleKeyboardNavigation(e);
                 }
-              } else {
-                if (nextIndex >= 0) {
-                  // Move to previous field in same row
-                  setFocusedCell({ rowId: params.id, field: editableFields[nextIndex] });
-                  handleCellEdit(params.id, editableFields[nextIndex]);
-                } else {
-                  // Move to previous row, last field
-                  const prevRowId = getNextRowId(params.id, 'up');
-                  setFocusedCell({ rowId: prevRowId, field: editableFields[editableFields.length - 1] });
-                  handleCellEdit(prevRowId, editableFields[editableFields.length - 1]);
-                }
+              }}
+              onFocus={() => handleCellFocus(params.id, params.field)}
+              fullWidth
+              sx={{ 
+                width: '100%',
+                ...(error && {
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'error.main',
+                    borderWidth: '2px',
+                  },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: 'error.main',
+                    borderWidth: '2px',
+                  },
+                })
+              }}
+              autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
+              error={!!error}
+              endAdornment={
+                error ? (
+                  <Box position="absolute" right="32px" top="50%" sx={{ transform: 'translateY(-50%)' }}>
+                    <Tooltip title={error}>
+                      <ErrorIcon color="error" fontSize="small" />
+                    </Tooltip>
+                  </Box>
+                ) : null
               }
-            } else {
-              // Handle other keyboard navigation
-              handleKeyboardNavigation(e);
-            }
-          }}
-          onFocus={() => handleCellFocus(params.id, params.field)}
-          fullWidth
-          sx={{ width: '100%' }}
-          autoFocus={focusedCell?.rowId === params.id && focusedCell?.field === params.field}
-        >
-          {['Yes', 'No'].map(role => (
-            <MenuItem key={role} value={role}>
-              {role}
-            </MenuItem>
-          ))}
-        </Select>
-      ),
+            >
+              {['Yes', 'No'].map(role => (
+                <MenuItem key={role} value={role}>
+                  {role}
+                </MenuItem>
+              ))}
+            </Select>
+          </Box>
+        );
+      },
     },
     {
       field: 'status',
@@ -1202,6 +1409,53 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       renderCell: StatusCellRenderer,
       sortable: false,
       filterable: false,
+    },
+    {
+      field: 'actions',
+      headerName: '',
+      width: 50,
+      sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
+      renderCell: (params: any) => (
+        <Box
+          sx={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            visibility: 'hidden',
+            '& .MuiIconButton-root': {
+              visibility: 'hidden',
+            },
+            '.MuiDataGrid-row:hover &, .MuiDataGrid-row:focus-within &': {
+              visibility: 'visible',
+              '& .MuiIconButton-root': {
+                visibility: 'visible',
+              },
+            },
+          }}
+        >
+          <Tooltip title="Delete row">
+            <IconButton
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDeleteRow(params.id);
+              }}
+              sx={{ 
+                color: 'error.main',
+                '&:hover': {
+                  backgroundColor: 'error.lighter',
+                }
+              }}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      ),
     },
   ];
 
@@ -1281,6 +1535,29 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   return (
     <>
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteDialogClose}
+        aria-labelledby="delete-dialog-title"
+        aria-describedby="delete-dialog-description"
+      >
+        <DialogTitle id="delete-dialog-title">Confirm Deletion</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-dialog-description">
+            Are you sure you want to delete this row? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteDialogClose} color="primary">
+            Cancel
+          </Button>
+          <Button onClick={confirmDeleteRow} color="error" autoFocus>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+      
       <Grid container>
         <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
           <>
@@ -1344,38 +1621,52 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       }
                     }}
                     onKeyDown={handleKeyboardNavigation}
-                    sx={{
-                      ...dataGridStylesListView,
-                      height: '100%',
-                      '& .success-no-action': {
-                        pointerEvents: 'none',
-                        opacity: 0.6,
-                        backgroundColor: 'rgba(76, 175, 80, 0.08)',
-                      },
-                      '& .MuiDataGrid-columnHeaders': {
-                        position: 'sticky',
-                        top: 0,
-                        zIndex: 1,
-                        backgroundColor: 'background.paper',
-                        borderBottom: '1px solid',
-                        borderBottomColor: 'divider',
-                      },
-                      '& .MuiDataGrid-cell:focus': {
-                        outline: '2px solid #1976d2',
-                        outlineOffset: '-2px',
-                      },
-                      '& .MuiDataGrid-cell.focused': {
-                        backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                      },
-                      '& .focused-cell': {
-                        backgroundColor: 'rgba(25, 118, 210, 0.12)',
-                        border: '2px solid #1976d2',
-                        borderRadius: '4px',
-                      },
-                      '& .error-cell': {
-                        backgroundColor: 'rgba(211, 47, 47, 0.08)',
-                        border: '1px solid #d32f2f',
-                      },
+                sx={{
+                  ...dataGridStylesListView,
+                  height: '100%',
+                  '& .success-no-action': {
+                    pointerEvents: 'none',
+                    opacity: 0.6,
+                    backgroundColor: 'rgba(76, 175, 80, 0.08)',
+                  },
+                  '& .MuiDataGrid-columnHeaders': {
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1,
+                    backgroundColor: 'background.paper',
+                    borderBottom: '1px solid',
+                    borderBottomColor: 'divider',
+                  },
+                  '& .MuiDataGrid-cell:focus': {
+                    outline: '2px solid #1976d2',
+                    outlineOffset: '-2px',
+                  },
+                  '& .MuiDataGrid-cell.focused': {
+                    backgroundColor: 'rgba(25, 118, 210, 0.08)',
+                  },
+                  '& .focused-cell': {
+                    backgroundColor: 'rgba(25, 118, 210, 0.12)',
+                    border: '2px solid #1976d2',
+                    borderRadius: '4px',
+                  },
+                  '& .error-cell': {
+                    backgroundColor: 'rgba(211, 47, 47, 0.04)',
+                    border: '2px solid #d32f2f !important',
+                    borderRadius: '4px',
+                    position: 'relative',
+                  },
+                  '& .error-cell.focused-cell': {
+                    border: '2px solid #1976d2 !important', /* Use focus color instead of error color */
+                    backgroundColor: 'rgba(25, 118, 210, 0.12)',
+                  },
+                  '& .error-cell .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#d32f2f !important',
+                    borderWidth: '2px',
+                  },
+                  '& .focused-cell .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#1976d2 !important', /* Override error border when focused */
+                    borderWidth: '2px',
+                  },
                     }}
                     pagination={false}
                     getRowClassName={params => {
@@ -1398,6 +1689,16 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
                       // Update the state with the validated row
                       setRowsAssetDecom(prevRows => prevRows.map(row => (row.id === validatedRow.id ? validatedRow : row)));
+                      
+                      // Ensure validation errors persist even when focus changes
+                      setTimeout(() => {
+                        setRowsAssetDecom(prevRows => 
+                          prevRows.map(row => 
+                            row.id === validatedRow.id ? validatedRow : row
+                          )
+                        );
+                      }, 100);
+                      
                       return validatedRow;
                     }}
                     onProcessRowUpdateError={error => {
