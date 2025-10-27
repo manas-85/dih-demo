@@ -19,7 +19,7 @@ interface TabLayoutProps {
 
 const tabs = [
   { label: 'Users', value: 'users', href: paths.dashboard.users.index },
-  // { label: 'Groups', value: 'groups', href: paths.dashboard.users.groups.index },
+  { label: 'Groups', value: 'groups', href: paths.dashboard.users.groups.index }, //TODO: Add groups tab
 ];
 
 export const TabLayout: FC<TabLayoutProps> = (props) => {
