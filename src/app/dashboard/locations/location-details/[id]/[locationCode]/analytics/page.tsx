@@ -34,6 +34,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { height } from '@mui/system';
 import BarCharts from 'src/custom-components/apex-charts/bar-chart';
 import { CustomChartCard } from 'src/custom-components/custom-card/charts-cards-component/custom-chart-card';
+import { useParams } from 'next/navigation';
 
 interface Leg {
   id: number;
@@ -119,6 +120,7 @@ const Page = () => {
   const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
   const [isView, setView] = useState<number>(0);
   const [toggleButtonOption, setToggleButtonOption] = useState<string | null>('Statistics');
+  const params = useParams();
 
   const handleChange = (event: React.MouseEvent<HTMLElement>, newOption: string) => {
     setToggleButtonOption(newOption);
@@ -197,7 +199,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>{params?.locationCode}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>

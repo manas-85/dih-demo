@@ -66,6 +66,7 @@ import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import { useParams } from 'next/navigation';
 
 const rows = [
   {
@@ -94,6 +95,7 @@ const rows = [
 
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
   const loading = useLoadingDelay(1000);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -224,7 +226,7 @@ const Page = () => {
                   <a data-src={params.row.galleryImg} style={{ cursor: 'pointer' }}>
                     <Stack alignItems='center' direction='row' spacing={2}>
                       <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                        <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                        <img style={{ maxHeight: '40px' }} src={params.row.img}  alt='Image Setup'/>
                       </Box>
                       <div>
                         <Tooltip title={params.value}>
@@ -415,46 +417,7 @@ const Page = () => {
     setFolderDialogOpen(false);
   };
 
-  const clickedChip = document.querySelectorAll('.MuiChip-filled');
 
-  const availableRows = document.querySelectorAll('.MuiDataGrid-row');
-
-  const handleChipClick = (event: any) => {
-    clickedChip.forEach(chip => {
-      chip.removeAttribute('style');
-    });
-
-    const selectedChip = event.currentTarget.children[0].innerHTML;
-
-    event.currentTarget.setAttribute('style', 'background-color: #6366F1; color: white;');
-
-    if (selectedChip == 'Images') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-        if (!(row.classList.contains('row--Image') || row.classList.contains('row--Folder'))) row.setAttribute('style', 'display: none;');
-      });
-    }
-
-    if (selectedChip == 'Videos') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-        if (!(row.classList.contains('row--Video') || row.classList.contains('row--Folder'))) row.setAttribute('style', 'display: none;');
-      });
-    }
-
-    if (selectedChip == 'Documents') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-        if (!(row.classList.contains('row--Form') || row.classList.contains('row--Folder'))) row.setAttribute('style', 'display: none;');
-      });
-    }
-
-    if (selectedChip == 'All') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-      });
-    }
-  };
 
   function stringAvatar(name: string) {
     return {
@@ -464,6 +427,9 @@ const Page = () => {
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
+  
+  const [currentLocationId,setCurrentLocationId] = React.useState<string | null>(params?.id as string);
+  const [currentLocationCode,setCurrentLocationCode]=React.useState<string | null>(params?.locationCode as string);
 
   useEffect(() => {
     const initialColors = rows.map((row, index) => ({
@@ -491,7 +457,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{params.locationCode}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
@@ -507,37 +473,8 @@ const Page = () => {
 
   return (
     <>
-      {/* <Stack
-        direction="row"
-        spacing={1.5}
-        mb={2}
-      >
-        <Chip
-          label="All"
-          style={{ backgroundColor: '#6366F1', color: 'white' }}
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-        <Chip
-          label="Documents"
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-        <Chip
-          label="Images"
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-        <Chip
-          label="Videos"
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-      </Stack> */}
+
+      {JSON.stringify(params)}
       <Card
         sx={{
           marginTop: '16px',
@@ -650,80 +587,6 @@ const Page = () => {
                 },
               },
             }}
-            // slots={{
-            //   toolbar: () => (
-            //     <CustomToolbar
-            //       loadingState={loading}
-            //       showCreateButton={true}
-            //       buttonText={'Create Folder'}
-            //       onCreateButtonClick={createFolderDrawerOpen}
-            //       showCustomMenuButton={true}
-            //       RowSelectionModel={rowSelectionModel}
-            //       showEllipsisMenuButton={false}
-            //       showEllipsisButton={false}
-            //       menuItems={[
-            //         {
-            //           text: 'Change Status',
-            //           onClick: () => {
-            //             console.log('Change Region');
-            //             handleClose();
-            //           },
-            //         },
-            //         {
-            //           text: 'Change Start Date',
-            //           onClick: () => {
-            //             console.log('Change Start Date');
-            //             handleClose();
-            //           },
-            //         },
-            //       ]}
-            //       showDownloadButton={true}
-            //       onDownloadButtonClick={() => {
-            //         showSnackbar('success', 'The selected folder(s) downloaded successfully.');
-            //       }}
-            //       onTrashButtonClick={() => {
-            //         setFolderDialogOpen(true);
-            //       }}
-            //       customMenuButtonProps={{
-            //         buttonText: 'Upload',
-            //         startIcon: faArrowUpFromBracket,
-            //         buttonVariant: 'outlined',
-            //         menuItems: [
-            //           {
-            //             icon: faFiles,
-            //             title: 'Upload Files',
-            //             text: 'Add a new files',
-            //             onClick: () => {
-            //               uploadDrawerOpen();
-            //               handleClose();
-            //             },
-            //           },
-            //           {
-            //             icon: faFolder,
-            //             title: 'Upload Folder',
-            //             text: 'Add a new folder',
-            //             onClick: () => {
-            //               uploadDrawerOpen();
-            //               handleClose();
-            //             },
-            //           },
-            //         ],
-            //       }}
-            //     />
-            //   ),
-            //   noRowsOverlay: CustomNoRowsOverlay,
-            //   noResultsOverlay: CustomNoResultOverlay,
-            // }}
-            // slotProps={{
-            //   columnsPanel: {
-            //     sx: {
-            //       [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-            //         {
-            //           display: 'none',
-            //         },
-            //     },
-            //   },
-            // }}
             onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
@@ -823,7 +686,8 @@ const Page = () => {
             <Box pb={2}>
               <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
-                  FL04A
+               
+                  {currentLocationCode}
                 </Link>
                 <Link
                   color='text.primary'
@@ -875,7 +739,7 @@ const Page = () => {
             <Box pb={2}>
               <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
-                  FL04A
+                  {params?.locationCode}
                 </Link>
                 <Link
                   color='text.primary'
