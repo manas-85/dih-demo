@@ -32,7 +32,7 @@ import {
   LocationDetailsDTO,
   ExportLocationsRequest,
   ExportLocationsResponse,
-  ExportJobStatusResponse, LocationMediaListDTO,
+  ExportJobStatusResponse, LocationMediaListDTO, LocationMediaResponseDTO,
 } from '@/types/location-types';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
 
@@ -965,7 +965,7 @@ class LocationsApi {
    * @param locationId
    * @constructor
    */
-  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string): Promise<LocationMediaListDTO> {
+  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string): Promise<LocationMediaResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
 
@@ -975,7 +975,7 @@ class LocationsApi {
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid`, apiVersion);
 
-        const data = await handleApiCall<LocationMediaListDTO | any>(() =>
+        const data = await handleApiCall<LocationMediaResponseDTO | any>(() =>
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),

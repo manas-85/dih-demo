@@ -28,8 +28,9 @@ import Grid from '@mui/material/Unstable_Grid2';
 import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
+import { useParams } from 'next/navigation';
 import Link from '@mui/material/Link';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -39,6 +40,7 @@ import {
   faArrowUpFromBracket,
   faFolder,
   faFiles,
+  faFile,
   faMagnifyingGlass,
   faList,
   faPlus,
@@ -81,6 +83,9 @@ import { DocRows } from 'src/app/dashboard/locations/location-details/[id]/[loca
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
+import { locationsApi } from '@/app/api/locations';
+import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
+import { LocationMediaResponseDTO, MediaItem } from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
@@ -100,8 +105,43 @@ type AppliedFilters = {
   'uploadDate&Time': Date | null;
 };
 
+// Custom debounce hook for filter operations
+const useDebouncedCallback = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
+
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+};
+
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
+  const locationId = params.id as string;
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const { showSnackbar } = useUI();
@@ -121,6 +161,19 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = React.useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+
+  // Server-side State Management
+  const [mediaData, setMediaData] = useState<MediaItem[]>([]);
+  const [isLoadingMedia, setIsLoadingMedia] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const imageDocs = DocRows.filter(doc => doc.type === 'Image');
   const documentDocs = DocRows.filter(doc => doc.type === 'Document');
@@ -355,6 +408,98 @@ const Page = () => {
     setAppliedFilters(filters);
   };
 
+  // Helper function to convert GridFilterModel to API FilterModel
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: item.field,
+        operator: item.operator,
+        value: item.value,
+      })),
+      linkOperator: gridFilter.logicOperator === 'and' ? 'And' : 'Or',
+    };
+  };
+
+  // API fetch function for media grid data
+  const fetchMediaData = async (request: SearchQuerySkeletonRequest, locationId: string) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    abortControllerRef.current = new AbortController();
+
+    try {
+      setIsLoadingMedia(true);
+
+      debugger;
+      const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId);
+
+      if (response) {
+        setMediaData(response?.data || []);
+        setTotalCount(response?.totalCount || 0);
+        setTotalPages(response?.totalPages || 0);
+        setCurrentPage(response?.page || 1);
+        setPageSize(response?.pageSize || 100);
+      }
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+        console.error('Error fetching media data:', error);
+        showSnackbar('error', 'Failed to load media data');
+      }
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  };
+
+  // Handle sort model changes
+  const handleSortModelChange = (newSortModel: GridSortModel) => {
+    setSortModel(newSortModel);
+  };
+
+  // Debounced filter change handler
+  const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 800);
+
+  // Handle filter model changes
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      setFilterModelApi(newFilterModel);
+
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  // Handle pagination model changes
+  const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 100,
+  });
+
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel);
+    setCurrentPage(newModel.page + 1);
+    setPageSize(newModel.pageSize);
+  };
+
+  // Update pagination model when currentPage or pageSize changes
+  useEffect(() => {
+    setPaginationModel({
+      page: currentPage - 1,
+      pageSize: pageSize,
+    });
+  }, [currentPage, pageSize]);
+
   // Dynamic Light Gallery Start
 
   const dynamicEl = DocRows.filter((item: any) => item.type === 'Image' || item.type === 'Video').map((item: any) => ({
@@ -375,19 +520,19 @@ const Page = () => {
 
   const columns: GridColDef[] = [
     {
-      field: 'title',
-      headerName: 'Title',
+      field: 'fileName',
+      headerName: 'File Name',
       minWidth: 100,
       flex: 0.26,
       display: 'flex',
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                Title
+                File Name
               </Typography>
             )}
           </>
@@ -395,7 +540,7 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          {loading ? (
+          {isLoadingMedia ? (
             <Skeleton animation='wave' variant='rounded' width={150} height={40} />
           ) : (
             <Box
@@ -410,112 +555,64 @@ const Page = () => {
                 },
               }}
             >
-              {params.row.type == 'Folder' && (
-                <NextLink href={paths.dashboard.locations.documents.projectDocuments}>
+              {params.row?.folderId ? (
+                <Stack alignItems='center' direction='row' spacing={2}>
+                  <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                    <FontAwesomeIcon icon={faFolder} style={{ fontSize: '24px', color: '#FFA500' }} />
+                  </Box>
+                  <div>
+                    <Tooltip title={params.value || 'Folder'}>
+                      <Typography noWrap variant='subtitle2'>
+                        {params.value || 'Folder'}
+                      </Typography>
+                    </Tooltip>
+                    <Typography color='text.secondary' noWrap variant='body2'>
+                      {params.row.formattedSize || '--'}
+                    </Typography>
+                  </div>
+                </Stack>
+              ) : params.row?.downloadUrl ? (
+                <NextLink href={params.row.downloadUrl} target='_blank'>
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                      {params.row.thumbnailUrl ? (
+                        <img style={{ maxHeight: '40px', maxWidth: '40px', objectFit: 'cover' }} src={params.row.thumbnailUrl} alt={params.value} />
+                      ) : (
+                        <FontAwesomeIcon icon={faFile} style={{ fontSize: '24px' }} />
+                      )}
                     </Box>
                     <div>
-                      <Tooltip title={params.value}>
+                      <Tooltip title={params.value || 'File'}>
                         <Typography noWrap variant='subtitle2'>
-                          {params.value}
+                          {params.value || 'File'}
                         </Typography>
                       </Tooltip>
                       <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} MB • {params.row.items} items
+                        {params.row.formattedSize || '--'}
                       </Typography>
                     </div>
                   </Stack>
                 </NextLink>
-              )}
-
-              {params.row.type == 'Document' && (
-                <NextLink href={params.row.galleryImg} target='_blank'>
-                  <Stack alignItems='center' direction='row' spacing={2}>
-                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                    </Box>
-                    <div>
-                      <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
-                          {params.value}
-                        </Typography>
-                      </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} KB
+              ) : (
+                <Stack alignItems='center' direction='row' spacing={2}>
+                  <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                    <FontAwesomeIcon icon={faFile} style={{ fontSize: '24px' }} />
+                  </Box>
+                  <div>
+                    <Tooltip title={params.value || 'File'}>
+                      <Typography noWrap variant='subtitle2'>
+                        {params.value || 'File'}
                       </Typography>
-                    </div>
-                  </Stack>
-                </NextLink>
+                    </Tooltip>
+                    <Typography color='text.secondary' noWrap variant='body2'>
+                      {params.row.formattedSize || '--'}
+                    </Typography>
+                  </div>
+                </Stack>
               )}
 
-              {(params.row.type == 'Image' || params.row.type == 'Video') && (
+              {(params.row.fileType == 'Image' || params.row.fileType == 'Video') && (
                 <>
-                  {/* <LightGallery
-                  onInit={onInit}
-                  speed={500}
-                  plugins={[lgThumbnail, lgZoom]}
-                  addClass="lightGallery-Wrapper"
-                >
-                  {' '}
-                  <a
-                    data-src={params.row.galleryImg}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                      spacing={2}
-                    >
-                      <Box
-                        sx={{
-                          minWidth: '40px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Stack
-                          sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                            padding: '5px',
-                            borderRadius: '5px',
-                            width: '45px',
-                            height: '30px',
-                            justifyContent: 'center',
-                            justifyItems: 'center',
-                          }}
-                        >
-                          <img
-                            style={{ minHeight: '26px' }}
-                            src={params.row.galleryImg}
-                            alt="Centered Image"
-                          />
-                        </Stack>
-                      </Box>
-                      <div>
-                        <Tooltip title={params.value}>
-                          <Typography
-                            noWrap
-                            variant="subtitle2"
-                          >
-                            {params.value}
-                          </Typography>
-                        </Tooltip>
-                        <Typography
-                          color="text.secondary"
-                          noWrap
-                          variant="body2"
-                        >
-                          {params.row.size} KB
-                        </Typography>
-                      </div>
-                    </Stack>
-                  </a>
-                </LightGallery> */}
-
                   <a
                     onClick={() => {
                       lightGallery.current.openGallery(params.row.GalleryCount);
@@ -605,7 +702,7 @@ const Page = () => {
       ),
     }, */
     {
-      field: 'field',
+      field: 'fieldName',
       headerName: 'Field',
       minWidth: 100,
       flex: 0.2,
@@ -613,7 +710,7 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
@@ -623,52 +720,52 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingMedia ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
-      field: 'task',
-      headerName: 'Task',
+      field: 'folderName',
+      headerName: 'Folder',
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                Task
+                Folder
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingMedia ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
-      field: 'project',
-      headerName: 'Project',
+      field: 'fileType',
+      headerName: 'Type',
       minWidth: 100,
-      flex: 0.2,
+      flex: 0.15,
       display: 'flex',
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                Project
+                Type
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{isLoadingMedia ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
     },
     {
-      field: 'uploaded',
+      field: 'uploadedBy',
       headerName: 'Uploaded By',
       minWidth: 100,
       flex: 0.2,
@@ -676,7 +773,7 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
@@ -688,21 +785,23 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          {loading ? (
+          {isLoadingMedia ? (
             <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box>
               <Stack direction='row' gap={0.5} alignItems='center'>
-                <Avatar
-                  sx={{
-                    width: '25px',
-                    height: '25px',
-                    fontSize: '12px',
-                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                  }}
-                  {...stringAvatar(params.value)}
-                />
-                {params.value}
+                {params.value && (
+                  <Avatar
+                    sx={{
+                      width: '25px',
+                      height: '25px',
+                      fontSize: '12px',
+                      backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                    }}
+                    {...stringAvatar(params.value)}
+                  />
+                )}
+                {params.value || '--'}
               </Stack>
             </Box>
           )}
@@ -710,7 +809,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'date',
+      field: 'uploadedAt',
       headerName: 'Upload Date & Time',
       minWidth: 100,
       flex: 0.2,
@@ -718,7 +817,7 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
@@ -730,15 +829,34 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          {loading ? (
+          {isLoadingMedia ? (
             <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
-            <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
-            </Box>
+            <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
           )}
         </>
       ),
+    },
+    {
+      field: 'formattedSize',
+      headerName: 'Size',
+      minWidth: 80,
+      flex: 0.1,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={80} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Size
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => <>{isLoadingMedia ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value || '--'}</>,
     },
     {
       field: 'Actions',
@@ -756,7 +874,7 @@ const Page = () => {
       display: 'flex',
       renderCell: (params: any) => (
         <>
-          {loading ? (
+          {isLoadingMedia ? (
             <Skeleton animation='wave' variant='rounded' width={30} height={30} />
           ) : (
             <IconButton
@@ -822,20 +940,43 @@ const Page = () => {
     setCreateFolderDrawer(false);
   };
 
-  // const filteredData =
-  //   selectedChip === 'All' ? DocRows : DocRows.filter((item) => item.type === selectedChip);
-  const filteredData = selectedChip === 'All' ? customFilteredRows : customFilteredRows.filter(item => item.type === selectedChip);
+  // Use mediaData from server when available, fallback to DocRows for client-side
+  const filteredData =
+    mediaData.length > 0
+      ? selectedChip === 'All'
+        ? mediaData
+        : mediaData.filter((item: any) => item.fileType === selectedChip)
+      : selectedChip === 'All'
+        ? customFilteredRows
+        : customFilteredRows.filter(item => item.type === selectedChip);
 
-  const showPagination = filteredData.length >= 100; // Determine if pagination should be shown
+  const showPagination = totalCount >= 100; // Use server total count for pagination
 
   // Function to handle chip click
   const handleChipClick = (type: any) => {
     setSelectedChip(type);
   };
 
-  function stringAvatar(name: string) {
+  function stringAvatar(name?: string) {
+    if (!name) {
+      return {
+        children: '??',
+      };
+    }
+
+    const nameParts = name.split(' ');
+    if (nameParts.length >= 2) {
+      return {
+        children: `${nameParts[0][0]}${nameParts[1][0]}`,
+      };
+    } else if (nameParts.length === 1 && nameParts[0].length > 0) {
+      return {
+        children: nameParts[0].substring(0, 2).toUpperCase(),
+      };
+    }
+
     return {
-      children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
+      children: '??',
     };
   }
 
@@ -999,6 +1140,27 @@ const Page = () => {
     setInitialProject(projectArray);
     setInitialUploadedBy(uploadedByArray);
   }, []);
+
+  // Fetch media data when pagination, sorting, or filtering changes
+  useEffect(() => {
+    if (locationId) {
+      const request: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+
+      fetchMediaData(request, locationId);
+    }
+
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [locationId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
 
   useEffect(() => {
     const initialColors = DocRows.map((row, index) => ({
@@ -1183,16 +1345,27 @@ const Page = () => {
               onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               pagination={showPagination}
+              paginationMode='server'
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              rowCount={totalCount}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterMode='server'
+              filterModel={filterModelApi}
+              onFilterModelChange={onFilterChange}
+              loading={isLoadingMedia}
               initialState={{
                 pagination: {
                   paginationModel: {
                     pageSize: 100,
                   },
                 },
-                sorting: { sortModel: [{ field: 'type', sort: 'asc' }] },
+                sorting: { sortModel: [{ field: 'uploadedAt', sort: 'desc' }] },
               }}
-              getRowClassName={params => `row--${params.row.type}`}
-              pageSizeOptions={[25, 50, 100]}
+              getRowClassName={params => `row--${params.row.type || params.row.fileType}`}
+              pageSizeOptions={[100, 250, 500]}
               checkboxSelection
               disableRowSelectionOnClick
               disableAggregation
