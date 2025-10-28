@@ -270,6 +270,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       [rowId]: { mode: GridRowModes.View },
     }));
 
+    // Special handling for email field to ensure it always moves to firstName
+    if (field === 'email') {
+      setFocusedCell({ rowId, field: 'firstName' });
+      return;
+    }
+    
     // Move to next field in same row
     const nextField = getNextEditableField(field, 'next');
     
@@ -417,30 +423,93 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           }
           break;
 
+        case 'ArrowLeft':
+          event.preventDefault();
+          const leftField = getNextEditableField(field, 'prev');
+          setFocusedCell({ rowId, field: leftField });
+          // If we're in edit mode, automatically enter edit mode for the cell to the left
+          if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
+            setTimeout(() => handleCellEdit(rowId, leftField), 0);
+          }
+          break;
+
+        case 'ArrowRight':
+          event.preventDefault();
+          const rightField = getNextEditableField(field, 'next');
+          setFocusedCell({ rowId, field: rightField });
+          // If we're in edit mode, automatically enter edit mode for the cell to the right
+          if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
+            setTimeout(() => handleCellEdit(rowId, rightField), 0);
+          }
+          break;
+
         case 'Enter':
           event.preventDefault();
           const currentRowMode = rowModesModel[rowId];
 
-          if (currentRowMode?.mode === GridRowModes.Edit) {
-            // Commit current edit and move to next cell in the same row
-            handleCellCommit(rowId, field);
+          // Get the next field in the same row
+          const enterNextField = getNextEditableField(field, 'next');
+          
+          // Special handling for email field to ensure it always moves to firstName
+          if (field === 'email') {
+            // First exit edit mode for current cell
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
             
-            // Get the next field in the same row
-            const nextField = getNextEditableField(field, 'next');
+            // Then forcefully move to firstName field and enter edit mode
+            setTimeout(() => {
+              setFocusedCell({ rowId, field: 'firstName' });
+              handleCellEdit(rowId, 'firstName');
+              
+              // Ensure the input field gets focus
+              setTimeout(() => {
+                const inputElement = document.querySelector(
+                  `[data-field="firstName"][data-id="${rowId}"] input`
+                );
+                if (inputElement) {
+                  (inputElement as HTMLElement).focus();
+                }
+              }, 50);
+            }, 10);
+          } else if (currentRowMode?.mode === GridRowModes.Edit) {
+            // For other fields, commit current edit and move to next cell in the same row
+            setRowModesModel(prev => ({
+              ...prev,
+              [rowId]: { mode: GridRowModes.View },
+            }));
             
             // Wait for the commit to complete before focusing the next cell
             setTimeout(() => {
               // If we're at the last field, move to the first field of the next row
-              if (nextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
+              if (enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
                 const nextRowId = getNextRowId(rowId, 'down');
                 setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
                 handleCellEdit(nextRowId, editableFields[0]);
               } else {
                 // Otherwise move to the next field in the same row
-                setFocusedCell({ rowId, field: nextField });
-                handleCellEdit(rowId, nextField);
+                setFocusedCell({ rowId, field: enterNextField });
+                handleCellEdit(rowId, enterNextField);
               }
-            }, 0);
+              
+              // Ensure the input field gets focus
+              setTimeout(() => {
+                const targetField = enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1] 
+                  ? editableFields[0] 
+                  : enterNextField;
+                const targetRowId = enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1]
+                  ? getNextRowId(rowId, 'down')
+                  : rowId;
+                  
+                const inputElement = document.querySelector(
+                  `[data-field="${targetField}"][data-id="${targetRowId}"] input, [data-field="${targetField}"][data-id="${targetRowId}"] .MuiSelect-select`
+                );
+                if (inputElement) {
+                  (inputElement as HTMLElement).focus();
+                }
+              }, 50);
+            }, 10);
           } else {
             // Start editing
             handleCellEdit(rowId, field);
