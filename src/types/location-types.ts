@@ -844,3 +844,20 @@ export class FileResponse {
 export interface LocationDeleteMediaRequestDTO {
   mediaFileIds?: any[];
 }
+
+
+export interface LocationDeleteDirectoryResponseDTO {
+    totalFolders?:           number;
+    deletedFoldersCount?:    number;
+    totalDeletedFilesCount?: number;
+    deletedFolders?:         DeletedFolder[];
+    errors?:                 string[];
+}
+
+export interface DeletedFolder {
+    folderId?:               string;
+    folderName?:             string;
+    deletedFilesCount?:      number;
+    deletedSubfoldersCount?: number;
+}
+
