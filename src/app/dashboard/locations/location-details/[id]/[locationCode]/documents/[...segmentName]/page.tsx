@@ -829,6 +829,8 @@ const Page = () => {
     const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
     const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
     const [switchView, setSwitchView] = useState(false);
+    const [folderName, setFolderName] = useState<string>('');
+    const [isCreatingFolder, setIsCreatingFolder] = useState(false);
 
     const handleClickOpen = () => {
         setdialogOpen(true);
@@ -841,9 +843,11 @@ const Page = () => {
 
     const createFolderDrawerOpen = () => {
         setCreateFolderDrawer(true);
+        setFolderName(''); // Reset folder name when opening
     };
     const createFolderDrawerClose = () => {
         setCreateFolderDrawer(false);
+        setFolderName(''); // Reset folder name when closing
     };
 
     // Use mediaData from server when available, fallback to DocRows for client-side
@@ -1182,6 +1186,37 @@ const Page = () => {
             setIsLoadingMedia(false);
         }
     }, [selectedGalleryItems, selectedRowIds, switchView, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+
+    // Function to create folder
+    const handleCreateFolder = useCallback(async (): Promise<void> => {
+        if (!folderName || folderName.trim() === '') {
+            showSnackbar('warning', 'Please enter a folder name');
+            return;
+        }
+
+        setIsCreatingFolder(true);
+        try {
+            await locationsApi.CreateMediaDirectory(locationId, folderName.trim(), locationFolderId);
+
+            showSnackbar('success', 'Folder Created Successfully');
+            createFolderDrawerClose();
+
+            // Refresh the media data
+            const refreshRequest: SearchQuerySkeletonRequest = {
+                page: currentPage,
+                pageSize: pageSize,
+                sortModel: sortModel.length > 0 ? [...sortModel] : [],
+                filterModel: convertGridFilterToApiFilter(filterModel),
+                globalSearch: searchQuery,
+            };
+            await fetchMediaData(refreshRequest, locationId, locationFolderId);
+        } catch (error) {
+            console.error('❌ Error creating folder:', error);
+            showSnackbar('error', 'Failed to create folder. Please try again.');
+        } finally {
+            setIsCreatingFolder(false);
+        }
+    }, [folderName, locationId, locationFolderId, showSnackbar, createFolderDrawerClose, currentPage, pageSize, sortModel, filterModel, searchQuery, fetchMediaData]);
 
     // Effect to upload files when they are added
     useEffect(() => {
@@ -2398,17 +2433,15 @@ const Page = () => {
                 drawerWidth={600}
                 actionButton={
                     <>
-                        <Button onClick={createFolderDrawerClose} variant='text' sx={{color: 'inherit'}}>
+                        <Button onClick={createFolderDrawerClose} variant='text' sx={{color: 'inherit'}} disabled={isCreatingFolder}>
                             Cancel
                         </Button>
                         <Button
-                            onClick={() => {
-                                showSnackbar('success', 'Folder Created Successfully');
-                                createFolderDrawerClose();
-                            }}
+                            onClick={handleCreateFolder}
                             variant='contained'
+                            disabled={isCreatingFolder || !folderName.trim()}
                         >
-                            Create
+                            {isCreatingFolder ? 'Creating...' : 'Create'}
                         </Button>
                     </>
                 }
@@ -2439,8 +2472,11 @@ const Page = () => {
                             fullWidth
                             label='Folder Name'
                             name='folderName'
+                            value={folderName}
+                            onChange={(e) => setFolderName(e.target.value)}
                             helperText="Please specify the name of the folder you'd like to create."
                             required
+                            disabled={isCreatingFolder}
                             inputProps={{maxLength: 20}}
                             sx={{
                                 '& .MuiFormLabel-asterisk': {
