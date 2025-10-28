@@ -614,12 +614,17 @@ const Page = () => {
                       </div>
                     </Stack>
                   </NextLink>
-                ) : /* Case 2: Previewable Files - open in lightGallery */ params.row?.isPreviewable ? (
+                ) : /* Case 2: Previewable Files - open in lightGallery or new tab */ params.row?.isPreviewable ? (
                   <a
                     onClick={() => {
                       const galleryIndex = getGalleryIndex(params.row.id);
                       if (galleryIndex !== -1) {
+                        // File is in gallery (images/videos), open in LightGallery
                         lightGallery.current?.openGallery(galleryIndex);
+                      } else {
+                        // File not in gallery (PDF/SVG), open in new tab with proxy URL
+                        const proxyUrl = getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl);
+                        window.open(proxyUrl, '_blank');
                       }
                     }}
                     style={{ cursor: 'pointer' }}
@@ -899,8 +904,19 @@ const Page = () => {
         : customFilteredRows.filter(item => item.type === selectedChip);
 
   // Create dynamic elements array for LightGallery - only previewable items
+  // Exclude PDF and SVG files as LightGallery doesn't support them
   const dynamicEl = filteredData
-    .filter((item: any) => item.isPreviewable === true)
+    .filter((item: any) => {
+      if (!item.isPreviewable) return false;
+
+      // Get file extension from fileName or downloadUrl
+      const fileName = item.fileName || item.downloadUrl || '';
+      const fileExtension = fileName.split('.').pop()?.toLowerCase();
+
+      // Exclude PDF and SVG files from LightGallery
+      const unsupportedTypes = ['pdf', 'svg'];
+      return !unsupportedTypes.includes(fileExtension || '');
+    })
     .map((item: any, index: number) => {
       const srcUrl = item.downloadUrl || item.thumbnailUrl || item.galleryImg || '';
       const thumbUrl = item.thumbnailUrl || item.downloadUrl || item.galleryImg || '';
@@ -2285,7 +2301,12 @@ const Page = () => {
                           onImageClick={() => {
                             const galleryIndex = getGalleryIndex(data.id);
                             if (galleryIndex !== -1) {
+                              // File is in gallery (images/videos), open in LightGallery
                               lightGallery.current?.openGallery(galleryIndex);
+                            } else {
+                              // File not in gallery (PDF/SVG), open in new tab with proxy URL
+                              const proxyUrl = getProxyImageUrlFromParts(environmentPassing, data.downloadUrl);
+                              window.open(proxyUrl, '_blank');
                             }
                           }}
                           onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
