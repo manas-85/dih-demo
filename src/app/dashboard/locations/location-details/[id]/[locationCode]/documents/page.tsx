@@ -126,6 +126,7 @@ const Page = () => {
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedFolderId(String(rowId)); // Store the selected folder ID
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -449,6 +450,32 @@ const Page = () => {
     }
   };
 
+  // Helper function to generate proper filename
+  const generateDownloadFilename = (folderIds: string[], folderNames?: string[]): string => {
+    const locationCode = currentLocationCode || 'Unknown';
+
+    if (folderIds.length === 1) {
+      // Single folder download
+      const folderName = folderNames?.[0] || 'Folder';
+      return `${locationCode} ${folderName} Files.zip`;
+    } else {
+      // Multiple folders download
+      return `${locationCode} Multiple Folders Files.zip`;
+    }
+  };
+
+  // Helper function to trigger download with proper filename
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
+
   const handleClickOpen = () => {
     setdialogOpen(true);
   };
@@ -667,8 +694,43 @@ const Page = () => {
                   },
                 ],
                 showDownloadButton: true,
-                onDownloadButtonClick: () => {
-                  showSnackbar('success', 'The selected folder(s) downloaded successfully.');
+                onDownloadButtonClick: async () => {
+                  if (selectedFolderIds.length === 0) {
+                    showSnackbar('error', 'Please select folder(s) to download');
+                    return;
+                  }
+
+                  try {
+                    showSnackbar('info', 'Preparing download...');
+
+                    // Get folder names for selected folders
+                    const selectedFolderNames = selectedFolderIds.map(folderId => {
+                      const folder = mediaFolders.find(f => f.id === folderId);
+                      return folder?.displayName || 'Unknown';
+                    });
+
+                    // Call the download API with selected folder IDs
+                    const folderIdsString = selectedFolderIds.join(',');
+                    const response = await locationsApi.LocationMediaDownload(
+                      undefined, // no file IDs
+                      folderIdsString, // folder IDs
+                      currentLocationId as string
+                    );
+
+                    // The response should be a blob, trigger download
+                    const blob = response as any;
+
+                    // Use filename from API response or generate one
+                    const filename = (response as any)?.fileDownloadName || generateDownloadFilename(selectedFolderIds, selectedFolderNames);
+
+                    triggerDownload(blob, filename);
+
+                    showSnackbar('success', `${selectedFolderIds.length === 1 ? 'Folder' : 'Folders'} downloaded successfully.`);
+                    setSelectedFolderIds([]);
+                  } catch (error) {
+                    console.error('Error downloading folders:', error);
+                    showSnackbar('error', 'Failed to download folders');
+                  }
                 },
                 onTrashButtonClick: () => {
                   if (selectedFolderIds.length > 0) {
@@ -676,31 +738,6 @@ const Page = () => {
                   } else {
                     showSnackbar('error', 'Please select folder(s) to delete');
                   }
-                },
-                customMenuButtonProps: {
-                  buttonText: 'Upload',
-                  startIcon: faArrowUpFromBracket,
-                  buttonVariant: 'outlined',
-                  menuItems: [
-                    {
-                      icon: faFiles,
-                      title: 'Upload Files',
-                      text: 'Add a new files',
-                      onClick: () => {
-                        uploadDrawerOpen();
-                        handleClose();
-                      },
-                    },
-                    {
-                      icon: faFolder,
-                      title: 'Upload Folder',
-                      text: 'Add a new folder',
-                      onClick: () => {
-                        uploadDrawerOpen();
-                        handleClose();
-                      },
-                    },
-                  ],
                 },
               },
               columnsPanel: {
@@ -732,9 +769,40 @@ const Page = () => {
         }}
       >
         <MenuItem
-          onClick={() => {
+          onClick={async () => {
             handleClose();
-            showSnackbar('success', 'The selected folder downloaded successfully.');
+
+            if (!selectedFolderId) {
+              showSnackbar('error', 'No folder selected');
+              return;
+            }
+
+            try {
+              showSnackbar('info', 'Preparing folder download...');
+
+              // Get folder name for the selected folder
+              const selectedFolder = mediaFolders.find(f => f.id === selectedFolderId);
+              const folderName = selectedFolder?.displayName || 'Unknown';
+
+              const response = await locationsApi.LocationMediaDownload(
+                undefined, // no file IDs
+                selectedFolderId, // folder ID
+                currentLocationId as string
+              );
+
+              // The response should be a blob, trigger download
+              const blob = response as any; // The API returns blob due to responseType: 'blob'
+
+              // Use filename from API response or generate one
+              const filename = (response as any)?.fileDownloadName || generateDownloadFilename([selectedFolderId], [folderName]);
+
+              triggerDownload(blob, filename);
+
+              showSnackbar('success', 'Folder downloaded successfully');
+            } catch (error) {
+              console.error('Error downloading folder:', error);
+              showSnackbar('error', 'Failed to download folder');
+            }
           }}
         >
           Download

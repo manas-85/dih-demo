@@ -286,8 +286,7 @@ export class LocationCategoryCreationResponseDTO {
 
 // Location Data API Types
 
-export interface LocationGridRequest extends SearchQuerySkeleton {
-}
+export interface LocationGridRequest extends SearchQuerySkeleton {}
 
 export interface LocationGridResponse {
   data: LocationGridItem[];
@@ -759,8 +758,7 @@ export enum CoreFieldDefaultIds {
 export class LocationMediaListDTO {
   folders?: Folder[];
 
-  constructor() {
-  }
+  constructor() {}
 }
 
 export interface Folder {
@@ -787,8 +785,7 @@ export class LocationMediaResponseDTO {
   pageSize?: number;
   totalPages?: number;
 
-  constructor() {
-  }
+  constructor() {}
 }
 
 export interface MediaItem {
@@ -837,7 +834,6 @@ export interface UploadingFile {
   description?: string;
 }
 
-
 export class LocationUploadMediaResponseDTO {
   totalFiles?: number;
   successCount?: number;
@@ -857,11 +853,9 @@ export class FileResponse {
   error?: string;
 }
 
-
 export interface LocationDeleteMediaRequestDTO {
   mediaFileIds?: any[];
 }
-
 
 export interface LocationDeleteDirectoryResponseDTO {
   totalFolders?: number;
@@ -878,3 +872,34 @@ export interface DeletedFolder {
   deletedSubfoldersCount?: number;
 }
 
+export interface LocationMediaDownloadResponseDTO {
+  fileStream?: string;
+  contentType?: string;
+  fileDownloadName?: string;
+  lastModified?: string;
+  entityTag?: EntityTag;
+  enableRangeProcessing?: boolean;
+}
+
+export interface EntityTag {
+  tag?: Tag;
+  isWeak?: boolean;
+}
+
+export interface Tag {
+  buffer?: string;
+  offset?: number;
+  length?: number;
+  value?: string;
+  hasValue?: boolean;
+}
+
+export interface PathHierarchyDTO {
+  path?: Path[];
+}
+
+export interface Path {
+  folderId?: string;
+  folderName?: string;
+  level?: number;
+}

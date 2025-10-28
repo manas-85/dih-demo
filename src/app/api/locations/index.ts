@@ -24,6 +24,7 @@ import {
   LocationDetailsDTO,
   LocationGridRequest,
   LocationGridResponse,
+  LocationMediaDownloadResponseDTO,
   LocationMediaListDTO,
   LocationMediaResponseDTO,
   LocationSummaryResponse,
@@ -1084,10 +1085,12 @@ class LocationsApi {
 
       const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders/${currentFolderId}/path`, apiVersion);
 
-      return await axios.get(apiURL, {
+      const response = await axios.get(apiURL, {
         timeout: parseInt(environmentTimeout),
         headers: getHeaders(),
       });
+
+      return response.data;
     } catch (error) {
       throw handleApiError(error);
     }
@@ -1125,13 +1128,12 @@ class LocationsApi {
     }
   }
 
-
   /**
    *
    * @param locationId
    * @returns
    */
-  async getMediaGridFilterOptions({ locationId }: { locationId; }): Promise<GridFilterOptionsResponse> {
+  async getMediaGridFilterOptions({ locationId }: { locationId }): Promise<GridFilterOptionsResponse> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting grid filter options...');
@@ -1155,14 +1157,45 @@ class LocationsApi {
       }
     });
   }
+
+  /**
+   *
+   * @param incomingMediaIds
+   * @param incomingFolderIds
+   * @param incomingLocationId
+   * @constructor
+   */
+  async LocationMediaDownload(incomingMediaIds?: string, incomingFolderIds?: string, incomingLocationId?: string): Promise<LocationMediaDownloadResponseDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Downloading location media...');
+        debugger;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        // Build request body based on parameter existence
+        const request = {
+          fileIds: incomingMediaIds ? incomingMediaIds.split(',') : null,
+          folderIds: incomingFolderIds ? incomingFolderIds.split(',') : null,
+        };
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/download`, apiVersion);
+
+        const data = await handleApiCall<LocationMediaDownloadResponseDTO>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            responseType: 'blob', // Important for binary file download
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 }
-
-
-
-
-
-
-
-
 
 export const locationsApi = new LocationsApi();
