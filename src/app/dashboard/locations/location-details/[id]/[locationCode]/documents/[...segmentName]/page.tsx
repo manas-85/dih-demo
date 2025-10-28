@@ -183,6 +183,9 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // Hierarchy path state
+  const [hierarchyPath, setHierarchyPath] = useState<any>(null);
+
   // Use server-based mediaData when available, fallback to DocRows
   const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
 
@@ -1498,6 +1501,23 @@ const Page = () => {
     setInitialProject(projectArray);
     setInitialUploadedBy(uploadedByArray);
   }, []);
+
+  // Fetch hierarchy path on component mount (only once)
+  useEffect(() => {
+    const fetchHierarchyPath = async () => {
+      try {
+        const response = await locationsApi.GetHierarchyMediaPath(locationId, locationFolderId);
+        setHierarchyPath(response.data);
+        console.log('Hierarchy Path Response:', response.data);
+      } catch (error) {
+        console.error('❌ Error fetching hierarchy path:', error);
+      }
+    };
+
+    if (locationId && locationFolderId) {
+      fetchHierarchyPath();
+    }
+  }, []); // Empty dependency array ensures this runs only once on mount
 
   // Fetch media data when pagination, sorting, or filtering changes
   useEffect(() => {
