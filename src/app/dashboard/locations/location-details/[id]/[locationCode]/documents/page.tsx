@@ -625,6 +625,14 @@ const Page = () => {
                 anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                 placement: 'bottom-end',
               },
+              noRowsOverlay: {
+                text: 'Sorry, no results found.',
+                description: 'Try modifying your filters to find what you are looking for.',
+              },
+              noResultsOverlay: {
+                text: 'Sorry, no results found.',
+                description: 'Try modifying your filters to find what you are looking for.',
+              },
               toolbar: {
                 setFilterButtonEl,
                 setColumnsButtonEl,
