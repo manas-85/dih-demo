@@ -23,6 +23,7 @@ export interface FormSection {
   maxRepetitions?: number;
   sortOrder: number;
   fields: FormField[];
+  isDeleted?: boolean;
 }
 
 export interface FormField {
@@ -31,6 +32,7 @@ export interface FormField {
   displayName: string;
   sortOrder: number;
   inputConfigs: InputConfig[];
+  isDeleted?: boolean;
 }
 
 export interface InputConfig {

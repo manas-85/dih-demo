@@ -81,8 +81,27 @@ import {
   OptionGroup,
   OptionValue
 } from '@/types/ticket-type-form-configurations';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { uuidv7 } from 'uuidv7';
+
+// Mapping from form dropdown values to DataTypeEnum
+const getDataTypeId = (dropdownSource: string): number => {
+  switch (dropdownSource) {
+    case 'text':
+      return DataTypeEnum.Text;
+    case 'number':
+      return DataTypeEnum.Decimal;
+    case 'date':
+      return DataTypeEnum.Date;
+    case 'datetime':
+      return DataTypeEnum.DateTime;
+    case 'dropdown':
+      return DataTypeEnum.Dropdown;
+    default:
+      return DataTypeEnum.Text; // Default fallback
+  }
+};
 
 // UI state management - using FormField and FormSection directly
 
@@ -159,8 +178,8 @@ const fieldValidationSchema = Yup.object({
       then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
       otherwise: (schema) => schema.notRequired(),
     }),
-  // OPTION_CHOICE validations
-  optionChoiceSource: Yup.string().oneOf(['option1', 'option2', 'option3', 'custom']).optional(),
+  // OPTION_CHOICE validations (allow dynamic group IDs or 'custom')
+  optionChoiceSource: Yup.string().optional(),
   optionChoiceOptions: Yup.array()
     .of(Yup.string().trim().min(1))
     .when(['type', 'optionChoiceSource'] as const, {
@@ -294,6 +313,18 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
         if (configData.dataType) {
           formValues.dropdownSource = configData.dataType;
         }
+        // Handle dataTypeId if available
+        if (config.dataTypeId) {
+          // Map dataTypeId back to dropdownSource for form display
+          const dataTypeMapping: { [key: number]: string } = {
+            [DataTypeEnum.Text]: 'text',
+            [DataTypeEnum.Decimal]: 'number',
+            [DataTypeEnum.Date]: 'date',
+            [DataTypeEnum.DateTime]: 'datetime',
+            [DataTypeEnum.Dropdown]: 'dropdown',
+          };
+          formValues.dropdownSource = dataTypeMapping[config.dataTypeId] || 'text';
+        }
         
         // Extract dropdown options from DropdownGroup
         if (config.dropdownGroup?.values) {
@@ -318,11 +349,17 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
         
         // Extract option choice options from OptionGroup
         if (config.optionGroup?.values) {
-          formValues.optionChoiceSource = 'custom';
-          formValues.optionChoiceOptions = config.optionGroup.values
-            .filter(value => value.isActive)
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map(value => value.value);
+          if (configData.source === 'predefined' && config.optionGroupId) {
+            // Use the predefined option group ID
+            formValues.optionChoiceSource = config.optionGroupId;
+          } else {
+            // Custom option group
+            formValues.optionChoiceSource = 'custom';
+            formValues.optionChoiceOptions = config.optionGroup.values
+              .filter(value => value.isActive)
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map(value => value.value);
+          }
         }
         break;
       case 'NOTES':
@@ -335,7 +372,7 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
 };
 
 // Helper function to convert Formik values to InputConfig objects
-const createInputConfigsFromValues = (values: any): InputConfig[] => {
+const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: FormConfiguration): InputConfig[] => {
   const inputConfigs: InputConfig[] = [];
   let sortOrder = 0;
 
@@ -344,6 +381,7 @@ const createInputConfigsFromValues = (values: any): InputConfig[] => {
     const valueConfig: InputConfig = {
       id: uuidv7(),
       inputTypeGroup: 'VALUE',
+      dataTypeId: getDataTypeId(values.dropdownSource || 'text'),
       requirementLevel: values.datatypesRequired ? 'REQUIRED' : 'OPTIONAL',
       sortOrder: sortOrder++,
     };
@@ -407,8 +445,9 @@ const createInputConfigsFromValues = (values: any): InputConfig[] => {
       sortOrder: sortOrder++,
     };
 
-    // Create OptionGroup for user-defined options
+    // Handle predefined option group or create custom one
     if (values.optionChoiceSource === 'custom' && values.optionChoiceOptions?.length > 0) {
+      // Create custom OptionGroup for user-defined options
       const optionGroup: OptionGroup = {
         id: uuidv7(),
         groupName: `${values.label || 'Field'} Options`,
@@ -424,13 +463,25 @@ const createInputConfigsFromValues = (values: any): InputConfig[] => {
       };
       
       optionChoiceConfig.optionGroup = optionGroup;
+      optionChoiceConfig.configurationJson = JSON.stringify({
+        source: 'custom',
+        options: values.optionChoiceOptions || []
+      });
+    } else if (values.optionChoiceSource && values.optionChoiceSource !== 'custom') {
+      // Use predefined option group
+      const selectedGroup = selectedFormConfiguration?.availableOptionGroups?.find(
+        group => group.id === values.optionChoiceSource
+      );
+      
+      if (selectedGroup) {
+        optionChoiceConfig.optionGroupId = selectedGroup.id;
+        optionChoiceConfig.optionGroup = selectedGroup;
+        optionChoiceConfig.configurationJson = JSON.stringify({
+          source: 'predefined',
+          optionGroupId: selectedGroup.id
+        });
+      }
     }
-
-    // Store option choice configuration
-    optionChoiceConfig.configurationJson = JSON.stringify({
-      source: values.optionChoiceSource || 'custom',
-      options: values.optionChoiceOptions || []
-    });
 
     inputConfigs.push(optionChoiceConfig);
   }
@@ -456,12 +507,14 @@ const FieldForm = ({
   isEdit, 
   initialValues, 
   onSubmit, 
-  onCancel 
+  onCancel,
+  selectedFormConfiguration
 }: {
   isEdit: boolean;
   initialValues: any;
   onSubmit: (field: FormField) => void;
   onCancel: () => void;
+  selectedFormConfiguration?: FormConfiguration;
 }) => {
   const [isDataTypesExpanded, setIsDataTypesExpanded] = useState(true);
   const [isMediaExpanded, setIsMediaExpanded] = useState(true);
@@ -480,7 +533,7 @@ const FieldForm = ({
       validateOnMount
       onSubmit={(values) => {
         // Create InputConfig objects from the form values
-        const inputConfigs = createInputConfigsFromValues(values);
+        const inputConfigs = createInputConfigsFromValues(values, selectedFormConfiguration);
         
         // Create the complete FormField object
         const field: FormField = {
@@ -858,9 +911,11 @@ const FieldForm = ({
                       value={values.optionChoiceSource || 'custom'}
                       onChange={(e) => setFieldValue('optionChoiceSource', e.target.value)}
                     >
-                      <MenuItem value="option1">Yes,No</MenuItem>
-                      <MenuItem value="option2">Pass, Fail, N/A</MenuItem>
-                      <MenuItem value="option3">Acceptable, Not Acceptable</MenuItem>
+                      {selectedFormConfiguration?.availableOptionGroups?.map((group) => (
+                        <MenuItem key={group.id} value={group.id}>
+                          {group.groupName}
+                        </MenuItem>
+                      ))}
                       <MenuItem value="custom">User Defined</MenuItem>
                     </Select>
                   </FormControl>
@@ -1376,12 +1431,20 @@ export const TemplateFieldsMulti = ({
   };
 
   const handleDeleteSection = (sectionId: string) => {
-    const updatedSections = sections.filter(s => s.id !== sectionId);
+    const updatedSections = sections.map(section =>
+      section.id === sectionId
+        ? { ...section, isDeleted: true }
+        : section
+    );
     setSections(updatedSections);
     formik.setValues({ sections: updatedSections });
     if (selectedSection === sectionId) {
-      setSelectedSection(updatedSections.length > 0 ? updatedSections[0].id : null);
+      // Find the first non-deleted section to select
+      const activeSections = updatedSections.filter(s => !s.isDeleted);
+      setSelectedSection(activeSections.length > 0 ? activeSections[0].id : null);
     }
+    // Check if we need to show empty state after deletion
+    handleCheckSectionsLength();
   };
 
   const handleCheckSectionsLength = () => {
@@ -1447,7 +1510,12 @@ export const TemplateFieldsMulti = ({
   const handleDeleteField = (fieldId: string) => {
     const updatedSections = sections.map(section => {
       if (section.id === selectedSection) {
-        return { ...section, fields: section.fields.filter(f => f.id !== fieldId) };
+        return {
+          ...section,
+          fields: section.fields.map(f =>
+            f.id === fieldId ? { ...f, isDeleted: true } : f
+          ),
+        };
       }
       return section;
     });
@@ -1530,13 +1598,16 @@ export const TemplateFieldsMulti = ({
         section.id === editingSectionId
           ? {
               ...section,
-              name: values.name,
+              sectionName: values.name,
+              displayName: values.name, // Update displayName to match sectionName
               isRepeatable: values.isRepeatable,
               showInSummary: values.showInSummary,
             }
           : section
       );
       setSections(updatedSections);
+      // Sync with Formik so draft button becomes enabled
+      formik.setValues({ sections: updatedSections });
       setEditingSectionId(null);
       setEditSectionName('');
       setEditSectionRepeatable(false);
@@ -1781,7 +1852,15 @@ export const TemplateFieldsMulti = ({
         const newSections = [...sections];
         const [draggedSection] = newSections.splice(draggedIndex, 1);
         newSections.splice(targetIndex, 0, draggedSection);
-        setSections(newSections);
+        
+        // Update sortOrder for all sections
+        const updatedSections = newSections.map((section, index) => ({
+          ...section,
+          sortOrder: index
+        }));
+        
+        setSections(updatedSections);
+        formik.setValues({ sections: updatedSections });
       }
     }
 
@@ -1822,11 +1901,19 @@ export const TemplateFieldsMulti = ({
               const newFields = [...section.fields];
               const [draggedField] = newFields.splice(draggedIndex, 1);
               newFields.splice(targetIndex, 0, draggedField);
-              return { ...section, fields: newFields };
+              
+              // Update sortOrder for all fields in this section
+              const fieldsWithUpdatedSortOrder = newFields.map((field, index) => ({
+                ...field,
+                sortOrder: index
+              }));
+              
+              return { ...section, fields: fieldsWithUpdatedSortOrder };
             }
             return section;
           });
           setSections(updatedSections);
+          formik.setValues({ sections: updatedSections });
         }
       }
     }
@@ -2056,8 +2143,6 @@ export const TemplateFieldsMulti = ({
         const formData = await formConfigurationsApi.getFormConfiguration(targetFormId);
         console.log('✅ Form configuration fetched:', formData);
         
-        setSelectedFormConfiguration(formData);
-        
         // Set draft ID from API response
         setDraftId(formData.draftId);
         
@@ -2065,16 +2150,24 @@ export const TemplateFieldsMulti = ({
         if (formData.sections && Array.isArray(formData.sections)) {
           console.log('🔄 Replacing sections with API data:', formData.sections);
           
-          // Use FormSection[] directly from API
-          const mappedSections: FormSection[] = formData.sections;
+          // Filter out deleted sections and fields
+          const filteredSections: FormSection[] = formData.sections
+            .filter(section => !section.isDeleted)
+            .map(section => ({
+              ...section,
+              fields: section.fields.filter(field => !field.isDeleted)
+            }));
           
+          // Keep selectedFormConfiguration in sync with filtered sections/fields
+          setSelectedFormConfiguration({ ...formData, sections: filteredSections });
+
           // Update Formik values
-          formik.setValues({ sections: mappedSections });
-          setSections(mappedSections);
+          formik.setValues({ sections: filteredSections });
+          setSections(filteredSections);
           
-          // Set the first section as selected if sections exist
-          if (mappedSections.length > 0) {
-            setSelectedSection(mappedSections[0].id);
+          // Set the first non-deleted section as selected if sections exist
+          if (filteredSections.length > 0) {
+            setSelectedSection(filteredSections[0].id);
           }
         }
       } catch (error) {
@@ -3157,6 +3250,7 @@ export const TemplateFieldsMulti = ({
                   initialValues={newField}
                   onSubmit={handleAddField}
                   onCancel={() => setOpenAddField(false)}
+                  selectedFormConfiguration={selectedFormConfiguration}
                 />
 
               </Stack>
@@ -3193,6 +3287,7 @@ export const TemplateFieldsMulti = ({
                   initialValues={editCustomField}
                   onSubmit={handleUpdateCustomField}
                   onCancel={() => setOpenEditField(false)}
+                  selectedFormConfiguration={selectedFormConfiguration}
                 />
 
               </Stack>
