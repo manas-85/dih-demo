@@ -9,6 +9,7 @@ import { useRouter } from '@/hooks/use-router';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
+import { SearchQuerySkeleton } from '@/types/mui-grid-types';
 
 export interface LocationTypeCategory {
   id?: string;
@@ -285,29 +286,7 @@ export class LocationCategoryCreationResponseDTO {
 
 // Location Data API Types
 
-export interface LocationGridRequest {
-  page: number;
-  pageSize: number;
-  sortModel?: SortModel[];
-  filterModel?: FilterModel;
-  globalSearch?: string;
-}
-
-export interface SortModel {
-  field: string;
-  sort: 'asc' | 'desc';
-}
-
-export interface FilterModel {
-  items: FilterItem[];
-  linkOperator: 'And' | 'Or';
-}
-
-export interface FilterItem {
-  field: string;
-  operator: string;
-  value: any;
-}
+export interface LocationGridRequest extends SearchQuerySkeleton {}
 
 export interface LocationGridResponse {
   data: LocationGridItem[];
@@ -774,4 +753,94 @@ export enum CoreFieldDefaultIds {
   Region = '01JCNB2AAAAAAAAAAAAAAAAAAE',
   City = '01JCNB2AAAAAAAAAAAAAAAAAAF',
   State = '01JCNB2AAAAAAAAAAAAAAAAAAG',
+}
+
+export class LocationMediaListDTO {
+  folders?: Folder[];
+
+  constructor() {}
+}
+
+export interface Folder {
+  id?: string | number;
+  folderName?: string;
+  displayName?: string;
+  folderType?: string;
+  isSystemFolder?: boolean;
+  allowUpload?: boolean;
+  allowDelete?: boolean;
+  fileCount?: number;
+  totalSizeBytes?: number;
+  formattedSize?: string;
+  lastUpdatedBy?: string;
+  lastUpdatedAt?: Date;
+  createdAt?: Date;
+}
+
+export class LocationMediaResponseDTO {
+  items?: MediaItem[];
+  data?: MediaItem[];
+  totalCount?: number;
+  page?: number;
+  pageSize?: number;
+  totalPages?: number;
+
+  constructor() {}
+}
+
+export interface MediaItem {
+  id?: string;
+  fileName?: string;
+  fileType?: string;
+  fileSizeBytes?: number;
+  formattedSize?: string;
+  objectName?: string;
+  uploadedAt?: Date;
+  uploadedBy?: string;
+  folderName?: string;
+  folderId?: string;
+  fieldName?: string;
+  isPreviewable?: boolean;
+  thumbnailUrl?: string;
+  downloadUrl?: string;
+}
+
+export class LocationUploadMediaRequestDTO {
+  files?: UploadingFile[];
+}
+
+export interface UploadingFile {
+  objectName?:    string;
+  objectPath?:    string;
+  fileName?:      string;
+  contentType?:   string;
+  fileSizeBytes?: number;
+  folderId?:      string | null;
+  description?:   string;
+}
+
+
+
+export class LocationUploadMediaResponseDTO {
+  totalFiles?: number;
+  successCount?: number;
+  failureCount?: number;
+  savedFiles?: FileResponse[];
+  failedFiles?: FileResponse[];
+  deletedCount?: number;
+  deletedFileIds?: string[];
+  errors?: string[];
+}
+
+export class FileResponse {
+  mediaFileId?: string | null;
+  fileName?: string;
+  objectName?: string;
+  uploadedAt?: string;
+  error?: string;
+}
+
+
+export interface LocationDeleteMediaRequestDTO {
+  mediaFileIds?: any[];
 }

@@ -24,7 +24,7 @@ interface GalleryCardProps {
   onMenuClick: (event: MouseEvent<HTMLButtonElement>) => void;
   onCheckClick?: () => void;
   onImageClick?: () => void;
-  id?: number;
+  id?: number | string;
   title?: string;
   iconImg?: string;
   galleryImg?: string;
