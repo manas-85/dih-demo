@@ -1112,10 +1112,7 @@ const Page = () => {
     try {
       if ((selectedItem as any).isFolder === true) {
         // Delete folder
-        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(
-          locationId,
-          selectedFileIdForDeletion
-        );
+        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(locationId, selectedFileIdForDeletion);
 
         // Check if there are errors in the response
         if (response?.errors && response.errors.length > 0) {
@@ -1159,7 +1156,19 @@ const Page = () => {
     } finally {
       setIsLoadingMedia(false);
     }
-  }, [selectedFileIdForDeletion, locationId, mediaData, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+  }, [
+    selectedFileIdForDeletion,
+    locationId,
+    mediaData,
+    showSnackbar,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    locationFolderId,
+    fetchMediaData,
+  ]);
 
   // Function to delete multiple files and/or folders (bulk delete)
   const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
@@ -1172,18 +1181,12 @@ const Page = () => {
     }
 
     // Find the selected items in mediaData to check if they are folders or files
-    const selectedItems = mediaData.filter((item: MediaItem) =>
-      idsToDelete.includes(item.id as string | number)
-    );
+    const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
 
     // Separate folders and files
-    const folderIds = selectedItems
-      .filter((item: any) => item.isFolder === true)
-      .map((item: any) => String(item.id));
+    const folderIds = selectedItems.filter((item: any) => item.isFolder === true).map((item: any) => String(item.id));
 
-    const fileIds = selectedItems
-      .filter((item: any) => item.isFolder !== true)
-      .map((item: any) => String(item.id));
+    const fileIds = selectedItems.filter((item: any) => item.isFolder !== true).map((item: any) => String(item.id));
 
     // Validation: Cannot delete both folders and files simultaneously
     if (folderIds.length > 0 && fileIds.length > 0) {
@@ -1196,10 +1199,7 @@ const Page = () => {
       if (folderIds.length > 0) {
         // Delete folders
         const folderIdsString = folderIds.join(',');
-        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(
-          locationId,
-          folderIdsString
-        );
+        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(locationId, folderIdsString);
 
         // Check if there are errors in the response
         if (response?.errors && response.errors.length > 0) {
@@ -2350,7 +2350,8 @@ const Page = () => {
           const hasFile = selectedItems.some((item: any) => item.isFolder !== true);
 
           if (hasFolder && hasFile) return 'Are you sure you want to delete the selected items?';
-          if (hasFolder) return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected folders?' : 'Are you sure you want to delete the selected folder?';
+          if (hasFolder)
+            return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected folders?' : 'Are you sure you want to delete the selected folder?';
           return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?';
         })()}
         button1Text={'No'}
