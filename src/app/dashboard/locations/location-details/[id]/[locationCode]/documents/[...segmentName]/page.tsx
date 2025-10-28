@@ -687,7 +687,7 @@ const Page = () => {
                     <Skeleton animation='wave' variant='rounded' width={100}/> : params.value || '--'}</>,
             },
             {
-                field: 'uploadedBy',
+                field: 'createdBy',
                 headerName: 'Uploaded By',
                 minWidth: 100,
                 flex: 0.2,
@@ -731,7 +731,7 @@ const Page = () => {
                 ),
             },
             {
-                field: 'uploadedAt',
+                field: 'createdAt',
                 headerName: 'Upload Date & Time',
                 minWidth: 100,
                 flex: 0.2,
@@ -1053,6 +1053,37 @@ const Page = () => {
         locationFolderId,
         fetchMediaData,
     ]);
+
+    // Function to download single file
+    const handleDownloadSingleFile = useCallback((fileId: string): void => {
+        // Find the file in mediaData or DocRows
+        const file = mediaData.find(item => String(item.id) === String(fileId)) ||
+                     DocRows.find(item => String(item.id) === String(fileId));
+
+        if (!file) {
+            showSnackbar('error', 'File not found');
+            return;
+        }
+
+        // Get download URL - from MediaItem or fallback to DocRows structure
+        const downloadUrl = (file as any).downloadUrl || (file as any).galleryImg;
+
+        if (!downloadUrl) {
+            showSnackbar('error', 'Download URL not available for this file');
+            return;
+        }
+
+        // Create a temporary anchor element to trigger download
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = (file as any).fileName || (file as any).title || 'download';
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showSnackbar('success', 'File downloaded successfully');
+    }, [mediaData, showSnackbar]);
 
     // Function to delete single file
     const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
@@ -2100,7 +2131,9 @@ const Page = () => {
                 <MenuItem
                     onClick={() => {
                         handleClose();
-                        showSnackbar('success', 'The selected file downloaded successfully.');
+                        if (selectedFileIdForDeletion) {
+                            handleDownloadSingleFile(selectedFileIdForDeletion);
+                        }
                     }}
                 >
                     Download
@@ -2120,7 +2153,9 @@ const Page = () => {
                 <MenuItem
                     onClick={() => {
                         cardMenuClose();
-                        showSnackbar('success', 'The selected file downloaded successfully.');
+                        if (selectedFileIdForDeletion) {
+                            handleDownloadSingleFile(selectedFileIdForDeletion);
+                        }
                     }}
                 >
                     Download
