@@ -85,7 +85,14 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { locationsApi } from '@/app/api/locations';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
-import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO, LocationDeleteDirectoryResponseDTO, GridFilterOptionsResponse } from '@/types/location-types';
+import {
+  LocationMediaResponseDTO,
+  MediaItem,
+  UploadingFile,
+  LocationDeleteMediaRequestDTO,
+  LocationDeleteDirectoryResponseDTO,
+  GridFilterOptionsResponse,
+} from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
@@ -638,7 +645,7 @@ const Page = () => {
                           }}
                         >
                           <img
-                            style={{ minHeight: '26px' }}
+                            style={{ minHeight: '26px', objectFit: 'cover' }}
                             src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
                             alt='Centered Image'
                           />
@@ -667,7 +674,7 @@ const Page = () => {
                               maxWidth: '40px',
                               objectFit: 'cover',
                             }}
-                            src={params.row.thumbnailUrl}
+                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
                             alt={params.value}
                           />
                         ) : (
@@ -894,13 +901,18 @@ const Page = () => {
   // Create dynamic elements array for LightGallery - only previewable items
   const dynamicEl = filteredData
     .filter((item: any) => item.isPreviewable === true)
-    .map((item: any, index: number) => ({
-      src: item.downloadUrl || item.thumbnailUrl || item.galleryImg || '', // Full-size image/video URL
-      thumb: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '', // Thumbnail for preview
-      subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
-      id: item.id,
-      galleryIndex: index, // Store the index for opening gallery
-    }));
+    .map((item: any, index: number) => {
+      const srcUrl = item.downloadUrl || item.thumbnailUrl || item.galleryImg || '';
+      const thumbUrl = item.thumbnailUrl || item.downloadUrl || item.galleryImg || '';
+
+      return {
+        src: getProxyImageUrlFromParts(environmentPassing, srcUrl), // Full-size image/video URL with auth
+        thumb: getProxyImageUrlFromParts(environmentPassing, thumbUrl), // Thumbnail for preview with auth
+        subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
+        id: item.id,
+        galleryIndex: index, // Store the index for opening gallery
+      };
+    });
 
   // Helper function to get gallery index for a specific item
   const getGalleryIndex = (itemId: string | number) => {
@@ -1439,9 +1451,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png', // Icon/thumbnail
+            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -1459,9 +1471,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png',
+            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
