@@ -85,7 +85,7 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { locationsApi } from '@/app/api/locations';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
-import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO } from '@/types/location-types';
+import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO, LocationDeleteDirectoryResponseDTO } from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
@@ -1090,29 +1090,52 @@ const Page = () => {
     [mediaData, showSnackbar]
   );
 
-  // Function to delete single file
+  // Function to delete single file or folder
   const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
     if (!selectedFileIdForDeletion) {
-      showSnackbar('warning', 'No file selected for deletion.');
+      showSnackbar('warning', 'No item selected for deletion.');
+      return;
+    }
+
+    // Find the selected item in mediaData to check if it's a folder or file
+    const selectedItem = mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion));
+
+    if (!selectedItem) {
+      showSnackbar('error', 'Item not found.');
       return;
     }
 
     setIsLoadingMedia(true);
     try {
-      const request: LocationDeleteMediaRequestDTO = {
-        mediaFileIds: [selectedFileIdForDeletion],
-      };
+      if ((selectedItem as any).isFolder === true) {
+        // Delete folder
+        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(
+          locationId,
+          selectedFileIdForDeletion
+        );
 
-      const response = await locationsApi.DeleteLocationMedia(request, locationId);
-
-      // Check if there are errors in the response
-      if (response?.errors && response.errors.length > 0) {
-        // Concatenate all error messages
-        const errorMessage = response.errors.join(', ');
-        showSnackbar('error', errorMessage);
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          showSnackbar('success', 'Folder deleted successfully');
+        }
       } else {
-        // Success case - no errors
-        showSnackbar('success', 'File deleted successfully');
+        // Delete file
+        const request: LocationDeleteMediaRequestDTO = {
+          mediaFileIds: [selectedFileIdForDeletion],
+        };
+
+        const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          showSnackbar('success', 'File deleted successfully');
+        }
       }
 
       setDialogOpen(false);
@@ -1128,41 +1151,79 @@ const Page = () => {
       };
       await fetchMediaData(refreshRequest, locationId, locationFolderId);
     } catch (error) {
-      console.error('❌ Error deleting file:', error);
-      showSnackbar('error', 'Failed to delete file. Please try again.');
+      console.error('❌ Error deleting item:', error);
+      showSnackbar('error', 'Failed to delete item. Please try again.');
     } finally {
       setIsLoadingMedia(false);
     }
-  }, [selectedFileIdForDeletion, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+  }, [selectedFileIdForDeletion, locationId, mediaData, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
 
-  // Function to delete multiple files (bulk delete)
+  // Function to delete multiple files and/or folders (bulk delete)
   const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
     // Determine which IDs to use based on the view (grid or gallery)
     const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
 
     if (idsToDelete.length === 0) {
-      showSnackbar('warning', 'No files selected for deletion.');
+      showSnackbar('warning', 'No items selected for deletion.');
+      return;
+    }
+
+    // Find the selected items in mediaData to check if they are folders or files
+    const selectedItems = mediaData.filter((item: MediaItem) =>
+      idsToDelete.includes(item.id as string | number)
+    );
+
+    // Separate folders and files
+    const folderIds = selectedItems
+      .filter((item: any) => item.isFolder === true)
+      .map((item: any) => String(item.id));
+
+    const fileIds = selectedItems
+      .filter((item: any) => item.isFolder !== true)
+      .map((item: any) => String(item.id));
+
+    // Validation: Cannot delete both folders and files simultaneously
+    if (folderIds.length > 0 && fileIds.length > 0) {
+      showSnackbar('error', 'Cannot delete Media and Folder simultaneously');
       return;
     }
 
     setIsLoadingMedia(true);
     try {
-      const request: LocationDeleteMediaRequestDTO = {
-        mediaFileIds: idsToDelete.map(id => String(id)),
-      };
+      if (folderIds.length > 0) {
+        // Delete folders
+        const folderIdsString = folderIds.join(',');
+        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(
+          locationId,
+          folderIdsString
+        );
 
-      const response = await locationsApi.DeleteLocationMedia(request, locationId);
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          const folderCount = folderIds.length;
+          const successMessage = folderCount === 1 ? 'Folder deleted successfully' : 'Folders deleted successfully';
+          showSnackbar('success', successMessage);
+        }
+      } else if (fileIds.length > 0) {
+        // Delete files
+        const request: LocationDeleteMediaRequestDTO = {
+          mediaFileIds: fileIds,
+        };
 
-      // Check if there are errors in the response
-      if (response?.errors && response.errors.length > 0) {
-        // Concatenate all error messages
-        const errorMessage = response.errors.join(', ');
-        showSnackbar('error', errorMessage);
-      } else {
-        // Success case - no errors
-        const fileCount = idsToDelete.length;
-        const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
-        showSnackbar('success', successMessage);
+        const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          const fileCount = fileIds.length;
+          const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
+          showSnackbar('success', successMessage);
+        }
       }
 
       setFolderDialogOpen(false);
@@ -1181,8 +1242,8 @@ const Page = () => {
       };
       await fetchMediaData(refreshRequest, locationId, locationFolderId);
     } catch (error) {
-      console.error('❌ Error deleting files:', error);
-      showSnackbar('error', 'Failed to delete files. Please try again.');
+      console.error('❌ Error deleting items:', error);
+      showSnackbar('error', 'Failed to delete items. Please try again.');
     } finally {
       setIsLoadingMedia(false);
     }
@@ -1191,6 +1252,7 @@ const Page = () => {
     selectedRowIds,
     switchView,
     locationId,
+    mediaData,
     showSnackbar,
     currentPage,
     pageSize,
@@ -2227,8 +2289,16 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={'Delete File?'}
-        content={'Are you sure you want to delete the selected file?'}
+        title={
+          selectedFileIdForDeletion && mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.isFolder
+            ? 'Delete Folder?'
+            : 'Delete File?'
+        }
+        content={
+          selectedFileIdForDeletion && mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.isFolder
+            ? 'Are you sure you want to delete the selected folder?'
+            : 'Are you sure you want to delete the selected file?'
+        }
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -2243,12 +2313,26 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Delete Files?' : 'Delete File?'}
-        content={
-          (switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1
-            ? 'Are you sure you want to delete the selected files?'
-            : 'Are you sure you want to delete the selected file?'
-        }
+        title={(() => {
+          const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+          const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+          const hasFolder = selectedItems.some((item: any) => item.isFolder === true);
+          const hasFile = selectedItems.some((item: any) => item.isFolder !== true);
+
+          if (hasFolder && hasFile) return 'Delete Items?';
+          if (hasFolder) return idsToDelete.length > 1 ? 'Delete Folders?' : 'Delete Folder?';
+          return idsToDelete.length > 1 ? 'Delete Files?' : 'Delete File?';
+        })()}
+        content={(() => {
+          const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+          const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+          const hasFolder = selectedItems.some((item: any) => item.isFolder === true);
+          const hasFile = selectedItems.some((item: any) => item.isFolder !== true);
+
+          if (hasFolder && hasFile) return 'Are you sure you want to delete the selected items?';
+          if (hasFolder) return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected folders?' : 'Are you sure you want to delete the selected folder?';
+          return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?';
+        })()}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
