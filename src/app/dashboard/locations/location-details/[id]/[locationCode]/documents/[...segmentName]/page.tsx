@@ -1822,6 +1822,14 @@ const Page = () => {
                                     anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                                     placement: 'bottom-end',
                                 },
+                                noRowsOverlay: {
+                                    text: 'Sorry, no results found.',
+                                    description: 'Try modifying your filters to find what you are looking for.',
+                                },
+                                noResultsOverlay: {
+                                    text: 'Sorry, no results found.',
+                                    description: 'Try modifying your filters to find what you are looking for.',
+                                },
                                 toolbar: {
                                     setFilterButtonEl,
                                     setColumnsButtonEl,
@@ -2326,7 +2334,10 @@ const Page = () => {
                                     fontSize: '14px',
                                 }}
                             >
-                                <CustomNoRowsOverlay/>
+                                <CustomNoRowsOverlay
+                                    text="Sorry, no results found."
+                                    description="Try modifying your filters to find what you are looking for."
+                                />
                             </Stack>
                         )}
                     </Scrollbar>
@@ -2358,6 +2369,7 @@ const Page = () => {
                         handleClose();
                         setDialogOpen(true);
                     }}
+                    disabled={selectedFileIdForDeletion ? !mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.canDelete : false}
                 >
                     Delete
                 </MenuItem>
@@ -2380,6 +2392,7 @@ const Page = () => {
                         cardMenuClose();
                         setDialogOpen(true);
                     }}
+                    disabled={selectedFileIdForDeletion ? !mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.canDelete : false}
                 >
                     Delete
                 </MenuItem>
@@ -2429,14 +2442,29 @@ const Page = () => {
                     const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
                     const hasFolder = selectedItems.some((item: any) => item.isFolder === true);
                     const hasFile = selectedItems.some((item: any) => item.isFolder !== true);
+                    const hasNonDeletable = selectedItems.some((item: any) => item.canDelete === false);
+
+                    if (hasNonDeletable) {
+                        return 'Some of the selected folders/files cannot be deleted. Please review your selection and try again.';
+                    }
 
                     if (hasFolder && hasFile) return 'Are you sure you want to delete the selected items?';
                     if (hasFolder)
                         return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected folders?' : 'Are you sure you want to delete the selected folder?';
                     return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?';
                 })()}
-                button1Text={'No'}
-                button2Text={'Yes'}
+                button1Text={(() => {
+                    const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+                    const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+                    const hasNonDeletable = selectedItems.some((item: any) => item.canDelete === false);
+                    return hasNonDeletable ? 'OK' : 'No';
+                })()}
+                button2Text={(() => {
+                    const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+                    const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+                    const hasNonDeletable = selectedItems.some((item: any) => item.canDelete === false);
+                    return hasNonDeletable ? undefined : 'Yes';
+                })()}
                 Button1={() => {
                     setFolderDialogOpen(false);
                 }}
