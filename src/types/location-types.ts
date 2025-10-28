@@ -286,8 +286,7 @@ export class LocationCategoryCreationResponseDTO {
 
 // Location Data API Types
 
-export interface LocationGridRequest extends SearchQuerySkeleton {
-}
+export interface LocationGridRequest extends SearchQuerySkeleton {}
 
 export interface LocationGridResponse {
   data: LocationGridItem[];
@@ -759,8 +758,7 @@ export enum CoreFieldDefaultIds {
 export class LocationMediaListDTO {
   folders?: Folder[];
 
-  constructor() {
-  }
+  constructor() {}
 }
 
 export interface Folder {
@@ -787,8 +785,7 @@ export class LocationMediaResponseDTO {
   pageSize?: number;
   totalPages?: number;
 
-  constructor() {
-  }
+  constructor() {}
 }
 
 export interface MediaItem {
@@ -797,6 +794,7 @@ export interface MediaItem {
   fileType?: string;
   fileSizeBytes?: number;
   formattedSize?: string;
+  objectName?: string;
   uploadedAt?: Date;
   uploadedBy?: string;
   folderName?: string;
@@ -805,4 +803,36 @@ export interface MediaItem {
   isPreviewable?: boolean;
   thumbnailUrl?: string;
   downloadUrl?: string;
+}
+
+export class LocationUploadMediaRequestDTO {
+  files?: UploadingFile[];
+}
+
+export interface UploadingFile {
+  objectName?:    string;
+  objectPath?:    string;
+  fileName?:      string;
+  contentType?:   string;
+  fileSizeBytes?: number;
+  folderId?:      null;
+  description?:   null;
+}
+
+
+
+export class LocationUploadMediaResponseDTO {
+  totalFiles?: number;
+  successCount?: number;
+  failureCount?: number;
+  savedFiles?: FileResponse[];
+  failedFiles?: FileResponse[];
+}
+
+export class FileResponse {
+  mediaFileId?: string | null;
+  fileName?: string;
+  objectName?: string;
+  uploadedAt?: string;
+  error?: string;
 }

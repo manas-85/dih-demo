@@ -32,7 +32,8 @@ import {
   LocationDetailsDTO,
   ExportLocationsRequest,
   ExportLocationsResponse,
-  ExportJobStatusResponse, LocationMediaListDTO, LocationMediaResponseDTO,
+  ExportJobStatusResponse, LocationMediaListDTO, LocationMediaResponseDTO, LocationUploadMediaRequest,
+  LocationUploadMediaResponseDTO, LocationUploadMediaRequestDTO,
 } from '@/types/location-types';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
 
@@ -960,12 +961,13 @@ class LocationsApi {
 
 
   /**
-   * 
+   *
    * @param request
    * @param locationId
+   * @param locationFolderId
    * @constructor
    */
-  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string): Promise<LocationMediaResponseDTO> {
+  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string, locationFolderId?: string): Promise<LocationMediaResponseDTO> {
     return new Promise(async (resolve, reject) => {
       try {
 
@@ -973,9 +975,44 @@ class LocationsApi {
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid`, apiVersion);
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid?folderId=${locationFolderId}`, apiVersion);
+        // const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid`, apiVersion);
+
 
         const data = await handleApiCall<LocationMediaResponseDTO | any>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          }),
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+
+  /**
+   *
+   * @param request
+   * @param currentLocationId
+   * @constructor
+   */
+  async PostLocationMedia(request?: LocationUploadMediaRequestDTO, currentLocationId?:string) {
+    return new Promise(async (resolve, reject) => {
+      try {
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files/batch`, apiVersion);
+        
+
+
+        const data = await handleApiCall<LocationUploadMediaResponseDTO | any>(() =>
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
