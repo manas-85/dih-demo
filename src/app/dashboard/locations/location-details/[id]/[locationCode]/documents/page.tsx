@@ -746,6 +746,7 @@ const Page = () => {
             <Button
               onClick={handleCreateFolder}
               variant='contained'
+              disabled={!folderName.trim()}
             >
               Create
             </Button>
