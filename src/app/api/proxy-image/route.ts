@@ -59,7 +59,25 @@ export async function GET(request: NextRequest) {
     const imageBuffer = await response.arrayBuffer();
 
     // Get the content type from the upstream response
-    const contentType = response.headers.get('content-type') || 'image/png';
+    let contentType = response.headers.get('content-type');
+
+    // If no content-type header or it's generic, try to detect from URL
+    if (!contentType || contentType === 'application/octet-stream') {
+      const urlLower = imageUrl.toLowerCase();
+      const detectedType =
+        urlLower.endsWith('.svg') ? 'image/svg+xml' :
+        urlLower.endsWith('.png') ? 'image/png' :
+        urlLower.endsWith('.jpg') || urlLower.endsWith('.jpeg') ? 'image/jpeg' :
+        urlLower.endsWith('.gif') ? 'image/gif' :
+        urlLower.endsWith('.webp') ? 'image/webp' :
+        urlLower.endsWith('.pdf') ? 'application/pdf' :
+        'application/octet-stream';
+
+      if (detectedType !== 'application/octet-stream') {
+        console.log(`Content-Type detected from URL: ${detectedType} for ${imageUrl}`);
+        contentType = detectedType;
+      }
+    }
 
     // Return the image with appropriate headers
     return new NextResponse(imageBuffer, {
