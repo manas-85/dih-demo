@@ -286,7 +286,8 @@ export class LocationCategoryCreationResponseDTO {
 
 // Location Data API Types
 
-export interface LocationGridRequest extends SearchQuerySkeleton {}
+export interface LocationGridRequest extends SearchQuerySkeleton {
+}
 
 export interface LocationGridResponse {
   data: LocationGridItem[];
@@ -758,7 +759,8 @@ export enum CoreFieldDefaultIds {
 export class LocationMediaListDTO {
   folders?: Folder[];
 
-  constructor() {}
+  constructor() {
+  }
 }
 
 export interface Folder {
@@ -785,7 +787,8 @@ export class LocationMediaResponseDTO {
   pageSize?: number;
   totalPages?: number;
 
-  constructor() {}
+  constructor() {
+  }
 }
 
 export interface MediaItem {
@@ -803,6 +806,21 @@ export interface MediaItem {
   isPreviewable?: boolean;
   thumbnailUrl?: string;
   downloadUrl?: string;
+
+  isFolder?: boolean;
+
+  description?: null | string;
+
+  mediaSourceType?: null | string;
+  sourceType?: null | string;
+  fileTypeDisplay?: null | string;
+  canDelete?: boolean;
+  locationId?: string;
+  createdAt?: string;
+  updatedAt?: null;
+  createdBy?: string;
+  updatedBy?: null;
+  sortOrder?: number;
 }
 
 export class LocationUploadMediaRequestDTO {
@@ -810,15 +828,14 @@ export class LocationUploadMediaRequestDTO {
 }
 
 export interface UploadingFile {
-  objectName?:    string;
-  objectPath?:    string;
-  fileName?:      string;
-  contentType?:   string;
+  objectName?: string;
+  objectPath?: string;
+  fileName?: string;
+  contentType?: string;
   fileSizeBytes?: number;
-  folderId?:      string | null;
-  description?:   string;
+  folderId?: string | null;
+  description?: string;
 }
-
 
 
 export class LocationUploadMediaResponseDTO {
@@ -847,17 +864,17 @@ export interface LocationDeleteMediaRequestDTO {
 
 
 export interface LocationDeleteDirectoryResponseDTO {
-    totalFolders?:           number;
-    deletedFoldersCount?:    number;
-    totalDeletedFilesCount?: number;
-    deletedFolders?:         DeletedFolder[];
-    errors?:                 string[];
+  totalFolders?: number;
+  deletedFoldersCount?: number;
+  totalDeletedFilesCount?: number;
+  deletedFolders?: DeletedFolder[];
+  errors?: string[];
 }
 
 export interface DeletedFolder {
-    folderId?:               string;
-    folderName?:             string;
-    deletedFilesCount?:      number;
-    deletedSubfoldersCount?: number;
+  folderId?: string;
+  folderName?: string;
+  deletedFilesCount?: number;
+  deletedSubfoldersCount?: number;
 }
 

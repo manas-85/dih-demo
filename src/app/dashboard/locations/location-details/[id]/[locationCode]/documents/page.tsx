@@ -483,6 +483,8 @@ const Page = () => {
   const [currentLocationId, setCurrentLocationId] = React.useState<string | null>(params?.id as string);
   const [currentLocationCode, setCurrentLocationCode] = React.useState<string | null>(params?.locationCode as string);
   const [mediaFolders, setMediaFolders] = React.useState<Folder[]>([]);
+  const [filteredMediaFolders, setFilteredMediaFolders] = React.useState<Folder[]>([]);
+  const [searchValue, setSearchValue] = React.useState('');
   const [isLoadingData, setIsLoadingData] = React.useState(false);
 
   // Determine if pagination should be shown
@@ -498,6 +500,7 @@ const Page = () => {
         const response = await locationsApi.FetchMediaFolders(currentLocationId);
         if (response.folders) {
           setMediaFolders(response.folders);
+          setFilteredMediaFolders(response.folders);
         }
       } catch (error) {
         console.error('Error fetching media folders:', error);
@@ -509,6 +512,33 @@ const Page = () => {
 
     fetchMediaFolders();
   }, [currentLocationId]);
+
+  // Handle client-side search filtering
+  const handleSearchFilter = (searchTerm: string) => {
+    setSearchValue(searchTerm);
+
+    if (!searchTerm.trim()) {
+      setFilteredMediaFolders(mediaFolders);
+    } else {
+      const lowered = searchTerm.toLowerCase();
+      const filtered = mediaFolders.filter(folder => {
+        const displayName = (folder as any).displayName?.toString().toLowerCase() || '';
+        const folderType = (folder as any).folderType?.toString().toLowerCase() || '';
+        const lastUpdatedBy = (folder as any).lastUpdatedBy?.toString().toLowerCase() || '';
+        return displayName.includes(lowered) || folderType.includes(lowered) || lastUpdatedBy.includes(lowered);
+      });
+      setFilteredMediaFolders(filtered);
+    }
+  };
+
+  // Keep filtered list in sync if base data changes and search is active
+  useEffect(() => {
+    if (!searchValue.trim()) {
+      setFilteredMediaFolders(mediaFolders);
+    } else {
+      handleSearchFilter(searchValue);
+    }
+  }, [mediaFolders]);
 
   useEffect(() => {
     const initialColors = mediaFolders.map((row, index) => ({
@@ -563,7 +593,7 @@ const Page = () => {
           }}
         >
           <StyledDataGrid
-            rows={mediaFolders}
+            rows={filteredMediaFolders}
             columns={columns}
             loading={isLoadingData}
             density={density}
@@ -607,7 +637,11 @@ const Page = () => {
                 RowSelectionModel: rowSelectionModel,
                 showEllipsisMenuButton: false,
                 showEllipsisButton: false,
-                showFilterButton: false,
+                showFilterButton: true,
+                showSearchBar: true,
+                searchPlaceholder: 'Search',
+                enableRealTimeFiltering: false,
+                onSearchSubmit: (value: string) => handleSearchFilter(value),
                 menuItems: [
                   {
                     text: 'Change Status',

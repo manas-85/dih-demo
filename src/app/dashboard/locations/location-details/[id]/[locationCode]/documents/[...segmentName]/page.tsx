@@ -1138,7 +1138,9 @@ const Page = () => {
 
       // Create a temporary anchor element to trigger download
       const link = document.createElement('a');
-      link.href = downloadUrl;
+
+      link.href = getProxyImageUrlFromParts(environmentPassing, downloadUrl);
+
       link.download = (file as any).fileName || (file as any).title || 'download';
       link.target = '_blank';
       document.body.appendChild(link);
