@@ -2,6 +2,7 @@
 
 import { Box, Typography, Paper, IconButton, Tooltip } from '@mui/material';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
@@ -10,12 +11,27 @@ import { faExternalLinkAlt, faRefresh, faExpand, faCompress } from '@fortawesome
 
 const Page = () => {
   const { setComponent } = useUI<UiContextType>();
+  const searchParams = useSearchParams();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Get module from URL params (e.g., ?module=Athena+Insight)
+  const module = searchParams.get('module') || 'Athena Insight';
+
+  // Map module names to display titles
+  const getModuleTitle = (moduleName: string) => {
+    const titleMap: { [key: string]: string } = {
+      'Athena Insight': 'Augment Insight',
+      'Athenahub': 'Augment Hub',
+      'Asset Detection': 'Assets Detection',
+      'Safety Detection': 'Safety Detection',
+    };
+    return titleMap[moduleName] || 'AI Platform';
+  };
+
   useEffect(() => {
-    setComponent(<NavInfo title='AI Platform' showProjectInfo={false} />);
-  }, [setComponent]);
+    setComponent(<NavInfo title={getModuleTitle(module)} showProjectInfo={false} />);
+  }, [setComponent, module]);
 
   const handleRefresh = () => {
     const iframe = document.getElementById('ai-platform-iframe') as HTMLIFrameElement;
@@ -25,7 +41,8 @@ const Page = () => {
   };
 
   const handleOpenExternal = () => {
-    window.open('https://platform.augmentgroup.ai', '_blank');
+    // Open external URL with module parameter
+    window.open(`http://localhost:5000/Dashboard?module=${encodeURIComponent(module)}`, '_blank');
   };
 
   const toggleFullscreen = () => {
@@ -36,6 +53,9 @@ const Page = () => {
     setIsLoading(false);
   };
 
+  // Construct iframe URL with module parameter
+  const iframeUrl = `http://localhost:5000/Dashboard?embedded=true&source=dashboard&module=${encodeURIComponent(module)}`;
+  console.log("********* iframeUrl *********", iframeUrl);
   return (
     <Box
       component='main'
@@ -147,7 +167,7 @@ const Page = () => {
       >
         <iframe
           id='ai-platform-iframe'
-          src='http://localhost:5000/Dashboard?embedded=true&source=dashboard'
+          src={iframeUrl}
           onLoad={handleIframeLoad}
           style={{
             width: '100%',

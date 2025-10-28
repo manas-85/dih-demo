@@ -132,15 +132,15 @@ export const useSectionsManager = () => {
             </SvgIcon>
           ),
         },
-        {
-          title: 'AI Platform',
-          path: paths.dashboard.aiPlatform,
-          icon: (
-            <SvgIcon fontSize="small">
-              <FontAwesomeIcon icon={faGlobe} />
-            </SvgIcon>
-          ),
-        }
+        // {
+        //   title: 'AI Platform',
+        //   path: paths.dashboard.aiPlatform,
+        //   icon: (
+        //     <SvgIcon fontSize="small">
+        //       <FontAwesomeIcon icon={faGlobe} />
+        //     </SvgIcon>
+        //   ),
+        // }
       );
     }
 

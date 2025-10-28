@@ -108,8 +108,10 @@ const Page = () => {
     const jwtToken = getJwtToken();
     const userData = getUserDataFromCookie();
 
-    // Determine API endpoint based on user email
+    
     let apiUrl = 'http://localhost:5000/m1/ask';
+    //let apiUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
+    console.log('********* apiUrl *********', process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL);
     //let apiUrl = 'https://platform.augmentgroup.ai/m1/ask';
     if (userData?.email === 'pg@getfieldforce.com' || userData?.email === 'pg@augmentgroup.ai') {
       apiUrl = 'http://localhost:5000/m1_pg/ask';
