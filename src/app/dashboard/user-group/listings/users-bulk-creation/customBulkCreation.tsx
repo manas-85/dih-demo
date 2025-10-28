@@ -270,18 +270,18 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       [rowId]: { mode: GridRowModes.View },
     }));
 
-    // Move to next row in same column
-    const nextRowId = getNextRowId(rowId, 'down');
+    // Move to next field in same row
+    const nextField = getNextEditableField(field, 'next');
     
-    // If we're already at the last row, stay in the same row but move to the next field
-    if (nextRowId === rowId) {
-      const nextField = getNextEditableField(field, 'next');
-      setFocusedCell({ rowId, field: nextField });
+    // If we're at the last field, move to the first field of the next row
+    if (nextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
+      const nextRowId = getNextRowId(rowId, 'down');
+      setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
     } else {
-      // Otherwise move to the next row in the same column
-      setFocusedCell({ rowId: nextRowId, field });
+      // Otherwise move to the next field in the same row
+      setFocusedCell({ rowId, field: nextField });
     }
-  }, [getNextRowId, getNextEditableField]);
+  }, [getNextRowId, getNextEditableField, editableFields]);
 
   // Open delete confirmation dialog
   const handleDeleteRow = useCallback((rowId: string | number) => {
@@ -422,23 +422,23 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           const currentRowMode = rowModesModel[rowId];
 
           if (currentRowMode?.mode === GridRowModes.Edit) {
-            // Commit current edit and move down
+            // Commit current edit and move to next cell in the same row
             handleCellCommit(rowId, field);
             
-            // Get the next row ID
-            const nextRowId = getNextRowId(rowId, 'down');
+            // Get the next field in the same row
+            const nextField = getNextEditableField(field, 'next');
             
             // Wait for the commit to complete before focusing the next cell
             setTimeout(() => {
-              // If we're at the last row, move to the next field in the same row
-              if (nextRowId === rowId) {
-                const nextField = getNextEditableField(field, 'next');
+              // If we're at the last field, move to the first field of the next row
+              if (nextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
+                const nextRowId = getNextRowId(rowId, 'down');
+                setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
+                handleCellEdit(nextRowId, editableFields[0]);
+              } else {
+                // Otherwise move to the next field in the same row
                 setFocusedCell({ rowId, field: nextField });
                 handleCellEdit(rowId, nextField);
-              } else {
-                // Otherwise move to the next row in the same column
-                setFocusedCell({ rowId: nextRowId, field });
-                handleCellEdit(nextRowId, field);
               }
             }, 0);
           } else {
