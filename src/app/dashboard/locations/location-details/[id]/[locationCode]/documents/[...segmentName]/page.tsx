@@ -1066,8 +1066,18 @@ const Page = () => {
                 mediaFileIds: [selectedFileIdForDeletion],
             };
 
-            await locationsApi.DeleteLocationMedia(request, locationId);
-            showSnackbar('success', 'File deleted successfully');
+            const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+            // Check if there are errors in the response
+            if (response?.errors && response.errors.length > 0) {
+                // Concatenate all error messages
+                const errorMessage = response.errors.join(', ');
+                showSnackbar('error', errorMessage);
+            } else {
+                // Success case - no errors
+                showSnackbar('success', 'File deleted successfully');
+            }
+
             setDialogOpen(false);
             setSelectedFileIdForDeletion(null);
 
@@ -1101,11 +1111,19 @@ const Page = () => {
                 mediaFileIds: selectedGalleryItems.map(id => String(id)),
             };
 
-            await locationsApi.DeleteLocationMedia(request, locationId);
+            const response = await locationsApi.DeleteLocationMedia(request, locationId);
 
-            const fileCount = selectedGalleryItems.length;
-            const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
-            showSnackbar('success', successMessage);
+            // Check if there are errors in the response
+            if (response?.errors && response.errors.length > 0) {
+                // Concatenate all error messages
+                const errorMessage = response.errors.join(', ');
+                showSnackbar('error', errorMessage);
+            } else {
+                // Success case - no errors
+                const fileCount = selectedGalleryItems.length;
+                const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
+                showSnackbar('success', successMessage);
+            }
 
             setFolderDialogOpen(false);
             setSelectedGalleryItems([]);

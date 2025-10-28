@@ -827,6 +827,9 @@ export class LocationUploadMediaResponseDTO {
   failureCount?: number;
   savedFiles?: FileResponse[];
   failedFiles?: FileResponse[];
+  deletedCount?: number;
+  deletedFileIds?: string[];
+  errors?: string[];
 }
 
 export class FileResponse {
