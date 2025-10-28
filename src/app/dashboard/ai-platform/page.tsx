@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faExternalLinkAlt, faRefresh, faExpand, faCompress } from '@fortawesome/pro-light-svg-icons';
 
 const Page = () => {
+  const AugmentChatbotUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
   const { setComponent } = useUI<UiContextType>();
   const searchParams = useSearchParams();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -42,7 +43,7 @@ const Page = () => {
 
   const handleOpenExternal = () => {
     // Open external URL with module parameter
-    window.open(`http://localhost:5000/Dashboard?module=${encodeURIComponent(module)}`, '_blank');
+    window.open(`${AugmentChatbotUrl}/Dashboard?module=${encodeURIComponent(module)}`, '_blank');
   };
 
   const toggleFullscreen = () => {
@@ -54,7 +55,7 @@ const Page = () => {
   };
 
   // Construct iframe URL with module parameter
-  const iframeUrl = `http://localhost:5000/Dashboard?embedded=true&source=dashboard&module=${encodeURIComponent(module)}`;
+  const iframeUrl = `${AugmentChatbotUrl}/Dashboard?embedded=true&source=dashboard&module=${encodeURIComponent(module)}`;
   console.log("********* iframeUrl *********", iframeUrl);
   return (
     <Box

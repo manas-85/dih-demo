@@ -124,14 +124,14 @@ export const useSectionsManager = () => {
     if (showAIFeatures) {
       items.push(
         {
-          title: 'AI Augment',
+          title: 'AI Agents',
           path: paths.dashboard.aiAugment,
           icon: (
-            <SvgIcon fontSize="small">
+            <SvgIcon fontSize='small'>
               <FontAwesomeIcon icon={faBrain} />
             </SvgIcon>
           ),
-        },
+        }
         // {
         //   title: 'AI Platform',
         //   path: paths.dashboard.aiPlatform,

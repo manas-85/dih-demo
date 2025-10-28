@@ -52,6 +52,7 @@ const aiFeatures = [
 ];
 
 const Page = () => {
+  const AugmentChatbotUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
   const [isAuthenticating, setIsAuthenticating] = useState(true);
@@ -79,7 +80,7 @@ const Page = () => {
         // Step 1: Check if session exists
         let sessionData: any = { authenticated: false };
         try {
-          const sessionResponse = await fetch('http://localhost:5000/session-data', {
+          const sessionResponse = await fetch(`${AugmentChatbotUrl}/session-data`, {
             credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
@@ -106,10 +107,9 @@ const Page = () => {
            
             throw new Error('No authentication token found. Please log in again.');
           }
-          //const apiUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
-          const apiUrl = "http://localhost:5000";
           
-          const oauthResponse = await fetch(`${apiUrl}/auth-token-login`, {
+          
+          const oauthResponse = await fetch(`${AugmentChatbotUrl}/auth-token-login`, {
             method: 'POST',
             credentials: 'include',
             headers: {
