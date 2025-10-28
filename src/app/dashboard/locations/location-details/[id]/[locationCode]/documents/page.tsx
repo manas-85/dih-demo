@@ -340,6 +340,8 @@ const Page = () => {
   const [openUploadDrawer, setOpenUploadDrawer] = React.useState(false);
   const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
   const [folderName, setFolderName] = React.useState('');
+  const [selectedFolderIds, setSelectedFolderIds] = React.useState<string[]>([]);
+  const [selectedFolderId, setSelectedFolderId] = React.useState<string | null>(null);
 
   const uploadDrawerOpen = () => {
     setOpenUploadDrawer(true);
@@ -389,6 +391,61 @@ const Page = () => {
     } catch (error) {
       console.error('Error creating folder:', error);
       showSnackbar('error', 'Failed to create folder');
+    }
+  };
+
+  const handleDeleteFolder = async (folderId: string) => {
+    try {
+      const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
+      
+      // Check if response has errors
+      if (response.errors && response.errors.length > 0) {
+        showSnackbar('error', response.errors.join(', '));
+        return;
+      }
+      
+      showSnackbar('success', 'Folder deleted successfully');
+      
+      // Refetch the folder data
+      const folderResponse = await locationsApi.FetchMediaFolders(currentLocationId);
+      if (folderResponse.folders) {
+        setMediaFolders(folderResponse.folders);
+      }
+    } catch (error) {
+      console.error('Error deleting folder:', error);
+      showSnackbar('error', 'Failed to delete folder');
+    }
+  };
+
+  const handleDeleteMultipleFolders = async (folderIds: string[]) => {
+    try {
+      // Delete folders one by one
+      for (const folderId of folderIds) {
+        const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
+        
+        // Check if response has errors
+        if (response.errors && response.errors.length > 0) {
+          showSnackbar('error', response.errors.join(', '));
+          return;
+        }
+      }
+      
+      const isPlural = folderIds.length > 1;
+      showSnackbar('success', `Selected folder${isPlural ? 's' : ''} deleted successfully`);
+      
+      // Refetch the folder data
+      const folderResponse = await locationsApi.FetchMediaFolders(currentLocationId);
+      if (folderResponse.folders) {
+        setMediaFolders(folderResponse.folders);
+      }
+      
+      // Clear selection
+      setSelectedFolderIds([]);
+      setRowSelectionModel(false);
+    } catch (error) {
+      console.error('Error deleting folders:', error);
+      const isPlural = folderIds.length > 1;
+      showSnackbar('error', `Failed to delete folder${isPlural ? 's' : ''}`);
     }
   };
 
@@ -572,7 +629,11 @@ const Page = () => {
                   showSnackbar('success', 'The selected folder(s) downloaded successfully.');
                 },
                 onTrashButtonClick: () => {
-                  setFolderDialogOpen(true);
+                  if (selectedFolderIds.length > 0) {
+                    setFolderDialogOpen(true);
+                  } else {
+                    showSnackbar('error', 'Please select folder(s) to delete');
+                  }
                 },
                 customMenuButtonProps: {
                   buttonText: 'Upload',
@@ -611,6 +672,7 @@ const Page = () => {
             onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel?.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+                setSelectedFolderIds(newRowSelectionModel || []);
               }
             }}
           />
@@ -638,6 +700,7 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
+            setSelectedFolderId(params.row.id);
             setDialogOpen(true);
           }}
         >
@@ -656,9 +719,12 @@ const Page = () => {
         Button1={() => {
           setDialogOpen(false);
         }}
-        Button2={() => {
-          showSnackbar('error', 'The selected folder deleted successfully.');
-          setDialogOpen(false);
+        Button2={async () => {
+          if (selectedFolderId) {
+            await handleDeleteFolder(selectedFolderId);
+            setDialogOpen(false);
+            setSelectedFolderId(null);
+          }
         }}
       />
 
@@ -667,16 +733,18 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={'Delete Folder?'}
-        content={'Are you sure you want to delete the selected folder(s)?'}
+        title={selectedFolderIds.length === 1 ? 'Delete Folder?' : 'Delete Folders?'}
+        content={selectedFolderIds.length === 1 ? 'Are you sure you want to delete the selected folder?' : 'Are you sure you want to delete the selected folders?'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
           setFolderDialogOpen(false);
         }}
-        Button2={() => {
-          showSnackbar('error', 'The selected folder(s) deleted successfully.');
-          setFolderDialogOpen(false);
+        Button2={async () => {
+          if (selectedFolderIds.length > 0) {
+            await handleDeleteMultipleFolders(selectedFolderIds);
+            setFolderDialogOpen(false);
+          }
         }}
       />
 
