@@ -98,6 +98,7 @@ import AdvancedFiltersPanel, {
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import env from '@/utils/environment';
 import { storageApi } from '@/app/api/storage';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 
 type AppliedFilters = {
   //title: string[];
@@ -636,7 +637,11 @@ const Page = () => {
                             justifyItems: 'center',
                           }}
                         >
-                          <img style={{ minHeight: '26px' }} src={params.row.thumbnailUrl || params.row.downloadUrl} alt='Centered Image' />
+                          <img
+                            style={{ minHeight: '26px' }}
+                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
+                            alt='Centered Image'
+                          />
                         </Stack>
                       </Box>
                       <div>
