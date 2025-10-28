@@ -1,62 +1,62 @@
 'use client';
 
 import {
-    Box,
-    Card,
-    IconButton,
-    MenuItem,
-    Stack,
-    Menu,
-    Tooltip,
-    Typography,
-    Drawer,
-    DialogTitle,
-    DialogActions,
-    Button,
-    DialogContent,
-    Chip,
-    Dialog,
-    Skeleton,
-    SvgIcon,
-    Avatar,
-    TextField,
-    OutlinedInput,
-    InputAdornment,
-    Badge,
+  Box,
+  Card,
+  IconButton,
+  MenuItem,
+  Stack,
+  Menu,
+  Tooltip,
+  Typography,
+  Drawer,
+  DialogTitle,
+  DialogActions,
+  Button,
+  DialogContent,
+  Chip,
+  Dialog,
+  Skeleton,
+  SvgIcon,
+  Avatar,
+  TextField,
+  OutlinedInput,
+  InputAdornment,
+  Badge,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
-import React, {useCallback, useState, useEffect, useRef, useMemo} from 'react';
-import {Scrollbar} from 'src/components/scrollbar';
-import {useRouter} from 'src/lib/hooks/use-router';
-import {useParams} from 'next/navigation';
+import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
+import { Scrollbar } from 'src/components/scrollbar';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { useParams } from 'next/navigation';
 import Link from '@mui/material/Link';
-import {GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel} from '@mui/x-data-grid-pro';
-import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
+import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-    faArrowDownToLine,
-    faEllipsisStrokeVertical,
-    faTrash,
-    faXmark,
-    faArrowUpFromBracket,
-    faFolder,
-    faFiles,
-    faFile,
-    faMagnifyingGlass,
-    faList,
-    faPlus,
-    faGrid,
+  faArrowDownToLine,
+  faEllipsisStrokeVertical,
+  faTrash,
+  faXmark,
+  faArrowUpFromBracket,
+  faFolder,
+  faFiles,
+  faFile,
+  faMagnifyingGlass,
+  faList,
+  faPlus,
+  faGrid,
 } from '@fortawesome/pro-light-svg-icons';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import {paths} from 'src/paths';
+import { paths } from 'src/paths';
 import NextLink from 'next/link';
-import {RouterLink} from 'src/components/router-link';
+import { RouterLink } from 'src/components/router-link';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
-import {useMounted} from 'src/lib/hooks/use-mounted';
-import {useUI} from 'src/lib/hooks/use-ui';
-import {UiContextType} from 'src/providers/ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui';
 import LightGallery from 'lightgallery/react';
-import {useLoadingDelay} from 'src/custom-hooks/useLoadingDelay';
+import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 // import styles
@@ -67,1522 +67,1541 @@ import 'lightgallery/css/lg-thumbnail.css';
 // import plugins if you need
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
-import {
-    AvatarBackgroundColor,
-    getColorByIndex,
-    getLighterColorByIndex
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
-import {dataGridStylesMediaView} from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { dataGridStylesMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
-    CustomNoResultOverlay,
-    CustomNoRowsOverlay,
-    StyledDataGrid,
-    formatCustomCompleteDate,
-    formatCustomTime,
+  CustomNoResultOverlay,
+  CustomNoRowsOverlay,
+  StyledDataGrid,
+  formatCustomCompleteDate,
+  formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
-import {CustomToolbar} from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import {
-    DocRows
-} from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/[...segmentName]/RowData/media-project-row-data';
+import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import { DocRows } from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/[...segmentName]/RowData/media-project-row-data';
 
-import type {File} from 'src/components/file-dropzone';
-import {FileDropzone} from 'src/components/file-dropzone';
+import type { File } from 'src/components/file-dropzone';
+import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
-import {locationsApi} from '@/app/api/locations';
-import {SearchQuerySkeletonRequest} from '@/types/mui-grid-types';
-import {LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO} from '@/types/location-types';
+import { locationsApi } from '@/app/api/locations';
+import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
+import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO } from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
-import {useTheme} from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import AdvancedFiltersPanel, {
-    AdvancedFiltersPanelRef,
-    FilterCategoryMapping,
-    QuickFilterType,
-    filterHeaderType,
+  AdvancedFiltersPanelRef,
+  FilterCategoryMapping,
+  QuickFilterType,
+  filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import env from '@/utils/environment';
-import {storageApi} from '@/app/api/storage';
+import { storageApi } from '@/app/api/storage';
 
 type AppliedFilters = {
-    //title: string[];
-    task: string[];
-    project: string[];
-    uploadedBy: string[];
-    'uploadDate&Time': Date | null;
+  //title: string[];
+  task: string[];
+  project: string[];
+  uploadedBy: string[];
+  'uploadDate&Time': Date | null;
 };
 
 // Custom debounce hook for filter operations
 const useDebouncedCallback = (callback: Function, delay: number) => {
-    const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
-    const callbackRef = useRef(callback);
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
 
-    useEffect(() => {
-        callbackRef.current = callback;
-    }, [callback]);
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
 
-    const debouncedCallback = useCallback(
-        (...args: any[]) => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
 
-            timeoutRef.current = setTimeout(() => {
-                callbackRef.current(...args);
-            }, delay);
-        },
-        [delay]
-    );
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
 
-    useEffect(() => {
-        return () => {
-            if (timeoutRef.current) {
-                clearTimeout(timeoutRef.current);
-            }
-        };
-    }, []);
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
-    return debouncedCallback;
+  return debouncedCallback;
 };
 
 const Page = () => {
-    const router = useRouter();
-    const params = useParams();
-    debugger;
-    const environmentPassing = env.api().baseUrl;
-    const locationId = params.id as string;
-    const locationCode = params.locationCode as string;
-    const locationFolderId = params.segmentName.toLocaleString();
+  const router = useRouter();
+  const params = useParams();
+  debugger;
+  const environmentPassing = env.api().baseUrl;
+  const locationId = params.id as string;
+  const locationCode = params.locationCode as string;
+  const locationFolderId = params.segmentName.toLocaleString();
 
-    const loading = useLoadingDelay(1000);
-    const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
-    const {showSnackbar} = useUI();
-    const theme = useTheme();
-    const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
-    const [isDialogOpen, setDialogOpen] = useState(false);
-    const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
-    const openProjectBtn = Boolean(anchorProjectBtn);
-    const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
+  const loading = useLoadingDelay(1000);
+  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const { showSnackbar } = useUI();
+  const theme = useTheme();
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const [isDialogOpen, setDialogOpen] = useState(false);
+  const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
+  const openProjectBtn = Boolean(anchorProjectBtn);
+  const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
 
-    const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-    const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
+  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
 
-    const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-    const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
+  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
-    const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-    const [isFilterActive, setFilterActive] = React.useState(true);
+  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
+  const [isFilterActive, setFilterActive] = React.useState(true);
 
-    const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
-    // Server-side State Management
-    const [mediaData, setMediaData] = useState<MediaItem[]>([]);
-    const [isLoadingMedia, setIsLoadingMedia] = useState(false);
-    const [totalCount, setTotalCount] = useState(0);
-    const [totalPages, setTotalPages] = useState(0);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(100);
-    const [sortModel, setSortModel] = useState<GridSortModel>([]);
-    const [filterModel, setFilterModel] = useState<GridFilterModel>({items: []});
-    const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({items: []});
-    const [searchQuery, setSearchQuery] = useState<string>('');
-    const abortControllerRef = useRef<AbortController | null>(null);
+  // Server-side State Management
+  const [mediaData, setMediaData] = useState<MediaItem[]>([]);
+  const [isLoadingMedia, setIsLoadingMedia] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-    // Use server-based mediaData when available, fallback to DocRows
-    const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
+  // Use server-based mediaData when available, fallback to DocRows
+  const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
 
-    const imageDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Image');
-    const documentDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Document');
-    const videosDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Videos');
+  const imageDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Image');
+  const documentDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Document');
+  const videosDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Videos');
 
-    const date = new Date('10/23/2023');
-    const formatDate = formatCustomCompleteDate(date, storedDateFormat);
-    const formatTime = formatCustomTime('04:48 PM', storedTimeFormat);
-    console.log('formatDate', formatDate);
-    console.log('formatTime', formatTime);
+  const date = new Date('10/23/2023');
+  const formatDate = formatCustomCompleteDate(date, storedDateFormat);
+  const formatTime = formatCustomTime('04:48 PM', storedTimeFormat);
+  console.log('formatDate', formatDate);
+  console.log('formatTime', formatTime);
 
-    const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
-    const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-    // const [title, setTitle] = useState<filterHeaderType[]>([]); // Specify the type here
-    const [task, setTask] = useState<filterHeaderType[]>([]);
-    const [project, setProject] = useState<filterHeaderType[]>([]);
-    const [uploadedBy, setUploadedBy] = useState<filterHeaderType[]>([]);
-    const [dateFilters, setDateFilters] = useState<{
-        [key: string]: Date | [Date | null, Date | null] | null;
-    }>({
-        'Upload Date & Time': null,
+  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
+  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+  // const [title, setTitle] = useState<filterHeaderType[]>([]); // Specify the type here
+  const [task, setTask] = useState<filterHeaderType[]>([]);
+  const [project, setProject] = useState<filterHeaderType[]>([]);
+  const [uploadedBy, setUploadedBy] = useState<filterHeaderType[]>([]);
+  const [dateFilters, setDateFilters] = useState<{
+    [key: string]: Date | [Date | null, Date | null] | null;
+  }>({
+    'Upload Date & Time': null,
+  });
+
+  const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
+    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
+  }>({
+    Task: [],
+    'Uploaded By': [], // Initially empty
+    Project: [], // Initially empty
+  });
+
+  //const [initialTitle, setInitialTitle] = useState<filterHeaderType[]>([]);
+  const [initialTask, setInitialTask] = useState<filterHeaderType[]>([]);
+  const [initialProject, setInitialProject] = useState<filterHeaderType[]>([]);
+  const [initialUploadedBy, setInitialUploadedBy] = useState<filterHeaderType[]>([]);
+  const [appliedFilters, setAppliedFilters] = useState({
+    //title: [],
+    task: [],
+    project: [],
+    uploadedBy: [],
+    'uploadDate&Time': null,
+  });
+
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters(prevFilters => ({
+      ...prevFilters,
+      [categoryName]: date, // Update the date or date range in the filters
+    }));
+  };
+  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
+    setSelectedDropdownValue(prevValues => ({
+      ...prevValues,
+      [categoryName]: newValue, // Update the selectedValue for the specific category
+    }));
+  };
+  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
+    // Title: {
+    //   name: 'Title',
+    //   items: title,
+    //   onChange: setTitle,
+    //   isExpanded: true,
+    //   fieldType: 'text', // Add field type
+    // },
+    Task: {
+      name: 'Task',
+      items: task,
+      onChange: setTask,
+      selectedDropdownValue: selectedDropdownValue['Task'], // Use selectedValues state
+      setSelectedDropdownValue: handleDropdownValueChange('Task'), // Use the generic handler
+      isExpanded: true,
+      fieldType: 'dropdown', // Add field type
+    },
+    Project: {
+      name: 'Project',
+      items: project,
+      onChange: setProject,
+      selectedDropdownValue: selectedDropdownValue['Project'], // Use selectedValues state
+      setSelectedDropdownValue: handleDropdownValueChange('Project'), // Use the generic handler
+      isExpanded: true,
+      fieldType: 'dropdown', // Add field type
+    },
+    'Uploaded By': {
+      name: 'Uploaded By',
+      items: uploadedBy,
+      onChange: setUploadedBy,
+      selectedDropdownValue: selectedDropdownValue['Uploaded By'], // Use selectedValues state
+      setSelectedDropdownValue: handleDropdownValueChange('Uploaded By'), // Use the generic handler
+      isExpanded: true,
+      fieldType: 'dropdown',
+    },
+    'Upload Date & Time': {
+      name: 'Upload Date & Time',
+      value: dateFilters['Upload Date & Time'], // Use dateFilters for this field
+      onChange: handleDateChange('Upload Date & Time'),
+      fieldType: 'dateTime', // Use 'date' to mark it as a date field
+    }, // No isExpanded for date fields
+  };
+
+  const customFilteredRows = useMemo(() => {
+    console.log('appliedFilters', appliedFilters);
+    return DocRows.filter(row => {
+      let matches = true;
+
+      // if (appliedFilters?.title?.length > 0) {
+      //   matches = matches && appliedFilters.title.some((title) => row.title === title);
+      // }
+      if (appliedFilters?.task?.length > 0) {
+        matches = matches && appliedFilters.task?.some(task => row.task === task);
+      }
+      if (appliedFilters?.project?.length > 0) {
+        matches = matches && appliedFilters.project?.some(project => row.project === project);
+      }
+      if (appliedFilters?.uploadedBy?.length > 0) {
+        matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
+      }
+      if (appliedFilters?.['uploadDate&Time']) {
+        // console.log('dateTime main', appliedFilters['date&Time']);
+        const rowDate = row?.date;
+        // Convert the row time to 24-hour format and create a combined DateTime object
+        const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
+        const [hours, minutes] = time24.split(':'); // Extract hours and minutes
+        const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
+
+        // Set the hours and minutes for combinedRowDateTime
+        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
+
+        // Parse the selected date and time from the filters
+        const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
+
+        if (!isNaN(selectedDateTime.getTime())) {
+          // Compare the date and time parts
+          matches =
+            matches &&
+            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
+            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
+            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
+            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
+            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
+        } else {
+          console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
+        }
+      }
+      return matches;
     });
+  }, [appliedFilters]);
 
-    const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-        [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
-    }>({
-        Task: [],
-        'Uploaded By': [], // Initially empty
-        Project: [], // Initially empty
-    });
+  useEffect(() => {
+    console.log('storedDateFormat', storedDateFormat);
+    console.log('storedTimeFormat', storedTimeFormat);
+  }, [storedDateFormat, storedTimeFormat]);
 
-    //const [initialTitle, setInitialTitle] = useState<filterHeaderType[]>([]);
-    const [initialTask, setInitialTask] = useState<filterHeaderType[]>([]);
-    const [initialProject, setInitialProject] = useState<filterHeaderType[]>([]);
-    const [initialUploadedBy, setInitialUploadedBy] = useState<filterHeaderType[]>([]);
-    const [appliedFilters, setAppliedFilters] = useState({
-        //title: [],
-        task: [],
-        project: [],
-        uploadedBy: [],
-        'uploadDate&Time': null,
-    });
-
-    const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-        setDateFilters(prevFilters => ({
-            ...prevFilters,
-            [categoryName]: date, // Update the date or date range in the filters
-        }));
-    };
-    const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-        setSelectedDropdownValue(prevValues => ({
-            ...prevValues,
-            [categoryName]: newValue, // Update the selectedValue for the specific category
-        }));
-    };
-    const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-        // Title: {
-        //   name: 'Title',
-        //   items: title,
-        //   onChange: setTitle,
-        //   isExpanded: true,
-        //   fieldType: 'text', // Add field type
-        // },
-        Task: {
-            name: 'Task',
-            items: task,
-            onChange: setTask,
-            selectedDropdownValue: selectedDropdownValue['Task'], // Use selectedValues state
-            setSelectedDropdownValue: handleDropdownValueChange('Task'), // Use the generic handler
-            isExpanded: true,
-            fieldType: 'dropdown', // Add field type
-        },
-        Project: {
-            name: 'Project',
-            items: project,
-            onChange: setProject,
-            selectedDropdownValue: selectedDropdownValue['Project'], // Use selectedValues state
-            setSelectedDropdownValue: handleDropdownValueChange('Project'), // Use the generic handler
-            isExpanded: true,
-            fieldType: 'dropdown', // Add field type
-        },
-        'Uploaded By': {
-            name: 'Uploaded By',
-            items: uploadedBy,
-            onChange: setUploadedBy,
-            selectedDropdownValue: selectedDropdownValue['Uploaded By'], // Use selectedValues state
-            setSelectedDropdownValue: handleDropdownValueChange('Uploaded By'), // Use the generic handler
-            isExpanded: true,
-            fieldType: 'dropdown',
-        },
-        'Upload Date & Time': {
-            name: 'Upload Date & Time',
-            value: dateFilters['Upload Date & Time'], // Use dateFilters for this field
-            onChange: handleDateChange('Upload Date & Time'),
-            fieldType: 'dateTime', // Use 'date' to mark it as a date field
-        }, // No isExpanded for date fields
-    };
-
-    const customFilteredRows = useMemo(() => {
-        console.log('appliedFilters', appliedFilters);
-        return DocRows.filter(row => {
-            let matches = true;
-
-            // if (appliedFilters?.title?.length > 0) {
-            //   matches = matches && appliedFilters.title.some((title) => row.title === title);
-            // }
-            if (appliedFilters?.task?.length > 0) {
-                matches = matches && appliedFilters.task?.some(task => row.task === task);
-            }
-            if (appliedFilters?.project?.length > 0) {
-                matches = matches && appliedFilters.project?.some(project => row.project === project);
-            }
-            if (appliedFilters?.uploadedBy?.length > 0) {
-                matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
-            }
-            if (appliedFilters?.['uploadDate&Time']) {
-                // console.log('dateTime main', appliedFilters['date&Time']);
-                const rowDate = row?.date;
-                // Convert the row time to 24-hour format and create a combined DateTime object
-                const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
-                const [hours, minutes] = time24.split(':'); // Extract hours and minutes
-                const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
-
-                // Set the hours and minutes for combinedRowDateTime
-                combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
-
-                // Parse the selected date and time from the filters
-                const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
-
-                if (!isNaN(selectedDateTime.getTime())) {
-                    // Compare the date and time parts
-                    matches =
-                        matches &&
-                        combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-                        combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-                        combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-                        combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-                        combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-                } else {
-                    console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
-                }
-            }
-            return matches;
-        });
-    }, [appliedFilters]);
-
-    useEffect(() => {
-        console.log('storedDateFormat', storedDateFormat);
-        console.log('storedTimeFormat', storedTimeFormat);
-    }, [storedDateFormat, storedTimeFormat]);
-
-    /* const onInit = () => {
+  /* const onInit = () => {
         //console.log('lightGallery has been initialized');
       }; */
 
-    const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
-        setAnchorProjectBtn(event.currentTarget);
-        setSelectedFileIdForDeletion(String(rowId));
-        const currentRow = document.querySelector('[data-id="' + rowId + '"]');
-        setTimeout(() => {
-            if (currentRow) {
-                currentRow.classList.add('Mui-hovered');
-            }
-        }, 0);
-    };
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
+    setAnchorProjectBtn(event.currentTarget);
+    setSelectedFileIdForDeletion(String(rowId));
+    const currentRow = document.querySelector('[data-id="' + rowId + '"]');
+    setTimeout(() => {
+      if (currentRow) {
+        currentRow.classList.add('Mui-hovered');
+      }
+    }, 0);
+  };
 
-    const handleClose = () => {
-        setAnchorProjectBtn(null);
-        const hoveredRow = document.querySelectorAll('.Mui-hovered');
-        hoveredRow.forEach(row => {
-            row.classList.remove('Mui-hovered');
-        });
-    };
-
-    const resetFilters = () => {
-        console.log('reset filters');
-        setAppliedFilters({
-            // title: [],
-            task: [],
-            project: [],
-            uploadedBy: [],
-            'uploadDate&Time': null,
-        });
-        // setTitle(initialTitle);
-        setTask(initialTask);
-        setProject(initialProject);
-        setUploadedBy(initialUploadedBy);
-
-        if (advancedFiltersPanelRef.current) {
-            console.log('clear all clicked');
-            // Call handleClearAll from AdvancedFiltersPanel
-            advancedFiltersPanelRef.current.handleClearAll();
-        }
-    };
-
-    const appliedFilterCount = useMemo(() => {
-        let count = 0;
-
-        Object.keys(appliedFilters).forEach(key => {
-            const filterValue = appliedFilters[key as keyof AppliedFilters];
-
-            if (Array.isArray(filterValue) && filterValue.length > 0) {
-                count += filterValue.length; // Count each individual filter in the array
-            } else if (filterValue && !Array.isArray(filterValue)) {
-                count += 1; // Count date or other non-array filters as 1
-            }
-        });
-        return count;
-    }, [appliedFilters]);
-
-    const onCustomFilterButtonClick = () => {
-        console.log('Custom button clicked');
-        // setOnFilterClick(true);
-        setOpenAdvanceFilters(true); // Open the advanced filters panel
-    };
-
-    const handleCloseAdvanceFilters = () => {
-        //setOnFilterClick(false);
-        setOpenAdvanceFilters(false);
-        if (advancedFiltersPanelRef.current) {
-            // Call resetTabValue from AdvancedFiltersPanel
-            advancedFiltersPanelRef.current.resetTabValue();
-        }
-    };
-
-    const handleDockChange = (isDockedToLeft: boolean) => {
-        setIsDocktToLeft(isDockedToLeft);
-        console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-    };
-
-    const handleApplyFilters = (filters: any) => {
-        console.log('Applied Filters:', filters);
-        setAppliedFilters(filters);
-    };
-
-    // Helper function to convert GridFilterModel to API FilterModel
-    const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {
-        return {
-            items: gridFilter.items.map(item => ({
-                field: item.field,
-                operator: item.operator,
-                value: item.value,
-            })),
-            linkOperator: gridFilter.logicOperator === 'and' ? 'And' : 'Or',
-        };
-    };
-
-    // API fetch function for media grid data
-    const fetchMediaData = async (request: SearchQuerySkeletonRequest, locationId: string, locationFolderId?: string) => {
-        if (abortControllerRef.current) {
-            abortControllerRef.current.abort();
-        }
-
-        abortControllerRef.current = new AbortController();
-
-        try {
-            setIsLoadingMedia(true);
-
-            debugger;
-            const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
-
-            if (response) {
-                setMediaData(response?.data || []);
-                setTotalCount(response?.totalCount || 0);
-                setTotalPages(response?.totalPages || 0);
-                setCurrentPage(response?.page || 1);
-                setPageSize(response?.pageSize || 100);
-            }
-        } catch (error: any) {
-            if (error.name !== 'AbortError') {
-                console.error('Error fetching media data:', error);
-                showSnackbar('error', 'Failed to load media data');
-            }
-        } finally {
-            setIsLoadingMedia(false);
-        }
-    };
-
-    // Handle sort model changes
-    const handleSortModelChange = (newSortModel: GridSortModel) => {
-        setSortModel(newSortModel);
-    };
-
-    // Debounced filter change handler
-    const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
-        setFilterModel(newFilterModel);
-    }, 800);
-
-    // Handle filter model changes
-    const onFilterChange = useCallback(
-        (newFilterModel: GridFilterModel) => {
-            setFilterModelApi(newFilterModel);
-
-            if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
-                const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
-                const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
-
-                if (hasFiltersChanged && hasFilterValues) {
-                    debouncedFilterChange(newFilterModel);
-                } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
-                    debouncedFilterChange(newFilterModel);
-                }
-            }
-        },
-        [debouncedFilterChange, filterModel]
-    );
-
-    // Handle pagination model changes
-    const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
-        page: 0,
-        pageSize: 100,
+  const handleClose = () => {
+    setAnchorProjectBtn(null);
+    const hoveredRow = document.querySelectorAll('.Mui-hovered');
+    hoveredRow.forEach(row => {
+      row.classList.remove('Mui-hovered');
     });
+  };
 
-    const handlePaginationModelChange = (newModel: GridPaginationModel) => {
-        setPaginationModel(newModel);
-        setCurrentPage(newModel.page + 1);
-        setPageSize(newModel.pageSize);
+  const resetFilters = () => {
+    console.log('reset filters');
+    setAppliedFilters({
+      // title: [],
+      task: [],
+      project: [],
+      uploadedBy: [],
+      'uploadDate&Time': null,
+    });
+    // setTitle(initialTitle);
+    setTask(initialTask);
+    setProject(initialProject);
+    setUploadedBy(initialUploadedBy);
+
+    if (advancedFiltersPanelRef.current) {
+      console.log('clear all clicked');
+      // Call handleClearAll from AdvancedFiltersPanel
+      advancedFiltersPanelRef.current.handleClearAll();
+    }
+  };
+
+  const appliedFilterCount = useMemo(() => {
+    let count = 0;
+
+    Object.keys(appliedFilters).forEach(key => {
+      const filterValue = appliedFilters[key as keyof AppliedFilters];
+
+      if (Array.isArray(filterValue) && filterValue.length > 0) {
+        count += filterValue.length; // Count each individual filter in the array
+      } else if (filterValue && !Array.isArray(filterValue)) {
+        count += 1; // Count date or other non-array filters as 1
+      }
+    });
+    return count;
+  }, [appliedFilters]);
+
+  const onCustomFilterButtonClick = () => {
+    console.log('Custom button clicked');
+    // setOnFilterClick(true);
+    setOpenAdvanceFilters(true); // Open the advanced filters panel
+  };
+
+  const handleCloseAdvanceFilters = () => {
+    //setOnFilterClick(false);
+    setOpenAdvanceFilters(false);
+    if (advancedFiltersPanelRef.current) {
+      // Call resetTabValue from AdvancedFiltersPanel
+      advancedFiltersPanelRef.current.resetTabValue();
+    }
+  };
+
+  const handleDockChange = (isDockedToLeft: boolean) => {
+    setIsDocktToLeft(isDockedToLeft);
+    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
+  };
+
+  const handleApplyFilters = (filters: any) => {
+    console.log('Applied Filters:', filters);
+    setAppliedFilters(filters);
+  };
+
+  // Helper function to convert GridFilterModel to API FilterModel
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: item.field,
+        operator: item.operator,
+        value: item.value,
+      })),
+      linkOperator: gridFilter.logicOperator === 'and' ? 'And' : 'Or',
     };
+  };
 
-    // Update pagination model when currentPage or pageSize changes
-    useEffect(() => {
-        setPaginationModel({
-            page: currentPage - 1,
-            pageSize: pageSize,
-        });
-    }, [currentPage, pageSize]);
-
-    // Dynamic Light Gallery Start
-
-    const lightGallery = useRef<any>(null);
-    const onInit = useCallback((detail: any) => {
-        if (detail) {
-            lightGallery.current = detail.instance;
-        }
-    }, []);
-
-    // Dynamic Light Gallery End
-
-    const columns: GridColDef[] = useMemo(
-        () => [
-            {
-                field: 'fileName',
-                headerName: 'Title',
-                minWidth: 100,
-                flex: 0.26,
-                display: 'flex',
-                renderHeader: () => {
-                    return (
-                        <>
-                            {isLoadingMedia ? (
-                                <Skeleton animation='wave' variant='rounded' width={150}/>
-                            ) : (
-                                <Typography variant='subtitle2' fontWeight={600}>
-                                    File Name
-                                </Typography>
-                            )}
-                        </>
-                    );
-                },
-                renderCell: (params: any) => (
-                    <>
-                        {isLoadingMedia ? (
-                            <Skeleton animation='wave' variant='rounded' width={150} height={40}/>
-                        ) : (
-                            <Box
-                                sx={{
-                                    '& a': {
-                                        color: 'text.primary',
-                                        textDecoration: 'none',
-                                        fontWeight: '500',
-                                        '&:hover h6': {
-                                            textDecoration: 'underline',
-                                        },
-                                    },
-                                }}
-                            >
-                                {/* Case 1: Folder Display - isFolder === true */}
-                                {params.row?.isFolder === true ? (
-                                    <NextLink
-                                        href={`${paths.dashboard.locations.details.index}/${locationId}/${locationCode}/documents/${params.row.id}`}
-                                        style={{cursor: 'pointer'}}
-                                    >
-                                        <Stack alignItems='center' direction='row' spacing={2}>
-                                            <Box sx={{minWidth: '40px', display: 'flex'}}>
-                                                <FontAwesomeIcon icon={faFolder}
-                                                                 style={{fontSize: '24px', color: '#FFA500'}}/>
-                                            </Box>
-                                            <div>
-                                                <Tooltip title={params.value || 'Folder'}>
-                                                    <Typography noWrap variant='subtitle2'>
-                                                        {params.value || 'Folder'}
-                                                    </Typography>
-                                                </Tooltip>
-                                                <Typography color='text.secondary' noWrap variant='body2'>
-                                                    {params.row.formattedSize || '--'}
-                                                </Typography>
-                                            </div>
-                                        </Stack>
-                                    </NextLink>
-                                ) : /* Case 2: Previewable Files - open in lightGallery */ params.row?.isPreviewable ? (
-                                    <a
-                                        onClick={() => {
-                                            const galleryIndex = getGalleryIndex(params.row.id);
-                                            if (galleryIndex !== -1) {
-                                                lightGallery.current?.openGallery(galleryIndex);
-                                            }
-                                        }}
-                                        style={{cursor: 'pointer'}}
-                                    >
-                                        <Stack alignItems='center' direction='row' spacing={2}>
-                                            <Box
-                                                sx={{
-                                                    minWidth: '40px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                }}
-                                            >
-                                                <Stack
-                                                    sx={{
-                                                        backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
-                                                        padding: '5px',
-                                                        borderRadius: '5px',
-                                                        width: '45px',
-                                                        height: '30px',
-                                                        justifyContent: 'center',
-                                                        justifyItems: 'center',
-                                                    }}
-                                                >
-                                                    <img style={{minHeight: '26px'}}
-                                                         src={params.row.thumbnailUrl || params.row.downloadUrl}
-                                                         alt='Centered Image'/>
-                                                </Stack>
-                                            </Box>
-                                            <div>
-                                                <Tooltip title={params.value}>
-                                                    <Typography noWrap variant='subtitle2'>
-                                                        {params.value}
-                                                    </Typography>
-                                                </Tooltip>
-                                                <Typography color='text.secondary' noWrap variant='body2'>
-                                                    {params.row.formattedSize || params.row.size + ' KB' || '--'}
-                                                </Typography>
-                                            </div>
-                                        </Stack>
-                                    </a>
-                                ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
-                                    <NextLink href={params.row.downloadUrl} target='_blank'>
-                                        <Stack alignItems='center' direction='row' spacing={2}>
-                                            <Box sx={{minWidth: '40px', display: 'flex'}}>
-                                                {params.row.thumbnailUrl ? (
-                                                    <img style={{
-                                                        maxHeight: '40px',
-                                                        maxWidth: '40px',
-                                                        objectFit: 'cover'
-                                                    }} src={params.row.thumbnailUrl} alt={params.value}/>
-                                                ) : (
-                                                    <FontAwesomeIcon icon={faFile} style={{fontSize: '24px'}}/>
-                                                )}
-                                            </Box>
-                                            <div>
-                                                <Tooltip title={params.value || 'File'}>
-                                                    <Typography noWrap variant='subtitle2'>
-                                                        {params.value || 'File'}
-                                                    </Typography>
-                                                </Tooltip>
-                                                <Typography color='text.secondary' noWrap variant='body2'>
-                                                    {params.row.formattedSize || '--'}
-                                                </Typography>
-                                            </div>
-                                        </Stack>
-                                    </NextLink>
-                                ) : null}
-                            </Box>
-                        )}
-                    </>
-                ),
-            },
-            {
-                field: 'fieldName',
-                headerName: 'Field',
-                minWidth: 100,
-                flex: 0.2,
-                display: 'flex',
-                renderHeader: () => {
-                    return (
-                        <>
-                            {isLoadingMedia ? (
-                                <Skeleton animation='wave' variant='rounded' width={100}/>
-                            ) : (
-                                <Typography variant='subtitle2' fontWeight={600}>
-                                    Field
-                                </Typography>
-                            )}
-                        </>
-                    );
-                },
-                renderCell: (params: any) => <>{isLoadingMedia ?
-                    <Skeleton animation='wave' variant='rounded' width={100}/> : params.value || '--'}</>,
-            },
-            {
-                field: 'createdBy',
-                headerName: 'Uploaded By',
-                minWidth: 100,
-                flex: 0.2,
-                display: 'flex',
-                renderHeader: () => {
-                    return (
-                        <>
-                            {isLoadingMedia ? (
-                                <Skeleton animation='wave' variant='rounded' width={100}/>
-                            ) : (
-                                <Typography variant='subtitle2' fontWeight={600}>
-                                    Uploaded By
-                                </Typography>
-                            )}
-                        </>
-                    );
-                },
-                renderCell: (params: any) => (
-                    <>
-                        {isLoadingMedia ? (
-                            <Skeleton animation='wave' variant='rounded' width={100}/>
-                        ) : (
-                            <Box>
-                                <Stack direction='row' gap={0.5} alignItems='center'>
-                                    {params.value && (
-                                        <Avatar
-                                            sx={{
-                                                width: '25px',
-                                                height: '25px',
-                                                fontSize: '12px',
-                                                backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                                            }}
-                                            {...stringAvatar(params.value)}
-                                        />
-                                    )}
-                                    {params.value || '--'}
-                                </Stack>
-                            </Box>
-                        )}
-                    </>
-                ),
-            },
-            {
-                field: 'createdAt',
-                headerName: 'Upload Date & Time',
-                minWidth: 100,
-                flex: 0.2,
-                display: 'flex',
-                renderHeader: () => {
-                    return (
-                        <>
-                            {isLoadingMedia ? (
-                                <Skeleton animation='wave' variant='rounded' width={150}/>
-                            ) : (
-                                <Typography variant='subtitle2' fontWeight={600}>
-                                    Upload Date & Time
-                                </Typography>
-                            )}
-                        </>
-                    );
-                },
-                renderCell: (params: any) => (
-                    <>
-                        {isLoadingMedia ? (
-                            <Skeleton animation='wave' variant='rounded' width={150}/>
-                        ) : (
-                            <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
-                        )}
-                    </>
-                ),
-            },
-
-            {
-                field: 'Actions',
-                hideable: false,
-                filterable: false,
-                headerName: '',
-                type: 'string',
-                editable: false,
-                disableColumnMenu: true,
-                sortable: false,
-                minWidth: 60,
-                flex: 0.1,
-                align: 'right',
-                cellClassName: 'option-cell',
-                display: 'flex',
-                renderCell: (params: any) => (
-                    <>
-                        {isLoadingMedia ? (
-                            <Skeleton animation='wave' variant='rounded' width={30} height={30}/>
-                        ) : (
-                            <IconButton
-                                aria-label='project-menu'
-                                sx={{width: '34px'}}
-                                onClick={e => {
-                                    handleProjectBtn(e, params.row.id);
-                                }}
-                            >
-                                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px'/>
-                            </IconButton>
-                        )}
-                    </>
-                ),
-            },
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        ],
-        [isLoadingMedia, storedDateFormat]
-    );
-    //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
-
-    // Function to create filterCategories based on columns order
-    const filterCategories: FilterCategoryMapping[] = columns
-        .map(column => {
-            const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-            if (category) {
-                return {
-                    name: category.name,
-                    items: category.items || [], // For checkbox-based categories
-                    value: category.value || null, // For date-based categories
-                    onChange: category.onChange,
-                    isExpanded: category.isExpanded,
-                    selectedDropdownValue: category.selectedDropdownValue || [],
-                    setSelectedDropdownValue: category.setSelectedDropdownValue,
-                    fieldType: category.fieldType,
-                };
-            }
-            return null; // Skip columns that don't have a matching category
-        })
-        .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
-
-    //   -----------------------------------------------------------------------------------------------------------------
-
-    const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
-    const [rowSelectionModel, setRowSelectionModel] = useState<(string | number)[]>([]);
-    const [selectedRowIds, setSelectedRowIds] = useState<(string | number)[]>([]);
-
-    const [dialogOpen, setdialogOpen] = useState(false);
-    const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
-    const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
-    const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
-    const [switchView, setSwitchView] = useState(false);
-    const [folderName, setFolderName] = useState<string>('');
-    const [isCreatingFolder, setIsCreatingFolder] = useState(false);
-
-    const handleClickOpen = () => {
-        setdialogOpen(true);
-    };
-
-    const handleDialogClose = () => {
-        setdialogOpen(false);
-        setFolderDialogOpen(false);
-    };
-
-    const createFolderDrawerOpen = () => {
-        setCreateFolderDrawer(true);
-        setFolderName(''); // Reset folder name when opening
-    };
-    const createFolderDrawerClose = () => {
-        setCreateFolderDrawer(false);
-        setFolderName(''); // Reset folder name when closing
-    };
-
-    // Use mediaData from server when available, fallback to DocRows for client-side
-    const filteredData =
-        mediaData.length > 0
-            ? selectedChip === 'All'
-                ? mediaData
-                : mediaData.filter((item: any) => item.fileType === selectedChip)
-            : selectedChip === 'All'
-                ? customFilteredRows
-                : customFilteredRows.filter(item => item.type === selectedChip);
-
-    // Create dynamic elements array for LightGallery - only previewable items
-    const dynamicEl = filteredData
-        .filter((item: any) => item.isPreviewable === true)
-        .map((item: any, index: number) => ({
-            src: item.downloadUrl || item.thumbnailUrl || item.galleryImg || '', // Full-size image/video URL
-            thumb: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '', // Thumbnail for preview
-            subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
-            id: item.id,
-            galleryIndex: index, // Store the index for opening gallery
-        }));
-
-    // Helper function to get gallery index for a specific item
-    const getGalleryIndex = (itemId: string | number) => {
-        return dynamicEl.findIndex((el: any) => el.id === itemId);
-    };
-
-    const showPagination = totalCount >= 100; // Use server total count for pagination
-
-    // Function to handle chip click
-    const handleChipClick = (type: any) => {
-        setSelectedChip(type);
-    };
-
-    function stringAvatar(name?: string) {
-        if (!name) {
-            return {
-                children: '??',
-            };
-        }
-
-        const nameParts = name.split(' ');
-        if (nameParts.length >= 2) {
-            return {
-                children: `${nameParts[0][0]}${nameParts[1][0]}`,
-            };
-        } else if (nameParts.length === 1 && nameParts[0].length > 0) {
-            return {
-                children: nameParts[0].substring(0, 2).toUpperCase(),
-            };
-        }
-
-        return {
-            children: '??',
-        };
+  // API fetch function for media grid data
+  const fetchMediaData = async (request: SearchQuerySkeletonRequest, locationId: string, locationFolderId?: string) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
     }
 
-    const [openUploadDrawer, setOpenUploadDrawer] = useState(false);
+    abortControllerRef.current = new AbortController();
 
-    const uploadDrawerOpen = () => {
-        setOpenUploadDrawer(true);
-    };
-    const uploadDrawerClose = () => {
-        setOpenUploadDrawer(false);
-    };
+    try {
+      setIsLoadingMedia(true);
 
-    const [files, setFiles] = useState<File[]>([]);
-    const [uploadedFiles, setUploadedFiles] = useState<UploadingFile[]>([]);
-    const [isUploading, setIsUploading] = useState(false);
-    const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
+      debugger;
+      const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
 
-    const handleFilesDrop = useCallback((newFiles: File[]): void => {
-        setFiles(prevFiles => [...prevFiles, ...newFiles]);
-    }, []);
+      if (response) {
+        setMediaData(response?.data || []);
+        setTotalCount(response?.totalCount || 0);
+        setTotalPages(response?.totalPages || 0);
+        setCurrentPage(response?.page || 1);
+        setPageSize(response?.pageSize || 100);
+      }
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+        console.error('Error fetching media data:', error);
+        showSnackbar('error', 'Failed to load media data');
+      }
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  };
 
-    const handleFileRemove = useCallback((file: File): void => {
-        setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
-        // Also remove from uploaded files if it was already uploaded
-        setUploadedFiles(prevUploaded => prevUploaded.filter(uploaded => uploaded.fileName !== file.name));
-        // Remove from deleted files set
-        setDeletedFiles(prev => {
-            const newSet = new Set(prev);
-            newSet.delete(file.path || file.name);
-            return newSet;
-        });
-    }, []);
+  // Handle sort model changes
+  const handleSortModelChange = (newSortModel: GridSortModel) => {
+    setSortModel(newSortModel);
+  };
 
-    const handleFilesRemoveAll = useCallback((): void => {
-        setFiles([]);
-        setUploadedFiles([]);
-        setDeletedFiles(new Set());
-    }, []);
+  // Debounced filter change handler
+  const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 800);
 
-    // Function to mark a file as deleted
-    const handleFileDelete = useCallback((file: File): void => {
-        setDeletedFiles(prev => new Set([...prev, file.path || file.name]));
-    }, []);
+  // Handle filter model changes
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      setFilterModelApi(newFilterModel);
 
-    // Function to upload files to storage
-    const handleFileUpload = useCallback(
-        async (filesToUpload: File[]): Promise<void> => {
-            if (filesToUpload.length === 0) return;
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
 
-            setIsUploading(true);
-            const uploadedFilesData: UploadingFile[] = [];
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
 
-            try {
-                for (const file of filesToUpload) {
-                    console.log('🔄 Uploading file:', file.name);
-                    const uploadResponse = await storageApi.uploadFile(file);
+  // Handle pagination model changes
+  const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 100,
+  });
 
-                    if (uploadResponse && uploadResponse.objectPath) {
-                        const uploadedFileData: UploadingFile = {
-                            objectName: uploadResponse.objectName,
-                            objectPath: uploadResponse.objectPath,
-                            fileName: uploadResponse.fileName,
-                            contentType: uploadResponse.contentType,
-                            fileSizeBytes: uploadResponse.fileSizeBytes,
-                            folderId: locationFolderId,
-                            description: null,
-                        };
-                        uploadedFilesData.push(uploadedFileData);
-                    }
-                }
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel);
+    setCurrentPage(newModel.page + 1);
+    setPageSize(newModel.pageSize);
+  };
 
-                setUploadedFiles(uploadedFilesData);
-                console.log('✅ All files uploaded successfully:', uploadedFilesData);
-            } catch (error) {
-                console.error('❌ Error uploading files:', error);
-                showSnackbar('error', 'Failed to upload files. Please try again.');
-            } finally {
-                setIsUploading(false);
-            }
+  // Update pagination model when currentPage or pageSize changes
+  useEffect(() => {
+    setPaginationModel({
+      page: currentPage - 1,
+      pageSize: pageSize,
+    });
+  }, [currentPage, pageSize]);
+
+  // Dynamic Light Gallery Start
+
+  const lightGallery = useRef<any>(null);
+  const onInit = useCallback((detail: any) => {
+    if (detail) {
+      lightGallery.current = detail.instance;
+    }
+  }, []);
+
+  // Dynamic Light Gallery End
+
+  const columns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'fileName',
+        headerName: 'Title',
+        minWidth: 100,
+        flex: 0.26,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  File Name
+                </Typography>
+              )}
+            </>
+          );
         },
-        [showSnackbar]
+        renderCell: (params: any) => (
+          <>
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={150} height={40} />
+            ) : (
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover h6': {
+                      textDecoration: 'underline',
+                    },
+                  },
+                }}
+              >
+                {/* Case 1: Folder Display - isFolder === true */}
+                {params.row?.isFolder === true ? (
+                  <NextLink
+                    href={`${paths.dashboard.locations.detailspages.index}/${locationId}/${locationCode}/documents/${params.row.id}`}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <Stack alignItems='center' direction='row' spacing={2}>
+                      <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                        <FontAwesomeIcon icon={faFolder} style={{ fontSize: '24px', color: '#FFA500' }} />
+                      </Box>
+                      <div>
+                        <Tooltip title={params.value || 'Folder'}>
+                          <Typography noWrap variant='subtitle2'>
+                            {params.value || 'Folder'}
+                          </Typography>
+                        </Tooltip>
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
+                        </Typography>
+                      </div>
+                    </Stack>
+                  </NextLink>
+                ) : /* Case 2: Previewable Files - open in lightGallery */ params.row?.isPreviewable ? (
+                  <a
+                    onClick={() => {
+                      const galleryIndex = getGalleryIndex(params.row.id);
+                      if (galleryIndex !== -1) {
+                        lightGallery.current?.openGallery(galleryIndex);
+                      }
+                    }}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <Stack alignItems='center' direction='row' spacing={2}>
+                      <Box
+                        sx={{
+                          minWidth: '40px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Stack
+                          sx={{
+                            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
+                            padding: '5px',
+                            borderRadius: '5px',
+                            width: '45px',
+                            height: '30px',
+                            justifyContent: 'center',
+                            justifyItems: 'center',
+                          }}
+                        >
+                          <img style={{ minHeight: '26px' }} src={params.row.thumbnailUrl || params.row.downloadUrl} alt='Centered Image' />
+                        </Stack>
+                      </Box>
+                      <div>
+                        <Tooltip title={params.value}>
+                          <Typography noWrap variant='subtitle2'>
+                            {params.value}
+                          </Typography>
+                        </Tooltip>
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || params.row.size + ' KB' || '--'}
+                        </Typography>
+                      </div>
+                    </Stack>
+                  </a>
+                ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
+                  <NextLink href={params.row.downloadUrl} target='_blank'>
+                    <Stack alignItems='center' direction='row' spacing={2}>
+                      <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                        {params.row.thumbnailUrl ? (
+                          <img
+                            style={{
+                              maxHeight: '40px',
+                              maxWidth: '40px',
+                              objectFit: 'cover',
+                            }}
+                            src={params.row.thumbnailUrl}
+                            alt={params.value}
+                          />
+                        ) : (
+                          <FontAwesomeIcon icon={faFile} style={{ fontSize: '24px' }} />
+                        )}
+                      </Box>
+                      <div>
+                        <Tooltip title={params.value || 'File'}>
+                          <Typography noWrap variant='subtitle2'>
+                            {params.value || 'File'}
+                          </Typography>
+                        </Tooltip>
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
+                        </Typography>
+                      </div>
+                    </Stack>
+                  </NextLink>
+                ) : null}
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'fieldName',
+        headerName: 'Field',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={100} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Field
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{isLoadingMedia ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      },
+      {
+        field: 'createdBy',
+        headerName: 'Uploaded By',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={100} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Uploaded By
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
+          <>
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Box>
+                <Stack direction='row' gap={0.5} alignItems='center'>
+                  {params.value && (
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(params.value)}
+                    />
+                  )}
+                  {params.value || '--'}
+                </Stack>
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'createdAt',
+        headerName: 'Upload Date & Time',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Upload Date & Time
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
+          <>
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={150} />
+            ) : (
+              <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
+            )}
+          </>
+        ),
+      },
+
+      {
+        field: 'Actions',
+        hideable: false,
+        filterable: false,
+        headerName: '',
+        type: 'string',
+        editable: false,
+        disableColumnMenu: true,
+        sortable: false,
+        minWidth: 60,
+        flex: 0.1,
+        align: 'right',
+        cellClassName: 'option-cell',
+        display: 'flex',
+        renderCell: (params: any) => (
+          <>
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={30} height={30} />
+            ) : (
+              <IconButton
+                aria-label='project-menu'
+                sx={{ width: '34px' }}
+                onClick={e => {
+                  handleProjectBtn(e, params.row.id);
+                }}
+              >
+                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+              </IconButton>
+            )}
+          </>
+        ),
+      },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    ],
+    [isLoadingMedia, storedDateFormat]
+  );
+  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
+
+  // Function to create filterCategories based on columns order
+  const filterCategories: FilterCategoryMapping[] = columns
+    .map(column => {
+      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
+      if (category) {
+        return {
+          name: category.name,
+          items: category.items || [], // For checkbox-based categories
+          value: category.value || null, // For date-based categories
+          onChange: category.onChange,
+          isExpanded: category.isExpanded,
+          selectedDropdownValue: category.selectedDropdownValue || [],
+          setSelectedDropdownValue: category.setSelectedDropdownValue,
+          fieldType: category.fieldType,
+        };
+      }
+      return null; // Skip columns that don't have a matching category
+    })
+    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
+
+  //   -----------------------------------------------------------------------------------------------------------------
+
+  const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
+  const [rowSelectionModel, setRowSelectionModel] = useState<(string | number)[]>([]);
+  const [selectedRowIds, setSelectedRowIds] = useState<(string | number)[]>([]);
+
+  const [dialogOpen, setdialogOpen] = useState(false);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
+  const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
+  const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
+  const [switchView, setSwitchView] = useState(false);
+  const [folderName, setFolderName] = useState<string>('');
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+
+  const handleClickOpen = () => {
+    setdialogOpen(true);
+  };
+
+  const handleDialogClose = () => {
+    setdialogOpen(false);
+    setFolderDialogOpen(false);
+  };
+
+  const createFolderDrawerOpen = () => {
+    setCreateFolderDrawer(true);
+    setFolderName(''); // Reset folder name when opening
+  };
+  const createFolderDrawerClose = () => {
+    setCreateFolderDrawer(false);
+    setFolderName(''); // Reset folder name when closing
+  };
+
+  // Use mediaData from server when available, fallback to DocRows for client-side
+  const filteredData =
+    mediaData.length > 0
+      ? selectedChip === 'All'
+        ? mediaData
+        : mediaData.filter((item: any) => item.fileType === selectedChip)
+      : selectedChip === 'All'
+        ? customFilteredRows
+        : customFilteredRows.filter(item => item.type === selectedChip);
+
+  // Create dynamic elements array for LightGallery - only previewable items
+  const dynamicEl = filteredData
+    .filter((item: any) => item.isPreviewable === true)
+    .map((item: any, index: number) => ({
+      src: item.downloadUrl || item.thumbnailUrl || item.galleryImg || '', // Full-size image/video URL
+      thumb: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '', // Thumbnail for preview
+      subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
+      id: item.id,
+      galleryIndex: index, // Store the index for opening gallery
+    }));
+
+  // Helper function to get gallery index for a specific item
+  const getGalleryIndex = (itemId: string | number) => {
+    return dynamicEl.findIndex((el: any) => el.id === itemId);
+  };
+
+  const showPagination = totalCount >= 100; // Use server total count for pagination
+
+  // Function to handle chip click
+  const handleChipClick = (type: any) => {
+    setSelectedChip(type);
+  };
+
+  function stringAvatar(name?: string) {
+    if (!name) {
+      return {
+        children: '??',
+      };
+    }
+
+    const nameParts = name.split(' ');
+    if (nameParts.length >= 2) {
+      return {
+        children: `${nameParts[0][0]}${nameParts[1][0]}`,
+      };
+    } else if (nameParts.length === 1 && nameParts[0].length > 0) {
+      return {
+        children: nameParts[0].substring(0, 2).toUpperCase(),
+      };
+    }
+
+    return {
+      children: '??',
+    };
+  }
+
+  const [openUploadDrawer, setOpenUploadDrawer] = useState(false);
+
+  const uploadDrawerOpen = () => {
+    setOpenUploadDrawer(true);
+  };
+  const uploadDrawerClose = () => {
+    setOpenUploadDrawer(false);
+  };
+
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadingFile[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
+
+  const handleFilesDrop = useCallback((newFiles: File[]): void => {
+    setFiles(prevFiles => [...prevFiles, ...newFiles]);
+  }, []);
+
+  const handleFileRemove = useCallback((file: File): void => {
+    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
+    // Also remove from uploaded files if it was already uploaded
+    setUploadedFiles(prevUploaded => prevUploaded.filter(uploaded => uploaded.fileName !== file.name));
+    // Remove from deleted files set
+    setDeletedFiles(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(file.path || file.name);
+      return newSet;
+    });
+  }, []);
+
+  const handleFilesRemoveAll = useCallback((): void => {
+    setFiles([]);
+    setUploadedFiles([]);
+    setDeletedFiles(new Set());
+  }, []);
+
+  // Function to mark a file as deleted
+  const handleFileDelete = useCallback((file: File): void => {
+    setDeletedFiles(prev => new Set([...prev, file.path || file.name]));
+  }, []);
+
+  // Function to upload files to storage
+  const handleFileUpload = useCallback(
+    async (filesToUpload: File[]): Promise<void> => {
+      if (filesToUpload.length === 0) return;
+
+      setIsUploading(true);
+      const uploadedFilesData: UploadingFile[] = [];
+
+      try {
+        for (const file of filesToUpload) {
+          console.log('🔄 Uploading file:', file.name);
+          const uploadResponse = await storageApi.uploadFile(file);
+
+          if (uploadResponse && uploadResponse.objectPath) {
+            const uploadedFileData: UploadingFile = {
+              objectName: uploadResponse.objectName,
+              objectPath: uploadResponse.objectPath,
+              fileName: uploadResponse.fileName,
+              contentType: uploadResponse.contentType,
+              fileSizeBytes: uploadResponse.fileSizeBytes,
+              folderId: locationFolderId,
+              description: null,
+            };
+            uploadedFilesData.push(uploadedFileData);
+          }
+        }
+
+        setUploadedFiles(uploadedFilesData);
+        console.log('✅ All files uploaded successfully:', uploadedFilesData);
+      } catch (error) {
+        console.error('❌ Error uploading files:', error);
+        showSnackbar('error', 'Failed to upload files. Please try again.');
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [showSnackbar]
+  );
+
+  // Function to save uploaded files to location media
+  const handleSaveUpload = useCallback(async (): Promise<void> => {
+    // Filter out deleted files
+    const activeFiles = files.filter(file => !deletedFiles.has(file.path || file.name));
+
+    if (activeFiles.length === 0) {
+      showSnackbar('warning', 'No files to upload. Please select files first.');
+      return;
+    }
+
+    // If files haven't been uploaded yet, upload them first
+    if (uploadedFiles.length === 0 && activeFiles.length > 0) {
+      await handleFileUpload(activeFiles);
+      // Wait a bit for the upload to complete
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    // Filter uploaded files to only include non-deleted ones
+    const activeUploadedFiles = uploadedFiles.filter(
+      uploadedFile => !deletedFiles.has(files.find(f => f.name === uploadedFile.fileName)?.path || uploadedFile.fileName || '')
     );
 
-    // Function to save uploaded files to location media
-    const handleSaveUpload = useCallback(async (): Promise<void> => {
-        // Filter out deleted files
-        const activeFiles = files.filter(file => !deletedFiles.has(file.path || file.name));
+    if (activeUploadedFiles.length === 0) {
+      showSnackbar('error', 'Failed to upload files. Please try again.');
+      return;
+    }
 
-        if (activeFiles.length === 0) {
-            showSnackbar('warning', 'No files to upload. Please select files first.');
-            return;
-        }
+    setIsUploading(true);
+    try {
+      console.log('🔄 Saving uploaded files to location media:', activeUploadedFiles);
+      await locationsApi.PostLocationMedia({ files: activeUploadedFiles }, locationId);
 
-        // If files haven't been uploaded yet, upload them first
-        if (uploadedFiles.length === 0 && activeFiles.length > 0) {
-            await handleFileUpload(activeFiles);
-            // Wait a bit for the upload to complete
-            await new Promise(resolve => setTimeout(resolve, 1000));
-        }
+      showSnackbar('success', 'File(s) uploaded successfully');
+      uploadDrawerClose();
 
-        // Filter uploaded files to only include non-deleted ones
-        const activeUploadedFiles = uploadedFiles.filter(
-            uploadedFile => !deletedFiles.has(files.find(f => f.name === uploadedFile.fileName)?.path || uploadedFile.fileName || '')
-        );
+      // Clear the files and uploaded files
+      setFiles([]);
+      setUploadedFiles([]);
+      setDeletedFiles(new Set());
 
-        if (activeUploadedFiles.length === 0) {
-            showSnackbar('error', 'Failed to upload files. Please try again.');
-            return;
-        }
+      // Refresh the media data
+      const request: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(request, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error saving uploaded files:', error);
+      showSnackbar('error', 'Failed to save uploaded files. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  }, [
+    files,
+    uploadedFiles,
+    deletedFiles,
+    handleFileUpload,
+    locationId,
+    showSnackbar,
+    uploadDrawerClose,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    locationFolderId,
+    fetchMediaData,
+  ]);
 
-        setIsUploading(true);
-        try {
-            console.log('🔄 Saving uploaded files to location media:', activeUploadedFiles);
-            await locationsApi.PostLocationMedia({files: activeUploadedFiles}, locationId);
+  // Function to download single file
+  const handleDownloadSingleFile = useCallback(
+    (fileId: string): void => {
+      // Find the file in mediaData or DocRows
+      const file = mediaData.find(item => String(item.id) === String(fileId)) || DocRows.find(item => String(item.id) === String(fileId));
 
-            showSnackbar('success', 'File(s) uploaded successfully');
-            uploadDrawerClose();
+      if (!file) {
+        showSnackbar('error', 'File not found');
+        return;
+      }
 
-            // Clear the files and uploaded files
-            setFiles([]);
-            setUploadedFiles([]);
-            setDeletedFiles(new Set());
+      // Get download URL - from MediaItem or fallback to DocRows structure
+      const downloadUrl = (file as any).downloadUrl || (file as any).galleryImg;
 
-            // Refresh the media data
-            const request: SearchQuerySkeletonRequest = {
-                page: currentPage,
-                pageSize: pageSize,
-                sortModel: sortModel.length > 0 ? [...sortModel] : [],
-                filterModel: convertGridFilterToApiFilter(filterModel),
-                globalSearch: searchQuery,
-            };
-            await fetchMediaData(request, locationId, locationFolderId);
-        } catch (error) {
-            console.error('❌ Error saving uploaded files:', error);
-            showSnackbar('error', 'Failed to save uploaded files. Please try again.');
-        } finally {
-            setIsUploading(false);
-        }
-    }, [
-        files,
-        uploadedFiles,
-        deletedFiles,
-        handleFileUpload,
-        locationId,
-        showSnackbar,
-        uploadDrawerClose,
-        currentPage,
-        pageSize,
-        sortModel,
-        filterModel,
-        searchQuery,
-        locationFolderId,
-        fetchMediaData,
-    ]);
+      if (!downloadUrl) {
+        showSnackbar('error', 'Download URL not available for this file');
+        return;
+      }
 
-    // Function to download single file
-    const handleDownloadSingleFile = useCallback((fileId: string): void => {
-        // Find the file in mediaData or DocRows
-        const file = mediaData.find(item => String(item.id) === String(fileId)) ||
-                     DocRows.find(item => String(item.id) === String(fileId));
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = (file as any).fileName || (file as any).title || 'download';
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
 
-        if (!file) {
-            showSnackbar('error', 'File not found');
-            return;
-        }
+      showSnackbar('success', 'File downloaded successfully');
+    },
+    [mediaData, showSnackbar]
+  );
 
-        // Get download URL - from MediaItem or fallback to DocRows structure
-        const downloadUrl = (file as any).downloadUrl || (file as any).galleryImg;
+  // Function to delete single file
+  const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
+    if (!selectedFileIdForDeletion) {
+      showSnackbar('warning', 'No file selected for deletion.');
+      return;
+    }
 
-        if (!downloadUrl) {
-            showSnackbar('error', 'Download URL not available for this file');
-            return;
-        }
+    setIsLoadingMedia(true);
+    try {
+      const request: LocationDeleteMediaRequestDTO = {
+        mediaFileIds: [selectedFileIdForDeletion],
+      };
 
-        // Create a temporary anchor element to trigger download
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = (file as any).fileName || (file as any).title || 'download';
-        link.target = '_blank';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+      const response = await locationsApi.DeleteLocationMedia(request, locationId);
 
-        showSnackbar('success', 'File downloaded successfully');
-    }, [mediaData, showSnackbar]);
+      // Check if there are errors in the response
+      if (response?.errors && response.errors.length > 0) {
+        // Concatenate all error messages
+        const errorMessage = response.errors.join(', ');
+        showSnackbar('error', errorMessage);
+      } else {
+        // Success case - no errors
+        showSnackbar('success', 'File deleted successfully');
+      }
 
-    // Function to delete single file
-    const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
-        if (!selectedFileIdForDeletion) {
-            showSnackbar('warning', 'No file selected for deletion.');
-            return;
-        }
+      setDialogOpen(false);
+      setSelectedFileIdForDeletion(null);
 
-        setIsLoadingMedia(true);
-        try {
-            const request: LocationDeleteMediaRequestDTO = {
-                mediaFileIds: [selectedFileIdForDeletion],
-            };
+      // Refresh the media data
+      const refreshRequest: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(refreshRequest, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error deleting file:', error);
+      showSnackbar('error', 'Failed to delete file. Please try again.');
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  }, [selectedFileIdForDeletion, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
 
-            const response = await locationsApi.DeleteLocationMedia(request, locationId);
+  // Function to delete multiple files (bulk delete)
+  const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
+    // Determine which IDs to use based on the view (grid or gallery)
+    const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
 
-            // Check if there are errors in the response
-            if (response?.errors && response.errors.length > 0) {
-                // Concatenate all error messages
-                const errorMessage = response.errors.join(', ');
-                showSnackbar('error', errorMessage);
-            } else {
-                // Success case - no errors
-                showSnackbar('success', 'File deleted successfully');
-            }
+    if (idsToDelete.length === 0) {
+      showSnackbar('warning', 'No files selected for deletion.');
+      return;
+    }
 
-            setDialogOpen(false);
-            setSelectedFileIdForDeletion(null);
+    setIsLoadingMedia(true);
+    try {
+      const request: LocationDeleteMediaRequestDTO = {
+        mediaFileIds: idsToDelete.map(id => String(id)),
+      };
 
-            // Refresh the media data
-            const refreshRequest: SearchQuerySkeletonRequest = {
-                page: currentPage,
-                pageSize: pageSize,
-                sortModel: sortModel.length > 0 ? [...sortModel] : [],
-                filterModel: convertGridFilterToApiFilter(filterModel),
-                globalSearch: searchQuery,
-            };
-            await fetchMediaData(refreshRequest, locationId, locationFolderId);
-        } catch (error) {
-            console.error('❌ Error deleting file:', error);
-            showSnackbar('error', 'Failed to delete file. Please try again.');
-        } finally {
-            setIsLoadingMedia(false);
-        }
-    }, [selectedFileIdForDeletion, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+      const response = await locationsApi.DeleteLocationMedia(request, locationId);
 
-    // Function to delete multiple files (bulk delete)
-    const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
-        // Determine which IDs to use based on the view (grid or gallery)
-        const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+      // Check if there are errors in the response
+      if (response?.errors && response.errors.length > 0) {
+        // Concatenate all error messages
+        const errorMessage = response.errors.join(', ');
+        showSnackbar('error', errorMessage);
+      } else {
+        // Success case - no errors
+        const fileCount = idsToDelete.length;
+        const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
+        showSnackbar('success', successMessage);
+      }
 
-        if (idsToDelete.length === 0) {
-            showSnackbar('warning', 'No files selected for deletion.');
-            return;
-        }
+      setFolderDialogOpen(false);
+      setSelectedGalleryItems([]);
+      setSelectedRowIds([]);
+      setRowSelectionModel([]);
+      setGalleryViewCheck(false);
 
-        setIsLoadingMedia(true);
-        try {
-            const request: LocationDeleteMediaRequestDTO = {
-                mediaFileIds: idsToDelete.map(id => String(id)),
-            };
+      // Refresh the media data
+      const refreshRequest: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(refreshRequest, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error deleting files:', error);
+      showSnackbar('error', 'Failed to delete files. Please try again.');
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  }, [
+    selectedGalleryItems,
+    selectedRowIds,
+    switchView,
+    locationId,
+    showSnackbar,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    locationFolderId,
+    fetchMediaData,
+  ]);
 
-            const response = await locationsApi.DeleteLocationMedia(request, locationId);
+  // Function to create folder
+  const handleCreateFolder = useCallback(async (): Promise<void> => {
+    if (!folderName || folderName.trim() === '') {
+      showSnackbar('warning', 'Please enter a folder name');
+      return;
+    }
 
-            // Check if there are errors in the response
-            if (response?.errors && response.errors.length > 0) {
-                // Concatenate all error messages
-                const errorMessage = response.errors.join(', ');
-                showSnackbar('error', errorMessage);
-            } else {
-                // Success case - no errors
-                const fileCount = idsToDelete.length;
-                const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
-                showSnackbar('success', successMessage);
-            }
+    setIsCreatingFolder(true);
+    try {
+      await locationsApi.CreateMediaDirectory(locationId, folderName.trim(), locationFolderId);
 
-            setFolderDialogOpen(false);
-            setSelectedGalleryItems([]);
-            setSelectedRowIds([]);
-            setRowSelectionModel([]);
-            setGalleryViewCheck(false);
+      showSnackbar('success', 'Folder Created Successfully');
+      createFolderDrawerClose();
 
-            // Refresh the media data
-            const refreshRequest: SearchQuerySkeletonRequest = {
-                page: currentPage,
-                pageSize: pageSize,
-                sortModel: sortModel.length > 0 ? [...sortModel] : [],
-                filterModel: convertGridFilterToApiFilter(filterModel),
-                globalSearch: searchQuery,
-            };
-            await fetchMediaData(refreshRequest, locationId, locationFolderId);
-        } catch (error) {
-            console.error('❌ Error deleting files:', error);
-            showSnackbar('error', 'Failed to delete files. Please try again.');
-        } finally {
-            setIsLoadingMedia(false);
-        }
-    }, [selectedGalleryItems, selectedRowIds, switchView, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+      // Refresh the media data
+      const refreshRequest: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(refreshRequest, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error creating folder:', error);
+      showSnackbar('error', 'Failed to create folder. Please try again.');
+    } finally {
+      setIsCreatingFolder(false);
+    }
+  }, [
+    folderName,
+    locationId,
+    locationFolderId,
+    showSnackbar,
+    createFolderDrawerClose,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    fetchMediaData,
+  ]);
 
-    // Function to create folder
-    const handleCreateFolder = useCallback(async (): Promise<void> => {
-        if (!folderName || folderName.trim() === '') {
-            showSnackbar('warning', 'Please enter a folder name');
-            return;
-        }
+  // Effect to upload files when they are added
+  useEffect(() => {
+    // Only upload files that haven't been uploaded yet
+    const filesToUpload = files.filter(file => !uploadedFiles.some(uploaded => uploaded.fileName === file.name) && !deletedFiles.has(file.path || file.name));
 
-        setIsCreatingFolder(true);
-        try {
-            await locationsApi.CreateMediaDirectory(locationId, folderName.trim(), locationFolderId);
+    if (filesToUpload.length > 0 && !isUploading) {
+      handleFileUpload(filesToUpload);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files]);
 
-            showSnackbar('success', 'Folder Created Successfully');
-            createFolderDrawerClose();
+  const isMounted = useMounted();
+  const { setComponent } = useUI<UiContextType>();
 
-            // Refresh the media data
-            const refreshRequest: SearchQuerySkeletonRequest = {
-                page: currentPage,
-                pageSize: pageSize,
-                sortModel: sortModel.length > 0 ? [...sortModel] : [],
-                filterModel: convertGridFilterToApiFilter(filterModel),
-                globalSearch: searchQuery,
-            };
-            await fetchMediaData(refreshRequest, locationId, locationFolderId);
-        } catch (error) {
-            console.error('❌ Error creating folder:', error);
-            showSnackbar('error', 'Failed to create folder. Please try again.');
-        } finally {
-            setIsCreatingFolder(false);
-        }
-    }, [folderName, locationId, locationFolderId, showSnackbar, createFolderDrawerClose, currentPage, pageSize, sortModel, filterModel, searchQuery, fetchMediaData]);
+  const [cardanchorEl, setCardAnchorEl] = React.useState<null | HTMLElement>(null);
+  const cardMenuOpen = Boolean(cardanchorEl);
 
-    // Effect to upload files when they are added
-    useEffect(() => {
-        // Only upload files that haven't been uploaded yet
-        const filesToUpload = files.filter(file => !uploadedFiles.some(uploaded => uploaded.fileName === file.name) && !deletedFiles.has(file.path || file.name));
+  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, fileId: string) => {
+    setCardAnchorEl(event.currentTarget);
+    setSelectedFileIdForDeletion(fileId);
+  };
+  const cardMenuClose = () => {
+    setCardAnchorEl(null);
+  };
 
-        if (filesToUpload.length > 0 && !isUploading) {
-            handleFileUpload(filesToUpload);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [files]);
+  const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
+  const [selectedGalleryItems, setSelectedGalleryItems] = useState<(string | number)[]>([]);
+  const [isAllSelected, setAllSelected] = useState<boolean>(false);
 
-    const isMounted = useMounted();
-    const {setComponent} = useUI<UiContextType>();
+  const handleSelectAll = () => {
+    const allIds = cardFilteredItems.map(item => item.id);
+    setSelectedGalleryItems(allIds);
+    setAllSelected(true);
+    // console.log('Select All Activated: ', allIds);
+    console.log('Selected Items: ', selectedGalleryItems);
+  };
 
-    const [cardanchorEl, setCardAnchorEl] = React.useState<null | HTMLElement>(null);
-    const cardMenuOpen = Boolean(cardanchorEl);
+  const handleUnselectAll = () => {
+    setSelectedGalleryItems([]);
+    setAllSelected(false);
+    // console.log('Unselect All Activated');
+    console.log('Selected Items: ', selectedGalleryItems);
+  };
 
-    const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, fileId: string) => {
-        setCardAnchorEl(event.currentTarget);
-        setSelectedFileIdForDeletion(fileId);
+  const handleCheckClick = (id: number | string) => {
+    setGalleryViewCheck(true);
+    setSelectedGalleryItems(prev => {
+      const currentIndex = prev.indexOf(id);
+      const newChecked = [...prev];
+
+      if (currentIndex === -1) {
+        newChecked.push(id);
+      } else {
+        newChecked.splice(currentIndex, 1);
+      }
+
+      setAllSelected(newChecked.length === cardFilteredItems.length); // Check if all are selected
+      return newChecked;
+    });
+    console.log('Selected Items: ', selectedGalleryItems);
+  };
+
+  const handleGridClick = () => {
+    setSwitchView(true);
+    setSelectedGalleryItems([]);
+    setSelectedRowIds([]);
+    setGalleryViewCheck(false);
+    setRowSelectionModel([]);
+  };
+
+  // Grid View Search Filter Start
+
+  const queryRef = useRef<HTMLInputElement | null>(null);
+
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // this function handle search change
+  const handleSearchChange = (event: any) => {
+    setSearchTerm(event.target.value);
+  };
+
+  // Map MediaItem to GalleryCard expected structure
+  // Use mediaData from server when available, fallback to DocRows
+  const dataSource = mediaData.length > 0 ? mediaData : DocRows;
+
+  const cardFilteredItems =
+    selectedChip === 'All'
+      ? dataSource
+          .filter((item: any) => {
+            const title = item.fileName || item.title || '';
+            return title.toLowerCase().includes(searchTerm.toLowerCase());
+          })
+          .map((item: any) => ({
+            id: item.id,
+            title: item.fileName || item.title || 'Untitled',
+            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png', // Icon/thumbnail
+            type: item.fileType || item.type || 'File',
+            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            date: item.uploadedAt || item.date || new Date(),
+            size: item.formattedSize,
+            isPreviewable: item.isPreviewable || false,
+            downloadUrl: item.downloadUrl || '',
+            fieldName: item.fieldName || item.field || '',
+            folderName: item.folderName || '',
+            folderId: item.folderId || null,
+          }))
+      : dataSource
+          .filter((item: any) => {
+            const title = item.fileName || item.title || '';
+            const type = item.fileType || item.type;
+            return type === selectedChip && title.toLowerCase().includes(searchTerm.toLowerCase());
+          })
+          .map((item: any) => ({
+            id: item.id,
+            title: item.fileName || item.title || 'Untitled',
+            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png',
+            type: item.fileType || item.type || 'File',
+            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            date: item.uploadedAt || item.date || new Date(),
+            size: item.formattedSize,
+            isPreviewable: item.isPreviewable || false,
+            downloadUrl: item.downloadUrl || '',
+            fieldName: item.fieldName || item.field || '',
+            folderName: item.folderName || '',
+            folderId: item.folderId || null,
+          }));
+
+  // Grid View Search Filter End
+  //   ------------------------------------------------------ useEffect ------------------------------------------------
+
+  useEffect(() => {
+    const titleCountMap: { [key: string]: number } = {};
+    const taskCountMap: { [key: string]: number } = {};
+    const projectCountMap: { [key: string]: number } = {};
+    const uploadedByCountMap: { [key: string]: number } = {};
+
+    // Iterate over the ticketRows to count occurrences of both projects and statuses
+    DocRows.forEach(media => {
+      const { title, task, project, uploaded } = media;
+
+      if (titleCountMap[title]) {
+        titleCountMap[title]++;
+      } else {
+        titleCountMap[title] = 1;
+      }
+
+      if (taskCountMap[task]) {
+        taskCountMap[task]++;
+      } else {
+        taskCountMap[task] = 1;
+      }
+
+      if (projectCountMap[project]) {
+        projectCountMap[project]++;
+      } else {
+        projectCountMap[project] = 1;
+      }
+
+      if (uploadedByCountMap[uploaded]) {
+        uploadedByCountMap[uploaded]++;
+      } else {
+        uploadedByCountMap[uploaded] = 1;
+      }
+    });
+
+    // Helper function to convert count map to array of objects and sort alphabetically
+    const mapToArray = (countMap: { [key: string]: number }) =>
+      Object.keys(countMap)
+        .map((key, index) => ({
+          id: index + 1, // Assign a unique id based on the index
+          label: key,
+          count: countMap[key],
+          checked: false, // Default value for checked
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
+
+    // Convert maps to arrays and update state
+    // const titleArray = mapToArray(titleCountMap);
+    const taskArray = mapToArray(taskCountMap);
+    const projectArray = mapToArray(projectCountMap);
+    const uploadedByArray = mapToArray(uploadedByCountMap);
+    // setTitle(titleArray);
+    setTask(taskArray);
+    setProject(projectArray);
+    setUploadedBy(uploadedByArray);
+
+    // Store initial states
+    // setInitialTitle(titleArray);
+    setInitialTask(taskArray);
+    setInitialProject(projectArray);
+    setInitialUploadedBy(uploadedByArray);
+  }, []);
+
+  // Fetch media data when pagination, sorting, or filtering changes
+  useEffect(() => {
+    if (locationId) {
+      const request: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+
+      fetchMediaData(request, locationId, locationFolderId);
+    }
+
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
     };
-    const cardMenuClose = () => {
-        setCardAnchorEl(null);
-    };
+  }, [locationId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
 
-    const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
-    const [selectedGalleryItems, setSelectedGalleryItems] = useState<(string | number)[]>([]);
-    const [isAllSelected, setAllSelected] = useState<boolean>(false);
+  useEffect(() => {
+    const initialColors = DocRows.map((row, index) => ({
+      id: row.id,
+      color: getColorByIndex(index),
+      lighterColor: getLighterColorByIndex(index),
+    }));
+    setAvatarBackgroundColors(initialColors);
+    if (isMounted()) {
+      setComponent(
+        <NavInfo
+          title={
+            <>
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.index} variant='h2'>
+                    Locations
+                  </Link>
+                  <Link
+                    color='text.primary'
+                    variant='h2'
+                    sx={{
+                      textDecoration: 'none !important',
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    {locationCode}
+                  </Link>
+                </Breadcrumbs>
+                <FavIcon />
+              </Stack>
+            </>
+          }
+          showProjectInfo={false}
+        />
+      );
+    }
+  }, [isMounted, setComponent]);
 
-    const handleSelectAll = () => {
-        const allIds = cardFilteredItems.map(item => item.id);
-        setSelectedGalleryItems(allIds);
-        setAllSelected(true);
-        // console.log('Select All Activated: ', allIds);
-        console.log('Selected Items: ', selectedGalleryItems);
-    };
-
-    const handleUnselectAll = () => {
-        setSelectedGalleryItems([]);
-        setAllSelected(false);
-        // console.log('Unselect All Activated');
-        console.log('Selected Items: ', selectedGalleryItems);
-    };
-
-    const handleCheckClick = (id: number | string) => {
-        setGalleryViewCheck(true);
-        setSelectedGalleryItems(prev => {
-            const currentIndex = prev.indexOf(id);
-            const newChecked = [...prev];
-
-            if (currentIndex === -1) {
-                newChecked.push(id);
-            } else {
-                newChecked.splice(currentIndex, 1);
-            }
-
-            setAllSelected(newChecked.length === cardFilteredItems.length); // Check if all are selected
-            return newChecked;
-        });
-        console.log('Selected Items: ', selectedGalleryItems);
-    };
-
-    const handleGridClick = () => {
-        setSwitchView(true);
-        setSelectedGalleryItems([]);
-        setSelectedRowIds([]);
-        setGalleryViewCheck(false);
-        setRowSelectionModel([]);
-    };
-
-    // Grid View Search Filter Start
-
-    const queryRef = useRef<HTMLInputElement | null>(null);
-
-    const [searchTerm, setSearchTerm] = useState('');
-
-    // this function handle search change
-    const handleSearchChange = (event: any) => {
-        setSearchTerm(event.target.value);
-    };
-
-    // Map MediaItem to GalleryCard expected structure
-    // Use mediaData from server when available, fallback to DocRows
-    const dataSource = mediaData.length > 0 ? mediaData : DocRows;
-
-    const cardFilteredItems =
-        selectedChip === 'All'
-            ? dataSource
-                .filter((item: any) => {
-                    const title = item.fileName || item.title || '';
-                    return title.toLowerCase().includes(searchTerm.toLowerCase());
-                })
-                .map((item: any) => ({
-                    id: item.id,
-                    title: item.fileName || item.title || 'Untitled',
-                    img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png', // Icon/thumbnail
-                    type: item.fileType || item.type || 'File',
-                    galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
-                    date: item.uploadedAt || item.date || new Date(),
-                    size: item.formattedSize,
-                    isPreviewable: item.isPreviewable || false,
-                    downloadUrl: item.downloadUrl || '',
-                    fieldName: item.fieldName || item.field || '',
-                    folderName: item.folderName || '',
-                    folderId: item.folderId || null,
-                }))
-            : dataSource
-                .filter((item: any) => {
-                    const title = item.fileName || item.title || '';
-                    const type = item.fileType || item.type;
-                    return type === selectedChip && title.toLowerCase().includes(searchTerm.toLowerCase());
-                })
-                .map((item: any) => ({
-                    id: item.id,
-                    title: item.fileName || item.title || 'Untitled',
-                    img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png',
-                    type: item.fileType || item.type || 'File',
-                    galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
-                    date: item.uploadedAt || item.date || new Date(),
-                    size: item.formattedSize,
-                    isPreviewable: item.isPreviewable || false,
-                    downloadUrl: item.downloadUrl || '',
-                    fieldName: item.fieldName || item.field || '',
-                    folderName: item.folderName || '',
-                    folderId: item.folderId || null,
-                }));
-
-    // Grid View Search Filter End
-    //   ------------------------------------------------------ useEffect ------------------------------------------------
-
-    useEffect(() => {
-        const titleCountMap: { [key: string]: number } = {};
-        const taskCountMap: { [key: string]: number } = {};
-        const projectCountMap: { [key: string]: number } = {};
-        const uploadedByCountMap: { [key: string]: number } = {};
-
-        // Iterate over the ticketRows to count occurrences of both projects and statuses
-        DocRows.forEach(media => {
-            const {title, task, project, uploaded} = media;
-
-            if (titleCountMap[title]) {
-                titleCountMap[title]++;
-            } else {
-                titleCountMap[title] = 1;
-            }
-
-            if (taskCountMap[task]) {
-                taskCountMap[task]++;
-            } else {
-                taskCountMap[task] = 1;
-            }
-
-            if (projectCountMap[project]) {
-                projectCountMap[project]++;
-            } else {
-                projectCountMap[project] = 1;
-            }
-
-            if (uploadedByCountMap[uploaded]) {
-                uploadedByCountMap[uploaded]++;
-            } else {
-                uploadedByCountMap[uploaded] = 1;
-            }
-        });
-
-        // Helper function to convert count map to array of objects and sort alphabetically
-        const mapToArray = (countMap: { [key: string]: number }) =>
-            Object.keys(countMap)
-                .map((key, index) => ({
-                    id: index + 1, // Assign a unique id based on the index
-                    label: key,
-                    count: countMap[key],
-                    checked: false, // Default value for checked
-                }))
-                .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
-
-        // Convert maps to arrays and update state
-        // const titleArray = mapToArray(titleCountMap);
-        const taskArray = mapToArray(taskCountMap);
-        const projectArray = mapToArray(projectCountMap);
-        const uploadedByArray = mapToArray(uploadedByCountMap);
-        // setTitle(titleArray);
-        setTask(taskArray);
-        setProject(projectArray);
-        setUploadedBy(uploadedByArray);
-
-        // Store initial states
-        // setInitialTitle(titleArray);
-        setInitialTask(taskArray);
-        setInitialProject(projectArray);
-        setInitialUploadedBy(uploadedByArray);
-    }, []);
-
-    // Fetch media data when pagination, sorting, or filtering changes
-    useEffect(() => {
-        if (locationId) {
-            const request: SearchQuerySkeletonRequest = {
-                page: currentPage,
-                pageSize: pageSize,
-                sortModel: sortModel.length > 0 ? [...sortModel] : [],
-                filterModel: convertGridFilterToApiFilter(filterModel),
-                globalSearch: searchQuery,
-            };
-
-            fetchMediaData(request, locationId, locationFolderId);
-        }
-
-        return () => {
-            if (abortControllerRef.current) {
-                abortControllerRef.current.abort();
-            }
-        };
-    }, [locationId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
-
-    useEffect(() => {
-        const initialColors = DocRows.map((row, index) => ({
-            id: row.id,
-            color: getColorByIndex(index),
-            lighterColor: getLighterColorByIndex(index),
-        }));
-        setAvatarBackgroundColors(initialColors);
-        if (isMounted()) {
-            setComponent(
-                <NavInfo
-                    title={
-                        <>
-                            <Stack direction='row' gap={1}>
-                                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small'/>}>
-                                    <Link color='text.primary' component={RouterLink}
-                                          href={paths.dashboard.locations.index} variant='h2'>
-                                        Locations
-                                    </Link>
-                                    <Link
-                                        color='text.primary'
-                                        variant='h2'
-                                        sx={{
-                                            textDecoration: 'none !important',
-                                            fontWeight: 'bold',
-                                        }}
-                                    >
-                                        {locationCode}
-                                    </Link>
-                                </Breadcrumbs>
-                                <FavIcon/>
-                            </Stack>
-                        </>
-                    }
-                    showProjectInfo={false}
+  return (
+    <>
+      <Grid mt={2} container>
+        <Grid lg={12}>
+          <Stack direction='row' spacing={2} alignItems='center' mb={2}>
+            <Stack>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={200} height={20} />
+              ) : (
+                <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.documents.index} variant='body1'>
+                    Media
+                  </Link>
+                  <Link
+                    color='text.primary'
+                    variant='subtitle1'
+                    sx={{
+                      textDecoration: 'none !important',
+                    }}
+                  >
+                    Projects
+                  </Link>
+                </Breadcrumbs>
+              )}
+            </Stack>
+            <Stack direction='row' spacing={1.5} mb={2}>
+              {loading ? (
+                <Skeleton animation='wave' variant='rounded' width={40} height={32} />
+              ) : (
+                <Chip
+                  label='All'
+                  style={{
+                    backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
+                    color: selectedChip === 'All' ? 'white' : '',
+                  }}
+                  onClick={e => {
+                    handleChipClick('All');
+                  }}
                 />
-            );
-        }
-    }, [isMounted, setComponent]);
+              )}
+              {documentDocs.length > 0 && (
+                <>
+                  {loading ? (
+                    <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                  ) : (
+                    <Badge badgeContent={documentDocs.length} color='primary'>
+                      <Chip
+                        label='Documents'
+                        style={{
+                          backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
+                          color: selectedChip === 'Document' ? 'white' : '',
+                        }}
+                        onClick={e => {
+                          handleChipClick('Document');
+                        }}
+                      />
+                    </Badge>
+                  )}
+                </>
+              )}
+              {imageDocs.length > 0 && (
+                <>
+                  {loading ? (
+                    <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                  ) : (
+                    <Badge badgeContent={imageDocs.length} color='primary'>
+                      <Chip
+                        label='Images'
+                        style={{
+                          backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
+                          color: selectedChip === 'Image' ? 'white' : '',
+                        }}
+                        onClick={e => {
+                          handleChipClick('Image');
+                        }}
+                      />
+                    </Badge>
+                  )}
+                </>
+              )}
+              {videosDocs.length > 0 && (
+                <>
+                  {loading ? (
+                    <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                  ) : (
+                    <Badge badgeContent={videosDocs.length} color='primary'>
+                      <Chip
+                        label='Videos'
+                        style={{
+                          backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
+                          color: selectedChip === 'Video' ? 'white' : '',
+                        }}
+                        onClick={e => {
+                          handleChipClick('Video');
+                        }}
+                      />
+                    </Badge>
+                  )}
+                </>
+              )}
+            </Stack>
+          </Stack>
+        </Grid>
+      </Grid>
 
-    return (
-        <>
-            <Grid mt={2} container>
-                <Grid lg={12}>
-                    <Stack direction='row' spacing={2} alignItems='center' mb={2}>
-                        <Stack>
-                            {loading ? (
-                                <Skeleton animation='wave' variant='rounded' width={200} height={20}/>
-                            ) : (
-                                <Breadcrumbs separator={<NavigateNextIcon fontSize='small'/>}>
-                                    <Link color='text.primary' component={RouterLink}
-                                          href={paths.dashboard.locations.documents.index} variant='body1'>
-                                        Media
-                                    </Link>
-                                    <Link
-                                        color='text.primary'
-                                        variant='subtitle1'
-                                        sx={{
-                                            textDecoration: 'none !important',
-                                        }}
-                                    >
-                                        Projects
-                                    </Link>
-                                </Breadcrumbs>
-                            )}
-                        </Stack>
-                        <Stack direction='row' spacing={1.5} mb={2}>
-                            {loading ? (
-                                <Skeleton animation='wave' variant='rounded' width={40} height={32}/>
-                            ) : (
-                                <Chip
-                                    label='All'
-                                    style={{
-                                        backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
-                                        color: selectedChip === 'All' ? 'white' : '',
-                                    }}
-                                    onClick={e => {
-                                        handleChipClick('All');
-                                    }}
-                                />
-                            )}
-                            {documentDocs.length > 0 && (
-                                <>
-                                    {loading ? (
-                                        <Skeleton animation='wave' variant='rounded' width={95} height={32}/>
-                                    ) : (
-                                        <Badge badgeContent={documentDocs.length} color='primary'>
-                                            <Chip
-                                                label='Documents'
-                                                style={{
-                                                    backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
-                                                    color: selectedChip === 'Document' ? 'white' : '',
-                                                }}
-                                                onClick={e => {
-                                                    handleChipClick('Document');
-                                                }}
-                                            />
-                                        </Badge>
-                                    )}
-                                </>
-                            )}
-                            {imageDocs.length > 0 && (
-                                <>
-                                    {loading ? (
-                                        <Skeleton animation='wave' variant='rounded' width={95} height={32}/>
-                                    ) : (
-                                        <Badge badgeContent={imageDocs.length} color='primary'>
-                                            <Chip
-                                                label='Images'
-                                                style={{
-                                                    backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                                                    color: selectedChip === 'Image' ? 'white' : '',
-                                                }}
-                                                onClick={e => {
-                                                    handleChipClick('Image');
-                                                }}
-                                            />
-                                        </Badge>
-                                    )}
-                                </>
-                            )}
-                            {videosDocs.length > 0 && (
-                                <>
-                                    {loading ? (
-                                        <Skeleton animation='wave' variant='rounded' width={95} height={32}/>
-                                    ) : (
-                                        <Badge badgeContent={videosDocs.length} color='primary'>
-                                            <Chip
-                                                label='Videos'
-                                                style={{
-                                                    backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                                                    color: selectedChip === 'Video' ? 'white' : '',
-                                                }}
-                                                onClick={e => {
-                                                    handleChipClick('Video');
-                                                }}
-                                            />
-                                        </Badge>
-                                    )}
-                                </>
-                            )}
-                        </Stack>
-                    </Stack>
-                </Grid>
-            </Grid>
-
-            {/* <Box pb={2}>
+      {/* <Box pb={2}>
         {loading ? (
           <Skeleton
             animation="wave"
@@ -1612,901 +1631,888 @@ const Page = () => {
           </Breadcrumbs>
         )}
       </Box> */}
-            {!switchView ? (
-                <Card>
-                    <div style={{height: tabletSize ? 'calc(100vh - 274px)' : 'calc(100vh - 176px)'}}>
-                        <StyledDataGrid
-                            rows={filteredData}
-                            columns={columns}
-                            density={density}
-                            onDensityChange={newDensity => setDensity(newDensity)}
-                            sx={dataGridStylesMediaView}
-                            pagination={showPagination}
-                            paginationMode='server'
-                            paginationModel={paginationModel}
-                            onPaginationModelChange={handlePaginationModelChange}
-                            rowCount={totalCount}
-                            sortingMode='server'
-                            sortModel={sortModel}
-                            onSortModelChange={handleSortModelChange}
-                            filterMode='server'
-                            filterModel={filterModelApi}
-                            onFilterModelChange={onFilterChange}
-                            loading={isLoadingMedia}
-                            initialState={{
-                                pagination: {
-                                    paginationModel: {
-                                        pageSize: 100,
-                                    },
-                                },
-                                sorting: {sortModel: [{field: 'uploadedAt', sort: 'desc'}]},
-                            }}
-                            getRowClassName={params => `row--${params.row.type || params.row.fileType}`}
-                            pageSizeOptions={[100, 250, 500]}
-                            checkboxSelection
-                            disableRowSelectionOnClick
-                            disableAggregation
-                            disableRowGrouping
-                            disableVirtualization
-                            slots={{
-                                toolbar: CustomToolbar,
-                                noRowsOverlay: CustomNoRowsOverlay,
-                                noResultsOverlay: CustomNoResultOverlay,
-                            }}
-                            slotProps={{
-                                panel: {
-                                    anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                                    placement: 'bottom-end',
-                                },
-                                toolbar: {
-                                    setFilterButtonEl,
-                                    setColumnsButtonEl,
-                                    setFilterActive,
-                                    loadingState: loading,
-                                    showCreateButton: true,
-                                    showFilterButton: false,
-                                    onCustomFilterButtonClick,
-                                    showCustomFilterButton: true,
-                                    appliedFilterCount, // Use memoized filter count here
-                                    resetFilters,
-                                    buttonText: 'Create Folder',
-                                    onCreateButtonClick: createFolderDrawerOpen,
-                                    showCustomMenuButton: true,
-                                    RowSelectionModel: rowSelectionModel.length > 0,
-                                    showEllipsisMenuButton: false,
-                                    showEllipsisButton: false,
-                                    menuItems: [
-                                        {
-                                            text: 'Change Status',
-                                            onClick: () => {
-                                                console.log('Change Region');
-                                                handleClose();
-                                            },
-                                        },
-                                        {
-                                            text: 'Change Start Date',
-                                            onClick: () => {
-                                                console.log('Change Start Date');
-                                                handleClose();
-                                            },
-                                        },
-                                    ],
-                                    showDownloadButton: true,
-                                    onDownloadButtonClick: () => {
-                                        showSnackbar('success', 'The selected file(s) downloaded successfully.');
-                                    },
-                                    onTrashButtonClick: () => {
-                                        setFolderDialogOpen(true);
-                                    },
-                                    customMenuButtonProps: {
-                                        buttonText: 'Upload',
-                                        startIcon: faArrowUpFromBracket,
-                                        buttonVariant: 'outlined',
-                                        menuItems: [
-                                            {
-                                                icon: faFiles,
-                                                title: 'Upload Files',
-                                                text: 'Add a new files',
-                                                onClick: () => {
-                                                    uploadDrawerOpen();
-                                                    handleClose();
-                                                },
-                                            },
-                                            {
-                                                icon: faFolder,
-                                                title: 'Upload Folder',
-                                                text: 'Add a new folder',
-                                                onClick: () => {
-                                                    uploadDrawerOpen();
-                                                    handleClose();
-                                                },
-                                            },
-                                        ],
-                                    },
-                                    toolbarSwitchView: (
-                                        <>
-                                            <Box sx={{borderRadius: '8px', overflow: 'hidden', display: 'flex'}}>
-                                                <Box
-                                                    sx={{
-                                                        backgroundColor: switchView ? 'neutral.300' : 'primary.main',
-                                                        display: 'flex',
-                                                    }}
-                                                >
-                                                    <IconButton
-                                                        sx={{
-                                                            color: switchView ? 'common.black' : 'common.white',
-                                                            width: '50px',
-                                                        }}
-                                                        onClick={() => {
-                                                            setSwitchView(false);
-                                                        }}
-                                                    >
-                                                        <SvgIcon fontSize='small'>
-                                                            <FontAwesomeIcon icon={faList}/>
-                                                        </SvgIcon>
-                                                    </IconButton>
-                                                </Box>
-                                                <Box
-                                                    sx={{
-                                                        backgroundColor: switchView ? 'primary.main' : 'neutral.300',
-                                                        display: 'flex',
-                                                    }}
-                                                >
-                                                    <IconButton
-                                                        sx={{
-                                                            color: switchView ? 'common.white' : 'common.black',
-                                                            width: '50px',
-                                                        }}
-                                                        onClick={() => handleGridClick()}
-                                                    >
-                                                        <SvgIcon fontSize='small'>
-                                                            <FontAwesomeIcon icon={faGrid}/>
-                                                        </SvgIcon>
-                                                    </IconButton>
-                                                </Box>
-                                            </Box>
-                                        </>
-                                    ),
-                                },
-                                columnsPanel: {
-                                    sx: {
-                                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
-                                            display: 'none',
-                                        },
-                                    },
-                                },
-                            }}
-                            // slots={{
-                            //   toolbar: () => (
-                            //     <CustomToolbar
-                            //       loadingState={loading}
-                            //       showCreateButton={true}
-                            //       buttonText={'Create Folder'}
-                            //       onCreateButtonClick={createFolderDrawerOpen}
-                            //       showCustomMenuButton={true}
-                            //       RowSelectionModel={rowSelectionModel}
-                            //       showEllipsisMenuButton={false}
-                            //       showEllipsisButton={false}
-                            //       menuItems={[
-                            //         {
-                            //           text: 'Change Status',
-                            //           onClick: () => {
-                            //             console.log('Change Region');
-                            //             handleClose();
-                            //           },
-                            //         },
-                            //         {
-                            //           text: 'Change Start Date',
-                            //           onClick: () => {
-                            //             console.log('Change Start Date');
-                            //             handleClose();
-                            //           },
-                            //         },
-                            //       ]}
-                            //       showDownloadButton={true}
-                            //       onDownloadButtonClick={() => {
-                            //         showSnackbar('success', 'The selected file(s) downloaded successfully.');
-                            //       }}
-                            //       onTrashButtonClick={() => {
-                            //         setFolderDialogOpen(true);
-                            //       }}
-                            //       customMenuButtonProps={{
-                            //         buttonText: 'Upload',
-                            //         startIcon: faArrowUpFromBracket,
-                            //         buttonVariant: 'outlined',
-                            //         menuItems: [
-                            //           {
-                            //             icon: faFiles,
-                            //             title: 'Upload Files',
-                            //             text: 'Add a new files',
-                            //             onClick: () => {
-                            //               uploadDrawerOpen();
-                            //               handleClose();
-                            //             },
-                            //           },
-                            //           {
-                            //             icon: faFolder,
-                            //             title: 'Upload Folder',
-                            //             text: 'Add a new folder',
-                            //             onClick: () => {
-                            //               uploadDrawerOpen();
-                            //               handleClose();
-                            //             },
-                            //           },
-                            //         ],
-                            //       }}
-                            //       toolbarSwitchView={
-                            //         <>
-                            //           <Box sx={{ borderRadius: '8px', overflow: 'hidden', display: 'flex' }}>
-                            //             <Box
-                            //               sx={{
-                            //                 backgroundColor: switchView ? 'neutral.300' : 'primary.main',
-                            //                 display: 'flex',
-                            //               }}
-                            //             >
-                            //               <IconButton
-                            //                 sx={{
-                            //                   color: switchView ? 'common.black' : 'common.white',
-                            //                   width: '50px',
-                            //                 }}
-                            //                 onClick={() => {
-                            //                   setSwitchView(false);
-                            //                 }}
-                            //               >
-                            //                 <SvgIcon fontSize="small">
-                            //                   <FontAwesomeIcon icon={faList} />
-                            //                 </SvgIcon>
-                            //               </IconButton>
-                            //             </Box>
-                            //             <Box
-                            //               sx={{
-                            //                 backgroundColor: switchView ? 'primary.main' : 'neutral.300',
-                            //                 display: 'flex',
-                            //               }}
-                            //             >
-                            //               <IconButton
-                            //                 sx={{
-                            //                   color: switchView ? 'common.white' : 'common.black',
-                            //                   width: '50px',
-                            //                 }}
-                            //                 onClick={() => handleGridClick()}
-                            //               >
-                            //                 <SvgIcon fontSize="small">
-                            //                   <FontAwesomeIcon icon={faGrid} />
-                            //                 </SvgIcon>
-                            //               </IconButton>
-                            //             </Box>
-                            //           </Box>
-                            //         </>
-                            //       }
-                            //     />
-                            //   ),
-                            //   noRowsOverlay: CustomNoRowsOverlay,
-                            //   noResultsOverlay: CustomNoResultOverlay,
-                            // }}
-                            // slotProps={{
-                            //   columnsPanel: {
-                            //     sx: {
-                            //       [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                            //         {
-                            //           display: 'none',
-                            //         },
-                            //     },
-                            //   },
-                            // }}
-                            onRowSelectionModelChange={newRowSelectionModel => {
-                                setRowSelectionModel(newRowSelectionModel);
-                                setSelectedRowIds(newRowSelectionModel as (string | number)[]);
-                            }}
-                            rowSelectionModel={rowSelectionModel}
-                        />
-                    </div>
-                </Card>
-            ) : (
-                <Card sx={{height: 'calc(100vh - 176px)'}}>
-                    <Grid container spacing={2} sx={{padding: '21px 26px 21px 24px'}}>
-                        <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
-                            <Stack alignItems={{xs: 'flex-start', lg: 'center'}}
-                                   direction={{md: 'row', xs: 'column', lg: 'row'}} flexWrap='wrap' spacing={2}>
-                                {loading ? (
-                                    <Skeleton animation='wave' variant='rounded' width={108} height={40}/>
-                                ) : (
-                                    <Button
-                                        variant='contained'
-                                        sx={{ml: '1px'}}
-                                        startIcon={<FontAwesomeIcon icon={faPlus}/>}
-                                        onClick={() => {
-                                            createFolderDrawerOpen();
-                                        }}
-                                    >
-                                        Create Folder
-                                    </Button>
-                                )}
-                                {loading ? (
-                                    <Skeleton animation='wave' variant='rounded' width={108} height={40}/>
-                                ) : (
-                                    <CustomMenuButton
-                                        buttonVariant='outlined'
-                                        buttonText={'Upload'}
-                                        startIcon={faArrowUpFromBracket}
-                                        menuItems={[
-                                            {
-                                                icon: faFiles,
-                                                title: 'Upload Files',
-                                                text: 'Add a new files',
-                                                onClick: () => {
-                                                    uploadDrawerOpen();
-                                                    handleClose();
-                                                },
-                                            },
-                                            {
-                                                icon: faFolder,
-                                                title: 'Upload Folder',
-                                                text: 'Add a new folder',
-                                                onClick: () => {
-                                                    uploadDrawerOpen();
-                                                    handleClose();
-                                                },
-                                            },
-                                        ]}
-                                    />
-                                )}
-                                {loading ? (
-                                    <Skeleton animation='wave' variant='rounded' width={285} height={40}/>
-                                ) : (
-                                    <Box
-                                        component='form'
-                                        sx={{
-                                            borderRadius: '8px',
-                                        }}
-                                    >
-                                        <Stack direction='row' alignItems='center' gap={2}>
-                                            <OutlinedInput
-                                                sx={{
-                                                    width: '100%',
-                                                    maxWidth: '300px',
-                                                    minWidth: '285px',
-                                                }}
-                                                inputProps={{
-                                                    ref: queryRef,
-                                                    sx: {py: 1.375, ml: '4px'},
-                                                }}
-                                                onChange={handleSearchChange}
-                                                defaultValue=''
-                                                fullWidth
-                                                placeholder='Search'
-                                                startAdornment={
-                                                    <InputAdornment position='start'>
-                                                        <FontAwesomeIcon icon={faMagnifyingGlass}
-                                                                         color='palette.neutral[500]'/>
-                                                    </InputAdornment>
-                                                }
-                                                endAdornment={
-                                                    <InputAdornment position='end'>
-                                                        {searchTerm &&
-                                                            <FontAwesomeIcon icon={faXmark} style={{cursor: 'pointer'}}
-                                                                             onClick={() => setSearchTerm('')}/>}
-                                                    </InputAdornment>
-                                                }
-                                                value={searchTerm}
-                                            />
-                                            {selectedGalleryItems.length > 0 && (
-                                                <>
-                                                    <Stack direction='row' alignItems='center' gap={2}
-                                                           sx={{width: '100%'}}>
-                                                        <Button variant='outlined' onClick={handleSelectAll}>
-                                                            Select All
-                                                        </Button>
-                                                        <Button variant='outlined' onClick={handleUnselectAll}>
-                                                            Unselect All
-                                                        </Button>
-                                                    </Stack>
-                                                </>
-                                            )}
-                                        </Stack>
-                                    </Box>
-                                )}
-                                {galleryViewCheck && selectedGalleryItems.length > 0 && (
-                                    <>
-                                        {loading ? (
-                                            <Skeleton animation='wave' variant='rounded' width={40} height={40}/>
-                                        ) : (
-                                            <IconButton
-                                                sx={{
-                                                    color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                                                }}
-                                                onClick={() => {
-                                                    setFolderDialogOpen(true);
-                                                }}
-                                            >
-                                                <FontAwesomeIcon icon={faTrash} fontSize='18px'/>
-                                            </IconButton>
-                                        )}
-                                        {loading ? (
-                                            <Skeleton animation='wave' variant='rounded' width={40} height={40}/>
-                                        ) : (
-                                            <IconButton
-                                                sx={{
-                                                    color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
-                                                }}
-                                                onClick={() => {
-                                                    showSnackbar('success', 'The selected file(s) downloaded successfully.');
-                                                }}
-                                            >
-                                                <FontAwesomeIcon icon={faArrowDownToLine} fontSize='18px'/>
-                                            </IconButton>
-                                        )}
-                                    </>
-                                )}
-                            </Stack>
-                        </Grid>
-                        <Grid xs={3} md={3} lg={3} xl={3} padding={0}
-                              sx={{display: 'flex', justifyContent: 'flex-end'}}>
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        backgroundColor: switchView ? 'neutral.300' : 'primary.main',
-                                        display: 'flex',
-                                        height: '38.5px',
-                                        borderTopLeftRadius: '8px',
-                                        borderBottomLeftRadius: '8px',
-                                    }}
-                                >
-                                    <IconButton
-                                        sx={{
-                                            color: switchView ? 'common.black' : 'common.white',
-                                            width: '50px',
-                                        }}
-                                        onClick={() => {
-                                            setSwitchView(false);
-                                        }}
-                                    >
-                                        <SvgIcon fontSize='small'>
-                                            <FontAwesomeIcon icon={faList}/>
-                                        </SvgIcon>
-                                    </IconButton>
-                                </Box>
-                                <Box
-                                    sx={{
-                                        backgroundColor: switchView ? 'primary.main' : 'neutral.300',
-                                        display: 'flex',
-                                        height: '38.5px',
-                                        borderTopRightRadius: '8px',
-                                        borderBottomRightRadius: '8px',
-                                    }}
-                                >
-                                    <IconButton
-                                        sx={{
-                                            color: switchView ? 'common.white' : 'common.black',
-                                            width: '50px',
-                                        }}
-                                        onClick={() => {
-                                            setSwitchView(true);
-                                        }}
-                                    >
-                                        <SvgIcon fontSize='small'>
-                                            <FontAwesomeIcon icon={faGrid}/>
-                                        </SvgIcon>
-                                    </IconButton>
-                                </Box>
-                            </Box>
-                        </Grid>
-                    </Grid>
-                    <Scrollbar
-                        sx={{
-                            height: 'calc(100vh - 244px)',
-                            overflowX: 'hidden',
-                        }}
-                    >
-                        {cardFilteredItems.length > 0 ? (
-                            <Box
-                                sx={{
-                                    display: 'grid',
-                                    px: 2,
-                                    paddingBottom: 2,
-                                    gap: 2,
-                                    gridTemplateColumns: 'repeat(6, 1fr)',
-                                }}
-                            >
-                                {cardFilteredItems.map(data => (
-                                    <>
-                                        {loading ? (
-                                            <Skeleton animation='wave' variant='rounded' width={240} height={200}/>
-                                        ) : (
-                                            <>
-                                                <GalleryCard
-                                                    id={data.id}
-                                                    key={data.id}
-                                                    title={data.title}
-                                                    iconImg={data.img}
-                                                    type={data.type}
-                                                    galleryImg={data.galleryImg}
-                                                    date={data.date}
-                                                    size={data.size}
-                                                    onMenuClick={(e) => cardMenuClick(e, String(data.id))}
-                                                    onImageClick={() => {
-                                                        const galleryIndex = getGalleryIndex(data.id);
-                                                        if (galleryIndex !== -1) {
-                                                            lightGallery.current?.openGallery(galleryIndex);
-                                                        }
-                                                    }}
-                                                    onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
-                                                    onCheckClick={() => handleCheckClick(data.id)}
-                                                    selected={selectedGalleryItems.includes(data.id)}
-                                                />
-                                            </>
-                                        )}
-                                    </>
-                                ))}
-                            </Box>
-                        ) : (
-                            <Stack
-                                sx={{
-                                    height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 256px)',
-                                    fontSize: '14px',
-                                }}
-                            >
-                                <CustomNoRowsOverlay/>
-                            </Stack>
-                        )}
-                    </Scrollbar>
-                </Card>
-            )}
-            <Menu
-                id='project-menu'
-                anchorEl={anchorProjectBtn}
-                open={openProjectBtn}
-                onClose={() => {
-                    handleClose();
-                }}
-                MenuListProps={{
-                    'aria-labelledby': 'project-menu',
-                }}
-            >
-                <MenuItem
-                    onClick={() => {
+      {!switchView ? (
+        <Card>
+          <div style={{ height: tabletSize ? 'calc(100vh - 274px)' : 'calc(100vh - 176px)' }}>
+            <StyledDataGrid
+              rows={filteredData}
+              columns={columns}
+              density={density}
+              onDensityChange={newDensity => setDensity(newDensity)}
+              sx={dataGridStylesMediaView}
+              pagination={showPagination}
+              paginationMode='server'
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              rowCount={totalCount}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterMode='server'
+              filterModel={filterModelApi}
+              onFilterModelChange={onFilterChange}
+              loading={isLoadingMedia}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
+                },
+                sorting: { sortModel: [{ field: 'uploadedAt', sort: 'desc' }] },
+              }}
+              getRowClassName={params => `row--${params.row.type || params.row.fileType}`}
+              pageSizeOptions={[100, 250, 500]}
+              checkboxSelection
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              disableVirtualization
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  placement: 'bottom-end',
+                },
+                toolbar: {
+                  setFilterButtonEl,
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  loadingState: loading,
+                  showCreateButton: true,
+                  showFilterButton: false,
+                  onCustomFilterButtonClick,
+                  showCustomFilterButton: true,
+                  appliedFilterCount, // Use memoized filter count here
+                  resetFilters,
+                  buttonText: 'Create Folder',
+                  onCreateButtonClick: createFolderDrawerOpen,
+                  showCustomMenuButton: true,
+                  RowSelectionModel: rowSelectionModel.length > 0,
+                  showEllipsisMenuButton: false,
+                  showEllipsisButton: false,
+                  menuItems: [
+                    {
+                      text: 'Change Status',
+                      onClick: () => {
+                        console.log('Change Region');
                         handleClose();
-                        if (selectedFileIdForDeletion) {
-                            handleDownloadSingleFile(selectedFileIdForDeletion);
-                        }
-                    }}
-                >
-                    Download
-                </MenuItem>
-                <MenuItem
-                    onClick={() => {
+                      },
+                    },
+                    {
+                      text: 'Change Start Date',
+                      onClick: () => {
+                        console.log('Change Start Date');
                         handleClose();
-                        setDialogOpen(true);
-                    }}
-                >
-                    Delete
-                </MenuItem>
-            </Menu>
-
-            <Menu id='card-menu' aria-labelledby='card-menu' anchorEl={cardanchorEl} open={cardMenuOpen}
-                  onClose={cardMenuClose}>
-                <MenuItem
-                    onClick={() => {
-                        cardMenuClose();
-                        if (selectedFileIdForDeletion) {
-                            handleDownloadSingleFile(selectedFileIdForDeletion);
-                        }
-                    }}
-                >
-                    Download
-                </MenuItem>
-                <MenuItem
-                    onClick={() => {
-                        cardMenuClose();
-                        setDialogOpen(true);
-                    }}
-                >
-                    Delete
-                </MenuItem>
-            </Menu>
-            
-            
-            <CustomDialog
-                isOpen={isDialogOpen}
-                onClose={handleDialogClose}
-                icon={faTrash}
-                iconBackgroundColor='#FF1100'
-                title={'Delete File?'}
-                content={'Are you sure you want to delete the selected file?'}
-                button1Text={'No'}
-                button2Text={'Yes'}
-                Button1={() => {
-                    setDialogOpen(false);
-                    setSelectedFileIdForDeletion(null);
-                }}
-                Button2={handleDeleteSingleFile}
-            />
-
-            <CustomDialog
-                isOpen={isFolderDialogOpen}
-                onClose={handleDialogClose}
-                icon={faTrash}
-                iconBackgroundColor='#FF1100'
-                title={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Delete Files?' : 'Delete File?'}
-                content={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?'}
-                button1Text={'No'}
-                button2Text={'Yes'}
-                Button1={() => {
-                    setFolderDialogOpen(false);
-                }}
-                Button2={handleDeleteMultipleFiles}
-            />
-
-            <CustomDrawer
-                isOpen={openUploadDrawer}
-                onClose={uploadDrawerClose}
-                title={'Locations'}
-                subTitle={'Upload'}
-                drawerWidth={600}
-                actionButton={
+                      },
+                    },
+                  ],
+                  showDownloadButton: true,
+                  onDownloadButtonClick: () => {
+                    showSnackbar('success', 'The selected file(s) downloaded successfully.');
+                  },
+                  onTrashButtonClick: () => {
+                    setFolderDialogOpen(true);
+                  },
+                  customMenuButtonProps: {
+                    buttonText: 'Upload',
+                    startIcon: faArrowUpFromBracket,
+                    buttonVariant: 'outlined',
+                    menuItems: [
+                      {
+                        icon: faFiles,
+                        title: 'Upload Files',
+                        text: 'Add a new files',
+                        onClick: () => {
+                          uploadDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                      {
+                        icon: faFolder,
+                        title: 'Upload Folder',
+                        text: 'Add a new folder',
+                        onClick: () => {
+                          uploadDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                    ],
+                  },
+                  toolbarSwitchView: (
                     <>
-                        <Button onClick={uploadDrawerClose} variant='text' sx={{color: 'inherit'}}>
-                            Cancel
-                        </Button>
-                        <Button onClick={handleSaveUpload} variant='contained'
-                                disabled={isUploading || files.length === 0}>
-                            {isUploading ? 'Uploading...' : 'Save'}
-                        </Button>
-                    </>
-                }
-                content={
-                    <>
-                        <Box pb={2}>
-                            <Breadcrumbs separator={<NavigateNextIcon fontSize='small'/>}>
-                                <Link color='text.primary' component={RouterLink}
-                                      href={paths.dashboard.locations.summary.index} variant='body1'>
-                                    {locationCode}
-                                </Link>
-                                <Link color='text.primary' component={RouterLink}
-                                      href={paths.dashboard.locations.documents.index} variant='body1'>
-                                    Media
-                                </Link>
-                                <Link
-                                    color='text.primary'
-                                    variant='subtitle1'
-                                    sx={{
-                                        textDecoration: 'none !important',
-                                    }}
-                                >
-                                    Projects
-                                </Link>
-                            </Breadcrumbs>
-                        </Box>
-                        <FileDropzone
-                            accept={{'image/*, document/*': []}}
-                            caption={isUploading ? 'Uploading files...' : '(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)'}
-                            files={files}
-                            onDrop={handleFilesDrop}
-                            onRemove={handleFileRemove}
-                            onRemoveAll={handleFilesRemoveAll}
-                            disabled={isUploading}
-                        />
-
-                        {/* Custom file display with names */}
-                        {files.length > 0 && (
-                            <Box sx={{mt: 2}}>
-                                <Typography variant='subtitle2' sx={{mb: 1, fontWeight: 600}}>
-                                    Uploaded Files:
-                                </Typography>
-                                <Stack spacing={1}>
-                                    {files
-                                        .filter(file => !deletedFiles.has(file.path || file.name))
-                                        .map((file, index) => {
-                                            const extension = file.name.split('.').pop()?.toLowerCase();
-                                            const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension || '');
-                                            const fileURL = URL.createObjectURL(file);
-                                            const isDeleted = deletedFiles.has(file.path || file.name);
-
-                                            return (
-                                                <Box
-                                                    key={file.path || index}
-                                                    sx={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        p: 1.5,
-                                                        border: 1,
-                                                        borderColor: 'divider',
-                                                        borderRadius: 1,
-                                                        backgroundColor: isDeleted ? 'action.disabled' : 'background.paper',
-                                                        opacity: isDeleted ? 0.6 : 1,
-                                                        '&:hover': {
-                                                            backgroundColor: isDeleted ? 'action.disabled' : 'action.hover',
-                                                        },
-                                                    }}
-                                                >
-                                                    <Box sx={{mr: 2, display: 'flex', alignItems: 'center'}}>
-                                                        {isImage ? (
-                                                            <img
-                                                                src={fileURL}
-                                                                alt={file.name}
-                                                                style={{
-                                                                    width: '40px',
-                                                                    height: '40px',
-                                                                    objectFit: 'cover',
-                                                                    borderRadius: '4px',
-                                                                    border: '1px solid #E5E7EB',
-                                                                }}
-                                                            />
-                                                        ) : (
-                                                            <Box
-                                                                sx={{
-                                                                    width: '40px',
-                                                                    height: '40px',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    backgroundColor: 'neutral.100',
-                                                                    borderRadius: '4px',
-                                                                    border: '1px solid #E5E7EB',
-                                                                }}
-                                                            >
-                                                                <FontAwesomeIcon icon={faFile} style={{
-                                                                    fontSize: '20px',
-                                                                    color: '#6B7280'
-                                                                }}/>
-                                                            </Box>
-                                                        )}
-                                                    </Box>
-
-                                                    <Box sx={{flex: 1, minWidth: 0}}>
-                                                        <Typography
-                                                            variant='body2'
-                                                            sx={{
-                                                                fontWeight: 500,
-                                                                overflow: 'hidden',
-                                                                textOverflow: 'ellipsis',
-                                                                whiteSpace: 'nowrap',
-                                                                textDecoration: isDeleted ? 'line-through' : 'none',
-                                                                color: isDeleted ? 'text.disabled' : 'text.primary',
-                                                            }}
-                                                        >
-                                                            {file.name}
-                                                        </Typography>
-                                                        <Typography variant='caption'
-                                                                    color={isDeleted ? 'text.disabled' : 'text.secondary'}>
-                                                            {(file.size / 1024 / 1024).toFixed(2)} MB
-                                                        </Typography>
-                                                    </Box>
-
-                                                    <Box sx={{display: 'flex', gap: 0.5}}>
-                                                        {/* Delete bin icon */}
-                                                        <IconButton
-                                                            size='small'
-                                                            onClick={() => handleFileDelete(file)}
-                                                            disabled={isUploading || isDeleted}
-                                                            sx={{
-                                                                color: isDeleted ? 'text.disabled' : 'error.main',
-                                                                '&:hover': {
-                                                                    backgroundColor: isDeleted ? 'transparent' : 'error.light',
-                                                                    color: isDeleted ? 'text.disabled' : 'error.dark',
-                                                                },
-                                                            }}
-                                                        >
-                                                            <FontAwesomeIcon icon={faTrash} fontSize='14px'/>
-                                                        </IconButton>
-
-                                                        {/* Remove icon */}
-                                                        <IconButton
-                                                            size='small'
-                                                            onClick={() => handleFileRemove(file)}
-                                                            disabled={isUploading}
-                                                            sx={{
-                                                                color: 'error.main',
-                                                                '&:hover': {
-                                                                    backgroundColor: 'error.light',
-                                                                    color: 'error.dark',
-                                                                },
-                                                            }}
-                                                        >
-                                                            <FontAwesomeIcon icon={faXmark} fontSize='14px'/>
-                                                        </IconButton>
-                                                    </Box>
-                                                </Box>
-                                            );
-                                        })}
-                                </Stack>
-
-                                {files.filter(file => !deletedFiles.has(file.path || file.name)).length > 1 && (
-                                    <Box sx={{mt: 1, display: 'flex', justifyContent: 'flex-end'}}>
-                                        <Button size='small' onClick={handleFilesRemoveAll} disabled={isUploading}
-                                                sx={{color: 'error.main'}}>
-                                            Remove All
-                                        </Button>
-                                    </Box>
-                                )}
-                            </Box>
-                        )}
-                    </>
-                }
-            />
-
-            <CustomDrawer
-                isOpen={createFolderDrawer}
-                onClose={createFolderDrawerClose}
-                title={'Locations'}
-                subTitle={'Create Folder'}
-                drawerWidth={600}
-                actionButton={
-                    <>
-                        <Button onClick={createFolderDrawerClose} variant='text' sx={{color: 'inherit'}} disabled={isCreatingFolder}>
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleCreateFolder}
-                            variant='contained'
-                            disabled={isCreatingFolder || !folderName.trim()}
+                      <Box sx={{ borderRadius: '8px', overflow: 'hidden', display: 'flex' }}>
+                        <Box
+                          sx={{
+                            backgroundColor: switchView ? 'neutral.300' : 'primary.main',
+                            display: 'flex',
+                          }}
                         >
-                            {isCreatingFolder ? 'Creating...' : 'Create'}
-                        </Button>
-                    </>
-                }
-                content={
-                    <>
-                        <Box pb={2}>
-                            <Breadcrumbs separator={<NavigateNextIcon fontSize='small'/>}>
-                                <Link color='text.primary' component={RouterLink}
-                                      href={paths.dashboard.locations.summary.index} variant='body1'>
-                                    {locationCode}
-                                </Link>
-                                <Link color='text.primary' component={RouterLink}
-                                      href={paths.dashboard.locations.documents.index} variant='body1'>
-                                    Media
-                                </Link>
-                                <Link
-                                    color='text.primary'
-                                    variant='subtitle1'
-                                    sx={{
-                                        textDecoration: 'none !important',
-                                    }}
-                                >
-                                    Projects
-                                </Link>
-                            </Breadcrumbs>
-                        </Box>
-                        <TextField
-                            fullWidth
-                            label='Folder Name'
-                            name='folderName'
-                            value={folderName}
-                            onChange={(e) => setFolderName(e.target.value)}
-                            helperText="Please specify the name of the folder you'd like to create."
-                            required
-                            disabled={isCreatingFolder}
-                            inputProps={{maxLength: 20}}
+                          <IconButton
                             sx={{
-                                '& .MuiFormLabel-asterisk': {
-                                    color: 'error.main',
-                                },
+                              color: switchView ? 'common.black' : 'common.white',
+                              width: '50px',
                             }}
-                        />
+                            onClick={() => {
+                              setSwitchView(false);
+                            }}
+                          >
+                            <SvgIcon fontSize='small'>
+                              <FontAwesomeIcon icon={faList} />
+                            </SvgIcon>
+                          </IconButton>
+                        </Box>
+                        <Box
+                          sx={{
+                            backgroundColor: switchView ? 'primary.main' : 'neutral.300',
+                            display: 'flex',
+                          }}
+                        >
+                          <IconButton
+                            sx={{
+                              color: switchView ? 'common.white' : 'common.black',
+                              width: '50px',
+                            }}
+                            onClick={() => handleGridClick()}
+                          >
+                            <SvgIcon fontSize='small'>
+                              <FontAwesomeIcon icon={faGrid} />
+                            </SvgIcon>
+                          </IconButton>
+                        </Box>
+                      </Box>
                     </>
-                }
+                  ),
+                },
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                      display: 'none',
+                    },
+                  },
+                },
+              }}
+              // slots={{
+              //   toolbar: () => (
+              //     <CustomToolbar
+              //       loadingState={loading}
+              //       showCreateButton={true}
+              //       buttonText={'Create Folder'}
+              //       onCreateButtonClick={createFolderDrawerOpen}
+              //       showCustomMenuButton={true}
+              //       RowSelectionModel={rowSelectionModel}
+              //       showEllipsisMenuButton={false}
+              //       showEllipsisButton={false}
+              //       menuItems={[
+              //         {
+              //           text: 'Change Status',
+              //           onClick: () => {
+              //             console.log('Change Region');
+              //             handleClose();
+              //           },
+              //         },
+              //         {
+              //           text: 'Change Start Date',
+              //           onClick: () => {
+              //             console.log('Change Start Date');
+              //             handleClose();
+              //           },
+              //         },
+              //       ]}
+              //       showDownloadButton={true}
+              //       onDownloadButtonClick={() => {
+              //         showSnackbar('success', 'The selected file(s) downloaded successfully.');
+              //       }}
+              //       onTrashButtonClick={() => {
+              //         setFolderDialogOpen(true);
+              //       }}
+              //       customMenuButtonProps={{
+              //         buttonText: 'Upload',
+              //         startIcon: faArrowUpFromBracket,
+              //         buttonVariant: 'outlined',
+              //         menuItems: [
+              //           {
+              //             icon: faFiles,
+              //             title: 'Upload Files',
+              //             text: 'Add a new files',
+              //             onClick: () => {
+              //               uploadDrawerOpen();
+              //               handleClose();
+              //             },
+              //           },
+              //           {
+              //             icon: faFolder,
+              //             title: 'Upload Folder',
+              //             text: 'Add a new folder',
+              //             onClick: () => {
+              //               uploadDrawerOpen();
+              //               handleClose();
+              //             },
+              //           },
+              //         ],
+              //       }}
+              //       toolbarSwitchView={
+              //         <>
+              //           <Box sx={{ borderRadius: '8px', overflow: 'hidden', display: 'flex' }}>
+              //             <Box
+              //               sx={{
+              //                 backgroundColor: switchView ? 'neutral.300' : 'primary.main',
+              //                 display: 'flex',
+              //               }}
+              //             >
+              //               <IconButton
+              //                 sx={{
+              //                   color: switchView ? 'common.black' : 'common.white',
+              //                   width: '50px',
+              //                 }}
+              //                 onClick={() => {
+              //                   setSwitchView(false);
+              //                 }}
+              //               >
+              //                 <SvgIcon fontSize="small">
+              //                   <FontAwesomeIcon icon={faList} />
+              //                 </SvgIcon>
+              //               </IconButton>
+              //             </Box>
+              //             <Box
+              //               sx={{
+              //                 backgroundColor: switchView ? 'primary.main' : 'neutral.300',
+              //                 display: 'flex',
+              //               }}
+              //             >
+              //               <IconButton
+              //                 sx={{
+              //                   color: switchView ? 'common.white' : 'common.black',
+              //                   width: '50px',
+              //                 }}
+              //                 onClick={() => handleGridClick()}
+              //               >
+              //                 <SvgIcon fontSize="small">
+              //                   <FontAwesomeIcon icon={faGrid} />
+              //                 </SvgIcon>
+              //               </IconButton>
+              //             </Box>
+              //           </Box>
+              //         </>
+              //       }
+              //     />
+              //   ),
+              //   noRowsOverlay: CustomNoRowsOverlay,
+              //   noResultsOverlay: CustomNoResultOverlay,
+              // }}
+              // slotProps={{
+              //   columnsPanel: {
+              //     sx: {
+              //       [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
+              //         {
+              //           display: 'none',
+              //         },
+              //     },
+              //   },
+              // }}
+              onRowSelectionModelChange={newRowSelectionModel => {
+                setRowSelectionModel(newRowSelectionModel);
+                setSelectedRowIds(newRowSelectionModel as (string | number)[]);
+              }}
+              rowSelectionModel={rowSelectionModel}
             />
-            {/* Use the AdvancedFiltersPanel component */}
-            <AdvancedFiltersPanel
-                ref={advancedFiltersPanelRef}
-                open={openAdvanceFilters}
-                onClose={handleCloseAdvanceFilters}
-                onApplyFilters={handleApplyFilters}
-                filterCategories={filterCategories}
-                onDockChange={handleDockChange}
-                handleDateChange={handleDateChange}
-                appliedFilters={appliedFilters}
+          </div>
+        </Card>
+      ) : (
+        <Card sx={{ height: 'calc(100vh - 176px)' }}>
+          <Grid container spacing={2} sx={{ padding: '21px 26px 21px 24px' }}>
+            <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
+              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ md: 'row', xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
+                {loading ? (
+                  <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+                ) : (
+                  <Button
+                    variant='contained'
+                    sx={{ ml: '1px' }}
+                    startIcon={<FontAwesomeIcon icon={faPlus} />}
+                    onClick={() => {
+                      createFolderDrawerOpen();
+                    }}
+                  >
+                    Create Folder
+                  </Button>
+                )}
+                {loading ? (
+                  <Skeleton animation='wave' variant='rounded' width={108} height={40} />
+                ) : (
+                  <CustomMenuButton
+                    buttonVariant='outlined'
+                    buttonText={'Upload'}
+                    startIcon={faArrowUpFromBracket}
+                    menuItems={[
+                      {
+                        icon: faFiles,
+                        title: 'Upload Files',
+                        text: 'Add a new files',
+                        onClick: () => {
+                          uploadDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                      {
+                        icon: faFolder,
+                        title: 'Upload Folder',
+                        text: 'Add a new folder',
+                        onClick: () => {
+                          uploadDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                    ]}
+                  />
+                )}
+                {loading ? (
+                  <Skeleton animation='wave' variant='rounded' width={285} height={40} />
+                ) : (
+                  <Box
+                    component='form'
+                    sx={{
+                      borderRadius: '8px',
+                    }}
+                  >
+                    <Stack direction='row' alignItems='center' gap={2}>
+                      <OutlinedInput
+                        sx={{
+                          width: '100%',
+                          maxWidth: '300px',
+                          minWidth: '285px',
+                        }}
+                        inputProps={{
+                          ref: queryRef,
+                          sx: { py: 1.375, ml: '4px' },
+                        }}
+                        onChange={handleSearchChange}
+                        defaultValue=''
+                        fullWidth
+                        placeholder='Search'
+                        startAdornment={
+                          <InputAdornment position='start'>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
+                          </InputAdornment>
+                        }
+                        endAdornment={
+                          <InputAdornment position='end'>
+                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
+                          </InputAdornment>
+                        }
+                        value={searchTerm}
+                      />
+                      {selectedGalleryItems.length > 0 && (
+                        <>
+                          <Stack direction='row' alignItems='center' gap={2} sx={{ width: '100%' }}>
+                            <Button variant='outlined' onClick={handleSelectAll}>
+                              Select All
+                            </Button>
+                            <Button variant='outlined' onClick={handleUnselectAll}>
+                              Unselect All
+                            </Button>
+                          </Stack>
+                        </>
+                      )}
+                    </Stack>
+                  </Box>
+                )}
+                {galleryViewCheck && selectedGalleryItems.length > 0 && (
+                  <>
+                    {loading ? (
+                      <Skeleton animation='wave' variant='rounded' width={40} height={40} />
+                    ) : (
+                      <IconButton
+                        sx={{
+                          color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
+                        }}
+                        onClick={() => {
+                          setFolderDialogOpen(true);
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faTrash} fontSize='18px' />
+                      </IconButton>
+                    )}
+                    {loading ? (
+                      <Skeleton animation='wave' variant='rounded' width={40} height={40} />
+                    ) : (
+                      <IconButton
+                        sx={{
+                          color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
+                        }}
+                        onClick={() => {
+                          showSnackbar('success', 'The selected file(s) downloaded successfully.');
+                        }}
+                      >
+                        <FontAwesomeIcon icon={faArrowDownToLine} fontSize='18px' />
+                      </IconButton>
+                    )}
+                  </>
+                )}
+              </Stack>
+            </Grid>
+            <Grid xs={3} md={3} lg={3} xl={3} padding={0} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <Box
+                  sx={{
+                    backgroundColor: switchView ? 'neutral.300' : 'primary.main',
+                    display: 'flex',
+                    height: '38.5px',
+                    borderTopLeftRadius: '8px',
+                    borderBottomLeftRadius: '8px',
+                  }}
+                >
+                  <IconButton
+                    sx={{
+                      color: switchView ? 'common.black' : 'common.white',
+                      width: '50px',
+                    }}
+                    onClick={() => {
+                      setSwitchView(false);
+                    }}
+                  >
+                    <SvgIcon fontSize='small'>
+                      <FontAwesomeIcon icon={faList} />
+                    </SvgIcon>
+                  </IconButton>
+                </Box>
+                <Box
+                  sx={{
+                    backgroundColor: switchView ? 'primary.main' : 'neutral.300',
+                    display: 'flex',
+                    height: '38.5px',
+                    borderTopRightRadius: '8px',
+                    borderBottomRightRadius: '8px',
+                  }}
+                >
+                  <IconButton
+                    sx={{
+                      color: switchView ? 'common.white' : 'common.black',
+                      width: '50px',
+                    }}
+                    onClick={() => {
+                      setSwitchView(true);
+                    }}
+                  >
+                    <SvgIcon fontSize='small'>
+                      <FontAwesomeIcon icon={faGrid} />
+                    </SvgIcon>
+                  </IconButton>
+                </Box>
+              </Box>
+            </Grid>
+          </Grid>
+          <Scrollbar
+            sx={{
+              height: 'calc(100vh - 244px)',
+              overflowX: 'hidden',
+            }}
+          >
+            {cardFilteredItems.length > 0 ? (
+              <Box
+                sx={{
+                  display: 'grid',
+                  px: 2,
+                  paddingBottom: 2,
+                  gap: 2,
+                  gridTemplateColumns: 'repeat(6, 1fr)',
+                }}
+              >
+                {cardFilteredItems.map(data => (
+                  <>
+                    {loading ? (
+                      <Skeleton animation='wave' variant='rounded' width={240} height={200} />
+                    ) : (
+                      <>
+                        <GalleryCard
+                          id={data.id}
+                          key={data.id}
+                          title={data.title}
+                          iconImg={data.img}
+                          type={data.type}
+                          galleryImg={data.galleryImg}
+                          date={data.date}
+                          size={data.size}
+                          onMenuClick={e => cardMenuClick(e, String(data.id))}
+                          onImageClick={() => {
+                            const galleryIndex = getGalleryIndex(data.id);
+                            if (galleryIndex !== -1) {
+                              lightGallery.current?.openGallery(galleryIndex);
+                            }
+                          }}
+                          onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
+                          onCheckClick={() => handleCheckClick(data.id)}
+                          selected={selectedGalleryItems.includes(data.id)}
+                        />
+                      </>
+                    )}
+                  </>
+                ))}
+              </Box>
+            ) : (
+              <Stack
+                sx={{
+                  height: tabletSize ? 'calc(100vh - 342px)' : 'calc(100vh - 256px)',
+                  fontSize: '14px',
+                }}
+              >
+                <CustomNoRowsOverlay />
+              </Stack>
+            )}
+          </Scrollbar>
+        </Card>
+      )}
+      <Menu
+        id='project-menu'
+        anchorEl={anchorProjectBtn}
+        open={openProjectBtn}
+        onClose={() => {
+          handleClose();
+        }}
+        MenuListProps={{
+          'aria-labelledby': 'project-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            if (selectedFileIdForDeletion) {
+              handleDownloadSingleFile(selectedFileIdForDeletion);
+            }
+          }}
+        >
+          Download
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            setDialogOpen(true);
+          }}
+        >
+          Delete
+        </MenuItem>
+      </Menu>
+
+      <Menu id='card-menu' aria-labelledby='card-menu' anchorEl={cardanchorEl} open={cardMenuOpen} onClose={cardMenuClose}>
+        <MenuItem
+          onClick={() => {
+            cardMenuClose();
+            if (selectedFileIdForDeletion) {
+              handleDownloadSingleFile(selectedFileIdForDeletion);
+            }
+          }}
+        >
+          Download
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            cardMenuClose();
+            setDialogOpen(true);
+          }}
+        >
+          Delete
+        </MenuItem>
+      </Menu>
+
+      <CustomDialog
+        isOpen={isDialogOpen}
+        onClose={handleDialogClose}
+        icon={faTrash}
+        iconBackgroundColor='#FF1100'
+        title={'Delete File?'}
+        content={'Are you sure you want to delete the selected file?'}
+        button1Text={'No'}
+        button2Text={'Yes'}
+        Button1={() => {
+          setDialogOpen(false);
+          setSelectedFileIdForDeletion(null);
+        }}
+        Button2={handleDeleteSingleFile}
+      />
+
+      <CustomDialog
+        isOpen={isFolderDialogOpen}
+        onClose={handleDialogClose}
+        icon={faTrash}
+        iconBackgroundColor='#FF1100'
+        title={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Delete Files?' : 'Delete File?'}
+        content={
+          (switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1
+            ? 'Are you sure you want to delete the selected files?'
+            : 'Are you sure you want to delete the selected file?'
+        }
+        button1Text={'No'}
+        button2Text={'Yes'}
+        Button1={() => {
+          setFolderDialogOpen(false);
+        }}
+        Button2={handleDeleteMultipleFiles}
+      />
+
+      <CustomDrawer
+        isOpen={openUploadDrawer}
+        onClose={uploadDrawerClose}
+        title={'Locations'}
+        subTitle={'Upload'}
+        drawerWidth={600}
+        actionButton={
+          <>
+            <Button onClick={uploadDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveUpload} variant='contained' disabled={isUploading || files.length === 0}>
+              {isUploading ? 'Uploading...' : 'Save'}
+            </Button>
+          </>
+        }
+        content={
+          <>
+            <Box pb={2}>
+              <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
+                <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
+                  {locationCode}
+                </Link>
+                <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.documents.index} variant='body1'>
+                  Media
+                </Link>
+                <Link
+                  color='text.primary'
+                  variant='subtitle1'
+                  sx={{
+                    textDecoration: 'none !important',
+                  }}
+                >
+                  Projects
+                </Link>
+              </Breadcrumbs>
+            </Box>
+            <FileDropzone
+              accept={{ 'image/*, document/*': [] }}
+              caption={isUploading ? 'Uploading files...' : '(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)'}
+              files={files}
+              onDrop={handleFilesDrop}
+              onRemove={handleFileRemove}
+              onRemoveAll={handleFilesRemoveAll}
+              disabled={isUploading}
             />
-            <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]}
-                          dynamicEl={dynamicEl}></LightGallery>
-        </>
-    );
+
+            {/* Custom file display with names */}
+            {files.length > 0 && (
+              <Box sx={{ mt: 2 }}>
+                <Typography variant='subtitle2' sx={{ mb: 1, fontWeight: 600 }}>
+                  Uploaded Files:
+                </Typography>
+                <Stack spacing={1}>
+                  {files
+                    .filter(file => !deletedFiles.has(file.path || file.name))
+                    .map((file, index) => {
+                      const extension = file.name.split('.').pop()?.toLowerCase();
+                      const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension || '');
+                      const fileURL = URL.createObjectURL(file);
+                      const isDeleted = deletedFiles.has(file.path || file.name);
+
+                      return (
+                        <Box
+                          key={file.path || index}
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            p: 1.5,
+                            border: 1,
+                            borderColor: 'divider',
+                            borderRadius: 1,
+                            backgroundColor: isDeleted ? 'action.disabled' : 'background.paper',
+                            opacity: isDeleted ? 0.6 : 1,
+                            '&:hover': {
+                              backgroundColor: isDeleted ? 'action.disabled' : 'action.hover',
+                            },
+                          }}
+                        >
+                          <Box sx={{ mr: 2, display: 'flex', alignItems: 'center' }}>
+                            {isImage ? (
+                              <img
+                                src={fileURL}
+                                alt={file.name}
+                                style={{
+                                  width: '40px',
+                                  height: '40px',
+                                  objectFit: 'cover',
+                                  borderRadius: '4px',
+                                  border: '1px solid #E5E7EB',
+                                }}
+                              />
+                            ) : (
+                              <Box
+                                sx={{
+                                  width: '40px',
+                                  height: '40px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: 'neutral.100',
+                                  borderRadius: '4px',
+                                  border: '1px solid #E5E7EB',
+                                }}
+                              >
+                                <FontAwesomeIcon
+                                  icon={faFile}
+                                  style={{
+                                    fontSize: '20px',
+                                    color: '#6B7280',
+                                  }}
+                                />
+                              </Box>
+                            )}
+                          </Box>
+
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                fontWeight: 500,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                textDecoration: isDeleted ? 'line-through' : 'none',
+                                color: isDeleted ? 'text.disabled' : 'text.primary',
+                              }}
+                            >
+                              {file.name}
+                            </Typography>
+                            <Typography variant='caption' color={isDeleted ? 'text.disabled' : 'text.secondary'}>
+                              {(file.size / 1024 / 1024).toFixed(2)} MB
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ display: 'flex', gap: 0.5 }}>
+                            {/* Delete bin icon */}
+                            <IconButton
+                              size='small'
+                              onClick={() => handleFileDelete(file)}
+                              disabled={isUploading || isDeleted}
+                              sx={{
+                                color: isDeleted ? 'text.disabled' : 'error.main',
+                                '&:hover': {
+                                  backgroundColor: isDeleted ? 'transparent' : 'error.light',
+                                  color: isDeleted ? 'text.disabled' : 'error.dark',
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faTrash} fontSize='14px' />
+                            </IconButton>
+
+                            {/* Remove icon */}
+                            <IconButton
+                              size='small'
+                              onClick={() => handleFileRemove(file)}
+                              disabled={isUploading}
+                              sx={{
+                                color: 'error.main',
+                                '&:hover': {
+                                  backgroundColor: 'error.light',
+                                  color: 'error.dark',
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faXmark} fontSize='14px' />
+                            </IconButton>
+                          </Box>
+                        </Box>
+                      );
+                    })}
+                </Stack>
+
+                {files.filter(file => !deletedFiles.has(file.path || file.name)).length > 1 && (
+                  <Box sx={{ mt: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                    <Button size='small' onClick={handleFilesRemoveAll} disabled={isUploading} sx={{ color: 'error.main' }}>
+                      Remove All
+                    </Button>
+                  </Box>
+                )}
+              </Box>
+            )}
+          </>
+        }
+      />
+
+      <CustomDrawer
+        isOpen={createFolderDrawer}
+        onClose={createFolderDrawerClose}
+        title={'Locations'}
+        subTitle={'Create Folder'}
+        drawerWidth={600}
+        actionButton={
+          <>
+            <Button onClick={createFolderDrawerClose} variant='text' sx={{ color: 'inherit' }} disabled={isCreatingFolder}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateFolder} variant='contained' disabled={isCreatingFolder || !folderName.trim()}>
+              {isCreatingFolder ? 'Creating...' : 'Create'}
+            </Button>
+          </>
+        }
+        content={
+          <>
+            <Box pb={2}>
+              <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
+                <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
+                  {locationCode}
+                </Link>
+                <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.documents.index} variant='body1'>
+                  Media
+                </Link>
+                <Link
+                  color='text.primary'
+                  variant='subtitle1'
+                  sx={{
+                    textDecoration: 'none !important',
+                  }}
+                >
+                  Projects
+                </Link>
+              </Breadcrumbs>
+            </Box>
+            <TextField
+              fullWidth
+              label='Folder Name'
+              name='folderName'
+              value={folderName}
+              onChange={e => setFolderName(e.target.value)}
+              helperText="Please specify the name of the folder you'd like to create."
+              required
+              disabled={isCreatingFolder}
+              inputProps={{ maxLength: 20 }}
+              sx={{
+                '& .MuiFormLabel-asterisk': {
+                  color: 'error.main',
+                },
+              }}
+            />
+          </>
+        }
+      />
+      {/* Use the AdvancedFiltersPanel component */}
+      <AdvancedFiltersPanel
+        ref={advancedFiltersPanelRef}
+        open={openAdvanceFilters}
+        onClose={handleCloseAdvanceFilters}
+        onApplyFilters={handleApplyFilters}
+        filterCategories={filterCategories}
+        onDockChange={handleDockChange}
+        handleDateChange={handleDateChange}
+        appliedFilters={appliedFilters}
+      />
+      <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl}></LightGallery>
+    </>
+  );
 };
 
 export default Page;
