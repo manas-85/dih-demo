@@ -339,6 +339,7 @@ const Page = () => {
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [openUploadDrawer, setOpenUploadDrawer] = React.useState(false);
   const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
+  const [folderName, setFolderName] = React.useState('');
 
   const uploadDrawerOpen = () => {
     setOpenUploadDrawer(true);
@@ -352,6 +353,7 @@ const Page = () => {
   };
   const createFolderDrawerClose = () => {
     setCreateFolderDrawer(false);
+    setFolderName(''); // Reset folder name when closing
   };
 
   const [files, setFiles] = React.useState<File[]>([]);
@@ -367,6 +369,28 @@ const Page = () => {
   const handleFilesRemoveAll = React.useCallback((): void => {
     setFiles([]);
   }, []);
+
+  const handleCreateFolder = async () => {
+    if (!folderName.trim()) {
+      showSnackbar('error', 'Please enter a folder name');
+      return;
+    }
+
+    try {
+      await locationsApi.CreateMediaDirectory(currentLocationId, folderName.trim(), null);
+      showSnackbar('success', 'Folder Created Successfully');
+      createFolderDrawerClose();
+      
+      // Refetch the folder data
+      const response = await locationsApi.FetchMediaFolders(currentLocationId);
+      if (response.folders) {
+        setMediaFolders(response.folders);
+      }
+    } catch (error) {
+      console.error('Error creating folder:', error);
+      showSnackbar('error', 'Failed to create folder');
+    }
+  };
 
   const handleClickOpen = () => {
     setdialogOpen(true);
@@ -720,10 +744,7 @@ const Page = () => {
               Cancel
             </Button>
             <Button
-              onClick={() => {
-                showSnackbar('success', 'Folder Created Successfully');
-                createFolderDrawerClose();
-              }}
+              onClick={handleCreateFolder}
               variant='contained'
             >
               Create
@@ -752,6 +773,8 @@ const Page = () => {
               fullWidth
               label='Folder Name'
               name='folderName'
+              value={folderName}
+              onChange={(e) => setFolderName(e.target.value)}
               helperText="Please specify the name of the folder you'd like to create."
               required
               inputProps={{ maxLength: 20 }}
@@ -764,6 +787,7 @@ const Page = () => {
           </>
         }
       />
+      
     </>
   );
 };
