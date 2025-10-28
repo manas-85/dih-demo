@@ -1042,6 +1042,41 @@ class LocationsApi {
       throw handleApiError(error);
     }
   }
+
+
+  /**
+   * 
+   * @param currentLocationId
+   * @param displayName
+   * @param parentFolderId
+   * @constructor
+   */
+  async CreateMediaDirectory( currentLocationId?: string, displayName?:string, parentFolderId?:string): Promise<LocationUploadMediaResponseDTO> {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
+      const request={
+        "displayName": displayName || "",
+        "parentFolderId": parentFolderId || null
+      }
+
+      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
+        axios.post(apiURL, request ,{
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        })
+      );
+
+      return data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+  
+  
 }
 
 export const locationsApi = new LocationsApi();
