@@ -91,7 +91,7 @@ import {FileDropzone} from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import {locationsApi} from '@/app/api/locations';
 import {SearchQuerySkeletonRequest} from '@/types/mui-grid-types';
-import {LocationMediaResponseDTO, MediaItem, LocationUploadMediaRequest} from '@/types/location-types';
+import {LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO} from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import {useTheme} from '@mui/material/styles';
@@ -163,6 +163,7 @@ const Page = () => {
     const [isDialogOpen, setDialogOpen] = useState(false);
     const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
     const openProjectBtn = Boolean(anchorProjectBtn);
+    const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
 
     const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
     const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
@@ -345,8 +346,9 @@ const Page = () => {
         //console.log('lightGallery has been initialized');
       }; */
 
-    const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+    const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
         setAnchorProjectBtn(event.currentTarget);
+        setSelectedFileIdForDeletion(String(rowId));
         const currentRow = document.querySelector('[data-id="' + rowId + '"]');
         setTimeout(() => {
             if (currentRow) {
@@ -909,7 +911,7 @@ const Page = () => {
     };
 
     const [files, setFiles] = useState<File[]>([]);
-    const [uploadedFiles, setUploadedFiles] = useState<LocationUploadMediaRequest[]>([]);
+    const [uploadedFiles, setUploadedFiles] = useState<UploadingFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
 
@@ -946,7 +948,7 @@ const Page = () => {
             if (filesToUpload.length === 0) return;
 
             setIsUploading(true);
-            const uploadedFilesData: LocationUploadMediaRequest[] = [];
+            const uploadedFilesData: UploadingFile[] = [];
 
             try {
                 for (const file of filesToUpload) {
@@ -954,7 +956,7 @@ const Page = () => {
                     const uploadResponse = await storageApi.uploadFile(file);
 
                     if (uploadResponse && uploadResponse.objectPath) {
-                        const uploadedFileData: LocationUploadMediaRequest = {
+                        const uploadedFileData: UploadingFile = {
                             objectName: uploadResponse.objectName,
                             objectPath: uploadResponse.objectPath,
                             fileName: uploadResponse.fileName,
@@ -1051,6 +1053,81 @@ const Page = () => {
         fetchMediaData,
     ]);
 
+    // Function to delete single file
+    const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
+        if (!selectedFileIdForDeletion) {
+            showSnackbar('warning', 'No file selected for deletion.');
+            return;
+        }
+
+        setIsLoadingMedia(true);
+        try {
+            const request: LocationDeleteMediaRequestDTO = {
+                mediaFileIds: [selectedFileIdForDeletion],
+            };
+
+            await locationsApi.DeleteLocationMedia(request, locationId);
+            showSnackbar('success', 'File deleted successfully');
+            setDialogOpen(false);
+            setSelectedFileIdForDeletion(null);
+
+            // Refresh the media data
+            const refreshRequest: SearchQuerySkeletonRequest = {
+                page: currentPage,
+                pageSize: pageSize,
+                sortModel: sortModel.length > 0 ? [...sortModel] : [],
+                filterModel: convertGridFilterToApiFilter(filterModel),
+                globalSearch: searchQuery,
+            };
+            await fetchMediaData(refreshRequest, locationId, locationFolderId);
+        } catch (error) {
+            console.error('❌ Error deleting file:', error);
+            showSnackbar('error', 'Failed to delete file. Please try again.');
+        } finally {
+            setIsLoadingMedia(false);
+        }
+    }, [selectedFileIdForDeletion, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+
+    // Function to delete multiple files (bulk delete)
+    const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
+        if (selectedGalleryItems.length === 0) {
+            showSnackbar('warning', 'No files selected for deletion.');
+            return;
+        }
+
+        setIsLoadingMedia(true);
+        try {
+            const request: LocationDeleteMediaRequestDTO = {
+                mediaFileIds: selectedGalleryItems.map(id => String(id)),
+            };
+
+            await locationsApi.DeleteLocationMedia(request, locationId);
+
+            const fileCount = selectedGalleryItems.length;
+            const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
+            showSnackbar('success', successMessage);
+
+            setFolderDialogOpen(false);
+            setSelectedGalleryItems([]);
+            setGalleryViewCheck(false);
+
+            // Refresh the media data
+            const refreshRequest: SearchQuerySkeletonRequest = {
+                page: currentPage,
+                pageSize: pageSize,
+                sortModel: sortModel.length > 0 ? [...sortModel] : [],
+                filterModel: convertGridFilterToApiFilter(filterModel),
+                globalSearch: searchQuery,
+            };
+            await fetchMediaData(refreshRequest, locationId, locationFolderId);
+        } catch (error) {
+            console.error('❌ Error deleting files:', error);
+            showSnackbar('error', 'Failed to delete files. Please try again.');
+        } finally {
+            setIsLoadingMedia(false);
+        }
+    }, [selectedGalleryItems, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+
     // Effect to upload files when they are added
     useEffect(() => {
         // Only upload files that haven't been uploaded yet
@@ -1067,15 +1144,17 @@ const Page = () => {
 
     const [cardanchorEl, setCardAnchorEl] = React.useState<null | HTMLElement>(null);
     const cardMenuOpen = Boolean(cardanchorEl);
-    const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+
+    const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, fileId: string) => {
         setCardAnchorEl(event.currentTarget);
+        setSelectedFileIdForDeletion(fileId);
     };
     const cardMenuClose = () => {
         setCardAnchorEl(null);
     };
 
     const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
-    const [selectedGalleryItems, setSelectedGalleryItems] = useState<number[]>([]);
+    const [selectedGalleryItems, setSelectedGalleryItems] = useState<(string | number)[]>([]);
     const [isAllSelected, setAllSelected] = useState<boolean>(false);
 
     const handleSelectAll = () => {
@@ -1093,7 +1172,7 @@ const Page = () => {
         console.log('Selected Items: ', selectedGalleryItems);
     };
 
-    const handleCheckClick = (id: number) => {
+    const handleCheckClick = (id: number | string) => {
         setGalleryViewCheck(true);
         setSelectedGalleryItems(prev => {
             const currentIndex = prev.indexOf(id);
@@ -1953,7 +2032,7 @@ const Page = () => {
                                                     galleryImg={data.galleryImg}
                                                     date={data.date}
                                                     size={data.size}
-                                                    onMenuClick={cardMenuClick}
+                                                    onMenuClick={(e) => cardMenuClick(e, String(data.id))}
                                                     onImageClick={() => {
                                                         const galleryIndex = getGalleryIndex(data.id);
                                                         if (galleryIndex !== -1) {
@@ -2030,6 +2109,8 @@ const Page = () => {
                     Delete
                 </MenuItem>
             </Menu>
+            
+            
             <CustomDialog
                 isOpen={isDialogOpen}
                 onClose={handleDialogClose}
@@ -2041,11 +2122,9 @@ const Page = () => {
                 button2Text={'Yes'}
                 Button1={() => {
                     setDialogOpen(false);
+                    setSelectedFileIdForDeletion(null);
                 }}
-                Button2={() => {
-                    showSnackbar('error', 'The selected file deleted successfully.');
-                    setDialogOpen(false);
-                }}
+                Button2={handleDeleteSingleFile}
             />
 
             <CustomDialog
@@ -2053,17 +2132,14 @@ const Page = () => {
                 onClose={handleDialogClose}
                 icon={faTrash}
                 iconBackgroundColor='#FF1100'
-                title={'Delete Files(s)?'}
-                content={'Are you sure you want to delete the selected files(s)?'}
+                title={selectedGalleryItems.length > 1 ? 'Delete Files?' : 'Delete File?'}
+                content={selectedGalleryItems.length > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?'}
                 button1Text={'No'}
                 button2Text={'Yes'}
                 Button1={() => {
                     setFolderDialogOpen(false);
                 }}
-                Button2={() => {
-                    showSnackbar('error', 'The selected files(s) deleted successfully.');
-                    setFolderDialogOpen(false);
-                }}
+                Button2={handleDeleteMultipleFiles}
             />
 
             <CustomDrawer

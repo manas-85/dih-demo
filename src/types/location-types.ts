@@ -815,8 +815,8 @@ export interface UploadingFile {
   fileName?:      string;
   contentType?:   string;
   fileSizeBytes?: number;
-  folderId?:      null;
-  description?:   null;
+  folderId?:      string | null;
+  description?:   string;
 }
 
 
@@ -835,4 +835,9 @@ export class FileResponse {
   objectName?: string;
   uploadedAt?: string;
   error?: string;
+}
+
+
+export interface LocationDeleteMediaRequestDTO {
+  mediaFileIds?: any[];
 }
