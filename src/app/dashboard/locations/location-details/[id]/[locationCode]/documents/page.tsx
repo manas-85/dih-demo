@@ -382,7 +382,7 @@ const Page = () => {
       await locationsApi.CreateMediaDirectory(currentLocationId, folderName.trim(), null);
       showSnackbar('success', 'Folder Created Successfully');
       createFolderDrawerClose();
-      
+
       // Refetch the folder data
       const response = await locationsApi.FetchMediaFolders(currentLocationId);
       if (response.folders) {
@@ -397,15 +397,15 @@ const Page = () => {
   const handleDeleteFolder = async (folderId: string) => {
     try {
       const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
-      
+
       // Check if response has errors
       if (response.errors && response.errors.length > 0) {
         showSnackbar('error', response.errors.join(', '));
         return;
       }
-      
+
       showSnackbar('success', 'Folder deleted successfully');
-      
+
       // Refetch the folder data
       const folderResponse = await locationsApi.FetchMediaFolders(currentLocationId);
       if (folderResponse.folders) {
@@ -422,23 +422,23 @@ const Page = () => {
       // Delete folders one by one
       for (const folderId of folderIds) {
         const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
-        
+
         // Check if response has errors
         if (response.errors && response.errors.length > 0) {
           showSnackbar('error', response.errors.join(', '));
           return;
         }
       }
-      
+
       const isPlural = folderIds.length > 1;
       showSnackbar('success', `Selected folder${isPlural ? 's' : ''} deleted successfully`);
-      
+
       // Refetch the folder data
       const folderResponse = await locationsApi.FetchMediaFolders(currentLocationId);
       if (folderResponse.folders) {
         setMediaFolders(folderResponse.folders);
       }
-      
+
       // Clear selection
       setSelectedFolderIds([]);
       setRowSelectionModel(false);
@@ -700,7 +700,7 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
-            setSelectedFolderId(params.row.id);
+            setSelectedFolderId(params.row.id as string);
             setDialogOpen(true);
           }}
         >
@@ -734,7 +734,9 @@ const Page = () => {
         icon={faTrash}
         iconBackgroundColor='#FF1100'
         title={selectedFolderIds.length === 1 ? 'Delete Folder?' : 'Delete Folders?'}
-        content={selectedFolderIds.length === 1 ? 'Are you sure you want to delete the selected folder?' : 'Are you sure you want to delete the selected folders?'}
+        content={
+          selectedFolderIds.length === 1 ? 'Are you sure you want to delete the selected folder?' : 'Are you sure you want to delete the selected folders?'
+        }
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -811,11 +813,7 @@ const Page = () => {
             <Button onClick={createFolderDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={handleCreateFolder}
-              variant='contained'
-              disabled={!folderName.trim()}
-            >
+            <Button onClick={handleCreateFolder} variant='contained' disabled={!folderName.trim()}>
               Create
             </Button>
           </>
@@ -843,7 +841,7 @@ const Page = () => {
               label='Folder Name'
               name='folderName'
               value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
+              onChange={e => setFolderName(e.target.value)}
               helperText="Please specify the name of the folder you'd like to create."
               required
               inputProps={{ maxLength: 20 }}
@@ -856,7 +854,6 @@ const Page = () => {
           </>
         }
       />
-      
     </>
   );
 };

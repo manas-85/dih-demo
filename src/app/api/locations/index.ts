@@ -1,43 +1,40 @@
-import {
-  createMultiOptionAPIString,
-  createMultiOptionAPIStringNoMethodName,
-  getHeaders,
-} from '@/lib/utils/api-url-create';
-import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
+import { createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
+import { handleApiCall, handleApiError } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import {
-  LocationType,
-  CreateLocationTypeRequest,
-  CreateLocationTypeResponse,
-  UpdateLocationTypeRequest,
   AddCategoryRequest,
   AddCategoryResponse,
-  UpdateCategoryRequest,
-  LocationGridRequest,
-  LocationGridResponse,
-  GridFilterOptionsResponse,
-  CreateLocationRequest,
-  CreateLocationResponse,
-  LocationDetailResponse,
-  LocationSummaryResponse,
-  UpdateLocationRequest,
   AddSectionInstanceRequest,
   AddSectionInstanceResponse,
-  UploadMediaRequest,
-  UploadMediaResponse,
-  LocationActivityHistoryRequest,
-  LocationActivityHistoryResponse,
-  LocationActivityHistoryExportRequest,
-  LocationDetailsDTO,
+  CreateLocationRequest,
+  CreateLocationResponse,
+  CreateLocationTypeRequest,
+  CreateLocationTypeResponse,
+  ExportJobStatusResponse,
   ExportLocationsRequest,
   ExportLocationsResponse,
-  ExportJobStatusResponse,
+  GridFilterOptionsResponse,
+  LocationActivityHistoryExportRequest,
+  LocationActivityHistoryRequest,
+  LocationActivityHistoryResponse,
+  LocationDeleteDirectoryResponseDTO,
+  LocationDeleteMediaRequestDTO,
+  LocationDetailResponse,
+  LocationDetailsDTO,
+  LocationGridRequest,
+  LocationGridResponse,
   LocationMediaListDTO,
   LocationMediaResponseDTO,
-  LocationUploadMediaResponseDTO,
+  LocationSummaryResponse,
+  LocationType,
   LocationUploadMediaRequestDTO,
-  LocationDeleteMediaRequestDTO, LocationDeleteDirectoryResponseDTO,
+  LocationUploadMediaResponseDTO,
+  UpdateCategoryRequest,
+  UpdateLocationRequest,
+  UpdateLocationTypeRequest,
+  UploadMediaRequest,
+  UploadMediaResponse,
 } from '@/types/location-types';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
 
@@ -62,7 +59,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -93,7 +90,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -125,7 +122,7 @@ class LocationsApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -156,7 +153,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -187,7 +184,7 @@ class LocationsApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -219,7 +216,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -251,7 +248,7 @@ class LocationsApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -282,7 +279,7 @@ class LocationsApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -316,7 +313,7 @@ class LocationsApi {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
             signal: signal, // Add abort signal
-          }),
+          })
         );
 
         resolve(data);
@@ -354,7 +351,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -385,7 +382,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -416,7 +413,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -447,7 +444,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -478,7 +475,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -510,7 +507,7 @@ class LocationsApi {
           axios.put(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -541,7 +538,7 @@ class LocationsApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -574,7 +571,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -605,14 +602,14 @@ class LocationsApi {
           environmentPassing,
           'locations',
           `${locationId}/sections/${sectionResponseId}/instances/${instanceId}`,
-          apiVersion,
+          apiVersion
         );
 
         await handleApiCall<void>(() =>
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -657,7 +654,7 @@ class LocationsApi {
               ...getHeaders(),
               'Content-Type': 'multipart/form-data',
             },
-          }),
+          })
         );
 
         resolve(data);
@@ -689,7 +686,7 @@ class LocationsApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve();
@@ -733,7 +730,7 @@ class LocationsApi {
           axios.get(fullURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -803,7 +800,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -834,7 +831,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -865,7 +862,7 @@ class LocationsApi {
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -980,7 +977,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -1009,7 +1006,7 @@ class LocationsApi {
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
-          }),
+          })
         );
 
         resolve(data);
@@ -1038,7 +1035,7 @@ class LocationsApi {
           data: request,
           timeout: parseInt(environmentTimeout),
           headers: getHeaders(),
-        }),
+        })
       );
 
       return data;
@@ -1047,7 +1044,6 @@ class LocationsApi {
     }
   }
 
-
   async DeleteDirectoryMedia(currentLocationId?: string, folderIds?: string) {
     try {
       const environmentPassing = env.api().baseUrl;
@@ -1055,7 +1051,7 @@ class LocationsApi {
       const apiVersion = env.config().apiVersion;
 
       const request = {
-        'folderIds': [folderIds],
+        folderIds: [folderIds],
       };
 
       const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
@@ -1065,7 +1061,7 @@ class LocationsApi {
           data: request,
           timeout: parseInt(environmentTimeout),
           headers: getHeaders(),
-        }),
+        })
       );
 
       return data;
@@ -1074,6 +1070,28 @@ class LocationsApi {
     }
   }
 
+  /**
+   *
+   * @param currentLocationId
+   * @param currentFolderId
+   * @constructor
+   */
+  async GetHierarchyMediaPath(currentLocationId?: string, currentFolderId?: string) {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders/${currentFolderId}/path`, apiVersion);
+
+      return await axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      });
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
 
   /**
    *
@@ -1090,15 +1108,15 @@ class LocationsApi {
 
       const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
       const request = {
-        'displayName': displayName || '',
-        'parentFolderId': parentFolderId || null,
+        displayName: displayName || '',
+        parentFolderId: parentFolderId || null,
       };
 
       const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
         axios.post(apiURL, request, {
           timeout: parseInt(environmentTimeout),
           headers: getHeaders(),
-        }),
+        })
       );
 
       return data;
@@ -1106,8 +1124,6 @@ class LocationsApi {
       throw handleApiError(error);
     }
   }
-
-
 }
 
 export const locationsApi = new LocationsApi();
