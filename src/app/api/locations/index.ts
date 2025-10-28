@@ -1124,6 +1124,45 @@ class LocationsApi {
       throw handleApiError(error);
     }
   }
-}
+
+
+
+  /**
+   * 
+   * @param locationId 
+   * @returns 
+   */
+async getMediaGridFilterOptions({ locationId }: { locationId; }): Promise<GridFilterOptionsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting grid filter options...');
+        // {locationId}/media/grid/filter-options
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid/filter-options`, apiVersion);
+
+        const data = await handleApiCall<GridFilterOptionsResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+
+
+
+
+
+
+
 
 export const locationsApi = new LocationsApi();
