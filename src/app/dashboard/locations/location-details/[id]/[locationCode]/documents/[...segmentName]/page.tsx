@@ -85,7 +85,7 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { locationsApi } from '@/app/api/locations';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
-import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO, LocationDeleteDirectoryResponseDTO } from '@/types/location-types';
+import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO, LocationDeleteDirectoryResponseDTO, GridFilterOptionsResponse } from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
@@ -172,6 +172,7 @@ const Page = () => {
 
   // Server-side State Management
   const [mediaData, setMediaData] = useState<MediaItem[]>([]);
+  const [gridFilterOptions, setGridFilterOptions] = useState<GridFilterOptionsResponse | null>(null);
   const [isLoadingMedia, setIsLoadingMedia] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -463,6 +464,17 @@ const Page = () => {
       }
     } finally {
       setIsLoadingMedia(false);
+    }
+  };
+
+  // Fetch media grid filter options
+  const fetchMediaGridFilterOptions = async () => {
+    try {
+      const response = await locationsApi.getMediaGridFilterOptions({ locationId });
+      console.log('Media Grid Filter Options Response:', response);
+      setGridFilterOptions(response);
+    } catch (error) {
+      console.error('Error fetching media grid filter options:', error);
     }
   };
 
@@ -1508,7 +1520,7 @@ const Page = () => {
     setInitialUploadedBy(uploadedByArray);
   }, []);
 
-  // Fetch hierarchy path on component mount (only once)
+  // Fetch hierarchy path and filter options on component mount (only once)
   useEffect(() => {
     const fetchHierarchyPath = async () => {
       try {
@@ -1522,6 +1534,11 @@ const Page = () => {
 
     if (locationId && locationFolderId) {
       fetchHierarchyPath();
+    }
+
+    // Fetch filter options
+    if (locationId) {
+      fetchMediaGridFilterOptions();
     }
   }, []); // Empty dependency array ensures this runs only once on mount
 
