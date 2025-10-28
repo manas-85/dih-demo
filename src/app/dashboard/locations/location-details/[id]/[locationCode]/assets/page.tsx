@@ -80,6 +80,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { useParams } from 'next/navigation';
 
 type AppliedFilters = {
   partName: string[];
@@ -94,6 +95,7 @@ type AppliedFilters = {
 
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
@@ -849,7 +851,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography sx={{ fontWeight: 500, fontSize: '20px' }}>{params?.locationCode}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>

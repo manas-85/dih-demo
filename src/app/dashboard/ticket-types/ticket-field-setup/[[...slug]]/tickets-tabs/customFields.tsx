@@ -38,62 +38,48 @@ import {
   faServer,
 } from '@fortawesome/pro-regular-svg-icons';
 import { SvgIcon, Switch, Tooltip, Menu } from '@mui/material';
+import { TicketField } from '@/types/ticket-types';
+import { uuidv7 } from 'uuidv7';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 
-interface Field {
-  id: number;
-  label: string;
-  type: string;
-  required: boolean;
-  showInSummary: boolean;
-  dropdownOptions?: string[];
-}
 
 const fieldTypes = [
-  { value: 'alphanumeric', label: 'Alphanumeric Text', icon: faEdit },
-  { value: 'date', label: 'Date', icon: faCalendar },
-  { value: 'time', label: 'Time', icon: faClock },
-  { value: 'dropdown', label: 'Dropdown', icon: faList },
-  { value: 'image', label: 'Image', icon: faImage },
-  { value: 'user', label: 'User picker', icon: faUser },
-  { value: 'location', label: 'Location', icon: faMapMarkerAlt },
-  { value: 'number', label: 'WholeNumber', icon: faInputNumeric },
-  { value: 'email', label: 'Email', icon: faEnvelope },
-  { value: 'phone', label: 'Phone Number', icon: faMobileScreen },
+  { value: DataTypeEnum.Text, label: 'Alphanumeric Text', icon: faEdit },
+  { value: DataTypeEnum.Date, label: 'Date', icon: faCalendar },
+  { value: DataTypeEnum.DateTime, label: 'Time', icon: faClock },
+  { value: DataTypeEnum.Dropdown, label: 'Dropdown', icon: faList },
+  { value: DataTypeEnum.Image, label: 'Image', icon: faImage },
+  { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
+  { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
 ];
 
-const initialFields: Field[] = [
-  {
-    id: 1,
-    label: 'Installation Date',
-    type: 'date',
-    required: true,
-    showInSummary: false,
-  },
-  {
-    id: 2,
-    label: 'Equipment Type',
-    type: 'dropdown',
-    required: true,
-    showInSummary: false,
-    dropdownOptions: ['Antenna', 'Transmitter', 'Receiver', 'Power Supply'],
-  },
-];
 
-export const EntityCustomFields = () => {
-  const [fields, setFields] = useState<Field[]>(initialFields);
+interface EntityCustomFieldsProps {
+  customFieldsData?: TicketField[];
+  formikProps?: {
+    values: any;
+    setFieldValue: (field: string, value: any) => void;
+    getFieldProps: (name: string) => any;
+    setFieldTouched: (field: string, touched: boolean) => void;
+    setFieldError: (field: string, error: string) => void;
+  };
+}
+
+export const EntityCustomFields = ({ customFieldsData = [], formikProps }: EntityCustomFieldsProps) => {
+  const [fields, setFields] = useState<TicketField[]>(customFieldsData);
   const [openAddField, setOpenAddField] = useState(false);
   const [openEditField, setOpenEditField] = useState(false);
-  const [editingCustomFieldId, setEditingCustomFieldId] = useState<number | null>(null);
+  const [editingCustomFieldId, setEditingCustomFieldId] = useState<number | string | null>(null);
   const [newField, setNewField] = useState({
     label: '',
-    type: 'alphanumeric',
+    type: DataTypeEnum.Text,
     required: false,
     showInSummary: false,
     dropdownOptions: [] as string[],
   });
   const [editCustomField, setEditCustomField] = useState({
     label: '',
-    type: 'alphanumeric',
+    type: DataTypeEnum.Text,
     required: false,
     showInSummary: false,
     dropdownOptions: [] as string[],
@@ -101,7 +87,7 @@ export const EntityCustomFields = () => {
   const [newDropdownOption, setNewDropdownOption] = useState('');
   const [editDropdownOption, setEditDropdownOption] = useState('');
   const [fieldMenuAnchor, setFieldMenuAnchor] = useState<null | HTMLElement>(null);
-  const [selectedFieldForMenu, setSelectedFieldForMenu] = useState<number | null>(null);
+  const [selectedFieldForMenu, setSelectedFieldForMenu] = useState<number | string | null>(null);
   const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedDropdownOptionForMenu, setSelectedDropdownOptionForMenu] = useState<{
     index: number;
@@ -111,11 +97,32 @@ export const EntityCustomFields = () => {
   const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState('');
   const [draggedDropdownOptionIndex, setDraggedDropdownOptionIndex] = useState<number | null>(null);
   const [dragOverDropdownOptionIndex, setDragOverDropdownOptionIndex] = useState<number | null>(null);
-  const [openTooltipFieldId, setOpenTooltipFieldId] = useState<number | null>(null);
+  const [openTooltipFieldId, setOpenTooltipFieldId] = useState<number | string | null>(null);
 
   // Drag and drop state
-  const [draggedFieldId, setDraggedFieldId] = useState<number | null>(null);
-  const [dragOverFieldId, setDragOverFieldId] = useState<number | null>(null);
+  const [draggedFieldId, setDraggedFieldId] = useState<number | string | null>(null);
+  const [dragOverFieldId, setDragOverFieldId] = useState<number | string | null>(null);
+
+  // Update fields when customFieldsData changes
+  useEffect(() => {
+    setFields(customFieldsData);
+  }, [customFieldsData]);
+
+
+
+  // Helper function to update formik and mark field as touched
+  const updateFormikField = (updatedFields: TicketField[]) => {
+    if (formikProps?.setFieldValue) {
+      formikProps.setFieldValue('customFields', updatedFields);
+      formikProps.setFieldTouched('customFields', true);
+      
+      // Clear any existing errors for custom fields
+      if (formikProps.setFieldError) {
+        formikProps.setFieldError('customFields', '');
+      }
+    }
+  };
+
 
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     const option = isEdit ? editDropdownOption : newDropdownOption;
@@ -137,6 +144,8 @@ export const EntityCustomFields = () => {
   };
 
   const handleRemoveDropdownOption = (index: number, isEdit: boolean = false) => {
+    // For now, we'll still filter out the options from the UI
+    // but in the actual field creation, we'll mark them as deleted
     if (isEdit) {
       setEditCustomField({
         ...editCustomField,
@@ -152,14 +161,43 @@ export const EntityCustomFields = () => {
 
   const handleAddField = () => {
     if (newField.label.trim()) {
-      const newFieldObj: Field = {
-        id: Math.max(...fields.map(f => f.id), 0) + 1,
-        ...newField,
+      const newFieldObj: TicketField = {
+        id: uuidv7(),
+        fieldName: newField.label,
+        displayName: newField.label,
+        fieldAlias: newField.label.toLowerCase().replace(/\s+/g, '_'),
+        dataTypeId: newField.type,
+        dropdownGroup: newField.type === DataTypeEnum.Dropdown && newField.dropdownOptions.length > 0 ? {
+          id: uuidv7(),
+          groupName: newField.label,
+          isGlobal: false,
+          allowMultiSelect: false,
+          values: newField.dropdownOptions.map((option, index) => ({
+            id: uuidv7(),
+            value: option,
+            displayText: option,
+            sortOrder: index,
+            isDeleted: false,
+            isActive: true,
+          })),
+        } : null,
+        isRequired: newField.required,
+        isActive: true,
+        isCore: false,
+        isSystemDefined: false,
+        sortOrder: fields.length,
+        showInSummary: newField.showInSummary,
+        maxDropdownSelections: 1,
+        defaultFieldId: '',
       };
-      setFields([...fields, newFieldObj]);
+      
+      const updatedFields = [...fields, newFieldObj];
+      setFields(updatedFields);
+      updateFormikField(updatedFields);
+      
       setNewField({
         label: '',
-        type: 'alphanumeric',
+        type: DataTypeEnum.Text,
         required: false,
         showInSummary: false,
         dropdownOptions: [],
@@ -169,19 +207,23 @@ export const EntityCustomFields = () => {
     }
   };
 
-  const handleDeleteField = (fieldId: number) => {
-    setFields(fields.filter(f => f.id !== fieldId));
+  const handleDeleteField = (fieldId: number | string) => {
+    const updatedFields = fields.filter(f => f.id !== fieldId);
+    setFields(updatedFields);
+    updateFormikField(updatedFields);
   };
 
-  const handleEditCustomField = (fieldId: number) => {
+  const handleEditCustomField = (fieldId: number | string) => {
     const field = fields.find(f => f.id === fieldId);
     if (field) {
+      // Only show active (non-deleted) dropdown options in the UI
+      const activeOptions = field.dropdownGroup?.values?.filter(v => v.isActive !== false) || [];
       setEditCustomField({
-        label: field.label,
-        type: field.type,
-        required: field.required,
+        label: field.displayName || field.fieldName,
+        type: field.dataTypeId || DataTypeEnum.Text,
+        required: field.isRequired,
         showInSummary: field.showInSummary,
-        dropdownOptions: field.dropdownOptions || [],
+        dropdownOptions: activeOptions.map(v => v.displayText || v.value),
       });
       setEditingCustomFieldId(fieldId);
       setOpenEditField(true);
@@ -190,12 +232,65 @@ export const EntityCustomFields = () => {
 
   const handleUpdateCustomField = () => {
     if (editCustomField.label.trim() && editingCustomFieldId) {
-      setFields(fields.map(f => (f.id === editingCustomFieldId ? { ...f, ...editCustomField } : f)));
+      const updatedFields = fields.map(f => {
+        if (f.id === editingCustomFieldId) {
+          return {
+            ...f,
+            displayName: editCustomField.label,
+            fieldName: editCustomField.label,
+            fieldAlias: editCustomField.label.toLowerCase().replace(/\s+/g, '_'),
+            dataTypeId: editCustomField.type,
+            isRequired: editCustomField.required,
+            showInSummary: editCustomField.showInSummary,
+            dropdownGroup: editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length > 0 ? {
+              id: f.dropdownGroup?.id || uuidv7(),
+              groupName: editCustomField.label,
+              isGlobal: false,
+              allowMultiSelect: false,
+              values: (() => {
+                const existingValues = f.dropdownGroup?.values || [];
+                const currentOptions = editCustomField.dropdownOptions;
+                
+                // Mark existing values that are no longer in current options as deleted
+                const updatedValues = existingValues.map(existingValue => {
+                  const stillExists = currentOptions.includes(existingValue.displayText || existingValue.value);
+                  return {
+                    ...existingValue,
+                    isDeleted: !stillExists,
+                    isActive: stillExists,
+                  };
+                });
+                
+                // Add new options
+                const newOptions = currentOptions
+                  .filter(option => !existingValues.some(existing => 
+                    (existing.displayText || existing.value) === option && existing.isActive !== false
+                  ))
+                  .map((option, index) => ({
+                    id: uuidv7(),
+                    value: option,
+                    displayText: option,
+                    sortOrder: existingValues.length + index,
+                    isDeleted: false,
+                    isActive: true,
+                  }));
+                
+                return [...updatedValues, ...newOptions];
+              })(),
+            } : null,
+          };
+        }
+        return f;
+      });
+      
+      setFields(updatedFields);
+      updateFormikField(updatedFields);
+      
       setOpenEditField(false);
       setEditingCustomFieldId(null);
       setEditCustomField({
         label: '',
-        type: 'alphanumeric',
+        type: DataTypeEnum.Text,
         required: false,
         showInSummary: false,
         dropdownOptions: [],
@@ -204,7 +299,7 @@ export const EntityCustomFields = () => {
     }
   };
 
-  const handleFieldMenuOpen = (event: React.MouseEvent<HTMLElement>, fieldId: number) => {
+  const handleFieldMenuOpen = (event: React.MouseEvent<HTMLElement>, fieldId: number | string) => {
     event.stopPropagation();
     setFieldMenuAnchor(event.currentTarget);
     setSelectedFieldForMenu(fieldId);
@@ -234,14 +329,18 @@ export const EntityCustomFields = () => {
       const fieldToClone = fields.find(f => f.id === selectedFieldForMenu);
 
       if (fieldToClone) {
-        const newFieldId = Math.max(...fields.map(f => f.id), 0) + 1;
-        const clonedField: Field = {
+        const newFieldId = uuidv7();
+        const clonedField: TicketField = {
           ...fieldToClone,
           id: newFieldId,
-          label: `${fieldToClone.label} (Copy)`,
+          fieldName: `${fieldToClone.displayName || fieldToClone.fieldName} (Copy)`,
+          displayName: `${fieldToClone.displayName || fieldToClone.fieldName} (Copy)`,
+          fieldAlias: `${fieldToClone.fieldAlias}_copy`,
         };
 
-        setFields([...fields, clonedField]);
+        const updatedFields = [...fields, clonedField];
+        setFields(updatedFields);
+        updateFormikField(updatedFields);
       }
     }
     handleFieldMenuClose();
@@ -344,13 +443,13 @@ export const EntityCustomFields = () => {
   };
 
   // Drag and drop handlers for fields
-  const handleFieldDragStart = (e: React.DragEvent, fieldId: number) => {
+  const handleFieldDragStart = (e: React.DragEvent, fieldId: number | string) => {
     setDraggedFieldId(fieldId);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', `field-${fieldId}`);
   };
 
-  const handleFieldDragOver = (e: React.DragEvent, fieldId: number) => {
+  const handleFieldDragOver = (e: React.DragEvent, fieldId: number | string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDragOverFieldId(fieldId);
@@ -360,7 +459,7 @@ export const EntityCustomFields = () => {
     setDragOverFieldId(null);
   };
 
-  const handleFieldDrop = (e: React.DragEvent, targetFieldId: number) => {
+  const handleFieldDrop = (e: React.DragEvent, targetFieldId: number | string) => {
     e.preventDefault();
     const draggedId = draggedFieldId;
 
@@ -372,7 +471,15 @@ export const EntityCustomFields = () => {
         const newFields = [...fields];
         const [draggedField] = newFields.splice(draggedIndex, 1);
         newFields.splice(targetIndex, 0, draggedField);
-        setFields(newFields);
+        
+        // Update sortOrder for all fields based on their new positions
+        const updatedFields = newFields.map((field, index) => ({
+          ...field,
+          sortOrder: index,
+        }));
+        
+        setFields(updatedFields);
+        updateFormikField(updatedFields);
       }
     }
 
@@ -380,7 +487,7 @@ export const EntityCustomFields = () => {
     setDragOverFieldId(null);
   };
 
-  const handleOpenTooltipField = (fieldId: number, text: string, maxLength: number) => {
+  const handleOpenTooltipField = (fieldId: number | string, text: string, maxLength: number) => {
     if (text.length > maxLength) {
       setOpenTooltipFieldId(fieldId);
     }
@@ -460,9 +567,9 @@ export const EntityCustomFields = () => {
                         <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
                           <Stack direction='row' alignItems='center' spacing={1}>
                             <Tooltip
-                              title={field.label}
+                              title={field.displayName || field.fieldName}
                               open={openTooltipFieldId === field.id}
-                              onOpen={() => handleOpenTooltipField(field.id, field.label, 120)}
+                              onOpen={() => handleOpenTooltipField(field.id, field.displayName || field.fieldName, 120)}
                               onClose={handleCloseTooltipField}
                             >
                               <Typography
@@ -474,14 +581,14 @@ export const EntityCustomFields = () => {
                                   whiteSpace: 'nowrap',
                                 }}
                               >
-                                {field.label}
+                                {field.displayName || field.fieldName}
                               </Typography>
                             </Tooltip>
                           </Stack>
 
                           <Stack direction='row' alignItems='center' spacing={1}>
-                            <Chip label={fieldTypes.find(t => t.value === field.type)?.label || field.type} size='small' color='primary' variant='outlined' />
-                            {field.required && <Chip label='Required' size='small' color='error' variant='outlined' />}
+                            <Chip label={fieldTypes.find(t => t.value === field.dataTypeId)?.label || 'Text'} size='small' color='primary' variant='outlined' />
+                            {field.isRequired && <Chip label='Required' size='small' color='error' variant='outlined' />}
                             {field.showInSummary && <Chip label='Show in Summary' size='small' color='success' variant='outlined' />}
                           </Stack>
                         </Stack>
@@ -500,7 +607,7 @@ export const EntityCustomFields = () => {
                   <FontAwesomeIcon icon={faMemoCircleInfo} />
                 </SvgIcon>
                 <Typography variant='h6' sx={{ color: 'text.secondary' }}>
-                  No fields have been added yet. Add fields to get started.
+                  No custom fields have been configured yet. Add custom fields to get started.
                 </Typography>
               </Stack>
             )}
@@ -551,7 +658,7 @@ export const EntityCustomFields = () => {
                     <Select
                       labelId='select-label'
                       value={newField.type}
-                      onChange={e => setNewField({ ...newField, type: e.target.value })}
+                      onChange={e => setNewField({ ...newField, type: parseInt(e.target.value as string) as DataTypeEnum })}
                       displayEmpty
                       required
                     >
@@ -579,7 +686,7 @@ export const EntityCustomFields = () => {
                   />
                 </Tooltip>
 
-                {newField.type === 'dropdown' && (
+                {newField.type === DataTypeEnum.Dropdown && (
                   <Box>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -715,7 +822,7 @@ export const EntityCustomFields = () => {
               <Button
                 onClick={handleAddField}
                 variant='contained'
-                disabled={!newField.label.trim() || (newField.type === 'dropdown' && newField.dropdownOptions.length === 0)}
+                disabled={!newField.label.trim() || (newField.type === DataTypeEnum.Dropdown && newField.dropdownOptions.length === 0)}
               >
                 Add Field
               </Button>
@@ -767,7 +874,7 @@ export const EntityCustomFields = () => {
                       labelId='select-label'
                       placeholder='Select field type'
                       value={editCustomField.type}
-                      onChange={e => setEditCustomField({ ...editCustomField, type: e.target.value })}
+                      onChange={e => setEditCustomField({ ...editCustomField, type: parseInt(e.target.value as string) as DataTypeEnum })}
                       displayEmpty
                     >
                       {fieldTypes.map(type => (
@@ -805,7 +912,7 @@ export const EntityCustomFields = () => {
                   />
                 </Tooltip>
 
-                {editCustomField.type === 'dropdown' && (
+                {editCustomField.type === DataTypeEnum.Dropdown && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -945,7 +1052,7 @@ export const EntityCustomFields = () => {
               <Button
                 onClick={handleUpdateCustomField}
                 variant='contained'
-                disabled={!editCustomField.label.trim() || (editCustomField.type === 'dropdown' && editCustomField.dropdownOptions.length === 0)}
+                disabled={!editCustomField.label.trim() || (editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length === 0)}
               >
                 Update Field
               </Button>

@@ -28,8 +28,9 @@ import Grid from '@mui/material/Unstable_Grid2';
 import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
+import { useParams } from 'next/navigation';
 import Link from '@mui/material/Link';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -39,6 +40,7 @@ import {
   faArrowUpFromBracket,
   faFolder,
   faFiles,
+  faFile,
   faMagnifyingGlass,
   faList,
   faPlus,
@@ -76,11 +78,14 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/project-documents/RowData/media-project-row-data';
+import { DocRows } from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/[...segmentName]/RowData/media-project-row-data';
 
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
+import { locationsApi } from '@/app/api/locations';
+import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
+import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO } from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
@@ -91,6 +96,8 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import env from '@/utils/environment';
+import { storageApi } from '@/app/api/storage';
 
 type AppliedFilters = {
   //title: string[];
@@ -100,8 +107,48 @@ type AppliedFilters = {
   'uploadDate&Time': Date | null;
 };
 
+// Custom debounce hook for filter operations
+const useDebouncedCallback = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
+
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+};
+
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
+  debugger;
+  const environmentPassing = env.api().baseUrl;
+  const locationId = params.id as string;
+  const locationCode = params.locationCode as string;
+  const locationFolderId = params.segmentName.toLocaleString();
+
   const loading = useLoadingDelay(1000);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const { showSnackbar } = useUI();
@@ -110,6 +157,7 @@ const Page = () => {
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
+  const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
@@ -122,9 +170,25 @@ const Page = () => {
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
-  const imageDocs = DocRows.filter(doc => doc.type === 'Image');
-  const documentDocs = DocRows.filter(doc => doc.type === 'Document');
-  const videosDocs = DocRows.filter(doc => doc.type === 'Videos');
+  // Server-side State Management
+  const [mediaData, setMediaData] = useState<MediaItem[]>([]);
+  const [isLoadingMedia, setIsLoadingMedia] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Use server-based mediaData when available, fallback to DocRows
+  const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
+
+  const imageDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Image');
+  const documentDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Document');
+  const videosDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Videos');
 
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
@@ -273,11 +337,12 @@ const Page = () => {
   }, [storedDateFormat, storedTimeFormat]);
 
   /* const onInit = () => {
-    //console.log('lightGallery has been initialized');
-  }; */
+        //console.log('lightGallery has been initialized');
+      }; */
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedFileIdForDeletion(String(rowId));
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -355,14 +420,99 @@ const Page = () => {
     setAppliedFilters(filters);
   };
 
-  // Dynamic Light Gallery Start
+  // Helper function to convert GridFilterModel to API FilterModel
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: item.field,
+        operator: item.operator,
+        value: item.value,
+      })),
+      linkOperator: gridFilter.logicOperator === 'and' ? 'And' : 'Or',
+    };
+  };
 
-  const dynamicEl = DocRows.filter((item: any) => item.type === 'Image' || item.type === 'Video').map((item: any) => ({
-    src: item.galleryImg,
-    thumb: item.galleryImg,
-    subHtml: item.field,
-    id: item.id,
-  }));
+  // API fetch function for media grid data
+  const fetchMediaData = async (request: SearchQuerySkeletonRequest, locationId: string, locationFolderId?: string) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    abortControllerRef.current = new AbortController();
+
+    try {
+      setIsLoadingMedia(true);
+
+      debugger;
+      const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
+
+      if (response) {
+        setMediaData(response?.data || []);
+        setTotalCount(response?.totalCount || 0);
+        setTotalPages(response?.totalPages || 0);
+        setCurrentPage(response?.page || 1);
+        setPageSize(response?.pageSize || 100);
+      }
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+        console.error('Error fetching media data:', error);
+        showSnackbar('error', 'Failed to load media data');
+      }
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  };
+
+  // Handle sort model changes
+  const handleSortModelChange = (newSortModel: GridSortModel) => {
+    setSortModel(newSortModel);
+  };
+
+  // Debounced filter change handler
+  const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 800);
+
+  // Handle filter model changes
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      setFilterModelApi(newFilterModel);
+
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  // Handle pagination model changes
+  const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 100,
+  });
+
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel);
+    setCurrentPage(newModel.page + 1);
+    setPageSize(newModel.pageSize);
+  };
+
+  // Update pagination model when currentPage or pageSize changes
+  useEffect(() => {
+    setPaginationModel({
+      page: currentPage - 1,
+      pageSize: pageSize,
+    });
+  }, [currentPage, pageSize]);
+
+  // Dynamic Light Gallery Start
 
   const lightGallery = useRef<any>(null);
   const onInit = useCallback((detail: any) => {
@@ -373,152 +523,73 @@ const Page = () => {
 
   // Dynamic Light Gallery End
 
-  const columns: GridColDef[] = [
-    {
-      field: 'title',
-      headerName: 'Title',
-      minWidth: 100,
-      flex: 0.26,
-      display: 'flex',
-      renderHeader: () => {
-        return (
+  const columns: GridColDef[] = useMemo(
+    () => [
+      {
+        field: 'fileName',
+        headerName: 'Title',
+        minWidth: 100,
+        flex: 0.26,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  File Name
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
           <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={150} height={40} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Title
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={150} height={40} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover h6': {
-                    textDecoration: 'underline',
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    '&:hover h6': {
+                      textDecoration: 'underline',
+                    },
                   },
-                },
-              }}
-            >
-              {params.row.type == 'Folder' && (
-                <NextLink href={paths.dashboard.locations.documents.projectDocuments}>
-                  <Stack alignItems='center' direction='row' spacing={2}>
-                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                    </Box>
-                    <div>
-                      <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
-                          {params.value}
-                        </Typography>
-                      </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} MB • {params.row.items} items
-                      </Typography>
-                    </div>
-                  </Stack>
-                </NextLink>
-              )}
-
-              {params.row.type == 'Document' && (
-                <NextLink href={params.row.galleryImg} target='_blank'>
-                  <Stack alignItems='center' direction='row' spacing={2}>
-                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                    </Box>
-                    <div>
-                      <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
-                          {params.value}
-                        </Typography>
-                      </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} KB
-                      </Typography>
-                    </div>
-                  </Stack>
-                </NextLink>
-              )}
-
-              {(params.row.type == 'Image' || params.row.type == 'Video') && (
-                <>
-                  {/* <LightGallery
-                  onInit={onInit}
-                  speed={500}
-                  plugins={[lgThumbnail, lgZoom]}
-                  addClass="lightGallery-Wrapper"
-                >
-                  {' '}
-                  <a
-                    data-src={params.row.galleryImg}
+                }}
+              >
+                {/* Case 1: Folder Display - isFolder === true */}
+                {params.row?.isFolder === true ? (
+                  <NextLink
+                    href={`${paths.dashboard.locations.detailspages.index}/${locationId}/${locationCode}/documents/${params.row.id}`}
                     style={{ cursor: 'pointer' }}
                   >
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                      spacing={2}
-                    >
-                      <Box
-                        sx={{
-                          minWidth: '40px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Stack
-                          sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                            padding: '5px',
-                            borderRadius: '5px',
-                            width: '45px',
-                            height: '30px',
-                            justifyContent: 'center',
-                            justifyItems: 'center',
-                          }}
-                        >
-                          <img
-                            style={{ minHeight: '26px' }}
-                            src={params.row.galleryImg}
-                            alt="Centered Image"
-                          />
-                        </Stack>
+                    <Stack alignItems='center' direction='row' spacing={2}>
+                      <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                        <FontAwesomeIcon icon={faFolder} style={{ fontSize: '24px', color: '#FFA500' }} />
                       </Box>
                       <div>
-                        <Tooltip title={params.value}>
-                          <Typography
-                            noWrap
-                            variant="subtitle2"
-                          >
-                            {params.value}
+                        <Tooltip title={params.value || 'Folder'}>
+                          <Typography noWrap variant='subtitle2'>
+                            {params.value || 'Folder'}
                           </Typography>
                         </Tooltip>
-                        <Typography
-                          color="text.secondary"
-                          noWrap
-                          variant="body2"
-                        >
-                          {params.row.size} KB
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
                         </Typography>
                       </div>
                     </Stack>
-                  </a>
-                </LightGallery> */}
-
+                  </NextLink>
+                ) : /* Case 2: Previewable Files - open in lightGallery */ params.row?.isPreviewable ? (
                   <a
                     onClick={() => {
-                      lightGallery.current.openGallery(params.row.GalleryCount);
+                      const galleryIndex = getGalleryIndex(params.row.id);
+                      if (galleryIndex !== -1) {
+                        lightGallery.current?.openGallery(galleryIndex);
+                      }
                     }}
                     style={{ cursor: 'pointer' }}
                   >
@@ -542,7 +613,7 @@ const Page = () => {
                             justifyItems: 'center',
                           }}
                         >
-                          <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                          <img style={{ minHeight: '26px' }} src={params.row.thumbnailUrl || params.row.downloadUrl} alt='Centered Image' />
                         </Stack>
                       </Box>
                       <div>
@@ -552,227 +623,178 @@ const Page = () => {
                           </Typography>
                         </Tooltip>
                         <Typography color='text.secondary' noWrap variant='body2'>
-                          {params.row.size} KB
+                          {params.row.formattedSize || params.row.size + ' KB' || '--'}
                         </Typography>
                       </div>
                     </Stack>
                   </a>
-                </>
+                ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
+                  <NextLink href={params.row.downloadUrl} target='_blank'>
+                    <Stack alignItems='center' direction='row' spacing={2}>
+                      <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                        {params.row.thumbnailUrl ? (
+                          <img
+                            style={{
+                              maxHeight: '40px',
+                              maxWidth: '40px',
+                              objectFit: 'cover',
+                            }}
+                            src={params.row.thumbnailUrl}
+                            alt={params.value}
+                          />
+                        ) : (
+                          <FontAwesomeIcon icon={faFile} style={{ fontSize: '24px' }} />
+                        )}
+                      </Box>
+                      <div>
+                        <Tooltip title={params.value || 'File'}>
+                          <Typography noWrap variant='subtitle2'>
+                            {params.value || 'File'}
+                          </Typography>
+                        </Tooltip>
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
+                        </Typography>
+                      </div>
+                    </Stack>
+                  </NextLink>
+                ) : null}
+              </Box>
+            )}
+          </>
+        ),
+      },
+      {
+        field: 'fieldName',
+        headerName: 'Field',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={100} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Field
+                </Typography>
               )}
-            </Box>
-          )}
-        </>
-      ),
-    },
-    /* {
-      field: 'type',
-      headerName: 'Type',
-      minWidth: 100,
-      flex: 0.16,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Type
-              </Typography>
-            )}
-          </>
-        );
+            </>
+          );
+        },
+        renderCell: (params: any) => <>{isLoadingMedia ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    }, */
-    {
-      field: 'field',
-      headerName: 'Field',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
+      {
+        field: 'createdBy',
+        headerName: 'Uploaded By',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={100} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Uploaded By
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
           <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Field
-              </Typography>
+              <Box>
+                <Stack direction='row' gap={0.5} alignItems='center'>
+                  {params.value && (
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(params.value)}
+                    />
+                  )}
+                  {params.value || '--'}
+                </Stack>
+              </Box>
             )}
           </>
-        );
+        ),
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-    },
-    {
-      field: 'task',
-      headerName: 'Task',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
+      {
+        field: 'createdAt',
+        headerName: 'Upload Date & Time',
+        minWidth: 100,
+        flex: 0.2,
+        display: 'flex',
+        renderHeader: () => {
+          return (
+            <>
+              {isLoadingMedia ? (
+                <Skeleton animation='wave' variant='rounded' width={150} />
+              ) : (
+                <Typography variant='subtitle2' fontWeight={600}>
+                  Upload Date & Time
+                </Typography>
+              )}
+            </>
+          );
+        },
+        renderCell: (params: any) => (
           <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Task
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-    },
-    {
-      field: 'project',
-      headerName: 'Project',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Project
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
-    },
-    {
-      field: 'uploaded',
-      headerName: 'Uploaded By',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Uploaded By
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={100} />
-          ) : (
-            <Box>
-              <Stack direction='row' gap={0.5} alignItems='center'>
-                <Avatar
-                  sx={{
-                    width: '25px',
-                    height: '25px',
-                    fontSize: '12px',
-                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                  }}
-                  {...stringAvatar(params.value)}
-                />
-                {params.value}
-              </Stack>
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'date',
-      headerName: 'Upload Date & Time',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
+            {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Upload Date & Time
-              </Typography>
+              <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
             )}
           </>
-        );
+        ),
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={150} />
-          ) : (
-            <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
-            </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'Actions',
-      hideable: false,
-      filterable: false,
-      headerName: '',
-      type: 'string',
-      editable: false,
-      disableColumnMenu: true,
-      sortable: false,
-      minWidth: 60,
-      flex: 0.1,
-      align: 'right',
-      cellClassName: 'option-cell',
-      display: 'flex',
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={30} height={30} />
-          ) : (
-            <IconButton
-              aria-label='project-menu'
-              sx={{ width: '34px' }}
-              onClick={e => {
-                handleProjectBtn(e, params.row.id);
-              }}
-            >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
-            </IconButton>
-          )}
-        </>
-      ),
-    },
-  ];
+
+      {
+        field: 'Actions',
+        hideable: false,
+        filterable: false,
+        headerName: '',
+        type: 'string',
+        editable: false,
+        disableColumnMenu: true,
+        sortable: false,
+        minWidth: 60,
+        flex: 0.1,
+        align: 'right',
+        cellClassName: 'option-cell',
+        display: 'flex',
+        renderCell: (params: any) => (
+          <>
+            {isLoadingMedia ? (
+              <Skeleton animation='wave' variant='rounded' width={30} height={30} />
+            ) : (
+              <IconButton
+                aria-label='project-menu'
+                sx={{ width: '34px' }}
+                onClick={e => {
+                  handleProjectBtn(e, params.row.id);
+                }}
+              >
+                <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+              </IconButton>
+            )}
+          </>
+        ),
+      },
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    ],
+    [isLoadingMedia, storedDateFormat]
+  );
   //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
 
   // Function to create filterCategories based on columns order
@@ -798,13 +820,16 @@ const Page = () => {
   //   -----------------------------------------------------------------------------------------------------------------
 
   const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
-  const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
+  const [rowSelectionModel, setRowSelectionModel] = useState<(string | number)[]>([]);
+  const [selectedRowIds, setSelectedRowIds] = useState<(string | number)[]>([]);
 
   const [dialogOpen, setdialogOpen] = useState(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
   const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
-  const [switchView, setSwitchView] = useState(true);
+  const [switchView, setSwitchView] = useState(false);
+  const [folderName, setFolderName] = useState<string>('');
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
 
   const handleClickOpen = () => {
     setdialogOpen(true);
@@ -817,25 +842,66 @@ const Page = () => {
 
   const createFolderDrawerOpen = () => {
     setCreateFolderDrawer(true);
+    setFolderName(''); // Reset folder name when opening
   };
   const createFolderDrawerClose = () => {
     setCreateFolderDrawer(false);
+    setFolderName(''); // Reset folder name when closing
   };
 
-  // const filteredData =
-  //   selectedChip === 'All' ? DocRows : DocRows.filter((item) => item.type === selectedChip);
-  const filteredData = selectedChip === 'All' ? customFilteredRows : customFilteredRows.filter(item => item.type === selectedChip);
+  // Use mediaData from server when available, fallback to DocRows for client-side
+  const filteredData =
+    mediaData.length > 0
+      ? selectedChip === 'All'
+        ? mediaData
+        : mediaData.filter((item: any) => item.fileType === selectedChip)
+      : selectedChip === 'All'
+        ? customFilteredRows
+        : customFilteredRows.filter(item => item.type === selectedChip);
 
-  const showPagination = filteredData.length >= 100; // Determine if pagination should be shown
+  // Create dynamic elements array for LightGallery - only previewable items
+  const dynamicEl = filteredData
+    .filter((item: any) => item.isPreviewable === true)
+    .map((item: any, index: number) => ({
+      src: item.downloadUrl || item.thumbnailUrl || item.galleryImg || '', // Full-size image/video URL
+      thumb: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '', // Thumbnail for preview
+      subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
+      id: item.id,
+      galleryIndex: index, // Store the index for opening gallery
+    }));
+
+  // Helper function to get gallery index for a specific item
+  const getGalleryIndex = (itemId: string | number) => {
+    return dynamicEl.findIndex((el: any) => el.id === itemId);
+  };
+
+  const showPagination = totalCount >= 100; // Use server total count for pagination
 
   // Function to handle chip click
   const handleChipClick = (type: any) => {
     setSelectedChip(type);
   };
 
-  function stringAvatar(name: string) {
+  function stringAvatar(name?: string) {
+    if (!name) {
+      return {
+        children: '??',
+      };
+    }
+
+    const nameParts = name.split(' ');
+    if (nameParts.length >= 2) {
+      return {
+        children: `${nameParts[0][0]}${nameParts[1][0]}`,
+      };
+    } else if (nameParts.length === 1 && nameParts[0].length > 0) {
+      return {
+        children: nameParts[0].substring(0, 2).toUpperCase(),
+      };
+    }
+
     return {
-      children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
+      children: '??',
     };
   }
 
@@ -849,6 +915,9 @@ const Page = () => {
   };
 
   const [files, setFiles] = useState<File[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadingFile[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [deletedFiles, setDeletedFiles] = useState<Set<string>>(new Set());
 
   const handleFilesDrop = useCallback((newFiles: File[]): void => {
     setFiles(prevFiles => [...prevFiles, ...newFiles]);
@@ -856,26 +925,352 @@ const Page = () => {
 
   const handleFileRemove = useCallback((file: File): void => {
     setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
+    // Also remove from uploaded files if it was already uploaded
+    setUploadedFiles(prevUploaded => prevUploaded.filter(uploaded => uploaded.fileName !== file.name));
+    // Remove from deleted files set
+    setDeletedFiles(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(file.path || file.name);
+      return newSet;
+    });
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
     setFiles([]);
+    setUploadedFiles([]);
+    setDeletedFiles(new Set());
   }, []);
+
+  // Function to mark a file as deleted
+  const handleFileDelete = useCallback((file: File): void => {
+    setDeletedFiles(prev => new Set([...prev, file.path || file.name]));
+  }, []);
+
+  // Function to upload files to storage
+  const handleFileUpload = useCallback(
+    async (filesToUpload: File[]): Promise<void> => {
+      if (filesToUpload.length === 0) return;
+
+      setIsUploading(true);
+      const uploadedFilesData: UploadingFile[] = [];
+
+      try {
+        for (const file of filesToUpload) {
+          console.log('🔄 Uploading file:', file.name);
+          const uploadResponse = await storageApi.uploadFile(file);
+
+          if (uploadResponse && uploadResponse.objectPath) {
+            const uploadedFileData: UploadingFile = {
+              objectName: uploadResponse.objectName,
+              objectPath: uploadResponse.objectPath,
+              fileName: uploadResponse.fileName,
+              contentType: uploadResponse.contentType,
+              fileSizeBytes: uploadResponse.fileSizeBytes,
+              folderId: locationFolderId,
+              description: null,
+            };
+            uploadedFilesData.push(uploadedFileData);
+          }
+        }
+
+        setUploadedFiles(uploadedFilesData);
+        console.log('✅ All files uploaded successfully:', uploadedFilesData);
+      } catch (error) {
+        console.error('❌ Error uploading files:', error);
+        showSnackbar('error', 'Failed to upload files. Please try again.');
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [showSnackbar]
+  );
+
+  // Function to save uploaded files to location media
+  const handleSaveUpload = useCallback(async (): Promise<void> => {
+    // Filter out deleted files
+    const activeFiles = files.filter(file => !deletedFiles.has(file.path || file.name));
+
+    if (activeFiles.length === 0) {
+      showSnackbar('warning', 'No files to upload. Please select files first.');
+      return;
+    }
+
+    // If files haven't been uploaded yet, upload them first
+    if (uploadedFiles.length === 0 && activeFiles.length > 0) {
+      await handleFileUpload(activeFiles);
+      // Wait a bit for the upload to complete
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    // Filter uploaded files to only include non-deleted ones
+    const activeUploadedFiles = uploadedFiles.filter(
+      uploadedFile => !deletedFiles.has(files.find(f => f.name === uploadedFile.fileName)?.path || uploadedFile.fileName || '')
+    );
+
+    if (activeUploadedFiles.length === 0) {
+      showSnackbar('error', 'Failed to upload files. Please try again.');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      console.log('🔄 Saving uploaded files to location media:', activeUploadedFiles);
+      await locationsApi.PostLocationMedia({ files: activeUploadedFiles }, locationId);
+
+      showSnackbar('success', 'File(s) uploaded successfully');
+      uploadDrawerClose();
+
+      // Clear the files and uploaded files
+      setFiles([]);
+      setUploadedFiles([]);
+      setDeletedFiles(new Set());
+
+      // Refresh the media data
+      const request: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(request, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error saving uploaded files:', error);
+      showSnackbar('error', 'Failed to save uploaded files. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  }, [
+    files,
+    uploadedFiles,
+    deletedFiles,
+    handleFileUpload,
+    locationId,
+    showSnackbar,
+    uploadDrawerClose,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    locationFolderId,
+    fetchMediaData,
+  ]);
+
+  // Function to download single file
+  const handleDownloadSingleFile = useCallback(
+    (fileId: string): void => {
+      // Find the file in mediaData or DocRows
+      const file = mediaData.find(item => String(item.id) === String(fileId)) || DocRows.find(item => String(item.id) === String(fileId));
+
+      if (!file) {
+        showSnackbar('error', 'File not found');
+        return;
+      }
+
+      // Get download URL - from MediaItem or fallback to DocRows structure
+      const downloadUrl = (file as any).downloadUrl || (file as any).galleryImg;
+
+      if (!downloadUrl) {
+        showSnackbar('error', 'Download URL not available for this file');
+        return;
+      }
+
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = (file as any).fileName || (file as any).title || 'download';
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showSnackbar('success', 'File downloaded successfully');
+    },
+    [mediaData, showSnackbar]
+  );
+
+  // Function to delete single file
+  const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
+    if (!selectedFileIdForDeletion) {
+      showSnackbar('warning', 'No file selected for deletion.');
+      return;
+    }
+
+    setIsLoadingMedia(true);
+    try {
+      const request: LocationDeleteMediaRequestDTO = {
+        mediaFileIds: [selectedFileIdForDeletion],
+      };
+
+      const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+      // Check if there are errors in the response
+      if (response?.errors && response.errors.length > 0) {
+        // Concatenate all error messages
+        const errorMessage = response.errors.join(', ');
+        showSnackbar('error', errorMessage);
+      } else {
+        // Success case - no errors
+        showSnackbar('success', 'File deleted successfully');
+      }
+
+      setDialogOpen(false);
+      setSelectedFileIdForDeletion(null);
+
+      // Refresh the media data
+      const refreshRequest: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(refreshRequest, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error deleting file:', error);
+      showSnackbar('error', 'Failed to delete file. Please try again.');
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  }, [selectedFileIdForDeletion, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+
+  // Function to delete multiple files (bulk delete)
+  const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
+    // Determine which IDs to use based on the view (grid or gallery)
+    const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+
+    if (idsToDelete.length === 0) {
+      showSnackbar('warning', 'No files selected for deletion.');
+      return;
+    }
+
+    setIsLoadingMedia(true);
+    try {
+      const request: LocationDeleteMediaRequestDTO = {
+        mediaFileIds: idsToDelete.map(id => String(id)),
+      };
+
+      const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+      // Check if there are errors in the response
+      if (response?.errors && response.errors.length > 0) {
+        // Concatenate all error messages
+        const errorMessage = response.errors.join(', ');
+        showSnackbar('error', errorMessage);
+      } else {
+        // Success case - no errors
+        const fileCount = idsToDelete.length;
+        const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
+        showSnackbar('success', successMessage);
+      }
+
+      setFolderDialogOpen(false);
+      setSelectedGalleryItems([]);
+      setSelectedRowIds([]);
+      setRowSelectionModel([]);
+      setGalleryViewCheck(false);
+
+      // Refresh the media data
+      const refreshRequest: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(refreshRequest, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error deleting files:', error);
+      showSnackbar('error', 'Failed to delete files. Please try again.');
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  }, [
+    selectedGalleryItems,
+    selectedRowIds,
+    switchView,
+    locationId,
+    showSnackbar,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    locationFolderId,
+    fetchMediaData,
+  ]);
+
+  // Function to create folder
+  const handleCreateFolder = useCallback(async (): Promise<void> => {
+    if (!folderName || folderName.trim() === '') {
+      showSnackbar('warning', 'Please enter a folder name');
+      return;
+    }
+
+    setIsCreatingFolder(true);
+    try {
+      await locationsApi.CreateMediaDirectory(locationId, folderName.trim(), locationFolderId);
+
+      showSnackbar('success', 'Folder Created Successfully');
+      createFolderDrawerClose();
+
+      // Refresh the media data
+      const refreshRequest: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+      await fetchMediaData(refreshRequest, locationId, locationFolderId);
+    } catch (error) {
+      console.error('❌ Error creating folder:', error);
+      showSnackbar('error', 'Failed to create folder. Please try again.');
+    } finally {
+      setIsCreatingFolder(false);
+    }
+  }, [
+    folderName,
+    locationId,
+    locationFolderId,
+    showSnackbar,
+    createFolderDrawerClose,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    fetchMediaData,
+  ]);
+
+  // Effect to upload files when they are added
+  useEffect(() => {
+    // Only upload files that haven't been uploaded yet
+    const filesToUpload = files.filter(file => !uploadedFiles.some(uploaded => uploaded.fileName === file.name) && !deletedFiles.has(file.path || file.name));
+
+    if (filesToUpload.length > 0 && !isUploading) {
+      handleFileUpload(filesToUpload);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files]);
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
 
   const [cardanchorEl, setCardAnchorEl] = React.useState<null | HTMLElement>(null);
   const cardMenuOpen = Boolean(cardanchorEl);
-  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+
+  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, fileId: string) => {
     setCardAnchorEl(event.currentTarget);
+    setSelectedFileIdForDeletion(fileId);
   };
   const cardMenuClose = () => {
     setCardAnchorEl(null);
   };
 
   const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
-  const [selectedGalleryItems, setSelectedGalleryItems] = useState<number[]>([]);
+  const [selectedGalleryItems, setSelectedGalleryItems] = useState<(string | number)[]>([]);
   const [isAllSelected, setAllSelected] = useState<boolean>(false);
 
   const handleSelectAll = () => {
@@ -893,7 +1288,7 @@ const Page = () => {
     console.log('Selected Items: ', selectedGalleryItems);
   };
 
-  const handleCheckClick = (id: number) => {
+  const handleCheckClick = (id: number | string) => {
     setGalleryViewCheck(true);
     setSelectedGalleryItems(prev => {
       const currentIndex = prev.indexOf(id);
@@ -914,8 +1309,9 @@ const Page = () => {
   const handleGridClick = () => {
     setSwitchView(true);
     setSelectedGalleryItems([]);
+    setSelectedRowIds([]);
     setGalleryViewCheck(false);
-    setRowSelectionModel(false);
+    setRowSelectionModel([]);
   };
 
   // Grid View Search Filter Start
@@ -929,10 +1325,51 @@ const Page = () => {
     setSearchTerm(event.target.value);
   };
 
+  // Map MediaItem to GalleryCard expected structure
+  // Use mediaData from server when available, fallback to DocRows
+  const dataSource = mediaData.length > 0 ? mediaData : DocRows;
+
   const cardFilteredItems =
     selectedChip === 'All'
-      ? DocRows.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()))
-      : DocRows.filter(item => item.type === selectedChip && item.title.toLowerCase().includes(searchTerm.toLowerCase()));
+      ? dataSource
+          .filter((item: any) => {
+            const title = item.fileName || item.title || '';
+            return title.toLowerCase().includes(searchTerm.toLowerCase());
+          })
+          .map((item: any) => ({
+            id: item.id,
+            title: item.fileName || item.title || 'Untitled',
+            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png', // Icon/thumbnail
+            type: item.fileType || item.type || 'File',
+            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            date: item.uploadedAt || item.date || new Date(),
+            size: item.formattedSize,
+            isPreviewable: item.isPreviewable || false,
+            downloadUrl: item.downloadUrl || '',
+            fieldName: item.fieldName || item.field || '',
+            folderName: item.folderName || '',
+            folderId: item.folderId || null,
+          }))
+      : dataSource
+          .filter((item: any) => {
+            const title = item.fileName || item.title || '';
+            const type = item.fileType || item.type;
+            return type === selectedChip && title.toLowerCase().includes(searchTerm.toLowerCase());
+          })
+          .map((item: any) => ({
+            id: item.id,
+            title: item.fileName || item.title || 'Untitled',
+            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png',
+            type: item.fileType || item.type || 'File',
+            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            date: item.uploadedAt || item.date || new Date(),
+            size: item.formattedSize,
+            isPreviewable: item.isPreviewable || false,
+            downloadUrl: item.downloadUrl || '',
+            fieldName: item.fieldName || item.field || '',
+            folderName: item.folderName || '',
+            folderId: item.folderId || null,
+          }));
 
   // Grid View Search Filter End
   //   ------------------------------------------------------ useEffect ------------------------------------------------
@@ -1000,6 +1437,27 @@ const Page = () => {
     setInitialUploadedBy(uploadedByArray);
   }, []);
 
+  // Fetch media data when pagination, sorting, or filtering changes
+  useEffect(() => {
+    if (locationId) {
+      const request: SearchQuerySkeletonRequest = {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      };
+
+      fetchMediaData(request, locationId, locationFolderId);
+    }
+
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [locationId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
+
   useEffect(() => {
     const initialColors = DocRows.map((row, index) => ({
       id: row.id,
@@ -1025,7 +1483,7 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    FL04A
+                    {locationCode}
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
@@ -1183,16 +1641,27 @@ const Page = () => {
               onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               pagination={showPagination}
+              paginationMode='server'
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              rowCount={totalCount}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterMode='server'
+              filterModel={filterModelApi}
+              onFilterModelChange={onFilterChange}
+              loading={isLoadingMedia}
               initialState={{
                 pagination: {
                   paginationModel: {
                     pageSize: 100,
                   },
                 },
-                sorting: { sortModel: [{ field: 'type', sort: 'asc' }] },
+                sorting: { sortModel: [{ field: 'uploadedAt', sort: 'desc' }] },
               }}
-              getRowClassName={params => `row--${params.row.type}`}
-              pageSizeOptions={[25, 50, 100]}
+              getRowClassName={params => `row--${params.row.type || params.row.fileType}`}
+              pageSizeOptions={[100, 250, 500]}
               checkboxSelection
               disableRowSelectionOnClick
               disableAggregation
@@ -1222,7 +1691,7 @@ const Page = () => {
                   buttonText: 'Create Folder',
                   onCreateButtonClick: createFolderDrawerOpen,
                   showCustomMenuButton: true,
-                  RowSelectionModel: rowSelectionModel,
+                  RowSelectionModel: rowSelectionModel.length > 0,
                   showEllipsisMenuButton: false,
                   showEllipsisButton: false,
                   menuItems: [
@@ -1445,10 +1914,10 @@ const Page = () => {
               //   },
               // }}
               onRowSelectionModelChange={newRowSelectionModel => {
-                {
-                  newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-                }
+                setRowSelectionModel(newRowSelectionModel);
+                setSelectedRowIds(newRowSelectionModel as (string | number)[]);
               }}
+              rowSelectionModel={rowSelectionModel}
             />
           </div>
         </Card>
@@ -1583,23 +2052,6 @@ const Page = () => {
                     )}
                   </>
                 )}
-                {/* {listCheck && (
-                  <>
-                    <Box>
-                      <IconButton
-                        sx={{
-                          color: (theme) =>
-                            theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
-                        }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faTrash}
-                          fontSize="18px"
-                        />
-                      </IconButton>
-                    </Box>
-                  </>
-                )} */}
               </Stack>
             </Grid>
             <Grid xs={3} md={3} lg={3} xl={3} padding={0} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -1688,11 +2140,13 @@ const Page = () => {
                           type={data.type}
                           galleryImg={data.galleryImg}
                           date={data.date}
-                          time={data.time}
                           size={data.size}
-                          onMenuClick={cardMenuClick}
+                          onMenuClick={e => cardMenuClick(e, String(data.id))}
                           onImageClick={() => {
-                            lightGallery.current.openGallery(data.GalleryCount);
+                            const galleryIndex = getGalleryIndex(data.id);
+                            if (galleryIndex !== -1) {
+                              lightGallery.current?.openGallery(galleryIndex);
+                            }
                           }}
                           onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
                           onCheckClick={() => handleCheckClick(data.id)}
@@ -1730,7 +2184,9 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
-            showSnackbar('success', 'The selected file downloaded successfully.');
+            if (selectedFileIdForDeletion) {
+              handleDownloadSingleFile(selectedFileIdForDeletion);
+            }
           }}
         >
           Download
@@ -1749,7 +2205,9 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             cardMenuClose();
-            showSnackbar('success', 'The selected file downloaded successfully.');
+            if (selectedFileIdForDeletion) {
+              handleDownloadSingleFile(selectedFileIdForDeletion);
+            }
           }}
         >
           Download
@@ -1763,6 +2221,7 @@ const Page = () => {
           Delete
         </MenuItem>
       </Menu>
+
       <CustomDialog
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
@@ -1774,11 +2233,9 @@ const Page = () => {
         button2Text={'Yes'}
         Button1={() => {
           setDialogOpen(false);
+          setSelectedFileIdForDeletion(null);
         }}
-        Button2={() => {
-          showSnackbar('error', 'The selected file deleted successfully.');
-          setDialogOpen(false);
-        }}
+        Button2={handleDeleteSingleFile}
       />
 
       <CustomDialog
@@ -1786,17 +2243,18 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={'Delete Files(s)?'}
-        content={'Are you sure you want to delete the selected files(s)?'}
+        title={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Delete Files?' : 'Delete File?'}
+        content={
+          (switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1
+            ? 'Are you sure you want to delete the selected files?'
+            : 'Are you sure you want to delete the selected file?'
+        }
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
           setFolderDialogOpen(false);
         }}
-        Button2={() => {
-          showSnackbar('error', 'The selected files(s) deleted successfully.');
-          setFolderDialogOpen(false);
-        }}
+        Button2={handleDeleteMultipleFiles}
       />
 
       <CustomDrawer
@@ -1810,14 +2268,8 @@ const Page = () => {
             <Button onClick={uploadDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={() => {
-                showSnackbar('success', 'File(s) Uploaded Successfully');
-                uploadDrawerClose();
-              }}
-              variant='contained'
-            >
-              Save
+            <Button onClick={handleSaveUpload} variant='contained' disabled={isUploading || files.length === 0}>
+              {isUploading ? 'Uploading...' : 'Save'}
             </Button>
           </>
         }
@@ -1826,7 +2278,7 @@ const Page = () => {
             <Box pb={2}>
               <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
-                  FL04A
+                  {locationCode}
                 </Link>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.documents.index} variant='body1'>
                   Media
@@ -1844,12 +2296,149 @@ const Page = () => {
             </Box>
             <FileDropzone
               accept={{ 'image/*, document/*': [] }}
-              caption='(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)'
+              caption={isUploading ? 'Uploading files...' : '(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)'}
               files={files}
               onDrop={handleFilesDrop}
               onRemove={handleFileRemove}
               onRemoveAll={handleFilesRemoveAll}
+              disabled={isUploading}
             />
+
+            {/* Custom file display with names */}
+            {files.length > 0 && (
+              <Box sx={{ mt: 2 }}>
+                <Typography variant='subtitle2' sx={{ mb: 1, fontWeight: 600 }}>
+                  Uploaded Files:
+                </Typography>
+                <Stack spacing={1}>
+                  {files
+                    .filter(file => !deletedFiles.has(file.path || file.name))
+                    .map((file, index) => {
+                      const extension = file.name.split('.').pop()?.toLowerCase();
+                      const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension || '');
+                      const fileURL = URL.createObjectURL(file);
+                      const isDeleted = deletedFiles.has(file.path || file.name);
+
+                      return (
+                        <Box
+                          key={file.path || index}
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            p: 1.5,
+                            border: 1,
+                            borderColor: 'divider',
+                            borderRadius: 1,
+                            backgroundColor: isDeleted ? 'action.disabled' : 'background.paper',
+                            opacity: isDeleted ? 0.6 : 1,
+                            '&:hover': {
+                              backgroundColor: isDeleted ? 'action.disabled' : 'action.hover',
+                            },
+                          }}
+                        >
+                          <Box sx={{ mr: 2, display: 'flex', alignItems: 'center' }}>
+                            {isImage ? (
+                              <img
+                                src={fileURL}
+                                alt={file.name}
+                                style={{
+                                  width: '40px',
+                                  height: '40px',
+                                  objectFit: 'cover',
+                                  borderRadius: '4px',
+                                  border: '1px solid #E5E7EB',
+                                }}
+                              />
+                            ) : (
+                              <Box
+                                sx={{
+                                  width: '40px',
+                                  height: '40px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: 'neutral.100',
+                                  borderRadius: '4px',
+                                  border: '1px solid #E5E7EB',
+                                }}
+                              >
+                                <FontAwesomeIcon
+                                  icon={faFile}
+                                  style={{
+                                    fontSize: '20px',
+                                    color: '#6B7280',
+                                  }}
+                                />
+                              </Box>
+                            )}
+                          </Box>
+
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                fontWeight: 500,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                textDecoration: isDeleted ? 'line-through' : 'none',
+                                color: isDeleted ? 'text.disabled' : 'text.primary',
+                              }}
+                            >
+                              {file.name}
+                            </Typography>
+                            <Typography variant='caption' color={isDeleted ? 'text.disabled' : 'text.secondary'}>
+                              {(file.size / 1024 / 1024).toFixed(2)} MB
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ display: 'flex', gap: 0.5 }}>
+                            {/* Delete bin icon */}
+                            <IconButton
+                              size='small'
+                              onClick={() => handleFileDelete(file)}
+                              disabled={isUploading || isDeleted}
+                              sx={{
+                                color: isDeleted ? 'text.disabled' : 'error.main',
+                                '&:hover': {
+                                  backgroundColor: isDeleted ? 'transparent' : 'error.light',
+                                  color: isDeleted ? 'text.disabled' : 'error.dark',
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faTrash} fontSize='14px' />
+                            </IconButton>
+
+                            {/* Remove icon */}
+                            <IconButton
+                              size='small'
+                              onClick={() => handleFileRemove(file)}
+                              disabled={isUploading}
+                              sx={{
+                                color: 'error.main',
+                                '&:hover': {
+                                  backgroundColor: 'error.light',
+                                  color: 'error.dark',
+                                },
+                              }}
+                            >
+                              <FontAwesomeIcon icon={faXmark} fontSize='14px' />
+                            </IconButton>
+                          </Box>
+                        </Box>
+                      );
+                    })}
+                </Stack>
+
+                {files.filter(file => !deletedFiles.has(file.path || file.name)).length > 1 && (
+                  <Box sx={{ mt: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                    <Button size='small' onClick={handleFilesRemoveAll} disabled={isUploading} sx={{ color: 'error.main' }}>
+                      Remove All
+                    </Button>
+                  </Box>
+                )}
+              </Box>
+            )}
           </>
         }
       />
@@ -1862,17 +2451,11 @@ const Page = () => {
         drawerWidth={600}
         actionButton={
           <>
-            <Button onClick={createFolderDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+            <Button onClick={createFolderDrawerClose} variant='text' sx={{ color: 'inherit' }} disabled={isCreatingFolder}>
               Cancel
             </Button>
-            <Button
-              onClick={() => {
-                showSnackbar('success', 'Folder Created Successfully');
-                createFolderDrawerClose();
-              }}
-              variant='contained'
-            >
-              Create
+            <Button onClick={handleCreateFolder} variant='contained' disabled={isCreatingFolder || !folderName.trim()}>
+              {isCreatingFolder ? 'Creating...' : 'Create'}
             </Button>
           </>
         }
@@ -1881,7 +2464,7 @@ const Page = () => {
             <Box pb={2}>
               <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
-                  FL04A
+                  {locationCode}
                 </Link>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.documents.index} variant='body1'>
                   Media
@@ -1901,8 +2484,11 @@ const Page = () => {
               fullWidth
               label='Folder Name'
               name='folderName'
+              value={folderName}
+              onChange={e => setFolderName(e.target.value)}
               helperText="Please specify the name of the folder you'd like to create."
               required
+              disabled={isCreatingFolder}
               inputProps={{ maxLength: 20 }}
               sx={{
                 '& .MuiFormLabel-asterisk': {

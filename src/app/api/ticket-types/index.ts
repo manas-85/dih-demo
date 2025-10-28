@@ -2,7 +2,7 @@ import { createAPIString, createMultiOptionAPIString, createMultiOptionAPIString
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
-import { CreateTicketTypeRequest, CreateTicketTypeResponse, TicketTypeDto, UpdateTicketTypeRequest } from '@/types/ticket-types';
+import { CreateTicketTypeRequest, CreateTicketTypeResponse, TicketTypeDto, UpdateTicketTypeRequest, TicketTypeFieldBankResponse, UpdateTicketTypeFieldBankRequest, UpdateTicketTypeFieldBankResponse } from '@/types/ticket-types';
 
 class TicketTypesApi {
   /**
@@ -126,6 +126,67 @@ class TicketTypesApi {
         );
 
         resolve();
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Get ticket type field bank configuration
+   * @param {string} id
+   * @returns {Promise<TicketTypeFieldBankResponse>}
+   */
+  async getTicketTypeFieldBank(id: string): Promise<TicketTypeFieldBankResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting ticket type field bank...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets/types', `${id}/field-bank`, false, apiVersion);
+
+        const data = await handleApiCall<TicketTypeFieldBankResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Update ticket type field bank configuration
+   * @param {string} id
+   * @param {UpdateTicketTypeFieldBankRequest} request
+   * @returns {Promise<UpdateTicketTypeFieldBankResponse>}
+   */
+  async updateTicketTypeFieldBank(id: string, request: UpdateTicketTypeFieldBankRequest): Promise<UpdateTicketTypeFieldBankResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Updating ticket type field bank...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets/types', `${id}/field-bank`, true, apiVersion);
+
+        const data = await handleApiCall<UpdateTicketTypeFieldBankResponse>(() =>
+          axios.put(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
       } catch (error) {
         reject(handleApiError(error));
       }

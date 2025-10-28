@@ -66,6 +66,9 @@ import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import { useParams } from 'next/navigation';
+import { locationsApi } from 'src/app/api/locations';
+import { Folder } from 'src/types/location-types';
 
 const rows = [
   {
@@ -94,6 +97,7 @@ const rows = [
 
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
   const loading = useLoadingDelay(1000);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -119,7 +123,6 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = React.useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const showPagination = rows.length >= 100; // Determine if pagination should be shown
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -141,7 +144,7 @@ const Page = () => {
 
   const columns: GridColDef[] = [
     {
-      field: 'title',
+      field: 'displayName',
       headerName: 'Title',
       minWidth: 100,
       flex: 0.2,
@@ -176,77 +179,30 @@ const Page = () => {
                 },
               }}
             >
-              {params.row.type == 'Folder' && (
-                <NextLink
-                  href={params.row.id === 0 ? paths.dashboard.locations.documents.projectDocuments : paths.dashboard.locations.documents.locationDocuments}
-                >
-                  <Stack alignItems='center' direction='row' spacing={2}>
-                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                    </Box>
-                    <div>
-                      <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
-                          {params.value}
-                        </Typography>
-                      </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} MB • {params.row.items} items
+              <NextLink href={location.href + '/' + params.row.id}>
+                <Stack alignItems='center' direction='row' spacing={2}>
+                  <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                    <img style={{ maxHeight: '40px' }} src='/assets/icons/icon-folder.svg' alt='Folder Image' />
+                  </Box>
+                  <div>
+                    <Tooltip title={params?.value}>
+                      <Typography noWrap variant='subtitle2'>
+                        {params?.value}
                       </Typography>
-                    </div>
-                  </Stack>
-                </NextLink>
-              )}
-
-              {params.row.type == 'Form Document' && (
-                <NextLink href={''} onClick={handleClickOpen}>
-                  <Stack alignItems='center' direction='row' spacing={2}>
-                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                    </Box>
-                    <div>
-                      <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
-                          {params.value}
-                        </Typography>
-                      </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} KB
-                      </Typography>
-                    </div>
-                  </Stack>
-                </NextLink>
-              )}
-
-              {(params.row.type == 'Image' || params.row.type == 'Video') && (
-                <LightGallery onInit={onInit} speed={500} plugins={[lgThumbnail, lgZoom]} addClass='lightGallery-Wrapper'>
-                  {' '}
-                  <a data-src={params.row.galleryImg} style={{ cursor: 'pointer' }}>
-                    <Stack alignItems='center' direction='row' spacing={2}>
-                      <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                        <img style={{ maxHeight: '40px' }} src={params.row.img} />
-                      </Box>
-                      <div>
-                        <Tooltip title={params.value}>
-                          <Typography noWrap variant='subtitle2'>
-                            {params.value}
-                          </Typography>
-                        </Tooltip>
-                        <Typography color='text.secondary' noWrap variant='body2'>
-                          {params.row.size} KB
-                        </Typography>
-                      </div>
-                    </Stack>
-                  </a>
-                </LightGallery>
-              )}
+                    </Tooltip>
+                    <Typography color='text.secondary' noWrap variant='body2'>
+                      {params?.row?.formattedSize} • {params?.row?.fileCount} items
+                    </Typography>
+                  </div>
+                </Stack>
+              </NextLink>
             </Box>
           )}
         </>
       ),
     },
     {
-      field: 'type',
+      field: 'folderType',
       headerName: 'Type',
       minWidth: 100,
       flex: 0.2,
@@ -264,10 +220,10 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params?.value}</>,
     },
     {
-      field: 'uploaded',
+      field: 'lastUpdatedBy',
       headerName: 'Last Updated By',
       minWidth: 100,
       flex: 0.2,
@@ -309,7 +265,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'date',
+      field: 'lastUpdatedAt',
       headerName: 'Last Modified',
       minWidth: 100,
       flex: 0.2,
@@ -333,7 +289,13 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
+              {params.value ? (
+                <>
+                  {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(new Date(params.value).toString(), storedTimeFormat)}
+                </>
+              ) : (
+                '-'
+              )}
             </Box>
           )}
         </>
@@ -415,59 +377,61 @@ const Page = () => {
     setFolderDialogOpen(false);
   };
 
-  const clickedChip = document.querySelectorAll('.MuiChip-filled');
-
-  const availableRows = document.querySelectorAll('.MuiDataGrid-row');
-
-  const handleChipClick = (event: any) => {
-    clickedChip.forEach(chip => {
-      chip.removeAttribute('style');
-    });
-
-    const selectedChip = event.currentTarget.children[0].innerHTML;
-
-    event.currentTarget.setAttribute('style', 'background-color: #6366F1; color: white;');
-
-    if (selectedChip == 'Images') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-        if (!(row.classList.contains('row--Image') || row.classList.contains('row--Folder'))) row.setAttribute('style', 'display: none;');
-      });
-    }
-
-    if (selectedChip == 'Videos') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-        if (!(row.classList.contains('row--Video') || row.classList.contains('row--Folder'))) row.setAttribute('style', 'display: none;');
-      });
-    }
-
-    if (selectedChip == 'Documents') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-        if (!(row.classList.contains('row--Form') || row.classList.contains('row--Folder'))) row.setAttribute('style', 'display: none;');
-      });
-    }
-
-    if (selectedChip == 'All') {
-      availableRows.forEach(row => {
-        row.removeAttribute('style');
-      });
-    }
-  };
-
   function stringAvatar(name: string) {
+    if (!name) {
+      return {
+        children: '?',
+      };
+    }
+
+    const nameParts = name.split(' ');
+    if (nameParts.length === 1) {
+      return {
+        children: nameParts[0][0]?.toUpperCase() || '?',
+      };
+    }
+
     return {
-      children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
+      children: `${nameParts[0][0]?.toUpperCase() || ''}${nameParts[1][0]?.toUpperCase() || ''}`,
     };
   }
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
 
+  const [currentLocationId, setCurrentLocationId] = React.useState<string | null>(params?.id as string);
+  const [currentLocationCode, setCurrentLocationCode] = React.useState<string | null>(params?.locationCode as string);
+  const [mediaFolders, setMediaFolders] = React.useState<Folder[]>([]);
+  const [isLoadingData, setIsLoadingData] = React.useState(false);
+
+  // Determine if pagination should be shown
+  const showPagination = mediaFolders?.length >= 100;
+
+  // Fetch media folders data
   useEffect(() => {
-    const initialColors = rows.map((row, index) => ({
-      id: row.id,
+    const fetchMediaFolders = async () => {
+      if (!currentLocationId) return;
+
+      setIsLoadingData(true);
+      try {
+        const response = await locationsApi.FetchMediaFolders(currentLocationId);
+        if (response.folders) {
+          setMediaFolders(response.folders);
+        }
+      } catch (error) {
+        console.error('Error fetching media folders:', error);
+        showSnackbar('error', 'Failed to load media folders');
+      } finally {
+        setIsLoadingData(false);
+      }
+    };
+
+    fetchMediaFolders();
+  }, [currentLocationId]);
+
+  useEffect(() => {
+    const initialColors = mediaFolders.map((row, index) => ({
+      id: row.id as string,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
     }));
@@ -491,7 +455,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>FL04A</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{params.locationCode}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
@@ -507,37 +471,6 @@ const Page = () => {
 
   return (
     <>
-      {/* <Stack
-        direction="row"
-        spacing={1.5}
-        mb={2}
-      >
-        <Chip
-          label="All"
-          style={{ backgroundColor: '#6366F1', color: 'white' }}
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-        <Chip
-          label="Documents"
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-        <Chip
-          label="Images"
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-        <Chip
-          label="Videos"
-          onClick={(e) => {
-            handleChipClick(e);
-          }}
-        />
-      </Stack> */}
       <Card
         sx={{
           marginTop: '16px',
@@ -549,8 +482,9 @@ const Page = () => {
           }}
         >
           <StyledDataGrid
-            rows={rows}
+            rows={mediaFolders}
             columns={columns}
+            loading={isLoadingData}
             density={density}
             onDensityChange={newDensity => setDensity(newDensity)}
             sx={dataGridStylesMediaView}
@@ -561,9 +495,9 @@ const Page = () => {
                   pageSize: 100,
                 },
               },
-              sorting: { sortModel: [{ field: 'date', sort: 'asc' }] },
+              sorting: { sortModel: [{ field: 'lastUpdatedAt', sort: 'asc' }] },
             }}
-            getRowClassName={(params: any) => `row--${params.row.type}`}
+            getRowClassName={(params: any) => `row--${params.row.folderType}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -650,83 +584,9 @@ const Page = () => {
                 },
               },
             }}
-            // slots={{
-            //   toolbar: () => (
-            //     <CustomToolbar
-            //       loadingState={loading}
-            //       showCreateButton={true}
-            //       buttonText={'Create Folder'}
-            //       onCreateButtonClick={createFolderDrawerOpen}
-            //       showCustomMenuButton={true}
-            //       RowSelectionModel={rowSelectionModel}
-            //       showEllipsisMenuButton={false}
-            //       showEllipsisButton={false}
-            //       menuItems={[
-            //         {
-            //           text: 'Change Status',
-            //           onClick: () => {
-            //             console.log('Change Region');
-            //             handleClose();
-            //           },
-            //         },
-            //         {
-            //           text: 'Change Start Date',
-            //           onClick: () => {
-            //             console.log('Change Start Date');
-            //             handleClose();
-            //           },
-            //         },
-            //       ]}
-            //       showDownloadButton={true}
-            //       onDownloadButtonClick={() => {
-            //         showSnackbar('success', 'The selected folder(s) downloaded successfully.');
-            //       }}
-            //       onTrashButtonClick={() => {
-            //         setFolderDialogOpen(true);
-            //       }}
-            //       customMenuButtonProps={{
-            //         buttonText: 'Upload',
-            //         startIcon: faArrowUpFromBracket,
-            //         buttonVariant: 'outlined',
-            //         menuItems: [
-            //           {
-            //             icon: faFiles,
-            //             title: 'Upload Files',
-            //             text: 'Add a new files',
-            //             onClick: () => {
-            //               uploadDrawerOpen();
-            //               handleClose();
-            //             },
-            //           },
-            //           {
-            //             icon: faFolder,
-            //             title: 'Upload Folder',
-            //             text: 'Add a new folder',
-            //             onClick: () => {
-            //               uploadDrawerOpen();
-            //               handleClose();
-            //             },
-            //           },
-            //         ],
-            //       }}
-            //     />
-            //   ),
-            //   noRowsOverlay: CustomNoRowsOverlay,
-            //   noResultsOverlay: CustomNoResultOverlay,
-            // }}
-            // slotProps={{
-            //   columnsPanel: {
-            //     sx: {
-            //       [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-            //         {
-            //           display: 'none',
-            //         },
-            //     },
-            //   },
-            // }}
             onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
-                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+                newRowSelectionModel?.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
             }}
           />
@@ -823,7 +683,7 @@ const Page = () => {
             <Box pb={2}>
               <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
-                  FL04A
+                  {currentLocationCode}
                 </Link>
                 <Link
                   color='text.primary'
@@ -875,7 +735,7 @@ const Page = () => {
             <Box pb={2}>
               <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
                 <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.summary.index} variant='body1'>
-                  FL04A
+                  {params?.locationCode}
                 </Link>
                 <Link
                   color='text.primary'

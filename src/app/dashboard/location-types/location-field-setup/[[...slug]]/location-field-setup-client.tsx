@@ -15,7 +15,7 @@ import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
 
 const tabs = [
-  { label: 'Permission', value: 'permissions' },
+  // { label: 'Permission', value: 'permissions' },
   { label: 'Categories', value: 'system' },
 ];
 

@@ -29,7 +29,13 @@ import {
   ExportLocationsRequest,
   ExportLocationsResponse,
   ExportJobStatusResponse,
+  LocationMediaListDTO,
+  LocationMediaResponseDTO,
+  LocationUploadMediaResponseDTO,
+  LocationUploadMediaRequestDTO,
+  LocationDeleteMediaRequestDTO,
 } from '@/types/location-types';
+import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
 
 class LocationsApi {
   /**
@@ -894,6 +900,183 @@ class LocationsApi {
       }
     });
   }
+
+  // API for Media Related Operations
+
+  /**
+   *
+   * @param incomingLocationId
+   * @constructor
+   */
+  async FetchMediaFolders(incomingLocationId?: string): Promise<LocationMediaListDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/folders`, apiVersion);
+
+        const response = await axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        });
+
+        resolve(response.data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param incomingLocationId
+   * @constructor
+   */
+  async FetchMediaFilterOptions(incomingLocationId?: string): Promise<GridFilterOptionsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/grid/filter-options`, apiVersion);
+
+        const response = await axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        });
+
+        resolve(response.data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param request
+   * @param locationId
+   * @param locationFolderId
+   * @constructor
+   */
+  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string, locationFolderId?: string): Promise<LocationMediaResponseDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid?folderId=${locationFolderId}`, apiVersion);
+        // const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid`, apiVersion);
+
+        const data = await handleApiCall<LocationMediaResponseDTO | any>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param request
+   * @param currentLocationId
+   * @constructor
+   */
+  async PostLocationMedia(request?: LocationUploadMediaRequestDTO, currentLocationId?: string) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files/batch`, apiVersion);
+
+        const data = await handleApiCall<LocationUploadMediaResponseDTO | any>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param request
+   * @param currentLocationId
+   * @constructor
+   */
+  async DeleteLocationMedia(request?: LocationDeleteMediaRequestDTO, currentLocationId?: string): Promise<LocationUploadMediaResponseDTO> {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files`, apiVersion);
+
+      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
+        axios.delete(apiURL, {
+          data: request,
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        })
+      );
+
+      return data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+
+
+  /**
+   * 
+   * @param currentLocationId
+   * @param displayName
+   * @param parentFolderId
+   * @constructor
+   */
+  async CreateMediaDirectory( currentLocationId?: string, displayName?:string, parentFolderId?:string): Promise<LocationUploadMediaResponseDTO> {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
+      const request={
+        "displayName": displayName || "",
+        "parentFolderId": parentFolderId || null
+      }
+
+      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
+        axios.post(apiURL, request ,{
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        })
+      );
+
+      return data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+  
+  
 }
 
 export const locationsApi = new LocationsApi();
