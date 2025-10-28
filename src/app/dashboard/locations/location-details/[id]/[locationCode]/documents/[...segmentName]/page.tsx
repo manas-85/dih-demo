@@ -821,7 +821,8 @@ const Page = () => {
     //   -----------------------------------------------------------------------------------------------------------------
 
     const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
-    const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
+    const [rowSelectionModel, setRowSelectionModel] = useState<(string | number)[]>([]);
+    const [selectedRowIds, setSelectedRowIds] = useState<(string | number)[]>([]);
 
     const [dialogOpen, setdialogOpen] = useState(false);
     const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
@@ -1100,7 +1101,10 @@ const Page = () => {
 
     // Function to delete multiple files (bulk delete)
     const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
-        if (selectedGalleryItems.length === 0) {
+        // Determine which IDs to use based on the view (grid or gallery)
+        const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+
+        if (idsToDelete.length === 0) {
             showSnackbar('warning', 'No files selected for deletion.');
             return;
         }
@@ -1108,7 +1112,7 @@ const Page = () => {
         setIsLoadingMedia(true);
         try {
             const request: LocationDeleteMediaRequestDTO = {
-                mediaFileIds: selectedGalleryItems.map(id => String(id)),
+                mediaFileIds: idsToDelete.map(id => String(id)),
             };
 
             const response = await locationsApi.DeleteLocationMedia(request, locationId);
@@ -1120,13 +1124,15 @@ const Page = () => {
                 showSnackbar('error', errorMessage);
             } else {
                 // Success case - no errors
-                const fileCount = selectedGalleryItems.length;
+                const fileCount = idsToDelete.length;
                 const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
                 showSnackbar('success', successMessage);
             }
 
             setFolderDialogOpen(false);
             setSelectedGalleryItems([]);
+            setSelectedRowIds([]);
+            setRowSelectionModel([]);
             setGalleryViewCheck(false);
 
             // Refresh the media data
@@ -1144,7 +1150,7 @@ const Page = () => {
         } finally {
             setIsLoadingMedia(false);
         }
-    }, [selectedGalleryItems, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+    }, [selectedGalleryItems, selectedRowIds, switchView, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
 
     // Effect to upload files when they are added
     useEffect(() => {
@@ -1211,8 +1217,9 @@ const Page = () => {
     const handleGridClick = () => {
         setSwitchView(true);
         setSelectedGalleryItems([]);
+        setSelectedRowIds([]);
         setGalleryViewCheck(false);
-        setRowSelectionModel(false);
+        setRowSelectionModel([]);
     };
 
     // Grid View Search Filter Start
@@ -1594,7 +1601,7 @@ const Page = () => {
                                     buttonText: 'Create Folder',
                                     onCreateButtonClick: createFolderDrawerOpen,
                                     showCustomMenuButton: true,
-                                    RowSelectionModel: rowSelectionModel,
+                                    RowSelectionModel: rowSelectionModel.length > 0,
                                     showEllipsisMenuButton: false,
                                     showEllipsisButton: false,
                                     menuItems: [
@@ -1817,10 +1824,10 @@ const Page = () => {
                             //   },
                             // }}
                             onRowSelectionModelChange={newRowSelectionModel => {
-                                {
-                                    newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-                                }
+                                setRowSelectionModel(newRowSelectionModel);
+                                setSelectedRowIds(newRowSelectionModel as (string | number)[]);
                             }}
+                            rowSelectionModel={rowSelectionModel}
                         />
                     </div>
                 </Card>
@@ -2150,8 +2157,8 @@ const Page = () => {
                 onClose={handleDialogClose}
                 icon={faTrash}
                 iconBackgroundColor='#FF1100'
-                title={selectedGalleryItems.length > 1 ? 'Delete Files?' : 'Delete File?'}
-                content={selectedGalleryItems.length > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?'}
+                title={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Delete Files?' : 'Delete File?'}
+                content={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?'}
                 button1Text={'No'}
                 button2Text={'Yes'}
                 Button1={() => {
