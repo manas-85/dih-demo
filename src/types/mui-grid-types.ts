@@ -7,19 +7,19 @@
 }
 
 export interface FilterModel {
-  items?:        Item[];
+  items:        Item[];
   linkOperator: 'And' | 'Or';
 }
 
 export interface Item {
-  field?:    string;
-  operator?: string;
+  field:    string;
+  operator: string;
   value?:    null | string;
 }
 
 export interface SortModel {
   field: string;
-  sort: 'asc' | 'desc';
+  sort?: 'asc' | 'desc';
 }
 
 

@@ -810,7 +810,6 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
-            setSelectedFolderId(params.row.id as string);
             setDialogOpen(true);
           }}
         >
