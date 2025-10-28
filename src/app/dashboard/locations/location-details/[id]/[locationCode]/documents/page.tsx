@@ -126,6 +126,7 @@ const Page = () => {
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedFolderId(String(rowId)); // Store the selected folder ID
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -339,6 +340,9 @@ const Page = () => {
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [openUploadDrawer, setOpenUploadDrawer] = React.useState(false);
   const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
+  const [folderName, setFolderName] = React.useState('');
+  const [selectedFolderIds, setSelectedFolderIds] = React.useState<string[]>([]);
+  const [selectedFolderId, setSelectedFolderId] = React.useState<string | null>(null);
 
   const uploadDrawerOpen = () => {
     setOpenUploadDrawer(true);
@@ -352,6 +356,7 @@ const Page = () => {
   };
   const createFolderDrawerClose = () => {
     setCreateFolderDrawer(false);
+    setFolderName(''); // Reset folder name when closing
   };
 
   const [files, setFiles] = React.useState<File[]>([]);
@@ -367,6 +372,109 @@ const Page = () => {
   const handleFilesRemoveAll = React.useCallback((): void => {
     setFiles([]);
   }, []);
+
+  const handleCreateFolder = async () => {
+    if (!folderName.trim()) {
+      showSnackbar('error', 'Please enter a folder name');
+      return;
+    }
+
+    try {
+      await locationsApi.CreateMediaDirectory(currentLocationId, folderName.trim(), null);
+      showSnackbar('success', 'Folder Created Successfully');
+      createFolderDrawerClose();
+
+      // Refetch the folder data
+      const response = await locationsApi.FetchMediaFolders(currentLocationId);
+      if (response.folders) {
+        setMediaFolders(response.folders);
+      }
+    } catch (error) {
+      console.error('Error creating folder:', error);
+      showSnackbar('error', 'Failed to create folder');
+    }
+  };
+
+  const handleDeleteFolder = async (folderId: string) => {
+    try {
+      const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
+
+      // Check if response has errors
+      if (response.errors && response.errors.length > 0) {
+        showSnackbar('error', response.errors.join(', '));
+        return;
+      }
+
+      showSnackbar('success', 'Folder deleted successfully');
+
+      // Refetch the folder data
+      const folderResponse = await locationsApi.FetchMediaFolders(currentLocationId);
+      if (folderResponse.folders) {
+        setMediaFolders(folderResponse.folders);
+      }
+    } catch (error) {
+      console.error('Error deleting folder:', error);
+      showSnackbar('error', 'Failed to delete folder');
+    }
+  };
+
+  const handleDeleteMultipleFolders = async (folderIds: string[]) => {
+    try {
+      // Delete folders one by one
+      for (const folderId of folderIds) {
+        const response = await locationsApi.DeleteDirectoryMedia(currentLocationId, folderId);
+
+        // Check if response has errors
+        if (response.errors && response.errors.length > 0) {
+          showSnackbar('error', response.errors.join(', '));
+          return;
+        }
+      }
+
+      const isPlural = folderIds.length > 1;
+      showSnackbar('success', `Selected folder${isPlural ? 's' : ''} deleted successfully`);
+
+      // Refetch the folder data
+      const folderResponse = await locationsApi.FetchMediaFolders(currentLocationId);
+      if (folderResponse.folders) {
+        setMediaFolders(folderResponse.folders);
+      }
+
+      // Clear selection
+      setSelectedFolderIds([]);
+      setRowSelectionModel(false);
+    } catch (error) {
+      console.error('Error deleting folders:', error);
+      const isPlural = folderIds.length > 1;
+      showSnackbar('error', `Failed to delete folder${isPlural ? 's' : ''}`);
+    }
+  };
+
+  // Helper function to generate proper filename
+  const generateDownloadFilename = (folderIds: string[], folderNames?: string[]): string => {
+    const locationCode = currentLocationCode || 'Unknown';
+
+    if (folderIds.length === 1) {
+      // Single folder download
+      const folderName = folderNames?.[0] || 'Folder';
+      return `${locationCode} ${folderName} Files.zip`;
+    } else {
+      // Multiple folders download
+      return `${locationCode} Multiple Folders Files.zip`;
+    }
+  };
+
+  // Helper function to trigger download with proper filename
+  const triggerDownload = (blob: Blob, filename: string) => {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
 
   const handleClickOpen = () => {
     setdialogOpen(true);
@@ -402,6 +510,8 @@ const Page = () => {
   const [currentLocationId, setCurrentLocationId] = React.useState<string | null>(params?.id as string);
   const [currentLocationCode, setCurrentLocationCode] = React.useState<string | null>(params?.locationCode as string);
   const [mediaFolders, setMediaFolders] = React.useState<Folder[]>([]);
+  const [filteredMediaFolders, setFilteredMediaFolders] = React.useState<Folder[]>([]);
+  const [searchValue, setSearchValue] = React.useState('');
   const [isLoadingData, setIsLoadingData] = React.useState(false);
 
   // Determine if pagination should be shown
@@ -417,6 +527,7 @@ const Page = () => {
         const response = await locationsApi.FetchMediaFolders(currentLocationId);
         if (response.folders) {
           setMediaFolders(response.folders);
+          setFilteredMediaFolders(response.folders);
         }
       } catch (error) {
         console.error('Error fetching media folders:', error);
@@ -428,6 +539,33 @@ const Page = () => {
 
     fetchMediaFolders();
   }, [currentLocationId]);
+
+  // Handle client-side search filtering
+  const handleSearchFilter = (searchTerm: string) => {
+    setSearchValue(searchTerm);
+
+    if (!searchTerm.trim()) {
+      setFilteredMediaFolders(mediaFolders);
+    } else {
+      const lowered = searchTerm.toLowerCase();
+      const filtered = mediaFolders.filter(folder => {
+        const displayName = (folder as any).displayName?.toString().toLowerCase() || '';
+        const folderType = (folder as any).folderType?.toString().toLowerCase() || '';
+        const lastUpdatedBy = (folder as any).lastUpdatedBy?.toString().toLowerCase() || '';
+        return displayName.includes(lowered) || folderType.includes(lowered) || lastUpdatedBy.includes(lowered);
+      });
+      setFilteredMediaFolders(filtered);
+    }
+  };
+
+  // Keep filtered list in sync if base data changes and search is active
+  useEffect(() => {
+    if (!searchValue.trim()) {
+      setFilteredMediaFolders(mediaFolders);
+    } else {
+      handleSearchFilter(searchValue);
+    }
+  }, [mediaFolders]);
 
   useEffect(() => {
     const initialColors = mediaFolders.map((row, index) => ({
@@ -482,7 +620,7 @@ const Page = () => {
           }}
         >
           <StyledDataGrid
-            rows={mediaFolders}
+            rows={filteredMediaFolders}
             columns={columns}
             loading={isLoadingData}
             density={density}
@@ -514,6 +652,14 @@ const Page = () => {
                 anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                 placement: 'bottom-end',
               },
+              noRowsOverlay: {
+                text: 'Sorry, no results found.',
+                description: 'Try modifying your filters to find what you are looking for.',
+              },
+              noResultsOverlay: {
+                text: 'Sorry, no results found.',
+                description: 'Try modifying your filters to find what you are looking for.',
+              },
               toolbar: {
                 setFilterButtonEl,
                 setColumnsButtonEl,
@@ -526,7 +672,11 @@ const Page = () => {
                 RowSelectionModel: rowSelectionModel,
                 showEllipsisMenuButton: false,
                 showEllipsisButton: false,
-                showFilterButton: false,
+                showFilterButton: true,
+                showSearchBar: true,
+                searchPlaceholder: 'Search',
+                enableRealTimeFiltering: false,
+                onSearchSubmit: (value: string) => handleSearchFilter(value),
                 menuItems: [
                   {
                     text: 'Change Status',
@@ -544,36 +694,50 @@ const Page = () => {
                   },
                 ],
                 showDownloadButton: true,
-                onDownloadButtonClick: () => {
-                  showSnackbar('success', 'The selected folder(s) downloaded successfully.');
+                onDownloadButtonClick: async () => {
+                  if (selectedFolderIds.length === 0) {
+                    showSnackbar('error', 'Please select folder(s) to download');
+                    return;
+                  }
+
+                  try {
+                    showSnackbar('info', 'Preparing download...');
+
+                    // Get folder names for selected folders
+                    const selectedFolderNames = selectedFolderIds.map(folderId => {
+                      const folder = mediaFolders.find(f => f.id === folderId);
+                      return folder?.displayName || 'Unknown';
+                    });
+
+                    // Call the download API with selected folder IDs
+                    const folderIdsString = selectedFolderIds.join(',');
+                    const response = await locationsApi.LocationMediaDownload(
+                      undefined, // no file IDs
+                      folderIdsString, // folder IDs
+                      currentLocationId as string
+                    );
+
+                    // The response should be a blob, trigger download
+                    const blob = response as any;
+
+                    // Use filename from API response or generate one
+                    const filename = (response as any)?.fileDownloadName || generateDownloadFilename(selectedFolderIds, selectedFolderNames);
+
+                    triggerDownload(blob, filename);
+
+                    showSnackbar('success', `${selectedFolderIds.length === 1 ? 'Folder' : 'Folders'} downloaded successfully.`);
+                    setSelectedFolderIds([]);
+                  } catch (error) {
+                    console.error('Error downloading folders:', error);
+                    showSnackbar('error', 'Failed to download folders');
+                  }
                 },
                 onTrashButtonClick: () => {
-                  setFolderDialogOpen(true);
-                },
-                customMenuButtonProps: {
-                  buttonText: 'Upload',
-                  startIcon: faArrowUpFromBracket,
-                  buttonVariant: 'outlined',
-                  menuItems: [
-                    {
-                      icon: faFiles,
-                      title: 'Upload Files',
-                      text: 'Add a new files',
-                      onClick: () => {
-                        uploadDrawerOpen();
-                        handleClose();
-                      },
-                    },
-                    {
-                      icon: faFolder,
-                      title: 'Upload Folder',
-                      text: 'Add a new folder',
-                      onClick: () => {
-                        uploadDrawerOpen();
-                        handleClose();
-                      },
-                    },
-                  ],
+                  if (selectedFolderIds.length > 0) {
+                    setFolderDialogOpen(true);
+                  } else {
+                    showSnackbar('error', 'Please select folder(s) to delete');
+                  }
                 },
               },
               columnsPanel: {
@@ -587,6 +751,7 @@ const Page = () => {
             onRowSelectionModelChange={(newRowSelectionModel: any) => {
               {
                 newRowSelectionModel?.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+                setSelectedFolderIds(newRowSelectionModel || []);
               }
             }}
           />
@@ -604,9 +769,40 @@ const Page = () => {
         }}
       >
         <MenuItem
-          onClick={() => {
+          onClick={async () => {
             handleClose();
-            showSnackbar('success', 'The selected folder downloaded successfully.');
+
+            if (!selectedFolderId) {
+              showSnackbar('error', 'No folder selected');
+              return;
+            }
+
+            try {
+              showSnackbar('info', 'Preparing folder download...');
+
+              // Get folder name for the selected folder
+              const selectedFolder = mediaFolders.find(f => f.id === selectedFolderId);
+              const folderName = selectedFolder?.displayName || 'Unknown';
+
+              const response = await locationsApi.LocationMediaDownload(
+                undefined, // no file IDs
+                selectedFolderId, // folder ID
+                currentLocationId as string
+              );
+
+              // The response should be a blob, trigger download
+              const blob = response as any; // The API returns blob due to responseType: 'blob'
+
+              // Use filename from API response or generate one
+              const filename = (response as any)?.fileDownloadName || generateDownloadFilename([selectedFolderId], [folderName]);
+
+              triggerDownload(blob, filename);
+
+              showSnackbar('success', 'Folder downloaded successfully');
+            } catch (error) {
+              console.error('Error downloading folder:', error);
+              showSnackbar('error', 'Failed to download folder');
+            }
           }}
         >
           Download
@@ -632,9 +828,12 @@ const Page = () => {
         Button1={() => {
           setDialogOpen(false);
         }}
-        Button2={() => {
-          showSnackbar('error', 'The selected folder deleted successfully.');
-          setDialogOpen(false);
+        Button2={async () => {
+          if (selectedFolderId) {
+            await handleDeleteFolder(selectedFolderId);
+            setDialogOpen(false);
+            setSelectedFolderId(null);
+          }
         }}
       />
 
@@ -643,16 +842,20 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={'Delete Folder?'}
-        content={'Are you sure you want to delete the selected folder(s)?'}
+        title={selectedFolderIds.length === 1 ? 'Delete Folder?' : 'Delete Folders?'}
+        content={
+          selectedFolderIds.length === 1 ? 'Are you sure you want to delete the selected folder?' : 'Are you sure you want to delete the selected folders?'
+        }
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
           setFolderDialogOpen(false);
         }}
-        Button2={() => {
-          showSnackbar('error', 'The selected folder(s) deleted successfully.');
-          setFolderDialogOpen(false);
+        Button2={async () => {
+          if (selectedFolderIds.length > 0) {
+            await handleDeleteMultipleFolders(selectedFolderIds);
+            setFolderDialogOpen(false);
+          }
         }}
       />
 
@@ -719,13 +922,7 @@ const Page = () => {
             <Button onClick={createFolderDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={() => {
-                showSnackbar('success', 'Folder Created Successfully');
-                createFolderDrawerClose();
-              }}
-              variant='contained'
-            >
+            <Button onClick={handleCreateFolder} variant='contained' disabled={!folderName.trim()}>
               Create
             </Button>
           </>
@@ -752,6 +949,8 @@ const Page = () => {
               fullWidth
               label='Folder Name'
               name='folderName'
+              value={folderName}
+              onChange={e => setFolderName(e.target.value)}
               helperText="Please specify the name of the folder you'd like to create."
               required
               inputProps={{ maxLength: 20 }}

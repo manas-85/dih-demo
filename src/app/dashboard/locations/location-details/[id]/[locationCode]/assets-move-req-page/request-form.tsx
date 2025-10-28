@@ -501,7 +501,6 @@ const AssetRequestForm = () => {
                                 freeSolo={field.freeSolo} // Optional: Add this line to allow free input
                                 assignees={field.assignees}
                                 reviewers={field.reviewers}
-                                avatarBackgroundColors={avatarBackgroundColors}
                                 assigneeCount={assigneeCount}
                                 reviewersCount={reviewersCount}
                                 setAssigneeCount={setAssigneeCount}

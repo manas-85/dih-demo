@@ -803,6 +803,21 @@ export interface MediaItem {
   isPreviewable?: boolean;
   thumbnailUrl?: string;
   downloadUrl?: string;
+
+  isFolder?: boolean;
+
+  description?: null | string;
+
+  mediaSourceType?: null | string;
+  sourceType?: null | string;
+  fileTypeDisplay?: null | string;
+  canDelete?: boolean;
+  locationId?: string;
+  createdAt?: string;
+  updatedAt?: null;
+  createdBy?: string;
+  updatedBy?: null;
+  sortOrder?: number;
 }
 
 export class LocationUploadMediaRequestDTO {
@@ -810,16 +825,14 @@ export class LocationUploadMediaRequestDTO {
 }
 
 export interface UploadingFile {
-  objectName?:    string;
-  objectPath?:    string;
-  fileName?:      string;
-  contentType?:   string;
+  objectName?: string;
+  objectPath?: string;
+  fileName?: string;
+  contentType?: string;
   fileSizeBytes?: number;
-  folderId?:      string | null;
-  description?:   string;
+  folderId?: string | null;
+  description?: string;
 }
-
-
 
 export class LocationUploadMediaResponseDTO {
   totalFiles?: number;
@@ -840,7 +853,53 @@ export class FileResponse {
   error?: string;
 }
 
-
 export interface LocationDeleteMediaRequestDTO {
   mediaFileIds?: any[];
+}
+
+export interface LocationDeleteDirectoryResponseDTO {
+  totalFolders?: number;
+  deletedFoldersCount?: number;
+  totalDeletedFilesCount?: number;
+  deletedFolders?: DeletedFolder[];
+  errors?: string[];
+}
+
+export interface DeletedFolder {
+  folderId?: string;
+  folderName?: string;
+  deletedFilesCount?: number;
+  deletedSubfoldersCount?: number;
+}
+
+export interface LocationMediaDownloadResponseDTO {
+  fileStream?: string;
+  contentType?: string;
+  fileDownloadName?: string;
+  lastModified?: string;
+  entityTag?: EntityTag;
+  enableRangeProcessing?: boolean;
+}
+
+export interface EntityTag {
+  tag?: Tag;
+  isWeak?: boolean;
+}
+
+export interface Tag {
+  buffer?: string;
+  offset?: number;
+  length?: number;
+  value?: string;
+  hasValue?: boolean;
+}
+
+export interface PathHierarchyDTO {
+  path?: Path[];
+}
+
+export interface Path {
+  folderId?: string;
+  folderName?: string;
+  level?: number;
 }

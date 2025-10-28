@@ -7,7 +7,7 @@ interface CustomAssigneeEditComponentProps extends GridRenderEditCellParams {
   setAssignedRows: (updatedRows: any[]) => void;
   setEditedCells: (editedCells: any) => void;
   rowDataset: any[];
-  avatarBackgroundColors: { id: number; color: string }[];
+  avatarBackgroundColors: { id: number|string; color: string }[];
   isSingleSelect?: boolean;
 }
 
