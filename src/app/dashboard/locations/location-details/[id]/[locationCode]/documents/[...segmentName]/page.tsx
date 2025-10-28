@@ -567,24 +567,29 @@ const Page = () => {
                                     },
                                 }}
                             >
-                                {/* Case 1: Folder Display - has folderId */}
-                                {params.row?.folderId == null ? (
-                                    <Stack alignItems='center' direction='row' spacing={2}>
-                                        <Box sx={{minWidth: '40px', display: 'flex'}}>
-                                            <FontAwesomeIcon icon={faFolder}
-                                                             style={{fontSize: '24px', color: '#FFA500'}}/>
-                                        </Box>
-                                        <div>
-                                            <Tooltip title={params.value || 'Folder'}>
-                                                <Typography noWrap variant='subtitle2'>
-                                                    {params.value || 'Folder'}
+                                {/* Case 1: Folder Display - isFolder === true */}
+                                {params.row?.isFolder === true ? (
+                                    <NextLink
+                                        href={`${paths.dashboard.locations.details.index}/${locationId}/${locationCode}/documents/${params.row.id}`}
+                                        style={{cursor: 'pointer'}}
+                                    >
+                                        <Stack alignItems='center' direction='row' spacing={2}>
+                                            <Box sx={{minWidth: '40px', display: 'flex'}}>
+                                                <FontAwesomeIcon icon={faFolder}
+                                                                 style={{fontSize: '24px', color: '#FFA500'}}/>
+                                            </Box>
+                                            <div>
+                                                <Tooltip title={params.value || 'Folder'}>
+                                                    <Typography noWrap variant='subtitle2'>
+                                                        {params.value || 'Folder'}
+                                                    </Typography>
+                                                </Tooltip>
+                                                <Typography color='text.secondary' noWrap variant='body2'>
+                                                    {params.row.formattedSize || '--'}
                                                 </Typography>
-                                            </Tooltip>
-                                            <Typography color='text.secondary' noWrap variant='body2'>
-                                                {params.row.formattedSize || '--'}
-                                            </Typography>
-                                        </div>
-                                    </Stack>
+                                            </div>
+                                        </Stack>
+                                    </NextLink>
                                 ) : /* Case 2: Previewable Files - open in lightGallery */ params.row?.isPreviewable ? (
                                     <a
                                         onClick={() => {
