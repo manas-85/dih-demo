@@ -478,6 +478,14 @@ const Page = () => {
     }
   };
 
+  // Function to get filterOptions for a column by matching field name
+  const getFilterOptions = (fieldName: string) => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOptions;
+  };
+
   // Handle sort model changes
   const handleSortModelChange = (newSortModel: GridSortModel) => {
     setSortModel(newSortModel);
@@ -685,6 +693,8 @@ const Page = () => {
         minWidth: 100,
         flex: 0.2,
         display: 'flex',
+        type: 'singleSelect',
+        valueOptions: getFilterOptions('fieldName'),
         renderHeader: () => {
           return (
             <>
@@ -706,6 +716,8 @@ const Page = () => {
         minWidth: 100,
         flex: 0.2,
         display: 'flex',
+        type: 'singleSelect',
+        valueOptions: getFilterOptions('createdBy'),
         renderHeader: () => {
           return (
             <>
@@ -808,7 +820,7 @@ const Page = () => {
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
     ],
-    [isLoadingMedia, storedDateFormat]
+    [isLoadingMedia, storedDateFormat, gridFilterOptions]
   );
   //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
 
