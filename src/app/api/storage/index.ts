@@ -113,12 +113,23 @@ class StorageApi {
           };
           reader.readAsDataURL(response);
         });
-
         resolve(dataUrl);
       } catch (error) {
         reject(handleApiError(error));
       }
     });
+  }
+
+  /**
+   *
+   * @param objectName
+   * @param token
+   */
+  async downloadFileViaURL(objectName: string, token?: string): Promise<string> {
+    const filename = objectName.substring(objectName.lastIndexOf('/') + 1);
+    const mediaFilePath = this.downloadFile(filename);
+    debugger;
+    return mediaFilePath;
   }
 
   /**
