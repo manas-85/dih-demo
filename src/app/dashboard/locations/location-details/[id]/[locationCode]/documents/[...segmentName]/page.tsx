@@ -1379,6 +1379,12 @@ const Page = () => {
     setRowSelectionModel([]);
   };
 
+  // Search functionality handler for grid view
+  const handleSearchSubmit = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    setCurrentPage(1); // Reset to first page when search is triggered
+  };
+
   // Grid View Search Filter Start
 
   const queryRef = useRef<HTMLInputElement | null>(null);
@@ -1776,6 +1782,12 @@ const Page = () => {
                   RowSelectionModel: rowSelectionModel.length > 0,
                   showEllipsisMenuButton: false,
                   showEllipsisButton: false,
+
+                  // Search functionality props
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search by Field and Uploaded By',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: handleSearchSubmit,
                   menuItems: [
                     {
                       text: 'Change Status',
