@@ -14,8 +14,11 @@ export interface FilterModel {
 export interface Item {
   field:    string;
   operator: string;
-  value?:    null | string;
+  value?:   any;
 }
+
+// Alias for better naming consistency
+export type FilterItem = Item;
 
 export interface SortModel {
   field: string;
