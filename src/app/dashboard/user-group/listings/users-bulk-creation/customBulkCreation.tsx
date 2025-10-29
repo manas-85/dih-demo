@@ -238,7 +238,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   const handleCellFocus = useCallback((rowId: string | number, field: string) => {
     // Update the focused cell
     setFocusedCell({ rowId, field });
-    
+
     // Ensure the cell is visible in the viewport
     if (dataGridRef.current) {
       try {
@@ -246,13 +246,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         const rows = dataGridRef.current.getRowModels();
         const rowKeys = Array.from(rows.keys());
         const rowIndex = rowKeys.findIndex(id => id === rowId);
-        
+
         if (rowIndex !== -1) {
           // Scroll to the row if it's not visible
           dataGridRef.current.scrollToIndexes({ rowIndex });
         }
       } catch (error) {
-        console.error("Error scrolling to cell:", error);
+        console.error('Error scrolling to cell:', error);
       }
     }
   }, []);
@@ -264,30 +264,33 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     }));
   }, []);
 
-  const handleCellCommit = useCallback((rowId: string | number, field: string) => {
-    setRowModesModel(prev => ({
-      ...prev,
-      [rowId]: { mode: GridRowModes.View },
-    }));
+  const handleCellCommit = useCallback(
+    (rowId: string | number, field: string) => {
+      setRowModesModel(prev => ({
+        ...prev,
+        [rowId]: { mode: GridRowModes.View },
+      }));
 
-    // Special handling for email field to ensure it always moves to firstName
-    if (field === 'email') {
-      setFocusedCell({ rowId, field: 'firstName' });
-      return;
-    }
-    
-    // Move to next field in same row
-    const nextField = getNextEditableField(field, 'next');
-    
-    // If we're at the last field, move to the first field of the next row
-    if (nextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
-      const nextRowId = getNextRowId(rowId, 'down');
-      setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
-    } else {
-      // Otherwise move to the next field in the same row
-      setFocusedCell({ rowId, field: nextField });
-    }
-  }, [getNextRowId, getNextEditableField, editableFields]);
+      // Special handling for email field to ensure it always moves to firstName
+      if (field === 'email') {
+        setFocusedCell({ rowId, field: 'firstName' });
+        return;
+      }
+
+      // Move to next field in same row
+      const nextField = getNextEditableField(field, 'next');
+
+      // If we're at the last field, move to the first field of the next row
+      if (nextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
+        const nextRowId = getNextRowId(rowId, 'down');
+        setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
+      } else {
+        // Otherwise move to the next field in the same row
+        setFocusedCell({ rowId, field: nextField });
+      }
+    },
+    [getNextRowId, getNextEditableField, editableFields]
+  );
 
   // Open delete confirmation dialog
   const handleDeleteRow = useCallback((rowId: string | number) => {
@@ -340,7 +343,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
         if (nextFocusRowId !== undefined) {
           // Set focus to the same column in the next/previous row
           setFocusedCell({ rowId: nextFocusRowId, field: currentField });
-          
+
           // Scroll to ensure the focused row is visible
           if (dataGridRef.current) {
             try {
@@ -349,7 +352,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 dataGridRef.current.scrollToIndexes({ rowIndex: newRowIndex });
               }
             } catch (error) {
-              console.error("Error scrolling after row deletion:", error);
+              console.error('Error scrolling after row deletion:', error);
             }
           }
         }
@@ -449,7 +452,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
           // Get the next field in the same row
           const enterNextField = getNextEditableField(field, 'next');
-          
+
           // Special handling for email field to ensure it always moves to firstName
           if (field === 'email') {
             // First exit edit mode for current cell
@@ -457,17 +460,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               ...prev,
               [rowId]: { mode: GridRowModes.View },
             }));
-            
+
             // Then forcefully move to firstName field and enter edit mode
             setTimeout(() => {
               setFocusedCell({ rowId, field: 'firstName' });
               handleCellEdit(rowId, 'firstName');
-              
+
               // Ensure the input field gets focus
               setTimeout(() => {
-                const inputElement = document.querySelector(
-                  `[data-field="firstName"][data-id="${rowId}"] input`
-                );
+                const inputElement = document.querySelector(`[data-field="firstName"][data-id="${rowId}"] input`);
                 if (inputElement) {
                   (inputElement as HTMLElement).focus();
                 }
@@ -479,7 +480,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               ...prev,
               [rowId]: { mode: GridRowModes.View },
             }));
-            
+
             // Wait for the commit to complete before focusing the next cell
             setTimeout(() => {
               // If we're at the last field, move to the first field of the next row
@@ -492,16 +493,14 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 setFocusedCell({ rowId, field: enterNextField });
                 handleCellEdit(rowId, enterNextField);
               }
-              
+
               // Ensure the input field gets focus
               setTimeout(() => {
-                const targetField = enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1] 
-                  ? editableFields[0] 
-                  : enterNextField;
-                const targetRowId = enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1]
-                  ? getNextRowId(rowId, 'down')
-                  : rowId;
-                  
+                const targetField =
+                  enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1] ? editableFields[0] : enterNextField;
+                const targetRowId =
+                  enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1] ? getNextRowId(rowId, 'down') : rowId;
+
                 const inputElement = document.querySelector(
                   `[data-field="${targetField}"][data-id="${targetRowId}"] input, [data-field="${targetField}"][data-id="${targetRowId}"] .MuiSelect-select`
                 );
@@ -881,13 +880,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       setRowsAssetDecom(prevRows => {
         const updatedRows = [...prevRows, ...newAssetDecomRows];
         setNewAssetDecomRowsCount(maxRowCount - updatedRows.length);
-        
+
         // Focus the first cell of the first new row after adding
         if (newAssetDecomRows.length > 0) {
           setTimeout(() => {
             const firstNewRowId = newAssetDecomRows[0].id;
             setFocusedCell({ rowId: firstNewRowId, field: editableFields[0] });
-            
+
             // Scroll to the new row
             if (dataGridRef.current) {
               try {
@@ -896,12 +895,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   dataGridRef.current.scrollToIndexes({ rowIndex });
                 }
               } catch (error) {
-                console.error("Error scrolling to new row:", error);
+                console.error('Error scrolling to new row:', error);
               }
             }
           }, 100);
         }
-        
+
         return updatedRows;
       });
     }
@@ -1508,36 +1507,39 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               value={Array.isArray(params.value) ? params.value : []}
               onChange={e => {
                 const newValue = e.target.value as string[];
-                
+
                 // Check if "close" is in the selected values
-                if (newValue.includes("close")) {
+                if (newValue.includes('close')) {
                   // Remove "close" from the selection
-                  const filteredValue = newValue.filter(val => val !== "close");
-                  
+                  const filteredValue = newValue.filter(val => val !== 'close');
+
                   // Close the dropdown
                   document.body.click();
-                  
+
                   // Move to next row's email cell
                   const nextRowId = getNextRowId(params.id, 'down');
-                  
+
                   // Exit edit mode for current cell
                   setRowModesModel(prev => ({
                     ...prev,
                     [params.id]: { mode: GridRowModes.View },
                   }));
-                  
+
                   // Set the filtered value (without "close")
-                  params.api.setEditCellValue({ 
-                    id: params.id, 
-                    field: params.field, 
-                    value: filteredValue 
-                  }, e);
-                  
+                  params.api.setEditCellValue(
+                    {
+                      id: params.id,
+                      field: params.field,
+                      value: filteredValue,
+                    },
+                    e
+                  );
+
                   // Focus the next row's email cell
                   setTimeout(() => {
                     setFocusedCell({ rowId: nextRowId, field: 'email' });
                     handleCellEdit(nextRowId, 'email');
-                    
+
                     // Directly focus the cell using DOM API
                     setTimeout(() => {
                       try {
@@ -1557,10 +1559,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       }
                     }, 50);
                   }, 50);
-                  
+
                   return;
                 }
-                
+
                 // Normal case - not selecting "close"
                 // markCellAsTouched(params.id, 'workspace');
                 params.api.setEditCellValue({ id: params.id, field: params.field, value: newValue }, e);
@@ -1584,36 +1586,36 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 //   handleCellEdit(nextRowId, 'email');
                 // }, 200);
               }}
-              onKeyDown={(event) => {
+              onKeyDown={event => {
                 // Special handling for Tab key when dropdown is open
                 if (event.key === 'Tab') {
                   event.preventDefault();
                   event.stopPropagation();
-                  
+
                   // Get the next row ID
                   const nextRowId = getNextRowId(params.id, 'down');
-                  
+
                   // Manually handle the navigation to ensure it works
                   // First close the dropdown by clicking outside
                   document.body.click();
-                  
+
                   // Exit edit mode for current cell
                   setRowModesModel(prev => ({
                     ...prev,
                     [params.id]: { mode: GridRowModes.View },
                   }));
-                  
+
                   // Use a direct approach to focus the next row's email cell
                   window.setTimeout(() => {
                     // Set focused cell in state
                     setFocusedCell({ rowId: nextRowId, field: 'email' });
-                    
+
                     // Enter edit mode for the next row's email cell
                     setRowModesModel(prev => ({
                       ...prev,
                       [nextRowId]: { mode: GridRowModes.Edit, fieldToFocus: 'email' },
                     }));
-                    
+
                     // Directly focus the cell using DOM API
                     window.setTimeout(() => {
                       try {
@@ -1669,11 +1671,11 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   {workspace.name}
                 </MenuItem>
               ))}
-              <MenuItem 
-                value="close" 
-                divider 
-                sx={{ 
-                  borderTop: '1px solid rgba(0, 0, 0, 0.12)', 
+              <MenuItem
+                value='close'
+                divider
+                sx={{
+                  borderTop: '1px solid rgba(0, 0, 0, 0.12)',
                   color: 'primary.dark',
                   fontWeight: 'bold',
                   mt: 1,
@@ -1681,7 +1683,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                   justifyContent: 'center',
                   '&:hover': {
                     backgroundColor: 'rgba(25, 118, 210, 0.08)',
-                  }
+                  },
                 }}
               >
                 Close
@@ -1920,10 +1922,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       }
                     }}
                     initialState={{
-                      pinnedColumns: { 
-                        left: ['id'], 
-                        right: ['actions'] 
-                      }
+                      pinnedColumns: {
+                        left: ['id'],
+                        right: ['actions'],
+                      },
                     }}
                     onKeyDown={handleKeyboardNavigation}
                     sx={{
