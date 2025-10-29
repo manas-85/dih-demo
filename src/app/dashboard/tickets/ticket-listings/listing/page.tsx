@@ -2626,10 +2626,9 @@ const Page = () => {
       <>
         {ticketTypeConfiguration.configuredFields.map((field: any) => {
           const fieldKey = `field_${field.id}`;
-          
+
           // Special handling for field names first
-          if (field.displayName.toLowerCase().includes('attachment') || 
-              field.displayName.toLowerCase().includes('file')) {
+          if (field.displayName.toLowerCase().includes('attachment') || field.displayName.toLowerCase().includes('file')) {
             return (
               <TableRow key={fieldKey}>
                 <TableCell className='longHeight-Attachmentlabel'>
@@ -2662,8 +2661,7 @@ const Page = () => {
             );
           }
 
-          if (field.displayName.toLowerCase().includes('summary') || 
-              field.displayName.toLowerCase().includes('description')) {
+          if (field.displayName.toLowerCase().includes('summary') || field.displayName.toLowerCase().includes('description')) {
             return (
               <TableRow key={fieldKey}>
                 <TableCell>
@@ -2768,7 +2766,7 @@ const Page = () => {
                   </TableRow>
                 );
               }
-              
+
               if (field.displayName.toLowerCase().includes('location')) {
                 return (
                   <TableRow key={fieldKey}>
@@ -2788,13 +2786,7 @@ const Page = () => {
                               setLocationInputValue(newInputValue);
                               fetchLocations(newInputValue);
                             }}
-                            renderInput={params => (
-                              <TextField 
-                                {...params} 
-                                placeholder='Select Location' 
-                                required={field.isRequired} 
-                              />
-                            )}
+                            renderInput={params => <TextField {...params} placeholder='Select Location' required={field.isRequired} />}
                           />
                         </Stack>
                       </Stack>
@@ -2802,10 +2794,12 @@ const Page = () => {
                   </TableRow>
                 );
               }
-              
-              if (field.displayName.toLowerCase().includes('assignee') || 
-                  field.displayName.toLowerCase().includes('assigned to') || 
-                  field.displayName.toLowerCase().includes('user')) {
+
+              if (
+                field.displayName.toLowerCase().includes('assignee') ||
+                field.displayName.toLowerCase().includes('assigned to') ||
+                field.displayName.toLowerCase().includes('user')
+              ) {
                 return (
                   <TableRow key={fieldKey}>
                     <TableCell>
@@ -2828,12 +2822,7 @@ const Page = () => {
                             }}
                             isOptionEqualToValue={(option, value) => option.id === value.id}
                             renderOption={renderOption}
-                            renderInput={params => (
-                              <TextField 
-                                {...params} 
-                                placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} 
-                              />
-                            )}
+                            renderInput={params => <TextField {...params} placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''} />}
                             renderTags={(value, getTagProps) => (
                               <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
                                 {assigneeCount.length > 3 ? (
@@ -2880,7 +2869,7 @@ const Page = () => {
                   </TableRow>
                 );
               }
-              
+
               // Default dropdown for other fields
               return (
                 <TableRow key={fieldKey}>
@@ -2893,13 +2882,7 @@ const Page = () => {
                       className='no-label-autocomplete-field'
                       fullWidth
                       options={[]} // Will be populated based on dropdownGroupId
-                      renderInput={params => (
-                        <TextField 
-                          {...params} 
-                          placeholder={`Select ${field.displayName}`} 
-                          required={field.isRequired} 
-                        />
-                      )}
+                      renderInput={params => <TextField {...params} placeholder={`Select ${field.displayName}`} required={field.isRequired} />}
                       sx={{
                         '& .MuiFilledInput-root': {
                           pt: 1,
@@ -2925,13 +2908,7 @@ const Page = () => {
                       fullWidth
                       multiple
                       options={[]} // Will be populated based on dropdownGroupId
-                      renderInput={params => (
-                        <TextField 
-                          {...params} 
-                          placeholder={`Select ${field.displayName}`} 
-                          required={field.isRequired} 
-                        />
-                      )}
+                      renderInput={params => <TextField {...params} placeholder={`Select ${field.displayName}`} required={field.isRequired} />}
                       sx={{
                         '& .MuiFilledInput-root': {
                           pt: 1,
@@ -2953,10 +2930,10 @@ const Page = () => {
                   </TableCell>
                   <TableCell>
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
-                      <DatePicker 
-                        className='no-label-date-field' 
-                        sx={{ width: '100%' }} 
-                        slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }} 
+                      <DatePicker
+                        className='no-label-date-field'
+                        sx={{ width: '100%' }}
+                        slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
                       />
                     </LocalizationProvider>
                   </TableCell>
@@ -2989,7 +2966,7 @@ const Page = () => {
                   </TableCell>
                   <TableCell>
                     <TextField
-                      type="number"
+                      type='number'
                       placeholder={field.displayName}
                       fullWidth
                       sx={{
@@ -4328,7 +4305,7 @@ const Page = () => {
         .then(({ data }) => {
           const config = data?.data || data;
           setTicketTypeConfiguration(config);
-          
+
           const workflows = (config?.availableWorkflows || config?.AvailableWorkflows || []) as any[];
           const names = workflows
             .filter(w => w && (w.isPublished === true || typeof w.isPublished === 'undefined'))
