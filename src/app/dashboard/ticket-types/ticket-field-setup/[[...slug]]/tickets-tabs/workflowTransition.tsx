@@ -284,15 +284,37 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
 
       let updatedTransitions;
       if (existingTransitionIndex >= 0) {
-        // Update existing transition
+        // Merge with existing toStatusIds instead of replacing
+        const existing = values.transitions[existingTransitionIndex];
+        const mergedToStatusIds = Array.from(new Set([...(existing.toStatusIds || []), ...transitionForm.toStatuses]));
+
         updatedTransitions = [...values.transitions];
-        updatedTransitions[existingTransitionIndex] = newTransition;
+        updatedTransitions[existingTransitionIndex] = {
+          fromStatusId: transitionForm.fromStatus,
+          toStatusIds: mergedToStatusIds,
+        };
       } else {
         // Add new transition
         updatedTransitions = [...values.transitions, newTransition];
       }
 
       setFieldValue('transitions', updatedTransitions);
+
+      // If any of the (from -> to) pairs were previously marked for deletion,
+      // undo those deletions since the user re-added them.
+      setDeletedTransitions(prev => {
+        const next = new Map(prev);
+        const toIds = existingTransitionIndex >= 0
+          ? (updatedTransitions[existingTransitionIndex]?.toStatusIds || [])
+          : transitionForm.toStatuses;
+        toIds.forEach(toId => {
+          const key = `${transitionForm.fromStatus}-${toId}`;
+          if (next.has(key)) {
+            next.delete(key);
+          }
+        });
+        return next;
+      });
       
       showSnackbar('success', `Added ${transitionForm.toStatuses.length} transition(s) to form. Click Save to apply changes.`);
       
