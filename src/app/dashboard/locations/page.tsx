@@ -172,9 +172,9 @@ import {
   GridFilterOptionsResponse,
   CreateLocationRequest,
   UpdateLocationRequest,
-  FilterModel,
   LocationType,
 } from '@/types/location-types';
+import { FilterModel } from '@/types/mui-grid-types';
 
 type AppliedFilters = {
   //locationID: string[];

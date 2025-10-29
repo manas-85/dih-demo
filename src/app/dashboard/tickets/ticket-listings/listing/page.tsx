@@ -52,6 +52,8 @@ import {
   GridRowSelectionModel,
   GridDensity,
   GridFilterModel,
+  GridSortModel,
+  GridLogicOperator,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridRenderEditCellParams,
   GridCellEditStopParams,
@@ -127,7 +129,13 @@ import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
-// import { fetchTicketTypes } from 'src/lib/api/tickets';
+import { ticketsApi } from 'src/app/api/tickets';
+import { GetGridFilterOptionsResponse } from '@/types/tickets';
+import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
+import { TicketTypeDto } from '@/types/ticket-types';
+import { FilterModel } from '@/types/mui-grid-types';
+import { faFileLines } from '@fortawesome/pro-thin-svg-icons';
+import dayjs from 'dayjs';
 
 const TicketType = [
   {
@@ -265,8 +273,45 @@ type AppliedFilters = {
   // completionDate: Date | null;
 };
 
-const normalizeCategoryName = (categoryName: string): string => {
-  return categoryName.replace(/\s+/g, '').replace(/^./, str => str.toLowerCase());
+const normalizeCategoryName: any = (categoryName: string) => {
+  return categoryName
+    .replace(/\s+/g, '') // Remove spaces
+    .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
+};
+
+// Custom debounced callback hook
+const useDebouncedCallback = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
+
+  // Update callback ref when callback changes
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
 };
 
 const Page = () => {
@@ -293,6 +338,10 @@ const Page = () => {
   const [isUnarchiveOpen, setUnarchiveOpen] = useState(false);
   const [isUnarchiveSingleOpen, setUnarchiveSingleOpen] = useState(false);
   const [isArchiveSingleOpen, setArchiveSingleOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [ticketsToDelete, setTicketsToDelete] = useState<string[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
@@ -358,6 +407,24 @@ const Page = () => {
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [buttonLoading, setButtonLoading] = React.useState(false);
   // const [filterCategories, setFilterCategories] = useState<FilterCategoryMapping[]>([]);
+  const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>([]);
+  const [isLoadingTicketTypes, setIsLoadingTicketTypes] = useState<boolean>(true);
+
+  // Server-side state variables
+  const [ticketsData, setTicketsData] = useState<any[]>([]);
+  const [isLoadingTickets, setIsLoadingTickets] = useState<boolean>(false);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const [appliedFilters, setAppliedFilters] = useState({
     ticketID: [],
     ticketType: [],
@@ -407,25 +474,19 @@ const Page = () => {
   const drawerCloseResponsiveWidth = getDrawerCloseWidth(macSize, laptopSize, laptopSmallSize);
 
   // This function updates the specific date filter in the state
-  const handleDateChange = React.useCallback(
-    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-      setDateFilters(prevFilters => ({
-        ...prevFilters,
-        [categoryName]: date,
-      }));
-    },
-    []
-  );
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters(prevFilters => ({
+      ...prevFilters,
+      [categoryName]: date, // Update the date or date range in the filters
+    }));
+  };
 
-  const handleDropdownValueChange = React.useCallback(
-    (categoryName: string) => (newValue: filterHeaderType[]) => {
-      setSelectedDropdownValue(prevValues => ({
-        ...prevValues,
-        [categoryName]: newValue,
-      }));
-    },
-    []
-  );
+  const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
+    setSelectedDropdownValue(prevValues => ({
+      ...prevValues,
+      [categoryName]: newValue, // Update the selectedValue for the specific category
+    }));
+  };
 
   // Mapping column header names to corresponding data and state setters
   const categoryMapping: { [key: string]: FilterCategoryMapping } = {
@@ -649,6 +710,12 @@ const Page = () => {
     setSuccessDialogOpen(false);
   };
 
+  // Search functionality handler
+  const handleSearchSubmitDebounced = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    setCurrentPage(1); // Reset to first page when searching
+  };
+
   const handleCancelDialogClose = () => {
     setBulkDiscardDialogOpen(false);
     setCancelDialogOpen(false);
@@ -663,6 +730,154 @@ const Page = () => {
       advancedFiltersPanelRef.current.resetTabValue();
     }
   };
+
+  const fetchGridFilterOptions = async () => {
+    try {
+      const response = await ticketsApi.getGridFilterOptions();
+      console.log('response', response);
+      setGridFilterOptions(response);
+    } catch (error) {
+      console.error('Error fetching filter options:', error);
+    }
+  };
+
+  // Function to get filterOptions for a column by matching field name
+  const getFilterOptions = (fieldName: string) => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOptions;
+  };
+
+  // Fetch all ticket types to check if any exist
+  const fetchTicketTypes = async () => {
+    try {
+      setIsLoadingTicketTypes(true);
+      const response = await ticketTypesAPIInstance.getAllTicketTypes();
+      console.log('Ticket types response:', response);
+      setTicketTypes(response);
+    } catch (error) {
+      console.error('Error fetching ticket types:', error);
+      setTicketTypes([]);
+    } finally {
+      setIsLoadingTicketTypes(false);
+    }
+  };
+
+  // Helper function to get API field name from grid filter options
+  const getApiFieldName = (columnField: string): string => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+    );
+    return filterData?.filterField || ''; // Fallback to original field name if not found
+  };
+
+  // Helper function to get API value from grid filter options
+  const getApiValue = (columnField: string, itemValue: any): any => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+    );
+
+    // Find the matching filter option value
+    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
+
+    return matchingOption?.value || itemValue || '';
+  };
+
+  // Convert MUI Grid filter to API filter format
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): FilterModel => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: getApiFieldName(item.field),
+        operator: item.operator,
+        value: getApiValue(item.field, item.value),
+      })),
+      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
+    };
+  };
+
+  // Fetch tickets data from API
+  const fetchTicketsData = async (request: any) => {
+    // Cancel any pending request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Create new AbortController for this request
+    const currentController = new AbortController();
+    abortControllerRef.current = currentController;
+
+    try {
+      setIsLoadingTickets(true);
+      setTicketsError(null);
+
+      // Add globalSearch to the request if searchQuery exists
+      const requestWithSearch = {
+        ...request,
+        globalSearch: searchQuery || undefined,
+      };
+
+      const response = await ticketsApi.getTicketsGrid(requestWithSearch);
+
+      // Only update state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        setTicketsData(response.data || []);
+        setTotalCount(response.totalCount || 0);
+        setTotalPages(response.totalPages || 0);
+        setCurrentPage(response.page || 1);
+        setPageSize(response.pageSize || 100);
+        setIsLoadingTickets(false);
+      }
+    } catch (error: any) {
+      // Don't show error or update loading state if request was cancelled
+      if (error?.isCancelled || error?.status === 0 || error?.message === 'Request was cancelled') {
+        console.log('Request cancelled - newer request initiated');
+        return;
+      }
+
+      // Only update error state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        console.error('Error fetching tickets:', error);
+        setTicketsError('Failed to fetch tickets data');
+        showSnackbar('error', 'Failed to load tickets data');
+        setIsLoadingTickets(false);
+      }
+    }
+  };
+
+  // Debounced filter change handler
+  const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 500); // 0.5 second delay to batch filter changes
+
+  // Server-side filtering handler
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      setFilterModelApi(newFilterModel);
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        // Check if filters have actually changed (deep comparison via JSON)
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+
+        // Check if any filter has a meaningful value
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+        // Apply filters if changed and have values
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        }
+        // Clear filters if changed, no values now, but had values before
+        else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  // Server-side sorting handler
+  const handleSortModelChange = useCallback((newSortModel: GridSortModel) => {
+    setSortModel(newSortModel);
+  }, []);
 
   let preventPanelOpen = false; // Declare flag outside to track the state across clicks
 
@@ -683,6 +898,7 @@ const Page = () => {
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedRowId(rowId.toString());
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -705,6 +921,73 @@ const Page = () => {
     setUnarchiveOpen(false);
     setUnarchiveSingleOpen(false);
     setArchiveSingleOpen(false);
+    setDeleteDialogOpen(false);
+  };
+
+  // Handle single ticket delete
+  const handleSingleDelete = (ticketId: string) => {
+    setTicketsToDelete([ticketId]);
+    setDeleteDialogOpen(true);
+  };
+
+  // Handle bulk ticket delete
+  const handleBulkDelete = () => {
+    if (selectedRows.length === 0) {
+      showSnackbar('warning', 'Please select tickets to delete');
+      return;
+    }
+    setTicketsToDelete(selectedRows as string[]);
+    setDeleteDialogOpen(true);
+  };
+
+  // Execute delete operation
+  const executeDelete = async () => {
+    if (ticketsToDelete.length === 0) return;
+
+    try {
+      setIsDeleting(true);
+
+      let response;
+      const isPlural = ticketsToDelete.length > 1;
+
+      if (ticketsToDelete.length === 1) {
+        // Single ticket deletion
+        response = await ticketsApi.deleteTicket(ticketsToDelete[0]);
+      } else {
+        // Multiple tickets deletion
+        response = await ticketsApi.bulkDeleteTickets({
+          ticketIds: ticketsToDelete,
+        });
+      }
+
+      if (response) {
+        showSnackbar('success', `Ticket${isPlural ? 's' : ''} deleted successfully.`);
+
+        // Clear selection and close dialog
+        setSelectedRows([]);
+        setRowSelectionModel(false);
+        setDeleteDialogOpen(false);
+        setTicketsToDelete([]);
+
+        // Refetch the grid data
+        await fetchTicketsData({
+          page: currentPage,
+          pageSize: pageSize,
+          sortModel: sortModel,
+          filterModel: filterModelApi,
+          searchQuery: searchQuery,
+        });
+      } else {
+        showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}`);
+      }
+    } catch (error: any) {
+      console.error('Error deleting tickets:', error);
+      const isPlural = ticketsToDelete.length > 1;
+      showSnackbar('error', `Failed to delete ticket${isPlural ? 's' : ''}. Please try again.`);
+    } finally {
+      setIsDeleting(false);
+      setDeleteDialogOpen(false);
+    }
   };
 
   const handleClose = () => {
@@ -761,11 +1044,12 @@ const Page = () => {
 
   const columns: GridColDef[] = [
     {
-      field: 'ticket',
+      field: 'ticketId',
       headerName: 'Ticket ID',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
+      hideable: false, // Ticket ID cannot be hidden
       renderHeader: () => {
         return (
           <>
@@ -870,29 +1154,8 @@ const Page = () => {
       ),
     },
     {
-      field: 'location',
-      headerName: 'Location(s)',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                {'Location(s)'}
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
-    },
-    {
-      field: 'type',
-      headerName: 'Ticket Type',
+      field: 'ticketTypeName',
+      headerName: 'Type',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
@@ -914,8 +1177,8 @@ const Page = () => {
       },
     },
     {
-      field: 'ticketForm',
-      headerName: 'Workflow',
+      field: 'formName',
+      headerName: 'Form',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
@@ -929,7 +1192,7 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                Workflow
+                Form
               </Typography>
             )}
           </>
@@ -937,7 +1200,7 @@ const Page = () => {
       },
     },
     {
-      field: 'status',
+      field: 'currentStatusName',
       headerName: 'Status',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
@@ -957,124 +1220,22 @@ const Page = () => {
       },
 
       renderCell: (params: any) => {
-        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-        switch (params.value) {
-          case 'Complete':
-          case 'Completed':
-          case 'Closed':
-            color = 'success';
-            break;
-          case 'In Progress':
-            color = 'primary';
-            break;
-          case 'To Do':
-          case 'Draft':
-            color = 'warning';
-            break;
-          case 'Accepted':
-          case 'Assigned':
-          case 'Approved':
-          case 'Arrived at Location':
-          case 'Verified':
-            color = 'info';
-            break;
-          case 'Reopened':
-            color = 'error';
-            break;
-          case 'Traveling to Location':
-          case 'Ticket Created':
-          case 'Pending Approval':
-          case 'Decommissioned':
-            color = 'secondary';
-            break;
-          default:
-            color = 'secondary';
-        }
-
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <SeverityPill
-                sx={theme => ({
-                  color: theme.palette[color].main,
-                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(theme.palette[color].main, params.row.statusBgOpacity),
-                  borderColor: theme.palette[color].main,
-                  borderStyle: 'solid',
-                  borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
-                })}
-              >
-                {params.value}
-              </SeverityPill>
+              <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+                {' '}
+                {params?.value}{' '}
+              </Box>
             )}
           </>
         );
       },
     },
     {
-      field: 'priority',
-      headerName: 'Priority',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Priority
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => {
-        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-        switch (params.value) {
-          case 'Critical':
-            color = 'error';
-            break;
-          case 'High':
-            color = 'warning';
-            break;
-          case 'Medium':
-            color = 'primary';
-            break;
-          case 'Low':
-            color = 'info';
-            break;
-          default:
-            color = 'secondary';
-        }
-
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Stack alignItems='center' gap={2} direction='row'>
-                <SvgIcon fontSize='small' sx={{ color: theme.palette[color].main, width: '14px' }}>
-                  <FontAwesomeIcon icon={faFlagPennant} />
-                </SvgIcon>
-                <Typography
-                  sx={theme => ({
-                    color: 'text.primary',
-                  })}
-                  variant='body2'
-                >
-                  {params.value}
-                </Typography>
-              </Stack>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'owner',
+      field: 'createdByUserName',
       headerName: 'Created By',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
@@ -1093,70 +1254,10 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={130} />
-          ) : (
-            <>
-              {params.value.length > 1 ? (
-                <AvatarGroup
-                  max={5}
-                  sx={{
-                    '& .MuiAvatarGroup-avatar': {
-                      height: 25,
-                      width: 25,
-                    },
-                  }}
-                >
-                  {params.value.map((user: any, index: number) => {
-                    return (
-                      <>
-                        <Tooltip title={user}>
-                          <Avatar
-                            className={'Class-' + index}
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                        </Tooltip>
-                      </>
-                    );
-                  })}
-                </AvatarGroup>
-              ) : (
-                params.value.map((user: any, index: number) => {
-                  return (
-                    <>
-                      <Box>
-                        <Stack direction='row' gap={1} alignItems='center'>
-                          <Avatar
-                            sx={{
-                              width: '25px',
-                              height: '25px',
-                              fontSize: '12px',
-                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
-                            }}
-                            {...stringAvatar(user)}
-                          />
-                          {user}
-                        </Stack>
-                      </Box>
-                    </>
-                  );
-                })
-              )}
-            </>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={130} /> : <>{params.row.createdByUserName}</>}</>,
     },
     {
-      field: 'startDate',
+      field: 'createdAt',
       headerName: 'Created On',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
@@ -1174,82 +1275,18 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: params => (
         <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={150} />
+          ) : (
+            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+              {' '}
+              {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}
+            </Box>
+          )}
         </>
       ),
-    },
-    {
-      field: 'plannedDate',
-      headerName: 'Planned date',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Planned date
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
-      ),
-    },
-    {
-      field: 'completionDate',
-      headerName: 'Completion Date',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={120} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Completion Date
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
-        </>
-      ),
-    },
-    {
-      field: 'project',
-      headerName: 'Project',
-      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
-      flex: 1,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={80} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Project
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
@@ -1286,27 +1323,25 @@ const Page = () => {
   ];
 
   // Function to create filterCategories based on columns order
-  const filterCategories: FilterCategoryMapping[] = React.useMemo(() => {
-    return columns
-      .map(column => {
-        const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
-        if (category) {
-          return {
-            name: category.name,
-            items: category.items || [],
-            value: category.value || null,
-            onChange: category.onChange,
-            isExpanded: category.isExpanded,
-            selectedDropdownValue: category.selectedDropdownValue || [],
-            setSelectedDropdownValue: category.setSelectedDropdownValue,
-            fieldType: category.fieldType,
-          };
-        }
-        return null;
-      })
-      .filter(Boolean) as FilterCategoryMapping[];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [columns, categoryMapping, selectedDropdownValue, dateFilters]);
+  const filterCategories: FilterCategoryMapping[] = columns
+    .map(column => {
+      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
+
+      if (category) {
+        return {
+          name: category.name,
+          items: category.items || [], // For checkbox-based categories
+          value: category.value || null, // For date-based categories
+          onChange: category.onChange,
+          isExpanded: category.isExpanded,
+          selectedDropdownValue: category.selectedDropdownValue || [],
+          setSelectedDropdownValue: category.setSelectedDropdownValue,
+          fieldType: category.fieldType,
+        };
+      }
+      return null; // Skip columns that don't have a matching category
+    })
+    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
 
   // Memoize applied filter count to avoid unnecessary re-renders
   const appliedFilterCount = useMemo(() => {
@@ -1572,7 +1607,7 @@ const Page = () => {
   // moved below selectedTicketTypeId declaration
 
   // Ticket Types and Workflows from API
-  const [ticketTypes, setTicketTypes] = useState<{ id: string; name: string }[]>([]);
+  // const [ticketTypes, setTicketTypes] = useState<{ id: string; name: string }[]>([]);
   const [ticketTypesApi, setTicketTypesApi] = useState<string[]>([]);
   const [ticketTypesLoading, setTicketTypesLoading] = useState<boolean>(false);
   const [selectedTicketTypeId, setSelectedTicketTypeId] = useState<string>('');
@@ -1772,16 +1807,16 @@ const Page = () => {
       setCreateDrawer(false);
     }
   }, [locationInputValue, assigneeCount, priority, employeeCount, selectedTravelFrom, selectedTravelTo, selectedLocations]);
-  const [filterModel, setFilterModel] = React.useState<GridFilterModel>({
-    items: [
-      // {
-      //   id: 1,
-      //   field: 'locationType',
-      //   operator: 'contains',
-      //   value: 'Greenfield',
-      // },
-    ],
-  });
+  // const [filterModel, setFilterModel] = React.useState<GridFilterModel>({
+  //   items: [
+  //     // {
+  //     //   id: 1,
+  //     //   field: 'locationType',
+  //     //   operator: 'contains',
+  //     //   value: 'Greenfield',
+  //     // },
+  //   ],
+  // });
   const [checkboxSelectionVisibleOnly, setCheckboxSelectionVisibleOnly] = React.useState(true);
   const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
     page: 0,
@@ -4263,7 +4298,55 @@ const Page = () => {
     setInitialPriorityFilter(priorityFilterArray);
     setInitialLocation(locationArray);
     setInitialTicketId(ticketIdArray);
+
+    // Fetch grid filter options and ticket types on component mount (runs once)
+    fetchGridFilterOptions();
+    fetchTicketTypes();
   }, []);
+
+  // Initialize tickets data function
+  const initializeData = async () => {
+    try {
+      await fetchTicketsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
+      });
+    } catch (error) {
+      console.error('Error initializing tickets data:', error);
+    }
+  };
+
+  // Fetch tickets data when page, pageSize, sortModel, or filterModel changes
+  useEffect(() => {
+    // Only fetch if ticket types have been loaded
+    if (!isLoadingTicketTypes && ticketTypes.length > 0) {
+      initializeData();
+    }
+
+    // Cleanup: abort any pending requests when dependencies change or component unmounts
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, isLoadingTicketTypes, ticketTypes.length]);
+
+  // Handle pagination model changes
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setCurrentPage(newModel.page + 1); // Convert from 0-based to 1-based
+    setPageSize(newModel.pageSize);
+  };
+
+  // Update pagination model when currentPage or pageSize changes (for MUI DataGrid)
+  useEffect(() => {
+    setPaginationModel({
+      page: currentPage - 1,
+      pageSize: pageSize,
+    });
+  }, [currentPage, pageSize]);
 
   useEffect(() => {
     if (isRunning) {
@@ -4291,7 +4374,7 @@ const Page = () => {
       const newTicketType = (newValue ?? '') as string;
       setSelectedTicketType([newTicketType]);
 
-      const type = ticketTypes.find(t => t.name === newTicketType);
+      const type = ticketTypes.find(t => t.typeName === newTicketType);
       const typeId = type?.id || '';
       setSelectedTicketTypeId(typeId);
       setSelectedTicketForm(['']);
@@ -4446,249 +4529,357 @@ const Page = () => {
           </Grid>
         </Grid>
       </Stack>
-      <Card>
-        <div
-          style={{
-            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
-            width: '100%',
-          }}
-        >
-          <StyledDataGrid
-            rows={displayedRows}
-            columns={columns}
-            density={density}
-            onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-            disableVirtualization
+      {/* Show loading state while fetching ticket types */}
+      {isLoadingTicketTypes ? (
+        <Card>
+          <Box
             sx={{
-              ...dataGridStylesListView,
-              '& .MuiDataGrid-cell--pinnedRight': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
-                outline: 'transparent',
-              },
-              // Add these new styles for row hover effects
-              '& .MuiDataGrid-row:hover': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+            }}
+          >
+            <LinearProgress sx={{ width: '200px' }} />
+          </Box>
+        </Card>
+      ) : ticketTypes.length === 0 ? (
+        // Empty state when no ticket types exist
+        <Card>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              textAlign: 'center',
+              padding: 4,
+            }}
+          >
+            <SvgIcon
+              sx={{
+                fontSize: 80,
+                color: 'text.secondary',
+                mb: 2,
+              }}
+            >
+              <FontAwesomeIcon icon={faFileCircleQuestion} />
+            </SvgIcon>
+            <Typography variant='h5' sx={{ mb: 1, fontWeight: 600 }}>
+              No ticket types configured
+            </Typography>
+            <Typography variant='body2' color='text.secondary' sx={{ mb: 3, maxWidth: 500 }}>
+              You need to create at least one Ticket Type before you can create tickets.
+            </Typography>
+            <Button
+              variant='contained'
+              color='primary'
+              onClick={() => {
+                // Navigate to Configuration > Create Type
+                router.push(paths.dashboard.ticketTypes.index);
+              }}
+            >
+              Tickets Configuration
+            </Button>
+          </Box>
+        </Card>
+      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 ? (
+        // Empty state when ticket types exist but no tickets have been created
+        <Card>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              textAlign: 'center',
+              padding: 4,
+            }}
+          >
+            <SvgIcon
+              sx={{
+                fontSize: 80,
+                color: 'text.secondary',
+                mb: 2,
+              }}
+            >
+              {/*<FontAwesomeIcon icon={faFileLines} />*/}
+            </SvgIcon>
+            <Typography variant='h5' sx={{ mb: 1, fontWeight: 600 }}>
+              No tickets have been created yet
+            </Typography>
+            <Typography variant='body2' color='text.secondary' sx={{ mb: 3, maxWidth: 500 }}>
+              Use the <strong>+ Create</strong> button to create the first ticket in the system.
+            </Typography>
+            <Button
+              variant='contained'
+              color='success'
+              startIcon={<FontAwesomeIcon icon={faPlus} />}
+              onClick={() => {
+                createDrawerOpen();
+              }}
+            >
+              Create Ticket
+            </Button>
+          </Box>
+        </Card>
+      ) : (
+        // Normal grid view when tickets exist
+        <Card>
+          <div
+            style={{
+              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              width: '100%',
+            }}
+          >
+            <StyledDataGrid
+              rows={ticketsData}
+              columns={columns}
+              density={density}
+              onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+              disableVirtualization
+              sx={{
+                ...dataGridStylesListView,
                 '& .MuiDataGrid-cell--pinnedRight': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
+                  outline: 'transparent',
+                },
+                // Add these new styles for row hover effects
+                '& .MuiDataGrid-row:hover': {
                   backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+
+                  '& .MuiDataGrid-cell--pinnedRight': {
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  },
                 },
-              },
-              '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                // backgroundColor: '#f3f4f6',
-                backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
-                outline: 'transparent',
-              },
-            }}
-            pagination={showPagination}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 100,
+                '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
+                  // backgroundColor: '#f3f4f6',
+                  backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
+                  outline: 'transparent',
                 },
-              },
-              columns: {
-                columnVisibilityModel: {
-                  location: false,
-                  // priority: false,
-                  project: false,
-                  completionDate: false,
-                  plannedDate: false,
+              }}
+              // Server-side modes
+              paginationMode='server'
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              rowCount={totalCount}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterMode='server'
+              filterModel={filterModelApi}
+              onFilterModelChange={onFilterChange}
+              loading={isLoadingTickets}
+              pagination
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
                 },
-              },
-              pinnedColumns: {
-                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
-                right: ['Actions'],
-              },
-            }}
-            getRowClassName={params => `super-app-theme--${params.row.status}`}
-            pageSizeOptions={[25, 50, 100]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            hideFooterRowCount
-            hideFooter
-            hideFooterSelectedRowCount
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                ...(isFilterActive === false && {
-                  placement: 'bottom-end',
-                }),
-              },
-              toolbar: {
-                // setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: loading,
-                RowSelectionModel: rowSelectionModel,
-                onCustomFilterButtonClick,
-                showCustomFilterButton: true,
-                appliedFilterCount, // Use memoized filter count here
-                resetFilters,
-                showCreateButton: false,
-                showFilterButton: false,
-                buttonText: 'Create',
-                onCreateButtonClick: () => {
-                  //router.push(paths.dashboard.tickets.createTicket.index);
-                  createDrawerOpen();
+                columns: {
+                  columnVisibilityModel: {
+                    // Default visible columns: ticketId, ticketTypeName, statusCategoryName, currentStatusName, createdByUserName, createdAt
+                    // Hide other optional columns by default
+                    location: false,
+                    priority: false,
+                    project: false,
+                    completionDate: false,
+                    plannedDate: false,
+                  },
                 },
-                showCustomMenuButton: false,
-                customMenuButtonProps: {
+                pinnedColumns: {
+                  left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticketId'],
+                  right: ['Actions'],
+                },
+              }}
+              getRowClassName={params => `super-app-theme--${params.row.status}`}
+              pageSizeOptions={[100, 250, 500]}
+              checkboxSelection
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  setFilterButtonEl,
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  loadingState: loading,
+                  RowSelectionModel: rowSelectionModel,
+                  showCustomFilterButton: false,
+                  showCreateButton: false,
+                  showFilterButton: true,
+                  showTrashButton: true,
+                  onTrashButtonClick: handleBulkDelete,
+                  // Search functionality props
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search tickets...',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: handleSearchSubmitDebounced,
                   buttonText: 'Create',
-                  startIcon: faPlus,
-                  menuIconSizeLG: 20,
-                  buttonVariant: 'contained',
-                  menuItems: [
-                    {
-                      icon: faBallotCheck,
-                      title: 'Create Ticket',
-                      onClick: () => {
-                        createDrawerOpen();
-                        handleClose();
-                      },
-                    },
-                    {
-                      icon: faRectangleVerticalHistory,
-                      title: 'Create Bulk Ticket',
-                      onClick: () => {
-                        BulkCreationDrawerOpen();
-                        handleClose();
-                      },
-                    },
-                  ],
-                },
-                showCustomGroupButton: true,
-                customGroupButtonProps: {
-                  buttonText: 'Create',
-                  startIcon: faPlus,
-                  buttonVariant: 'contained',
-                  onButtonClick: () => {
+                  onCreateButtonClick: () => {
+                    //router.push(paths.dashboard.tickets.createTicket.index);
                     createDrawerOpen();
                   },
+                  showCustomMenuButton: false,
+                  customMenuButtonProps: {
+                    buttonText: 'Create',
+                    startIcon: faPlus,
+                    menuIconSizeLG: 20,
+                    buttonVariant: 'contained',
+                    menuItems: [
+                      {
+                        icon: faBallotCheck,
+                        title: 'Create Ticket',
+                        onClick: () => {
+                          createDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                      {
+                        icon: faRectangleVerticalHistory,
+                        title: 'Create Bulk Ticket',
+                        onClick: () => {
+                          BulkCreationDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                    ],
+                  },
+                  showCustomGroupButton: true,
+                  customGroupButtonProps: {
+                    buttonText: 'Create',
+                    startIcon: faPlus,
+                    buttonVariant: 'contained',
+                    onButtonClick: () => {
+                      createDrawerOpen();
+                    },
+                    menuItems: [
+                      {
+                        icon: faBallotCheck,
+                        title: 'Single Ticket',
+                        onClick: () => {
+                          createDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                      {
+                        icon: faRectangleVerticalHistory,
+                        title: 'Bulk Tickets',
+                        onClick: () => {
+                          BulkCreationDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                    ],
+                  },
+                  showCustomChecklistButton: true,
+                  customChecklistButtonProps: {
+                    buttonText: 'Quick Filter',
+                    endIcon: faAngleDown,
+                    buttonColor: 'inherit',
+                    buttonVariant: 'text',
+                    onClick: handleAllTicketsClick,
+                    menuItems: [
+                      {
+                        title: 'Maintenance',
+                        onClick: () => handleFilterChange('Maintenance'),
+                      },
+                      {
+                        title: 'Assets',
+                        onClick: () => handleFilterChange('Assets'),
+                      },
+                      {
+                        title: 'Travel Expense',
+                        onClick: () => handleFilterChange('Travel Expense'),
+                      },
+                      {
+                        title: 'Operations',
+                        onClick: () => handleFilterChange('Operations'),
+                      },
+                      {
+                        title: 'Deployment',
+                        onClick: () => handleFilterChange('Deployment'),
+                      },
+                      {
+                        title: 'Inspection',
+                        onClick: () => handleFilterChange('Inspection'),
+                      },
+                    ],
+                  },
+                  showCustomMenuButton2: false,
+                  customMenuButtonProps2: {
+                    endIcon: faAngleDown,
+                    buttonColor: 'inherit',
+                    buttonText: (
+                      <>
+                        <Stack direction='row'>
+                          <Typography variant='body2'>View:&nbsp;</Typography>
+                          <Typography variant='body2' sx={{ fontWeight: 600 }}>
+                            {isMenuButtonText}
+                          </Typography>
+                        </Stack>
+                      </>
+                    ),
+                    buttonVariant: 'text',
+                    menuItems: [
+                      {
+                        icon: faMemoCircleCheck,
+                        title: isMenuButtonText === 'All' ? 'Completed' : 'All',
+                        text: isMenuButtonText === 'All' ? 'View completed projects' : 'View all projects',
+                        onClick: () => {
+                          ButtonText();
+                        },
+                      },
+                    ],
+                  },
+                  showEllipsisMenuButton: false,
+                  showEllipsisButton: false,
+                  onCustomButtonClick: () => {
+                    setDialogOpen(true);
+                  },
+                  onCustomButtonClick1: () => {
+                    setUnarchiveOpen(true);
+                  },
                   menuItems: [
                     {
-                      icon: faBallotCheck,
-                      title: 'Single Ticket',
+                      text: 'Delete',
                       onClick: () => {
-                        createDrawerOpen();
                         handleClose();
-                      },
-                    },
-                    {
-                      icon: faRectangleVerticalHistory,
-                      title: 'Bulk Tickets',
-                      onClick: () => {
-                        BulkCreationDrawerOpen();
-                        handleClose();
+                        setUnarchiveSingleOpen(true);
                       },
                     },
                   ],
-                },
-                showCustomChecklistButton: true,
-                customChecklistButtonProps: {
-                  buttonText: 'Quick Filter',
-                  endIcon: faAngleDown,
-                  buttonColor: 'inherit',
-                  buttonVariant: 'text',
-                  onClick: handleAllTicketsClick,
-                  menuItems: [
-                    {
-                      title: 'Maintenance',
-                      onClick: () => handleFilterChange('Maintenance'),
-                    },
-                    {
-                      title: 'Assets',
-                      onClick: () => handleFilterChange('Assets'),
-                    },
-                    {
-                      title: 'Travel Expense',
-                      onClick: () => handleFilterChange('Travel Expense'),
-                    },
-                    {
-                      title: 'Operations',
-                      onClick: () => handleFilterChange('Operations'),
-                    },
-                    {
-                      title: 'Deployment',
-                      onClick: () => handleFilterChange('Deployment'),
-                    },
-                    {
-                      title: 'Inspection',
-                      onClick: () => handleFilterChange('Inspection'),
-                    },
-                  ],
-                },
-                showCustomMenuButton2: false,
-                customMenuButtonProps2: {
-                  endIcon: faAngleDown,
-                  buttonColor: 'inherit',
-                  buttonText: (
-                    <>
-                      <Stack direction='row'>
-                        <Typography variant='body2'>View:&nbsp;</Typography>
-                        <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                          {isMenuButtonText}
-                        </Typography>
-                      </Stack>
-                    </>
-                  ),
-                  buttonVariant: 'text',
-                  menuItems: [
-                    {
-                      icon: faMemoCircleCheck,
-                      title: isMenuButtonText === 'All' ? 'Completed' : 'All',
-                      text: isMenuButtonText === 'All' ? 'View completed projects' : 'View all projects',
-                      onClick: () => {
-                        ButtonText();
-                      },
-                    },
-                  ],
-                },
-                showEllipsisMenuButton: false,
-                showTrashButton: true,
-                onTrashButtonClick: () => {
-                  // setDialogOpen(true);
-                  setUnarchiveSingleOpen(true);
-                },
-                showEllipsisButton: false,
-                onCustomButtonClick: () => {
-                  setDialogOpen(true);
-                },
-                onCustomButtonClick1: () => {
-                  setUnarchiveOpen(true);
-                },
-                menuItems: [
-                  {
-                    text: 'Delete',
-                    onClick: () => {
-                      handleClose();
-                      setUnarchiveSingleOpen(true);
+                } as CustomToolbarProps,
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                      display: 'none',
                     },
                   },
-                ],
-              } as CustomToolbarProps,
-              columnsPanel: {
-                sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
-                    display: 'none',
-                  },
                 },
-              },
-            }}
-            onRowSelectionModelChange={newRowSelectionModel => {
-              {
+              }}
+              onRowSelectionModelChange={newRowSelectionModel => {
+                setSelectedRows(newRowSelectionModel);
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-              }
-            }}
-          />
-        </div>
-      </Card>
+              }}
+            />
+          </div>
+        </Card>
+      )}
       <Menu
         id='project-menu'
         anchorEl={anchorProjectBtn}
@@ -4710,30 +4901,35 @@ const Page = () => {
         </MenuItem>
         <MenuItem
           onClick={() => {
-            setArchiveSingleOpen(true);
+            if (selectedRowId) {
+              handleSingleDelete(selectedRowId);
+            }
             handleClose();
           }}
         >
           Delete
         </MenuItem>
       </Menu>
+
       <CustomDialog
-        isOpen={isArchiveSingleOpen}
+        isOpen={isDeleteDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#ff1100'
-        title={'Delete Ticket'}
-        content={'Are you sure you want to delete this ticket?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
+        title={ticketsToDelete.length > 1 ? 'Delete Tickets' : 'Delete Ticket'}
+        content={ticketsToDelete.length > 1 ? 'Are you sure you want to delete the selected tickets?' : 'Are you sure you want to delete the selected ticket?'}
+        button1Text={'Cancel'}
+        button2Text={'Delete'}
         Button1={() => {
-          setArchiveSingleOpen(false);
+          setDeleteDialogOpen(false);
+          setTicketsToDelete([]);
         }}
         Button2={() => {
-          showSnackbar('success', 'Ticket has been deleted successfully');
-          setArchiveSingleOpen(false);
+          executeDelete();
         }}
+        button2Disabled={isDeleting}
       />
+
       <CustomDialog
         isOpen={isUnarchiveSingleOpen}
         onClose={handleDialogClose}
@@ -4768,7 +4964,62 @@ const Page = () => {
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateTicket} disabled={!isFormValid} color='primary' variant='contained'>
+            {/* <LoadingButton
+              loading={buttonLoading}
+              loadingPosition="center"
+              onClick={() => {
+                loadingButtonTimer();
+                showSnackbar('success', 'The ticket has been successfully created.');
+              }}
+              variant="outlined"
+              disabled={
+                ((selectedTicketForm[0] === 'Preventive Maintenance' ||
+                  selectedTicketForm[0] === 'Asset Decommissioning') &&
+                  locationInputValue != '' &&
+                  assigneeCount.length > 0 &&
+                  priority != '') ||
+                (selectedTicketForm[0] === 'Operational Visit' &&
+                  selectedVehicle.length > 0 &&
+                  employeeCount.length > 0 &&
+                  isStartDate != null &&
+                  isEndDate != null &&
+                  selectedTravelFrom.length > 0 &&
+                  selectedTravelTo.length > 0) ||
+                (selectedTicketForm[0] === 'Asset Audit' &&
+                  locationInputValue != '' &&
+                  assigneeCount.length > 0) ||
+                selectedLocations
+                  ? false
+                  : true
+              }
+            >
+              Save and Create another
+            </LoadingButton> */}
+            <Button
+              onClick={() => {
+                // createDrawerClose();
+                setSuccessDialogOpen(true);
+              }}
+              disabled={
+                ((selectedTicketForm[0] === 'Preventive Maintenance' || selectedTicketForm[0] === 'Asset Decommissioning') &&
+                  locationInputValue != '' &&
+                  assigneeCount.length > 0 &&
+                  priority != '') ||
+                (selectedTicketForm[0] === 'Operational Visit' &&
+                  selectedVehicle.length > 0 &&
+                  employeeCount.length > 0 &&
+                  isStartDate != null &&
+                  isEndDate != null &&
+                  selectedTravelFrom.length > 0 &&
+                  selectedTravelTo.length > 0) ||
+                (selectedTicketForm[0] === 'Asset Audit' && locationInputValue != '' && assigneeCount.length > 0) ||
+                selectedLocations
+                  ? false
+                  : true
+              }
+              color='primary'
+              variant='contained'
+            >
               Create
             </Button>
           </>
