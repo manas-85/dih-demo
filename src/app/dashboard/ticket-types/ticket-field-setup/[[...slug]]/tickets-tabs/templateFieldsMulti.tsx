@@ -223,6 +223,7 @@ const SectionForm = ({
     <Formik
       initialValues={initialValues}
       validationSchema={sectionValidationSchema}
+      enableReinitialize={true}
       onSubmit={onSubmit}
     >
       {({ values, errors, touched, handleChange, handleBlur, setFieldValue, isValid, isSubmitting }) => (
@@ -327,12 +328,13 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
         }
         
         // Extract dropdown options from DropdownGroup
-        if (config.dropdownGroup?.values) {
+        if (config.dropdownGroup?.values) { 
           formValues.dropdownSource = 'dropdown';
+          // Accept API payloads that may use isActive or isDeleted flags
           formValues.dropdownOptions = config.dropdownGroup.values
-            .filter(value => value.isActive)
+            .filter((v: any) => (v.isActive ?? true) && (v.isDeleted === undefined || !v.isDeleted))
             .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map(value => value.value);
+            .map((v: any) => v.optionValue ?? v.value ?? v.displayText);
         }
         break;
       case 'MEDIA':
@@ -349,6 +351,7 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
         
         // Extract option choice options from OptionGroup
         if (config.optionGroup?.values) {
+          debugger;
           if (configData.source === 'predefined' && config.optionGroupId) {
             // Use the predefined option group ID
             formValues.optionChoiceSource = config.optionGroupId;
@@ -356,9 +359,9 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
             // Custom option group
             formValues.optionChoiceSource = 'custom';
             formValues.optionChoiceOptions = config.optionGroup.values
-              .filter(value => value.isActive)
+              .filter((v: any) => (v.isActive ?? true) && (v.isDeleted === undefined || !v.isDeleted))
               .sort((a, b) => a.sortOrder - b.sortOrder)
-              .map(value => value.value);
+              .map((v: any) => v.optionValue ?? v.value ?? v.displayText);
           }
         }
         break;
@@ -456,7 +459,7 @@ const createInputConfigsFromValues = (values: any, selectedFormConfiguration?: F
         values: values.optionChoiceOptions.map((option: string, index: number) => ({
           id: uuidv7(),
           value: option,
-          displayText: option,
+          optionValue: option,
           sortOrder: index,
           isActive: true,
         })),
@@ -531,6 +534,7 @@ const FieldForm = ({
       initialValues={initialValues}
       validationSchema={fieldValidationSchema}
       validateOnMount
+      enableReinitialize={true}
       onSubmit={(values) => {
         // Create InputConfig objects from the form values
         const inputConfigs = createInputConfigsFromValues(values, selectedFormConfiguration);
@@ -1512,9 +1516,16 @@ export const TemplateFieldsMulti = ({
       if (section.id === selectedSection) {
         return {
           ...section,
-          fields: section.fields.map(f =>
-            f.id === fieldId ? { ...f, isDeleted: true } : f
-          ),
+          fields: section.fields.map(f => {
+            if (f.id !== fieldId) return f;
+            return {
+              ...f,
+              isDeleted: true,
+              inputConfigs: Array.isArray(f.inputConfigs)
+                ? f.inputConfigs.map(cfg => ({ ...cfg, isDeleted: true }))
+                : f.inputConfigs,
+            };
+          }),
         };
       }
       return section;
@@ -2074,13 +2085,21 @@ export const TemplateFieldsMulti = ({
 
       let currentDraftId = draftId;
 
-      // If no draft exists, create one first
-      if (!currentDraftId) {
-        console.log('📝 No draft exists, creating draft first...');
+      // Always persist latest changes to a draft first
+      if (currentDraftId) {
+        console.log('📝 Updating existing draft before publish:', currentDraftId);
+        const updateRequest: UpdateFormConfigurationDraftRequest = {
+          jsonData: {
+            sections: formSections,
+          },
+        };
+        await formConfigurationsApi.updateFormConfigurationDraft(currentDraftId, updateRequest);
+      } else {
+        console.log('📝 No draft exists, creating draft before publish...');
         const draftRequest: CreateFormConfigurationDraftRequest = {
           jsonData: {
-            sections: formSections
-          }
+            sections: formSections,
+          },
         };
         const draftResponse = await formConfigurationsApi.createFormConfigurationDraft(selectedFormConfiguration.id, draftRequest);
         currentDraftId = draftResponse.draftId;
@@ -2923,7 +2942,7 @@ export const TemplateFieldsMulti = ({
                                               </Tooltip>
                                               <Stack direction='row' spacing={1} alignItems='center'>
                                                 <Typography variant='body2' color='text.secondary'>
-                                                  {section.fields.length} fields
+                                                  {section.fields.filter(f => !f.isDeleted).length} fields
                                                 </Typography>
                                                 {section.isRepeatable && (
                                                   <Chip
@@ -2996,19 +3015,19 @@ export const TemplateFieldsMulti = ({
                                 </Stack>
 
                                 <Stack spacing={2}>
-                                  {currentSection.fields.map(field => (
+                                  {currentSection.fields.filter(f => !f.isDeleted).map(field => (
                                     <Card
                                       key={field.id}
-                                      onDragOver={currentSection.fields.length > 1 ? e => handleFieldDragOver(e, field.id) : undefined}
-                                      onDragLeave={currentSection.fields.length > 1 ? handleFieldDragLeave : undefined}
-                                      onDrop={currentSection.fields.length > 1 ? e => handleFieldDrop(e, field.id) : undefined}
+                                      onDragOver={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDragOver(e, field.id) : undefined}
+                                      onDragLeave={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? handleFieldDragLeave : undefined}
+                                      onDrop={currentSection.fields.filter(f => !f.isDeleted).length > 1 ? e => handleFieldDrop(e, field.id) : undefined}
                                       sx={{
                                         p: 2,
                                         border: '1px solid',
                                         borderColor: 'divider',
-                                        opacity: currentSection.fields.length > 1 && draggedFieldId === field.id ? 0.5 : 1,
-                                        transform: currentSection.fields.length > 1 && dragOverFieldId === field.id ? 'scale(1.02)' : 'scale(1)',
-                                        transition: currentSection.fields.length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                                        opacity: currentSection.fields.filter(f => !f.isDeleted).length > 1 && draggedFieldId === field.id ? 0.5 : 1,
+                                        transform: currentSection.fields.filter(f => !f.isDeleted).length > 1 && dragOverFieldId === field.id ? 'scale(1.02)' : 'scale(1)',
+                                        transition: currentSection.fields.filter(f => !f.isDeleted).length > 1 ? 'all 0.2s ease-in-out' : 'none',
                                         '& .actions-container': {
                                           opacity: 0,
                                           transition: 'opacity 0.2s ease-in-out',
@@ -3022,7 +3041,7 @@ export const TemplateFieldsMulti = ({
                                     >
                                       <Stack direction='row' justifyContent='space-between' alignItems='center'>
                                         <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
-                                          {currentSection.fields.length > 1 && (
+                                          {currentSection.fields.filter(f => !f.isDeleted).length > 1 && (
                                             <IconButton
                                               className='actions-container'
                                               size='small'
@@ -3122,7 +3141,7 @@ export const TemplateFieldsMulti = ({
                                       </Stack>
                                     </Card>
                                   ))}
-                                  {currentSection.fields.length === 0 && (
+                                  {currentSection.fields.filter(f => !f.isDeleted).length === 0 && (
                                     <Stack direction='column' alignItems='center' gap={2}>
                                       <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
                                         <FontAwesomeIcon icon={faMemoCircleInfo} />
