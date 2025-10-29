@@ -148,14 +148,25 @@ const getInitialChipViews = (formConfigurations: FormConfiguration[]): ChipView[
 // initialSections removed - will be replaced by data from getFormConfiguration
 
 // Validation schemas
-const sectionValidationSchema = Yup.object({
-  name: Yup.string()
-    .required('Section name is required')
-    .max(70, 'Section name must be 70 characters or less')
-    .min(1, 'Section name must be at least 1 character'),
-  isRepeatable: Yup.boolean(),
-  showInSummary: Yup.boolean(),
-});
+const createSectionValidationSchema = (existingNames: string[], currentName?: string) =>
+  Yup.object({
+    name: Yup.string()
+      .required('Section name is required')
+      .max(70, 'Section name must be 70 characters or less')
+      .min(1, 'Section name must be at least 1 character')
+      .test('unique-section-name', 'Section name already exists', (value) => {
+        if (!value) return false;
+        const normalizedInput = value.trim().toLowerCase();
+        const normalizedCurrent = currentName ? currentName.trim().toLowerCase() : undefined;
+        return !existingNames.some((n) => {
+          const normalizedExisting = (n || '').trim().toLowerCase();
+          if (normalizedCurrent && normalizedExisting === normalizedCurrent) return false;
+          return normalizedExisting === normalizedInput;
+        });
+      }),
+    isRepeatable: Yup.boolean(),
+    showInSummary: Yup.boolean(),
+  });
 
 const fieldValidationSchema = Yup.object({
   label: Yup.string()
@@ -198,35 +209,49 @@ const fieldValidationSchema = Yup.object({
   showInSummary: Yup.boolean(),
 });
 
-const chipViewValidationSchema = Yup.object({
-  label: Yup.string()
-    .required('Chip name is required')
-    .min(1, 'Chip name must be at least 1 character'),
-  value: Yup.string()
-    .min(1, 'Chip value must be at least 1 character')
-    .optional(),
-});
+const createChipViewValidationSchema = (existingLabels: string[], currentLabel?: string) =>
+  Yup.object({
+    label: Yup.string()
+      .required('Chip name is required')
+      .min(1, 'Chip name must be at least 1 character')
+      .test('unique-label', 'Form name already exists', (value) => {
+        if (!value) return false;
+        const normalizedInput = value.trim().toLowerCase();
+        const normalizedCurrent = currentLabel ? currentLabel.trim().toLowerCase() : undefined;
+        return !existingLabels.some((lbl) => {
+          const normalizedExisting = (lbl || '').trim().toLowerCase();
+          // Allow keeping the same name while editing the same chip
+          if (normalizedCurrent && normalizedExisting === normalizedCurrent) return false;
+          return normalizedExisting === normalizedInput;
+        });
+      }),
+    value: Yup.string()
+      .min(1, 'Chip value must be at least 1 character')
+      .optional(),
+  });
 
 // Helper component for Section Form
 const SectionForm = ({ 
   isEdit, 
   initialValues, 
   onSubmit, 
-  onCancel 
+  onCancel,
+  existingSectionNames,
 }: {
   isEdit: boolean;
   initialValues: any;
   onSubmit: (values: any) => void;
   onCancel: () => void;
+  existingSectionNames: string[];
 }) => {
   return (
     <Formik
       initialValues={initialValues}
-      validationSchema={sectionValidationSchema}
+      validationSchema={createSectionValidationSchema(existingSectionNames, isEdit ? initialValues?.name : undefined)}
       enableReinitialize={true}
       onSubmit={onSubmit}
     >
-      {({ values, errors, touched, handleChange, handleBlur, setFieldValue, isValid, isSubmitting }) => (
+      {({ values, errors, touched, handleChange, handleBlur, setFieldValue, isValid, isSubmitting, validateForm }) => (
         <Form>
           <Stack spacing={2}>
             <TextField
@@ -264,7 +289,7 @@ const SectionForm = ({
               <Button 
                 type="submit" 
                 variant="contained" 
-                disabled={!values.name?.trim()}
+                disabled={!values.name?.trim() || !isValid}
               >
                 {isEdit ? 'Update' : 'Add'}
               </Button>
@@ -552,7 +577,7 @@ const FieldForm = ({
         onSubmit(field);
       }}
     >
-      {({ values, errors, touched, handleChange, handleBlur, setFieldValue, isValid, isSubmitting }) => (
+      {({ values, errors, touched, handleChange, handleBlur, setFieldValue, isValid, isSubmitting, validateForm }) => (
         <Form>
           <Stack spacing={2}>
             <TextField
@@ -581,6 +606,12 @@ const FieldForm = ({
                 onChange={(e) => {
                   const value = typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]);
                   setFieldValue('type', value);
+                  // If VALUE attribute is removed, clear dropdown-related values to enforce validation
+                  if (!value.includes('VALUE')) {
+                    setFieldValue('dropdownOptions', []);
+                  }
+                  // Re-validate immediately to update isValid and button state
+                  validateForm();
                 }}
                 displayEmpty
                 required
@@ -641,427 +672,427 @@ const FieldForm = ({
               )}
             </FormControl>
 
-      {/* Attribute-specific configurations inside Formik */}
-      {Array.isArray(values.type) && values.type.includes('VALUE') && (
-        <Card>
-          <CardContent sx={{ p: '16px !important' }}>
-            <Stack spacing={2}>
-              <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
-                  <IconButton onClick={() => setIsDataTypesExpanded(!isDataTypesExpanded)}>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={isDataTypesExpanded ? faChevronUp : faChevronDown} />
-                    </SvgIcon>
-                  </IconButton>
-                  <Typography variant="subtitle1">Data Type</Typography>
-                </Box>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={Boolean(values.datatypesRequired)}
-                      onChange={(e) => setFieldValue('datatypesRequired', e.target.checked)}
-                    />
-                  }
-                  label="Required"
-                />
-              </Stack>
-              {isDataTypesExpanded && (
-                <>
-                  <FormControl fullWidth variant="filled">
-                    <InputLabel id="datatypes-label">Field Type</InputLabel>
-                    <Select
-                      labelId="datatypes-label"
-                      label="Field Type"
-                      value={values.dropdownSource || 'text'}
-                      onChange={(e) => {
-                        const v = e.target.value as string;
-                        setFieldValue('dropdownSource', v);
-                        if (v === 'dropdown') {
-                          setFieldValue('datatypesSource', 'custom');
-                          setFieldValue('systemOption', '');
-                        } else {
-                          setFieldValue('datatypesSource', undefined);
-                          setFieldValue('systemOption', '');
-                        }
-                      }}
-                    >
-                      <MenuItem value="text">Text</MenuItem>
-                      <MenuItem value="number">Decimal</MenuItem>
-                      <MenuItem value="date">Date</MenuItem>
-                      <MenuItem value="datetime">Date Time</MenuItem>
-                      <MenuItem value="dropdown">Dropdown</MenuItem>
-                    </Select>
-                  </FormControl>
-                  {false && values.dropdownSource === 'dropdown' && (
-                    /* Temporarily hidden: Source selector (User Defined / System Defined) */
-                    <FormControl fullWidth variant="filled">
-                      <InputLabel id="dd-source-label">Source</InputLabel>
-                      <Select
-                        labelId="dd-source-label"
-                        label="Source"
-                        value={values.datatypesSource || 'custom'}
-                        onChange={(e) => setFieldValue('datatypesSource', e.target.value)}
-                      >
-                        <MenuItem value="custom">User Defined</MenuItem>
-                        <MenuItem value="system">System Defined</MenuItem>
-                      </Select>
-                    </FormControl>
-                  )}
-
-                  {false && values.dropdownSource === 'dropdown' && values.datatypesSource === 'system' && (
-                    /* Temporarily hidden: System defined option selector */
-                    <FormControl fullWidth variant="filled">
-                      <InputLabel id="system-options-label">Select Option</InputLabel>
-                      <Select
-                        labelId="system-options-label"
-                        label="Select Option"
-                        value={values.systemOption || ''}
-                        onChange={(e) => setFieldValue('systemOption', e.target.value)}
-                      >
-                        <MenuItem value="city">City</MenuItem>
-                        <MenuItem value="location">Location</MenuItem>
-                        <MenuItem value="region">Region</MenuItem>
-                        <MenuItem value="state">State</MenuItem>
-                      </Select>
-                    </FormControl>
-                  )}
-
-                  {values.dropdownSource === 'dropdown' && (
-                    <Stack spacing={2}>
-                      <Stack direction="row" alignItems="flex-start" spacing={1}>
-                        <Stack flex={1}>
-                          <TextField
-                            fullWidth
-                            label="Add new option"
-                            placeholder="Add new option"
-                            inputProps={{ maxLength: 50 }}
-                            value={newDropdownOption}
-                            onChange={(e) => setNewDropdownOption(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && newDropdownOption.trim()) {
-                                setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
-                                setNewDropdownOption('');
-                              }
-                            }}
-                          />
-                          <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                            {(newDropdownOption?.length || 0)}/50 characters
-                          </Typography>
-                        </Stack>
-                        <Button
-                          sx={{ mt: '8px !important' }}
-                          variant="contained"
-                          onClick={() => {
-                            if (!newDropdownOption.trim()) return;
-                            setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
-                            setNewDropdownOption('');
-                          }}
-                          disabled={!newDropdownOption.trim()}
-                        >
-                          Add
-                        </Button>
-                      </Stack>
-
-                      {(values.dropdownOptions || []).map((option: string, index: number) => (
-                        <Stack key={index} direction="row" alignItems="center" spacing={1}>
-                          <TextField
-                            fullWidth
-                            value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option}
-                            disabled={editingDropdownOptionIndex !== index}
-                            onChange={(e) => {
-                              if (editingDropdownOptionIndex === index) {
-                                setEditingDropdownOptionValue(e.target.value);
-                              }
-                            }}
-                          />
-                          {editingDropdownOptionIndex === index ? (
-                            <Stack direction="row" spacing={0.5}>
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  const updated = [...(values.dropdownOptions || [])];
-                                  updated[index] = editingDropdownOptionValue.trim();
-                                  setFieldValue('dropdownOptions', updated);
-                                  setEditingDropdownOptionIndex(null);
-                                  setEditingDropdownOptionValue('');
-                                }}
-                                disabled={!editingDropdownOptionValue.trim()}
-                                sx={{ color: 'success.main' }}
-                              >
-                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  setEditingDropdownOptionIndex(null);
-                                  setEditingDropdownOptionValue('');
-                                }}
-                                sx={{ color: 'error.main' }}
-                              >
-                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
-                              </IconButton>
-                            </Stack>
-                          ) : (
-                            <Stack direction="row" spacing={0.5}>
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  setEditingDropdownOptionIndex(index);
-                                  setEditingDropdownOptionValue(option);
-                                }}
-                                sx={{ color: 'text.secondary' }}
-                              >
-                                <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                onClick={() => {
-                                  const updated = [...(values.dropdownOptions || [])];
-                                  updated.splice(index, 1);
-                                  setFieldValue('dropdownOptions', updated);
-                                }}
-                                sx={{ color: 'text.secondary' }}
-                              >
-                                <FontAwesomeIcon icon={faTrash} fontSize={16} />
-                              </IconButton>
-                            </Stack>
-                          )}
-                        </Stack>
-                      ))}
-                    </Stack>
-                  )}
-                  
-                </>
-              )}
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
-
-      {Array.isArray(values.type) && values.type.includes('MEDIA') && (
-        <Card>
-          <CardContent sx={{ p: '16px !important' }}>
-            <Stack spacing={2}>
-              <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
-                  <IconButton onClick={() => setIsMediaExpanded(!isMediaExpanded)}>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={isMediaExpanded ? faChevronUp : faChevronDown} />
-                    </SvgIcon>
-                  </IconButton>
-                  <Typography variant="subtitle1">Media Options</Typography>
-                </Box>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={Boolean(values.mediaRequired)}
-                      onChange={(e) => setFieldValue('mediaRequired', e.target.checked)}
-                    />
-                  }
-                  label="Required"
-                />
-              </Stack>
-              {false && isMediaExpanded && (
-                /* Temporarily hidden: Media source selector */
-                <FormControl fullWidth variant="filled">
-                  <InputLabel id="media-source-label">Source</InputLabel>
-                  <Select
-                    labelId="media-source-label"
-                    label="Source"
-                    value={values.mediaSource || 'gallery'}
-                    onChange={(e) => setFieldValue('mediaSource', e.target.value)}
-                  >
-                    <MenuItem value="gallery">Gallery</MenuItem>
-                    <MenuItem value="camera">Camera</MenuItem>
-                    <MenuItem value="both">Both</MenuItem>
-                  </Select>
-                </FormControl>
-              )}
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
-
-      {Array.isArray(values.type) && values.type.includes('OPTION_CHOICE') && (
-        <Card>
-          <CardContent sx={{ p: '16px !important' }}>
-            <Stack spacing={2}>
-              <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
-                  <IconButton onClick={() => setIsOptionChoiceExpanded(!isOptionChoiceExpanded)}>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={isOptionChoiceExpanded ? faChevronUp : faChevronDown} />
-                    </SvgIcon>
-                  </IconButton>
-                  <Typography variant="subtitle1">Option Choice Options</Typography>
-                </Box>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={Boolean(values.optionChoiceRequired)}
-                      onChange={(e) => setFieldValue('optionChoiceRequired', e.target.checked)}
-                    />
-                  }
-                  label="Required"
-                />
-              </Stack>
-              {isOptionChoiceExpanded && (
-                <>
-                  <FormControl fullWidth variant="filled">
-                    <InputLabel id="option-group">Option Group</InputLabel>
-                    <Select
-                      labelId="option-group"
-                      label="Option Group"
-                      value={values.optionChoiceSource || 'custom'}
-                      onChange={(e) => setFieldValue('optionChoiceSource', e.target.value)}
-                    >
-                      {selectedFormConfiguration?.availableOptionGroups?.map((group) => (
-                        <MenuItem key={group.id} value={group.id}>
-                          {group.groupName}
-                        </MenuItem>
-                      ))}
-                      <MenuItem value="custom">User Defined</MenuItem>
-                    </Select>
-                  </FormControl>
-
-                  {values.optionChoiceSource === 'custom' && (
+            {/* Attribute-specific configurations inside Formik */}
+            {Array.isArray(values.type) && values.type.includes('VALUE') && (
+              <Card>
+                <CardContent sx={{ p: '16px !important' }}>
                   <Stack spacing={2}>
-                    <Stack direction="row" alignItems="flex-start" spacing={1}>
-                      <Stack flex={1}>
-                        <TextField
-                          fullWidth
-                          label="Add new option"
-                          placeholder="Add new option"
-                          inputProps={{ maxLength: 50 }}
-                          value={newOptionChoiceOption}
-                          onChange={(e) => setNewOptionChoiceOption(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && newOptionChoiceOption.trim()) {
-                              setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
-                              setNewOptionChoiceOption('');
-                            }
-                          }}
-                        />
-                        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                          {(newOptionChoiceOption?.length || 0)}/50 characters
-                        </Typography>
-                      </Stack>
-                      <Button
-                        sx={{ mt: '8px !important' }}
-                        variant="contained"
-                        onClick={() => {
-                          if (!newOptionChoiceOption.trim()) return;
-                          setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
-                          setNewOptionChoiceOption('');
-                        }}
-                        disabled={!newOptionChoiceOption.trim()}
-                      >
-                        Add
-                      </Button>
+                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
+                        <IconButton onClick={() => setIsDataTypesExpanded(!isDataTypesExpanded)}>
+                          <SvgIcon sx={{ fontSize: '16px' }}>
+                            <FontAwesomeIcon icon={isDataTypesExpanded ? faChevronUp : faChevronDown} />
+                          </SvgIcon>
+                        </IconButton>
+                        <Typography variant="subtitle1">Data Type</Typography>
+                      </Box>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={Boolean(values.datatypesRequired)}
+                            onChange={(e) => setFieldValue('datatypesRequired', e.target.checked)}
+                          />
+                        }
+                        label="Required"
+                      />
                     </Stack>
+                    {isDataTypesExpanded && (
+                      <>
+                        <FormControl fullWidth variant="filled">
+                          <InputLabel id="datatypes-label">Field Type</InputLabel>
+                          <Select
+                            labelId="datatypes-label"
+                            label="Field Type"
+                            value={values.dropdownSource || 'text'}
+                            onChange={(e) => {
+                              const v = e.target.value as string;
+                              setFieldValue('dropdownSource', v, true);
+                              if (v === 'dropdown') {
+                                setFieldValue('datatypesSource', 'custom', true);
+                                setFieldValue('systemOption', '', true);
+                              } else {
+                                setFieldValue('datatypesSource', undefined, true);
+                                setFieldValue('systemOption', '', true);
+                              }
+                            }}
+                          >
+                            <MenuItem value="text">Text</MenuItem>
+                            <MenuItem value="number">Decimal</MenuItem>
+                            <MenuItem value="date">Date</MenuItem>
+                            <MenuItem value="datetime">Date Time</MenuItem>
+                            <MenuItem value="dropdown">Dropdown</MenuItem>
+                          </Select>
+                        </FormControl>
+                        {false && values.dropdownSource === 'dropdown' && (
+                          /* Temporarily hidden: Source selector (User Defined / System Defined) */
+                          <FormControl fullWidth variant="filled">
+                            <InputLabel id="dd-source-label">Source</InputLabel>
+                            <Select
+                              labelId="dd-source-label"
+                              label="Source"
+                              value={values.datatypesSource || 'custom'}
+                              onChange={(e) => setFieldValue('datatypesSource', e.target.value)}
+                            >
+                              <MenuItem value="custom">User Defined</MenuItem>
+                              <MenuItem value="system">System Defined</MenuItem>
+                            </Select>
+                          </FormControl>
+                        )}
 
-                    {(values.optionChoiceOptions || []).map((option: string, index: number) => (
-                      <Stack key={index} direction="row" alignItems="center" spacing={1}>
-                        <TextField
-                          fullWidth
-                          value={editingOptionChoiceOptionIndex === index ? editingOptionChoiceOptionValue : option}
-                          disabled={editingOptionChoiceOptionIndex !== index}
-                          onChange={(e) => {
-                            if (editingOptionChoiceOptionIndex === index) {
-                              setEditingOptionChoiceOptionValue(e.target.value);
-                            }
-                          }}
-                        />
-                        {editingOptionChoiceOptionIndex === index ? (
-                          <Stack direction="row" spacing={0.5}>
-                            <IconButton
-                              size="small"
-                              onClick={() => {
-                                const updated = [...(values.optionChoiceOptions || [])];
-                                updated[index] = editingOptionChoiceOptionValue.trim();
-                                setFieldValue('optionChoiceOptions', updated);
-                                setEditingOptionChoiceOptionIndex(null);
-                                setEditingOptionChoiceOptionValue('');
-                              }}
-                              disabled={!editingOptionChoiceOptionValue.trim()}
-                              sx={{ color: 'success.main' }}
+                        {false && values.dropdownSource === 'dropdown' && values.datatypesSource === 'system' && (
+                          /* Temporarily hidden: System defined option selector */
+                          <FormControl fullWidth variant="filled">
+                            <InputLabel id="system-options-label">Select Option</InputLabel>
+                            <Select
+                              labelId="system-options-label"
+                              label="Select Option"
+                              value={values.systemOption || ''}
+                              onChange={(e) => setFieldValue('systemOption', e.target.value)}
                             >
-                              <FontAwesomeIcon icon={faCheck} fontSize={16} />
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              onClick={() => {
-                                setEditingOptionChoiceOptionIndex(null);
-                                setEditingOptionChoiceOptionValue('');
-                              }}
-                              sx={{ color: 'error.main' }}
-                            >
-                              <FontAwesomeIcon icon={faTimes} fontSize={16} />
-                            </IconButton>
-                          </Stack>
-                        ) : (
-                          <Stack direction="row" spacing={0.5}>
-                            <IconButton
-                              size="small"
-                              onClick={() => {
-                                setEditingOptionChoiceOptionIndex(index);
-                                setEditingOptionChoiceOptionValue(option);
-                              }}
-                              sx={{ color: 'text.secondary' }}
-                            >
-                              <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              onClick={() => {
-                                const updated = [...(values.optionChoiceOptions || [])];
-                                updated.splice(index, 1);
-                                setFieldValue('optionChoiceOptions', updated);
-                              }}
-                              sx={{ color: 'text.secondary' }}
-                            >
-                              <FontAwesomeIcon icon={faTrash} fontSize={16} />
-                            </IconButton>
+                              <MenuItem value="city">City</MenuItem>
+                              <MenuItem value="location">Location</MenuItem>
+                              <MenuItem value="region">Region</MenuItem>
+                              <MenuItem value="state">State</MenuItem>
+                            </Select>
+                          </FormControl>
+                        )}
+
+                        {values.dropdownSource === 'dropdown' && (
+                          <Stack spacing={2}>
+                            <Stack direction="row" alignItems="flex-start" spacing={1}>
+                              <Stack flex={1}>
+                                <TextField
+                                  fullWidth
+                                  label="Add new option"
+                                  placeholder="Add new option"
+                                  inputProps={{ maxLength: 50 }}
+                                  value={newDropdownOption}
+                                  onChange={(e) => setNewDropdownOption(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && newDropdownOption.trim()) {
+                                      setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
+                                      setNewDropdownOption('');
+                                    }
+                                  }}
+                                />
+                                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                                  {(newDropdownOption?.length || 0)}/50 characters
+                                </Typography>
+                              </Stack>
+                              <Button
+                                sx={{ mt: '8px !important' }}
+                                variant="contained"
+                                onClick={() => {
+                                  if (!newDropdownOption.trim()) return;
+                                  setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
+                                  setNewDropdownOption('');
+                                }}
+                                disabled={!newDropdownOption.trim()}
+                              >
+                                Add
+                              </Button>
+                            </Stack>
+
+                            {(values.dropdownOptions || []).map((option: string, index: number) => (
+                              <Stack key={index} direction="row" alignItems="center" spacing={1}>
+                                <TextField
+                                  fullWidth
+                                  value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option}
+                                  disabled={editingDropdownOptionIndex !== index}
+                                  onChange={(e) => {
+                                    if (editingDropdownOptionIndex === index) {
+                                      setEditingDropdownOptionValue(e.target.value);
+                                    }
+                                  }}
+                                />
+                                {editingDropdownOptionIndex === index ? (
+                                  <Stack direction="row" spacing={0.5}>
+                                    <IconButton
+                                      size="small"
+                                      onClick={() => {
+                                        const updated = [...(values.dropdownOptions || [])];
+                                        updated[index] = editingDropdownOptionValue.trim();
+                                        setFieldValue('dropdownOptions', updated);
+                                        setEditingDropdownOptionIndex(null);
+                                        setEditingDropdownOptionValue('');
+                                      }}
+                                      disabled={!editingDropdownOptionValue.trim()}
+                                      sx={{ color: 'success.main' }}
+                                    >
+                                      <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                    </IconButton>
+                                    <IconButton
+                                      size="small"
+                                      onClick={() => {
+                                        setEditingDropdownOptionIndex(null);
+                                        setEditingDropdownOptionValue('');
+                                      }}
+                                      sx={{ color: 'error.main' }}
+                                    >
+                                      <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                    </IconButton>
+                                  </Stack>
+                                ) : (
+                                  <Stack direction="row" spacing={0.5}>
+                                    <IconButton
+                                      size="small"
+                                      onClick={() => {
+                                        setEditingDropdownOptionIndex(index);
+                                        setEditingDropdownOptionValue(option);
+                                      }}
+                                      sx={{ color: 'text.secondary' }}
+                                    >
+                                      <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
+                                    </IconButton>
+                                    <IconButton
+                                      size="small"
+                                      onClick={() => {
+                                        const updated = [...(values.dropdownOptions || [])];
+                                        updated.splice(index, 1);
+                                        setFieldValue('dropdownOptions', updated);
+                                      }}
+                                      sx={{ color: 'text.secondary' }}
+                                    >
+                                      <FontAwesomeIcon icon={faTrash} fontSize={16} />
+                                    </IconButton>
+                                  </Stack>
+                                )}
+                              </Stack>
+                            ))}
                           </Stack>
                         )}
-                      </Stack>
-                    ))}
+                        
+                      </>
+                    )}
                   </Stack>
-                )}
-              </>
-              )}
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
+                </CardContent>
+              </Card>
+            )}
 
-      {Array.isArray(values.type) && values.type.includes('NOTES') && (
-        <Card>
-          <CardContent sx={{ p: '16px !important' }}>
-            <Stack spacing={2}>
-              <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
-                  <IconButton onClick={() => setIsNotesExpanded(!isNotesExpanded)} disabled>
-                    <SvgIcon sx={{ fontSize: '16px' }}>
-                      <FontAwesomeIcon icon={isNotesExpanded ? faChevronUp : faChevronDown} />
-                    </SvgIcon>
-                  </IconButton>
-                  <Typography variant="subtitle1">Notes Options</Typography>
-                </Box>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={Boolean(values.notesRequired)}
-                      onChange={(e) => setFieldValue('notesRequired', e.target.checked)}
-                    />
-                  }
-                  label="Required"
-                />
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
-      )}
+            {Array.isArray(values.type) && values.type.includes('MEDIA') && (
+              <Card>
+                <CardContent sx={{ p: '16px !important' }}>
+                  <Stack spacing={2}>
+                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
+                        <IconButton onClick={() => setIsMediaExpanded(!isMediaExpanded)}>
+                          <SvgIcon sx={{ fontSize: '16px' }}>
+                            <FontAwesomeIcon icon={isMediaExpanded ? faChevronUp : faChevronDown} />
+                          </SvgIcon>
+                        </IconButton>
+                        <Typography variant="subtitle1">Media Options</Typography>
+                      </Box>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={Boolean(values.mediaRequired)}
+                            onChange={(e) => setFieldValue('mediaRequired', e.target.checked)}
+                          />
+                        }
+                        label="Required"
+                      />
+                    </Stack>
+                    {false && isMediaExpanded && (
+                      /* Temporarily hidden: Media source selector */
+                      <FormControl fullWidth variant="filled">
+                        <InputLabel id="media-source-label">Source</InputLabel>
+                        <Select
+                          labelId="media-source-label"
+                          label="Source"
+                          value={values.mediaSource || 'gallery'}
+                          onChange={(e) => setFieldValue('mediaSource', e.target.value)}
+                        >
+                          <MenuItem value="gallery">Gallery</MenuItem>
+                          <MenuItem value="camera">Camera</MenuItem>
+                          <MenuItem value="both">Both</MenuItem>
+                        </Select>
+                      </FormControl>
+                    )}
+                  </Stack>
+                </CardContent>
+              </Card>
+            )}
+
+            {Array.isArray(values.type) && values.type.includes('OPTION_CHOICE') && (
+              <Card>
+                <CardContent sx={{ p: '16px !important' }}>
+                  <Stack spacing={2}>
+                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
+                        <IconButton onClick={() => setIsOptionChoiceExpanded(!isOptionChoiceExpanded)}>
+                          <SvgIcon sx={{ fontSize: '16px' }}>
+                            <FontAwesomeIcon icon={isOptionChoiceExpanded ? faChevronUp : faChevronDown} />
+                          </SvgIcon>
+                        </IconButton>
+                        <Typography variant="subtitle1">Option Choice Options</Typography>
+                      </Box>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={Boolean(values.optionChoiceRequired)}
+                            onChange={(e) => setFieldValue('optionChoiceRequired', e.target.checked)}
+                          />
+                        }
+                        label="Required"
+                      />
+                    </Stack>
+                    {isOptionChoiceExpanded && (
+                      <>
+                        <FormControl fullWidth variant="filled">
+                          <InputLabel id="option-group">Option Group</InputLabel>
+                          <Select
+                            labelId="option-group"
+                            label="Option Group"
+                            value={values.optionChoiceSource || 'custom'}
+                            onChange={(e) => setFieldValue('optionChoiceSource', e.target.value)}
+                          >
+                            {selectedFormConfiguration?.availableOptionGroups?.map((group) => (
+                              <MenuItem key={group.id} value={group.id}>
+                                {group.groupName}
+                              </MenuItem>
+                            ))}
+                            <MenuItem value="custom">User Defined</MenuItem>
+                          </Select>
+                        </FormControl>
+
+                        {values.optionChoiceSource === 'custom' && (
+                        <Stack spacing={2}>
+                          <Stack direction="row" alignItems="flex-start" spacing={1}>
+                            <Stack flex={1}>
+                              <TextField
+                                fullWidth
+                                label="Add new option"
+                                placeholder="Add new option"
+                                inputProps={{ maxLength: 50 }}
+                                value={newOptionChoiceOption}
+                                onChange={(e) => setNewOptionChoiceOption(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && newOptionChoiceOption.trim()) {
+                                    setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
+                                    setNewOptionChoiceOption('');
+                                  }
+                                }}
+                              />
+                              <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                                {(newOptionChoiceOption?.length || 0)}/50 characters
+                              </Typography>
+                            </Stack>
+                            <Button
+                              sx={{ mt: '8px !important' }}
+                              variant="contained"
+                              onClick={() => {
+                                if (!newOptionChoiceOption.trim()) return;
+                                setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
+                                setNewOptionChoiceOption('');
+                              }}
+                              disabled={!newOptionChoiceOption.trim()}
+                            >
+                              Add
+                            </Button>
+                          </Stack>
+
+                          {(values.optionChoiceOptions || []).map((option: string, index: number) => (
+                            <Stack key={index} direction="row" alignItems="center" spacing={1}>
+                              <TextField
+                                fullWidth
+                                value={editingOptionChoiceOptionIndex === index ? editingOptionChoiceOptionValue : option}
+                                disabled={editingOptionChoiceOptionIndex !== index}
+                                onChange={(e) => {
+                                  if (editingOptionChoiceOptionIndex === index) {
+                                    setEditingOptionChoiceOptionValue(e.target.value);
+                                  }
+                                }}
+                              />
+                              {editingOptionChoiceOptionIndex === index ? (
+                                <Stack direction="row" spacing={0.5}>
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                      const updated = [...(values.optionChoiceOptions || [])];
+                                      updated[index] = editingOptionChoiceOptionValue.trim();
+                                      setFieldValue('optionChoiceOptions', updated);
+                                      setEditingOptionChoiceOptionIndex(null);
+                                      setEditingOptionChoiceOptionValue('');
+                                    }}
+                                    disabled={!editingOptionChoiceOptionValue.trim()}
+                                    sx={{ color: 'success.main' }}
+                                  >
+                                    <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                                  </IconButton>
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                      setEditingOptionChoiceOptionIndex(null);
+                                      setEditingOptionChoiceOptionValue('');
+                                    }}
+                                    sx={{ color: 'error.main' }}
+                                  >
+                                    <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                                  </IconButton>
+                                </Stack>
+                              ) : (
+                                <Stack direction="row" spacing={0.5}>
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                      setEditingOptionChoiceOptionIndex(index);
+                                      setEditingOptionChoiceOptionValue(option);
+                                    }}
+                                    sx={{ color: 'text.secondary' }}
+                                  >
+                                    <FontAwesomeIcon icon={faEllipsisVertical} fontSize={16} />
+                                  </IconButton>
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => {
+                                      const updated = [...(values.optionChoiceOptions || [])];
+                                      updated.splice(index, 1);
+                                      setFieldValue('optionChoiceOptions', updated);
+                                    }}
+                                    sx={{ color: 'text.secondary' }}
+                                  >
+                                    <FontAwesomeIcon icon={faTrash} fontSize={16} />
+                                  </IconButton>
+                                </Stack>
+                              )}
+                            </Stack>
+                          ))}
+                        </Stack>
+                      )}
+                    </>
+                    )}
+                  </Stack>
+                </CardContent>
+              </Card>
+            )}
+
+            {Array.isArray(values.type) && values.type.includes('NOTES') && (
+              <Card>
+                <CardContent sx={{ p: '16px !important' }}>
+                  <Stack spacing={2}>
+                    <Stack direction="row" alignItems="center" spacing={2} justifyContent="space-between">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexDirection: 'row' }}>
+                        <IconButton onClick={() => setIsNotesExpanded(!isNotesExpanded)} disabled>
+                          <SvgIcon sx={{ fontSize: '16px' }}>
+                            <FontAwesomeIcon icon={isNotesExpanded ? faChevronUp : faChevronDown} />
+                          </SvgIcon>
+                        </IconButton>
+                        <Typography variant="subtitle1">Notes Options</Typography>
+                      </Box>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={Boolean(values.notesRequired)}
+                            onChange={(e) => setFieldValue('notesRequired', e.target.checked)}
+                          />
+                        }
+                        label="Required"
+                      />
+                    </Stack>
+                  </Stack>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Field type specific configurations will be added here */}
             {/* This is a simplified version - the full implementation would include all the field type configurations */}
@@ -1070,7 +1101,15 @@ const FieldForm = ({
             <Button onClick={onCancel} variant='outlined'>
                 Cancel
               </Button>
-            <Button type="submit" variant='contained' disabled={!isValid || isSubmitting}>
+            <Button
+              type="submit"
+              variant='contained'
+              disabled={
+                !isValid ||
+                isSubmitting ||
+                (Array.isArray(values.type) && values.type.includes('VALUE') && values.dropdownSource === 'dropdown' && ((values.dropdownOptions?.length || 0) < 1))
+              }
+            >
                 {isEdit ? 'Update Field' : 'Add Field'}
               </Button>
             </Stack>
@@ -1229,6 +1268,8 @@ export const TemplateFieldsMulti = ({
   const [nextChipId, setNextChipId] = useState(4);
   const [editingChipId, setEditingChipId] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [sectionDeleteConfirmOpen, setSectionDeleteConfirmOpen] = useState(false);
+  const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
   const [selectedFormConfiguration, setSelectedFormConfiguration] = useState<FormConfiguration | null>(null);
   const [isLoadingFormData, setIsLoadingFormData] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -1419,7 +1460,7 @@ export const TemplateFieldsMulti = ({
         sectionName: values.name,
         displayName: values.name,
         isRepeatable: values.isRepeatable,
-        sortOrder: sections.length,
+        sortOrder: sections.filter(s => !s.isDeleted).length,
         fields: [],
       };
 
@@ -1435,24 +1476,43 @@ export const TemplateFieldsMulti = ({
   };
 
   const handleDeleteSection = (sectionId: string) => {
-    const updatedSections = sections.map(section =>
-      section.id === sectionId
-        ? { ...section, isDeleted: true }
-        : section
-    );
-    setSections(updatedSections);
-    formik.setValues({ sections: updatedSections });
-    if (selectedSection === sectionId) {
-      // Find the first non-deleted section to select
-      const activeSections = updatedSections.filter(s => !s.isDeleted);
-      setSelectedSection(activeSections.length > 0 ? activeSections[0].id : null);
+    const sectionToDelete = sections.find(s => s.id === sectionId);
+    if (sectionToDelete) {
+      setSectionToDelete(sectionId);
+      setSectionDeleteConfirmOpen(true);
     }
-    // Check if we need to show empty state after deletion
-    handleCheckSectionsLength();
+  };
+
+  const handleConfirmDeleteSection = () => {
+    if (sectionToDelete) {
+      const sectionName = sections.find(s => s.id === sectionToDelete)?.sectionName || 'Unknown';
+      const updatedSections = sections.map(section =>
+        section.id === sectionToDelete
+          ? { ...section, isDeleted: true }
+          : section
+      );
+      setSections(updatedSections);
+      formik.setValues({ sections: updatedSections });
+      if (selectedSection === sectionToDelete) {
+        // Find the first non-deleted section to select
+        const activeSections = updatedSections.filter(s => !s.isDeleted);
+        setSelectedSection(activeSections.length > 0 ? activeSections[0].id : null);
+      }
+      // Check if we need to show empty state after deletion
+      handleCheckSectionsLength();
+      showSnackbar('success', 'Section deleted successfully.');
+    }
+    setSectionDeleteConfirmOpen(false);
+    setSectionToDelete(null);
+  };
+
+  const handleCancelDeleteSection = () => {
+    setSectionDeleteConfirmOpen(false);
+    setSectionToDelete(null);
   };
 
   const handleCheckSectionsLength = () => {
-    if (sections.length === 0) {
+    if (sections.filter(s => !s.isDeleted).length === 0) {
       setHideEmptyState(false);
     } else {
       setHideEmptyState(true);
@@ -1691,9 +1751,9 @@ export const TemplateFieldsMulti = ({
         const clonedSection: FormSection = {
           ...sectionToClone,
           id: newSectionId,
-          sectionName: `${sectionToClone.sectionName} (Copy)`,
-          displayName: `${sectionToClone.displayName} (Copy)`,
-          sortOrder: sections.length,
+          sectionName: `${sectionToClone.sectionName} - Copy`,
+          displayName: `${sectionToClone.displayName} - Copy`,
+          sortOrder: sections.filter(s => !s.isDeleted).length,
           fields: sectionToClone.fields.map(field => ({
             ...field,
             id: uuidv7(),
@@ -1705,6 +1765,7 @@ export const TemplateFieldsMulti = ({
         setSections(updatedSections);
         formik.setValues({ sections: updatedSections });
         setSelectedSection(newSectionId);
+        showSnackbar('success', 'Section cloned successfully.');
       }
     }
     handleSectionMenuClose();
@@ -1720,8 +1781,8 @@ export const TemplateFieldsMulti = ({
         const clonedField: FormField = {
           ...fieldToClone,
           id: newFieldId,
-          fieldName: `${fieldToClone.fieldName} (Copy)`,
-          displayName: `${fieldToClone.displayName} (Copy)`,
+          fieldName: `${fieldToClone.fieldName} - Copy`,
+          displayName: `${fieldToClone.displayName} - Copy`,
           sortOrder: currentSection.fields.length,
         };
 
@@ -2510,7 +2571,7 @@ export const TemplateFieldsMulti = ({
                           label: view.label,
                           value: view.value,
                         }}
-                        validationSchema={chipViewValidationSchema}
+                        validationSchema={createChipViewValidationSchema(chipViews.map(c => c.label), view.label)}
                         onSubmit={async (values) => {
                           await handleSaveEdit(values);
                         }}
@@ -2525,6 +2586,7 @@ export const TemplateFieldsMulti = ({
                           variant='outlined'
                           size='small'
                               error={touched.label && Boolean(errors.label)}
+                              helperText={touched.label && errors.label ? String(errors.label) : ''}
                           sx={{
                             '& .MuiOutlinedInput-root': {
                               borderRadius: '20px',
@@ -2640,7 +2702,7 @@ export const TemplateFieldsMulti = ({
                       label: '',
                       value: '',
                     }}
-                    validationSchema={chipViewValidationSchema}
+                    validationSchema={createChipViewValidationSchema(chipViews.map(c => c.label))}
                     onSubmit={async (values, { setSubmitting }) => {
                       try {
                         const processedValues = {
@@ -2666,6 +2728,7 @@ export const TemplateFieldsMulti = ({
                       size='small'
                       placeholder='Form name'
                           error={touched.label && Boolean(errors.label)}
+                          helperText={touched.label && errors.label ? String(errors.label) : ''}
                       sx={{
                         '& .MuiOutlinedInput-root': {
                           borderRadius: '20px',
@@ -2809,7 +2872,7 @@ export const TemplateFieldsMulti = ({
                     </Box>
                   ) : (
                   <Stack direction='row' gap={2}>
-                    {sections.length > 0 || hideEmptyState ? (
+                    {sections.filter(s => !s.isDeleted).length > 0 || hideEmptyState ? (
                       <>
                         <Stack width={'30%'}>
                           <Card sx={{ p: 2, height: 'fit-content' }}>
@@ -2842,6 +2905,7 @@ export const TemplateFieldsMulti = ({
                                       isRepeatable: newSectionRepeatable,
                                       showInSummary: newSectionShowInSummary,
                                     }}
+                                    existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
                                     onSubmit={(values) => {
                                       handleAddSection(values);
                                       setShowAddSectionForm(false);
@@ -2857,7 +2921,7 @@ export const TemplateFieldsMulti = ({
                                 </Card>
                               )}
                               <Stack spacing={1}>
-                                {sections.map(section => (
+                                {sections.filter(section => !section.isDeleted).map(section => (
                                   <div key={section.id}>
                                     {editingSectionId === section.id ? (
                                       <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
@@ -2868,6 +2932,7 @@ export const TemplateFieldsMulti = ({
                                             isRepeatable: editSectionRepeatable,
                                             showInSummary: editSectionShowInSummary,
                                           }}
+                                          existingSectionNames={sections.filter(s => !s.isDeleted).map(s => s.sectionName)}
                                           onSubmit={(values) => {
                                             handleUpdateSection(values);
                                           }}
@@ -2902,7 +2967,7 @@ export const TemplateFieldsMulti = ({
                                       >
                                         <Stack direction='row' justifyContent='space-between' alignItems='center'>
                                           <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
-                                            {sections.length > 1 && (
+                                            {sections.filter(s => !s.isDeleted).length > 1 && (
                                               <IconButton
                                                 className='actions-container'
                                                 size='small'
@@ -3468,6 +3533,31 @@ export const TemplateFieldsMulti = ({
             Cancel
           </Button>
           <Button onClick={handleConfirmDelete} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Section Delete Confirmation Dialog */}
+      <Dialog
+        open={sectionDeleteConfirmOpen}
+        onClose={handleCancelDeleteSection}
+        aria-labelledby="section-delete-dialog-title"
+        aria-describedby="section-delete-dialog-description"
+      >
+        <DialogTitle id="section-delete-dialog-title">
+          Delete Section
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="section-delete-dialog-description">
+            Deleting this section will remove all its fields. Continue?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelDeleteSection} color="primary">
+            Cancel
+          </Button>
+          <Button onClick={handleConfirmDeleteSection} color="error" variant="contained">
             Delete
           </Button>
         </DialogActions>

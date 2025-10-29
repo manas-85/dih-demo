@@ -7,6 +7,7 @@ import { DropdownSelection, MediaFile, FilterOperator, FilterOption, UserInfo } 
 export interface GetTicketsGridRequest {
   sortModel?: SortModel[];
   filterModel?: FilterModel;
+  globalSearch?: string;
 }
 
 /**
