@@ -42,7 +42,7 @@ export const useSectionsManager = () => {
   const user = useAuthStore((state) => state.user);
   const uiMode = user?.uiMode;
 
-  console.log('uiMode in config-manager:', uiMode);
+ 
 
   return useMemo(() => {
     const items: Item[] = [];

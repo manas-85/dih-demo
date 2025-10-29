@@ -42,7 +42,7 @@ const Page = () => {
   };
 
   const handleOpenExternal = () => {
-    // Open external URL with module parameter
+    
     window.open(`${AugmentChatbotUrl}/Dashboard?module=${encodeURIComponent(module)}`, '_blank');
   };
 
@@ -54,9 +54,9 @@ const Page = () => {
     setIsLoading(false);
   };
 
-  // Construct iframe URL with module parameter
+  
   const iframeUrl = `${AugmentChatbotUrl}/Dashboard?embedded=true&source=dashboard&module=${encodeURIComponent(module)}`;
-  console.log("********* iframeUrl *********", iframeUrl);
+  
   return (
     <Box
       component='main'
