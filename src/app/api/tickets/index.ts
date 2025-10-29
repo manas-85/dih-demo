@@ -97,6 +97,39 @@ class TicketsApi {
     });
   }
 
+
+
+    /**
+     * Delete tickets by their ID
+     * @returns {Promise<BulkDeleteTicketsResponse>}
+     * @param ticketId
+     */
+    async deleteTicket(ticketId: string): Promise<any> {
+        return new Promise(async (resolve, reject) => {
+            try {
+                console.log('🔄 Deleting ticket...');
+
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+
+                const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}`, false, apiVersion);
+              
+
+                const data = await handleApiCall<any>(() =>
+                    axios.delete(apiURL, {
+                        timeout: parseInt(environmentTimeout),
+                        headers: getHeaders(),
+                    })
+                );
+
+                resolve(data);
+            } catch (error) {
+                reject(handleApiError(error));
+            }
+        });
+    }
+
   /**
    * Get ticket details by ticket ID
    * @param {string} ticketId - The ticket ID to fetch details for
