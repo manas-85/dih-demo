@@ -1,35 +1,43 @@
 import { createMultiOptionAPIString, createMultiOptionAPIStringNoMethodName, getHeaders } from '@/lib/utils/api-url-create';
-import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
+import { handleApiCall, handleApiError } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import {
-  LocationType,
-  CreateLocationTypeRequest,
-  CreateLocationTypeResponse,
-  UpdateLocationTypeRequest,
   AddCategoryRequest,
   AddCategoryResponse,
-  UpdateCategoryRequest,
-  LocationGridRequest,
-  LocationGridResponse,
-  GridFilterOptionsResponse,
-  CreateLocationRequest,
-  CreateLocationResponse,
-  LocationDetailResponse,
-  LocationSummaryResponse,
-  UpdateLocationRequest,
   AddSectionInstanceRequest,
   AddSectionInstanceResponse,
-  UploadMediaRequest,
-  UploadMediaResponse,
-  LocationActivityHistoryRequest,
-  LocationActivityHistoryResponse,
-  LocationActivityHistoryExportRequest,
-  LocationDetailsDTO,
+  CreateLocationRequest,
+  CreateLocationResponse,
+  CreateLocationTypeRequest,
+  CreateLocationTypeResponse,
+  ExportJobStatusResponse,
   ExportLocationsRequest,
   ExportLocationsResponse,
-  ExportJobStatusResponse,
+  GridFilterOptionsResponse,
+  LocationActivityHistoryExportRequest,
+  LocationActivityHistoryRequest,
+  LocationActivityHistoryResponse,
+  LocationDeleteDirectoryResponseDTO,
+  LocationDeleteMediaRequestDTO,
+  LocationDetailResponse,
+  LocationDetailsDTO,
+  LocationGridRequest,
+  LocationGridResponse,
+  LocationMediaDownloadResponseDTO,
+  LocationMediaListDTO,
+  LocationMediaResponseDTO,
+  LocationSummaryResponse,
+  LocationType,
+  LocationUploadMediaRequestDTO,
+  LocationUploadMediaResponseDTO,
+  UpdateCategoryRequest,
+  UpdateLocationRequest,
+  UpdateLocationTypeRequest,
+  UploadMediaRequest,
+  UploadMediaResponse,
 } from '@/types/location-types';
+import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
 
 class LocationsApi {
   /**
@@ -889,6 +897,300 @@ class LocationsApi {
         });
 
         resolve(response.data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  // API for Media Related Operations
+
+  /**
+   *
+   * @param incomingLocationId
+   * @constructor
+   */
+  async FetchMediaFolders(incomingLocationId?: string): Promise<LocationMediaListDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/folders`, apiVersion);
+
+        const response = await axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        });
+
+        resolve(response.data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param incomingLocationId
+   * @constructor
+   */
+  async FetchMediaFilterOptions(incomingLocationId?: string): Promise<GridFilterOptionsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/grid/filter-options`, apiVersion);
+
+        const response = await axios.get(apiURL, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        });
+
+        resolve(response.data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param request
+   * @param locationId
+   * @param locationFolderId
+   * @constructor
+   */
+  async FetchLocationMediaGrid(request?: SearchQuerySkeletonRequest, locationId?: string, locationFolderId?: string): Promise<LocationMediaResponseDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid?folderId=${locationFolderId}`, apiVersion);
+        // const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid`, apiVersion);
+
+        const data = await handleApiCall<LocationMediaResponseDTO | any>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param request
+   * @param currentLocationId
+   * @constructor
+   */
+  async PostLocationMedia(request?: LocationUploadMediaRequestDTO, currentLocationId?: string) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files/batch`, apiVersion);
+
+        const data = await handleApiCall<LocationUploadMediaResponseDTO | any>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param request
+   * @param currentLocationId
+   * @constructor
+   */
+  async DeleteLocationMedia(request?: LocationDeleteMediaRequestDTO, currentLocationId?: string): Promise<LocationUploadMediaResponseDTO> {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/files`, apiVersion);
+
+      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
+        axios.delete(apiURL, {
+          data: request,
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        })
+      );
+
+      return data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+
+  async DeleteDirectoryMedia(currentLocationId?: string, folderIds?: string) {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const request = {
+        folderIds: [folderIds],
+      };
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
+
+      const data = await handleApiCall<LocationDeleteDirectoryResponseDTO>(() =>
+        axios.delete(apiURL, {
+          data: request,
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        })
+      );
+
+      return data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+
+  /**
+   *
+   * @param currentLocationId
+   * @param currentFolderId
+   * @constructor
+   */
+  async GetHierarchyMediaPath(currentLocationId?: string, currentFolderId?: string) {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders/${currentFolderId}/path`, apiVersion);
+
+      const response = await axios.get(apiURL, {
+        timeout: parseInt(environmentTimeout),
+        headers: getHeaders(),
+      });
+
+      return response.data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+
+  /**
+   *
+   * @param currentLocationId
+   * @param displayName
+   * @param parentFolderId
+   * @constructor
+   */
+  async CreateMediaDirectory(currentLocationId?: string, displayName?: string, parentFolderId?: string): Promise<LocationUploadMediaResponseDTO> {
+    try {
+      const environmentPassing = env.api().baseUrl;
+      const environmentTimeout = env.config().timeout;
+      const apiVersion = env.config().apiVersion;
+
+      const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${currentLocationId}/media/folders`, apiVersion);
+      const request = {
+        displayName: displayName || '',
+        parentFolderId: parentFolderId || null,
+      };
+
+      const data = await handleApiCall<LocationUploadMediaResponseDTO>(() =>
+        axios.post(apiURL, request, {
+          timeout: parseInt(environmentTimeout),
+          headers: getHeaders(),
+        })
+      );
+
+      return data;
+    } catch (error) {
+      throw handleApiError(error);
+    }
+  }
+
+  /**
+   *
+   * @param locationId
+   * @returns
+   */
+  async getMediaGridFilterOptions({ locationId }: { locationId }): Promise<GridFilterOptionsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting grid filter options...');
+        // {locationId}/media/grid/filter-options
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/grid/filter-options`, apiVersion);
+
+        const data = await handleApiCall<GridFilterOptionsResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param incomingMediaIds
+   * @param incomingFolderIds
+   * @param incomingLocationId
+   * @constructor
+   */
+  async LocationMediaDownload(incomingMediaIds?: string, incomingFolderIds?: string, incomingLocationId?: string): Promise<LocationMediaDownloadResponseDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Downloading location media...');
+        debugger;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        // Build request body based on parameter existence
+        const request = {
+          fileIds: incomingMediaIds ? incomingMediaIds.split(',') : null,
+          folderIds: incomingFolderIds ? incomingFolderIds.split(',') : null,
+        };
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${incomingLocationId}/media/download`, apiVersion);
+
+        const data = await handleApiCall<LocationMediaDownloadResponseDTO>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            responseType: 'blob', // Important for binary file download
+          })
+        );
+
+        resolve(data);
       } catch (error) {
         reject(handleApiError(error));
       }

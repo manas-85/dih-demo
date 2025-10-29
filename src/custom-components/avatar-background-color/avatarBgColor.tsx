@@ -1,5 +1,5 @@
 export interface AvatarBackgroundColor {
-  id: number;
+  id: number|string;
   color: string;
   lighterColor: string;
 }
