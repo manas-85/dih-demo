@@ -69,6 +69,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { useParams } from 'next/navigation';
 import { locationsApi } from 'src/app/api/locations';
 import { Folder } from 'src/types/location-types';
+import dayjs from 'dayjs';
 
 const rows = [
   {
@@ -284,19 +285,14 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: params => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
-            <Box>
-              {params.value ? (
-                <>
-                  {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(new Date(params.value).toString(), storedTimeFormat)}
-                </>
-              ) : (
-                '-'
-              )}
+            <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+              {' '}
+              {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
             </Box>
           )}
         </>

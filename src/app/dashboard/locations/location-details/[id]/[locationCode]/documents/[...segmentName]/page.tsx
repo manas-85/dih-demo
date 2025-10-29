@@ -775,11 +775,16 @@ const Page = () => {
           );
         },
         renderCell: (params: any) => (
+          
+          
           <>
             {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
+              <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+               
+                {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
+              </Box>
             )}
           </>
         ),
