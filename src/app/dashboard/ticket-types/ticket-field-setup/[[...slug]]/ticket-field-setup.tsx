@@ -16,6 +16,8 @@ import type { ChangeEvent } from 'react';
 import { WorkFlowTabs } from './tickets-tabs/workflowTabs';
 import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
+import { FormConfiguration } from '@/types/ticket-type-form-configurations';
 
 const tabs = [
   { label: 'Field Bank', value: 'form' },
@@ -33,6 +35,9 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
   const router = useRouter();
   const searchParams = useSearchParams();
   const [currentTab, setCurrentTab] = useState<string>('form');
+  const [formConfigurations, setFormConfigurations] = useState<FormConfiguration[]>([]);
+  const [isLoadingFormConfigurations, setIsLoadingFormConfigurations] = useState<boolean>(false);
+  const [formConfigurationsError, setFormConfigurationsError] = useState<string | null>(null);
   usePageView();
 
   // Initialize tab from URL query parameter on component mount
@@ -42,6 +47,30 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
       setCurrentTab(tabFromUrl);
     }
   }, [searchParams]);
+
+  // Fetch form configurations when templates tab is active
+  useEffect(() => {
+    const fetchFormConfigurations = async () => {
+      if (currentTab === 'templates' && ticketTypeId) {
+        console.log('🔄 Fetching form configurations for ticket type:', ticketTypeId);
+        setIsLoadingFormConfigurations(true);
+        setFormConfigurationsError(null);
+        
+        try {
+          const configurations = await formConfigurationsApi.getFormConfigurations(ticketTypeId);
+          console.log('✅ Form configurations fetched:', configurations);
+          setFormConfigurations(configurations);
+        } catch (error) {
+          console.error('❌ Error fetching form configurations:', error);
+          setFormConfigurationsError(error instanceof Error ? error.message : 'Failed to fetch form configurations');
+        } finally {
+          setIsLoadingFormConfigurations(false);
+        }
+      }
+    };
+
+    fetchFormConfigurations();
+  }, [currentTab, ticketTypeId]);
 
   const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
     setCurrentTab(value);
@@ -124,7 +153,15 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
             case 'form':
               return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
             case 'templates':
-              return <TemplateFieldsMulti key="templates" />;
+              return (
+                <TemplateFieldsMulti 
+                  key="templates" 
+                  formConfigurations={formConfigurations}
+                  isLoading={isLoadingFormConfigurations}
+                  error={formConfigurationsError}
+                  ticketTypeId={ticketTypeId}
+                />
+              );
             case 'workflow':
               return <WorkFlowTabs key="workflow" ticketTypeId={ticketTypeId} />;
             default:
