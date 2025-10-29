@@ -709,6 +709,12 @@ const Page = () => {
     setSuccessDialogOpen(false);
   };
 
+  // Search functionality handler
+  const handleSearchSubmitDebounced = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    setCurrentPage(1); // Reset to first page when searching
+  };
+
   const handleCancelDialogClose = () => {
     setBulkDiscardDialogOpen(false);
     setCancelDialogOpen(false);
@@ -804,7 +810,13 @@ const Page = () => {
       setIsLoadingTickets(true);
       setTicketsError(null);
 
-      const response = await ticketsApi.getTicketsGrid(request);
+      // Add globalSearch to the request if searchQuery exists
+      const requestWithSearch = {
+        ...request,
+        globalSearch: searchQuery || undefined,
+      };
+
+      const response = await ticketsApi.getTicketsGrid(requestWithSearch);
 
       // Only update state if this request wasn't cancelled
       if (!currentController.signal.aborted) {
@@ -3688,6 +3700,7 @@ const Page = () => {
         pageSize: pageSize,
         sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
         filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery,
       });
     } catch (error) {
       console.error('Error initializing tickets data:', error);
@@ -3707,7 +3720,7 @@ const Page = () => {
         abortControllerRef.current.abort();
       }
     };
-  }, [currentPage, pageSize, sortModel, filterModel, isLoadingTicketTypes, ticketTypes.length]);
+  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, isLoadingTicketTypes, ticketTypes.length]);
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
@@ -4027,6 +4040,11 @@ const Page = () => {
                   showFilterButton: true,
                   showTrashButton: true,
                   onTrashButtonClick: handleBulkDelete,
+                  // Search functionality props
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search tickets...',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: handleSearchSubmitDebounced,
                   buttonText: 'Create',
                   onCreateButtonClick: () => {
                     //router.push(paths.dashboard.tickets.createTicket.index);

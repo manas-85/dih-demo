@@ -2,7 +2,14 @@ import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
-import { GetTicketsGridRequest, GetTicketsGridResponse, GetGridFilterOptionsResponse, BulkDeleteTicketsRequest, BulkDeleteTicketsResponse, TicketDetailsResponse } from '@/types/tickets';
+import {
+  GetTicketsGridRequest,
+  GetTicketsGridResponse,
+  GetGridFilterOptionsResponse,
+  BulkDeleteTicketsRequest,
+  BulkDeleteTicketsResponse,
+  TicketDetailsResponse,
+} from '@/types/tickets';
 
 /**
  * Tickets API Service
@@ -16,7 +23,7 @@ class TicketsApi {
   async getTicketsGrid(request: GetTicketsGridRequest = {}): Promise<GetTicketsGridResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting tickets grid...');
+        console.log('🔄 Getting tickets grid...', request.globalSearch ? `with search: "${request.globalSearch}"` : '');
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -97,38 +104,35 @@ class TicketsApi {
     });
   }
 
+  /**
+   * Delete tickets by their ID
+   * @returns {Promise<BulkDeleteTicketsResponse>}
+   * @param ticketId
+   */
+  async deleteTicket(ticketId: string): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Deleting ticket...');
 
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
 
-    /**
-     * Delete tickets by their ID
-     * @returns {Promise<BulkDeleteTicketsResponse>}
-     * @param ticketId
-     */
-    async deleteTicket(ticketId: string): Promise<any> {
-        return new Promise(async (resolve, reject) => {
-            try {
-                console.log('🔄 Deleting ticket...');
+        const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}`, false, apiVersion);
 
-                const environmentPassing = env.api().baseUrl;
-                const environmentTimeout = env.config().timeout;
-                const apiVersion = env.config().apiVersion;
+        const data = await handleApiCall<any>(() =>
+          axios.delete(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
 
-                const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}`, false, apiVersion);
-              
-
-                const data = await handleApiCall<any>(() =>
-                    axios.delete(apiURL, {
-                        timeout: parseInt(environmentTimeout),
-                        headers: getHeaders(),
-                    })
-                );
-
-                resolve(data);
-            } catch (error) {
-                reject(handleApiError(error));
-            }
-        });
-    }
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
 
   /**
    * Get ticket details by ticket ID
