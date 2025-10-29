@@ -107,6 +107,7 @@ import AdvancedFiltersPanel, {
 import env from '@/utils/environment';
 import { storageApi } from '@/app/api/storage';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import dayjs from "dayjs";
 
 type AppliedFilters = {
   //title: string[];
@@ -651,7 +652,7 @@ const Page = () => {
                     </Stack>
                   </a>
                 ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
-                  <NextLink href={params.row.downloadUrl} target='_blank'>
+                  <NextLink href={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)} target='_blank'>
                     <Stack alignItems='center' direction='row' spacing={2}>
                       <Box sx={{ minWidth: '40px', display: 'flex' }}>
                         {params.row.thumbnailUrl ? (
@@ -775,11 +776,16 @@ const Page = () => {
           );
         },
         renderCell: (params: any) => (
+          
+          
           <>
             {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
+              <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+               
+                {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
+              </Box>
             )}
           </>
         ),
