@@ -652,7 +652,7 @@ const Page = () => {
                     </Stack>
                   </a>
                 ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
-                  <NextLink href={params.row.downloadUrl} target='_blank'>
+                  <NextLink href={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)} target='_blank'>
                     <Stack alignItems='center' direction='row' spacing={2}>
                       <Box sx={{ minWidth: '40px', display: 'flex' }}>
                         {params.row.thumbnailUrl ? (
