@@ -25,7 +25,7 @@ import {
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faTimes, faEdit, faTrash, faGripVertical, faPlus, faExclamationTriangle } from '@fortawesome/pro-light-svg-icons';
-import { DropdownSelection } from '@/types/location-types';
+import { DropdownSelection } from '@/types/common';
 import { useUI } from '@/lib/hooks/use-ui';
 
 interface DropdownOptionsManagerProps {
