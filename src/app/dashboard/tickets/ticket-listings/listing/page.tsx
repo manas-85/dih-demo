@@ -3880,7 +3880,7 @@ const Page = () => {
               color='primary'
               onClick={() => {
                 // Navigate to Configuration > Create Type
-                router.push(paths.dashboard.configuration.index);
+                router.push(paths.dashboard.ticketTypes.index);
               }}
             >
               Tickets Configuration
