@@ -10,6 +10,7 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { SearchQuerySkeleton } from '@/types/mui-grid-types';
+import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
 
 export interface LocationTypeCategory {
   id?: string;
@@ -338,16 +339,6 @@ export interface GridColumn {
   filterField?: string;
 }
 
-export interface FilterOperator {
-  value: string;
-  label: string;
-}
-
-export interface FilterOption {
-  value: string;
-  label: string;
-}
-
 export interface CreateLocationRequest {
   locationCode?: string;
   locationTypeId?: string;
@@ -449,39 +440,8 @@ export interface LocationFieldResponse {
   dropdownSelections: DropdownSelection[];
 }
 
-export interface DropdownSelection {
-  id: string;
-  dropdownGroupValueId: string;
-  value: string;
-  displayText: string;
-  valueId?: string;
-  selectionOrder?: number;
-  isDeleted?: boolean;
-}
-
-export class MediaFile {
-  id?: string;
-  locationFieldTemplateId?: string;
-  locationFieldResponseId?: string;
-  fileName?: string;
-  fileSize?: number;
-  mimeType?: string;
-
-  storagePath?: string;
-  filePath?: string;
-  uploadedAt?: string;
-  uploadedBy?: string;
-
-  fileUrl?: string;
-  contentType?: string;
-  fileSizeBytes?: number;
-  sectionName?: string;
-  description?: string;
-  createdAt?: Date;
-
-  isDeleted?: boolean;
-  objectName?: string;
-}
+// LocationMediaFile is now using the shared MediaFile interface from common.ts
+// All properties are already defined in the common MediaFile interface
 
 export interface UpdateLocationRequest {
   id?: string;
