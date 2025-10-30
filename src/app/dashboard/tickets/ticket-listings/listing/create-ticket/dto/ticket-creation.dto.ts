@@ -5,7 +5,9 @@ import {
   ValidationResult, 
   FieldValidationRule,
   AssigneeOption,
-  ConfiguredField
+  ConfiguredField,
+  DefaultFieldIds,
+  MediaFilePayload
 } from '../types/ticket-creation.types';
 
 /**
@@ -30,24 +32,11 @@ export class TicketCreationDto {
     const selectedWorkflowName = this.formState.selectedTicketForm?.[0] || '';
     const selectedWorkflowId = workflows.find(w => (w.name || w.formName)?.toLowerCase() === selectedWorkflowName?.toLowerCase())?.id;
 
-    const mediaFiles = (this.formState.files || []).map((f: any) => ({
-      fileName: f.name || '',
-      fileUrl: (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? URL.createObjectURL(f) : '',
-      mediaType: f.type || '',
-      fileSize: typeof f.size === 'number' ? f.size : 0,
-    }));
-
     return {
       ticketTypeId: this.formState.selectedTicketTypeId || undefined,
       formConfigurationId: selectedWorkflowId || undefined,
-      summary: this.formState.isDescriptionValue || '',
-      plannedDate: this.normalizeToIsoString(this.formState.isStartDate) || null,
       allowTicketLinking: false,
       fieldResponses,
-      // Root-level arrays are optional on backend sample; send empty to avoid mismatches
-      assigneeIds: [],
-      locationIds: [],
-      mediaFiles,
     };
   }
 
@@ -181,12 +170,24 @@ export class TicketCreationDto {
 
       const dataType = field.dataTypeName.toLowerCase();
       const isDropdown = dataType === 'dropdown' || dataType === 'multiselect';
+      const isAttachment = (field.defaultFieldId || '').includes(DefaultFieldIds.Attachment) || field.displayName.toLowerCase().includes('attachment');
 
       if (isDropdown) {
         // Build dropdownSelections from selected values
         const selections: string[] = this.extractDropdownSelections(field, rawValue);
         if (selections.length > 0) {
           fieldResponse.dropdownSelections = selections.map(v => ({ value: String(v) }));
+        }
+      } else if (isAttachment) {
+        const files = Array.isArray(this.formState.files) ? this.formState.files : [];
+        const mapped: MediaFilePayload[] = files.map((f: any) => ({
+          fileName: f.name || '',
+          fileUrl: (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? URL.createObjectURL(f) : '',
+          mediaType: f.type || '',
+          fileSize: typeof f.size === 'number' ? f.size : 0,
+        }));
+        if (mapped.length > 0) {
+          fieldResponse.mediaFiles = mapped;
         }
       } else {
         const formatted = this.formatFieldValue(field, rawValue);
@@ -195,8 +196,12 @@ export class TicketCreationDto {
         }
       }
 
-      // Only push if we have either a value or dropdown selections
-      if (fieldResponse.value !== null || (fieldResponse.dropdownSelections && fieldResponse.dropdownSelections.length > 0)) {
+      // Only push if we have either a value, dropdown selections, or media files
+      if (
+        fieldResponse.value !== null ||
+        (fieldResponse.dropdownSelections && fieldResponse.dropdownSelections.length > 0) ||
+        (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0)
+      ) {
         responses.push(fieldResponse);
       }
     });

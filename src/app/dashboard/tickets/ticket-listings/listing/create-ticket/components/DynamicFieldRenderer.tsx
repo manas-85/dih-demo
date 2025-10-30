@@ -22,17 +22,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
-import { ConfiguredField, TicketCreationFormState, AssigneeOption } from '../types/ticket-creation.types';
-
-// Central registry of default field identifiers (server-defined)
-export enum DefaultFieldIds {
-  Summary = '019330c0-0002-7000-8000-000000000002',
-  AssignedTo = '019330c0-0002-7000-8000-000000000003',
-  Priority = '019330c0-0002-7000-8000-000000000004',
-  PlannedDate = '019330c0-0002-7000-8000-000000000005',
-  Locations = '019330c0-0002-7000-8000-000000000006',
-  Attachment = '019330c0-0002-7000-8000-000000000007',
-}
+import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '../types/ticket-creation.types';
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
