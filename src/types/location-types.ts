@@ -1,16 +1,8 @@
 // Location Types API Types
 
-import { Draft } from 'immer';
-import { useMounted } from '@/hooks/use-mounted';
-import { useUI } from '@/hooks/use-ui';
-import { UiContextType } from '@/providers/ui';
-import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
-import { useRouter } from '@/hooks/use-router';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { SearchQuerySkeleton } from '@/types/mui-grid-types';
-import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
+import { DropdownSelection, MediaFile as MediaFileInstance, FilterOperator, FilterOption } from '@/types/common';
 
 export interface LocationTypeCategory {
   id?: string;
@@ -30,6 +22,10 @@ export interface LocationType {
   categories: LocationTypeCategory[];
   createdAt: string;
   createdByName: string;
+}
+
+export interface MediaFile extends MediaFileInstance {
+  
 }
 
 export interface CreateLocationTypeRequest {

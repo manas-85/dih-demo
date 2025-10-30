@@ -68,6 +68,7 @@ export class LoginResponseDTO {
   refreshToken?: string;
   expiresAt?: Date;
   user?: User;
+  uiMode?: string; 
   passwordExpiringSoon?: boolean;
   daysUntilPasswordExpiry?: number | null;
 }
@@ -81,6 +82,7 @@ export class User {
   tenantName: string;
   isSystemAdmin?: boolean;
   profilePicture?: string;
+  uiMode?: string; // UI mode from backend
 }
 
 export class LoginResponsePassBy {
