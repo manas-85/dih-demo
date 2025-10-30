@@ -30,6 +30,13 @@ export class TicketCreationDto {
     const selectedWorkflowName = this.formState.selectedTicketForm?.[0] || '';
     const selectedWorkflowId = workflows.find(w => (w.name || w.formName)?.toLowerCase() === selectedWorkflowName?.toLowerCase())?.id;
 
+    const mediaFiles = (this.formState.files || []).map((f: any) => ({
+      fileName: f.name || '',
+      fileUrl: (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? URL.createObjectURL(f) : '',
+      mediaType: f.type || '',
+      fileSize: typeof f.size === 'number' ? f.size : 0,
+    }));
+
     return {
       ticketTypeId: this.formState.selectedTicketTypeId || undefined,
       formConfigurationId: selectedWorkflowId || undefined,
@@ -40,7 +47,7 @@ export class TicketCreationDto {
       // Root-level arrays are optional on backend sample; send empty to avoid mismatches
       assigneeIds: [],
       locationIds: [],
-      mediaFiles: [],
+      mediaFiles,
     };
   }
 

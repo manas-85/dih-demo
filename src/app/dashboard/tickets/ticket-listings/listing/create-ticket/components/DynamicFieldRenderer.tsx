@@ -24,6 +24,16 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
 import { ConfiguredField, TicketCreationFormState, AssigneeOption } from '../types/ticket-creation.types';
 
+// Central registry of default field identifiers (server-defined)
+export enum DefaultFieldIds {
+  Summary = '019330c0-0002-7000-8000-000000000002',
+  AssignedTo = '019330c0-0002-7000-8000-000000000003',
+  Priority = '019330c0-0002-7000-8000-000000000004',
+  PlannedDate = '019330c0-0002-7000-8000-000000000005',
+  Locations = '019330c0-0002-7000-8000-000000000006',
+  Attachment = '019330c0-0002-7000-8000-000000000007',
+}
+
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
   formState: TicketCreationFormState;
@@ -64,30 +74,24 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 }) => {
   const fieldKey = `field_${field.id}`;
 
+  // Derive flags from defaultFieldId primarily (server canonical IDs)
+  const defaultId = field.defaultFieldId || '';
+  const isSummary = defaultId.includes(DefaultFieldIds.Summary);
+  const isAssignee = defaultId.includes(DefaultFieldIds.AssignedTo);
+  const isPriority = defaultId.includes(DefaultFieldIds.Priority);
+  const isPlannedDate = defaultId.includes(DefaultFieldIds.PlannedDate);
+  const isLocation = defaultId.includes(DefaultFieldIds.Locations);
+  const isAttachment = defaultId.includes(DefaultFieldIds.Attachment);
+  // Fallback: also normalize display name (helps for custom fields without default id)
+  const normalizedName = (field.displayName || '').toLowerCase();
+
   // Helper function to get current field value
   const getFieldValue = (): any => {
-    const fieldName = field.displayName.toLowerCase();
-
-    // Check for special field mappings first
-    if (fieldName.includes('priority')) {
-      return formState.priority;
-    }
-
-    if (fieldName.includes('location')) {
-      return formState.locationInputValue;
-    }
-
-    if (fieldName.includes('assignee') || fieldName.includes('assigned to') || fieldName.includes('user')) {
-      return formState.assigneeCount;
-    }
-
-    if (fieldName.includes('summary') || fieldName.includes('description')) {
-      return formState.isDescriptionValue;
-    }
-
-    if (fieldName.includes('attachment') || fieldName.includes('file')) {
-      return formState.files;
-    }
+    // Special mappings via flags
+    if (isPriority) return formState.priority;
+    if (isLocation) return formState.locationInputValue;
+    if (isAssignee) return formState.assigneeCount;
+    if (isAttachment) return formState.files;
 
     // For dynamic fields, check the dynamicFieldValues
     const dynamicValue = formState.dynamicFieldValues[field.id];
@@ -95,8 +99,17 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return dynamicValue;
     }
 
-    // Handle date fields specifically - return null for proper DatePicker handling
-    if (field.dataTypeName.toLowerCase() === 'date' || field.dataTypeName.toLowerCase() === 'datetime') {
+    // Handle summary/description
+    if (isSummary) {
+      return formState.isDescriptionValue;
+    }
+
+    // Handle date fields specifically (including planned date) - return null for proper picker handling
+    if (
+      field.dataTypeName.toLowerCase() === 'date' ||
+      field.dataTypeName.toLowerCase() === 'datetime' ||
+      isPlannedDate
+    ) {
       return null;
     }
 
@@ -144,7 +157,6 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   // Render based on numeric data type id
   switch (__resolveTypeId()) {
     case 1: {
-      const isSummary = field.displayName.toLowerCase().includes('summary') || field.displayName.toLowerCase().includes('description');
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -159,7 +171,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               multiline={isSummary || field.dataTypeName.toLowerCase() === 'textarea'}
               rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
-              onChange={e => handleFieldValueChange(e.target.value, { isSummary })}
+              onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
               inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
               sx={{
                 flexGrow: 1,
@@ -228,7 +240,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
     case 4:
       // Special handling for Priority fields
-      if (field.displayName.toLowerCase().includes('priority')) {
+      if (isPriority) {
         return (
           <TableRow key={fieldKey}>
             <TableCell>
@@ -249,7 +261,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       }
 
       // Special handling for Location fields
-      if (field.displayName.toLowerCase().includes('location')) {
+      if (isLocation) {
         return (
           <TableRow key={fieldKey}>
             <TableCell>
@@ -286,11 +298,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       }
 
       // Special handling for Assignee fields
-      if (
-        field.displayName.toLowerCase().includes('assignee') ||
-        field.displayName.toLowerCase().includes('assigned to') ||
-        field.displayName.toLowerCase().includes('user')
-      ) {
+      if (isAssignee) {
         return (
           <TableRow key={fieldKey}>
             <TableCell>

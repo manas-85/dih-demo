@@ -113,7 +113,14 @@ export interface CreateTicketDto {
   fieldResponses: FieldResponse[];
   assigneeIds: string[];
   locationIds: string[];
-  mediaFiles: File[];
+  mediaFiles: MediaFilePayload[];
+}
+
+export interface MediaFilePayload {
+  fileName: string;
+  fileUrl: string;
+  mediaType: string;
+  fileSize: number;
 }
 
 // Form state interface
