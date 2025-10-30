@@ -137,6 +137,7 @@ import { TicketTypeDto } from '@/types/ticket-types';
 import { FilterModel } from '@/types/mui-grid-types';
 import { faFileLines } from '@fortawesome/pro-thin-svg-icons';
 import dayjs from 'dayjs';
+import { useAuth } from 'src/lib/stores/auth-store';
 
 const TicketType = [
   {
@@ -320,6 +321,7 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
   const { showSnackbar } = useUI();
+  const { user } = useAuth();
   const theme = useTheme();
   // const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef1>(null);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
@@ -425,6 +427,32 @@ const Page = () => {
   const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // ---------------- Column Visibility Persistence (per-user) ----------------
+  const currentUserId = user?.id || 'anonymous';
+  const columnVisibilityStorageKey = `ticketsGrid:columnVisibility:${currentUserId}`;
+  const [columnVisibilityModel, setColumnVisibilityModel] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(columnVisibilityStorageKey);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      // Always enforce Ticket ID visibility
+      return { ...parsed, ticketId: true };
+    } catch {
+      return {};
+    }
+  });
+
+  const handleColumnVisibilityModelChange = useCallback(
+    (model: any) => {
+      const enforced = { ...model, ticketId: true };
+      setColumnVisibilityModel(enforced);
+      try {
+        localStorage.setItem(columnVisibilityStorageKey, JSON.stringify(enforced));
+      } catch {}
+    },
+    [columnVisibilityStorageKey]
+  );
 
   const [appliedFilters, setAppliedFilters] = useState({
     ticketID: [],
@@ -2932,7 +2960,7 @@ const Page = () => {
   return (
     <>
       <Stack pb={2}>
-        <Grid container columnSpacing={2} rowSpacing={0}>
+        {/* <Grid container columnSpacing={2} rowSpacing={0}>
           <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -3004,7 +3032,7 @@ const Page = () => {
               cardHeight='88px'
             />
           </Grid>
-        </Grid>
+        </Grid> */}
       </Stack>
       {/* Show loading state while fetching ticket types */}
       {isLoadingTicketTypes ? (
@@ -3148,6 +3176,8 @@ const Page = () => {
               filterMode='server'
               filterModel={filterModelApi}
               onFilterModelChange={onFilterChange}
+              columnVisibilityModel={Object.keys(columnVisibilityModel).length ? columnVisibilityModel : undefined}
+              onColumnVisibilityModelChange={handleColumnVisibilityModelChange}
               loading={isLoadingTickets}
               pagination
               initialState={{

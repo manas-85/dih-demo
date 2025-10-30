@@ -3,10 +3,6 @@ import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
 import {
-  LocationType,
-  CreateLocationTypeRequest,
-  CreateLocationTypeResponse,
-  UpdateLocationTypeRequest,
   AddCategoryRequest,
   AddCategoryResponse,
   UpdateCategoryRequest,
@@ -17,10 +13,9 @@ import {
   DataConfigurationDraftResponse,
   ConfigurationPublishResponseDTO,
   LocationCategoryCreationResponseDTO,
-  UpdateLocationRequest,
-  DropdownSelection,
 } from '@/types/location-types';
 import { StringValueToken } from 'html2canvas/dist/types/css/syntax/tokenizer';
+import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
 
 class LocationTypeApi {
   /**

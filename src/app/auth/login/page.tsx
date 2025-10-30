@@ -119,6 +119,8 @@ const Page = () => {
           console.log('Proceeding with password authentication');
           try {
             let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
+            let uiMode = signInResponse?.LoginResponseDTO.uiMode;
+            // uiMode ='all';
             let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
             let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
             let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
@@ -139,6 +141,7 @@ const Page = () => {
                 tenantName: userDetailSet.tenantName,
                 profilePicture: userDetailSet?.profilePicture,
                 isSystemAdmin: userDetailSet?.isSystemAdmin || false,
+                uiMode: uiMode || 'All'
               };
 
               setAuth({
