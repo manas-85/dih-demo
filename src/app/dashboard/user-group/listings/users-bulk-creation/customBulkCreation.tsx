@@ -58,6 +58,9 @@ export interface TaskRow {
   description?: string;
 }
 
+// Stable, shared list of editable field order
+const EDITABLE_FIELDS: string[] = ['email', 'firstName', 'lastName', 'systemAdmin', 'workspace'];
+
 // Generate 10 empty rows by default
 const generateEmptyRows = (): UsersRowType[] => {
   return Array.from({ length: 10 }, (_, index) => ({
@@ -163,6 +166,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
   const maxRowCount = 50;
 
+  // Centralized timeouts for UI scheduling
+  const DELAY_IMMEDIATE = 0;      // Fire ASAP after paint/microtasks
+  const DELAY_COMMIT = 10;        // Allow state commit before follow-up
+  const DELAY_SHORT = 50;         // Short focus/DOM stabilization delay
+  const DELAY_DEFAULT = 100;      // Default UI settle delay
+  const DELAY_LONG = 200;         // Longer transitions
+
   const [allWorkSpacesList, setAllWorkSpacesList] = useState<Workspace[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveTriggered, setSaveTriggered] = useState(false);
@@ -179,6 +189,43 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   // Delete confirmation dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [rowToDelete, setRowToDelete] = useState<string | number | null>(null);
+
+  // Stable refs to avoid re-creating callbacks due to changing deps
+  const rowsRef = useRef<UsersRowType[]>(tempRowsAssetDecom);
+
+  const focusedCellRef = useRef<typeof focusedCell>(null);
+  useEffect(() => {
+    focusedCellRef.current = focusedCell;
+  }, [focusedCell]);
+
+  const rowModesModelRef = useRef(rowModesModel);
+  useEffect(() => {
+    rowModesModelRef.current = rowModesModel;
+  }, [rowModesModel]);
+
+  const isKbNavEnabledRef = useRef(isKeyboardNavigationEnabled);
+  useEffect(() => {
+    isKbNavEnabledRef.current = isKeyboardNavigationEnabled;
+  }, [isKeyboardNavigationEnabled]);
+
+  // Centralized timeout management
+  const timeoutsRef = useRef<number[]>([]);
+  const setManagedTimeout = useCallback((cb: () => void, delay: number) => {
+    const id = window.setTimeout(cb, delay);
+    timeoutsRef.current.push(id);
+    return id;
+  }, []);
+
+  const clearAllManagedTimeouts = useCallback(() => {
+    timeoutsRef.current.forEach(id => clearTimeout(id));
+    timeoutsRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearAllManagedTimeouts();
+    };
+  }, [clearAllManagedTimeouts]);
 
   const triggerRouteToErrorField = () => {
     // Find the first row with validation errors or save error
@@ -201,39 +248,36 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   };
 
   // Keyboard navigation functions
-  const editableFields = ['email', 'firstName', 'lastName', 'systemAdmin', 'workspace'];
 
-  const getNextEditableField = (currentField: string, direction: 'next' | 'prev'): string => {
-    const currentIndex = editableFields.indexOf(currentField);
-    if (currentIndex === -1) return editableFields[0];
+  const getNextEditableField = useCallback((currentField: string, direction: 'next' | 'prev'): string => {
+    const currentIndex = EDITABLE_FIELDS.indexOf(currentField);
+    if (currentIndex === -1) return EDITABLE_FIELDS[0];
+    return direction === 'next'
+      ? EDITABLE_FIELDS[(currentIndex + 1) % EDITABLE_FIELDS.length]
+      : EDITABLE_FIELDS[(currentIndex - 1 + EDITABLE_FIELDS.length) % EDITABLE_FIELDS.length];
+  }, []);
 
-    if (direction === 'next') {
-      return editableFields[(currentIndex + 1) % editableFields.length];
-    } else {
-      return editableFields[(currentIndex - 1 + editableFields.length) % editableFields.length];
-    }
-  };
-
-  const getNextRowId = (currentRowId: string | number, direction: 'up' | 'down'): string | number => {
-    const currentIndex = rowsAssetDecom.findIndex(row => row.id === currentRowId);
+  const getNextRowId = useCallback((currentRowId: string | number, direction: 'up' | 'down'): string | number => {
+    const list = rowsRef.current;
+    const currentIndex = list.findIndex(row => row.id === currentRowId);
     if (currentIndex === -1) return currentRowId;
 
     if (direction === 'down') {
       // If we're at the last row, stay there
-      if (currentIndex === rowsAssetDecom.length - 1) {
+      if (currentIndex === list.length - 1) {
         return currentRowId;
       }
       // Otherwise move to the next row
-      return rowsAssetDecom[currentIndex + 1].id;
+      return list[currentIndex + 1].id;
     } else {
       // If we're at the first row, stay there
       if (currentIndex === 0) {
         return currentRowId;
       }
       // Otherwise move to the previous row
-      return rowsAssetDecom[currentIndex - 1].id;
+      return list[currentIndex - 1].id;
     }
-  };
+  }, []);
 
   const handleCellFocus = useCallback((rowId: string | number, field: string) => {
     // Update the focused cell
@@ -258,10 +302,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   }, []);
 
   const handleCellEdit = useCallback((rowId: string | number, field: string) => {
-    setRowModesModel(prev => ({
-      ...prev,
-      [rowId]: { mode: GridRowModes.Edit, fieldToFocus: field },
-    }));
+    setRowModesModel(prev => ({ ...prev, [rowId]: { mode: GridRowModes.Edit, fieldToFocus: field } }));
   }, []);
 
   const handleCellCommit = useCallback(
@@ -281,15 +322,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       const nextField = getNextEditableField(field, 'next');
 
       // If we're at the last field, move to the first field of the next row
-      if (nextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
+      if (nextField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
         const nextRowId = getNextRowId(rowId, 'down');
-        setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
+        setFocusedCell({ rowId: nextRowId, field: EDITABLE_FIELDS[0] });
       } else {
         // Otherwise move to the next field in the same row
         setFocusedCell({ rowId, field: nextField });
       }
     },
-    [getNextRowId, getNextEditableField, editableFields]
+    [getNextRowId, getNextEditableField]
   );
 
   // Open delete confirmation dialog
@@ -311,7 +352,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
     const rowId = rowToDelete;
 
     // Get the current field from focusedCell
-    const currentField = focusedCell?.field || editableFields[0];
+    const currentField = focusedCell?.field || EDITABLE_FIELDS[0];
 
     // Remove the row and update the remaining rows
     setRowsAssetDecom(prevRows => {
@@ -335,8 +376,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
       // Filter out the deleted row
       const filteredRows = prevRows.filter(row => row.id !== rowId);
 
-      // Update the newAssetDecomRowsCount to reflect the new available slots
-      setNewAssetDecomRowsCount(maxRowCount - filteredRows.length);
+      // newAssetDecomRowsCount is synced via useEffect on rowsAssetDecom
 
       // Schedule focus update after state update completes
       setTimeout(() => {
@@ -367,13 +407,13 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
     // Show success message
     showSnackbar('success', 'Row deleted successfully');
-  }, [rowToDelete, focusedCell, editableFields, maxRowCount, showSnackbar]);
+  }, [rowToDelete, focusedCell, maxRowCount, showSnackbar]);
 
   const handleKeyboardNavigation = useCallback(
     (event: React.KeyboardEvent) => {
-      if (!isKeyboardNavigationEnabled || !focusedCell) return;
+      if (!isKbNavEnabledRef.current || !focusedCellRef.current) return;
 
-      const { rowId, field } = focusedCell;
+      const { rowId, field } = focusedCellRef.current;
 
       switch (event.key) {
         case 'Tab':
@@ -381,74 +421,60 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           const direction = event.shiftKey ? 'prev' : 'next';
           const nextField = getNextEditableField(field, direction);
 
-          if (direction === 'next' && nextField === editableFields[0]) {
+          if (direction === 'next' && nextField === EDITABLE_FIELDS[0]) {
             // Move to next row, first field
             const nextRowId = getNextRowId(rowId, 'down');
-            setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
+            setFocusedCell({ rowId: nextRowId, field: EDITABLE_FIELDS[0] });
             // If we're in edit mode, automatically enter edit mode for the next cell
-            if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-              setTimeout(() => handleCellEdit(nextRowId, editableFields[0]), 0);
+            if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
+              setTimeout(() => handleCellEdit(nextRowId, EDITABLE_FIELDS[0]), DELAY_IMMEDIATE);
             }
-          } else if (direction === 'prev' && nextField === editableFields[editableFields.length - 1]) {
+          } else if (direction === 'prev' && nextField === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
             // Move to previous row, last field
             const prevRowId = getNextRowId(rowId, 'up');
-            setFocusedCell({ rowId: prevRowId, field: editableFields[editableFields.length - 1] });
+            setFocusedCell({ rowId: prevRowId, field: EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1] });
             // If we're in edit mode, automatically enter edit mode for the previous cell
-            if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-              setTimeout(() => handleCellEdit(prevRowId, editableFields[editableFields.length - 1]), 0);
+            if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
+              setTimeout(() => handleCellEdit(prevRowId, EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]), DELAY_IMMEDIATE);
             }
           } else {
             setFocusedCell({ rowId, field: nextField });
             // If we're in edit mode, automatically enter edit mode for the next field
-            if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-              setTimeout(() => handleCellEdit(rowId, nextField), 0);
+            if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
+              setTimeout(() => handleCellEdit(rowId, nextField), DELAY_IMMEDIATE);
             }
           }
           break;
 
         case 'ArrowUp':
+        case 'ArrowDown': {
           event.preventDefault();
-          const upRowId = getNextRowId(rowId, 'up');
-          setFocusedCell({ rowId: upRowId, field });
-          // If we're in edit mode, automatically enter edit mode for the cell above
-          if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-            setTimeout(() => handleCellEdit(upRowId, field), 0);
+          const vertical = (event.key === 'ArrowUp' ? 'up' : 'down') as 'up' | 'down';
+          const targetRowId = getNextRowId(rowId, vertical);
+          setFocusedCell({ rowId: targetRowId, field });
+          if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
+            clearAllManagedTimeouts();
+            setManagedTimeout(() => handleCellEdit(targetRowId, field), DELAY_IMMEDIATE);
           }
           break;
-
-        case 'ArrowDown':
-          event.preventDefault();
-          const downRowId = getNextRowId(rowId, 'down');
-          setFocusedCell({ rowId: downRowId, field });
-          // If we're in edit mode, automatically enter edit mode for the cell below
-          if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-            setTimeout(() => handleCellEdit(downRowId, field), 0);
-          }
-          break;
+        }
 
         case 'ArrowLeft':
+        case 'ArrowRight': {
           event.preventDefault();
-          const leftField = getNextEditableField(field, 'prev');
-          setFocusedCell({ rowId, field: leftField });
-          // If we're in edit mode, automatically enter edit mode for the cell to the left
-          if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-            setTimeout(() => handleCellEdit(rowId, leftField), 0);
+          const horiz = (event.key === 'ArrowLeft' ? 'prev' : 'next') as 'prev' | 'next';
+          const targetField = getNextEditableField(field, horiz);
+          setFocusedCell({ rowId, field: targetField });
+          if (rowModesModelRef.current[rowId]?.mode === GridRowModes.Edit) {
+            clearAllManagedTimeouts();
+            setManagedTimeout(() => handleCellEdit(rowId, targetField), DELAY_IMMEDIATE);
           }
           break;
-
-        case 'ArrowRight':
-          event.preventDefault();
-          const rightField = getNextEditableField(field, 'next');
-          setFocusedCell({ rowId, field: rightField });
-          // If we're in edit mode, automatically enter edit mode for the cell to the right
-          if (rowModesModel[rowId]?.mode === GridRowModes.Edit) {
-            setTimeout(() => handleCellEdit(rowId, rightField), 0);
-          }
-          break;
+        }
 
         case 'Enter':
           event.preventDefault();
-          const currentRowMode = rowModesModel[rowId];
+          const currentRowMode = rowModesModelRef.current[rowId];
 
           // Get the next field in the same row
           const enterNextField = getNextEditableField(field, 'next');
@@ -466,14 +492,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               setFocusedCell({ rowId, field: 'firstName' });
               handleCellEdit(rowId, 'firstName');
 
-              // Ensure the input field gets focus
+              // Focus via DataGrid api to avoid direct DOM access
               setTimeout(() => {
-                const inputElement = document.querySelector(`[data-field="firstName"][data-id="${rowId}"] input`);
-                if (inputElement) {
-                  (inputElement as HTMLElement).focus();
-                }
-              }, 50);
-            }, 10);
+                try {
+                  if (dataGridRef.current?.setCellFocus) {
+                    dataGridRef.current.setCellFocus(rowId, 'firstName');
+                  }
+                } catch {}
+              }, DELAY_SHORT);
+            }, DELAY_COMMIT);
           } else if (currentRowMode?.mode === GridRowModes.Edit) {
             // For other fields, commit current edit and move to next cell in the same row
             setRowModesModel(prev => ({
@@ -484,10 +511,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
             // Wait for the commit to complete before focusing the next cell
             setTimeout(() => {
               // If we're at the last field, move to the first field of the next row
-              if (enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1]) {
+              if (enterNextField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]) {
                 const nextRowId = getNextRowId(rowId, 'down');
-                setFocusedCell({ rowId: nextRowId, field: editableFields[0] });
-                handleCellEdit(nextRowId, editableFields[0]);
+                setFocusedCell({ rowId: nextRowId, field: EDITABLE_FIELDS[0] });
+                handleCellEdit(nextRowId, EDITABLE_FIELDS[0]);
               } else {
                 // Otherwise move to the next field in the same row
                 setFocusedCell({ rowId, field: enterNextField });
@@ -497,18 +524,22 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
               // Ensure the input field gets focus
               setTimeout(() => {
                 const targetField =
-                  enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1] ? editableFields[0] : enterNextField;
+                  enterNextField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]
+                    ? EDITABLE_FIELDS[0]
+                    : enterNextField;
                 const targetRowId =
-                  enterNextField === editableFields[0] && field === editableFields[editableFields.length - 1] ? getNextRowId(rowId, 'down') : rowId;
+                  enterNextField === EDITABLE_FIELDS[0] && field === EDITABLE_FIELDS[EDITABLE_FIELDS.length - 1]
+                    ? getNextRowId(rowId, 'down')
+                    : rowId;
 
-                const inputElement = document.querySelector(
-                  `[data-field="${targetField}"][data-id="${targetRowId}"] input, [data-field="${targetField}"][data-id="${targetRowId}"] .MuiSelect-select`
-                );
-                if (inputElement) {
-                  (inputElement as HTMLElement).focus();
-                }
-              }, 50);
-            }, 10);
+                // Use DataGrid API to focus instead of direct DOM access
+                try {
+                  if (dataGridRef.current?.setCellFocus) {
+                    dataGridRef.current.setCellFocus(targetRowId, targetField);
+                  }
+                } catch {}
+              }, DELAY_SHORT);
+            }, DELAY_COMMIT);
           } else {
             // Start editing
             handleCellEdit(rowId, field);
@@ -532,7 +563,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
           break;
       }
     },
-    [focusedCell, isKeyboardNavigationEnabled, rowModesModel, handleCellEdit, handleCellCommit, handleDeleteRow, editableFields]
+    [focusedCell, isKeyboardNavigationEnabled, rowModesModel, handleCellEdit, handleCellCommit, handleDeleteRow]
   );
 
   // Validation functions
@@ -847,6 +878,10 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   // ---------------------------------------------------- Asset Decommissioning -------------------------------------------
 
   const [rowsAssetDecom, setRowsAssetDecom] = useState<UsersRowType[]>(tempRowsAssetDecom);
+  // Sync ref after state declared to satisfy linter
+  useEffect(() => {
+    rowsRef.current = rowsAssetDecom;
+  }, [rowsAssetDecom]);
 
   const [newAssetDecomRowsCount, setNewAssetDecomRowsCount] = useState<number | string>(maxRowCount - tempRowsAssetDecom.length);
 
@@ -879,13 +914,12 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
 
       setRowsAssetDecom(prevRows => {
         const updatedRows = [...prevRows, ...newAssetDecomRows];
-        setNewAssetDecomRowsCount(maxRowCount - updatedRows.length);
 
         // Focus the first cell of the first new row after adding
         if (newAssetDecomRows.length > 0) {
           setTimeout(() => {
             const firstNewRowId = newAssetDecomRows[0].id;
-            setFocusedCell({ rowId: firstNewRowId, field: editableFields[0] });
+            setFocusedCell({ rowId: firstNewRowId, field: EDITABLE_FIELDS[0] });
 
             // Scroll to the new row
             if (dataGridRef.current) {
@@ -898,7 +932,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 console.error('Error scrolling to new row:', error);
               }
             }
-          }, 100);
+          }, DELAY_DEFAULT);
         }
 
         return updatedRows;
@@ -1392,7 +1426,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                 setTimeout(() => {
                   setFocusedCell({ rowId: params.id, field: 'workspace' });
                   handleCellEdit(params.id, 'workspace');
-                }, 200);
+                }, DELAY_LONG);
               }}
               onKeyDown={handleKeyboardNavigation}
               onFocus={() => handleCellFocus(params.id, params.field)}
@@ -1540,25 +1574,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     setFocusedCell({ rowId: nextRowId, field: 'email' });
                     handleCellEdit(nextRowId, 'email');
 
-                    // Directly focus the cell using DOM API
+                    // Focus via DataGrid api
                     setTimeout(() => {
                       try {
-                        const cell = document.querySelector(`[data-field="email"][data-id="${nextRowId}"]`);
-                        if (cell) {
-                          const input = cell.querySelector('input');
-                          if (input) {
-                            input.focus();
-                            input.click();
-                          } else {
-                            (cell as HTMLElement).click();
-                            (cell as HTMLElement).focus();
-                          }
+                        if (dataGridRef.current?.setCellFocus) {
+                          dataGridRef.current.setCellFocus(nextRowId, 'email');
                         }
-                      } catch (error) {
-                        console.error('Error focusing next cell:', error);
-                      }
-                    }, 50);
-                  }, 50);
+                      } catch {}
+                    }, DELAY_SHORT);
+                  }, DELAY_SHORT);
 
                   return;
                 }
@@ -1616,25 +1640,15 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                       [nextRowId]: { mode: GridRowModes.Edit, fieldToFocus: 'email' },
                     }));
 
-                    // Directly focus the cell using DOM API
+                    // Focus via DataGrid api
                     window.setTimeout(() => {
                       try {
-                        const cell = document.querySelector(`[data-field="email"][data-id="${nextRowId}"]`);
-                        if (cell) {
-                          const input = cell.querySelector('input');
-                          if (input) {
-                            input.focus();
-                            input.click();
-                          } else {
-                            (cell as HTMLElement).click();
-                            (cell as HTMLElement).focus();
-                          }
+                        if (dataGridRef.current?.setCellFocus) {
+                          dataGridRef.current.setCellFocus(nextRowId, 'email');
                         }
-                      } catch (error) {
-                        console.error('Error focusing next cell:', error);
-                      }
-                    }, 100);
-                  }, 100);
+                      } catch {}
+                    }, DELAY_DEFAULT);
+                  }, DELAY_DEFAULT);
                 } else {
                   handleKeyboardNavigation(event);
                 }
@@ -1822,7 +1836,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
   // Initialize keyboard navigation focus
   useEffect(() => {
     if (rowsAssetDecom.length > 0 && !focusedCell) {
-      setFocusedCell({ rowId: rowsAssetDecom[0].id, field: editableFields[0] });
+      setFocusedCell({ rowId: rowsAssetDecom[0].id, field: EDITABLE_FIELDS[0] });
     }
   }, [rowsAssetDecom, focusedCell]);
 
@@ -1917,7 +1931,7 @@ export const BulkCreationDrawer: FC<BulkUpdateDrawerProps> = ({
                     rowModesModel={rowModesModel}
                     onRowModesModelChange={setRowModesModel}
                     onCellClick={params => {
-                      if (editableFields.includes(params.field)) {
+                    if (EDITABLE_FIELDS.includes(params.field)) {
                         handleCellFocus(params.id, params.field);
                       }
                     }}
