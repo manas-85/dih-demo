@@ -53,10 +53,10 @@ import {
   CreateLocationResponse,
   EmptyFieldInfo,
   FieldsMapperWithInstance,
-  MediaFile,
 } from '@/types/location-types';
 import { LocationTypeAPI } from 'src/app/api/locations/types';
 import AddIcon from '@mui/icons-material/Add';
+import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
 
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { HttpStatusCode } from 'axios';

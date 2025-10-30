@@ -393,7 +393,7 @@ export function CustomNoResultOverlay() {
       </svg>
       <Box sx={{ mt: 1 }}>
         <Stack gap={0.5} alignItems='center'>
-          <Typography variant='h5'>Sorry, No results found</Typography>
+          <Typography variant='h5'>Sorry, no results found</Typography>
           <Typography variant='body2'>Try modifying your filters to find what you are looking for.</Typography>
         </Stack>
       </Box>

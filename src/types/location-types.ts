@@ -1,15 +1,8 @@
 // Location Types API Types
 
-import { Draft } from 'immer';
-import { useMounted } from '@/hooks/use-mounted';
-import { useUI } from '@/hooks/use-ui';
-import { UiContextType } from '@/providers/ui';
-import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
-import { useRouter } from '@/hooks/use-router';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { SearchQuerySkeleton } from '@/types/mui-grid-types';
+import { DropdownSelection, MediaFile as MediaFileInstance, FilterOperator, FilterOption } from '@/types/common';
 
 export interface LocationTypeCategory {
   id?: string;
@@ -29,6 +22,10 @@ export interface LocationType {
   categories: LocationTypeCategory[];
   createdAt: string;
   createdByName: string;
+}
+
+export interface MediaFile extends MediaFileInstance {
+  
 }
 
 export interface CreateLocationTypeRequest {
@@ -338,16 +335,6 @@ export interface GridColumn {
   filterField?: string;
 }
 
-export interface FilterOperator {
-  value: string;
-  label: string;
-}
-
-export interface FilterOption {
-  value: string;
-  label: string;
-}
-
 export interface CreateLocationRequest {
   locationCode?: string;
   locationTypeId?: string;
@@ -449,39 +436,8 @@ export interface LocationFieldResponse {
   dropdownSelections: DropdownSelection[];
 }
 
-export interface DropdownSelection {
-  id: string;
-  dropdownGroupValueId: string;
-  value: string;
-  displayText: string;
-  valueId?: string;
-  selectionOrder?: number;
-  isDeleted?: boolean;
-}
-
-export class MediaFile {
-  id?: string;
-  locationFieldTemplateId?: string;
-  locationFieldResponseId?: string;
-  fileName?: string;
-  fileSize?: number;
-  mimeType?: string;
-
-  storagePath?: string;
-  filePath?: string;
-  uploadedAt?: string;
-  uploadedBy?: string;
-
-  fileUrl?: string;
-  contentType?: string;
-  fileSizeBytes?: number;
-  sectionName?: string;
-  description?: string;
-  createdAt?: Date;
-
-  isDeleted?: boolean;
-  objectName?: string;
-}
+// LocationMediaFile is now using the shared MediaFile interface from common.ts
+// All properties are already defined in the common MediaFile interface
 
 export interface UpdateLocationRequest {
   id?: string;
@@ -803,6 +759,21 @@ export interface MediaItem {
   isPreviewable?: boolean;
   thumbnailUrl?: string;
   downloadUrl?: string;
+
+  isFolder?: boolean;
+
+  description?: null | string;
+
+  mediaSourceType?: null | string;
+  sourceType?: null | string;
+  fileTypeDisplay?: null | string;
+  canDelete?: boolean;
+  locationId?: string;
+  createdAt?: string;
+  updatedAt?: null;
+  createdBy?: string;
+  updatedBy?: null;
+  sortOrder?: number;
 }
 
 export class LocationUploadMediaRequestDTO {
@@ -810,16 +781,14 @@ export class LocationUploadMediaRequestDTO {
 }
 
 export interface UploadingFile {
-  objectName?:    string;
-  objectPath?:    string;
-  fileName?:      string;
-  contentType?:   string;
+  objectName?: string;
+  objectPath?: string;
+  fileName?: string;
+  contentType?: string;
   fileSizeBytes?: number;
-  folderId?:      string | null;
-  description?:   string;
+  folderId?: string | null;
+  description?: string;
 }
-
-
 
 export class LocationUploadMediaResponseDTO {
   totalFiles?: number;
@@ -840,7 +809,53 @@ export class FileResponse {
   error?: string;
 }
 
-
 export interface LocationDeleteMediaRequestDTO {
   mediaFileIds?: any[];
+}
+
+export interface LocationDeleteDirectoryResponseDTO {
+  totalFolders?: number;
+  deletedFoldersCount?: number;
+  totalDeletedFilesCount?: number;
+  deletedFolders?: DeletedFolder[];
+  errors?: string[];
+}
+
+export interface DeletedFolder {
+  folderId?: string;
+  folderName?: string;
+  deletedFilesCount?: number;
+  deletedSubfoldersCount?: number;
+}
+
+export interface LocationMediaDownloadResponseDTO {
+  fileStream?: string;
+  contentType?: string;
+  fileDownloadName?: string;
+  lastModified?: string;
+  entityTag?: EntityTag;
+  enableRangeProcessing?: boolean;
+}
+
+export interface EntityTag {
+  tag?: Tag;
+  isWeak?: boolean;
+}
+
+export interface Tag {
+  buffer?: string;
+  offset?: number;
+  length?: number;
+  value?: string;
+  hasValue?: boolean;
+}
+
+export interface PathHierarchyDTO {
+  path?: Path[];
+}
+
+export interface Path {
+  folderId?: string;
+  folderName?: string;
+  level?: number;
 }

@@ -85,7 +85,15 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { locationsApi } from '@/app/api/locations';
 import { SearchQuerySkeletonRequest } from '@/types/mui-grid-types';
-import { LocationMediaResponseDTO, MediaItem, UploadingFile, LocationDeleteMediaRequestDTO } from '@/types/location-types';
+import {
+  LocationMediaResponseDTO,
+  MediaItem,
+  UploadingFile,
+  LocationDeleteMediaRequestDTO,
+  LocationDeleteDirectoryResponseDTO,
+  GridFilterOptionsResponse,
+  PathHierarchyDTO,
+} from '@/types/location-types';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import { useTheme } from '@mui/material/styles';
@@ -98,6 +106,8 @@ import AdvancedFiltersPanel, {
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import env from '@/utils/environment';
 import { storageApi } from '@/app/api/storage';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import dayjs from "dayjs";
 
 type AppliedFilters = {
   //title: string[];
@@ -172,6 +182,7 @@ const Page = () => {
 
   // Server-side State Management
   const [mediaData, setMediaData] = useState<MediaItem[]>([]);
+  const [gridFilterOptions, setGridFilterOptions] = useState<GridFilterOptionsResponse | null>(null);
   const [isLoadingMedia, setIsLoadingMedia] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -182,6 +193,9 @@ const Page = () => {
   const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Hierarchy path state
+  const [hierarchyPath, setHierarchyPath] = useState<any>(null);
 
   // Use server-based mediaData when available, fallback to DocRows
   const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
@@ -337,8 +351,8 @@ const Page = () => {
   }, [storedDateFormat, storedTimeFormat]);
 
   /* const onInit = () => {
-        //console.log('lightGallery has been initialized');
-      }; */
+          //console.log('lightGallery has been initialized');
+        }; */
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -401,25 +415,6 @@ const Page = () => {
     setOpenAdvanceFilters(true); // Open the advanced filters panel
   };
 
-  const handleCloseAdvanceFilters = () => {
-    //setOnFilterClick(false);
-    setOpenAdvanceFilters(false);
-    if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
-      advancedFiltersPanelRef.current.resetTabValue();
-    }
-  };
-
-  const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-
-  const handleApplyFilters = (filters: any) => {
-    console.log('Applied Filters:', filters);
-    setAppliedFilters(filters);
-  };
-
   // Helper function to convert GridFilterModel to API FilterModel
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {
     return {
@@ -461,6 +456,25 @@ const Page = () => {
     } finally {
       setIsLoadingMedia(false);
     }
+  };
+
+  // Fetch media grid filter options
+  const fetchMediaGridFilterOptions = async () => {
+    try {
+      const response = await locationsApi.getMediaGridFilterOptions({ locationId });
+      console.log('Media Grid Filter Options Response:', response);
+      setGridFilterOptions(response);
+    } catch (error) {
+      console.error('Error fetching media grid filter options:', error);
+    }
+  };
+
+  // Function to get filterOptions for a column by matching field name
+  const getFilterOptions = (fieldName: string) => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOptions;
   };
 
   // Handle sort model changes
@@ -583,12 +597,17 @@ const Page = () => {
                       </div>
                     </Stack>
                   </NextLink>
-                ) : /* Case 2: Previewable Files - open in lightGallery */ params.row?.isPreviewable ? (
+                ) : /* Case 2: Previewable Files - open in lightGallery or new tab */ params.row?.isPreviewable ? (
                   <a
                     onClick={() => {
                       const galleryIndex = getGalleryIndex(params.row.id);
                       if (galleryIndex !== -1) {
+                        // File is in gallery (images/videos), open in LightGallery
                         lightGallery.current?.openGallery(galleryIndex);
+                      } else {
+                        // File not in gallery (PDF/SVG), open in new tab with proxy URL
+                        const proxyUrl = getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl);
+                        window.open(proxyUrl, '_blank');
                       }
                     }}
                     style={{ cursor: 'pointer' }}
@@ -613,7 +632,11 @@ const Page = () => {
                             justifyItems: 'center',
                           }}
                         >
-                          <img style={{ minHeight: '26px' }} src={params.row.thumbnailUrl || params.row.downloadUrl} alt='Centered Image' />
+                          <img
+                            style={{ minHeight: '26px', objectFit: 'cover' }}
+                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
+                            alt='Centered Image'
+                          />
                         </Stack>
                       </Box>
                       <div>
@@ -629,7 +652,7 @@ const Page = () => {
                     </Stack>
                   </a>
                 ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
-                  <NextLink href={params.row.downloadUrl} target='_blank'>
+                  <NextLink href={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)} target='_blank'>
                     <Stack alignItems='center' direction='row' spacing={2}>
                       <Box sx={{ minWidth: '40px', display: 'flex' }}>
                         {params.row.thumbnailUrl ? (
@@ -639,7 +662,7 @@ const Page = () => {
                               maxWidth: '40px',
                               objectFit: 'cover',
                             }}
-                            src={params.row.thumbnailUrl}
+                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
                             alt={params.value}
                           />
                         ) : (
@@ -670,6 +693,8 @@ const Page = () => {
         minWidth: 100,
         flex: 0.2,
         display: 'flex',
+        type: 'singleSelect',
+        valueOptions: getFilterOptions('fieldName'),
         renderHeader: () => {
           return (
             <>
@@ -691,6 +716,8 @@ const Page = () => {
         minWidth: 100,
         flex: 0.2,
         display: 'flex',
+        type: 'singleSelect',
+        valueOptions: getFilterOptions('createdBy'),
         renderHeader: () => {
           return (
             <>
@@ -749,11 +776,16 @@ const Page = () => {
           );
         },
         renderCell: (params: any) => (
+          
+          
           <>
             {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Box>{params.value ? formatCustomCompleteDate(new Date(params.value), storedDateFormat) : '--'}</Box>
+              <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
+               
+                {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
+              </Box>
             )}
           </>
         ),
@@ -793,7 +825,7 @@ const Page = () => {
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
     ],
-    [isLoadingMedia, storedDateFormat]
+    [isLoadingMedia, storedDateFormat, gridFilterOptions]
   );
   //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
 
@@ -822,6 +854,7 @@ const Page = () => {
   const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
   const [rowSelectionModel, setRowSelectionModel] = useState<(string | number)[]>([]);
   const [selectedRowIds, setSelectedRowIds] = useState<(string | number)[]>([]);
+  const [selectedGalleryItems, setSelectedGalleryItems] = useState<(string | number)[]>([]);
 
   const [dialogOpen, setdialogOpen] = useState(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
@@ -860,15 +893,31 @@ const Page = () => {
         : customFilteredRows.filter(item => item.type === selectedChip);
 
   // Create dynamic elements array for LightGallery - only previewable items
+  // Exclude PDF and SVG files as LightGallery doesn't support them
   const dynamicEl = filteredData
-    .filter((item: any) => item.isPreviewable === true)
-    .map((item: any, index: number) => ({
-      src: item.downloadUrl || item.thumbnailUrl || item.galleryImg || '', // Full-size image/video URL
-      thumb: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '', // Thumbnail for preview
-      subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
-      id: item.id,
-      galleryIndex: index, // Store the index for opening gallery
-    }));
+    .filter((item: any) => {
+      if (!item.isPreviewable) return false;
+
+      // Get file extension from fileName or downloadUrl
+      const fileName = item.fileName || item.downloadUrl || '';
+      const fileExtension = fileName.split('.').pop()?.toLowerCase();
+
+      // Exclude PDF and SVG files from LightGallery
+      const unsupportedTypes = ['pdf', 'svg'];
+      return !unsupportedTypes.includes(fileExtension || '');
+    })
+    .map((item: any, index: number) => {
+      const srcUrl = item.downloadUrl || item.thumbnailUrl || item.galleryImg || '';
+      const thumbUrl = item.thumbnailUrl || item.downloadUrl || item.galleryImg || '';
+
+      return {
+        src: getProxyImageUrlFromParts(environmentPassing, srcUrl), // Full-size image/video URL with auth
+        thumb: getProxyImageUrlFromParts(environmentPassing, thumbUrl), // Thumbnail for preview with auth
+        subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
+        id: item.id,
+        galleryIndex: index, // Store the index for opening gallery
+      };
+    });
 
   // Helper function to get gallery index for a specific item
   const getGalleryIndex = (itemId: string | number) => {
@@ -1057,62 +1106,114 @@ const Page = () => {
     fetchMediaData,
   ]);
 
-  // Function to download single file
+  // Function to download single file or folder
   const handleDownloadSingleFile = useCallback(
-    (fileId: string): void => {
-      // Find the file in mediaData or DocRows
-      const file = mediaData.find(item => String(item.id) === String(fileId)) || DocRows.find(item => String(item.id) === String(fileId));
+    async (fileId: string): Promise<void> => {
+      // Find the file/folder in mediaData or DocRows
+      const item = mediaData.find(item => String(item.id) === String(fileId)) || DocRows.find(item => String(item.id) === String(fileId));
 
-      if (!file) {
-        showSnackbar('error', 'File not found');
+      if (!item) {
+        showSnackbar('error', 'Item not found');
         return;
       }
 
-      // Get download URL - from MediaItem or fallback to DocRows structure
-      const downloadUrl = (file as any).downloadUrl || (file as any).galleryImg;
+      // Check if it's a folder
+      const isFolder = (item as any).isFolder === true;
 
-      if (!downloadUrl) {
-        showSnackbar('error', 'Download URL not available for this file');
-        return;
+      if (isFolder) {
+        // Handle folder download using API
+        try {
+          showSnackbar('info', 'Preparing folder download...');
+
+          const response = await locationsApi.LocationMediaDownload(
+            undefined, // no file IDs for folder download
+            fileId, // folder ID
+            locationId
+          );
+
+          // The response should be a blob, trigger download
+          const blob = response as any; // The API returns blob due to responseType: 'blob'
+          const url = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${(item as any).fileName || 'folder'}.zip`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+
+          showSnackbar('success', 'Folder downloaded successfully');
+        } catch (error) {
+          console.error('Error downloading folder:', error);
+          showSnackbar('error', 'Failed to download folder');
+        }
+      } else {
+        // Handle individual file download
+        const downloadUrl = (item as any).downloadUrl || (item as any).galleryImg;
+
+        if (!downloadUrl) {
+          showSnackbar('error', 'Download URL not available for this file');
+          return;
+        }
+
+        // Create a temporary anchor element to trigger download
+        const link = document.createElement('a');
+        link.href = getProxyImageUrlFromParts(environmentPassing, downloadUrl);
+        link.download = (item as any).fileName || (item as any).title || 'download';
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showSnackbar('success', 'File downloaded successfully');
       }
-
-      // Create a temporary anchor element to trigger download
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = (file as any).fileName || (file as any).title || 'download';
-      link.target = '_blank';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      showSnackbar('success', 'File downloaded successfully');
     },
-    [mediaData, showSnackbar]
+    [mediaData, showSnackbar, locationId]
   );
 
-  // Function to delete single file
+  // Function to delete single file or folder
   const handleDeleteSingleFile = useCallback(async (): Promise<void> => {
     if (!selectedFileIdForDeletion) {
-      showSnackbar('warning', 'No file selected for deletion.');
+      showSnackbar('warning', 'No item selected for deletion.');
+      return;
+    }
+
+    // Find the selected item in mediaData to check if it's a folder or file
+    const selectedItem = mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion));
+
+    if (!selectedItem) {
+      showSnackbar('error', 'Item not found.');
       return;
     }
 
     setIsLoadingMedia(true);
     try {
-      const request: LocationDeleteMediaRequestDTO = {
-        mediaFileIds: [selectedFileIdForDeletion],
-      };
+      if ((selectedItem as any).isFolder === true) {
+        // Delete folder
+        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(locationId, selectedFileIdForDeletion);
 
-      const response = await locationsApi.DeleteLocationMedia(request, locationId);
-
-      // Check if there are errors in the response
-      if (response?.errors && response.errors.length > 0) {
-        // Concatenate all error messages
-        const errorMessage = response.errors.join(', ');
-        showSnackbar('error', errorMessage);
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          showSnackbar('success', 'Folder deleted successfully');
+        }
       } else {
-        // Success case - no errors
-        showSnackbar('success', 'File deleted successfully');
+        // Delete file
+        const request: LocationDeleteMediaRequestDTO = {
+          mediaFileIds: [selectedFileIdForDeletion],
+        };
+
+        const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          showSnackbar('success', 'File deleted successfully');
+        }
       }
 
       setDialogOpen(false);
@@ -1128,41 +1229,82 @@ const Page = () => {
       };
       await fetchMediaData(refreshRequest, locationId, locationFolderId);
     } catch (error) {
-      console.error('❌ Error deleting file:', error);
-      showSnackbar('error', 'Failed to delete file. Please try again.');
+      console.error('❌ Error deleting item:', error);
+      showSnackbar('error', 'Failed to delete item. Please try again.');
     } finally {
       setIsLoadingMedia(false);
     }
-  }, [selectedFileIdForDeletion, locationId, showSnackbar, currentPage, pageSize, sortModel, filterModel, searchQuery, locationFolderId, fetchMediaData]);
+  }, [
+    selectedFileIdForDeletion,
+    locationId,
+    mediaData,
+    showSnackbar,
+    currentPage,
+    pageSize,
+    sortModel,
+    filterModel,
+    searchQuery,
+    locationFolderId,
+    fetchMediaData,
+  ]);
 
-  // Function to delete multiple files (bulk delete)
+  // Function to delete multiple files and/or folders (bulk delete)
   const handleDeleteMultipleFiles = useCallback(async (): Promise<void> => {
     // Determine which IDs to use based on the view (grid or gallery)
     const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
 
     if (idsToDelete.length === 0) {
-      showSnackbar('warning', 'No files selected for deletion.');
+      showSnackbar('warning', 'No items selected for deletion.');
+      return;
+    }
+
+    // Find the selected items in mediaData to check if they are folders or files
+    const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+
+    // Separate folders and files
+    const folderIds = selectedItems.filter((item: any) => item.isFolder === true).map((item: any) => String(item.id));
+
+    const fileIds = selectedItems.filter((item: any) => item.isFolder !== true).map((item: any) => String(item.id));
+
+    // Validation: Cannot delete both folders and files simultaneously
+    if (folderIds.length > 0 && fileIds.length > 0) {
+      showSnackbar('error', 'Cannot delete Media and Folder simultaneously');
       return;
     }
 
     setIsLoadingMedia(true);
     try {
-      const request: LocationDeleteMediaRequestDTO = {
-        mediaFileIds: idsToDelete.map(id => String(id)),
-      };
+      if (folderIds.length > 0) {
+        // Delete folders
+        const folderIdsString = folderIds.join(',');
+        const response: LocationDeleteDirectoryResponseDTO = await locationsApi.DeleteDirectoryMedia(locationId, folderIdsString);
 
-      const response = await locationsApi.DeleteLocationMedia(request, locationId);
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          const folderCount = folderIds.length;
+          const successMessage = folderCount === 1 ? 'Folder deleted successfully' : 'Folders deleted successfully';
+          showSnackbar('success', successMessage);
+        }
+      } else if (fileIds.length > 0) {
+        // Delete files
+        const request: LocationDeleteMediaRequestDTO = {
+          mediaFileIds: fileIds,
+        };
 
-      // Check if there are errors in the response
-      if (response?.errors && response.errors.length > 0) {
-        // Concatenate all error messages
-        const errorMessage = response.errors.join(', ');
-        showSnackbar('error', errorMessage);
-      } else {
-        // Success case - no errors
-        const fileCount = idsToDelete.length;
-        const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
-        showSnackbar('success', successMessage);
+        const response = await locationsApi.DeleteLocationMedia(request, locationId);
+
+        // Check if there are errors in the response
+        if (response?.errors && response.errors.length > 0) {
+          const errorMessage = response.errors.join(', ');
+          showSnackbar('error', errorMessage);
+        } else {
+          const fileCount = fileIds.length;
+          const successMessage = fileCount === 1 ? 'File deleted successfully' : 'Files deleted successfully';
+          showSnackbar('success', successMessage);
+        }
       }
 
       setFolderDialogOpen(false);
@@ -1181,8 +1323,8 @@ const Page = () => {
       };
       await fetchMediaData(refreshRequest, locationId, locationFolderId);
     } catch (error) {
-      console.error('❌ Error deleting files:', error);
-      showSnackbar('error', 'Failed to delete files. Please try again.');
+      console.error('❌ Error deleting items:', error);
+      showSnackbar('error', 'Failed to delete items. Please try again.');
     } finally {
       setIsLoadingMedia(false);
     }
@@ -1191,6 +1333,7 @@ const Page = () => {
     selectedRowIds,
     switchView,
     locationId,
+    mediaData,
     showSnackbar,
     currentPage,
     pageSize,
@@ -1270,7 +1413,7 @@ const Page = () => {
   };
 
   const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
-  const [selectedGalleryItems, setSelectedGalleryItems] = useState<(string | number)[]>([]);
+
   const [isAllSelected, setAllSelected] = useState<boolean>(false);
 
   const handleSelectAll = () => {
@@ -1314,6 +1457,12 @@ const Page = () => {
     setRowSelectionModel([]);
   };
 
+  // Search functionality handler for grid view
+  const handleSearchSubmit = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    setCurrentPage(1); // Reset to first page when search is triggered
+  };
+
   // Grid View Search Filter Start
 
   const queryRef = useRef<HTMLInputElement | null>(null);
@@ -1339,9 +1488,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png', // Icon/thumbnail
+            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -1359,9 +1508,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: item.thumbnailUrl || item.img || '/assets/icons/file-icon.png',
+            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: item.thumbnailUrl || item.downloadUrl || item.galleryImg || '',
+            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -1436,6 +1585,30 @@ const Page = () => {
     setInitialProject(projectArray);
     setInitialUploadedBy(uploadedByArray);
   }, []);
+
+  // Fetch hierarchy path and filter options on component mount (only once)
+  useEffect(() => {
+    const fetchHierarchyPath = async () => {
+      try {
+        const response = (await locationsApi.GetHierarchyMediaPath(locationId, locationFolderId)) as PathHierarchyDTO;
+        setHierarchyPath(response);
+        console.log('Hierarchy Path Response:', response);
+        const folderName = response?.path[response?.path?.length - 1]?.folderName;
+        setFolderName(folderName);
+      } catch (error) {
+        console.error('❌ Error fetching hierarchy path:', error);
+      }
+    };
+
+    if (locationId && locationFolderId) {
+      fetchHierarchyPath();
+    }
+
+    // Fetch filter options
+    if (locationId) {
+      fetchMediaGridFilterOptions();
+    }
+  }, []); // Empty dependency array ensures this runs only once on mount
 
   // Fetch media data when pagination, sorting, or filtering changes
   useEffect(() => {
@@ -1516,7 +1689,7 @@ const Page = () => {
                       textDecoration: 'none !important',
                     }}
                   >
-                    Projects
+                    {folderName}
                   </Link>
                 </Breadcrumbs>
               )}
@@ -1601,36 +1774,7 @@ const Page = () => {
         </Grid>
       </Grid>
 
-      {/* <Box pb={2}>
-        {loading ? (
-          <Skeleton
-            animation="wave"
-            variant="rounded"
-            width={200}
-            height={20}
-          />
-        ) : (
-          <Breadcrumbs separator={<NavigateNextIcon fontSize="small" />}>
-            <Link
-              color="text.primary"
-              component={RouterLink}
-              href={paths.dashboard.locations.documents.index}
-              variant="body1"
-            >
-              Media
-            </Link>
-            <Link
-              color="text.primary"
-              variant="subtitle1"
-              sx={{
-                textDecoration: 'none !important',
-              }}
-            >
-              Projects
-            </Link>
-          </Breadcrumbs>
-        )}
-      </Box> */}
+      {}
       {!switchView ? (
         <Card>
           <div style={{ height: tabletSize ? 'calc(100vh - 274px)' : 'calc(100vh - 176px)' }}>
@@ -1677,15 +1821,23 @@ const Page = () => {
                   anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
                   placement: 'bottom-end',
                 },
+                noRowsOverlay: {
+                  text: 'Sorry, no results found.',
+                  description: 'Try modifying your filters to find what you are looking for.',
+                },
+                noResultsOverlay: {
+                  text: 'Sorry, no results found.',
+                  description: 'Try modifying your filters to find what you are looking for.',
+                },
                 toolbar: {
                   setFilterButtonEl,
                   setColumnsButtonEl,
                   setFilterActive,
                   loadingState: loading,
                   showCreateButton: true,
-                  showFilterButton: false,
+                  showFilterButton: true,
                   onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
+                  showCustomFilterButton: false,
                   appliedFilterCount, // Use memoized filter count here
                   resetFilters,
                   buttonText: 'Create Folder',
@@ -1694,6 +1846,12 @@ const Page = () => {
                   RowSelectionModel: rowSelectionModel.length > 0,
                   showEllipsisMenuButton: false,
                   showEllipsisButton: false,
+
+                  // Search functionality props
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search by Field and Uploaded By',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: handleSearchSubmit,
                   menuItems: [
                     {
                       text: 'Change Status',
@@ -1711,8 +1869,60 @@ const Page = () => {
                     },
                   ],
                   showDownloadButton: true,
-                  onDownloadButtonClick: () => {
-                    showSnackbar('success', 'The selected file(s) downloaded successfully.');
+                  onDownloadButtonClick: async () => {
+                    // Get selected IDs based on view mode
+                    const selectedIds = switchView ? selectedGalleryItems : selectedRowIds;
+
+                    if (selectedIds.length === 0) {
+                      showSnackbar('error', 'Please select files or folders to download');
+                      return;
+                    }
+
+                    try {
+                      showSnackbar('info', 'Preparing download...');
+
+                      // Filter selected items to separate files and folders
+                      const selectedItems = mediaData.filter((item: MediaItem) => selectedIds.includes(item.id as string | number));
+
+                      const folderIds = selectedItems.filter((item: any) => item.isFolder === true).map((item: any) => item.id);
+
+                      const fileIds = selectedItems.filter((item: any) => item.isFolder !== true).map((item: any) => item.id);
+
+                      // Convert arrays to comma-separated strings
+                      const folderIdsString = folderIds.length > 0 ? folderIds.join(',') : undefined;
+                      const fileIdsString = fileIds.length > 0 ? fileIds.join(',') : undefined;
+
+                      // Call the download API with both file and folder IDs
+                      const response = await locationsApi.LocationMediaDownload(fileIdsString, folderIdsString, locationId);
+
+                      // The response should be a blob, trigger download
+                      const blob = response as any;
+                      const url = window.URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+
+                      // Generate filename based on selection
+                      const totalCount = selectedIds.length;
+                      link.download = `${locationCode}_${totalCount}_items.zip`;
+
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      window.URL.revokeObjectURL(url);
+
+                      showSnackbar('success', `${totalCount} ${totalCount === 1 ? 'item' : 'items'} downloaded successfully.`);
+
+                      // Clear selection after download
+                      if (switchView) {
+                        setSelectedGalleryItems([]);
+                      } else {
+                        setSelectedRowIds([]);
+                        setRowSelectionModel([]);
+                      }
+                    } catch (error) {
+                      console.error('Error downloading items:', error);
+                      showSnackbar('error', 'Failed to download items');
+                    }
                   },
                   onTrashButtonClick: () => {
                     setFolderDialogOpen(true);
@@ -2145,7 +2355,12 @@ const Page = () => {
                           onImageClick={() => {
                             const galleryIndex = getGalleryIndex(data.id);
                             if (galleryIndex !== -1) {
+                              // File is in gallery (images/videos), open in LightGallery
                               lightGallery.current?.openGallery(galleryIndex);
+                            } else {
+                              // File not in gallery (PDF/SVG), open in new tab with proxy URL
+                              const proxyUrl = getProxyImageUrlFromParts(environmentPassing, data.downloadUrl);
+                              window.open(proxyUrl, '_blank');
                             }
                           }}
                           onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
@@ -2164,7 +2379,7 @@ const Page = () => {
                   fontSize: '14px',
                 }}
               >
-                <CustomNoRowsOverlay />
+                <CustomNoRowsOverlay text='Sorry, no results found.' description='Try modifying your filters to find what you are looking for.' />
               </Stack>
             )}
           </Scrollbar>
@@ -2196,6 +2411,7 @@ const Page = () => {
             handleClose();
             setDialogOpen(true);
           }}
+          disabled={selectedFileIdForDeletion ? !mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.canDelete : false}
         >
           Delete
         </MenuItem>
@@ -2217,6 +2433,7 @@ const Page = () => {
             cardMenuClose();
             setDialogOpen(true);
           }}
+          disabled={selectedFileIdForDeletion ? !mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.canDelete : false}
         >
           Delete
         </MenuItem>
@@ -2227,8 +2444,16 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={'Delete File?'}
-        content={'Are you sure you want to delete the selected file?'}
+        title={
+          selectedFileIdForDeletion && mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.isFolder
+            ? 'Delete Folder?'
+            : 'Delete File?'
+        }
+        content={
+          selectedFileIdForDeletion && mediaData.find((item: MediaItem) => String(item.id) === String(selectedFileIdForDeletion))?.isFolder
+            ? 'Are you sure you want to delete the selected folder?'
+            : 'Are you sure you want to delete the selected file?'
+        }
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -2243,14 +2468,44 @@ const Page = () => {
         onClose={handleDialogClose}
         icon={faTrash}
         iconBackgroundColor='#FF1100'
-        title={(switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1 ? 'Delete Files?' : 'Delete File?'}
-        content={
-          (switchView ? selectedGalleryItems.length : selectedRowIds.length) > 1
-            ? 'Are you sure you want to delete the selected files?'
-            : 'Are you sure you want to delete the selected file?'
-        }
-        button1Text={'No'}
-        button2Text={'Yes'}
+        title={(() => {
+          const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+          const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+          const hasFolder = selectedItems.some((item: any) => item.isFolder === true);
+          const hasFile = selectedItems.some((item: any) => item.isFolder !== true);
+
+          if (hasFolder && hasFile) return 'Delete Items?';
+          if (hasFolder) return idsToDelete.length > 1 ? 'Delete Folders?' : 'Delete Folder?';
+          return idsToDelete.length > 1 ? 'Delete Files?' : 'Delete File?';
+        })()}
+        content={(() => {
+          const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+          const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+          const hasFolder = selectedItems.some((item: any) => item.isFolder === true);
+          const hasFile = selectedItems.some((item: any) => item.isFolder !== true);
+          const hasNonDeletable = selectedItems.some((item: any) => item.canDelete === false);
+
+          if (hasNonDeletable) {
+            return 'Some of the selected folders/files cannot be deleted. Please review your selection and try again.';
+          }
+
+          if (hasFolder && hasFile) return 'Are you sure you want to delete the selected items?';
+          if (hasFolder)
+            return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected folders?' : 'Are you sure you want to delete the selected folder?';
+          return idsToDelete.length > 1 ? 'Are you sure you want to delete the selected files?' : 'Are you sure you want to delete the selected file?';
+        })()}
+        button1Text={(() => {
+          const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+          const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+          const hasNonDeletable = selectedItems.some((item: any) => item.canDelete === false);
+          return hasNonDeletable ? 'OK' : 'No';
+        })()}
+        button2Text={(() => {
+          const idsToDelete = switchView ? selectedGalleryItems : selectedRowIds;
+          const selectedItems = mediaData.filter((item: MediaItem) => idsToDelete.includes(item.id as string | number));
+          const hasNonDeletable = selectedItems.some((item: any) => item.canDelete === false);
+          return hasNonDeletable ? undefined : 'Yes';
+        })()}
         Button1={() => {
           setFolderDialogOpen(false);
         }}
@@ -2290,7 +2545,7 @@ const Page = () => {
                     textDecoration: 'none !important',
                   }}
                 >
-                  Projects
+                  {folderName}
                 </Link>
               </Breadcrumbs>
             </Box>
@@ -2476,7 +2731,7 @@ const Page = () => {
                     textDecoration: 'none !important',
                   }}
                 >
-                  Projects
+                  {folderName}
                 </Link>
               </Breadcrumbs>
             </Box>
@@ -2499,17 +2754,7 @@ const Page = () => {
           </>
         }
       />
-      {/* Use the AdvancedFiltersPanel component */}
-      <AdvancedFiltersPanel
-        ref={advancedFiltersPanelRef}
-        open={openAdvanceFilters}
-        onClose={handleCloseAdvanceFilters}
-        onApplyFilters={handleApplyFilters}
-        filterCategories={filterCategories}
-        onDockChange={handleDockChange}
-        handleDateChange={handleDateChange}
-        appliedFilters={appliedFilters}
-      />
+
       <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl}></LightGallery>
     </>
   );
