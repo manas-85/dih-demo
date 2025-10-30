@@ -21,7 +21,7 @@ export interface LocationOption {
 }
 
 export interface PriorityOption {
-  id: string;
+  id: string | number;
   name: string;
   color?: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
 }
@@ -91,10 +91,16 @@ export interface TicketTypeConfiguration {
 }
 
 // Field response interface for dynamic fields
+export interface DropdownSelection {
+  value: string | number;
+}
+
 export interface FieldResponse {
-  fieldId: string;
-  value: any;
+  fieldTemplateId?: string; // API expects fieldTemplateId
+  fieldId?: string; // kept for internal mapping
   fieldName?: string;
+  value?: string | number | boolean | null;
+  dropdownSelections?: DropdownSelection[];
 }
 
 // Main ticket creation DTO
@@ -154,7 +160,9 @@ export interface TicketCreationFormState {
   workflowOptions: string[];
   assigneesOptions: AssigneeOption[];
   locationsOptions: string[];
+  locationOptions?: LocationOption[];
   priorities: string[];
+  priorityOptions?: PriorityOption[];
   
   // Configuration
   ticketTypeConfiguration: TicketTypeConfiguration | null;

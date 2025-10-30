@@ -99,13 +99,17 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
   };
 
   // Handle field change for dynamic fields
-  const handleFieldChange = (fieldId: string, value: any) => {
-    updateFormState({
+  const handleFieldChange = (fieldId: string, value: any, opts?: { isSummary?: boolean }) => {
+    const updates: any = {
       dynamicFieldValues: {
         ...formState.dynamicFieldValues,
         [fieldId]: value,
       },
-    });
+    };
+    if (opts?.isSummary) {
+      updates.isDescriptionValue = value;
+    }
+    updateFormState(updates);
   };
 
   // Handle successful ticket creation
@@ -140,6 +144,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
         generateAvatarInitials={generateAvatarInitials}
         mapPriorityColor={mapPriorityColor}
         avatarBackgroundColors={avatarBackgroundColors}
+            updateFormState={updateFormState}
       />
     ));
   };
@@ -218,7 +223,6 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
                 <TableRow>
                   <TableCell>
                     Workflow
-                    <sup className='required-asterisk'>*</sup>
                   </TableCell>
                   <TableCell>
                     <Autocomplete
@@ -241,7 +245,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
                       ChipProps={{
                         size: 'small',
                       }}
-                      renderInput={params => <TextField {...params} fullWidth placeholder='Select Workflow' required />}
+                      renderInput={params => <TextField {...params} fullWidth placeholder='Select Workflow' />}
                     />
                   </TableCell>
                 </TableRow>

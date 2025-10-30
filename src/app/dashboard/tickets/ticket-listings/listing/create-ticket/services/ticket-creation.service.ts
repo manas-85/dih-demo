@@ -117,7 +117,7 @@ export class TicketCreationService {
   /**
    * Fetches available priorities
    */
-  public static async fetchPriorities(): Promise<string[]> {
+  public static async fetchPriorities(): Promise<{ id: string | number; name: string }[]> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting priorities...');
@@ -145,16 +145,32 @@ export class TicketCreationService {
                 ? data.result
                 : [];
 
-        const names = items
-          .map((priority: any) => priority?.name ?? priority?.priorityName ?? (typeof priority === 'string' ? priority : ''))
-          .filter((name: any) => typeof name === 'string' && name.length > 0);
+        const mapped = items
+          .map((p: any) => ({
+            id: (p?.priorityId ?? p?.id ?? p?.sortOrder) as string | number,
+            name: (p?.name ?? p?.priorityName ?? (typeof p === 'string' ? p : '')) as string,
+          }))
+          .filter((x: any) => x.name);
 
-        const result = names.length > 0 ? names : ['Low', 'Medium', 'High', 'Critical'];
+        // Fallback with known priorities and ids
+        const result = mapped.length > 0
+          ? mapped
+          : [
+              { id: 1, name: 'Low' },
+              { id: 2, name: 'Medium' },
+              { id: 3, name: 'High' },
+              { id: 4, name: 'Critical' },
+            ];
         resolve(result);
       } catch (error) {
         console.error('Error fetching priorities:', error);
-        // Return fallback priorities instead of rejecting
-        resolve(['Low', 'Medium', 'High', 'Critical']);
+        // Fallback priorities with ids
+        resolve([
+          { id: 1, name: 'Low' },
+          { id: 2, name: 'Medium' },
+          { id: 3, name: 'High' },
+          { id: 4, name: 'Critical' },
+        ]);
       }
     });
   }
@@ -214,7 +230,7 @@ export class TicketCreationService {
   /**
    * Fetches available locations with search functionality
    */
-  public static async fetchLocations(search: string = '', skip: number = 0, take: number = 10): Promise<string[]> {
+  public static async fetchLocations(search: string = '', skip: number = 0, take: number = 10): Promise<{ id: string; name: string }[]> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Getting locations...');
@@ -248,8 +264,11 @@ export class TicketCreationService {
                 : [];
 
         const locations = items
-          .map((location: any) => location?.name ?? location?.displayName ?? location?.locationId ?? location?.code ?? '')
-          .filter((name: any) => typeof name === 'string' && name.length > 0);
+          .map((l: any) => ({
+            id: String(l?.id ?? l?.locationId ?? l?.ulid ?? l?.guid ?? l?.code ?? ''),
+            name: String(l?.name ?? l?.displayName ?? l?.code ?? l?.locationId ?? ''),
+          }))
+          .filter((x: any) => x.id && x.name);
 
         resolve(locations);
       } catch (error) {
@@ -326,7 +345,10 @@ export class TicketCreationService {
   /**
    * Uploads files for ticket attachments
    */
-  public static async uploadFiles(files: File[]): Promise<string[]> {
+  public static async uploadFiles(
+    files: File[],
+    onProgress?: (percent: number) => void
+  ): Promise<string[]> {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Uploading files...');
@@ -347,6 +369,11 @@ export class TicketCreationService {
               headers: {
                 ...getHeaders(),
                 'Content-Type': 'multipart/form-data',
+              },
+              onUploadProgress: (evt) => {
+                if (!onProgress || !evt.total) return;
+                const percent = Math.min(100, Math.round((evt.loaded * 100) / evt.total));
+                onProgress(percent);
               },
             })
           );

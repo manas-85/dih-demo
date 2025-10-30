@@ -101,12 +101,14 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         ticketTypesLoading: false 
       });
 
-      // Fetch priorities
+      // Fetch priorities (ids + names). Keep names for UI, store options for DTO mapping
       updateFormState({ prioritiesLoading: true });
-      const priorities = await TicketCreationService.fetchPriorities();
+      const priorityOptions = await TicketCreationService.fetchPriorities();
+      const priorityNames = priorityOptions.map(p => p.name);
       updateFormState({ 
-        priorities,
-        priority: priorities.length > 0 ? priorities[0] : '',
+        priorities: priorityNames,
+        priorityOptions,
+        priority: priorityNames.length > 0 ? priorityNames[0] : '',
         prioritiesLoading: false 
       });
 
@@ -153,7 +155,8 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       updateFormState({ locationsLoading: true });
       const locations = await TicketCreationService.fetchLocations(search, 0, 10);
       updateFormState({ 
-        locationsOptions: locations,
+        locationsOptions: locations.map(l => l.name),
+        locationOptions: locations,
         locationsLoading: false 
       });
     } catch (error) {
@@ -241,12 +244,22 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
   /**
    * Starts file upload progress simulation
    */
-  const startUploadProgress = useCallback(() => {
-    updateFormState({ 
-      progress: 0,
-      showProgress: true 
-    });
-  }, [updateFormState]);
+  const startUploadProgress = useCallback(async () => {
+    try {
+      updateFormState({ progress: 0, showProgress: true, isUploadDocumentComplete: false });
+      await TicketCreationService.uploadFiles(formState.files, (percent: number) => {
+        updateFormState({ progress: percent, showProgress: true });
+      });
+      updateFormState({ progress: 100, isUploadDocumentComplete: true });
+      // Optionally hide progress after short delay
+      setTimeout(() => updateFormState({ showProgress: false }), 800);
+      enqueueSnackbar('success', 'Files uploaded');
+    } catch (e) {
+      console.error('Upload error', e);
+      enqueueSnackbar('error', 'Failed to upload files');
+      updateFormState({ showProgress: false });
+    }
+  }, [formState.files, updateFormState, enqueueSnackbar]);
 
   /**
    * Creates the ticket

@@ -25,16 +25,22 @@ export class TicketCreationDto {
   public createApiPayload(): CreateTicketDto {
     const fieldResponses = this.buildFieldResponses();
     
+    // Resolve formConfigurationId from selected workflow if available
+    const workflows = this.formState.ticketTypeConfiguration?.availableWorkflows || [];
+    const selectedWorkflowName = this.formState.selectedTicketForm?.[0] || '';
+    const selectedWorkflowId = workflows.find(w => (w.name || w.formName)?.toLowerCase() === selectedWorkflowName?.toLowerCase())?.id;
+
     return {
       ticketTypeId: this.formState.selectedTicketTypeId || undefined,
-      formConfigurationId: undefined, // Will be set based on workflow if needed
+      formConfigurationId: selectedWorkflowId || undefined,
       summary: this.formState.isDescriptionValue || '',
-      plannedDate: this.formState.isStartDate ? new Date(this.formState.isStartDate).toISOString() : null,
+      plannedDate: this.normalizeToIsoString(this.formState.isStartDate) || null,
       allowTicketLinking: false,
       fieldResponses,
-      assigneeIds: this.extractAssigneeIds(),
-      locationIds: this.extractLocationIds(),
-      mediaFiles: this.formState.files || [],
+      // Root-level arrays are optional on backend sample; send empty to avoid mismatches
+      assigneeIds: [],
+      locationIds: [],
+      mediaFiles: [],
     };
   }
 
@@ -51,10 +57,7 @@ export class TicketCreationDto {
       fieldErrors.ticketType = 'Please select a ticket type';
     }
 
-    if (!this.formState.selectedTicketForm[0]) {
-      errors.push('Workflow is required');
-      fieldErrors.workflow = 'Please select a workflow';
-    }
+    // Workflow is optional as per current requirement
 
     // Dynamic field validation
     const dynamicFieldValidation = this.validateDynamicFields();
@@ -161,14 +164,33 @@ export class TicketCreationDto {
     }
 
     this.formState.ticketTypeConfiguration.configuredFields.forEach((field: ConfiguredField) => {
-      const value = this.getFieldValue(field);
-      
-      if (value !== null && value !== undefined && value !== '') {
-        responses.push({
-          fieldId: field.id,
-          fieldName: field.fieldName,
-          value: this.formatFieldValue(field, value),
-        });
+      const rawValue = this.getFieldValue(field);
+
+      const fieldResponse: FieldResponse = {
+        fieldTemplateId: field.id,
+        fieldName: field.fieldName,
+        value: null,
+      };
+
+      const dataType = field.dataTypeName.toLowerCase();
+      const isDropdown = dataType === 'dropdown' || dataType === 'multiselect';
+
+      if (isDropdown) {
+        // Build dropdownSelections from selected values
+        const selections: string[] = this.extractDropdownSelections(field, rawValue);
+        if (selections.length > 0) {
+          fieldResponse.dropdownSelections = selections.map(v => ({ value: String(v) }));
+        }
+      } else {
+        const formatted = this.formatFieldValue(field, rawValue);
+        if (formatted !== null && formatted !== undefined && formatted !== '') {
+          fieldResponse.value = formatted as any;
+        }
+      }
+
+      // Only push if we have either a value or dropdown selections
+      if (fieldResponse.value !== null || (fieldResponse.dropdownSelections && fieldResponse.dropdownSelections.length > 0)) {
+        responses.push(fieldResponse);
       }
     });
 
@@ -218,10 +240,10 @@ export class TicketCreationDto {
   private formatFieldValue(field: ConfiguredField, value: any): any {
     switch (field.dataTypeName.toLowerCase()) {
       case 'date':
-        return value instanceof Date ? value.toISOString().split('T')[0] : value;
+        return this.normalizeToIsoString(value, { dateOnly: true });
       
       case 'datetime':
-        return value instanceof Date ? value.toISOString() : value;
+        return this.normalizeToIsoString(value);
       
       case 'number':
         return typeof value === 'string' ? parseFloat(value) : value;
@@ -230,11 +252,102 @@ export class TicketCreationDto {
         return Boolean(value);
       
       case 'multiselect':
-        return Array.isArray(value) ? value : [value];
+        // handled as dropdownSelections
+        return null;
       
       default:
-        return value;
+        return typeof value === 'object' && value !== null
+          ? String(value)
+          : value;
     }
+  }
+
+  private normalizeToIsoString(value: any, options?: { dateOnly?: boolean }): string | null {
+    if (!value) return null;
+    // Handle Dayjs or similar objects with toDate
+    if (typeof value?.toDate === 'function') {
+      const d = value.toDate();
+      return options?.dateOnly ? d.toISOString().split('T')[0] : d.toISOString();
+    }
+    if (value instanceof Date) {
+      return options?.dateOnly ? value.toISOString().split('T')[0] : value.toISOString();
+    }
+    // If string, return as-is
+    if (typeof value === 'string') return value;
+    return null;
+  }
+
+  private extractDropdownSelections(field: ConfiguredField, rawValue: any): string[] {
+    const name = field.displayName.toLowerCase();
+
+    // Special mapping for assignees
+    if (name.includes('assignee') || name.includes('assigned to') || name.includes('user')) {
+      return Array.isArray(this.formState.assigneeCount)
+        ? this.formState.assigneeCount.map((a: AssigneeOption) => a.id).filter(Boolean)
+        : [];
+    }
+
+    // Special mapping for locations
+    if (name.includes('location')) {
+      const opts = (this.formState as any).locationOptions as Array<{ id: string; name: string }> | undefined;
+      const mapNameToId = (text: string): string | null => {
+        if (!opts) return null;
+        const found = opts.find(o => o.name === text || o.id === text);
+        return found?.id || null;
+      };
+
+      const out: string[] = [];
+      if (Array.isArray(this.formState.selectedLocationRows) && this.formState.selectedLocationRows.length > 0) {
+        for (const v of this.formState.selectedLocationRows) {
+          out.push(mapNameToId(String(v)) || String(v));
+        }
+      }
+      if (this.formState.locationInputValue) {
+        const id = mapNameToId(this.formState.locationInputValue) || this.formState.locationInputValue;
+        if (!out.includes(id)) out.push(id);
+      }
+      return out;
+    }
+
+    // Priority mapping: try to find matching dropdown value id by display text/name
+    if (name.includes('priority')) {
+      const selected = this.formState.priority;
+      // First, try to map using fetched priorityOptions (id+name)
+      const optionMatch = (this.formState as any).priorityOptions?.find((p: any) => p?.name?.toLowerCase() === selected?.toLowerCase());
+      if (optionMatch?.id !== undefined && optionMatch?.id !== null) {
+        return [String(optionMatch.id)];
+      }
+
+      // Next, try using configured dropdown values (if present in configuration)
+      const candidates = field.dropdownGroup?.values || [];
+      const match = candidates.find(v => v.displayText?.toLowerCase() === selected?.toLowerCase() || v.value?.toLowerCase() === selected?.toLowerCase() || String(v.id).toLowerCase() === selected?.toLowerCase());
+      if (match?.id) return [String(match.id)];
+      if (match?.value) return [String(match.value)];
+
+      // Finally, fallback to static mapping
+      const map: Record<string, string> = { none: '0', low: '1', medium: '2', high: '3', critical: '4' };
+      const key = (selected || '').toLowerCase();
+      return key in map ? [map[key]] : [];
+    }
+
+    // Generic dropdown: map selected display texts to ids using dropdownGroup values
+    const candidates = field.dropdownGroup?.values || [];
+    if (Array.isArray(rawValue)) {
+      const ids = rawValue
+        .map((v: any) => {
+          const text = typeof v === 'string' ? v : String(v);
+          const item = candidates.find(c => c.displayText === text || c.value === text || c.id === text);
+          return item?.id || text;
+        })
+        .filter(Boolean);
+      return ids;
+    }
+    if (rawValue) {
+      const text = typeof rawValue === 'string' ? rawValue : String(rawValue);
+      const item = candidates.find(c => c.displayText === text || c.value === text || c.id === text);
+      return item?.id ? [item.id] : [text];
+    }
+    return [];
   }
 
   /**
@@ -250,11 +363,66 @@ export class TicketCreationDto {
    * Extracts location IDs from the form state
    */
   private extractLocationIds(): string[] {
-    return Array.isArray(this.formState.selectedLocationRows) 
-      ? this.formState.selectedLocationRows.filter(Boolean)
-      : this.formState.locationInputValue 
-        ? [this.formState.locationInputValue] 
-        : [];
+    // First, prefer mapping via fetched locationOptions (ids+names)
+    const options = (this.formState as any).locationOptions as Array<{ id: string; name: string }> | undefined;
+    const collected: string[] = [];
+
+    const mapByOptions = (text: string): string | null => {
+      if (!options) return null;
+      const found = options.find(o => o.name === text || o.id === text);
+      return found?.id || null;
+    };
+
+    // If grid selection exists, map each to id if possible
+    if (Array.isArray(this.formState.selectedLocationRows) && this.formState.selectedLocationRows.length > 0) {
+      for (const v of this.formState.selectedLocationRows) {
+        const id = mapByOptions(String(v)) || String(v);
+        collected.push(id);
+      }
+    }
+
+    // If free input exists, try to map to id
+    if (this.formState.locationInputValue) {
+      const id = mapByOptions(this.formState.locationInputValue) || this.formState.locationInputValue;
+      if (!collected.includes(id)) collected.push(id);
+    }
+
+    // Fallback to configuration dropdown values if present
+    const configuredFields = this.formState.ticketTypeConfiguration?.configuredFields || [];
+    const locationField = configuredFields.find(f => f.displayName?.toLowerCase().includes('location'));
+    const candidates = locationField?.dropdownGroup?.values || [];
+    const mapToId = (text: string): string | null => {
+      const item = candidates.find(c => c.displayText === text || c.value === text || c.id === text);
+      return item?.id || null;
+    };
+    if (locationField) {
+      const dropdownIds = this.extractDropdownSelections(locationField, this.formState.locationInputValue);
+      for (const id of dropdownIds) {
+        if (!collected.includes(id)) collected.push(id);
+      }
+    }
+
+    // Only keep values that look like ids when candidates exist; otherwise pass through
+    return collected.filter(Boolean);
+  }
+
+  private getLocationIdsFromResponses(fieldResponses: FieldResponse[]): string[] {
+    const configFields = this.formState.ticketTypeConfiguration?.configuredFields || [];
+    const locationFieldIds = new Set(
+      configFields
+        .filter(f => f.displayName?.toLowerCase().includes('location'))
+        .map(f => f.id)
+    );
+
+    const ids: string[] = [];
+    for (const fr of fieldResponses) {
+      if (fr.fieldTemplateId && locationFieldIds.has(fr.fieldTemplateId) && fr.dropdownSelections && fr.dropdownSelections.length > 0) {
+        for (const sel of fr.dropdownSelections) {
+          if (sel?.value) ids.push(String(sel.value));
+        }
+      }
+    }
+    return ids;
   }
 
   /**

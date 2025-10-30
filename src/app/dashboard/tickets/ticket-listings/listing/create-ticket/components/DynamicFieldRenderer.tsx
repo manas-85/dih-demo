@@ -8,6 +8,7 @@ import {
   ToggleButton,
   Stack,
   Switch,
+  Chip,
   Avatar,
   AvatarGroup,
   Tooltip,
@@ -21,16 +22,12 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
-import { 
-  ConfiguredField, 
-  TicketCreationFormState, 
-  AssigneeOption 
-} from '../types/ticket-creation.types';
+import { ConfiguredField, TicketCreationFormState, AssigneeOption } from '../types/ticket-creation.types';
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
   formState: TicketCreationFormState;
-  onFieldChange: (fieldId: string, value: any) => void;
+  onFieldChange: (fieldId: string, value: any, opts?: { isSummary?: boolean }) => void;
   onPriorityChange: (event: React.MouseEvent<HTMLElement>, newPriority: string) => void;
   onLocationInputChange: (event: any, newInputValue: string) => void;
   onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
@@ -42,6 +39,7 @@ interface DynamicFieldRendererProps {
   generateAvatarInitials: (name: string) => string;
   mapPriorityColor: (priority: string) => 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
   avatarBackgroundColors: Array<{ id: string; color: string }>;
+  updateFormState: (updates: Partial<TicketCreationFormState>) => void;
 }
 
 /**
@@ -62,6 +60,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   generateAvatarInitials,
   mapPriorityColor,
   avatarBackgroundColors,
+  updateFormState,
 }) => {
   const fieldKey = `field_${field.id}`;
 
@@ -73,19 +72,19 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     if (fieldName.includes('priority')) {
       return formState.priority;
     }
-    
+
     if (fieldName.includes('location')) {
       return formState.locationInputValue;
     }
-    
+
     if (fieldName.includes('assignee') || fieldName.includes('assigned to') || fieldName.includes('user')) {
       return formState.assigneeCount;
     }
-    
+
     if (fieldName.includes('summary') || fieldName.includes('description')) {
       return formState.isDescriptionValue;
     }
-    
+
     if (fieldName.includes('attachment') || fieldName.includes('file')) {
       return formState.files;
     }
@@ -116,98 +115,36 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   };
 
   // Helper function to handle field value changes
-  const handleFieldValueChange = (value: any) => {
-    onFieldChange(field.id, value);
+  const handleFieldValueChange = (value: any, opts?: { isSummary?: boolean }) => {
+    onFieldChange(field.id, value, opts);
   };
 
-  // Special handling for attachment/file fields by name
-  if (field.displayName.toLowerCase().includes('attachment') || field.displayName.toLowerCase().includes('file')) {
-    return (
-      <TableRow key={fieldKey}>
-        <TableCell className='longHeight-Attachmentlabel'>
-          {field.displayName}
-          {field.isRequired && <sup className='required-asterisk'>*</sup>}
-        </TableCell>
-        <TableCell>
-          <FileDropzone
-            accept={{ 'image/*, document/*': [] }}
-            caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
-            files={formState.files}
-            onDrop={onFilesDrop}
-            onRemove={onFileRemove}
-            onRemoveAll={onFilesRemoveAll}
-            onUpload={onUploadStart}
-            uploadDone={formState.isUploadDocumentComplete}
-          />
-          {formState.showProgress && (
-            <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
-              <Box sx={{ width: '100%', mr: 1 }}>
-                <LinearProgress variant='determinate' value={formState.progress} />
-              </Box>
-              <Box sx={{ minWidth: 35 }}>
-                <Typography variant='body2' color='text.secondary'>
-                  {`${Math.round(formState.progress)}%`}
-                </Typography>
-              </Box>
-            </Stack>
-          )}
-        </TableCell>
-      </TableRow>
-    );
-  }
+  // Note: Attachment/image/document and Summary are handled inside the switch based on dataTypeId/name
 
-  // Special handling for summary/description fields
-  if (field.displayName.toLowerCase().includes('summary') || field.displayName.toLowerCase().includes('description')) {
-    return (
-      <TableRow key={fieldKey}>
-        <TableCell>
-          {field.displayName}
-          {field.isRequired && <sup className='required-asterisk'>*</sup>}
-        </TableCell>
-        <TableCell>
-          <TextField
-            fullWidth
-            placeholder={`Add ${field.displayName}`}
-            className='no-label-textarea-field'
-            value={formState.isDescriptionValue}
-            onChange={(e) => handleFieldValueChange(e.target.value)}
-            inputProps={{
-              maxLength: formState.isMaxLength,
-            }}
-            multiline={true}
-            rows={3}
-            sx={{
-              flexGrow: 1,
-              '&.MuiTextField-root .MuiInputBase-root:hover': {
-                borderColor: 'neutral.200',
-              },
-              '& .MuiFormLabel-asterisk': {
-                color: 'error.main',
-              },
-              '& .MuiInputBase-root': {
-                overflow: 'hidden',
-              },
-            }}
-          />
-          <div
-            style={{
-              textAlign: 'right',
-              margin: '5px 10px -10px auto',
-              fontSize: '0.75em',
-              fontWeight: 300,
-            }}
-          >
-            {`${formState.isDescriptionValue.length}/${formState.isMaxLength}`}
-          </div>
-        </TableCell>
-      </TableRow>
-    );
-  }
+  // Helper to resolve numeric data type id from name when needed
+  const __resolveTypeId = (): number => {
+    if (typeof field.dataTypeId === 'number') return field.dataTypeId;
+    const name = (field.dataTypeName || '').toLowerCase();
+    const map: Record<string, number> = {
+      text: 1,
+      date: 2,
+      datetime: 3,
+      dropdown: 4,
+      image: 5,
+      document: 6,
+      decimal: 7,
+      phonenumber: 8,
+      wholenumber: 9,
+      textarea: 1,
+      number: 7,
+    };
+    return map[name] ?? 1;
+  };
 
-  // Render based on data type
-  switch (field.dataTypeName.toLowerCase()) {
-    case 'text':
-    case 'textarea':
+  // Render based on numeric data type id
+  switch (__resolveTypeId()) {
+    case 1: {
+      const isSummary = field.displayName.toLowerCase().includes('summary') || field.displayName.toLowerCase().includes('description');
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -216,34 +153,80 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
           </TableCell>
           <TableCell>
             <TextField
-              placeholder={field.displayName}
+              placeholder={isSummary ? `Add ${field.displayName}` : field.displayName}
               fullWidth
-              multiline={field.dataTypeName.toLowerCase() === 'textarea'}
-              rows={field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
-              value={getFieldValue()}
-              onChange={(e) => handleFieldValueChange(e.target.value)}
+              className={isSummary ? 'no-label-textarea-field' : undefined}
+              multiline={isSummary || field.dataTypeName.toLowerCase() === 'textarea'}
+              rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
+              value={isSummary ? formState.isDescriptionValue : getFieldValue()}
+              onChange={e => handleFieldValueChange(e.target.value, { isSummary })}
+              inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
               sx={{
                 flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
+                '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
+                '& .MuiFormLabel-asterisk': { color: 'error.main' },
+                '& .MuiInputBase-root': { overflow: 'hidden' },
+                '& .MuiFilledInput-input': { paddingTop: !isSummary && '16px !important' , paddingBottom: !isSummary && '14px !important' },
               }}
+            />
+            {isSummary && (
+              <div
+                style={{
+                  textAlign: 'right',
+                  margin: '5px 10px -10px auto',
+                  fontSize: '0.75em',
+                  fontWeight: 300,
+                }}
+              >
+                {`${formState.isDescriptionValue.length}/${formState.isMaxLength}`}
+              </div>
+            )}
+          </TableCell>
+        </TableRow>
+      );
+    }
+
+    case 2:
+      return (
+        <TableRow key={fieldKey}>
+          <TableCell>
+            {field.displayName}
+            {field.isRequired && <sup className='required-asterisk'>*</sup>}
+          </TableCell>
+          <TableCell>
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <DatePicker
+                className='no-label-date-field'
+                sx={{ width: '100%' }}
+                value={getFieldValue()}
+                onChange={newValue => handleFieldValueChange(newValue)}
+                slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
+              />
+            </LocalizationProvider>
+          </TableCell>
+        </TableRow>
+      );
+
+    case 3:
+      return (
+        <TableRow key={fieldKey}>
+          <TableCell>
+            {field.displayName}
+            {field.isRequired && <sup className='required-asterisk'>*</sup>}
+          </TableCell>
+          <TableCell>
+            <DateTimePicker
+              sx={{ width: '100%' }}
+              className='no-label-date-field'
+              value={getFieldValue()}
+              onChange={newValue => handleFieldValueChange(newValue)}
+              slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
             />
           </TableCell>
         </TableRow>
       );
 
-    case 'dropdown':
+    case 4:
       // Special handling for Priority fields
       if (field.displayName.toLowerCase().includes('priority')) {
         return (
@@ -253,13 +236,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
             </TableCell>
             <TableCell>
-              <ToggleButtonGroup 
-                value={formState.priority} 
-                exclusive 
-                onChange={onPriorityChange} 
-                aria-label='Priority' 
-                sx={{ height: '42px' }}
-              >
+              <ToggleButtonGroup value={formState.priority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }}>
                 {(formState.priorities.length === 0 ? ['Low', 'Medium', 'High', 'Critical'] : formState.priorities).map(p => (
                   <ToggleButton key={p} color={mapPriorityColor(p)} sx={{ textTransform: 'none' }} value={p}>
                     {p}
@@ -284,18 +261,23 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 <Stack sx={{ width: '100%' }}>
                   <Autocomplete
                     className='no-label-autocomplete-field'
-                    value={formState.locationInputValue}
+                    multiple
+                    value={formState.selectedLocationRows}
                     options={formState.locationsOptions}
                     loading={formState.locationsLoading}
                     onInputChange={onLocationInputChange}
-                    renderInput={params => (
-                      <TextField 
-                        {...params} 
-                        placeholder='Select Location' 
-                        required={field.isRequired} 
-                      />
-                    )}
+                    onChange={(_, newValue) => updateFormState({ selectedLocationRows: (newValue || []) as string[] })}
+                    renderTags={() => null}
+                    renderInput={params => <TextField {...params} placeholder='Select Location(s)' required={field.isRequired} />}
                   />
+                  {formState.selectedLocationRows.length > 0 && (
+                    <Stack direction='row' spacing={1} mt={1} flexWrap='wrap'>
+                      {formState.selectedLocationRows.map(loc => (
+                        <Chip key={loc} label={loc} size='small' onDelete={() => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })} />
+                      ))}
+                      <Chip label='Clear All' size='small' onClick={() => updateFormState({ selectedLocationRows: [] })} variant='outlined' />
+                    </Stack>
+                  )}
                 </Stack>
               </Stack>
             </TableCell>
@@ -328,12 +310,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     value={formState.assigneeCount}
                     onChange={onAssigneeChange}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
-                    renderInput={params => (
-                      <TextField 
-                        {...params} 
-                        placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''} 
-                      />
-                    )}
+                    renderInput={params => <TextField {...params} placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''} />}
                     renderTags={(value, getTagProps) => (
                       <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
                         {formState.assigneeCount.length > 3 ? (
@@ -394,13 +371,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               options={field.dropdownGroup?.values?.map(v => v.displayText) || []}
               value={getFieldValue()}
               onChange={(_, newValue) => handleFieldValueChange(newValue)}
-              renderInput={params => (
-                <TextField 
-                  {...params} 
-                  placeholder={`Select ${field.displayName}`} 
-                  required={field.isRequired} 
-                />
-              )}
+              renderInput={params => <TextField {...params} placeholder={`Select ${field.displayName}`} required={field.isRequired} />}
               sx={{
                 '& .MuiFilledInput-root': {
                   pt: 1,
@@ -413,144 +384,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case 'multiselect':
-      return (
-        <TableRow key={fieldKey}>
-          <TableCell>
-            {field.displayName}
-            {field.isRequired && <sup className='required-asterisk'>*</sup>}
-          </TableCell>
-          <TableCell>
-            <Autocomplete
-              className='no-label-autocomplete-field'
-              fullWidth
-              multiple
-              options={field.dropdownGroup?.values?.map(v => v.displayText) || []}
-              value={getFieldValue()}
-              onChange={(_, newValue) => handleFieldValueChange(newValue)}
-              renderInput={params => (
-                <TextField 
-                  {...params} 
-                  placeholder={`Select ${field.displayName}`} 
-                  required={field.isRequired} 
-                />
-              )}
-              sx={{
-                '& .MuiFilledInput-root': {
-                  pt: 1,
-                  pb: 0,
-                },
-                '& .MuiInputBase-input': { marginTop: '8px' },
-              }}
-            />
-          </TableCell>
-        </TableRow>
-      );
-
-    case 'date':
-      return (
-        <TableRow key={fieldKey}>
-          <TableCell>
-            {field.displayName}
-            {field.isRequired && <sup className='required-asterisk'>*</sup>}
-          </TableCell>
-          <TableCell>
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-              <DatePicker
-                className='no-label-date-field'
-                sx={{ width: '100%' }}
-                value={getFieldValue()}
-                onChange={(newValue) => handleFieldValueChange(newValue)}
-                slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
-              />
-            </LocalizationProvider>
-          </TableCell>
-        </TableRow>
-      );
-
-    case 'datetime':
-      return (
-        <TableRow key={fieldKey}>
-          <TableCell>
-            {field.displayName}
-            {field.isRequired && <sup className='required-asterisk'>*</sup>}
-          </TableCell>
-          <TableCell>
-            <DateTimePicker
-              sx={{ width: '100%' }}
-              className='no-label-date-field'
-              value={getFieldValue()}
-              onChange={(newValue) => handleFieldValueChange(newValue)}
-              slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
-            />
-          </TableCell>
-        </TableRow>
-      );
-
-    case 'number':
-      return (
-        <TableRow key={fieldKey}>
-          <TableCell>
-            {field.displayName}
-            {field.isRequired && <sup className='required-asterisk'>*</sup>}
-          </TableCell>
-          <TableCell>
-            <TextField
-              type='number'
-              placeholder={field.displayName}
-              fullWidth
-              value={getFieldValue()}
-              onChange={(e) => handleFieldValueChange(e.target.value)}
-              sx={{
-                flexGrow: 1,
-                '&.MuiTextField-root .MuiInputBase-root:hover': {
-                  borderColor: 'neutral.200',
-                },
-                '& .MuiFormLabel-asterisk': {
-                  color: 'error.main',
-                },
-                '& .MuiInputBase-root': {
-                  overflow: 'hidden',
-                },
-                '& .MuiFilledInput-input': {
-                  paddingTop: '16px !important',
-                  paddingBottom: '14px !important',
-                },
-              }}
-            />
-          </TableCell>
-        </TableRow>
-      );
-
-    case 'boolean':
-      return (
-        <TableRow key={fieldKey}>
-          <TableCell>{field.displayName}</TableCell>
-          <TableCell>
-            <Switch
-              size='medium'
-              checked={Boolean(getFieldValue())}
-              onChange={(e) => handleFieldValueChange(e.target.checked)}
-              sx={{
-                '&.MuiSwitch-root': {
-                  width: '60px !important',
-                },
-                '& .MuiSwitch-track': {
-                  borderRadius: '12px',
-                },
-                '& .MuiSwitch-thumb': {
-                  marginBottom: '4px',
-                  height: '20px',
-                  width: '20px',
-                },
-              }}
-            />
-          </TableCell>
-        </TableRow>
-      );
-
-    case 'file':
-    case 'attachment':
+    case 5:
+    case 6:
       return (
         <TableRow key={fieldKey}>
           <TableCell className='longHeight-Attachmentlabel'>
@@ -584,6 +419,69 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
+    case 7:
+    case 9:
+      return (
+        <TableRow key={fieldKey}>
+          <TableCell>
+            {field.displayName}
+            {field.isRequired && <sup className='required-asterisk'>*</sup>}
+          </TableCell>
+          <TableCell>
+            <TextField
+              type='number'
+              placeholder={field.displayName}
+              fullWidth
+              value={getFieldValue()}
+              onChange={e => handleFieldValueChange(e.target.value)}
+              sx={{
+                flexGrow: 1,
+                '&.MuiTextField-root .MuiInputBase-root:hover': {
+                  borderColor: 'neutral.200',
+                },
+                '& .MuiFormLabel-asterisk': {
+                  color: 'error.main',
+                },
+                '& .MuiInputBase-root': {
+                  overflow: 'hidden',
+                },
+                '& .MuiFilledInput-input': {
+                  paddingTop: '16px !important',
+                  paddingBottom: '14px !important',
+                },
+              }}
+            />
+          </TableCell>
+        </TableRow>
+      );
+
+    // case 'boolean':
+    //   return (
+    //     <TableRow key={fieldKey}>
+    //       <TableCell>{field.displayName}</TableCell>
+    //       <TableCell>
+    //         <Switch
+    //           size='medium'
+    //           checked={Boolean(getFieldValue())}
+    //           onChange={(e) => handleFieldValueChange(e.target.checked)}
+    //           sx={{
+    //             '&.MuiSwitch-root': {
+    //               width: '60px !important',
+    //             },
+    //             '& .MuiSwitch-track': {
+    //               borderRadius: '12px',
+    //             },
+    //             '& .MuiSwitch-thumb': {
+    //               marginBottom: '4px',
+    //               height: '20px',
+    //               width: '20px',
+    //             },
+    //           }}
+    //         />
+    //       </TableCell>
+    //     </TableRow>
+    //   );
+
     default:
       return (
         <TableRow key={fieldKey}>
@@ -596,7 +494,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               placeholder={field.displayName}
               fullWidth
               value={getFieldValue()}
-              onChange={(e) => handleFieldValueChange(e.target.value)}
+              onChange={e => handleFieldValueChange(e.target.value)}
               sx={{
                 flexGrow: 1,
                 '&.MuiTextField-root .MuiInputBase-root:hover': {
