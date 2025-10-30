@@ -78,10 +78,6 @@ import { faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import CustomGroupButton from 'src/custom-components/custom-group-button/custom-group-button';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DonutProgress } from '../../charts/donut-progress';
-import { OVProgress } from '../../charts/ov-progress';
-import { AAProgress } from '../../charts/aa-progress';
-import { PMProgress } from '../../charts/pm-progress';
 import {
   convertHexToRGBA,
   CustomNoRowsOverlay,
@@ -102,7 +98,7 @@ import {
 import { SeverityPill } from 'src/components/severity-pill';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
-import { PMticketsData, ADticketsData, OVticketsData } from '../tickets-tree-data/treeData';
+import { combinedTicketsData } from '../tickets-tree-data/treeData';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import {
   faSquareExclamation,
@@ -136,7 +132,7 @@ type TimelineItemProps = {
   timelineLength: number;
 };
 
-// --------------------------------------------------- Preventive Maintenance -----------------------------------------------------
+// preventive maintenance
 
 const PMproperties1 = [
   {
@@ -247,7 +243,7 @@ const PMpropertiesMerged = [
   },
 ];
 
-// --- PM Timeline -----------------------------------------------------
+// PM timeline
 
 const PMtimeline = [
   {
@@ -306,7 +302,7 @@ const PMtimeline = [
   },
 ];
 
-// --------------------------------------------------- Operational Visit -----------------------------------------------------
+// operational visit
 
 const OVproperties1 = [
   {
@@ -374,7 +370,7 @@ const OVproperties2 = [
   },
 ];
 
-// --- OV Timeline -----------------------------------------------------
+// OV timeline
 
 const OVtimeline = [
   {
@@ -1010,7 +1006,7 @@ const Page = () => {
     let emptyMandatoryFields = []; // Declare outside the if-else block
 
     if (isWorkflowType === 'Preventive Maintenance') {
-      emptyMandatoryFields = PMticketsData.filter(
+      emptyMandatoryFields = combinedTicketsData.filter(
         (ticket) =>
           (ticket.fieldType === 'Email' ||
             ticket.fieldType === 'Dropdown' ||
@@ -1024,7 +1020,7 @@ const Page = () => {
           (ticket.valueMandatory === true || ticket.optionChoiceMandatory === true)
       );
     } else if (isWorkflowType === 'Operational Visit') {
-      emptyMandatoryFields = OVticketsData.filter(
+      emptyMandatoryFields = combinedTicketsData.filter(
         (ticket) =>
           (ticket.fieldType === 'Email' ||
             ticket.fieldType === 'Dropdown' ||
@@ -1038,7 +1034,7 @@ const Page = () => {
           ticket.valueMandatory === true
       );
     } else if (isWorkflowType === 'Asset Decommissioning') {
-      emptyMandatoryFields = ADticketsData.filter(
+      emptyMandatoryFields = combinedTicketsData.filter(
         (ticket) =>
           (ticket.fieldType === 'Email' ||
             ticket.fieldType === 'Dropdown' ||
@@ -4265,10 +4261,10 @@ const Page = () => {
                           overflow: 'hidden',
                         }}
                       >
-                        {isWorkflowType === 'Preventive Maintenance' && <PMProgress />}
+                        {/* {isWorkflowType === 'Preventive Maintenance' && <PMProgress />}
                         {isWorkflowType === 'Operational Visit' && <OVProgress />}
                         {isWorkflowType === 'Asset Decommissioning' && <OVProgress />}
-                        {isWorkflowType === 'Asset Audit' && <AAProgress />}
+                        {isWorkflowType === 'Asset Audit' && <AAProgress />} */}
                       </Stack>
                     </Stack>
                     {isWorkflowType === 'Preventive Maintenance' && (
@@ -4287,7 +4283,7 @@ const Page = () => {
                               <Link
                                 color="text.primary"
                                 component={RouterLink}
-                                href={paths.dashboard.tickets.details.index}
+                                href={paths.dashboard.tickets.details.byId('1')}
                                 variant="body2"
                               >
                                 Cabinet
@@ -4328,7 +4324,7 @@ const Page = () => {
                               <Link
                                 color="text.primary"
                                 component={RouterLink}
-                                href={paths.dashboard.tickets.details.index}
+                                href={paths.dashboard.tickets.details.byId('1')}
                                 variant="body2"
                               >
                                 Ground Inspections
@@ -4369,7 +4365,7 @@ const Page = () => {
                               <Link
                                 color="text.primary"
                                 component={RouterLink}
-                                href={paths.dashboard.tickets.details.index}
+                                href={paths.dashboard.tickets.details.byId('1')}
                                 variant="body2"
                               >
                                 GPS
@@ -4410,7 +4406,7 @@ const Page = () => {
                               <Link
                                 color="text.primary"
                                 component={RouterLink}
-                                href={paths.dashboard.tickets.details.index}
+                                href={paths.dashboard.tickets.details.byId('1')}
                                 variant="body2"
                               >
                                 Backhaul Circuit
@@ -4451,7 +4447,7 @@ const Page = () => {
                               <Link
                                 color="text.primary"
                                 component={RouterLink}
-                                href={paths.dashboard.tickets.details.index}
+                                href={paths.dashboard.tickets.details.byId('1')}
                                 variant="body2"
                               >
                                 Antenna / RRH
@@ -4492,7 +4488,7 @@ const Page = () => {
                               <Link
                                 color="text.primary"
                                 component={RouterLink}
-                                href={paths.dashboard.tickets.details.index}
+                                href={paths.dashboard.tickets.details.byId('1')}
                                 variant="body2"
                               >
                                 Entire Site
@@ -4540,7 +4536,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Trip Details
@@ -4581,7 +4577,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Hotel Information
@@ -4622,7 +4618,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Travel Expenses
@@ -4668,7 +4664,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Decommissioning
@@ -4714,7 +4710,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Pending Verification
@@ -4755,7 +4751,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Verified
@@ -4796,7 +4792,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Unverified
@@ -4837,7 +4833,7 @@ const Page = () => {
                           <Link
                             color="text.primary"
                             component={RouterLink}
-                            href={paths.dashboard.tickets.details.index}
+                            href={paths.dashboard.tickets.details.byId('1')}
                             variant="body2"
                           >
                             Newly Created
@@ -5585,7 +5581,7 @@ const Page = () => {
         }}
         Button2={() => {
           localStorage.setItem('mandatoryErrorRedirected', JSON.stringify(true));
-          router.push(paths.dashboard.tickets.details.index);
+          router.push(paths.dashboard.tickets.details.byId('1'));
           setDialogOpen(false);
         }}
       />

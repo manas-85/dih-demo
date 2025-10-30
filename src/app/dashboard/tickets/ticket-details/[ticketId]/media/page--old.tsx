@@ -208,7 +208,7 @@ const Page = () => {
                       ? paths.dashboard.tickets.media.ticketDocuments
                       : paths.dashboard.tickets.media.ticketPlanDocuments
                   } */
-                  href={paths.dashboard.tickets.media.ticketDocuments}
+                  href={paths.dashboard.tickets.media.ticketDocumentsById('1')}
                 >
                   <Stack
                     alignItems="center"
@@ -952,7 +952,7 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.tickets.details.index}
+                  href={paths.dashboard.tickets.details.byId('1')}
                   variant="body1"
                 >
                   T00585
@@ -1013,7 +1013,7 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.tickets.details.index}
+                  href={paths.dashboard.tickets.details.byId('1')}
                   variant="body1"
                 >
                   T00585

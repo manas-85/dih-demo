@@ -84,7 +84,7 @@ import {
   CustomNoVideoOverlay,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
-import { DocRows } from 'src/app/dashboard/tickets/ticket-details/media/RowData/media-row-data';
+import { DocRows } from '@/app/dashboard/tickets/ticket-details/[ticketId]/media/RowData/media-row-data';
 // import { DocRows } from '../../dashboard/tickets/';
 
 import { ActivitySummaryRowsData } from 'src/app/dashboard/locations/table-data/activitylog-summaryView-row-data';
