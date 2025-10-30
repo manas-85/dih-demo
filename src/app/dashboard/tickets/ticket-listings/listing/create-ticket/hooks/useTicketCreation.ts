@@ -1,0 +1,350 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { File } from 'src/components/file-dropzone';
+import { 
+  TicketCreationFormState, 
+  AssigneeOption, 
+  TicketType,
+  ValidationResult 
+} from '../types/ticket-creation.types';
+import { TicketCreationService } from '../services/ticket-creation.service';
+import { TicketCreationDto } from '../dto/ticket-creation.dto';
+
+/**
+ * Custom hook for managing ticket creation state and operations
+ */
+export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void) => {
+  // Use provided snackbar function or create a default one
+  const enqueueSnackbar = showSnackbar || ((type: string, message: string) => {
+    console.log(`${type.toUpperCase()}: ${message}`);
+  });
+
+  // Initialize form state
+  const [formState, setFormState] = useState<TicketCreationFormState>({
+    // Basic fields
+    selectedTicketType: [''],
+    selectedTicketTypeId: '',
+    selectedTicketForm: [''],
+    priority: '',
+    isDescriptionValue: '',
+    isMaxLength: 500,
+    
+    // Date fields
+    isStartDate: null,
+    isEndDate: null,
+    
+    // Selection fields
+    assigneeCount: [],
+    locationInputValue: '',
+    selectedLocationRows: [],
+    selectedLocations: false,
+    
+    // Dynamic field values
+    dynamicFieldValues: {},
+    
+    // File handling
+    files: [],
+    isUploadDocumentComplete: false,
+    progress: 0,
+    showProgress: false,
+    
+    // Loading states
+    buttonLoading: false,
+    ticketTypesLoading: false,
+    workflowLoading: false,
+    configurationLoading: false,
+    assigneesLoading: false,
+    locationsLoading: false,
+    prioritiesLoading: false,
+    
+    // Options
+    ticketTypes: [],
+    ticketTypesApi: [],
+    workflowOptions: [],
+    assigneesOptions: [],
+    locationsOptions: [],
+    priorities: [],
+    
+    // Configuration
+    ticketTypeConfiguration: null,
+  });
+
+  // Dialog states
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+
+  // Create DTO instance
+  const ticketDto = useMemo(() => new TicketCreationDto(formState), [formState]);
+
+  // Validation
+  const validation = useMemo(() => ticketDto.validate(), [ticketDto]);
+
+  /**
+   * Updates form state
+   */
+  const updateFormState = useCallback((updates: Partial<TicketCreationFormState>) => {
+    setFormState(prev => ({ ...prev, ...updates }));
+  }, []);
+
+  /**
+   * Fetches initial data when component mounts
+   */
+  const initializeData = useCallback(async () => {
+    const controller = new AbortController();
+
+    try {
+      // Fetch ticket types
+      updateFormState({ ticketTypesLoading: true });
+      const ticketTypes = await TicketCreationService.fetchTicketTypes(controller.signal);
+      updateFormState({ 
+        ticketTypes,
+        ticketTypesApi: ticketTypes.map(type => type.name),
+        ticketTypesLoading: false 
+      });
+
+      // Fetch priorities
+      updateFormState({ prioritiesLoading: true });
+      const priorities = await TicketCreationService.fetchPriorities();
+      updateFormState({ 
+        priorities,
+        priority: priorities.length > 0 ? priorities[0] : '',
+        prioritiesLoading: false 
+      });
+
+      // Fetch initial assignees and locations
+      await Promise.all([
+        fetchAssignees(''),
+        fetchLocations('')
+      ]);
+
+    } catch (error) {
+      console.error('Error initializing data:', error);
+      enqueueSnackbar('error', 'Failed to load initial data');
+      updateFormState({ 
+        ticketTypesLoading: false,
+        prioritiesLoading: false 
+      });
+    }
+
+    return () => controller.abort();
+  }, [enqueueSnackbar, updateFormState]);
+
+  /**
+   * Fetches assignees with search
+   */
+  const fetchAssignees = useCallback(async (search: string) => {
+    try {
+      updateFormState({ assigneesLoading: true });
+      const assignees = await TicketCreationService.fetchAssignees(search, 0, 10);
+      updateFormState({ 
+        assigneesOptions: assignees,
+        assigneesLoading: false 
+      });
+    } catch (error) {
+      console.error('Error fetching assignees:', error);
+      updateFormState({ assigneesLoading: false });
+    }
+  }, [updateFormState]);
+
+  /**
+   * Fetches locations with search
+   */
+  const fetchLocations = useCallback(async (search: string) => {
+    try {
+      updateFormState({ locationsLoading: true });
+      const locations = await TicketCreationService.fetchLocations(search, 0, 10);
+      updateFormState({ 
+        locationsOptions: locations,
+        locationsLoading: false 
+      });
+    } catch (error) {
+      console.error('Error fetching locations:', error);
+      updateFormState({ locationsLoading: false });
+    }
+  }, [updateFormState]);
+
+  /**
+   * Handles ticket type change
+   */
+  const handleTicketTypeChange = useCallback(async (newValue: string | null) => {
+    const newTicketType = (newValue ?? '') as string;
+    const typeId = formState.ticketTypes.find(t => t.name === newTicketType)?.id || '';
+
+    updateFormState({
+      selectedTicketType: [newTicketType],
+      selectedTicketTypeId: typeId,
+      selectedTicketForm: [''], // Reset workflow
+      workflowOptions: [], // Clear workflows
+    });
+
+    if (!typeId) return;
+
+    try {
+      updateFormState({ configurationLoading: true, workflowLoading: true });
+      
+      const configuration = await TicketCreationService.fetchTicketTypeConfiguration(typeId);
+      
+      const workflows = configuration.availableWorkflows || [];
+      const workflowNames = workflows.map(w => w.name).filter(Boolean);
+
+      updateFormState({
+        ticketTypeConfiguration: configuration,
+        workflowOptions: workflowNames,
+        configurationLoading: false,
+        workflowLoading: false,
+      });
+    } catch (error) {
+      console.error('Error fetching ticket type configuration:', error);
+      enqueueSnackbar('error', 'Failed to load ticket type configuration');
+      updateFormState({ 
+        configurationLoading: false,
+        workflowLoading: false 
+      });
+    }
+  }, [formState.ticketTypes, updateFormState, enqueueSnackbar]);
+
+  /**
+   * Handles priority change
+   */
+  const handlePriorityChange = useCallback((event: React.MouseEvent<HTMLElement>, newPriority: string) => {
+    updateFormState({ priority: newPriority });
+  }, [updateFormState]);
+
+  /**
+   * Handles workflow change
+   */
+  const handleWorkflowChange = useCallback((newValue: string | null) => {
+    updateFormState({ selectedTicketForm: [(newValue ?? '') as string] });
+  }, [updateFormState]);
+
+  /**
+   * File handling functions
+   */
+  const handleFilesDrop = useCallback((newFiles: File[]): void => {
+    updateFormState({ 
+      files: [...formState.files, ...newFiles] 
+    });
+  }, [formState.files, updateFormState]);
+
+  const handleFileRemove = useCallback((file: File): void => {
+    updateFormState({ 
+      files: formState.files.filter(_file => _file.path !== file.path) 
+    });
+  }, [formState.files, updateFormState]);
+
+  const handleFilesRemoveAll = useCallback((): void => {
+    updateFormState({ 
+      files: [],
+      isUploadDocumentComplete: false 
+    });
+  }, [updateFormState]);
+
+  /**
+   * Starts file upload progress simulation
+   */
+  const startUploadProgress = useCallback(() => {
+    updateFormState({ 
+      progress: 0,
+      showProgress: true 
+    });
+  }, [updateFormState]);
+
+  /**
+   * Creates the ticket
+   */
+  const handleCreateTicket = useCallback(async () => {
+    try {
+      updateFormState({ buttonLoading: true });
+
+      // Validate form
+      const validationResult = ticketDto.validate();
+      if (!validationResult.isValid) {
+        enqueueSnackbar('error', 'Please fix the form errors before submitting');
+        updateFormState({ buttonLoading: false });
+        return;
+      }
+
+      // Create API payload
+      const payload = ticketDto.createApiPayload();
+
+      // Create ticket
+      const response = await TicketCreationService.createTicket(payload);
+      
+      enqueueSnackbar('success', 'Ticket created successfully');
+      setSuccessDialogOpen(true);
+      
+      // Reset form
+      resetForm();
+
+    } catch (error) {
+      console.error('Error creating ticket:', error);
+      enqueueSnackbar('error', 'Failed to create ticket');
+    } finally {
+      updateFormState({ buttonLoading: false });
+    }
+  }, [ticketDto, updateFormState, enqueueSnackbar]);
+
+  /**
+   * Resets the form to initial state
+   */
+  const resetForm = useCallback(() => {
+    const initialState = TicketCreationDto.getInitialFormState();
+    updateFormState({
+      ...initialState,
+      // Keep the loaded options
+      ticketTypes: formState.ticketTypes,
+      ticketTypesApi: formState.ticketTypesApi,
+      priorities: formState.priorities,
+      assigneesOptions: formState.assigneesOptions,
+      locationsOptions: formState.locationsOptions,
+    });
+  }, [formState.ticketTypes, formState.ticketTypesApi, formState.priorities, formState.assigneesOptions, formState.locationsOptions, updateFormState]);
+
+  /**
+   * Handles dialog close events
+   */
+  const handleSuccessDialogClose = useCallback(() => {
+    setSuccessDialogOpen(false);
+  }, []);
+
+  const handleCancelDialogClose = useCallback(() => {
+    setCancelDialogOpen(false);
+  }, []);
+
+  // Initialize data on mount
+  useEffect(() => {
+    initializeData();
+  }, [initializeData]);
+
+  return {
+    // State
+    formState,
+    validation,
+    successDialogOpen,
+    cancelDialogOpen,
+    
+    // Actions
+    updateFormState,
+    handleTicketTypeChange,
+    handleWorkflowChange,
+    handlePriorityChange,
+    handleFilesDrop,
+    handleFileRemove,
+    handleFilesRemoveAll,
+    startUploadProgress,
+    handleCreateTicket,
+    resetForm,
+    fetchAssignees,
+    fetchLocations,
+    
+    // Dialog handlers
+    handleSuccessDialogClose,
+    handleCancelDialogClose,
+    setSuccessDialogOpen,
+    setCancelDialogOpen,
+    
+    // Computed values
+    isFormValid: validation.isValid,
+    isReadyForSubmission: ticketDto.isReadyForSubmission(),
+    ticketSummary: ticketDto.getTicketSummary(),
+  };
+};

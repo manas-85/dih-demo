@@ -15,6 +15,7 @@ export interface UpdateTicketTypeRequest {
 // Response DTOs
 export interface TicketTypeDto {
   id: string;
+  name?: string;
   typeName: string;
   description: string | null;
   ticketIdPrefix: string;
