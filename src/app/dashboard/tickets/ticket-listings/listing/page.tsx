@@ -133,9 +133,9 @@ import { GetGridFilterOptionsResponse } from '@/types/tickets';
 import { ticketTypesApi } from 'src/app/api/ticket-types';
 import { TicketTypeDto } from '@/types/ticket-types';
 import { FilterModel } from '@/types/mui-grid-types';
-import { faFileLines } from '@fortawesome/pro-thin-svg-icons';
 import dayjs from 'dayjs';
 import { useAuth } from 'src/lib/stores/auth-store';
+import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
 
 const TicketType = [
   {
@@ -854,6 +854,13 @@ const Page = () => {
         setCurrentPage(response.page || 1);
         setPageSize(response.pageSize || 100);
         setIsLoadingTickets(false);
+
+        const initialColors = response.data.map((row, index) => ({
+          id: row.id,
+          color: getColorByIndex(index),
+          lighterColor: getLighterColorByIndex(index),
+        }));
+        setAvatarBackgroundColors(initialColors);
       }
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
@@ -865,8 +872,8 @@ const Page = () => {
       // Only update error state if this request wasn't cancelled
       if (!currentController.signal.aborted) {
         console.error('Error fetching tickets:', error);
-        setTicketsError('Failed to fetch tickets data');
-        showSnackbar('error', 'Failed to load tickets data');
+        // setTicketsError('Failed to fetch tickets data');
+        // showSnackbar('error', 'Failed to load tickets data');
         setIsLoadingTickets(false);
       }
     }
@@ -1126,43 +1133,6 @@ const Page = () => {
               >
                 {params.value}
               </Link>
-              {/* <Link
-                component={RouterLink}
-                href={paths.dashboard.tickets.summary.index}
-                onClick={() => {
-                  if (params.row.ticketForm === 'Preventive Maintenance') {
-                    localStorage.setItem('workFlow', 'Preventive Maintenance');
-                  } else if (params.row.ticketForm === 'Corrective Maintenance') {
-                    localStorage.setItem('workFlow', 'Corrective Maintenance');
-                  } else if (params.row.ticketForm === 'Operational Visit') {
-                    localStorage.setItem('workFlow', 'Operational Visit');
-                  } else if (params.row.ticketForm === 'Site Assessment') {
-                    localStorage.setItem('workFlow', 'Site Assessment');
-                  } else if (params.row.ticketForm === 'SAR') {
-                    localStorage.setItem('workFlow', 'SAR');
-                  } else if (params.row.ticketForm === 'C&I Acceptance') {
-                    localStorage.setItem('workFlow', 'C&I Acceptance');
-                  } else if (params.row.ticketForm === 'PAC') {
-                    localStorage.setItem('workFlow', 'PAC');
-                  } else if (params.row.ticketForm === 'Backhaul Troubleshooting') {
-                    localStorage.setItem('workFlow', 'Backhaul Troubleshooting');
-                  } else if (params.row.ticketForm === 'Site Access Management') {
-                    localStorage.setItem('workFlow', 'Site Access Management');
-                  } else if (params.row.ticketForm === 'Performance Testing') {
-                    localStorage.setItem('workFlow', 'Performance Testing');
-                  } else if (params.row.ticketForm === 'Performance Check') {
-                    localStorage.setItem('workFlow', 'Performance Check');
-                  } else if (params.row.ticketForm === 'Asset Decommissioning') {
-                    localStorage.setItem('workFlow', 'Asset Decommissioning');
-                  } else if (params.row.ticketForm === 'Asset Audit') {
-                    localStorage.setItem('workFlow', 'Asset Audit');
-                  }
-                  localStorage.setItem('TicketID', params.value);
-                  localStorage.setItem('TicketStatus', params.row.status);
-                }}
-              >
-                {params.value}
-              </Link> */}
               <Tooltip title={params.row.description} placement='right'>
                 <SvgIcon
                   className='descriptionIcon'
@@ -1227,6 +1197,72 @@ const Page = () => {
       },
     },
     {
+      field: 'locations',
+      headerName: 'Location',
+      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+      flex: 1,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={80} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Location
+              </Typography>
+            )}
+          </>
+        );
+      },
+
+      renderCell: (params: any) => {
+        const items = Array.isArray(JSON.parse(params?.value)) ? JSON.parse(params?.value) : [];
+        if (loading) {
+          return <Skeleton animation='wave' variant='rounded' width={150} />;
+        }
+        if (!items.length) {
+          return null;
+        }
+        const first = items[0];
+        const remaining = items.length - 1;
+        const remainingLabels =
+          remaining > 0
+            ? items
+                .slice(1)
+                .map((x: any) => x?.label)
+                .filter(Boolean)
+            : [];
+        return (
+          <Stack direction='row' gap={0.5} alignItems='center'>
+            <NextLink
+              title={first?.label}
+              key={first?.value}
+              href={`/dashboard/locations/location-details/${first?.value}/${encodeURIComponent(first?.label)}/summary`}
+              target='_blank'
+              rel='noopener noreferrer'
+              passHref
+              style={{ textDecoration: 'none' }}
+            >
+              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                {(first?.label || '').length > 15 ? `${(first?.label || '').slice(0, 15)}...` : first?.label || ''}
+              </Typography>
+            </NextLink>
+            {remaining > 0 && (
+              <Tooltip title={remainingLabels.join(', ')} placement='top' arrow>
+                <Chip
+                  label={`+${remaining}`}
+                  size='small'
+                  variant='outlined'
+                  sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }}
+                />
+              </Tooltip>
+            )}
+          </Stack>
+        );
+      },
+    },
+    {
       field: 'currentStatusName',
       headerName: 'Status',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
@@ -1252,15 +1288,156 @@ const Page = () => {
             {loading ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-                {' '}
-                {params?.value}{' '}
-              </Box>
+              <SeverityPill
+                sx={theme => ({
+                  color: '#EEEEEE',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : params.row.statusColor || '#1269BA',
+                  borderColor: params.row.statusColor || '#1269BA',
+                  borderStyle: 'solid',
+                  borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
+                })}
+              >
+                {params.value}
+              </SeverityPill>
             )}
           </>
         );
       },
     },
+
+    {
+      field: 'priorityName',
+      headerName: 'Priority',
+      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+      flex: 1,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={80} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Priority
+              </Typography>
+            )}
+          </>
+        );
+      },
+
+      renderCell: (params: any) => {
+        let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
+        switch (params.row.ticketPriorityId) {
+          case 1:
+            color = 'error';
+            break;
+          case 2:
+            color = 'warning';
+            break;
+          case 3:
+            color = 'primary';
+            break;
+          case 4:
+            color = 'info';
+            break;
+          default:
+            color = 'secondary';
+        }
+
+        return (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={80} />
+            ) : (
+              <Stack alignItems='center' gap={2} direction='row'>
+                <SvgIcon fontSize='small' sx={{ color: theme.palette[color].main, width: '14px' }}>
+                  <FontAwesomeIcon icon={faFlagPennant} />
+                </SvgIcon>
+                <Typography
+                  sx={theme => ({
+                    color: 'text.primary',
+                    textTransform: 'capitalize',
+                  })}
+                  variant='body2'
+                >
+                  {params.value}
+                </Typography>
+              </Stack>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      field: 'assignees',
+      headerName: 'Assignee',
+      minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
+      flex: 1,
+      display: 'flex',
+      renderCell: (params: any) => {
+        const items = (() => {
+          try {
+            const parsed = JSON.parse(params?.value);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return Array.isArray(params?.value) ? params.value : [];
+          }
+        })();
+        if (loading) {
+          return <Skeleton animation='wave' variant='rounded' width={130} />;
+        }
+        if (!items.length) return null;
+        return items.length > 1 ? (
+          <AvatarGroup
+            max={5}
+            sx={{
+              '& .MuiAvatarGroup-avatar': {
+                height: 25,
+                width: 25,
+              },
+            }}
+          >
+            {items.map((user: any, index: number) => {
+              const displayName = typeof user === 'string' ? user : user?.label || user?.name || user?.fullName || '';
+              return (
+                <Tooltip title={displayName} key={`${displayName}-${index}`}>
+                  <Avatar
+                    className={'Class-' + index}
+                    sx={{
+                      width: '25px',
+                      marginRight: '2px',
+                      height: '25px',
+                      fontSize: '12px',
+                    }}
+                    {...stringAvatar(displayName)}
+                  />
+                </Tooltip>
+              );
+            })}
+          </AvatarGroup>
+        ) : (
+          items.map((user: any, index: number) => {
+            const displayName = typeof user === 'string' ? user : user?.label || user?.name || user?.fullName || '';
+            return (
+              <Box key={`${displayName}-${index}`}>
+                <Stack direction='row' gap={1} alignItems='center'>
+                  <Avatar
+                    sx={{
+                      width: '25px',
+                      height: '25px',
+                      fontSize: '12px',
+                    }}
+                    {...stringAvatar(displayName)}
+                  />
+                  {displayName}
+                </Stack>
+              </Box>
+            );
+          })
+        );
+      },
+    },
+
     {
       field: 'createdByUserName',
       headerName: 'Created By',
@@ -1281,7 +1458,40 @@ const Page = () => {
         );
       },
 
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={130} /> : <>{params.row.createdByUserName}</>}</>,
+      renderCell: (params: any) => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={130} />
+          ) : (
+            <>
+              {params.value.length > 1 ? (
+                <>
+                  {/*return (*/}
+                  <>
+                    <Box>
+                      <Stack direction='row' gap={1} alignItems='center'>
+                        <Avatar
+                          sx={{
+                            width: '25px',
+                            height: '25px',
+                            fontSize: '12px',
+                            backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                          }}
+                          {...stringAvatar(params.value)}
+                        />
+                        {params.value}
+                      </Stack>
+                    </Box>
+                  </>
+                  {/*);*/}
+                </>
+              ) : (
+                <></>
+              )}
+            </>
+          )}
+        </>
+      ),
     },
     {
       field: 'createdAt',
@@ -1570,7 +1780,7 @@ const Page = () => {
         .join('');
     } else if (typeof name === 'string') {
       // Handle single string name
-      const nameParts = name.split(' ');
+      const nameParts = name?.split(' ');
       return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     } else {
       return '';
@@ -4068,6 +4278,11 @@ const Page = () => {
                   showCustomFilterButton: false,
                   showCreateButton: false,
                   showFilterButton: true,
+                  // Excel export options (visible columns + filtered/sorted data by default)
+                  excelOptions: {
+                    fileName: `Tickets Export ${formatExportTimestamp()}.xlsx`,
+                    sheetName: 'Ticket',
+                  },
                   showTrashButton: true,
                   onTrashButtonClick: handleBulkDelete,
                   // Search functionality props
