@@ -107,7 +107,7 @@ import AdvancedFiltersPanel, {
 import env from '@/utils/environment';
 import { storageApi } from '@/app/api/storage';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
-import dayjs from "dayjs";
+import dayjs from 'dayjs';
 
 type AppliedFilters = {
   //title: string[];
@@ -423,7 +423,7 @@ const Page = () => {
         operator: item.operator,
         value: item.value,
       })),
-      linkOperator: gridFilter.logicOperator === 'and' ? 'And' : 'Or',
+      linkOperator: gridFilter.logicOperator === 'or' ? 'Or' : 'And',
     };
   };
 
@@ -776,14 +776,11 @@ const Page = () => {
           );
         },
         renderCell: (params: any) => (
-          
-          
           <>
             {isLoadingMedia ? (
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
               <Box display='flex' alignItems='center' justifyContent='flex-start' height='100%'>
-               
                 {params?.value && dayjs(params.value).isValid() ? dayjs(params.value).format('YYYY-MMM-DD h:mm A') : '--'}{' '}
               </Box>
             )}
@@ -1941,15 +1938,6 @@ const Page = () => {
                           handleClose();
                         },
                       },
-                      {
-                        icon: faFolder,
-                        title: 'Upload Folder',
-                        text: 'Add a new folder',
-                        onClick: () => {
-                          uploadDrawerOpen();
-                          handleClose();
-                        },
-                      },
                     ],
                   },
                   toolbarSwitchView: (
@@ -2162,15 +2150,6 @@ const Page = () => {
                         icon: faFiles,
                         title: 'Upload Files',
                         text: 'Add a new files',
-                        onClick: () => {
-                          uploadDrawerOpen();
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faFolder,
-                        title: 'Upload Folder',
-                        text: 'Add a new folder',
                         onClick: () => {
                           uploadDrawerOpen();
                           handleClose();
