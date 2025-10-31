@@ -309,7 +309,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               );
             })}
           </List>
-          <Stack
+          {/* <Stack
             alignItems="center"
             direction="row"
             justifyContent="flex-end"
@@ -334,7 +334,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                 Upload
               </Button>
             )}
-          </Stack>
+          </Stack> */}
         </Box>
       )}
     </div>
