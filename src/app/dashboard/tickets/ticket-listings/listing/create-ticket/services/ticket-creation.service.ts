@@ -389,28 +389,4 @@ export class TicketCreationService {
       }
     });
   }
-
-  /**
-   * Validates ticket data before submission
-   */
-  public static validateTicketData(ticketData: CreateTicketDto): { isValid: boolean; errors: string[] } {
-    const errors: string[] = [];
-
-    if (!ticketData.ticketTypeId) {
-      errors.push('Ticket type is required');
-    }
-
-    if (!ticketData.summary || ticketData.summary.trim().length === 0) {
-      errors.push('Summary is required');
-    }
-
-    if (ticketData.assigneeIds.length === 0) {
-      errors.push('At least one assignee is required');
-    }
-
-    return {
-      isValid: errors.length === 0,
-      errors,
-    };
-  }
 }

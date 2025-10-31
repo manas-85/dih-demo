@@ -107,6 +107,7 @@ export interface FieldResponse {
   fieldTemplateId?: string; // API expects fieldTemplateId
   fieldId?: string; // kept for internal mapping
   fieldName?: string;
+  defaultFieldId?: DefaultFieldIds;
   value?: string | number | boolean | null;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFilePayload[];
