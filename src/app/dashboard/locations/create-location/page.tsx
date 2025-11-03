@@ -1026,8 +1026,9 @@ const Page = () => {
             <>
               <Grid container spacing={2}>
                 <Grid lg={onEmptySave ? 9 : 12}>
+                  <Stack sx={{width: '100%'}}>
                   <Grid container mt={2}>
-                    <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+                    <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
                       <Card>
                         <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
                           <Stack>
@@ -1035,7 +1036,7 @@ const Page = () => {
                             <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
                           </Stack>
                           <Grid mt={1} container spacing={2}>
-                            <Stack spacing={2}>
+                            <Stack spacing={2} sx={{width: '100%'}}>
                               <Grid container spacing={3}>
                                 {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
                                 {systemDefinedFields.map((field, index) => {
@@ -1134,6 +1135,7 @@ const Page = () => {
                       </Card>
                     </Grid>
                   </Grid>
+                  </Stack>
                   {/* Render user-defined sections */}
 
                   {userDefinedSections.map((section, sectionIndex) => {

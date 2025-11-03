@@ -3202,8 +3202,8 @@ const Page = () => {
   
   return (
     <>
-      <Stack pb={2}>
-        {/* <Grid container columnSpacing={2} rowSpacing={0}>
+       {/* <Stack pb={2}>
+       <Grid container columnSpacing={2} rowSpacing={0}>
           <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -3275,8 +3275,8 @@ const Page = () => {
               cardHeight='88px'
             />
           </Grid>
-        </Grid> */}
-      </Stack>
+        </Grid>
+      </Stack> */}
       {/* Show loading state while fetching ticket types */}
       {isLoadingTicketTypes ? (
         <Card>
@@ -3285,7 +3285,7 @@ const Page = () => {
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
             }}
           >
             <LinearProgress sx={{ width: '200px' }} />
@@ -3300,7 +3300,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -3341,7 +3341,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -3378,7 +3378,7 @@ const Page = () => {
         <Card>
           <div
             style={{
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               width: '100%',
             }}
           >
