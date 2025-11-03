@@ -1,6 +1,14 @@
 import { File } from 'src/components/file-dropzone';
 
 // Core ticket creation interfaces
+export enum DefaultFieldIds {
+  Summary = '019330c0-0002-7000-8000-000000000002',
+  AssignedTo = '019330c0-0002-7000-8000-000000000003',
+  Priority = '019330c0-0002-7000-8000-000000000004',
+  PlannedDate = '019330c0-0002-7000-8000-000000000005',
+  Locations = '019330c0-0002-7000-8000-000000000006',
+  Attachment = '019330c0-0002-7000-8000-000000000007',
+}
 export interface TicketType {
   id: string;
   name: string;
@@ -99,21 +107,25 @@ export interface FieldResponse {
   fieldTemplateId?: string; // API expects fieldTemplateId
   fieldId?: string; // kept for internal mapping
   fieldName?: string;
+  defaultFieldId?: DefaultFieldIds;
   value?: string | number | boolean | null;
   dropdownSelections?: DropdownSelection[];
+  mediaFiles?: MediaFilePayload[];
 }
 
 // Main ticket creation DTO
 export interface CreateTicketDto {
   ticketTypeId?: string;
   formConfigurationId?: string;
-  summary: string;
-  plannedDate?: string | null;
   allowTicketLinking: boolean;
   fieldResponses: FieldResponse[];
-  assigneeIds: string[];
-  locationIds: string[];
-  mediaFiles: File[];
+}
+
+export interface MediaFilePayload {
+  fileName: string;
+  fileUrl: string;
+  mediaType: string;
+  fileSize: number;
 }
 
 // Form state interface

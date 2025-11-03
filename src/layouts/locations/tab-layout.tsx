@@ -31,16 +31,16 @@ interface TabLayoutProps {
 
 const tabs = [
   { label: 'Summary', value: 'summary', href: paths.dashboard.locations.summary.index, urlSlug: 'summary' },
-  // { label: 'Analytics', value: 'analytics', href: paths.dashboard.locations.analytics.index, urlSlug: 'analytics' },
+  { label: 'Analytics', value: 'analytics', href: paths.dashboard.locations.analytics.index, urlSlug: 'analytics' }, //TODO: Add analytics tab
   { label: 'Details', value: 'details', href: paths.dashboard.locations.details.index, urlSlug: 'details' },
-  // { label: 'Projects', value: 'projects', href: paths.dashboard.locations.projects.index, urlSlug: 'projects' },
-  // { label: 'Tickets', value: 'tasks', href: paths.dashboard.locations.tasks.index, urlSlug: 'tasks' },
-  // {
-  //   label: 'Assets',
-  //   value: 'assets',
-  //   href: paths.dashboard.locations.locationAssets.index,
-  //   urlSlug: 'assets',
-  // },
+  { label: 'Projects', value: 'projects', href: paths.dashboard.locations.projects.index, urlSlug: 'projects' }, //TODO: Add projects tab
+  { label: 'Tickets', value: 'tasks', href: paths.dashboard.locations.tasks.index, urlSlug: 'tasks' }, //TODO: Add tasks tab
+  {
+    label: 'Assets',
+    value: 'assets',
+    href: paths.dashboard.locations.locationAssets.index,
+    urlSlug: 'assets',
+  }, //TODO: Add assets tab
   { label: 'Media', value: 'documents', href: paths.dashboard.locations.documents.index, urlSlug: 'documents' },
   { label: 'Activity Logs', value: 'activity', href: paths.dashboard.locations.activity.index, urlSlug: 'activity' },
 ];
