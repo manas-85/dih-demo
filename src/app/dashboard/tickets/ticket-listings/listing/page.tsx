@@ -132,7 +132,7 @@ import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
 import { TicketCreationDrawer } from './create-ticket';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
-import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
+import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
 import { TicketTypeDto } from '@/types/ticket-types';
 import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
@@ -769,6 +769,8 @@ const Page = () => {
       console.error('Error fetching filter options:', error);
     }
   };
+
+  
 
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = (fieldName: string) => {
@@ -3017,7 +3019,9 @@ const Page = () => {
 
     // Fetch grid filter options and ticket types on component mount (runs once)
     fetchGridFilterOptions();
-    fetchTicketTypes();
+    fetchTicketTypes().then(r => {
+      
+    });
   }, []);
 
   // Initialize tickets data function
@@ -3167,6 +3171,30 @@ const Page = () => {
 
   const { isFormValid } = useTicketValidation();
 
+
+
+  const clearFilters = () => {
+    setSelectedTicketTypeId('');
+    setFilterModel({ items: [] });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
+
+
+  function handleTicketTypeFilter(name: string): any {
+    debugger;
+    setSelectedTicketTypeId(name);
+    setCurrentPage(1); // reset to default
+    setFilterModel(getFilterModelForTicketType(name));
+  }
+
+
+  const getFilterModelForTicketType = (value: string): FilterModel => {
+    return {
+      items: [{ field: 'TicketTypeId', operator: 'is', value: value }],
+      linkOperator: 'And',
+    };
+  };
+  
   return (
     <>
       <Stack pb={2}>
@@ -3508,38 +3536,28 @@ const Page = () => {
                       },
                     ],
                   },
+                  resetFilters: clearFilters,
                   showCustomChecklistButton: true,
                   customChecklistButtonProps: {
-                    buttonText: 'Quick Filter',
+                    buttonText: 'Ticket Type',
                     endIcon: faAngleDown,
                     buttonColor: 'inherit',
                     buttonVariant: 'text',
-                    onClick: handleAllTicketsClick,
+                    selectedValue: selectedTicketTypeId,
                     menuItems: [
                       {
-                        title: 'Maintenance',
-                        onClick: () => handleFilterChange('Maintenance'),
+                        title: 'All',
+                        value: 'All',
+                        onClick: () => {
+                          setSelectedTicketTypeId('All');
+                          setFilterModel({ items: [] });
+                        },
                       },
-                      {
-                        title: 'Assets',
-                        onClick: () => handleFilterChange('Assets'),
-                      },
-                      {
-                        title: 'Travel Expense',
-                        onClick: () => handleFilterChange('Travel Expense'),
-                      },
-                      {
-                        title: 'Operations',
-                        onClick: () => handleFilterChange('Operations'),
-                      },
-                      {
-                        title: 'Deployment',
-                        onClick: () => handleFilterChange('Deployment'),
-                      },
-                      {
-                        title: 'Inspection',
-                        onClick: () => handleFilterChange('Inspection'),
-                      },
+                      ...ticketTypes.map(type => ({
+                        title: type.name,
+                        value: type.id,
+                        onClick: () => handleTicketTypeFilter(type.id),
+                      })),
                     ],
                   },
                   showCustomMenuButton2: false,
