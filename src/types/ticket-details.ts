@@ -13,7 +13,7 @@ export interface InputConfig {
   dropdownGroupName: string | null;
   optionGroupId: string | null;
   optionGroupName: string | null;
-  dropdownGroup: DropdownGroup[];
+  dropdownGroupValues: DropdownGroup[];
   requirementLevel: 'required' | 'optional';
   maxLength: number | null;
   maxFiles: number | null;

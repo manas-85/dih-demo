@@ -130,6 +130,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   lightGallery?: any;
   updateDynamicEl?: any;
   onOpenMediaDrawer?: (rowId: string) => void;
+  onSaveNote?: (rowId: string, note: string) => void;
 }
 export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGroupingCellProps> = ({
   id,
@@ -169,6 +170,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   lightGallery,
   updateDynamicEl,
   onOpenMediaDrawer,
+  onSaveNote,
 }) => {
   const apiRef = useGridApiContext();
   const filteredDescendantCountLookup = useGridSelector(
@@ -183,6 +185,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   const [open, setOpen] = React.useState<boolean>(false);
   const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const [noteDraft, setNoteDraft] = useState<string>('');
 
   const [isChecked, setChecked] = useState<{ [key: string]: boolean }>({
     child1: false,
@@ -970,6 +973,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                 multiline
                                 rows={3}
                                 placeholder={'Add Comment'}
+                                value={noteDraft}
+                                onChange={(e) => setNoteDraft(e.target.value)}
                                 InputProps={{
                                   endAdornment: (
                                     <InputAdornment position="end">
@@ -979,7 +984,11 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                         sx={{ mt: 5 }}
                                         aria-label="clear note"
                                         onClick={() => {
-                                          console.log('Add Comment');
+                                          if (onSaveNote) {
+                                            onSaveNote(String(id), noteDraft);
+                                          }
+                                          setNoteDraft('');
+                                          handlePopoverClose();
                                         }}
                                         edge="end"
                                       >
@@ -1386,6 +1395,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                       multiline
                                       rows={3}
                                       placeholder={'Add Note'}
+                                      value={noteDraft}
+                                      onChange={(e) => setNoteDraft(e.target.value)}
                                       InputProps={{
                                         endAdornment: (
                                           <InputAdornment position="end">
@@ -1395,7 +1406,11 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                               sx={{ mt: 5 }}
                                               aria-label="clear note"
                                               onClick={() => {
-                                                console.log('Add note');
+                                                if (onSaveNote) {
+                                                  onSaveNote(String(id), noteDraft);
+                                                }
+                                                setNoteDraft('');
+                                                handlePopoverClose();
                                               }}
                                               edge="end"
                                             >

@@ -27,6 +27,7 @@ import {
   Button,
   MenuItem,
   Select,
+  CircularProgress,
 } from '@mui/material';
 import { useDialog } from 'src/lib/hooks/use-dialog';
 import {
@@ -62,11 +63,11 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
-import { combinedTicketsData } from '../tickets-tree-data/treeData';
 import LightGallery from 'lightgallery/react';
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
 import { ticketDetailsApi } from '@/app/api/tickets/details';
+import { storageApi } from '@/app/api/storage';
 import type {
   GetTicketFormDetailsResponse,
   FormSection,
@@ -179,11 +180,12 @@ const Page = () => {
   const [mediaEditRowId, setMediaEditRowId] = React.useState<string | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
   const [files, setFiles] = useState<File[]>([]);
+  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<string[]>([]);
   const [itineraries, setItineraries] = useState<any[]>([]);
-  const [ticketsData, setTicketsData] = useState(combinedTicketsData);
+  const [ticketsData, setTicketsData] = useState<any[]>([]);
   const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
-  const [ticketId, setTicketId] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const params = useParams<{ ticketId: string }>();
   
   // Formik baseline and helpers
@@ -231,315 +233,394 @@ const Page = () => {
   });
 
   // Temporary: build dummy GetTicketFormDetailsResponse matching our FormSection types
-  const buildDummyFormDetails = (): GetTicketFormDetailsResponse => {
-    return {
-      ticketId: 'T-0001',
-      ticketDisplayId: 'AT-000001',
-      ticketTypeId: 'TT-OV',
-      ticketTypeName: 'Overhaul',
-      formConfigurationId: 'FC-001',
-      formConfigurationName: 'Dummy Config',
-      configurationVersion: 1,
-      formConfigurationSnapshot: '{}',
-      createdAt: new Date().toISOString(),
-      createdBy: 'system',
-      updatedAt: new Date().toISOString(),
-      updatedBy: 'system',
-      sections: [
-        {
-          sectionId: '019a344a-5133-72bf-96e2-94cde23d3e2f',
-          sectionName: 'Section 1',
-          displayName: 'Section 1',
-          isRepeatable: false,
-          sortOrder: 0,
-          instances: [
-            {
-              instanceId: 'S1-I0',
-              sectionInstanceId: 'S1-I0',
-              instanceName: null,
-              sortOrder: 0,
-              fields: [
-                {
-                  fieldResponseId: '019a344b-ae52-7f35-9a38-6afd58452f55',
-                  formFieldId: 'F-S1-2',
-                  fieldName: 'Field 2',
-                  displayName: 'Field 2',
-                  sortOrder: 0,
-                  inputConfigs: [
-                    {
-                      inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
-                      inputTypeGroup: 'OPTION_CHOICE',
-                      dataTypeId: null,
-                      dataTypeName: null,
-                      dropdownGroupId: null,
-                      dropdownGroupName: null,
-                      dropdownGroup: [
-                        {
-                          id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfe',
-                          groupName: 'Yes/No',
-                          allowMultiSelect: false,
-                          values: [
-                            {
-                              id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
-                              value: 'Yes',
-                              displayText: 'Yes',
-                              sortOrder: 1,
-                              isActive: true
-                            },
-                            {
-                              id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
-                              value: 'No',
-                              displayText: 'No',
-                              sortOrder: 0,
-                              isActive: true
-                            }
-                          ]
-                        }
-                      ],
-                      optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
-                      optionGroupName: 'Yes/No',
-                      requirementLevel: 'required',
-                      maxLength: null,
-                      maxFiles: null,
-                      maxDropdownSelections: null,
-                      decimalPrecision: null,
-                      configurationJson: '{"source":"custom","options":["Option 2"]}',
-                      sortOrder: 0,
-                    },
-                  ],
-                  valueData: null,
-                  optionGroupValueId: null,
-                  optionGroupValueText: null,
-                  notesData: null,
-                  dropdownSelections: [],
-                  mediaFiles: [],
-                  responseTags: [],
-                  responseState: 'NotStarted',
-                  isCompleted: true,
-                  completedAt: null,
-                  completedBy: null,
-                },
+  // const buildDummyFormDetails = (): GetTicketFormDetailsResponse => {
+  //   return {
+  //     ticketId: 'T-0001',
+  //     ticketDisplayId: 'AT-000001',
+  //     ticketTypeId: 'TT-OV',
+  //     ticketTypeName: 'Overhaul',
+  //     formConfigurationId: 'FC-001',
+  //     formConfigurationName: 'Dummy Config',
+  //     configurationVersion: 1,
+  //     formConfigurationSnapshot: '{}',
+  //     createdAt: new Date().toISOString(),
+  //     createdBy: 'system',
+  //     updatedAt: new Date().toISOString(),
+  //     updatedBy: 'system',
+  //     sections: [
+  //       {
+  //         sectionId: '019a344a-5133-72bf-96e2-94cde23d3e2f',
+  //         sectionName: 'Section 1',
+  //         displayName: 'Section 1',
+  //         isRepeatable: false,
+  //         sortOrder: 0,
+  //         instances: [
+  //           {
+  //             instanceId: 'S1-I0',
+  //             sectionInstanceId: 'S1-I0',
+  //             instanceName: null,
+  //             sortOrder: 0,
+  //             fields: [
+  //               {
+  //                 fieldResponseId: '019a344b-ae52-7f35-9a38-6afd58452f55',
+  //                 formFieldId: 'F-S1-2',
+  //                 fieldName: 'Field 2',
+  //                 displayName: 'Field 2',
+  //                 sortOrder: 0,
+  //                 inputConfigs: [
+  //                   {
+  //                     inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
+  //                     inputTypeGroup: 'OPTION_CHOICE',
+  //                     dataTypeId: null,
+  //                     dataTypeName: null,
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     dropdownGroup: [
+  //                       {
+  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfe',
+  //                         groupName: 'Yes/No',
+  //                         allowMultiSelect: false,
+  //                         values: [
+  //                           {
+  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
+  //                             value: 'Yes',
+  //                             displayText: 'Yes',
+  //                             sortOrder: 1,
+  //                             isActive: true
+  //                           },
+  //                           {
+  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
+  //                             value: 'No',
+  //                             displayText: 'No',
+  //                             sortOrder: 0,
+  //                             isActive: true
+  //                           }
+  //                         ]
+  //                       }
+  //                     ],
+  //                     optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
+  //                     optionGroupName: 'Yes/No',
+  //                     requirementLevel: 'required',
+  //                     maxLength: null,
+  //                     maxFiles: null,
+  //                     maxDropdownSelections: null,
+  //                     decimalPrecision: null,
+  //                     configurationJson: '{"source":"custom","options":["Option 2"]}',
+  //                     sortOrder: 0,
+  //                   },
+  //                 ],
+  //                 valueData: null,
+  //                 optionGroupValueId: null,
+  //                 optionGroupValueText: null,
+  //                 notesData: null,
+  //                 dropdownSelections: [],
+  //                 mediaFiles: [],
+  //                 responseTags: [],
+  //                 responseState: 'NotStarted',
+  //                 isCompleted: true,
+  //                 completedAt: null,
+  //                 completedBy: null,
+  //               },
                 
-                {
-                  fieldResponseId: '019a344b-ae52-7f35-9a38-6afd58452f56',
-                  formFieldId: 'F-S1-3',
-                  fieldName: 'Field 3',
-                  displayName: 'Field 3',
-                  sortOrder: 0,
-                  inputConfigs: [
-                    {
-                      inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
-                      inputTypeGroup: 'OPTION_CHOICE',
-                      dataTypeId: null,
-                      dataTypeName: null,
-                      dropdownGroupId: null,
-                      dropdownGroupName: null,
-                      dropdownGroup: [
-                        {
-                          id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bff',
-                          groupName: 'Field 3 Options',
-                          allowMultiSelect: false,
-                          values: [
-                            {
-                              id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
-                              value: 'option 2',
-                              displayText: 'option 2',
-                              sortOrder: 0,
-                              isActive: true
-                            }
-                          ]
-                        }
-                      ],
-                      optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
-                      optionGroupName: 'Field 2 Options',
-                      requirementLevel: 'optional',
-                      maxLength: null,
-                      maxFiles: null,
-                      maxDropdownSelections: null,
-                      decimalPrecision: null,
-                      configurationJson: '{"source":"custom","options":["Option 2"]}',
-                      sortOrder: 0,
-                    },
-                  ],
-                  valueData: null,
-                  optionGroupValueId: null,
-                  optionGroupValueText: null,
-                  notesData: null,
-                  dropdownSelections: [],
-                  mediaFiles: [],
-                  responseTags: [],
-                  responseState: 'NotStarted',
-                  isCompleted: false,
-                  completedAt: null,
-                  completedBy: null,
-                },
-              ],
-            },
-          ],
-        },
-        {
-          sectionId: '019a344a-7b00-771c-b030-02dc739d675b',
-          sectionName: 'Section R',
-          displayName: 'Section R',
-          isRepeatable: true,
-          sortOrder: 1,
-          instances: [
-            {
-              instanceId: 'SR-I0',
-              sectionInstanceId: 'SR-I0',
-              instanceName: 'Trip 2',
-              sortOrder: 0,
-              fields: [
-                {
-                  fieldResponseId: '019a344b-0b6f-73ea-a746-ece60742e5d7',
-                  formFieldId: 'F-SR-1',
-                  fieldName: 'Field',
-                  displayName: 'Field',
-                  sortOrder: 0,
-                  inputConfigs: [
-                    {
-                      inputConfigId: '019a344b-0b6f-73ea-a746-ece3e7e4b23e',
-                      inputTypeGroup: 'VALUE',
-                      dataTypeId: 4,
-                      dataTypeName: 'Dropdown',
-                      dropdownGroupId: '019a344b-0b6f-73ea-a746-ece4b93154bd',
-                      dropdownGroupName: 'Field Options',
-                      dropdownGroup: [
-                        {
-                          id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfd',
-                          groupName: 'Field 1 Options',
-                          allowMultiSelect: false,
-                          values: [
-                            {
-                              id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
-                              value: 'option 1',
-                              displayText: 'option 1',
-                              sortOrder: 0,
-                              isActive: true
-                            }
-                          ]
-                        }
-                      ],
-                      optionGroupId: null,
-                      optionGroupName: null,
-                      requirementLevel: 'optional',
-                      maxLength: null,
-                      maxFiles: null,
-                      maxDropdownSelections: null,
-                      decimalPrecision: null,
-                      configurationJson: '{"dataType":"dropdown","source":"custom"}',
-                      sortOrder: 0,
-                    },
-                  ],
-                  valueData: null,
-                  optionGroupValueId: null,
-                  optionGroupValueText: null,
-                  notesData: null,
-                  dropdownSelections: [],
-                  mediaFiles: [],
-                  responseTags: [],
-                  responseState: 'NotStarted',
-                  isCompleted: false,
-                  completedAt: null,
-                  completedBy: null,
-                },
-              ],
-            },
-            {
-              instanceId: 'SR-I1',
-              sectionInstanceId: 'SR-I1',
-              instanceName: 'Trip 1',
-              sortOrder: 1,
-              fields: [
-                {
-                  fieldResponseId: '019a344b-AAAA-73ea-a746-ece60742e5d7',
-                  formFieldId: 'F-SR-2',
-                  fieldName: 'Return Date',
-                  displayName: 'Return Date',
-                  sortOrder: 0,
-                  inputConfigs: [
-                    {
-                      inputConfigId: '019a344b-BBBB-73ea-a746-ece3e7e4b23e',
-                      inputTypeGroup: 'VALUE',
-                      dataTypeId: 2,
-                      dataTypeName: 'Date',
-                      dropdownGroupId: null,
-                      dropdownGroupName: null,
-                      dropdownGroup: [],
-                      optionGroupId: null,
-                      optionGroupName: null,
-                      requirementLevel: 'optional',
-                      maxLength: null,
-                      maxFiles: null,
-                      maxDropdownSelections: null,
-                      decimalPrecision: null,
-                      configurationJson: null,
-                      sortOrder: 0,
-                    },
-                  ],
-                  valueData: '2024-09-20',
-                  optionGroupValueId: null,
-                  optionGroupValueText: null,
-                  notesData: null,
-                  dropdownSelections: [],
-                  mediaFiles: [],
-                  responseTags: [],
-                  responseState: 'Completed',
-                  isCompleted: true,
-                  completedAt: new Date().toISOString(),
-                  completedBy: 'user@example.com',
-                },
-                {
-                  fieldResponseId: '019a344b-AAAA-73ea-a746-ece60742e5d8',
-                  formFieldId: 'F-SR-3',
-                  fieldName: 'Field 3',
-                  displayName: 'Field 3',
-                  sortOrder: 0,
-                  inputConfigs: [
-                    {
-                      inputConfigId: '019a344b-BBBB-73ea-a746-ece3e7e4b23e',
-                      inputTypeGroup: 'VALUE',
-                      dataTypeId: 2,
-                      dataTypeName: 'Date',
-                      dropdownGroupId: null,
-                      dropdownGroupName: null,
-                      dropdownGroup: [],
-                      optionGroupId: null,
-                      optionGroupName: null,
-                      requirementLevel: 'optional',
-                      maxLength: null,
-                      maxFiles: null,
-                      maxDropdownSelections: null,
-                      decimalPrecision: null,
-                      configurationJson: null,
-                      sortOrder: 0,
-                    },
-                  ],
-                  valueData: '2024-09-20',
-                  optionGroupValueId: null,
-                  optionGroupValueText: null,
-                  notesData: null,
-                  dropdownSelections: [],
-                  mediaFiles: [],
-                  responseTags: [],
-                  responseState: 'Completed',
-                  isCompleted: true,
-                  completedAt: new Date().toISOString(),
-                  completedBy: 'user@example.com',
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    };
-  };
+  //               {
+  //                 fieldResponseId: '019a344b-ae52-7f35-9a38-6afd58452f56',
+  //                 formFieldId: 'F-S1-3',
+  //                 fieldName: 'Field 3',
+  //                 displayName: 'Field 3',
+  //                 sortOrder: 0,
+  //                 inputConfigs: [
+  //                   {
+  //                     inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
+  //                     inputTypeGroup: 'OPTION_CHOICE',
+  //                     dataTypeId: null,
+  //                     dataTypeName: null,
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     dropdownGroup: [
+  //                       {
+  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bff',
+  //                         groupName: 'Field 3 Options',
+  //                         allowMultiSelect: false,
+  //                         values: [
+  //                           {
+  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
+  //                             value: 'option 2',
+  //                             displayText: 'option 2',
+  //                             sortOrder: 0,
+  //                             isActive: true
+  //                           }
+  //                         ]
+  //                       }
+  //                     ],
+  //                     optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
+  //                     optionGroupName: 'Field 2 Options',
+  //                     requirementLevel: 'optional',
+  //                     maxLength: null,
+  //                     maxFiles: null,
+  //                     maxDropdownSelections: null,
+  //                     decimalPrecision: null,
+  //                     configurationJson: '{"source":"custom","options":["Option 2"]}',
+  //                     sortOrder: 0,
+  //                   },
+  //                 ],
+  //                 valueData: null,
+  //                 optionGroupValueId: null,
+  //                 optionGroupValueText: null,
+  //                 notesData: null,
+  //                 dropdownSelections: [],
+  //                 mediaFiles: [],
+  //                 responseTags: [],
+  //                 responseState: 'NotStarted',
+  //                 isCompleted: false,
+  //                 completedAt: null,
+  //                 completedBy: null,
+  //               },
+  //             ],
+  //           },
+  //         ],
+  //       },
+  //       {
+  //         sectionId: '019a344a-7b00-771c-b030-02dc739d675b',
+  //         sectionName: 'Section R',
+  //         displayName: 'Section R',
+  //         isRepeatable: true,
+  //         sortOrder: 1,
+  //         instances: [
+  //           {
+  //             instanceId: 'SR-I0',
+  //             sectionInstanceId: 'SR-I0',
+  //             instanceName: 'Trip 2',
+  //             sortOrder: 0,
+  //             fields: [
+  //               {
+  //                 fieldResponseId: '019a344b-0b6f-73ea-a746-ece60742e5d7',
+  //                 formFieldId: 'F-SR-1',
+  //                 fieldName: 'Field',
+  //                 displayName: 'Field',
+  //                 sortOrder: 0,
+  //                 inputConfigs: [
+  //                   {
+  //                     inputConfigId: '019a344b-0b6f-73ea-a746-ece3e7e4b23e',
+  //                     inputTypeGroup: 'VALUE',
+  //                     dataTypeId: 4,
+  //                     dataTypeName: 'Dropdown',
+  //                     dropdownGroupId: '019a344b-0b6f-73ea-a746-ece4b93154bd',
+  //                     dropdownGroupName: 'Field Options',
+  //                     dropdownGroup: [
+  //                       {
+  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfd',
+  //                         groupName: 'Field 1 Options',
+  //                         allowMultiSelect: false,
+  //                         values: [
+  //                           {
+  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
+  //                             value: 'option 1',
+  //                             displayText: 'option 1',
+  //                             sortOrder: 0,
+  //                             isActive: true
+  //                           }
+  //                         ]
+  //                       }
+  //                     ],
+  //                     optionGroupId: null,
+  //                     optionGroupName: null,
+  //                     requirementLevel: 'optional',
+  //                     maxLength: null,
+  //                     maxFiles: null,
+  //                     maxDropdownSelections: null,
+  //                     decimalPrecision: null,
+  //                     configurationJson: '{"dataType":"dropdown","source":"custom"}',
+  //                     sortOrder: 0,
+  //                   },
+  //                   {
+  //                     inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
+  //                     inputTypeGroup: 'OPTION_CHOICE',
+  //                     dataTypeId: null,
+  //                     dataTypeName: null,
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     dropdownGroup: [
+  //                       {
+  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfe',
+  //                         groupName: 'Yes/No',
+  //                         allowMultiSelect: false,
+  //                         values: [
+  //                           {
+  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
+  //                             value: 'Yes',
+  //                             displayText: 'Yes',
+  //                             sortOrder: 1,
+  //                             isActive: true
+  //                           },
+  //                           {
+  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
+  //                             value: 'No',
+  //                             displayText: 'No',
+  //                             sortOrder: 0,
+  //                             isActive: true
+  //                           }
+  //                         ]
+  //                       }
+  //                     ],
+  //                     optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
+  //                     optionGroupName: 'Yes/No',
+  //                     requirementLevel: 'optional',
+  //                     maxLength: null,
+  //                     maxFiles: null,
+  //                     maxDropdownSelections: null,
+  //                     decimalPrecision: null,
+  //                     configurationJson: '{"source":"custom","options":["Option 2"]}',
+  //                     sortOrder: 0,
+  //                   },
+  //                   {
+  //                     inputConfigId: "019a2eed-2d26-77f8-a9d0-3a4da7b9958f",
+  //                     inputTypeGroup: "MEDIA",
+  //                     dataTypeId: null,
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     optionGroupId: null,
+  //                     optionGroupName: null,
+  //                     requirementLevel: "required",
+  //                     configurationJson: "{\"source\": \"gallery\"}",
+  //                     sortOrder: 0,
+  //                     dataTypeName: '',
+  //                     dropdownGroup: [],
+  //                     maxLength: 0,
+  //                     maxFiles: 0,
+  //                     maxDropdownSelections: 0,
+  //                     decimalPrecision: 0
+  //                   },
+  //                   {
+  //                     inputConfigId: "019a2ed6-0136-7bf9-9115-39b35217ab96",
+  //                     inputTypeGroup: "NOTES",
+  //                     dataTypeId: null,
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     dropdownGroup: [],
+  //                     optionGroupId: null,
+  //                     optionGroupName: null,
+  //                     requirementLevel: "optional",
+  //                     configurationJson: null,
+  //                     sortOrder: 0,
+  //                     dataTypeName: '',
+  //                     maxLength: 0,
+  //                     maxFiles: 0,
+  //                     maxDropdownSelections: 0,
+  //                     decimalPrecision: 0
+  //                   }
+  //                 ],
+  //                 valueData: null,
+  //                 optionGroupValueId: null,
+  //                 optionGroupValueText: null,
+  //                 notesData: null,
+  //                 dropdownSelections: [],
+  //                 mediaFiles: [],
+  //                 responseTags: [],
+  //                 responseState: 'InProgress',
+  //                 isCompleted: false,
+  //                 completedAt: null,
+  //                 completedBy: null,
+  //               },
+  //             ],
+  //           },
+  //           {
+  //             instanceId: 'SR-I1',
+  //             sectionInstanceId: 'SR-I1',
+  //             instanceName: 'Trip 1',
+  //             sortOrder: 1,
+  //             fields: [
+  //               {
+  //                 fieldResponseId: '019a344b-AAAA-73ea-a746-ece60742e5d7',
+  //                 formFieldId: 'F-SR-2',
+  //                 fieldName: 'Return Date',
+  //                 displayName: 'Return Date',
+  //                 sortOrder: 0,
+  //                 inputConfigs: [
+  //                   {
+  //                     inputConfigId: '019a344b-BBBB-73ea-a746-ece3e7e4b23e',
+  //                     inputTypeGroup: 'VALUE',
+  //                     dataTypeId: 2,
+  //                     dataTypeName: 'Date',
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     dropdownGroup: [],
+  //                     optionGroupId: null,
+  //                     optionGroupName: null,
+  //                     requirementLevel: 'optional',
+  //                     maxLength: null,
+  //                     maxFiles: null,
+  //                     maxDropdownSelections: null,
+  //                     decimalPrecision: null,
+  //                     configurationJson: null,
+  //                     sortOrder: 0,
+  //                   },
+  //                 ],
+  //                 valueData: '2024-09-20',
+  //                 optionGroupValueId: null,
+  //                 optionGroupValueText: null,
+  //                 notesData: null,
+  //                 dropdownSelections: [],
+  //                 mediaFiles: [],
+  //                 responseTags: [],
+  //                 responseState: 'Completed',
+  //                 isCompleted: true,
+  //                 completedAt: new Date().toISOString(),
+  //                 completedBy: 'user@example.com',
+  //               },
+  //               {
+  //                 fieldResponseId: '019a344b-AAAA-73ea-a746-ece60742e5d8',
+  //                 formFieldId: 'F-SR-3',
+  //                 fieldName: 'Field 3',
+  //                 displayName: 'Field 3',
+  //                 sortOrder: 0,
+  //                 inputConfigs: [
+  //                   {
+  //                     inputConfigId: '019a344b-BBBB-73ea-a746-ece3e7e4b23e',
+  //                     inputTypeGroup: 'VALUE',
+  //                     dataTypeId: 2,
+  //                     dataTypeName: 'Date',
+  //                     dropdownGroupId: null,
+  //                     dropdownGroupName: null,
+  //                     dropdownGroup: [],
+  //                     optionGroupId: null,
+  //                     optionGroupName: null,
+  //                     requirementLevel: 'optional',
+  //                     maxLength: null,
+  //                     maxFiles: null,
+  //                     maxDropdownSelections: null,
+  //                     decimalPrecision: null,
+  //                     configurationJson: null,
+  //                     sortOrder: 0,
+  //                   },
+  //                 ],
+  //                 valueData: '2024-09-20',
+  //                 optionGroupValueId: null,
+  //                 optionGroupValueText: null,
+  //                 notesData: null,
+  //                 dropdownSelections: [],
+  //                 mediaFiles: [],
+  //                 responseTags: [],
+  //                 responseState: 'Completed',
+  //                 isCompleted: true,
+  //                 completedAt: new Date().toISOString(),
+  //                 completedBy: 'user@example.com',
+  //               },
+  //             ],
+  //           },
+  //         ],
+  //       },
+  //     ],
+  //   };
+  // };
 
   const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
     const bySection = new Map<string, any[]>();
-    rows.forEach((r: any) => {
-      if (Array.isArray(r.hierarchy) && r.hierarchy.length === 3) {
+    (rows || []).forEach((r: any) => {
+      if (!Array.isArray(r.hierarchy)) return;
+      // Support both repeatable (depth 3) and non-repeatable (depth 2) sections
+      if (r.hierarchy.length === 3 || r.hierarchy.length === 2) {
         const secId = r.sectionId as string;
+        if (!secId) return;
         if (!bySection.has(secId)) bySection.set(secId, []);
         bySection.get(secId)!.push(r);
       }
@@ -549,29 +630,113 @@ const Page = () => {
     bySection.forEach((sectionRows, secId) => {
       const byInstance = new Map<string, any[]>();
       sectionRows.forEach((r: any) => {
-        const instLabel = r.hierarchy[1] as string;
+        // For repeatable: instance label at hierarchy[1]; for non-repeatable: fall back to sectionInstanceId or a default
+        const instLabel = r.hierarchy.length === 3
+          ? (r.hierarchy[1] as string)
+          : (r.sectionInstanceId || 'Instance 0');
         if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
         byInstance.get(instLabel)!.push(r);
       });
 
       byInstance.forEach((instanceRows, instLabel) => {
-        const fields = instanceRows.map((r: any) => ({
-          fieldResponseId: r.fieldResponseId || null,
-          formFieldId: r.formFieldId,
-          valueData: r.value === 'N/A' ? null : r.value,
-          optionGroupValueId: null,
-          notesData: r.comments || null,
-          dropdownSelections: [],
-          responseTags: [],
-          mediaFiles: [],
-          isCompleted: false,
-          isDeleted: false,
-        }));
+        const instanceId = (instanceRows?.[0]?.instanceIdOriginal) || null;
+        const fields = instanceRows.map((r: any) => {
+          // Resolve OPTION_CHOICE -> optionGroupValueId from current options list
+          const optionId = (() => {
+            if (!Array.isArray(r.optionChoiceOptions)) return null;
+            const sel = r.optionChoice;
+            const match = r.optionChoiceOptions.find((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              return optVal === sel;
+            });
+            return match?.id || null;
+          })();
+
+          // Resolve VALUE dropdown selections (single select assumed here)
+          const dropdownSelections = (() => {
+            if (r.dataTypeId !== 4 || !Array.isArray(r.valueDropdownOptions)) return [] as any[];
+            const sel = r.value;
+            const match = r.valueDropdownOptions.find((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              return optVal === sel;
+            });
+            if (!match?.id) return [] as any[];
+            return [
+              {
+                dropdownResponseId: uuidv7(),
+                dropdownGroupValueId: match.id,
+                selectionOrder: 0,
+                isDeleted: false,
+              },
+            ];
+          })();
+
+          // Map media from Formik (array of storage responses or strings)
+          const mediaFiles = (() => {
+            const items = Array.isArray(r.media) ? r.media : [];
+            return items.map((m: any) => {
+              // If m is an object from storage API, use its fields directly
+              if (m && typeof m === 'object') {
+                const objectName = m.objectName || '';
+                const fileUrl = m.objectPath || '';
+                const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+                const fileSizeBytes = m.fileSizeBytes ?? 0;
+                const contentType = m.contentType ?? '';
+                return {
+                  mediaFileId: uuidv7(),
+                  fileName,
+                  fileUrl,
+                  objectName,
+                  contentType,
+                  fileSizeBytes,
+                  description: '',
+                  fileData: null,
+                  isDeleted: false,
+                };
+              }
+
+              // Backward-compat: handle string values (objectName or URL)
+              const raw = String(m);
+              const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
+              const fileName = looksLikeUrl ? (raw.split('/').pop() || raw) : raw;
+              const objectName = looksLikeUrl ? fileName : raw;
+              const fileUrl = looksLikeUrl ? raw : '';
+              return {
+                mediaFileId: uuidv7(),
+                fileName,
+                fileUrl,
+                objectName,
+                contentType: '',
+                fileSizeBytes: 0,
+                description: '',
+                fileData: null,
+                isDeleted: false,
+              };
+            });
+          })();
+
+          const isDropdownValue =
+            (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') ||
+            r.dataTypeId === 4;
+
+          return {
+            fieldResponseId: r.fieldResponseId || null,
+            formFieldId: r.formFieldId,
+            valueData: isDropdownValue ? null : (r.value === 'N/A' ? null : r.value),
+            optionGroupValueId: optionId,
+            notesData: r.comments || null,
+            dropdownSelections,
+            responseTags: [],
+            mediaFiles,
+            isCompleted: false,
+            isDeleted: false,
+          };
+        });
 
         sections.push({
           sectionInstanceId: null,
           formSectionId: secId,
-          instanceId: uuidv7(),
+          instanceId: instanceId,
           instanceName: instLabel,
           sortOrder: 0,
           isDeleted: false,
@@ -580,7 +745,7 @@ const Page = () => {
       });
     });
 
-    return { ticketId: ticketId, sections };
+    return { ticketId: params?.ticketId, sections };
   };
 
   // Map API response (FormSection -> instances -> fields) to flat DataGrid rows
@@ -595,8 +760,8 @@ const Page = () => {
       if (!cfg) return false;
       // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
       const cfgRequired = cfg.requirementLevel === 'required';
-      const groupRequired = Array.isArray((cfg as any)?.dropdownGroup)
-        ? (cfg as any)?.dropdownGroup?.[0]?.requirementLevel === 'required'
+      const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues)
+        ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required'
         : false;
       return cfgRequired || groupRequired;
     };
@@ -613,21 +778,26 @@ const Page = () => {
       field.inputConfigs?.find((c) => c.inputTypeGroup === 'OPTION_CHOICE');
 
     const extractDropdownValues = (cfg: any) => {
-      const group = cfg?.dropdownGroup;
-      if (!group) return [];
-      if (Array.isArray(group)) {
-        const g = group[0];
-        if (g?.values && Array.isArray(g.values)) {
-          return g.values
-            .filter((v: any) => v?.isActive !== false)
-            .sort((a: any, b: any) => {
-              const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
-              const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
-              return sa - sb;
-            });
-        }
+      if (!cfg) return [];
+      // New API: direct arrays on dropdownGroupValues (for VALUE) or optionGroupValues (for OPTION_CHOICE)
+      let values: any[] | undefined = undefined;
+      if (Array.isArray(cfg?.dropdownGroupValues)) {
+        values = cfg.dropdownGroupValues;
+      } else if (Array.isArray(cfg?.optionGroupValues)) {
+        values = cfg.optionGroupValues;
+      } else if (Array.isArray(cfg?.dropdownGroup)) {
+        // Legacy: dropdownGroup was an array with an object containing .values
+        const g = cfg.dropdownGroup[0];
+        if (g?.values && Array.isArray(g.values)) values = g.values;
       }
-      return [];
+      if (!Array.isArray(values)) return [];
+      return values
+        .filter((v: any) => v?.isActive !== false)
+        .sort((a: any, b: any) => {
+          const sa = typeof a.sortOrder === 'number' ? a.sortOrder : 0;
+          const sb = typeof b.sortOrder === 'number' ? b.sortOrder : 0;
+          return sa - sb;
+        });
     };
 
     const makeId = (sectionId: string, instanceId: string | null, field: FormFieldResponse) =>
@@ -636,7 +806,8 @@ const Page = () => {
     const pushField = (
       hierarchy: string[],
       sectionId: string,
-      instanceId: string | null,
+      sectionInstanceId: string | null,
+      originalInstanceId: string | null,
       field: FormFieldResponse
     ) => {
       const valueCfg = getValueConfig(field);
@@ -649,10 +820,11 @@ const Page = () => {
       const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
       const optionChoiceOptions = extractDropdownValues(optionCfg);
       rows.push({
-        id: makeId(sectionId, instanceId, field),
+        id: makeId(sectionId, sectionInstanceId, field),
         hierarchy,
         sectionId,
-        sectionInstanceId: instanceId,
+        sectionInstanceId: sectionInstanceId,
+        instanceIdOriginal: originalInstanceId,
         formFieldId: field.formFieldId,
         fieldResponseId: field.fieldResponseId,
         value: field.valueData ?? 'N/A',
@@ -698,7 +870,13 @@ const Page = () => {
         fields.forEach((field: FormFieldResponse) => {
           const fieldLabel = field.displayName || field.fieldName || 'Field';
           // Non-repeatable -> [Section, Field]
-          pushField([sectionLabel, fieldLabel], sectionId, firstInstance?.sectionInstanceId || null, field);
+          pushField(
+            [sectionLabel, fieldLabel],
+            sectionId,
+            firstInstance?.sectionInstanceId || null,
+            firstInstance?.instanceId || null,
+            field
+          );
         });
         return;
       }
@@ -712,6 +890,7 @@ const Page = () => {
             [sectionLabel, instanceLabel, fieldLabel],
             sectionId,
             instance.sectionInstanceId,
+            instance.instanceId,
             field
           );
         });
@@ -732,13 +911,13 @@ const Page = () => {
   };
 
   // API call
-  const getTicketFormDetails = async () => {
+  const getTicketFormDetails = async (ticketId: string) => {
     setLoading(true);
     try {
-      // const response = await ticketDetailsApi.getTicketFormDetails(ticketId);
-      // const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
-      const response = buildDummyFormDetails();
-      const rows = mapTicketFormDetailsToRows(response);
+      const response = await ticketDetailsApi.getTicketFormDetails(ticketId);
+      const rows = mapTicketFormDetailsToRows(response as GetTicketFormDetailsResponse);
+      // const response = buildDummyFormDetails();
+      // const rows = mapTicketFormDetailsToRows(response);
       setResponse(response);
       setTicketsData(rows);
       // Establish baseline initial values once on first load
@@ -755,8 +934,7 @@ const Page = () => {
 
   useEffect(() => {
     if (params?.ticketId) {
-      setTicketId(params.ticketId);
-      getTicketFormDetails();
+      getTicketFormDetails(params?.ticketId);
     }
   }, [params?.ticketId]);
 
@@ -812,8 +990,33 @@ const Page = () => {
   // Calculate completed child counts
   const completedTicketsCount = calculateCompletedCounts(ticketsData);
 
-  const handleFilesDrop = useCallback((newFiles: File[]): void => {
+  const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    // Optimistically enable the Save button upon any drop
+    setUploadFileStatus(true);
+    try {
+      // Upload all dropped files via storage API
+      const uploads = await Promise.all(
+        newFiles.map(async (file: any) => {
+          try {
+            const res = await storageApi.uploadFile(file);
+            return res?.objectName || '';
+          } catch (_) {
+            console.error('Error uploading file:', _, file?.name);
+          }
+        })
+      );
+      const successful = uploads.filter((u) => !!u) as string[];
+      if (successful.length > 0) {
+        setUploadedMediaUrls((prev) => [...prev, ...successful]);
+        setUploadFileStatus(true);
+      } else {
+        // If none uploaded successfully, disable Save again
+        setUploadFileStatus(false);
+      }
+    } catch (_) {
+      console.error('Error uploading files:', _);
+    }
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
@@ -933,11 +1136,15 @@ const Page = () => {
             {(Array.isArray(params?.row?.valueDropdownOptions)
               ? params.row.valueDropdownOptions
               : []
-            ).map((opt: any) => (
-              <MenuItem key={opt.id || opt.value} value={opt.value || opt.displayText}>
-                {opt.displayText || opt.value}
-              </MenuItem>
-            ))}
+            ).map((opt: any) => {
+              const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+              const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+              return (
+                <MenuItem key={opt.id || optVal} value={optVal}>
+                  {optLabel}
+                </MenuItem>
+              );
+            })}
           </Select>
         );
 
@@ -1268,10 +1475,13 @@ const Page = () => {
 
     // Rows to clone
     const sourceRows = sectionRows.filter((r: any) => r.hierarchy[1] === sourceInstanceLabel);
+    // Generate a brand new backend instanceId for this new instance
+    const newInstanceId = uuidv7();
     const clonedRows = sourceRows.map((row: any, i: number) => ({
       ...row,
       id: uuidv7(),
       hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+      instanceIdOriginal: newInstanceId,
     }));
 
     setTicketsData((prev) => [...prev, ...clonedRows]);
@@ -1325,17 +1535,57 @@ const Page = () => {
       ? `${baseName} - Copy` 
       : `${baseName} - Copy ${nextIndex}`;
     
-    const clonedRows = instanceRows.map((row: any, i: number) => ({
-      ...row,
-      id: uuidv7(),
-      hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
-    }));
+    // Use latest selected values from Formik when cloning so grid + formik stay in sync
+    const currentValuesForClone: any = (formik?.values as any) || {};
+    // Generate a brand new backend instanceId for this cloned instance
+    const newInstanceId = uuidv7();
+    const clonedRows = instanceRows.map((row: any) => {
+      const newId = uuidv7();
+      const srcVals = currentValuesForClone?.[row.id];
+      return {
+        ...row,
+        id: newId,
+        hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+        instanceIdOriginal: newInstanceId,
+        value: srcVals?.value ?? row.value,
+        optionChoice: srcVals?.optionChoice ?? row.optionChoice,
+        comments: srcVals?.comments ?? row.comments,
+        media: Array.isArray(srcVals?.media) ? [...srcVals.media] : (Array.isArray(row.media) ? [...row.media] : []),
+      };
+    });
 
     setTicketsData((prev) => [...prev, ...clonedRows]);
     setItineraries((prev) => [
       ...prev,
       { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows },
     ]);
+
+    // Clone current form values for the new rows so the instance retains inputs
+    try {
+      const currentValues: any = (formik?.values as any) || {};
+      const nextValues: any = { ...currentValues };
+
+      clonedRows.forEach((clonedRow: any, index: number) => {
+        const sourceRow = instanceRows[index];
+        const sourceValues = currentValues?.[sourceRow.id] ?? {
+          value: sourceRow.value,
+          optionChoice: sourceRow.optionChoice,
+          comments: sourceRow.comments,
+          media: Array.isArray(sourceRow.media) ? sourceRow.media : [],
+        };
+        nextValues[clonedRow.id] = {
+          value: sourceValues.value,
+          optionChoice: sourceValues.optionChoice,
+          comments: sourceValues.comments,
+          media: Array.isArray(sourceValues.media) ? [...sourceValues.media] : [],
+        };
+      });
+
+      formik.setValues(nextValues, false);
+      baselineRef.current = nextValues;
+    } catch (_) {
+      console.error('Error cloning itinerary', _);
+    }
   };
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
@@ -1343,7 +1593,6 @@ const Page = () => {
     setTicketsData((prev) => prev.filter((row: any) => !(Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && row.hierarchy[1] === groupingKey)));
     setItineraries((prev) => prev.filter((it) => it.hierarchy[0] !== groupingKey));
     setDynamicItineraries((prev) => prev.filter((k) => k !== groupingKey));
-    console.log(`Itinerary with key "${groupingKey}" deleted.`);
   };
   
   // Function to handle save callback
@@ -1407,6 +1656,14 @@ const Page = () => {
         isCommentsShow={true}
         lightGallery={lightGallery}
         updateDynamicEl={updateDynamicEl}
+        onSaveNote={(rowId: string, note: string) => {
+          // Update grid rows state
+          setTicketsData((prev) =>
+            prev.map((r: any) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r))
+          );
+          // Update Formik in sync so UI reflects immediately
+          formik.setFieldValue(`${rowId}.comments`, note, false);
+        }}
       />
     ),
   };
@@ -1946,11 +2203,15 @@ const Page = () => {
           {(Array.isArray(params?.row?.optionChoiceOptions)
             ? params.row.optionChoiceOptions
             : []
-          ).map((opt: any) => (
-            <MenuItem key={opt.id || opt.value} value={opt.value || opt.displayText}>
-              {opt.displayText || opt.value}
-            </MenuItem>
-          ))}
+          ).map((opt: any) => {
+            const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
+            const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
+            return (
+              <MenuItem key={opt.id || optVal} value={optVal}>
+                {optLabel}
+              </MenuItem>
+            );
+          })}
         </Select>
       ),
       renderCell: (params: any) => (
@@ -2097,12 +2358,13 @@ const Page = () => {
             });
             formik.setFieldValue(`${params.id}.comments`, e.target.value, false);
           }}
+          autoFocus
           fullWidth
           multiline
           minRows={2}
           disabled={
             !params?.row?.hasNotesConfig ||
-            !(Array.isArray(params?.row?.hierarchy) && params.row.hierarchy.length === 3)
+            !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
           }
         />
       ),
@@ -2473,7 +2735,7 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent, isCommentSwitch, openMediaDrawer, setOpenMediaDrawer]);
+  }, [isMounted, setComponent, isCommentSwitch, openMediaDrawer, setOpenMediaDrawer, response]);
 
   return (
     <>
@@ -2901,22 +3163,47 @@ const Page = () => {
               type='button'
               variant='contained'
               color='primary'
-              disabled={!formik.dirty || loading}
+              disabled={!formik.dirty || loading || isSaving}
               onClick={async () => {
                 try {
-                  const req = buildUpdateRequestFromRows(ticketsData);
-                  const res = await ticketDetailsApi.updateTicketFormData(ticketId, req);
+                  setIsSaving(true);
+                  // Merge current Formik values back into rows so we send latest edits
+                  const mergedRows = (ticketsData || []).map((r: any) => {
+                    const fv = (formik.values as any)?.[r.id] || {};
+                    return {
+                      ...r,
+                      value: fv.value !== undefined ? fv.value : r.value,
+                      optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
+                      comments: fv.comments !== undefined ? fv.comments : r.comments,
+                      media: Array.isArray(fv.media) ? fv.media : r.media,
+                    };
+                  });
+                  const req = buildUpdateRequestFromRows(mergedRows);
+                  const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
                   showSnackbar('success', res.message || 'Form data saved');
+                  // Refresh latest details from backend
+                  if (params?.ticketId) {
+                    await getTicketFormDetails(params.ticketId);
+                  }
                   // After successful save, reset baseline so form becomes pristine
-                  baselineRef.current = buildFormValuesFromRows(ticketsData);
+                  baselineRef.current = (formik.values as any);
                   formik.resetForm({ values: baselineRef.current });
                 } catch (e) {
                   console.error(e);
                   showSnackbar('error', 'Failed to save form data');
+                } finally {
+                  setIsSaving(false);
                 }
               }}
             >
-              Save
+              {isSaving ? (
+                <Stack direction="row" alignItems="center" gap={1}>
+                  <CircularProgress size={18} color="inherit" />
+                  <span>Saving...</span>
+                </Stack>
+              ) : (
+                'Save'
+              )}
             </Button>
           </Stack>
         </Grid>
@@ -2932,7 +3219,7 @@ const Page = () => {
         isOpen={openMediaDrawer}
         onClose={handleClose}
         title={'title'}
-        subTitle={'subTitle'}
+        subTitle={'Upload Media'}
         contentPadding={1}
         drawerWidth={'30vw'}
         actionButton={
@@ -2956,9 +3243,9 @@ const Page = () => {
               disabled={!uploadFileStatus}
               variant="contained"
               onClick={() => {
-                // Persist uploaded media to the selected row (if any)
-                if (mediaEditRowId) {
-                  const newMediaItems = files.map((f: any) => f.preview || f.path || f.name).filter(Boolean);
+                // Persist uploaded (already stored) media URLs to the selected row (if any)
+                if (mediaEditRowId && uploadedMediaUrls.length > 0) {
+                  const newMediaItems = [...uploadedMediaUrls];
                   setTicketsData((prev) =>
                     prev.map((r: any) => {
                       if (String(r.id) !== String(mediaEditRowId)) return r;
@@ -2976,11 +3263,12 @@ const Page = () => {
                 }
                 handleClose();
                 handleFilesRemoveAll();
+                setUploadedMediaUrls([]);
                 setUploadFileStatus(false);
                 showSnackbar('success', 'Uploaded file(s) have been saved successfully');
               }}
             >
-              Save
+              Add
             </Button>
           </Stack>
         }

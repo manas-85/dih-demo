@@ -160,12 +160,12 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
             {files.map((file) => {
               const extension = file.name.split('.').pop();
               const fileURL = URL.createObjectURL(file);
+              const itemKey = (file as any).path || file.name;
 
               return (
-                <>
+                <React.Fragment key={itemKey}>
                   {!isErrorFile ? (
                     <ListItem
-                      key={file.path}
                       sx={{
                         width: 'auto',
                         padding: 0,
@@ -305,7 +305,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                       </Alert>
                     </>
                   )} */}
-                </>
+                </React.Fragment>
               );
             })}
           </List>
