@@ -153,7 +153,7 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 const Page = () => {
   const router = useRouter();
   const params = useParams();
-  debugger;
+  ;
   const environmentPassing = env.api().baseUrl;
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
@@ -438,7 +438,7 @@ const Page = () => {
     try {
       setIsLoadingMedia(true);
 
-      debugger;
+      ;
       const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
 
       if (response) {
