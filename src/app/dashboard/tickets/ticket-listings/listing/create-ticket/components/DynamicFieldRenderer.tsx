@@ -31,6 +31,7 @@ interface DynamicFieldRendererProps {
   onPriorityChange: (event: React.MouseEvent<HTMLElement>, newPriority: string) => void;
   onLocationInputChange: (event: any, newInputValue: string) => void;
   onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
+  fetchAssignees: (search: string) => void;
   onFilesDrop: (newFiles: File[]) => void;
   onFileRemove: (file: File) => void;
   onFilesRemoveAll: () => void;
@@ -52,6 +53,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   onPriorityChange,
   onLocationInputChange,
   onAssigneeChange,
+  fetchAssignees,
   onFilesDrop,
   onFileRemove,
   onFilesRemoveAll,
@@ -340,6 +342,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     getOptionLabel={(user: AssigneeOption) => user.name}
                     value={formState.assigneeCount}
                     onChange={onAssigneeChange}
+                    onInputChange={(_, value) => fetchAssignees(value)}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
                     renderInput={params => <TextField {...params} placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''} />}
                     renderTags={(value, getTagProps) => (

@@ -402,7 +402,26 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
     async (search: string) => {
       try {
         updateFormState({ assigneesLoading: true });
-        const assignees = await TicketEditService.fetchAssignees(search, 0, 10);
+        const trimmed = (search || '').trim();
+        if (trimmed.length > 0) {
+          const pageSize = 100;
+          let skip = 0;
+          const all: AssigneeOption[] = [];
+          const maxItems = 2000;
+          while (all.length < maxItems) {
+            const chunk = await TicketEditService.fetchAssignees(trimmed, skip, pageSize);
+            all.push(...chunk);
+            if (chunk.length < pageSize) break;
+            skip += pageSize;
+          }
+          const unique = Array.from(new Map(all.map(a => [a.id, a])).values());
+          updateFormState({
+            assigneesOptions: unique,
+            assigneesLoading: false,
+          });
+          return;
+        }
+        const assignees = await TicketEditService.fetchAssignees('', 0, 10);
         updateFormState({
           assigneesOptions: assignees,
           assigneesLoading: false,

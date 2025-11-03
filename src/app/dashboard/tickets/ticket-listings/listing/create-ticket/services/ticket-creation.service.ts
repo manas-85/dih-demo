@@ -178,7 +178,7 @@ export class TicketCreationService {
   /**
    * Fetches available assignees with search functionality
    */
-  public static async fetchAssignees(search: string = '', skip: number = 0, take: number = 10): Promise<AssigneeOption[]> {
+  public static async fetchAssignees(search: string = '', skip: number = 0, take: number = 1000): Promise<AssigneeOption[]> {
     return new Promise(async (resolve, reject) => {
       try {
         

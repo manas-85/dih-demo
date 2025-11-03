@@ -128,6 +128,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
         onPriorityChange={handlePriorityChange}
         onLocationInputChange={handleLocationInputChange}
         onAssigneeChange={handleAssigneeChange}
+        fetchAssignees={fetchAssignees}
         onFilesDrop={handleFilesDrop}
         onFileRemove={handleFileRemove}
         onFilesRemoveAll={handleFilesRemoveAll}

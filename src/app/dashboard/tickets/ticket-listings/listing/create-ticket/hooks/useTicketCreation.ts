@@ -136,7 +136,30 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
   const fetchAssignees = useCallback(async (search: string) => {
     try {
       updateFormState({ assigneesLoading: true });
-      const assignees = await TicketCreationService.fetchAssignees(search, 0, 10);
+      const trimmed = (search || '').trim();
+      if (trimmed.length > 0) {
+        const pageSize = 100;
+        let skip = 0;
+        const all: AssigneeOption[] = [];
+        // Paginate until fewer than pageSize items are returned
+        // Safeguard: stop after 2000 items to avoid runaway requests
+        const maxItems = 2000;
+        while (all.length < maxItems) {
+          const chunk = await TicketCreationService.fetchAssignees(trimmed, skip, pageSize);
+          all.push(...chunk);
+          if (chunk.length < pageSize) break;
+          skip += pageSize;
+        }
+        // De-dup by id in case of overlaps
+        const unique = Array.from(new Map(all.map(a => [a.id, a])).values());
+        updateFormState({ 
+          assigneesOptions: unique,
+          assigneesLoading: false 
+        });
+        return;
+      }
+      // Initial (no search): only first page of 10
+      const assignees = await TicketCreationService.fetchAssignees('', 0, 10);
       updateFormState({ 
         assigneesOptions: assignees,
         assigneesLoading: false 
