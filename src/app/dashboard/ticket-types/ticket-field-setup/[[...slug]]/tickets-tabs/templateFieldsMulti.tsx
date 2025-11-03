@@ -376,7 +376,7 @@ const createFormValuesFromInputConfigs = (field: FormField): any => {
         
         // Extract option choice options from OptionGroup
         if (config.optionGroup?.values) {
-          debugger;
+          ;
           if (configData.source === 'predefined' && config.optionGroupId) {
             // Use the predefined option group ID
             formValues.optionChoiceSource = config.optionGroupId;
