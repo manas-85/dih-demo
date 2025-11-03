@@ -3150,7 +3150,7 @@ const Page = () => {
           return locationInputValue !== '' && assigneeCount.length > 0;
 
         default:
-          return selectedLocations ? false : true;
+          return !selectedLocations;
       }
     }, [
       selectedTicketForm,
@@ -3172,7 +3172,9 @@ const Page = () => {
   const { isFormValid } = useTicketValidation();
 
 
-
+  /**
+   * 
+   */
   const clearFilters = () => {
     setSelectedTicketTypeId('');
     setFilterModel({ items: [] });
@@ -3180,8 +3182,11 @@ const Page = () => {
   };
 
 
+  /**
+   * 
+   * @param name
+   */
   function handleTicketTypeFilter(name: string): any {
-    debugger;
     setSelectedTicketTypeId(name);
     setCurrentPage(1); // reset to default
     setFilterModel(getFilterModelForTicketType(name));
