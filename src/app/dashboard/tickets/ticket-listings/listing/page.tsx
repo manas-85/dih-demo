@@ -133,7 +133,7 @@ import { TicketCreationDrawer } from './create-ticket';
 import { TicketEditDrawer } from './edit-ticket';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
-import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
+import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
 import { TicketTypeDto } from '@/types/ticket-types';
 import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
@@ -1088,6 +1088,7 @@ const Page = () => {
       headerName: 'Ticket ID',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'string',
       display: 'flex',
       hideable: false, // Ticket ID cannot be hidden
       renderHeader: () => {
@@ -1126,7 +1127,7 @@ const Page = () => {
               }}
             >
               <Link
-                href={paths.dashboard.tickets.summary.index}
+                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId}
                 onClick={() => {
                   setLocalStorageValues(params);
                 }}
@@ -1161,6 +1162,7 @@ const Page = () => {
       headerName: 'Type',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
@@ -1185,6 +1187,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
+      type:'string',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
@@ -1207,6 +1210,7 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1273,6 +1277,7 @@ const Page = () => {
       headerName: 'Status',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1310,12 +1315,12 @@ const Page = () => {
         );
       },
     },
-
     {
       field: 'priorityName',
       headerName: 'Priority',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1366,7 +1371,7 @@ const Page = () => {
                   })}
                   variant='body2'
                 >
-                  {params.value}
+                  {params.value || '--'}
                 </Typography>
               </Stack>
             )}
@@ -1379,6 +1384,7 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -1443,7 +1449,6 @@ const Page = () => {
         );
       },
     },
-
     {
       field: 'createdByUserName',
       headerName: 'Created By',
@@ -1504,7 +1509,9 @@ const Page = () => {
       headerName: 'Created On',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'dateTime',
       display: 'flex',
+      valueGetter: (value: any) => value ? new Date(value) : null,
       renderHeader: () => {
         return (
           <>
@@ -2880,7 +2887,6 @@ const Page = () => {
   const [showProgress, setShowProgress] = useState(false);
   const [isUploadDocumentComplete, setUploadDocumentComplete] = useState<boolean>(false);
 
-
   useEffect(() => {
     const initialColors = ticketRows.map((row, index) => ({
       id: row.id,
@@ -3021,7 +3027,7 @@ const Page = () => {
 
     // Fetch grid filter options and ticket types on component mount (runs once)
     fetchGridFilterOptions();
-    fetchTicketTypes();
+    fetchTicketTypes().then(r => {});
   }, []);
 
   // Initialize tickets data function
@@ -3150,7 +3156,7 @@ const Page = () => {
           return locationInputValue !== '' && assigneeCount.length > 0;
 
         default:
-          return selectedLocations ? false : true;
+          return !selectedLocations;
       }
     }, [
       selectedTicketForm,
@@ -3171,10 +3177,36 @@ const Page = () => {
 
   const { isFormValid } = useTicketValidation();
 
+  /**
+   *
+   */
+  const clearFilters = () => {
+    setSelectedTicketTypeId('');
+    setFilterModel({ items: [] });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
+
+  /**
+   *
+   * @param name
+   */
+  function handleTicketTypeFilter(name: string): any {
+    setSelectedTicketTypeId(name);
+    setCurrentPage(1); // reset to default
+    setFilterModel(getFilterModelForTicketType(name));
+  }
+
+  const getFilterModelForTicketType = (value: string): FilterModel => {
+    return {
+      items: [{ field: 'TicketTypeId', operator: 'is', value: value }],
+      linkOperator: 'And',
+    };
+  };
+
   return (
     <>
-      <Stack pb={2}>
-        {/* <Grid container columnSpacing={2} rowSpacing={0}>
+      {/* <Stack pb={2}>
+       <Grid container columnSpacing={2} rowSpacing={0}>
           <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -3246,8 +3278,8 @@ const Page = () => {
               cardHeight='88px'
             />
           </Grid>
-        </Grid> */}
-      </Stack>
+        </Grid>
+      </Stack> */}
       {/* Show loading state while fetching ticket types */}
       {isLoadingTicketTypes ? (
         <Card>
@@ -3256,7 +3288,7 @@ const Page = () => {
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
             }}
           >
             <LinearProgress sx={{ width: '200px' }} />
@@ -3271,7 +3303,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -3303,8 +3335,8 @@ const Page = () => {
             </Button>
           </Box>
         </Card>
-      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 ? (
-        // Empty state when ticket types exist but no tickets have been created
+      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 && !searchQuery && filterModel.items.length === 0 ? (
+        // Empty state when ticket types exist but no tickets have been created (and no active filters/search)
         <Card>
           <Box
             sx={{
@@ -3312,7 +3344,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -3349,7 +3381,7 @@ const Page = () => {
         <Card>
           <div
             style={{
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               width: '100%',
             }}
           >
@@ -3512,38 +3544,28 @@ const Page = () => {
                       },
                     ],
                   },
+                  resetFilters: clearFilters,
                   showCustomChecklistButton: true,
                   customChecklistButtonProps: {
-                    buttonText: 'Quick Filter',
+                    buttonText: 'Ticket Type',
                     endIcon: faAngleDown,
                     buttonColor: 'inherit',
                     buttonVariant: 'text',
-                    onClick: handleAllTicketsClick,
+                    selectedValue: selectedTicketTypeId,
                     menuItems: [
                       {
-                        title: 'Maintenance',
-                        onClick: () => handleFilterChange('Maintenance'),
+                        title: 'All',
+                        value: 'All',
+                        onClick: () => {
+                          setSelectedTicketTypeId('All');
+                          setFilterModel({ items: [] });
+                        },
                       },
-                      {
-                        title: 'Assets',
-                        onClick: () => handleFilterChange('Assets'),
-                      },
-                      {
-                        title: 'Travel Expense',
-                        onClick: () => handleFilterChange('Travel Expense'),
-                      },
-                      {
-                        title: 'Operations',
-                        onClick: () => handleFilterChange('Operations'),
-                      },
-                      {
-                        title: 'Deployment',
-                        onClick: () => handleFilterChange('Deployment'),
-                      },
-                      {
-                        title: 'Inspection',
-                        onClick: () => handleFilterChange('Inspection'),
-                      },
+                      ...ticketTypes.map(type => ({
+                        title: type.name,
+                        value: type.id,
+                        onClick: () => handleTicketTypeFilter(type.id),
+                      })),
                     ],
                   },
                   showCustomMenuButton2: false,

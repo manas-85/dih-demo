@@ -22,7 +22,6 @@ import {
   TextField,
   OutlinedInput,
   InputAdornment,
-  Badge,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
@@ -78,7 +77,6 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/[...segmentName]/RowData/media-project-row-data';
 
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
@@ -153,7 +151,7 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 const Page = () => {
   const router = useRouter();
   const params = useParams();
-  debugger;
+  ;
   const environmentPassing = env.api().baseUrl;
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
@@ -197,12 +195,10 @@ const Page = () => {
   // Hierarchy path state
   const [hierarchyPath, setHierarchyPath] = useState<any>(null);
 
-  // Use server-based mediaData when available, fallback to DocRows
-  const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
-
-  const imageDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Image');
-  const documentDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Document');
-  const videosDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Videos');
+  // Use server-based mediaData only
+  const imageDocs = mediaData.filter((item: any) => (item.fileType || item.type) === 'Image');
+  const documentDocs = mediaData.filter((item: any) => (item.fileType || item.type) === 'Document');
+  const videosDocs = mediaData.filter((item: any) => (item.fileType || item.type) === 'Videos');
 
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
@@ -299,7 +295,7 @@ const Page = () => {
 
   const customFilteredRows = useMemo(() => {
     console.log('appliedFilters', appliedFilters);
-    return DocRows.filter(row => {
+    return mediaData.filter(row => {
       let matches = true;
 
       // if (appliedFilters?.title?.length > 0) {
@@ -438,7 +434,7 @@ const Page = () => {
     try {
       setIsLoadingMedia(true);
 
-      debugger;
+      ;
       const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
 
       if (response) {
@@ -879,15 +875,10 @@ const Page = () => {
     setFolderName(''); // Reset folder name when closing
   };
 
-  // Use mediaData from server when available, fallback to DocRows for client-side
-  const filteredData =
-    mediaData.length > 0
-      ? selectedChip === 'All'
-        ? mediaData
-        : mediaData.filter((item: any) => item.fileType === selectedChip)
-      : selectedChip === 'All'
-        ? customFilteredRows
-        : customFilteredRows.filter(item => item.type === selectedChip);
+  // Use mediaData from server only
+  const filteredData = selectedChip === 'All'
+    ? mediaData
+    : mediaData.filter((item: any) => item.fileType === selectedChip);
 
   // Create dynamic elements array for LightGallery - only previewable items
   // Exclude PDF and SVG files as LightGallery doesn't support them
@@ -1106,8 +1097,8 @@ const Page = () => {
   // Function to download single file or folder
   const handleDownloadSingleFile = useCallback(
     async (fileId: string): Promise<void> => {
-      // Find the file/folder in mediaData or DocRows
-      const item = mediaData.find(item => String(item.id) === String(fileId)) || DocRows.find(item => String(item.id) === String(fileId));
+      // Find the file/folder in mediaData
+      const item = mediaData.find(item => String(item.id) === String(fileId));
 
       if (!item) {
         showSnackbar('error', 'Item not found');
@@ -1472,8 +1463,8 @@ const Page = () => {
   };
 
   // Map MediaItem to GalleryCard expected structure
-  // Use mediaData from server when available, fallback to DocRows
-  const dataSource = mediaData.length > 0 ? mediaData : DocRows;
+  // Use mediaData from server only
+  const dataSource = mediaData;
 
   const cardFilteredItems =
     selectedChip === 'All'
@@ -1526,8 +1517,8 @@ const Page = () => {
     const projectCountMap: { [key: string]: number } = {};
     const uploadedByCountMap: { [key: string]: number } = {};
 
-    // Iterate over the ticketRows to count occurrences of both projects and statuses
-    DocRows.forEach(media => {
+    // Iterate over the mediaData to count occurrences of both projects and statuses
+    mediaData.forEach(media => {
       const { title, task, project, uploaded } = media;
 
       if (titleCountMap[title]) {
@@ -1629,7 +1620,7 @@ const Page = () => {
   }, [locationId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
 
   useEffect(() => {
-    const initialColors = DocRows.map((row, index) => ({
+    const initialColors = mediaData.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
@@ -1711,18 +1702,16 @@ const Page = () => {
                   {loading ? (
                     <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                   ) : (
-                    <Badge badgeContent={documentDocs.length} color='primary'>
-                      <Chip
-                        label='Documents'
-                        style={{
-                          backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
-                          color: selectedChip === 'Document' ? 'white' : '',
-                        }}
-                        onClick={e => {
-                          handleChipClick('Document');
-                        }}
-                      />
-                    </Badge>
+                    <Chip
+                      label={`Documents (${documentDocs.length})`}
+                      style={{
+                        backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
+                        color: selectedChip === 'Document' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Document');
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -1731,18 +1720,16 @@ const Page = () => {
                   {loading ? (
                     <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                   ) : (
-                    <Badge badgeContent={imageDocs.length} color='primary'>
-                      <Chip
-                        label='Images'
-                        style={{
-                          backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                          color: selectedChip === 'Image' ? 'white' : '',
-                        }}
-                        onClick={e => {
-                          handleChipClick('Image');
-                        }}
-                      />
-                    </Badge>
+                    <Chip
+                      label={`Images (${imageDocs.length})`}
+                      style={{
+                        backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
+                        color: selectedChip === 'Image' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Image');
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -1751,18 +1738,16 @@ const Page = () => {
                   {loading ? (
                     <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                   ) : (
-                    <Badge badgeContent={videosDocs.length} color='primary'>
-                      <Chip
-                        label='Videos'
-                        style={{
-                          backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                          color: selectedChip === 'Video' ? 'white' : '',
-                        }}
-                        onClick={e => {
-                          handleChipClick('Video');
-                        }}
-                      />
-                    </Badge>
+                    <Chip
+                      label={`Videos (${videosDocs.length})`}
+                      style={{
+                        backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
+                        color: selectedChip === 'Video' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Video');
+                      }}
+                    />
                   )}
                 </>
               )}
