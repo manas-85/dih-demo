@@ -770,8 +770,6 @@ const Page = () => {
     }
   };
 
-  
-
   // Function to get filterOptions for a column by matching field name
   const getFilterOptions = (fieldName: string) => {
     const filterData = gridFilterOptions?.columns?.find(
@@ -1086,6 +1084,7 @@ const Page = () => {
       headerName: 'Ticket ID',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'string',
       display: 'flex',
       hideable: false, // Ticket ID cannot be hidden
       renderHeader: () => {
@@ -1159,6 +1158,7 @@ const Page = () => {
       headerName: 'Type',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
@@ -1183,6 +1183,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
+      type:'string',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
@@ -1205,6 +1206,7 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1271,6 +1273,7 @@ const Page = () => {
       headerName: 'Status',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1308,12 +1311,12 @@ const Page = () => {
         );
       },
     },
-
     {
       field: 'priorityName',
       headerName: 'Priority',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1364,7 +1367,7 @@ const Page = () => {
                   })}
                   variant='body2'
                 >
-                  {params.value}
+                  {params.value || '--'}
                 </Typography>
               </Stack>
             )}
@@ -1377,6 +1380,7 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -1441,7 +1445,6 @@ const Page = () => {
         );
       },
     },
-
     {
       field: 'createdByUserName',
       headerName: 'Created By',
@@ -1502,7 +1505,9 @@ const Page = () => {
       headerName: 'Created On',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type:'dateTime',
       display: 'flex',
+      valueGetter: (value: any) => value ? new Date(value) : null,
       renderHeader: () => {
         return (
           <>
@@ -2878,7 +2883,6 @@ const Page = () => {
   const [showProgress, setShowProgress] = useState(false);
   const [isUploadDocumentComplete, setUploadDocumentComplete] = useState<boolean>(false);
 
-
   useEffect(() => {
     const initialColors = ticketRows.map((row, index) => ({
       id: row.id,
@@ -3019,9 +3023,7 @@ const Page = () => {
 
     // Fetch grid filter options and ticket types on component mount (runs once)
     fetchGridFilterOptions();
-    fetchTicketTypes().then(r => {
-      
-    });
+    fetchTicketTypes().then(r => {});
   }, []);
 
   // Initialize tickets data function
@@ -3171,9 +3173,8 @@ const Page = () => {
 
   const { isFormValid } = useTicketValidation();
 
-
   /**
-   * 
+   *
    */
   const clearFilters = () => {
     setSelectedTicketTypeId('');
@@ -3181,9 +3182,8 @@ const Page = () => {
     setPaginationModel(prev => ({ ...prev, page: 0 }));
   };
 
-
   /**
-   * 
+   *
    * @param name
    */
   function handleTicketTypeFilter(name: string): any {
@@ -3192,17 +3192,16 @@ const Page = () => {
     setFilterModel(getFilterModelForTicketType(name));
   }
 
-
   const getFilterModelForTicketType = (value: string): FilterModel => {
     return {
       items: [{ field: 'TicketTypeId', operator: 'is', value: value }],
       linkOperator: 'And',
     };
   };
-  
+
   return (
     <>
-       {/* <Stack pb={2}>
+      {/* <Stack pb={2}>
        <Grid container columnSpacing={2} rowSpacing={0}>
           <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
@@ -3332,8 +3331,8 @@ const Page = () => {
             </Button>
           </Box>
         </Card>
-      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 ? (
-        // Empty state when ticket types exist but no tickets have been created
+      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 && !searchQuery && filterModel.items.length === 0 ? (
+        // Empty state when ticket types exist but no tickets have been created (and no active filters/search)
         <Card>
           <Box
             sx={{
