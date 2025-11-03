@@ -129,6 +129,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   showCheckBox?: boolean;
   lightGallery?: any;
   updateDynamicEl?: any;
+  onOpenMediaDrawer?: (rowId: string) => void;
 }
 export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGroupingCellProps> = ({
   id,
@@ -167,6 +168,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   handleSaveCallback,
   lightGallery,
   updateDynamicEl,
+  onOpenMediaDrawer,
 }) => {
   const apiRef = useGridApiContext();
   const filteredDescendantCountLookup = useGridSelector(
@@ -470,6 +472,25 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
     }
   };
 
+  // Ensure the current accordion (group row) stays expanded after adding
+  const handleAddItineraryAndKeepOpen = (e?: React.SyntheticEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    handleAddItinerary();
+    // Re-expand this group on next tick after rows update
+    setTimeout(() => {
+      try {
+        if (rowNode && rowNode.type === 'group') {
+          apiRef.current.setRowChildrenExpansion(rowNode.id, true);
+        }
+      } catch (_) {
+        // no-op
+      }
+    }, 0);
+  };
+
   const handleEditClick = () => {
     setIsEditing(true);
   };
@@ -618,7 +639,13 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   // }
   // const isDynamicItinerary = dynamicItineraries?.includes(rowNode?.groupingKey);
   const isDynamicItinerary =
-    rowNode && 'groupingKey' in rowNode && dynamicItineraries?.includes(rowNode.groupingKey);
+    rowNode &&
+    'groupingKey' in rowNode &&
+    (
+      dynamicItineraries?.includes(rowNode.groupingKey) ||
+      // Also treat first-level instance groups (depth 1) as itineraries for UI actions
+      rowNode.depth === 1
+    );
 
   // const dynamicEl = rowData.flatMap((ticket: any, ticketIndex: number) =>
   //   ticket.media.map((mediaItem: any, mediaIndex: number) => ({
@@ -772,10 +799,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                   <Button
                     variant="outlined"
                     size="small"
-                    onClick={handleAddItinerary}
-                    // onClick={() => addNewItinerary?.(`Itinerary ${itineraries.length + 1}`)}
+                    onClick={handleAddItineraryAndKeepOpen}
                   >
-                    Add Itinerary
+                    {`Add ${formattedValue}`}
                   </Button>
                 </>
               )}
@@ -998,8 +1024,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                   <Button
                     variant="outlined"
                     size="small"
-                    onClick={handleAddItinerary}
-                    //onClick={() => addNewItinerary?.(`Itinerary ${itineraries.length + 1}`)}
+                    onClick={handleAddItineraryAndKeepOpen}
                   >
                     Add Itinerary
                   </Button>
@@ -1047,7 +1072,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                     }}
                   >
                     <>
-                      {row.status === 'completed' ? (
+                      {row.isCompleted ? (
                         <Checkbox
                           defaultChecked={true}
                           sx={{
@@ -1063,6 +1088,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             />
                           }
                         />
+                      ) : row.responseState === 'NotStarted' ? (
+                        <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                       ) : (
                         <SvgIcon sx={{ fontSize: '16px' }}>
                           <FontAwesomeIcon icon={faClockRotateLeft} />
@@ -1075,7 +1102,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         maxWidth: '100%',
                         textOverflow: 'ellipsis',
                         overflow: 'hidden',
-                        fontWeight: row.status === 'completed' ? '400' : '500',
+                        fontWeight: row.isCompleted ? '400' : '500',
                       }}
                     >
                       {formattedValue.length > 36 ? (
@@ -1105,7 +1132,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         <>
                           {showCheckBox === false ? (
                             <>
-                              {row.status === 'completed' ? (
+                              {row.isCompleted ? (
                                 <Checkbox
                                   defaultChecked={true}
                                   sx={{
@@ -1121,6 +1148,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                     />
                                   }
                                 />
+                              ) : row.responseState === 'NotStarted' ? (
+                                <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                               ) : (
                                 <SvgIcon sx={{ fontSize: '16px' }}>
                                   <FontAwesomeIcon icon={faClockRotateLeft} />
@@ -1172,7 +1201,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           >
                             {isCommentSwitch && (
                               <>
-                                {row.status === 'completed' ? (
+                                {row.isCompleted ? (
                                   <Checkbox
                                     defaultChecked={true}
                                     sx={{
@@ -1188,6 +1217,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                       />
                                     }
                                   />
+                                ) : row.responseState === 'NotStarted' ? (
+                                  <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                                 ) : (
                                   <SvgIcon sx={{ fontSize: '16px' }}>
                                     <FontAwesomeIcon icon={faClockRotateLeft} />
@@ -1416,25 +1447,47 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       </Typography>
                     </Stack>
                   )} */}
-                      <Stack
-                        direction="row"
-                        gap={1}
-                        alignItems="center"
-                      >
-                        <SvgIcon
-                          className="row-hover-icon" // Add a class for the icon
-                          sx={{
-                            color: 'text.secondary',
-                            cursor: 'pointer',
-                            opacity: 0, // Initially hidden
-                            transition: 'opacity 0.3s', // Smooth transition
-                          }}
-                          fontSize="small"
-                          onClick={handleDrawerOpen}
-                        >
-                          <FontAwesomeIcon icon={faCloudArrowUp} />
-                        </SvgIcon>
-                      </Stack>
+                       {(rowNode?.depth === 1 || rowNode?.depth === 2) && (
+                         <Stack
+                           direction="row"
+                           gap={1}
+                           alignItems="center"
+                         >
+                           {row.hasMediaConfig ? (
+                             <SvgIcon
+                               className="row-hover-icon"
+                               sx={{
+                                 color: 'text.secondary',
+                                 cursor: 'pointer',
+                                 opacity: 0,
+                                 transition: 'opacity 0.3s',
+                               }}
+                               fontSize="small"
+                               onClick={() => {
+                                 if (onOpenMediaDrawer) {
+                                   onOpenMediaDrawer(String(id));
+                                 } else {
+                                   handleDrawerOpen();
+                                 }
+                               }}
+                             >
+                               <FontAwesomeIcon icon={faCloudArrowUp} />
+                             </SvgIcon>
+                           ) : (
+                             <Tooltip title="Not configured">
+                               <SvgIcon
+                                 sx={{
+                                   color: 'action.disabled',
+                                   cursor: 'not-allowed',
+                                 }}
+                                 fontSize="small"
+                               >
+                                 <FontAwesomeIcon icon={faCloudArrowUp} />
+                               </SvgIcon>
+                             </Tooltip>
+                           )}
+                         </Stack>
+                       )}
 
                       {/* {row.videoCount != '0' && (
                     <Stack

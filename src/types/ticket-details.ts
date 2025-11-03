@@ -2,6 +2,8 @@
  * Ticket form and details-specific types
  */
 
+import { DropdownGroup } from "./ticket-type-form-configurations";
+
 export interface InputConfig {
   inputConfigId: string;
   inputTypeGroup: 'VALUE' | 'OPTION_CHOICE' | 'NOTES' | 'MEDIA';
@@ -11,6 +13,7 @@ export interface InputConfig {
   dropdownGroupName: string | null;
   optionGroupId: string | null;
   optionGroupName: string | null;
+  dropdownGroup: DropdownGroup[];
   requirementLevel: 'required' | 'optional';
   maxLength: number | null;
   maxFiles: number | null;

@@ -1099,7 +1099,8 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: any) => {
+        return (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
@@ -1122,7 +1123,7 @@ const Page = () => {
               }}
             >
               <Link
-                href={paths.dashboard.tickets.summary.byId(encodeURIComponent(params.value))}
+                href={paths.dashboard.tickets.summary.byId(encodeURIComponent(params?.row?.id))}
                 onClick={() => {
                   setLocalStorageValues(params);
                 }}
@@ -1149,8 +1150,9 @@ const Page = () => {
               </Tooltip>
             </Box>
           )}
-        </>
-      ),
+          </>
+        );
+      },
     },
     {
       field: 'ticketTypeName',
