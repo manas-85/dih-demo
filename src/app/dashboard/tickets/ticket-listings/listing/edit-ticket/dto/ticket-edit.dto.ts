@@ -202,15 +202,6 @@ export class TicketEditDto {
     }
 
     // Process each field response
-    console.log('🔄 Processing all field responses:', fieldResponses.map(fr => ({
-      fieldTemplateId: fr.fieldTemplateId,
-      fieldName: fr.fieldName,
-      displayName: fr.displayName,
-      defaultFieldId: fr.defaultFieldId,
-      hasMediaFiles: !!fr.mediaFiles,
-      mediaFilesCount: fr.mediaFiles?.length || 0,
-    })));
-    
     fieldResponses.forEach((fieldResponse: any) => {
       // Handle different field name formats (camelCase vs PascalCase)
       const fieldId =
@@ -304,19 +295,52 @@ export class TicketEditDto {
       );
 
       const rawMediaFiles = fieldResponse.mediaFiles || fieldResponse.MediaFiles || fieldResponse.mediaFilesData;
-      console.log(`🔍 Processing field: ${displayName || fieldName}`, {
-        fieldId,
-        fieldName,
-        displayName,
-        defaultFieldId,
-        hasConfiguredField: !!configuredField,
-        configuredFieldId: configuredField?.id,
-        configuredFieldDefaultId: configuredField?.defaultFieldId,
-        isAttachmentByName: displayName?.toLowerCase().includes('attachment') || fieldName?.toLowerCase().includes('attachment'),
-        hasMediaFiles: !!rawMediaFiles,
-        mediaFilesCount: rawMediaFiles?.length || 0,
-        mediaFiles: rawMediaFiles,
-      });
+      
+      // Handle file attachments
+      if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
+        // Convert media files to a format that FileDropzone can understand
+        const existingFiles = fieldResponse.mediaFiles.map((mediaFile: any) => {
+          // Create a File-like object that FileDropzone can handle
+          const fileObj = {
+            name: mediaFile.fileName || 'Unknown File',
+            size: mediaFile.fileSize || 0,
+            type: mediaFile.mediaType || 'application/octet-stream',
+            lastModified: new Date(mediaFile.uploadedAt || Date.now()).getTime(),
+            webkitRelativePath: '',
+            // Add the existing file URL for display
+            existingUrl: mediaFile.fileUrl,
+            id: mediaFile.id,
+            // Mark as existing file so FileDropzone knows it's already uploaded
+            isExisting: true,
+            // Add path property that FileDropzone expects
+            path: mediaFile.fileName || 'Unknown File',
+          };
+          
+          // Add File-like methods that might be needed
+          Object.defineProperty(fileObj, 'stream', {
+            value: () => new ReadableStream(),
+            writable: false
+          });
+          
+          Object.defineProperty(fileObj, 'text', {
+            value: () => Promise.resolve(''),
+            writable: false
+          });
+          
+          Object.defineProperty(fileObj, 'arrayBuffer', {
+            value: () => Promise.resolve(new ArrayBuffer(0)),
+            writable: false
+          });
+          
+          return fileObj;
+        });
+        
+        formState.files = existingFiles as any;
+        formState.isUploadDocumentComplete = true;
+      } else {
+        // For now, mark as uploaded
+        formState.isUploadDocumentComplete = true;
+      }
 
       if (!configuredField) {
         // Try to map by display name pattern matching if we have defaultFieldId in response
@@ -401,12 +425,6 @@ export class TicketEditDto {
       formState.priority = defaultPriority.name;
     }
 
-    console.log('🔄 Final form state files:', {
-      filesCount: formState.files?.length || 0,
-      files: formState.files,
-      isUploadDocumentComplete: formState.isUploadDocumentComplete,
-    });
-
     return formState;
   }
 
@@ -460,13 +478,6 @@ export class TicketEditDto {
       const value = fieldResponse.value;
       if (value) formState.isDescriptionValue = String(value);
     } else if (displayName.includes('attachment') || displayName.includes('file')) {
-      console.log('📎 Processing attachment by display name:', {
-        displayName,
-        fieldName: configuredField.fieldName,
-        hasMediaFiles: !!fieldResponse.mediaFiles,
-        mediaFilesCount: fieldResponse.mediaFiles?.length || 0,
-        mediaFiles: fieldResponse.mediaFiles,
-      });
       
       // Handle file attachments
       if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
@@ -507,7 +518,6 @@ export class TicketEditDto {
           return fileObj;
         });
         
-        console.log('✅ Setting attachment files by display name:', existingFiles);
         formState.files = existingFiles as any;
         formState.isUploadDocumentComplete = true;
       } else {
@@ -573,13 +583,6 @@ export class TicketEditDto {
         formState.locationInputValue = locationNames[0]; // Set first as input value
       }
     } else if (defaultFieldId.includes(DefaultFieldIds.Attachment)) {
-      console.log('📎 Processing Attachment field:', {
-        fieldTemplateId: fieldResponse.fieldTemplateId,
-        hasMediaFiles: !!fieldResponse.mediaFiles,
-        mediaFilesCount: fieldResponse.mediaFiles?.length || 0,
-        mediaFiles: fieldResponse.mediaFiles,
-        value: fieldResponse.value,
-      });
       
       // Handle existing attachments
       if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
@@ -620,7 +623,6 @@ export class TicketEditDto {
           return fileObj;
         });
         
-        console.log('✅ Setting attachment files in formState.files:', existingFiles);
         // Store in formState.files so DynamicFieldRenderer can access it
         formState.files = existingFiles as any;
         formState.isUploadDocumentComplete = true;

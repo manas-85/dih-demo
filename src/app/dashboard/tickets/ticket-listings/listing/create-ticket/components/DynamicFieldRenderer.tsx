@@ -207,7 +207,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 className='no-label-date-field'
                 sx={{ width: '100%' }}
                 value={getFieldValue()}
-                onChange={newValue => handleFieldValueChange(newValue)}
+                onChange={newValue => {
+                  if (isPlannedDate) {
+                    updateFormState({ isStartDate: newValue as any });
+                  } else {
+                    handleFieldValueChange(newValue);
+                  }
+                }}
                 slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
               />
             </LocalizationProvider>
@@ -223,11 +229,17 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
           </TableCell>
           <TableCell>
-            <DateTimePicker
+              <DateTimePicker
               sx={{ width: '100%' }}
               className='no-label-date-field'
               value={getFieldValue()}
-              onChange={newValue => handleFieldValueChange(newValue)}
+                onChange={newValue => {
+                  if (isPlannedDate) {
+                    updateFormState({ isStartDate: newValue as any });
+                  } else {
+                    handleFieldValueChange(newValue);
+                  }
+                }}
               slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
             />
           </TableCell>

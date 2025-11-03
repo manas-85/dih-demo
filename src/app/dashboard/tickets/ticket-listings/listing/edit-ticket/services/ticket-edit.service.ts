@@ -49,7 +49,7 @@ export class TicketEditService {
   }
 
   /**
-   * Updates an existing ticket
+   * Updates an existing ticket (legacy PUT - kept for backward compatibility)
    */
   public static async updateTicket(ticketId: string, ticketData: CreateTicketDto): Promise<CreateTicketResponse> {
     return new Promise(async (resolve, reject) => {
@@ -74,6 +74,60 @@ export class TicketEditService {
         };
 
         resolve(result);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Partially updates a ticket using PATCH with only changed fields
+   */
+  public static async updateTicketPartial(
+    ticketId: string,
+    payload: {
+      ticketId: string;
+      allowTicketLinking?: boolean;
+      fieldResponses: Array<{
+        fieldTemplateId: string;
+        fieldName?: string;
+        displayName?: string;
+        defaultFieldId?: string;    
+        value?: string | null;
+        dropdownSelections?: Array<{ value: string; isDeleted?: boolean }>;
+        mediaFiles?: Array<{
+          id?: string | null;
+          fileName?: string;
+          fileUrl?: string;
+          mediaType?: string;
+          fileSize?: number;
+          fileData?: string;
+          isDeleted?: boolean;
+        }>;
+      }>;
+    }
+  ): Promise<{ ticketId: string; ticketDisplayId?: string; updatedAt?: string }> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets', ticketId, false, apiVersion);
+
+        const data = await handleApiCall<any>(() =>
+          axios.patch(apiURL, payload, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        const resp = data?.data || data;
+        resolve({
+          ticketId: resp?.ticketId || ticketId,
+          ticketDisplayId: resp?.ticketDisplayId,
+          updatedAt: resp?.updatedAt,
+        });
       } catch (error) {
         reject(handleApiError(error));
       }

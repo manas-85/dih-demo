@@ -15,7 +15,7 @@ import { TicketCreationDto } from '../dto/ticket-creation.dto';
 export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void) => {
   // Use provided snackbar function or create a default one
   const enqueueSnackbar = showSnackbar || ((type: string, message: string) => {
-    console.log(`${type.toUpperCase()}: ${message}`);
+    
   });
 
   // Initialize form state
@@ -119,7 +119,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       ]);
 
     } catch (error) {
-      console.error('Error initializing data:', error);
+      
       enqueueSnackbar('error', 'Failed to load initial data');
       updateFormState({ 
         ticketTypesLoading: false,
@@ -142,7 +142,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         assigneesLoading: false 
       });
     } catch (error) {
-      console.error('Error fetching assignees:', error);
+      
       updateFormState({ assigneesLoading: false });
     }
   }, [updateFormState]);
@@ -160,7 +160,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         locationsLoading: false 
       });
     } catch (error) {
-      console.error('Error fetching locations:', error);
+      
       updateFormState({ locationsLoading: false });
     }
   }, [updateFormState]);
@@ -196,7 +196,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         workflowLoading: false,
       });
     } catch (error) {
-      console.error('Error fetching ticket type configuration:', error);
+      
       enqueueSnackbar('error', 'Failed to load ticket type configuration');
       updateFormState({ 
         configurationLoading: false,
@@ -255,7 +255,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       setTimeout(() => updateFormState({ showProgress: false }), 800);
       enqueueSnackbar('success', 'Files uploaded');
     } catch (e) {
-      console.error('Upload error', e);
+      
       enqueueSnackbar('error', 'Failed to upload files');
       updateFormState({ showProgress: false });
     }
@@ -289,7 +289,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       resetForm();
 
     } catch (error) {
-      console.error('Error creating ticket:', error);
+      
       enqueueSnackbar('error', 'Failed to create ticket');
     } finally {
       updateFormState({ buttonLoading: false });
