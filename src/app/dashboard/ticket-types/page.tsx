@@ -614,7 +614,18 @@ const Page = () => {
               columns={columns}
               density={density}
               onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-              sx={dataGridStylesListView}
+              sx={{
+                ...dataGridStylesListView,
+                '& .MuiDataGrid-row': {
+                  backgroundColor: 'transparent',
+                },
+                '& .MuiDataGrid-row:nth-of-type(odd)': {
+                  backgroundColor: 'transparent',
+                },
+                '& .MuiDataGrid-row:nth-of-type(even)': {
+                  backgroundColor: 'transparent',
+                },
+              }}
               loading={loading || isLoading}
               pagination={showPagination}
               initialState={{
@@ -796,8 +807,8 @@ const Page = () => {
               ? `Are you sure you want to delete these ${selectedRows.length} ticket types?`
               : 'Are you sure you want to delete this ticket type?'
           }
-          button1Text={'No'}
-          button2Text={'Yes'}
+          button1Text={'Cancel'}
+          button2Text={'Confirm'}
           Button1={() => {
             setDialogOpen(false);
             setEditingTicketType(null);
