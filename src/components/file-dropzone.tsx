@@ -23,7 +23,7 @@ import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { common } from '@mui/material/colors';
 import { alpha } from '@mui/system/colorManipulator';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/pro-light-svg-icons';
+import { faTimes, faTrash } from '@fortawesome/pro-light-svg-icons';
 
 export type File = FileWithPath;
 
@@ -158,8 +158,9 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
             }}
           >
             {files.map((file) => {
-              const extension = file.name.split('.').pop();
-              const fileURL = URL.createObjectURL(file);
+              const extension = (file.name.split('.').pop() || '').toLowerCase();
+              // Handle existing files that already have a URL
+              const fileURL = (file as any).existingUrl || URL.createObjectURL(file);
 
               return (
                 <>
@@ -177,8 +178,45 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                       extension !== 'png' &&
                       extension !== 'gif' &&
                       extension !== 'svg' ? (
-                        <Box sx={{ p: 1 }}>
+                        <Box sx={{ p: 1, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <FileIcon extension={extension} />
+                          <Typography variant="caption" sx={{fontWeight: 700 }}>
+                            {extension.toUpperCase()}
+                          </Typography>
+                          <Tooltip title="Remove">
+                            <IconButton
+                              size="small"
+                              onClick={() => onRemove?.(file)}
+                              sx={{
+                                position: 'absolute',
+                                top: -8,
+                                right: -8,
+                                backgroundColor: 'background.paper',
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                padding: '4px',
+                                '&:hover': {
+                                  backgroundColor: 'background.paper',
+                                },
+                              }}
+                            >
+                              {uploadDone ? (
+                                <SvgIcon
+                                  color="error"
+                                  sx={{
+                                    fontSize: '16px',
+                                    color: 'inherit',
+                                  }}
+                                >
+                                  <FontAwesomeIcon icon={faTimes} />
+                                </SvgIcon>
+                              ) : (
+                                <SvgIcon fontSize="small">
+                                  <XIcon />
+                                </SvgIcon>
+                              )}
+                            </IconButton>
+                          </Tooltip>
                         </Box>
                       ) : (
                         <Box sx={{ position: 'relative' }}>
@@ -213,11 +251,11 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                                 <SvgIcon
                                   color="error"
                                   sx={{
-                                    fontSize: '18px',
-                                    color: '#EF4444', // or your error color
+                                    fontSize: '16px',
+                                    color: 'inherit', // or your error color
                                   }}
                                 >
-                                  <FontAwesomeIcon icon={faTrash} />
+                                  <FontAwesomeIcon icon={faTimes} />
                                 </SvgIcon>
                               ) : (
                                 <SvgIcon fontSize="small">
