@@ -67,21 +67,10 @@ import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Grid from '@mui/material/Unstable_Grid2';
 import LinearProgress from '@mui/material/LinearProgress';
-import {
-  faCircleInfo,
-  faEllipsisStrokeVertical,
-  faMemoCircleCheck,
-  faTrash,
-  faAngleDown,
-  faXmark,
-} from '@fortawesome/pro-light-svg-icons';
+import { faCircleInfo, faEllipsisStrokeVertical, faMemoCircleCheck, faTrash, faAngleDown, faXmark } from '@fortawesome/pro-light-svg-icons';
 
 import { SeverityPill } from 'src/components/severity-pill';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
@@ -97,16 +86,8 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import {
-  ticketRows,
-  defaultTicketRows,
-  approvalsTicketRows,
-} from 'src/app/dashboard/tickets/table-data/ticket-table';
-import {
-  dataGridStylesDrawerListView,
-  dataGridStylesDrawerMediaView,
-  dataGridStylesListView,
-} from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { ticketRows, defaultTicketRows, approvalsTicketRows } from 'src/app/dashboard/tickets/table-data/ticket-table';
+import { dataGridStylesDrawerListView, dataGridStylesDrawerMediaView, dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
@@ -191,13 +172,7 @@ function CustomTabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
 
   return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`simple-tabpanel-${index}`}
-      aria-labelledby={`simple-tab-${index}`}
-      {...other}
-    >
+    <div role='tabpanel' hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
       {value === index && (
         <Box>
           <div>{children}</div>
@@ -210,7 +185,7 @@ function CustomTabPanel(props: TabPanelProps) {
 const normalizeCategoryName: any = (categoryName: string) => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
-    .replace(/^./, (str) => str.toLowerCase()); // Make the first character lowercase
+    .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
 };
 
 const Page = () => {
@@ -262,12 +237,7 @@ const Page = () => {
   const [workflow, setWorkflow] = useState<filterHeaderType[]>([]);
   const [approver, setApprover] = useState<filterHeaderType[]>([]);
   const [approvalCategory, setApprovalCategory] = useState<filterHeaderType[]>([]);
-  const [mentionOptions] = useState([
-    'Alice Spencer',
-    'Eva Willson',
-    'Mark Cooper',
-    'David Taylor',
-  ]);
+  const [mentionOptions] = useState(['Alice Spencer', 'Eva Willson', 'Mark Cooper', 'David Taylor']);
   const [hashtagOptions] = useState(['Battery Health', 'Battery Condition']);
   const [questionsOptions] = useState(['Battery Test Result']);
 
@@ -303,9 +273,7 @@ const Page = () => {
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [buttonLoading, setButtonLoading] = React.useState(false);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [detailDrawer, setDetailDrawer] = React.useState(false);
   const [isTicketDetailDrawer, setTicketDetailDrawer] = React.useState(false);
   const [isAcceptDrawer, setAcceptDrawer] = useState(false);
@@ -323,9 +291,7 @@ const Page = () => {
   });
   const [value, setValue] = React.useState(0);
   const [selectedChip, setSelectedChip] = React.useState('All');
-  const [drawerFilterButtonEl, setDrawerFilterButtonEl] = React.useState<HTMLButtonElement | null>(
-    null
-  );
+  const [drawerFilterButtonEl, setDrawerFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
   const [isDrawerButton, setDrawerButton] = useState<string>('');
   const [isNextTicket, setNextTicket] = useState<boolean>(false);
 
@@ -344,8 +310,7 @@ const Page = () => {
     },
   ];
 
-  const filteredData =
-    selectedChip === 'All' ? DocRows1 : DocRows1.filter((item) => item.type === selectedChip);
+  const filteredData = selectedChip === 'All' ? DocRows1 : DocRows1.filter(item => item.type === selectedChip);
 
   const handleChipClick = (type: any) => {
     setSelectedChip(type);
@@ -365,16 +330,15 @@ const Page = () => {
     { id: 3, value: 'completed', label: 'Completed tickets' },
   ];
 
-  const handleDateChange =
-    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-      setDateFilters((prevFilters) => ({
-        ...prevFilters,
-        [categoryName]: date, // Update the date or date range in the filters
-      }));
-    };
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters(prevFilters => ({
+      ...prevFilters,
+      [categoryName]: date, // Update the date or date range in the filters
+    }));
+  };
 
   const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue((prevValues) => ({
+    setSelectedDropdownValue(prevValues => ({
       ...prevValues,
       [categoryName]: newValue, // Update the selectedValue for the specific category
     }));
@@ -438,7 +402,7 @@ const Page = () => {
 
   const customFilteredRows = useMemo(() => {
     console.log('appliedFilters', appliedFilters);
-    return approvalsTicketRows.filter((row) => {
+    return approvalsTicketRows.filter(row => {
       let matches = true;
 
       // if (appliedFilters?.ticketID?.length > 0) {
@@ -446,39 +410,27 @@ const Page = () => {
       // }
 
       if (appliedFilters?.ticketType?.length > 0) {
-        matches = matches && appliedFilters.ticketType?.some((type) => row.type.includes(type));
+        matches = matches && appliedFilters.ticketType?.some(type => row.type.includes(type));
       }
 
       if (appliedFilters?.approver?.length > 0) {
-        matches =
-          matches && appliedFilters.approver?.some((approver) => row.approver.includes(approver));
+        matches = matches && appliedFilters.approver?.some(approver => row.approver.includes(approver));
       }
 
       if (appliedFilters?.approvalCategory?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.approvalCategory?.some((approvalCategory) =>
-            row.approvalCategory.includes(approvalCategory)
-          );
+        matches = matches && appliedFilters.approvalCategory?.some(approvalCategory => row.approvalCategory.includes(approvalCategory));
       }
 
       if (appliedFilters?.requestedBy?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.requestedBy?.some((requestedBy) => row.requestedBy.includes(requestedBy));
+        matches = matches && appliedFilters.requestedBy?.some(requestedBy => row.requestedBy.includes(requestedBy));
       }
 
       if (appliedFilters?.workflow?.length > 0) {
-        matches =
-          matches && appliedFilters.workflow?.some((workflow) => row.ticketForm === workflow);
+        matches = matches && appliedFilters.workflow?.some(workflow => row.ticketForm === workflow);
       }
 
       if (appliedFilters?.approvalCategory?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.approvalCategory?.some(
-            (approvalCategory) => row.approvalCategory === approvalCategory
-          );
+        matches = matches && appliedFilters.approvalCategory?.some(approvalCategory => row.approvalCategory === approvalCategory);
       }
 
       if (Array.isArray(appliedFilters?.requestedOn) && appliedFilters?.requestedOn?.length > 0) {
@@ -586,7 +538,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -658,19 +610,13 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           <Box>
-            <Stack
-              direction="row"
-              gap={0.5}
-              alignItems="center"
-            >
+            <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
                 sx={{
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor:
-                    avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                    '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                 }}
                 {...stringAvatar(params.value)}
               />
@@ -689,8 +635,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           <Box>
-            {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-            {formatCustomTime(params.row.time, storedTimeFormat)}
+            {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
           </Box>
         </>
       ),
@@ -773,35 +718,18 @@ const Page = () => {
             }}
           >
             {params.row.type == 'Document' && (
-              <NextLink
-                href={params.row.galleryImg}
-                target="_blank"
-              >
-                <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
-                >
+              <NextLink href={params.row.galleryImg} target='_blank'>
+                <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img
-                      style={{ maxHeight: '40px' }}
-                      src={params.row.img}
-                    />
+                    <img style={{ maxHeight: '40px' }} src={params.row.img} />
                   </Box>
                   <div>
                     <Tooltip title={params.value}>
-                      <Typography
-                        noWrap
-                        variant="subtitle2"
-                      >
+                      <Typography noWrap variant='subtitle2'>
                         {params.value}
                       </Typography>
                     </Tooltip>
-                    <Typography
-                      color="text.secondary"
-                      noWrap
-                      variant="body2"
-                    >
+                    <Typography color='text.secondary' noWrap variant='body2'>
                       {params.row.size} KB
                     </Typography>
                   </div>
@@ -810,22 +738,10 @@ const Page = () => {
             )}
 
             {(params.row.type == 'Image' || params.row.type == 'Video') && (
-              <LightGallery
-                onInit={onInit}
-                speed={500}
-                plugins={[lgThumbnail, lgZoom]}
-                addClass="lightGallery-Wrapper"
-              >
+              <LightGallery onInit={onInit} speed={500} plugins={[lgThumbnail, lgZoom]} addClass='lightGallery-Wrapper'>
                 {' '}
-                <a
-                  data-src={params.row.galleryImg}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <Stack
-                    alignItems="center"
-                    direction="row"
-                    spacing={2}
-                  >
+                <a data-src={params.row.galleryImg} style={{ cursor: 'pointer' }}>
+                  <Stack alignItems='center' direction='row' spacing={2}>
                     <Box
                       sx={{
                         minWidth: '40px',
@@ -836,8 +752,7 @@ const Page = () => {
                     >
                       <Stack
                         sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                           padding: '5px',
                           borderRadius: '5px',
                           width: '45px',
@@ -846,27 +761,16 @@ const Page = () => {
                           justifyItems: 'center',
                         }}
                       >
-                        <img
-                          style={{ minHeight: '26px' }}
-                          src={params.row.galleryImg}
-                          alt="Centered Image"
-                        />
+                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
                       </Stack>
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography
-                          noWrap
-                          variant="subtitle2"
-                        >
+                        <Typography noWrap variant='subtitle2'>
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography
-                        color="text.secondary"
-                        noWrap
-                        variant="body2"
-                      >
+                      <Typography color='text.secondary' noWrap variant='body2'>
                         {params.row.size} KB
                       </Typography>
                     </div>
@@ -893,8 +797,8 @@ const Page = () => {
               <Tooltip title={params.value}>
                 <Typography
                   noWrap
-                  variant="body2"
-                  color="text.primary"
+                  variant='body2'
+                  color='text.primary'
                   sx={{
                     cursor: 'pointer',
                     '&:hover': {
@@ -907,8 +811,8 @@ const Page = () => {
               </Tooltip>
             ) : (
               <Typography
-                variant="body2"
-                color="text.primary"
+                variant='body2'
+                color='text.primary'
                 sx={{
                   cursor: 'pointer',
                   '&:hover': {
@@ -932,19 +836,13 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           <Box>
-            <Stack
-              direction="row"
-              gap={0.5}
-              alignItems="center"
-            >
+            <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
                 sx={{
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor:
-                    avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                    '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                 }}
                 {...stringAvatar(params.value)}
               />
@@ -963,8 +861,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           <Box>
-            {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-            {formatCustomTime(params.row.time, storedTimeFormat)}
+            {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
           </Box>
         </>
       ),
@@ -982,16 +879,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={180}
-              />
+              <Skeleton animation='wave' variant='rounded' width={180} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Ticket ID
               </Typography>
             )}
@@ -1001,11 +891,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={180}
-            />
+            <Skeleton animation='wave' variant='rounded' width={180} />
           ) : (
             <Box
               sx={{
@@ -1034,7 +920,7 @@ const Page = () => {
                   setNextTicket(false);
                   detailDrawerOpen();
                 }}
-                onAuxClick={(e) => {
+                onAuxClick={e => {
                   // Handle right-click or middle-click to ensure localStorage is set
                   if (e.button === 1 || e.button === 2) {
                     setLocalStorageValues(params);
@@ -1043,16 +929,12 @@ const Page = () => {
               >
                 {params.value}
               </Link>
-              <Tooltip
-                title={params.row.description}
-                placement="right"
-              >
+              <Tooltip title={params.row.description} placement='right'>
                 <SvgIcon
-                  className="descriptionIcon"
+                  className='descriptionIcon'
                   sx={{
                     fontSize: 14,
-                    color: (theme) =>
-                      theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900',
+                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
                     ml: '4px',
                   }}
                 >
@@ -1067,45 +949,19 @@ const Page = () => {
     {
       field: 'type',
       headerName: 'Ticket Type',
-      minWidth:
-        macSize && !laptopSize && !laptopSmallSize
-          ? 180
-          : laptopSize && !laptopSmallSize
-          ? 140
-          : laptopSmallSize
-          ? 130
-          : 235,
+      minWidth: macSize && !laptopSize && !laptopSmallSize ? 180 : laptopSize && !laptopSmallSize ? 140 : laptopSmallSize ? 130 : 235,
       flex: 1,
       display: 'flex',
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Type
               </Typography>
             )}
@@ -1120,34 +976,15 @@ const Page = () => {
       flex: 1,
       display: 'flex',
       renderCell: (params: any) => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              params.value
-            )}
-          </>
-        );
+        return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Workflow
               </Typography>
             )}
@@ -1165,16 +1002,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={130}
-              />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Requested By
               </Typography>
             )}
@@ -1185,11 +1015,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value.length > 1 ? (
@@ -1212,9 +1038,7 @@ const Page = () => {
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                                '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1228,19 +1052,13 @@ const Page = () => {
                   return (
                     <>
                       <Box>
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
+                        <Stack direction='row' gap={1} alignItems='center'>
                           <Avatar
                             sx={{
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                  ?.color || '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1259,30 +1077,16 @@ const Page = () => {
     {
       field: 'requestedOn',
       headerName: 'Requested On',
-      minWidth:
-        macSize && !laptopSize && !laptopSmallSize
-          ? 180
-          : laptopSize && !laptopSmallSize
-          ? 175
-          : laptopSmallSize
-          ? 110
-          : 210,
+      minWidth: macSize && !laptopSize && !laptopSmallSize ? 180 : laptopSize && !laptopSmallSize ? 175 : laptopSmallSize ? 110 : 210,
       flex: 1,
       display: 'flex',
       renderHeader: () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
+              <Skeleton animation='wave' variant='rounded' width={120} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Requested On
               </Typography>
             )}
@@ -1291,17 +1095,7 @@ const Page = () => {
       },
       renderCell: (params: any) => (
         <>
-          <Box>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              formatCustomCompleteDate(params.value, storedDateFormat)
-            )}
-          </Box>
+          <Box>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : formatCustomCompleteDate(params.value, storedDateFormat)}</Box>
         </>
       ),
     },
@@ -1315,35 +1109,16 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={80}
-              />
+              <Skeleton animation='wave' variant='rounded' width={80} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Approval Category
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'approver',
@@ -1355,16 +1130,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={130}
-              />
+              <Skeleton animation='wave' variant='rounded' width={130} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Approver
               </Typography>
             )}
@@ -1375,11 +1143,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={130}
-            />
+            <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
               {params.value.length > 1 ? (
@@ -1402,9 +1166,7 @@ const Page = () => {
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                                '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1418,19 +1180,13 @@ const Page = () => {
                   return (
                     <>
                       <Box>
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
+                        <Stack direction='row' gap={1} alignItems='center'>
                           <Avatar
                             sx={{
                               width: '25px',
                               height: '25px',
                               fontSize: '12px',
-                              backgroundColor:
-                                avatarBackgroundColors.find((color) => color.id === params.row.id)
-                                  ?.color || '#FFFFFF',
+                              backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                             }}
                             {...stringAvatar(user)}
                           />
@@ -1463,24 +1219,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              height={30}
-              width={30}
-            />
+            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -1490,7 +1238,7 @@ const Page = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
 
       if (category) {
@@ -1522,18 +1270,13 @@ const Page = () => {
       {} as { [key: string]: FilterCategoryMapping }
     );
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
       const category = categoryMap[key]; // Get the category configuration
 
       if (!category) return; // Skip if category is not found
       if (Array.isArray(filterValue)) {
-        if (
-          category.fieldType === 'dateRange' &&
-          filterValue.length === 2 &&
-          filterValue[0] !== null &&
-          filterValue[1] !== null
-        ) {
+        if (category.fieldType === 'dateRange' && filterValue.length === 2 && filterValue[0] !== null && filterValue[1] !== null) {
           count += 1; // Count date ranges as 1 filter
         } else if (category.fieldType !== 'dateRange' && filterValue.length > 0) {
           count += filterValue.length; // Count individual items in other arrays (e.g., checkboxes)
@@ -1579,9 +1322,7 @@ const Page = () => {
             return generateAvatarInitials(item); // Recursively call generateAvatarInitials
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts
-              .map((part: any) => (part.trim() ? part[0].toUpperCase() : ''))
-              .join('');
+            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
@@ -1598,10 +1339,10 @@ const Page = () => {
   const displayedRows = useCustomFilters ? customFilteredRows : filteredRows;
 
   const handleFilterChange = (type: string) => {
-    setFilterTypes((prev) => {
+    setFilterTypes(prev => {
       const index = prev.indexOf(type);
       if (index > -1) {
-        return prev.filter((t) => t !== type);
+        return prev.filter(t => t !== type);
       } else {
         return [...prev, type];
       }
@@ -1617,19 +1358,13 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
 
     if (filterTypes.length > 0) {
-      setFilteredRows(approvalsTicketRows.filter((row) => filterTypes.includes(row.type)));
+      setFilteredRows(approvalsTicketRows.filter(row => filterTypes.includes(row.type)));
     } else {
       setFilteredRows(approvalsTicketRows);
     }
 
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Tickets"
-          showProjectInfo={false}
-          subTitle="Efficiently manage and monitor all ticket data within a centralized system"
-        />
-      );
+      setComponent(<NavInfo title='Tickets' showProjectInfo={false} subTitle='Efficiently manage and monitor all ticket data within a centralized system' />);
     }
   }, [isMounted, setComponent, filterTypes, isStoredTicketID, isWorkflowType, isTicketType]);
 
@@ -1641,7 +1376,7 @@ const Page = () => {
     const approverCountMap: { [key: string]: number } = {};
 
     // Iterate over the approvalsTicketRows to count occurrences of both projects and statuses
-    approvalsTicketRows.forEach((tickets) => {
+    approvalsTicketRows.forEach(tickets => {
       const { type, requestedBy, ticketForm, approvalCategory, approver } = tickets;
 
       // Count projects
@@ -1663,14 +1398,14 @@ const Page = () => {
         workFlowCountMap[ticketForm] = 1;
       }
 
-      requestedBy.forEach((person) => {
+      requestedBy.forEach(person => {
         if (requestedByMap[person]) {
           requestedByMap[person]++;
         } else {
           requestedByMap[person] = 1;
         }
       });
-      approver.forEach((person) => {
+      approver.forEach(person => {
         if (approverCountMap[person]) {
           approverCountMap[person]++;
         } else {
@@ -1714,7 +1449,7 @@ const Page = () => {
   useEffect(() => {
     if (isRunning) {
       const uploadTimer = setInterval(() => {
-        setProgress((prevProgress) => {
+        setProgress(prevProgress => {
           if (prevProgress >= 100) {
             showSnackbar('success', 'File(s) uploaded successfully');
             setShowProgress(false);
@@ -1755,12 +1490,10 @@ const Page = () => {
               },
               // Add these new styles for row hover effects
               '& .MuiDataGrid-row:hover': {
-                backgroundColor:
-                  theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
 
                 '& .MuiDataGrid-cell--pinnedRight': {
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
                 },
               },
               '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
@@ -1790,7 +1523,7 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+            getRowClassName={params => `super-app-theme--${params.row.status}`}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
             disableRowSelectionOnClick
@@ -1880,12 +1613,9 @@ const Page = () => {
                   buttonColor: 'inherit',
                   buttonText: (
                     <>
-                      <Stack direction="row">
-                        <Typography variant="body2">View:&nbsp;</Typography>
-                        <Typography
-                          variant="body2"
-                          sx={{ fontWeight: 600 }}
-                        >
+                      <Stack direction='row'>
+                        <Typography variant='body2'>View:&nbsp;</Typography>
+                        <Typography variant='body2' sx={{ fontWeight: 600 }}>
                           {isMenuButtonText}
                         </Typography>
                       </Stack>
@@ -1896,10 +1626,7 @@ const Page = () => {
                     {
                       icon: faMemoCircleCheck,
                       title: isMenuButtonText === 'All' ? 'Completed' : 'All',
-                      text:
-                        isMenuButtonText === 'All'
-                          ? 'View completed projects'
-                          : 'View all projects',
+                      text: isMenuButtonText === 'All' ? 'View completed projects' : 'View all projects',
                       onClick: () => {
                         ButtonText();
                       },
@@ -1931,18 +1658,15 @@ const Page = () => {
               } as any,
               columnsPanel: {
                 sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    {
-                      display: 'none',
-                    },
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                    display: 'none',
+                  },
                 },
               },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={newRowSelectionModel => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
               }
             }}
           />
@@ -1950,7 +1674,7 @@ const Page = () => {
       </Card>
 
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -1982,7 +1706,7 @@ const Page = () => {
         isOpen={isArchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#ff1100"
+        iconBackgroundColor='#ff1100'
         title={'Delete Ticket'}
         content={'Are you sure you want to delete this ticket?'}
         button1Text={'No'}
@@ -1999,7 +1723,7 @@ const Page = () => {
         isOpen={isUnarchiveSingleOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#ff1100"
+        iconBackgroundColor='#ff1100'
         title={'Delete Ticket(s)'}
         content={'Are you sure you want to delete the selected ticket(s)?'}
         button1Text={'No'}
@@ -2026,15 +1750,15 @@ const Page = () => {
                   onClick={() => {
                     detailDrawerClose();
                   }}
-                  variant="text"
+                  variant='text'
                   sx={{ color: 'inherit' }}
                 >
                   Cancel
                 </Button>
                 <CustomGroupButton
-                  buttonText="Reject"
-                  buttonColor="error"
-                  buttonVariant="contained"
+                  buttonText='Reject'
+                  buttonColor='error'
+                  buttonVariant='contained'
                   onButtonClick={() => {
                     detailDrawerClose();
                     showSnackbar('error', 'Ticket rejected successfully	');
@@ -2059,9 +1783,9 @@ const Page = () => {
                   ]}
                 />
                 <CustomGroupButton
-                  buttonText="Accept"
-                  buttonColor="success"
-                  buttonVariant="contained"
+                  buttonText='Accept'
+                  buttonColor='success'
+                  buttonVariant='contained'
                   onButtonClick={() => {
                     detailDrawerClose();
                     showSnackbar('success', 'Ticket approved successfully	');
@@ -2093,7 +1817,7 @@ const Page = () => {
                     detailDrawerClose();
                     setAcceptDrawer(false);
                   }}
-                  variant="text"
+                  variant='text'
                   sx={{ color: 'inherit' }}
                 >
                   Cancel
@@ -2104,14 +1828,12 @@ const Page = () => {
                     detailDrawerClose();
                     showSnackbar(
                       isDrawerButton === 'Accept' ? 'success' : 'error',
-                      isDrawerButton === 'Accept'
-                        ? 'Selected ticket(s) have been approved!'
-                        : 'Selected ticket(s) have been rejected!'
+                      isDrawerButton === 'Accept' ? 'Selected ticket(s) have been approved!' : 'Selected ticket(s) have been rejected!'
                     );
                     setAcceptDrawer(false);
                     setDrawerButton('');
                   }}
-                  variant="contained"
+                  variant='contained'
                 >
                   {isDrawerButton}
                 </Button>
@@ -2120,12 +1842,7 @@ const Page = () => {
           </>
         }
         content={
-          <Grid
-            container
-            spacing={2}
-            height={'calc(100vh - 104px)'}
-            sx={{ marginX: 'auto' }}
-          >
+          <Grid container spacing={2} height={'calc(100vh - 104px)'} sx={{ marginX: 'auto' }}>
             <Grid
               lg={6}
               xl={6}
@@ -2136,85 +1853,52 @@ const Page = () => {
               {!isAcceptDrawer ? (
                 <>
                   <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, ml: '-16px' }}>
-                    <Tabs
-                      value={value}
-                      onChange={handleChange}
-                      aria-label="basic tabs example"
-                    >
-                      <Tab
-                        label="Summary"
-                        {...a11yProps(0)}
-                      />
-                      <Tab
-                        label="Media"
-                        {...a11yProps(1)}
-                      />
-                      <Tab
-                        label="Comments"
-                        {...a11yProps(2)}
-                      />
-                      <Tab
-                        label="Activity Log"
-                        {...a11yProps(3)}
-                      />
+                    <Tabs value={value} onChange={handleChange} aria-label='basic tabs example'>
+                      <Tab label='Summary' {...a11yProps(0)} />
+                      <Tab label='Media' {...a11yProps(1)} />
+                      <Tab label='Comments' {...a11yProps(2)} />
+                      <Tab label='Activity Log' {...a11yProps(3)} />
                     </Tabs>
                   </Box>
-                  <CustomTabPanel
-                    value={value}
-                    index={0}
-                  >
+                  <CustomTabPanel value={value} index={0}>
                     <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
                       {!isNextTicket && (
                         <Table>
                           {isTableLoading ? (
-                            <Skeleton
-                              animation="wave"
-                              variant="rounded"
-                              sx={{ height: '700px' }}
-                            />
+                            <Skeleton animation='wave' variant='rounded' sx={{ height: '700px' }} />
                           ) : (
                             <TableBody>
-                              <TableRow
-                                sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}
-                              >
+                              <TableRow sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Workflow</Typography>
+                                  <Typography variant='body2'>Workflow</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">{isWorkflowType}</Typography>
+                                  <Typography variant='subtitle2'>{isWorkflowType}</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Project</Typography>
+                                  <Typography variant='body2'>Project</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">5G RAN Deployment</Typography>
+                                  <Typography variant='subtitle2'>5G RAN Deployment</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Location</Typography>
+                                  <Typography variant='body2'>Location</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">FL04A</Typography>
+                                  <Typography variant='subtitle2'>FL04A</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Assignee(s)</Typography>
+                                  <Typography variant='body2'>Assignee(s)</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    gap={1}
-                                  >
-                                    <Stack
-                                      direction="row"
-                                      alignItems="center"
-                                      gap={1}
-                                    >
+                                  <Stack direction='row' alignItems='center' gap={1}>
+                                    <Stack direction='row' alignItems='center' gap={1}>
                                       <Tooltip title={'David Taylor'}>
                                         <Avatar
                                           sx={{
@@ -2241,50 +1925,50 @@ const Page = () => {
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Priority</Typography>
+                                  <Typography variant='body2'>Priority</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">High</Typography>
+                                  <Typography variant='subtitle2'>High</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Created Date</Typography>
+                                  <Typography variant='body2'>Created Date</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">15/09/2024</Typography>
+                                  <Typography variant='subtitle2'>15/09/2024</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Planned Date</Typography>
+                                  <Typography variant='body2'>Planned Date</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">16/09/2024</Typography>
+                                  <Typography variant='subtitle2'>16/09/2024</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Completion Date</Typography>
+                                  <Typography variant='body2'>Completion Date</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">16/09/2024</Typography>
+                                  <Typography variant='subtitle2'>16/09/2024</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Total Duration</Typography>
+                                  <Typography variant='body2'>Total Duration</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">1d 20m</Typography>
+                                  <Typography variant='subtitle2'>1d 20m</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Completion Time</Typography>
+                                  <Typography variant='body2'>Completion Time</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">5h 40m</Typography>
+                                  <Typography variant='subtitle2'>5h 40m</Typography>
                                 </TableCell>
                               </TableRow>
 
@@ -2387,49 +2071,39 @@ const Page = () => {
                       {isNextTicket && (
                         <Table>
                           {isTableLoading ? (
-                            <Skeleton
-                              animation="wave"
-                              variant="rounded"
-                              sx={{ height: '700px' }}
-                            />
+                            <Skeleton animation='wave' variant='rounded' sx={{ height: '700px' }} />
                           ) : (
                             <TableBody>
-                              <TableRow
-                                sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}
-                              >
+                              <TableRow sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Workflow</Typography>
+                                  <Typography variant='body2'>Workflow</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">Operational Visit</Typography>
+                                  <Typography variant='subtitle2'>Operational Visit</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Project</Typography>
+                                  <Typography variant='body2'>Project</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">Built to Suit Towers</Typography>
+                                  <Typography variant='subtitle2'>Built to Suit Towers</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Location</Typography>
+                                  <Typography variant='body2'>Location</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">GA01A</Typography>
+                                  <Typography variant='subtitle2'>GA01A</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Assignee(s)</Typography>
+                                  <Typography variant='body2'>Assignee(s)</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    gap={1}
-                                  >
+                                  <Stack direction='row' alignItems='center' gap={1}>
                                     <Avatar
                                       sx={{
                                         width: '28px',
@@ -2444,50 +2118,50 @@ const Page = () => {
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Priority</Typography>
+                                  <Typography variant='body2'>Priority</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">Medium</Typography>
+                                  <Typography variant='subtitle2'>Medium</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Created Date</Typography>
+                                  <Typography variant='body2'>Created Date</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">15/09/2024</Typography>
+                                  <Typography variant='subtitle2'>15/09/2024</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Planned Date</Typography>
+                                  <Typography variant='body2'>Planned Date</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">16/09/2024</Typography>
+                                  <Typography variant='subtitle2'>16/09/2024</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Completion Date</Typography>
+                                  <Typography variant='body2'>Completion Date</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">16/09/2024</Typography>
+                                  <Typography variant='subtitle2'>16/09/2024</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Total Duration</Typography>
+                                  <Typography variant='body2'>Total Duration</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">1d 20m</Typography>
+                                  <Typography variant='subtitle2'>1d 20m</Typography>
                                 </TableCell>
                               </TableRow>
                               <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                                 <TableCell>
-                                  <Typography variant="body2">Completion Time</Typography>
+                                  <Typography variant='body2'>Completion Time</Typography>
                                 </TableCell>
                                 <TableCell colSpan={2}>
-                                  <Typography variant="subtitle2">5h 40m</Typography>
+                                  <Typography variant='subtitle2'>5h 40m</Typography>
                                 </TableCell>
                               </TableRow>
 
@@ -2559,55 +2233,48 @@ const Page = () => {
                       )}
                     </Box>
                   </CustomTabPanel>
-                  <CustomTabPanel
-                    value={value}
-                    index={1}
-                  >
+                  <CustomTabPanel value={value} index={1}>
                     <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
                       <Grid container>
                         <Grid lg={12}>
-                          <Stack
-                            direction="row"
-                            spacing={1.5}
-                            mb={2}
-                          >
+                          <Stack direction='row' spacing={1.5} mb={2}>
                             <Chip
-                              label="All"
+                              label='All'
                               style={{
                                 backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
                                 color: selectedChip === 'All' ? 'white' : '',
                               }}
-                              onClick={(e) => {
+                              onClick={e => {
                                 handleChipClick('All');
                               }}
                             />
                             <Chip
-                              label="Documents"
+                              label='Documents'
                               style={{
                                 backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
                                 color: selectedChip === 'Form Document' ? 'white' : '',
                               }}
-                              onClick={(e) => {
+                              onClick={e => {
                                 handleChipClick('Form Document');
                               }}
                             />
                             <Chip
-                              label="Images"
+                              label='Images'
                               style={{
                                 backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
                                 color: selectedChip === 'Image' ? 'white' : '',
                               }}
-                              onClick={(e) => {
+                              onClick={e => {
                                 handleChipClick('Image');
                               }}
                             />
                             <Chip
-                              label="Videos"
+                              label='Videos'
                               style={{
                                 backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
                                 color: selectedChip === 'Video' ? 'white' : '',
                               }}
-                              onClick={(e) => {
+                              onClick={e => {
                                 handleChipClick('Video');
                               }}
                             />
@@ -2621,7 +2288,7 @@ const Page = () => {
                           density={density}
                           onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                           sx={dataGridStylesDrawerMediaView}
-                          getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                          getRowClassName={params => `super-app-theme--${params.row.status}`}
                           disableRowSelectionOnClick
                           disableVirtualization
                           checkboxSelection
@@ -2631,8 +2298,8 @@ const Page = () => {
                               selectedChip === 'Video'
                                 ? CustomNoVideoOverlay
                                 : selectedChip === 'Form Document'
-                                ? CustomNoDocumentOverlay
-                                : CustomNoMediaOverlay,
+                                  ? CustomNoDocumentOverlay
+                                  : CustomNoMediaOverlay,
                           }}
                           slotProps={{
                             panel: {
@@ -2666,28 +2333,22 @@ const Page = () => {
                             } as any,
                             columnsPanel: {
                               sx: {
-                                [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                  {
-                                    display: 'none',
-                                  },
+                                [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                                  display: 'none',
+                                },
                               },
                             },
                           }}
-                          onRowSelectionModelChange={(newRowSelectionModel) => {
+                          onRowSelectionModelChange={newRowSelectionModel => {
                             {
-                              newRowSelectionModel.length > 0
-                                ? setRowSelectionModel(true)
-                                : setRowSelectionModel(false);
+                              newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                             }
                           }}
                         />
                       </div>
                     </Box>
                   </CustomTabPanel>
-                  <CustomTabPanel
-                    value={value}
-                    index={2}
-                  >
+                  <CustomTabPanel value={value} index={2}>
                     <Scrollbar
                       sx={{
                         maxHeight: 'calc(100vh - 370px)',
@@ -2696,171 +2357,116 @@ const Page = () => {
                       }}
                     >
                       <Typography
-                        variant="subtitle2"
+                        variant='subtitle2'
                         sx={{
-                          color: (theme) => theme.palette.grey[500],
+                          color: theme => theme.palette.grey[500],
                           mb: 3,
                           textTransform: 'uppercase',
                         }}
                       >
                         16/09/2024
                       </Typography>
-                      <Stack
-                        alignItems="flex-start"
-                        direction="row"
-                        spacing={2}
-                      >
-                        <Avatar src="">EW</Avatar>
+                      <Stack alignItems='flex-start' direction='row' spacing={2}>
+                        <Avatar src=''>EW</Avatar>
                         <Stack
                           spacing={1}
                           sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                             borderRadius: 1,
                             flexGrow: 1,
                             p: 2,
                           }}
                         >
-                          <Stack
-                            alignItems="center"
-                            direction="row"
-                            spacing={1}
-                          >
-                            <Link
-                              color="text.primary"
-                              href="#"
-                              variant="subtitle2"
-                            >
+                          <Stack alignItems='center' direction='row' spacing={1}>
+                            <Link color='text.primary' href='#' variant='subtitle2'>
                               Eva Wilson
                             </Link>
                             <Box sx={{ flexGrow: 1 }} />
-                            <Typography
-                              color="text.secondary"
-                              variant="caption"
-                            >
+                            <Typography color='text.secondary' variant='caption'>
                               03:37 PM
                             </Typography>
                           </Stack>
-                          <Typography variant="body2">
-                            Battery Manufacturer information is missing and needs to be updated in
-                            the report. Please ensure that all equipment specifications are
-                            complete.
+                          <Typography variant='body2'>
+                            Battery Manufacturer information is missing and needs to be updated in the report. Please ensure that all equipment specifications
+                            are complete.
                           </Typography>
                         </Stack>
                       </Stack>
                       <Typography
-                        variant="subtitle2"
+                        variant='subtitle2'
                         sx={{
-                          color: (theme) => theme.palette.grey[500],
+                          color: theme => theme.palette.grey[500],
                           my: 3,
                           textTransform: 'uppercase',
                         }}
                       >
                         16/09/2024
                       </Typography>
-                      <Stack
-                        alignItems="flex-start"
-                        direction="row"
-                        spacing={2}
-                      >
-                        <Avatar src="">DT</Avatar>
+                      <Stack alignItems='flex-start' direction='row' spacing={2}>
+                        <Avatar src=''>DT</Avatar>
                         <Stack
                           spacing={1}
                           sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                             borderRadius: 1,
                             flexGrow: 1,
                             p: 2,
                           }}
                         >
-                          <Stack
-                            alignItems="center"
-                            direction="row"
-                            spacing={1}
-                          >
-                            <Link
-                              color="text.primary"
-                              href="#"
-                              variant="subtitle2"
-                            >
+                          <Stack alignItems='center' direction='row' spacing={1}>
+                            <Link color='text.primary' href='#' variant='subtitle2'>
                               David Taylor
                             </Link>
                             <Box sx={{ flexGrow: 1 }} />
-                            <Typography
-                              color="text.secondary"
-                              variant="caption"
-                            >
+                            <Typography color='text.secondary' variant='caption'>
                               02:45 PM
                             </Typography>
                           </Stack>
-                          <Typography variant="body2">
-                            Filter cleaning has been completed, and the status has been updated to
-                            &apos;Corrected&apos;. All components are now functioning as expected.
+                          <Typography variant='body2'>
+                            Filter cleaning has been completed, and the status has been updated to &apos;Corrected&apos;. All components are now functioning as
+                            expected.
                           </Typography>
                         </Stack>
                       </Stack>
                       <Typography
-                        variant="subtitle2"
+                        variant='subtitle2'
                         sx={{
-                          color: (theme) => theme.palette.grey[500],
+                          color: theme => theme.palette.grey[500],
                           my: 3,
                           textTransform: 'uppercase',
                         }}
                       >
                         15/09/2024
                       </Typography>
-                      <Stack
-                        alignItems="flex-start"
-                        direction="row"
-                        spacing={2}
-                      >
-                        <Avatar src="">EW</Avatar>
+                      <Stack alignItems='flex-start' direction='row' spacing={2}>
+                        <Avatar src=''>EW</Avatar>
                         <Stack
                           spacing={1}
                           sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                             borderRadius: 1,
                             flexGrow: 1,
                             p: 2,
                           }}
                         >
-                          <Stack
-                            alignItems="center"
-                            direction="row"
-                            spacing={1}
-                          >
-                            <Link
-                              color="text.primary"
-                              href="#"
-                              variant="subtitle2"
-                            >
+                          <Stack alignItems='center' direction='row' spacing={1}>
+                            <Link color='text.primary' href='#' variant='subtitle2'>
                               Eva Wilson
                             </Link>
                             <Box sx={{ flexGrow: 1 }} />
-                            <Typography
-                              color="text.secondary"
-                              variant="caption"
-                            >
+                            <Typography color='text.secondary' variant='caption'>
                               06:58 PM
                             </Typography>
                           </Stack>
-                          <Typography variant="body2">
-                            Ensure the maintenance covers antennas, base stations, and the power
-                            system. Please document all findings and actions taken.
+                          <Typography variant='body2'>
+                            Ensure the maintenance covers antennas, base stations, and the power system. Please document all findings and actions taken.
                           </Typography>
                         </Stack>
                       </Stack>
                     </Scrollbar>
-                    <Stack
-                      alignItems="flex-start"
-                      direction="row"
-                      spacing={2}
-                      mt={3}
-                    >
+                    <Stack alignItems='flex-start' direction='row' spacing={2} mt={3}>
                       <Avatar
-                        src=""
+                        src=''
                         sx={{
                           height: 40,
                           width: 40,
@@ -2868,34 +2474,17 @@ const Page = () => {
                       >
                         DT
                       </Avatar>
-                      <Stack
-                        spacing={3}
-                        sx={{ flexGrow: 1 }}
-                      >
-                        <TextField
-                          fullWidth
-                          multiline
-                          placeholder="Type your Comment"
-                          rows={3}
-                          variant="outlined"
-                        />
-                        <Stack
-                          alignItems="center"
-                          direction="row"
-                          justifyContent="space-between"
-                          spacing={3}
-                        >
+                      <Stack spacing={3} sx={{ flexGrow: 1 }}>
+                        <TextField fullWidth multiline placeholder='Type your Comment' rows={3} variant='outlined' />
+                        <Stack alignItems='center' direction='row' justifyContent='space-between' spacing={3}>
                           <div>
-                            <Button variant="contained">Send</Button>
+                            <Button variant='contained'>Send</Button>
                           </div>
                         </Stack>
                       </Stack>
                     </Stack>
                   </CustomTabPanel>
-                  <CustomTabPanel
-                    value={value}
-                    index={3}
-                  >
+                  <CustomTabPanel value={value} index={3}>
                     <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px  0px -16px' }}>
                       <StyledDataGrid
                         rows={ActivityApprovalsRowsData}
@@ -2903,7 +2492,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerListView}
-                        getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={params => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         slots={{
@@ -2927,10 +2516,9 @@ const Page = () => {
                           } as any,
                           columnsPanel: {
                             sx: {
-                              [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                {
-                                  display: 'none',
-                                },
+                              [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                                display: 'none',
+                              },
                             },
                           },
                         }}
@@ -2947,7 +2535,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={params => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       checkboxSelection
@@ -2972,10 +2560,9 @@ const Page = () => {
                         } as any,
                         columnsPanel: {
                           sx: {
-                            [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                              {
-                                display: 'none',
-                              },
+                            [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                              display: 'none',
+                            },
                           },
                         },
                       }}
@@ -2984,53 +2571,42 @@ const Page = () => {
                 </>
               )}
             </Grid>
-            <Grid
-              lg={6}
-              xl={6}
-              md={6}
-              xs={6}
-              sx={{ borderLeft: '1px solid #EFEFEF' }}
-            >
+            <Grid lg={6} xl={6} md={6} xs={6} sx={{ borderLeft: '1px solid #EFEFEF' }}>
               <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, ml: '0px' }}>
                 <Stack mb={1}>
                   <Typography sx={{ fontSize: '16px', fontWeight: 500 }}>Add Comment</Typography>
-                  <Typography variant="body2">
-                    Tag a user, reference a specific question, or add a custom label to your comment
-                  </Typography>
+                  <Typography variant='body2'>Tag a user, reference a specific question, or add a custom label to your comment</Typography>
                 </Stack>
               </Box>
               <Box sx={{ p: 2 }}>
-                <Stack
-                  direction="row"
-                  gap={1.5}
-                >
+                <Stack direction='row' gap={1.5}>
                   <Chip
-                    label="# Tags"
+                    label='# Tags'
                     style={{
                       backgroundColor: 'rgba(247, 144, 9, 0.12)',
                       color: '#B54708',
                     }}
-                    onClick={(e) => {
+                    onClick={e => {
                       handleChipClick('All');
                     }}
                   />
                   <Chip
-                    label="@ Mentions"
+                    label='@ Mentions'
                     style={{
                       backgroundColor: 'rgba(254, 228, 226, 1)',
                       color: '#B42318',
                     }}
-                    onClick={(e) => {
+                    onClick={e => {
                       handleChipClick('All');
                     }}
                   />
                   <Chip
-                    label="? Questions"
+                    label='? Questions'
                     style={{
                       backgroundColor: 'rgba(220, 226, 255, 1)',
                       color: '#6366F1',
                     }}
-                    onClick={(e) => {
+                    onClick={e => {
                       handleChipClick('All');
                     }}
                   />
@@ -3041,18 +2617,14 @@ const Page = () => {
                   <TextField
                     fullWidth
                     multiline
-                    label="Comments"
+                    label='Comments'
                     // placeholder="Summary"
                     rows={26}
                   />
                 )}
                 {isDrawerButton === 'Accept' && (
                   <>
-                    <EditableContentWithTags
-                      mentionOptions={mentionOptions}
-                      hashtagOptions={hashtagOptions}
-                      questionsOptions={questionsOptions}
-                    />
+                    <EditableContentWithTags mentionOptions={mentionOptions} hashtagOptions={hashtagOptions} questionsOptions={questionsOptions} />
 
                     {/* <Box
                       sx={{
@@ -3102,11 +2674,7 @@ const Page = () => {
 
                 {isDrawerButton === 'Reject' && (
                   <>
-                    <EditableContentWithTags
-                      mentionOptions={mentionOptions}
-                      hashtagOptions={hashtagOptions}
-                      questionsOptions={questionsOptions}
-                    />
+                    <EditableContentWithTags mentionOptions={mentionOptions} hashtagOptions={hashtagOptions} questionsOptions={questionsOptions} />
                     {/* <Box
                     sx={{
                       padding: '10px',
@@ -3206,7 +2774,7 @@ const Page = () => {
         actionButton={
           <>
             <SvgIcon
-              fontSize="small"
+              fontSize='small'
               sx={{ width: '18px', cursor: 'pointer', color: '#6C737F' }}
               onClick={() => {
                 TicketDetailDrawerClose();
@@ -3217,92 +2785,52 @@ const Page = () => {
           </>
         }
         content={
-          <Grid
-            container
-            height={'calc(100vh - 128px)'}
-            sx={{ marginX: 'auto' }}
-          >
-            <Grid
-              lg={12}
-              xl={12}
-              md={12}
-              xs={12}
-            >
+          <Grid container height={'calc(100vh - 128px)'} sx={{ marginX: 'auto' }}>
+            <Grid lg={12} xl={12} md={12} xs={12}>
               <>
-                <Box
-                  sx={{ borderBottom: 1, borderColor: 'divider', px: 2, ml: '-16px', mt: '-8px' }}
-                >
-                  <Tabs
-                    value={value}
-                    onChange={handleChange}
-                    aria-label="basic tabs example"
-                  >
-                    <Tab
-                      label="Summary"
-                      {...a11yProps(0)}
-                    />
-                    <Tab
-                      label="Media"
-                      {...a11yProps(1)}
-                    />
-                    <Tab
-                      label="Comments"
-                      {...a11yProps(2)}
-                    />
-                    <Tab
-                      label="Activity Log"
-                      {...a11yProps(3)}
-                    />
+                <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, ml: '-16px', mt: '-8px' }}>
+                  <Tabs value={value} onChange={handleChange} aria-label='basic tabs example'>
+                    <Tab label='Summary' {...a11yProps(0)} />
+                    <Tab label='Media' {...a11yProps(1)} />
+                    <Tab label='Comments' {...a11yProps(2)} />
+                    <Tab label='Activity Log' {...a11yProps(3)} />
                   </Tabs>
                 </Box>
-                <CustomTabPanel
-                  value={value}
-                  index={0}
-                >
+                <CustomTabPanel value={value} index={0}>
                   <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
                     <Table>
                       <TableBody>
-                        <TableRow
-                          sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}
-                        >
+                        <TableRow sx={{ borderBottom: 1, borderColor: 'divider', paddingTop: '24px' }}>
                           <TableCell>
-                            <Typography variant="body2">Workflow</Typography>
+                            <Typography variant='body2'>Workflow</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">{isWorkflowType}</Typography>
+                            <Typography variant='subtitle2'>{isWorkflowType}</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Project</Typography>
+                            <Typography variant='body2'>Project</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">5G RAN Deployment</Typography>
+                            <Typography variant='subtitle2'>5G RAN Deployment</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Location</Typography>
+                            <Typography variant='body2'>Location</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">FL04A</Typography>
+                            <Typography variant='subtitle2'>FL04A</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Assignee(s)</Typography>
+                            <Typography variant='body2'>Assignee(s)</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Stack
-                              direction="row"
-                              alignItems="center"
-                              gap={1}
-                            >
-                              <Stack
-                                direction="row"
-                                alignItems="center"
-                                gap={1}
-                              >
+                            <Stack direction='row' alignItems='center' gap={1}>
+                              <Stack direction='row' alignItems='center' gap={1}>
                                 <Tooltip title={'David Taylor'}>
                                   <Avatar
                                     sx={{
@@ -3329,50 +2857,50 @@ const Page = () => {
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Priority</Typography>
+                            <Typography variant='body2'>Priority</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">High</Typography>
+                            <Typography variant='subtitle2'>High</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Created Date</Typography>
+                            <Typography variant='body2'>Created Date</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">15/09/2024</Typography>
+                            <Typography variant='subtitle2'>15/09/2024</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Planned Date</Typography>
+                            <Typography variant='body2'>Planned Date</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">16/09/2024</Typography>
+                            <Typography variant='subtitle2'>16/09/2024</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Completion Date</Typography>
+                            <Typography variant='body2'>Completion Date</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">16/09/2024</Typography>
+                            <Typography variant='subtitle2'>16/09/2024</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Total Duration</Typography>
+                            <Typography variant='body2'>Total Duration</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">1d 20m</Typography>
+                            <Typography variant='subtitle2'>1d 20m</Typography>
                           </TableCell>
                         </TableRow>
                         <TableRow sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           <TableCell>
-                            <Typography variant="body2">Completion Time</Typography>
+                            <Typography variant='body2'>Completion Time</Typography>
                           </TableCell>
                           <TableCell colSpan={2}>
-                            <Typography variant="subtitle2">5h 40m</Typography>
+                            <Typography variant='subtitle2'>5h 40m</Typography>
                           </TableCell>
                         </TableRow>
 
@@ -3472,55 +3000,48 @@ const Page = () => {
                     </Table>
                   </Box>
                 </CustomTabPanel>
-                <CustomTabPanel
-                  value={value}
-                  index={1}
-                >
+                <CustomTabPanel value={value} index={1}>
                   <Box sx={{ maxHeight: 'calc(100vh - 196px)', mt: '16px' }}>
                     <Grid container>
                       <Grid lg={12}>
-                        <Stack
-                          direction="row"
-                          spacing={1.5}
-                          mb={2}
-                        >
+                        <Stack direction='row' spacing={1.5} mb={2}>
                           <Chip
-                            label="All"
+                            label='All'
                             style={{
                               backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
                               color: selectedChip === 'All' ? 'white' : '',
                             }}
-                            onClick={(e) => {
+                            onClick={e => {
                               handleChipClick('All');
                             }}
                           />
                           <Chip
-                            label="Documents"
+                            label='Documents'
                             style={{
                               backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
                               color: selectedChip === 'Form Document' ? 'white' : '',
                             }}
-                            onClick={(e) => {
+                            onClick={e => {
                               handleChipClick('Form Document');
                             }}
                           />
                           <Chip
-                            label="Images"
+                            label='Images'
                             style={{
                               backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
                               color: selectedChip === 'Image' ? 'white' : '',
                             }}
-                            onClick={(e) => {
+                            onClick={e => {
                               handleChipClick('Image');
                             }}
                           />
                           <Chip
-                            label="Videos"
+                            label='Videos'
                             style={{
                               backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
                               color: selectedChip === 'Video' ? 'white' : '',
                             }}
-                            onClick={(e) => {
+                            onClick={e => {
                               handleChipClick('Video');
                             }}
                           />
@@ -3534,7 +3055,7 @@ const Page = () => {
                         density={density}
                         onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                         sx={dataGridStylesDrawerMediaView}
-                        getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                        getRowClassName={params => `super-app-theme--${params.row.status}`}
                         disableRowSelectionOnClick
                         disableVirtualization
                         checkboxSelection
@@ -3573,28 +3094,22 @@ const Page = () => {
                           } as any,
                           columnsPanel: {
                             sx: {
-                              [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                                {
-                                  display: 'none',
-                                },
+                              [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                                display: 'none',
+                              },
                             },
                           },
                         }}
-                        onRowSelectionModelChange={(newRowSelectionModel) => {
+                        onRowSelectionModelChange={newRowSelectionModel => {
                           {
-                            newRowSelectionModel.length > 0
-                              ? setRowSelectionModel(true)
-                              : setRowSelectionModel(false);
+                            newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                           }
                         }}
                       />
                     </div>
                   </Box>
                 </CustomTabPanel>
-                <CustomTabPanel
-                  value={value}
-                  index={2}
-                >
+                <CustomTabPanel value={value} index={2}>
                   <Scrollbar
                     sx={{
                       maxHeight: 'calc(100vh - 370px)',
@@ -3603,170 +3118,116 @@ const Page = () => {
                     }}
                   >
                     <Typography
-                      variant="subtitle2"
+                      variant='subtitle2'
                       sx={{
-                        color: (theme) => theme.palette.grey[500],
+                        color: theme => theme.palette.grey[500],
                         mb: 3,
                         textTransform: 'uppercase',
                       }}
                     >
                       16/09/2024
                     </Typography>
-                    <Stack
-                      alignItems="flex-start"
-                      direction="row"
-                      spacing={2}
-                    >
-                      <Avatar src="">EW</Avatar>
+                    <Stack alignItems='flex-start' direction='row' spacing={2}>
+                      <Avatar src=''>EW</Avatar>
                       <Stack
                         spacing={1}
                         sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                           borderRadius: 1,
                           flexGrow: 1,
                           p: 2,
                         }}
                       >
-                        <Stack
-                          alignItems="center"
-                          direction="row"
-                          spacing={1}
-                        >
-                          <Link
-                            color="text.primary"
-                            href="#"
-                            variant="subtitle2"
-                          >
+                        <Stack alignItems='center' direction='row' spacing={1}>
+                          <Link color='text.primary' href='#' variant='subtitle2'>
                             Eva Wilson
                           </Link>
                           <Box sx={{ flexGrow: 1 }} />
-                          <Typography
-                            color="text.secondary"
-                            variant="caption"
-                          >
+                          <Typography color='text.secondary' variant='caption'>
                             03:37 PM
                           </Typography>
                         </Stack>
-                        <Typography variant="body2">
-                          Battery Manufacturer information is missing and needs to be updated in the
-                          report. Please ensure that all equipment specifications are complete.
+                        <Typography variant='body2'>
+                          Battery Manufacturer information is missing and needs to be updated in the report. Please ensure that all equipment specifications are
+                          complete.
                         </Typography>
                       </Stack>
                     </Stack>
                     <Typography
-                      variant="subtitle2"
+                      variant='subtitle2'
                       sx={{
-                        color: (theme) => theme.palette.grey[500],
+                        color: theme => theme.palette.grey[500],
                         my: 3,
                         textTransform: 'uppercase',
                       }}
                     >
                       16/09/2024
                     </Typography>
-                    <Stack
-                      alignItems="flex-start"
-                      direction="row"
-                      spacing={2}
-                    >
-                      <Avatar src="">DT</Avatar>
+                    <Stack alignItems='flex-start' direction='row' spacing={2}>
+                      <Avatar src=''>DT</Avatar>
                       <Stack
                         spacing={1}
                         sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                           borderRadius: 1,
                           flexGrow: 1,
                           p: 2,
                         }}
                       >
-                        <Stack
-                          alignItems="center"
-                          direction="row"
-                          spacing={1}
-                        >
-                          <Link
-                            color="text.primary"
-                            href="#"
-                            variant="subtitle2"
-                          >
+                        <Stack alignItems='center' direction='row' spacing={1}>
+                          <Link color='text.primary' href='#' variant='subtitle2'>
                             David Taylor
                           </Link>
                           <Box sx={{ flexGrow: 1 }} />
-                          <Typography
-                            color="text.secondary"
-                            variant="caption"
-                          >
+                          <Typography color='text.secondary' variant='caption'>
                             02:45 PM
                           </Typography>
                         </Stack>
-                        <Typography variant="body2">
-                          Filter cleaning has been completed, and the status has been updated to
-                          &apos;Corrected&apos;. All components are now functioning as expected.
+                        <Typography variant='body2'>
+                          Filter cleaning has been completed, and the status has been updated to &apos;Corrected&apos;. All components are now functioning as
+                          expected.
                         </Typography>
                       </Stack>
                     </Stack>
                     <Typography
-                      variant="subtitle2"
+                      variant='subtitle2'
                       sx={{
-                        color: (theme) => theme.palette.grey[500],
+                        color: theme => theme.palette.grey[500],
                         my: 3,
                         textTransform: 'uppercase',
                       }}
                     >
                       15/09/2024
                     </Typography>
-                    <Stack
-                      alignItems="flex-start"
-                      direction="row"
-                      spacing={2}
-                    >
-                      <Avatar src="">EW</Avatar>
+                    <Stack alignItems='flex-start' direction='row' spacing={2}>
+                      <Avatar src=''>EW</Avatar>
                       <Stack
                         spacing={1}
                         sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                           borderRadius: 1,
                           flexGrow: 1,
                           p: 2,
                         }}
                       >
-                        <Stack
-                          alignItems="center"
-                          direction="row"
-                          spacing={1}
-                        >
-                          <Link
-                            color="text.primary"
-                            href="#"
-                            variant="subtitle2"
-                          >
+                        <Stack alignItems='center' direction='row' spacing={1}>
+                          <Link color='text.primary' href='#' variant='subtitle2'>
                             Eva Wilson
                           </Link>
                           <Box sx={{ flexGrow: 1 }} />
-                          <Typography
-                            color="text.secondary"
-                            variant="caption"
-                          >
+                          <Typography color='text.secondary' variant='caption'>
                             06:58 PM
                           </Typography>
                         </Stack>
-                        <Typography variant="body2">
-                          Ensure the maintenance covers antennas, base stations, and the power
-                          system. Please document all findings and actions taken.
+                        <Typography variant='body2'>
+                          Ensure the maintenance covers antennas, base stations, and the power system. Please document all findings and actions taken.
                         </Typography>
                       </Stack>
                     </Stack>
                   </Scrollbar>
-                  <Stack
-                    alignItems="flex-start"
-                    direction="row"
-                    spacing={2}
-                    mt={3}
-                  >
+                  <Stack alignItems='flex-start' direction='row' spacing={2} mt={3}>
                     <Avatar
-                      src=""
+                      src=''
                       sx={{
                         height: 40,
                         width: 40,
@@ -3774,34 +3235,17 @@ const Page = () => {
                     >
                       DT
                     </Avatar>
-                    <Stack
-                      spacing={3}
-                      sx={{ flexGrow: 1 }}
-                    >
-                      <TextField
-                        fullWidth
-                        multiline
-                        placeholder="Type your Comment"
-                        rows={3}
-                        variant="outlined"
-                      />
-                      <Stack
-                        alignItems="center"
-                        direction="row"
-                        justifyContent="space-between"
-                        spacing={3}
-                      >
+                    <Stack spacing={3} sx={{ flexGrow: 1 }}>
+                      <TextField fullWidth multiline placeholder='Type your Comment' rows={3} variant='outlined' />
+                      <Stack alignItems='center' direction='row' justifyContent='space-between' spacing={3}>
                         <div>
-                          <Button variant="contained">Send</Button>
+                          <Button variant='contained'>Send</Button>
                         </div>
                       </Stack>
                     </Stack>
                   </Stack>
                 </CustomTabPanel>
-                <CustomTabPanel
-                  value={value}
-                  index={3}
-                >
+                <CustomTabPanel value={value} index={3}>
                   <div style={{ height: 'calc(100vh - 172px)', margin: '16px 0px  0px -16px' }}>
                     <StyledDataGrid
                       rows={ActivityApprovalsRowsData}
@@ -3809,7 +3253,7 @@ const Page = () => {
                       density={density}
                       onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
                       sx={dataGridStylesDrawerListView}
-                      getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                      getRowClassName={params => `super-app-theme--${params.row.status}`}
                       disableRowSelectionOnClick
                       disableVirtualization
                       slots={{
@@ -3833,10 +3277,9 @@ const Page = () => {
                         } as any,
                         columnsPanel: {
                           sx: {
-                            [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                              {
-                                display: 'none',
-                              },
+                            [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                              display: 'none',
+                            },
                           },
                         },
                       }}
@@ -3863,13 +3306,7 @@ const Page = () => {
 
       {/* ------------------------- Tickets Edit Drawer ------------------------- */}
 
-      <TicketsEdit
-        title="Tickets"
-        subTiile="T00585"
-        openDrawer={drawerOpen}
-        closeDrawer={handleDrawerClose}
-        drawerWidth={1000}
-      />
+      <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
     </>
   );
 };

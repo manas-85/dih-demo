@@ -181,6 +181,7 @@ export const paths = {
     },
     tickets: {
       index: '/dashboard/tickets/ticket-listings/listing',
+      mainRouteDetail:'/dashboard/tickets/ticket-details',
       dashboard: '/dashboard/tickets/ticket-listings/dashboard',
       approvals: '/dashboard/tickets/ticket-listings/approvals',
       boardView: '/dashboard/tickets/ticket-listings/board-view',

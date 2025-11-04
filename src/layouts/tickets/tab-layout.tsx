@@ -5,7 +5,10 @@ import Tabs from '@mui/material/Tabs';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { usePathname } from 'src/lib/hooks/use-pathname';
-import { Box } from '@mui/material';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui';
+import { Avatar, Box } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';
 import { useParams } from 'next/navigation';
 
