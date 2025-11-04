@@ -263,10 +263,11 @@ const Page = () => {
 
     try {
       setApiLoading(true);
+      const timezoneOffsetMinutes = -new Date().getTimezoneOffset();
       const excelBlob = await locationsApi.exportLocationActivityHistoryToExcel(locationId, {
         searchTerm: searchValue,
         categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
-        timezoneOffsetMinutes: 0, // You can adjust this based on user's timezone
+        timezoneOffsetMinutes,
       });
 
       // Create download link
