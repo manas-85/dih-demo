@@ -1,4 +1,4 @@
-import { createAPIString, createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
+import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
@@ -21,18 +21,7 @@ import {
   BulkDeleteTicketLinksRequest,
   BulkDeleteTicketLinksResponse,
   DeleteTicketLinkResponse,
-  DeleteMediaFilesResponse,
 } from '@/types/tickets';
-import {
-  LocationMediaListDTO,
-  PathHierarchyDTO,
-  Folder,
-  LocationDeleteDirectoryResponseDTO,
-  LocationUploadMediaRequestDTO,
-  LocationUploadMediaResponseDTO,
-  LocationDeleteMediaRequestDTO,
-  DownloadMediaFilesRequest,
-} from '@/types/location-types';
 
 /**
  * Tickets API Service
@@ -174,36 +163,6 @@ class TicketsApi {
         const apiURL = createAPIString(environmentPassing, 'tickets', ticketId, false, apiVersion);
 
         const data = await handleApiCall<TicketDetailsResponse>(() =>
-          axios.get(apiURL, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
-  }
-
-  /**
-   * List all media folders for a location with file counts and statistics
-   * @param {string} locationId - The unique identifier of the location (ULID)
-   * @returns {Promise<LocationMediaListDTO>}
-   */
-  async listFolders(locationId: string): Promise<LocationMediaListDTO> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Getting media folders...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `${locationId}/media/folders`, apiVersion);
-
-        const data = await handleApiCall<LocationMediaListDTO>(() =>
           axios.get(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
