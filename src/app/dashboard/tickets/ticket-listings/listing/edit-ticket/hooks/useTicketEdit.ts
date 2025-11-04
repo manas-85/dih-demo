@@ -1441,8 +1441,9 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
   // Only upload new files (not existing files from API which have id property)
   useEffect(() => {
     const newFiles = formState.files.filter((file: any) => !file.id); // Only new files
+    const uploadedFiles = Array.isArray(formState.uploadedFiles) ? formState.uploadedFiles : [];
     const filesToUpload = newFiles.filter((file: any) => 
-      !formState.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+      !uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
     );
 
     if (filesToUpload.length > 0 && !formState.showProgress) {
