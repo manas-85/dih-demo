@@ -87,33 +87,75 @@ function normalizeToIsoString(value: any, options?: { dateOnly?: boolean }): str
 
 /**
  * Helper function to format field value based on field type
- * Uses DATA_TYPES constants for type checking
+ * Uses DATA_TYPES constants for type checking - handles all DATA_TYPES from ticket-type-form-configurations.ts
  */
 function formatFieldValue(field: ConfiguredField, value: any): any {
   const dataTypeId = field.dataTypeId;
   const dataTypeName = field.dataTypeName?.toLowerCase() || '';
 
-  // Use DATA_TYPES constants for type checking
-  if (dataTypeId === DATA_TYPES.DATE || dataTypeName === 'date') {
+  // Use DATA_TYPES constants for type checking (strict equality)
+  // DATE: date only (no time)
+  if (dataTypeId === DATA_TYPES.DATE) {
     return normalizeToIsoString(value, { dateOnly: true });
   }
   
-  // DateTime is typically handled as date with time, but check dataTypeName
-  if (dataTypeName === 'datetime') {
-    return normalizeToIsoString(value);
+  // TIME: datetime (date with time)
+  if (dataTypeId === DATA_TYPES.TIME) {
+    return normalizeToIsoString(value); // Full datetime ISO string
   }
   
-  if (dataTypeId === DATA_TYPES.NUMBER || dataTypeName === 'number') {
-    return typeof value === 'string' ? parseFloat(value) : value;
+  // NUMBER: numeric values
+  if (dataTypeId === DATA_TYPES.NUMBER) {
+    if (value === null || value === undefined || value === '') return null;
+    const num = typeof value === 'string' ? parseFloat(value) : Number(value);
+    return isNaN(num) ? null : num;
   }
   
-  if (dataTypeId === DATA_TYPES.CHECKBOX || dataTypeName === 'boolean' || dataTypeName === 'checkbox') {
+  // CHECKBOX: boolean values
+  if (dataTypeId === DATA_TYPES.CHECKBOX) {
     return Boolean(value);
   }
   
-  if (dataTypeId === DATA_TYPES.DROPDOWN || dataTypeName === 'multiselect') {
-    // handled as dropdownSelections
-    return null;
+  // DROPDOWN: handled separately as dropdownSelections
+  if (dataTypeId === DATA_TYPES.DROPDOWN) {
+    return null; // handled as dropdownSelections
+  }
+  
+  // DOCUMENT: handled separately as mediaFiles
+  if (dataTypeId === DATA_TYPES.DOCUMENT) {
+    return null; // handled as mediaFiles
+  }
+  
+  // EMAIL: string value (email format validation handled by backend)
+  if (dataTypeId === DATA_TYPES.EMAIL) {
+    return value === null || value === undefined ? null : String(value).trim();
+  }
+  
+  // PHONE: string value (phone format validation handled by backend)
+  if (dataTypeId === DATA_TYPES.PHONE) {
+    return value === null || value === undefined ? null : String(value).trim();
+  }
+  
+  // TEXT: string value (default for text fields)
+  if (dataTypeId === DATA_TYPES.TEXT) {
+    return value === null || value === undefined ? null : String(value);
+  }
+  
+  // Fallback: if dataTypeId not set, try to infer from dataTypeName (for backward compatibility)
+  if (!dataTypeId) {
+    if (dataTypeName === 'date') {
+      return normalizeToIsoString(value, { dateOnly: true });
+    }
+    if (dataTypeName === 'datetime' || dataTypeName === 'time') {
+      return normalizeToIsoString(value);
+    }
+    if (dataTypeName === 'number' || dataTypeName === 'decimal' || dataTypeName === 'numeric') {
+      const num = typeof value === 'string' ? parseFloat(value) : Number(value);
+      return isNaN(num) ? null : num;
+    }
+    if (dataTypeName === 'checkbox' || dataTypeName === 'boolean') {
+      return Boolean(value);
+    }
   }
   
   // Default: handle as string or return value as-is
@@ -247,7 +289,10 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
 
     const dataTypeId = field.dataTypeId;
     const dataTypeName = field.dataTypeName?.toLowerCase() || '';
-    const isDropdown = dataTypeId === DATA_TYPES.DROPDOWN || dataTypeName === 'dropdown' || dataTypeName === 'multiselect';
+    
+    // Use DATA_TYPES constants for type checking (strict equality)
+    const isDropdown = dataTypeId === DATA_TYPES.DROPDOWN;
+    const isDocument = dataTypeId === DATA_TYPES.DOCUMENT;
     const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
 
     if (isDropdown) {
@@ -256,7 +301,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
       if (selections.length > 0) {
         fieldResponse.dropdownSelections = selections.map(v => ({ value: String(v) }));
       }
-    } else if (isAttachment) {
+    } else if (isDocument || isAttachment) {
       // Use uploadedFiles from state (matches page.tsx pattern)
       const uploadedFiles = Array.isArray(formState.uploadedFiles) ? formState.uploadedFiles : [];
       const mapped: MediaFilePayload[] = uploadedFiles
@@ -280,15 +325,18 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
         fieldResponse.mediaFiles = mapped;
       }
     } else {
+      // Handle all other DATA_TYPES (DATE, TIME, NUMBER, CHECKBOX, TEXT, EMAIL, PHONE)
       const formatted = formatFieldValue(field, rawValue);
-      // For date/datetime fields, include the formatted value
-      const isDateField = dataTypeId === DATA_TYPES.DATE || dataTypeName === 'date' || dataTypeName === 'datetime';
+      
+      // For date/time fields, ensure proper formatting
+      const isDateField = dataTypeId === DATA_TYPES.DATE;
+      const isTimeField = dataTypeId === DATA_TYPES.TIME;
       
       if (formatted !== null && formatted !== undefined && formatted !== '') {
         fieldResponse.value = formatted as any;
-      } else if (isDateField && rawValue !== null && rawValue !== undefined) {
+      } else if ((isDateField || isTimeField) && rawValue !== null && rawValue !== undefined) {
         // If rawValue exists but formatting failed, try to format it manually
-        const manualFormat = normalizeToIsoString(rawValue, { dateOnly: dataTypeId === DATA_TYPES.DATE || dataTypeName === 'date' });
+        const manualFormat = normalizeToIsoString(rawValue, { dateOnly: isDateField });
         if (manualFormat) {
           fieldResponse.value = manualFormat;
         }
