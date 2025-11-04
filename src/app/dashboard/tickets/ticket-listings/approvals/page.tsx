@@ -141,7 +141,6 @@ import 'lightgallery/css/lg-thumbnail.css';
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
 // import { DocRows } from '../../ticket-details/media/RowData/media-row-data';
-import { DocRows } from '@/app/tickets/ticket-details/media/RowData/media-row-data';
 
 import {
   ActivitySummaryRowsData,

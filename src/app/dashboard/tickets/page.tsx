@@ -308,7 +308,7 @@ const Page = () => {
             >
               <Link
                 component={RouterLink}
-                href={paths.dashboard.tickets.details.index}
+                href={paths.dashboard.tickets.details.byId(params.row.id)}
               >
                 {params.value}
               </Link>

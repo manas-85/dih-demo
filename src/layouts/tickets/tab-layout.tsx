@@ -10,6 +10,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import { Avatar, Box } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';
+import { useParams } from 'next/navigation';
 
 type UsersTabsValueType =
   | 'summary'
@@ -27,24 +28,25 @@ interface TabLayoutProps {
   children: ReactNode;
 }
 
-const tabs = [
-  { label: 'Summary', value: 'summary', href: paths.dashboard.tickets.summary.index },
-  { label: 'Details', value: 'details', href: paths.dashboard.tickets.details.index },
-  { label: 'Media', value: 'media', href: paths.dashboard.tickets.media.index },
-  { label: 'Comments', value: 'comments', href: paths.dashboard.tickets.comments.index },
-  { label: 'Activity Logs', value: 'activity', href: paths.dashboard.tickets.activity.index },
-];
-
 export const TabLayout: FC<TabLayoutProps> = (props) => {
   const { children } = props;
+  const params = useParams<{ ticketId?: string }>();
+  const ticketId = encodeURIComponent(params?.ticketId ?? '');
+
+  const tabs = [
+    { label: 'Summary', value: 'summary', href: paths.dashboard.tickets.summary.byId(ticketId) },
+    { label: 'Details', value: 'details', href: paths.dashboard.tickets.details.byId(ticketId) },
+    { label: 'Media', value: 'media', href: paths.dashboard.tickets.media.byId(ticketId) },
+    { label: 'Comments', value: 'comments', href: paths.dashboard.tickets.comments.byId(ticketId) },
+    { label: 'Activity Logs', value: 'activity', href: paths.dashboard.tickets.activity.byId(ticketId) },
+  ];
+
   const pathname = usePathname();
   let selectedTab = tabs.find((tab) => tab.href === pathname);
   const [currentTab, setCurrentTab] = useState<UsersTabsValueType>(
     (selectedTab?.value as UsersTabsValueType) ?? 'media'
   );
   const router = useRouter();
-  const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
 
   const handleTabsChange = useCallback(
     (event: ChangeEvent<any>, value: UsersTabsValueType): void => {
@@ -85,8 +87,6 @@ export const TabLayout: FC<TabLayoutProps> = (props) => {
             <Tab
               onClick={() => {
                 router.push(tab.href);
-                if (tab.href !== paths.dashboard.tickets.details.index)
-                  localStorage.setItem('mandatoryErrorRedirected', JSON.stringify(false));
               }}
               key={tab.value}
               label={tab.label}

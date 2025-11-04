@@ -3,6 +3,7 @@
  */
 
 import { useAuthStore } from '@/lib/stores/auth-store';
+import env from '@/utils/environment';
 
 /**
  * Converts a protected image URL to a proxy URL that can be used in <img> tags
@@ -55,22 +56,20 @@ export function getProxyImageUrl(
 }
 
 /**
- * Converts a full URL (baseUrl + path) to a proxy URL
+ * Converts an image path to a proxy URL by combining it with the base API URL
+ * The base URL is automatically retrieved from the environment configuration
  *
- * @param baseUrl - The base API URL (e.g., 'https://api.example.com')
- * @param imagePath - The image path (e.g., '/storage/image.png' or '/api/v1/storage/image.png')
+ * @param imagePath - The image path (e.g., '/storage/image.png' or '/api/v1/storage/image.png' or full URL)
  * @param token - Optional bearer token
  * @param tenantId - Optional tenant ID
  * @returns The proxy URL
  *
  * @example
- * const proxyUrl = getProxyImageUrlFromParts(
- *   'https://api.example.com',
- *   '/api/v1/storage/image.png'
- * );
+ * const proxyUrl = getProxyImageUrlFromParts('/api/v1/storage/image.png');
+ * // or with full URL
+ * const proxyUrl = getProxyImageUrlFromParts('https://api.example.com/storage/image.png');
  */
 export function getProxyImageUrlFromParts(
-  baseUrl: string,
   imagePath: string | null | undefined,
   token?: string,
   tenantId?: string
@@ -78,6 +77,9 @@ export function getProxyImageUrlFromParts(
   if (!imagePath) {
     return getProxyImageUrl(null, token, tenantId);
   }
+
+  // Get base URL from environment configuration
+  const baseUrl = env.api().baseUrl;
 
   // Combine base URL and path
   // Handle cases where imagePath might already be a full URL

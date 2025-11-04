@@ -188,20 +188,26 @@ export const paths = {
       calendar: '/dashboard/tickets/ticket-listings/calendar-view',
       summary: {
         index: '/dashboard/tickets/ticket-details/summary',
+        byId: (ticketId: string) => `/dashboard/tickets/ticket-details/${ticketId}/summary`,
       },
       details: {
         index: '/dashboard/tickets/ticket-details/details',
+        byId: (ticketId: string) => `/dashboard/tickets/ticket-details/${ticketId}/details`,
       },
       media: {
         index: '/dashboard/tickets/ticket-details/media',
+        byId: (ticketId: string) => `/dashboard/tickets/ticket-details/${ticketId}/media`,
         ticketDocuments: '/dashboard/tickets/ticket-details/media/ticket-documents',
+        ticketDocumentsById: (ticketId: string) => `/dashboard/tickets/ticket-details/${ticketId}/media/ticket-documents`,
         //ticketPlanDocuments: '/dashboard/tickets/ticket-details/media/ticket-plan-documents',
       },
       comments: {
         index: '/dashboard/tickets/ticket-details/comments',
+        byId: (ticketId: string) => `/dashboard/tickets/ticket-details/${ticketId}/comments`,
       },
       activity: {
         index: '/dashboard/tickets/ticket-details/activity',
+        byId: (ticketId: string) => `/dashboard/tickets/ticket-details/${ticketId}/activity`,
       },
       createTicket: {
         index: '/dashboard/tickets/create-ticket',
