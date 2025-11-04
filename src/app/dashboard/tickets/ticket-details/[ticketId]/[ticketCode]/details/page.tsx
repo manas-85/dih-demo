@@ -871,6 +871,34 @@ const Page = () => {
         selectionOrder: ds.selectionOrder || 0,
       }));
       
+      // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
+      let initialValue = field.valueData ?? 'N/A';
+      if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
+        if (originalDropdownSelections.length > 0 && valueDropdownOptions.length > 0) {
+          // Sort by selectionOrder and get the first selection
+          const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
+          const firstSelection = sortedSelections[0];
+          
+          // Try to find the matching option by valueId (dropdownGroupValueId)
+          const matchingOption = firstSelection.dropdownGroupValueId
+            ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
+            : null;
+          
+          if (matchingOption) {
+            // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
+            initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? 'N/A';
+          } else {
+            // Fallback: use value or displayText from the selection itself
+            initialValue = firstSelection.value || firstSelection.displayText || 'N/A';
+          }
+        } else if (originalDropdownSelections.length > 0) {
+          // If no dropdown options available, use the selection value directly
+          const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
+          const firstSelection = sortedSelections[0];
+          initialValue = firstSelection.value || firstSelection.displayText || 'N/A';
+        }
+      }
+      
       rows.push({
         id: makeId(sectionId, sectionInstanceId, field),
         hierarchy,
@@ -879,7 +907,7 @@ const Page = () => {
         instanceIdOriginal: originalInstanceId,
         formFieldId: field.formFieldId,
         fieldResponseId: field.fieldResponseId || null,
-        value: field.valueData ?? 'N/A',
+        value: initialValue,
         optionChoice: field.optionGroupValueText ?? '-',
         tags: (field.responseTags || []).map((t) => t.tagValue),
         comments: field.notesData ?? '',
