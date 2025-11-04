@@ -355,3 +355,50 @@ export class AssignedUser {
   profilePicture?: null | string;
   jobTitle?: null | string;
 }
+
+/**
+ * Request parameters for getting ticket history
+ */
+export interface GetTicketHistoryRequest {
+  ticketId: string;
+  page?: number;
+  pageSize?: number;
+  timezoneOffsetMinutes?: number;
+  sortDescending?: boolean;
+  searchTerm?: string;
+  categoryFilter?: string;
+  sortBy?: string;
+}
+
+/**
+ * Ticket history item
+ */
+export interface TicketHistoryItem {
+  category: string;
+  action: string;
+  performedBy: string;
+  dateTime: string;
+}
+
+/**
+ * Response for getting ticket history
+ */
+export interface GetTicketHistoryResponse {
+  items: TicketHistoryItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hintText: string | null;
+  noResultsMessage: string | null;
+}
+
+/**
+ * Request parameters for exporting ticket history
+ */
+export interface ExportTicketHistoryRequest {
+  ticketId: string;
+  searchTerm?: string;
+  categoryFilter?: string;
+  timezoneOffsetMinutes?: number;
+}
