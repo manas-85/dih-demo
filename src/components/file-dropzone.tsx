@@ -40,7 +40,7 @@ interface FileDropzoneProps extends DropzoneOptions {
   uploaderText?: string;
 }
 
-export const FileDropzone: FC<FileDropzoneProps> = (props) => {
+export const FileDropzone: FC<FileDropzoneProps> = props => {
   const {
     caption,
     files = [],
@@ -62,7 +62,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
   const [isErrorFile, setErrorFile] = React.useState<boolean>(false);
 
   useEffect(() => {
-    const isError = files.some((item) => item.name.includes('error'));
+    const isError = files.some(item => item.name.includes('error'));
     setErrorFile(isError);
   }, [files]);
 
@@ -102,11 +102,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
         className={files.length === maxFiles ? 'exceed-file-limit' : ''}
       >
         <input {...getInputProps()} />
-        <Stack
-          alignItems="center"
-          direction="row"
-          spacing={2}
-        >
+        <Stack alignItems='center' direction='row' spacing={2}>
           <Avatar
             sx={{
               height: 56,
@@ -124,7 +120,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                   textDecoration: 'underline',
                 },
               }}
-              variant="body1"
+              variant='body1'
             >
               {uploaderText === '' ? (
                 <>
@@ -136,10 +132,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               )}
             </Typography>
             {caption && (
-              <Typography
-                color="text.secondary"
-                variant="caption"
-              >
+              <Typography color='text.secondary' variant='caption'>
                 {caption}
               </Typography>
             )}
@@ -157,16 +150,16 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               padding: 0,
             }}
           >
-            {files.map((file) => {
+            {files.map(file => {
               const extension = (file.name.split('.').pop() || '').toLowerCase();
               // Handle existing files that already have a URL
               const fileURL = (file as any).existingUrl || URL.createObjectURL(file);
+              const itemKey = (file as any).path || file.name;
 
               return (
-                <>
+                <React.Fragment key={itemKey}>
                   {!isErrorFile ? (
                     <ListItem
-                      key={file.path}
                       sx={{
                         width: 'auto',
                         padding: 0,
@@ -174,18 +167,15 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                         // height: '75px',
                       }}
                     >
-                      {extension !== 'jpg' &&
-                      extension !== 'png' &&
-                      extension !== 'gif' &&
-                      extension !== 'svg' ? (
+                      {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
                         <Box sx={{ p: 1, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <FileIcon extension={extension} />
-                          <Typography variant="caption" sx={{fontWeight: 700 }}>
+                          <Typography variant='caption' sx={{ fontWeight: 700 }}>
                             {extension.toUpperCase()}
                           </Typography>
-                          <Tooltip title="Remove">
+                          <Tooltip title='Remove'>
                             <IconButton
-                              size="small"
+                              size='small'
                               onClick={() => onRemove?.(file)}
                               sx={{
                                 position: 'absolute',
@@ -202,7 +192,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                             >
                               {uploadDone ? (
                                 <SvgIcon
-                                  color="error"
+                                  color='error'
                                   sx={{
                                     fontSize: '16px',
                                     color: 'inherit',
@@ -211,7 +201,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                                   <FontAwesomeIcon icon={faTimes} />
                                 </SvgIcon>
                               ) : (
-                                <SvgIcon fontSize="small">
+                                <SvgIcon fontSize='small'>
                                   <XIcon />
                                 </SvgIcon>
                               )}
@@ -230,9 +220,9 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                               // border: '1px solid #E5E7EB',
                             }}
                           />
-                          <Tooltip title="Remove">
+                          <Tooltip title='Remove'>
                             <IconButton
-                              size="small"
+                              size='small'
                               onClick={() => onRemove?.(file)}
                               sx={{
                                 position: 'absolute',
@@ -249,7 +239,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                             >
                               {uploadDone ? (
                                 <SvgIcon
-                                  color="error"
+                                  color='error'
                                   sx={{
                                     fontSize: '16px',
                                     color: 'inherit', // or your error color
@@ -258,7 +248,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                                   <FontAwesomeIcon icon={faTimes} />
                                 </SvgIcon>
                               ) : (
-                                <SvgIcon fontSize="small">
+                                <SvgIcon fontSize='small'>
                                   <XIcon />
                                 </SvgIcon>
                               )}
@@ -269,10 +259,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                     </ListItem>
                   ) : (
                     <>
-                      <Alert
-                        severity="error"
-                        sx={{ flexGrow: 1 }}
-                      >
+                      <Alert severity='error' sx={{ flexGrow: 1 }}>
                         File upload failed. Ensure the file is in the correct format and try again
                       </Alert>
                     </>
@@ -343,7 +330,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                       </Alert>
                     </>
                   )} */}
-                </>
+                </React.Fragment>
               );
             })}
           </List>

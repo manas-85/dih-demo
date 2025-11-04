@@ -1277,6 +1277,7 @@ export const TemplateFieldsMulti = ({
   const [draftId, setDraftId] = useState<string | null>(null);
   const [initialFetchAttempted, setInitialFetchAttempted] = useState(false);
   const [formConfigFetchError, setFormConfigFetchError] = useState<string | null>(null);
+  const [hasEmptySections, setHasEmptySections] = useState<boolean>(false);
 
   // Additional state variables from additionalFields.tsx
   const [searchValue, setSearchValue] = useState<string>('');
@@ -1289,6 +1290,25 @@ export const TemplateFieldsMulti = ({
   useEffect(() => {
     handleCheckSectionsLength();
   }, [sections]);
+
+  // Check for empty sections (sections with no fields)
+  const checkEmptySections = useCallback(() => {
+    const activeSections = sections.filter(s => !s.isDeleted);
+    const hasEmpty = activeSections.some(section => 
+      !section.fields || section.fields.filter(f => !f.isDeleted).length === 0
+    );
+    setHasEmptySections(hasEmpty);
+  }, [sections]);
+
+  // Update empty sections check whenever sections change
+  useEffect(() => {
+    checkEmptySections();
+  }, [sections, checkEmptySections]);
+
+  // Helper function to check if a section is empty
+  const isSectionEmpty = useCallback((section: FormSection): boolean => {
+    return !section.fields || section.fields.filter(f => !f.isDeleted).length === 0;
+  }, []);
 
   // Drag and drop state
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
@@ -2088,6 +2108,12 @@ export const TemplateFieldsMulti = ({
       return;
     }
 
+    // Check for empty sections before saving
+    if (hasEmptySections) {
+      showSnackbar('error', 'Cannot save: All sections must have at least one field');
+      return;
+    }
+
     try {
       setIsSaving(true);
       console.log('🔄 Saving form configuration draft...');
@@ -2129,11 +2155,17 @@ export const TemplateFieldsMulti = ({
     } finally {
       setIsSaving(false);
     }
-  }, [selectedFormConfiguration, formik.dirty, isSaving, showSnackbar, formik, draftId]);
+  }, [selectedFormConfiguration, formik.dirty, isSaving, showSnackbar, formik, draftId, hasEmptySections]);
 
   // Publish function
   const handlePublish = useCallback(async () => {
     if (!selectedFormConfiguration || isPublishing) {
+      return;
+    }
+
+    // Check for empty sections before publishing
+    if (hasEmptySections) {
+      showSnackbar('error', 'Cannot publish: All sections must have at least one field');
       return;
     }
 
@@ -2178,7 +2210,7 @@ export const TemplateFieldsMulti = ({
       // Reset Formik dirty state
       formik.resetForm({ values: formik.values });
       
-      showSnackbar('success', `Form configuration published successfully! Created ${publishResponse.sectionsCreated} sections, ${publishResponse.fieldsCreated} fields`);
+      showSnackbar('success', `Form configuration published successfully!`);
       console.log('✅ Publish completed successfully:', publishResponse);
     } catch (error) {
       console.error('❌ Publish failed:', error);
@@ -2186,18 +2218,19 @@ export const TemplateFieldsMulti = ({
     } finally {
       setIsPublishing(false);
     }
-  }, [selectedFormConfiguration, isPublishing, formik, draftId, showSnackbar]);
+  }, [selectedFormConfiguration, isPublishing, formik, draftId, showSnackbar, hasEmptySections]);
 
   // Auto-save when changes are detected (with debounce)
   useEffect(() => {
-    if (formik.dirty && selectedFormConfiguration) {
+    // Only auto-save if form is dirty, configuration is selected, and not currently loading data
+    if (formik.dirty && selectedFormConfiguration && !isLoadingFormData) {
       const timeoutId = setTimeout(() => {
         autoSave();
       }, 10000); // 10 second debounce
 
       return () => clearTimeout(timeoutId);
     }
-  }, [formik.dirty, selectedFormConfiguration, autoSave]);
+  }, [formik.dirty, selectedFormConfiguration, isLoadingFormData, autoSave]);
 
   // Additional handlers from additionalFields.tsx
   const handleChipViewChange = useCallback(async (value: string): Promise<void> => {
@@ -2241,8 +2274,8 @@ export const TemplateFieldsMulti = ({
           // Keep selectedFormConfiguration in sync with filtered sections/fields
           setSelectedFormConfiguration({ ...formData, sections: filteredSections });
 
-          // Update Formik values
-          formik.setValues({ sections: filteredSections });
+          // Update Formik values and reset dirty state (since we're loading, not editing)
+          formik.resetForm({ values: { sections: filteredSections } });
           setSections(filteredSections);
           
           // Set the first non-deleted section as selected if sections exist
@@ -2946,9 +2979,24 @@ export const TemplateFieldsMulti = ({
                                         onDrop={e => handleSectionDrop(e, section.id)}
                                         sx={{
                                           p: 2,
-                                          border: selectedSection === section.id ? '2px solid' : '1px solid',
-                                          borderColor: selectedSection === section.id ? 'primary.main' : 'divider',
-                                          backgroundColor: selectedSection === section.id ? 'primary.50' : 'background.paper',
+                                          border: (() => {
+                                            const isEmpty = isSectionEmpty(section);
+                                            if (isEmpty) return '2px solid';
+                                            if (selectedSection === section.id) return '2px solid';
+                                            return '1px solid';
+                                          })(),
+                                          borderColor: (() => {
+                                            const isEmpty = isSectionEmpty(section);
+                                            if (isEmpty) return 'error.main';
+                                            if (selectedSection === section.id) return 'primary.main';
+                                            return 'divider';
+                                          })(),
+                                          backgroundColor: (() => {
+                                            const isEmpty = isSectionEmpty(section);
+                                            if (isEmpty) return 'error.lighter';
+                                            if (selectedSection === section.id) return 'primary.50';
+                                            return 'background.paper';
+                                          })(),
                                           opacity: draggedSectionId === section.id ? 0.5 : 1,
                                           transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
                                           transition: 'all 0.2s ease-in-out',
@@ -2957,7 +3005,7 @@ export const TemplateFieldsMulti = ({
                                             transition: 'opacity 0.2s ease-in-out',
                                           },
                                           '&:hover': {
-                                            backgroundColor: 'action.hover',
+                                            backgroundColor: isSectionEmpty(section) ? 'error.lighter' : 'action.hover',
                                             '& .actions-container': {
                                               opacity: 1,
                                             },
@@ -3028,6 +3076,11 @@ export const TemplateFieldsMulti = ({
                                                   />
                                                 )} */}
                                               </Stack>
+                                              {isSectionEmpty(section) && (
+                                                <Typography variant='caption' color='error.main' sx={{ mt: 0.5 }}>
+                                                  At least one field is required
+                                                </Typography>
+                                              )}
                                             </Stack>
                                           </Stack>
                                           <IconButton
@@ -3291,7 +3344,7 @@ export const TemplateFieldsMulti = ({
               variant='outlined'
               color='primary'
               onClick={handleSave}
-              disabled={!formik.dirty || isSaving || isPublishing}
+              disabled={!formik.dirty || isSaving || isPublishing || hasEmptySections}
             >
               {isSaving ? <CircularProgress size={20} /> : 'Save Draft'}
             </Button>
@@ -3299,7 +3352,7 @@ export const TemplateFieldsMulti = ({
               variant='contained'
               color='success'
               onClick={handlePublish}
-              disabled={isSaving || isPublishing}
+              disabled={!draftId || isSaving || isPublishing || hasEmptySections}
             >
               {isPublishing ? <CircularProgress size={20} /> : 'Publish'}
             </Button>

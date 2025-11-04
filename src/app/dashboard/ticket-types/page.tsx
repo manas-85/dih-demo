@@ -133,8 +133,8 @@ const Page = () => {
       return;
     }
 
-    if (isPrefixValue.length > 10) {
-      showSnackbar('error', 'Prefix must not exceed 10 characters.');
+    if (isPrefixValue.length > 5) {
+      showSnackbar('error', 'Prefix must not exceed 5 characters.');
       return;
     }
 
@@ -162,8 +162,9 @@ const Page = () => {
       
       router.push(`${paths.dashboard.ticketTypes.ticketFieldSetup.index}/${response.ticketTypeId}/${encodeURI(response.typeName)}`);
     } catch (error: any) {
+      debugger;
       console.error('Error creating ticket type:', error);
-      showSnackbar('error', error.message || 'Failed to create ticket type. Please try again.');
+      showSnackbar('error', error?.error?.message || 'Failed to create ticket type. Please try again.');
     } finally {
       setIsCreating(false);
     }
@@ -969,10 +970,15 @@ const Page = () => {
                           value={isPrefixValue}
                           onChange={e => {
                             if (!isEditMode) {
-                              setPrefixValue(e.target.value);
+                              // Convert input to uppercase and limit to 5 characters
+                              const upperValue = e.target.value.toUpperCase();
+                              setPrefixValue(upperValue.slice(0, 5));
                             }
                           }}
                           disabled={isEditMode}
+                          inputProps={{
+                            maxLength: 5,
+                          }}
                           sx={{
                             flexGrow: 1,
                             '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -984,6 +990,10 @@ const Page = () => {
                             '& .MuiFilledInput-input': {
                               paddingTop: '16px !important',
                               paddingBottom: '14px !important',
+                              textTransform: 'uppercase', // Only applies to input value, not placeholder
+                            },
+                            '& input::placeholder': {
+                              textTransform: 'none', // Keep placeholder in normal case
                             },
                             mb: 1,
                           }}
