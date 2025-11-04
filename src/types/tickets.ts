@@ -8,6 +8,8 @@ export interface GetTicketsGridRequest {
   sortModel?: SortModel[];
   filterModel?: FilterModel;
   globalSearch?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 /**
@@ -349,16 +351,17 @@ export interface TicketSummaryDropdownValue {
  * Ticket summary property
  */
 export interface TicketSummaryProperty {
-  fieldTemplateId: string;
-  fieldName: string;
-  displayName: string;
-  dataType: string;
-  value: string | null;
-  formattedValue: string | null;
-  isSystemField: boolean;
-  sortOrder: number;
-  dropdownValues: TicketSummaryDropdownValue[] | null;
-  locationData: TicketSummaryLocationData | null;
+  defaultFieldId?: string;
+  fieldTemplateId?: string;
+  fieldName?: string;
+  displayName?: string;
+  dataType?: string;
+  value?: string | null;
+  formattedValue?: string | null;
+  isSystemField?: boolean;
+  sortOrder?: number;
+  dropdownValues?: TicketSummaryDropdownValue[] | null;
+  locationData?: TicketSummaryLocationData | null;
 }
 
 /**
