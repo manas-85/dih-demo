@@ -28,57 +28,20 @@ const tabs = [
 
 export const TabLayout: FC<TabLayoutProps> = props => {
   const { children } = props;
-  // const params = useParams<{ ticketId?: string; ticketCode?: string }>();
-  // const ticketId = encodeURIComponent(params?.ticketId ?? '');
-  // const ticketCode = encodeURIComponent(params?.ticketCode ?? '');
-
-  const params = useParams();
-  const ticketId = params.ticketId as string;
-  const ticketCode = params.ticketCode as string;
-
-  const tabs = [
-    {
-      label: 'Summary',
-      value: 'summary',
-      href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/summary` : paths.dashboard.tickets.summary.byId(ticketId),
-      urlSlug: 'summary',
-    },
-    {
-      label: 'Details',
-      value: 'details',
-      href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/details` : paths.dashboard.tickets.details.byId(ticketId),
-      urlSlug: 'details',
-    },
-    {
-      label: 'Media',
-      value: 'media',
-      href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/media` : paths.dashboard.tickets.media.byId(ticketId),
-      urlSlug: 'media',
-    },
-    {
-      label: 'Comments',
-      value: 'comments',
-      href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/comments` : paths.dashboard.tickets.comments.byId(ticketId),
-      urlSlug: 'comments',
-    },
-    {
-      label: 'Activity Logs',
-      value: 'activity',
-      href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/activity` : paths.dashboard.tickets.activity.byId(ticketId),
-      urlSlug: 'activity',
-    },
-  ];
-
   const pathname = usePathname();
   const pathNames = pathname.split('/').filter(path => path);
 
   // Extract the [ticketId] and [ticketCode] parameters from the URL
-
+  const params = useParams();
+  const ticketId = params.ticketId as string;
+  const ticketCode = params.ticketCode as string;
   // Get the last segment of the pathname to determine the current tab
   const currentPathSegment = pathNames[pathNames.length - 1];
   let selectedTab = tabs.find(tab => tab.urlSlug === currentPathSegment);
   const [currentTab, setCurrentTab] = useState<UsersTabsValueType>((selectedTab?.value as UsersTabsValueType) ?? 'summary');
   const router = useRouter();
+  const isMounted = useMounted();
+  const { setComponent } = useUI<UiContextType>();
 
   // Update current tab when pathname changes
   useEffect(() => {
