@@ -920,7 +920,7 @@ const Page = () => {
   const [drawerSearchQuery, setDrawerSearchQuery] = useState<string>('');
   const [drawerPaginationModel, setDrawerPaginationModel] = useState<GridPaginationModel>({
     page: 0,
-    pageSize: 25,
+    pageSize: 100,
   });
   const [drawerTotalCount, setDrawerTotalCount] = useState(0);
   const [isLinking, setIsLinking] = useState<boolean>(false);
@@ -1160,7 +1160,7 @@ const Page = () => {
    * @param pageSize - Number of items per page
    */
   const fetchDrawerTickets = useCallback(
-    async (searchQuery?: string, page: number = 0, pageSize: number = 25) => {
+    async (searchQuery?: string, page?: number, pageSize?: number) => {
       try {
         // Cancel previous request if exists
         if (abortControllerRef.current) {
@@ -1174,23 +1174,67 @@ const Page = () => {
         setIsLoadingDrawerTickets(true);
         setDrawerTicketsError(null);
 
+        // Use pagination model values if not provided as parameters
+        const currentPage = page !== undefined ? page : drawerPaginationModel.page;
+        const currentPageSize = pageSize !== undefined ? pageSize : drawerPaginationModel.pageSize;
+
+        // Extract linked ticket display IDs from linkedTickets to exclude them from the results
+        const linkedTicketDisplayIds: string[] = linkedTickets?.linkedTickets?.map(ticket => ticket.linkedTicketDisplayId) || [];
+
+        // Build filter model with default filter to exclude already linked tickets and current ticket
+        const filterItems = [];
+
+        // Collect all ticket display IDs to exclude (current ticket + already linked tickets)
+        const excludedTicketIds: string[] = [];
+
+        // Exclude current ticket from results (using display ID)
+        if (currentTicketCode) {
+          excludedTicketIds.push(currentTicketCode);
+        }
+
+        // Exclude already linked tickets
+        if (linkedTicketDisplayIds.length > 0) {
+          excludedTicketIds.push(...linkedTicketDisplayIds);
+        }
+
+        // Add single filter with all excluded IDs
+        if (excludedTicketIds.length > 0) {
+          filterItems.push({
+            field: 'TicketId',
+            operator: 'notIn',
+            value: excludedTicketIds,
+          });
+        }
+
+        // Convert 0-indexed page to 1-indexed for API (API expects 1-based page numbers)
+        const apiPage = currentPage + 1;
+
         const request: GetTicketsGridRequest = {
           globalSearch: searchQuery || undefined,
+          filterModel:
+            filterItems.length > 0
+              ? {
+                  items: filterItems,
+                  linkOperator: 'And' as const,
+                }
+              : undefined,
+          page: apiPage,
+          pageSize: currentPageSize,
         };
 
-        console.log('🔍 Fetching drawer tickets with:', { searchQuery, page, pageSize });
+        console.log('🔍 Fetching drawer tickets with:', { searchQuery, page: apiPage, pageSize: currentPageSize, filterModel: request.filterModel });
 
         const response = await ticketsApi.getTicketsGrid(request);
 
         // Only update state if this request wasn't cancelled
         if (!currentController.signal.aborted) {
-          // Filter out the current ticket from the results
-          const filteredTickets = (response.data || []).filter(ticket => ticket.id !== currentTicketId);
-          setDrawerTicketsData(filteredTickets);
-          setDrawerTotalCount(filteredTickets.length);
+          // Use the data directly since filtering is done server-side
+          setDrawerTicketsData(response.data || []);
+          // Use totalCount from API response (server-side count)
+          setDrawerTotalCount(response.totalCount || 0);
           setIsLoadingDrawerTickets(false);
 
-          console.log('✅ Drawer tickets fetched:', filteredTickets.length, 'tickets');
+          console.log('✅ Drawer tickets fetched:', response.data?.length || 0, 'tickets (total:', response.totalCount || 0, ')');
         }
       } catch (error: any) {
         if (error.name !== 'AbortError' && !abortControllerRef.current?.signal.aborted) {
@@ -1201,7 +1245,7 @@ const Page = () => {
         }
       }
     },
-    [currentTicketId, showSnackbar]
+    [currentTicketId, showSnackbar, linkedTickets, drawerPaginationModel]
   );
 
   /**
@@ -2843,10 +2887,10 @@ const Page = () => {
                     >
                       {ticketSummary?.properties?.map((item, index) => {
                         // Check if this is the Locations field
-                        const isLocationsField = item.fieldTemplateId == DefaultFieldIds.Locations;
+                        const isLocationsField = item.defaultFieldId == DefaultFieldIds.Locations;
 
                         // Check if this is the Assigned To field
-                        const isAssignedToField = item.fieldTemplateId == DefaultFieldIds.AssignedTo;
+                        const isAssignedToField = item.defaultFieldId == DefaultFieldIds.AssignedTo;
 
                         return (
                           <React.Fragment key={item.fieldTemplateId || index}>
@@ -2886,7 +2930,7 @@ const Page = () => {
                                             },
                                           }}
                                         >
-                                          {location.locationName || 'N/A'}
+                                          {location.locationCode || 'N/A'}
                                         </Link>
                                         {locIndex < ticketSummary.assignedLocations.length - 1 && (
                                           <Typography component='span' variant='body2' color='text.secondary'>
@@ -4588,8 +4632,9 @@ const Page = () => {
                 density={density}
                 onDensityChange={newDensity => setDensity(newDensity)}
                 pagination={true}
-                paginationMode='client'
-                pageSizeOptions={[25, 50, 100]}
+                paginationMode='server'
+                rowCount={drawerTotalCount}
+                pageSizeOptions={[100, 250, 500]}
                 paginationModel={drawerPaginationModel}
                 onPaginationModelChange={handleDrawerPaginationChange}
                 checkboxSelection
@@ -4618,11 +4663,7 @@ const Page = () => {
                     showCreateButton: false,
                     RowSelectionModel: rowDrawerSelectionModel,
                     onAllRowSelection: allRowDrawerSelection,
-                    allRowSelectionText: (
-                      <>
-                        All <strong>{selectedRows?.length}</strong> tickets on this page are selected.
-                      </>
-                    ),
+
                     allRowSelectionButtonText: allRowSelectionButtonText,
                     allRowSelectionButtonVariant: 'text',
                     allRowSelectionButtonClick: () => {
