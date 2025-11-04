@@ -237,6 +237,78 @@ export interface CreateTicketLinkResponse {
 }
 
 /**
+ * Request payload for bulk creating ticket links
+ */
+export interface BulkCreateTicketLinksRequest {
+  linkedTicketIds: string[];
+  linkType?: string;
+}
+
+/**
+ * Created link information in bulk create response
+ */
+export interface CreatedLink {
+  linkId: string;
+  linkedTicketId: string;
+  linkedTicketDisplayId: string;
+  linkType: string;
+  createdAt: string;
+}
+
+/**
+ * Error information for failed link creation
+ */
+export interface BulkCreateTicketLinksError {
+  linkedTicketId: string;
+  error: string;
+}
+
+/**
+ * Response for bulk creating ticket links
+ */
+export interface BulkCreateTicketLinksResponse {
+  totalAttempted: number;
+  successfulLinks: number;
+  failedLinks: number;
+  createdLinks: CreatedLink[];
+  errors: BulkCreateTicketLinksError[];
+}
+
+/**
+ * Request payload for bulk deleting ticket links
+ */
+export interface BulkDeleteTicketLinksRequest {
+  linkIds: string[];
+}
+
+/**
+ * Deleted link information in bulk delete response
+ */
+export interface DeletedLink {
+  linkId: string;
+  deletedAt: string;
+}
+
+/**
+ * Error information for failed link deletion
+ */
+export interface BulkDeleteTicketLinksError {
+  linkId: string;
+  error: string;
+}
+
+/**
+ * Response for bulk deleting ticket links
+ */
+export interface BulkDeleteTicketLinksResponse {
+  totalAttempted: number;
+  successfulDeletions: number;
+  failedDeletions: number;
+  deletedLinks: DeletedLink[];
+  errors: BulkDeleteTicketLinksError[];
+}
+
+/**
  * Response for deleting ticket link
  */
 export interface DeleteTicketLinkResponse {
