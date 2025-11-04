@@ -336,11 +336,16 @@ const Page = () => {
 
     try {
       setApiLoading(true);
+      // Calculate timezone offset in minutes
+      // getTimezoneOffset() returns offset in minutes with opposite sign (negative for positive offset)
+      // So we negate it to get the actual timezone offset
+      const timezoneOffsetMinutes = -new Date().getTimezoneOffset();
+      
       const excelBlob = await ticketActivityLogApi.exportTicketHistory({
         ticketId,
         searchTerm: searchValue,
         categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
-        timezoneOffsetMinutes: 0, // You can adjust this based on user's timezone
+        timezoneOffsetMinutes,
       });
 
       // Create download link
