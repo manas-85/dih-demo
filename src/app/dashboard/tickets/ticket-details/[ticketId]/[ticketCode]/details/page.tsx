@@ -194,6 +194,7 @@ const Page = () => {
   const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [searchValue, setSearchValue] = useState<string>('');
   const params = useParams<{ ticketId: string }>();
   
   const mediaDrawerField = React.useMemo(() => {
@@ -1068,8 +1069,84 @@ const Page = () => {
     },
   });
 
-  // Calculate completed child counts
-  const completedTicketsCount = calculateCompletedCounts(ticketsData);
+  // Filter tickets data based on search value
+  const filteredTicketsData = React.useMemo(() => {
+    if (!searchValue.trim()) {
+      return ticketsData;
+    }
+
+    const searchTerm = searchValue.toLowerCase().trim();
+    const matchedRowIds = new Set<string>();
+    const matchedSectionNames = new Set<string>();
+    const matchedInstanceNames = new Set<string>();
+
+    // First pass: Find matching rows
+    ticketsData.forEach((row: any) => {
+      if (!Array.isArray(row.hierarchy)) return;
+
+      const sectionName = row.hierarchy[0]?.toLowerCase() || '';
+      const instanceName = row.hierarchy.length === 3 ? row.hierarchy[1]?.toLowerCase() || '' : '';
+      const fieldName = row.hierarchy.length === 2 
+        ? row.hierarchy[1]?.toLowerCase() || ''
+        : row.hierarchy.length === 3
+        ? row.hierarchy[2]?.toLowerCase() || ''
+        : '';
+
+      // If section name matches, mark this section
+      if (sectionName.includes(searchTerm)) {
+        matchedSectionNames.add(row.hierarchy[0]);
+        matchedRowIds.add(row.id);
+      }
+
+      // If instance name matches (for repeatable sections), mark this instance and section
+      if (instanceName && instanceName.includes(searchTerm)) {
+        matchedInstanceNames.add(row.hierarchy[1]);
+        matchedSectionNames.add(row.hierarchy[0]);
+        matchedRowIds.add(row.id);
+      }
+
+      // If field name matches, mark this field and its section
+      if (fieldName.includes(searchTerm)) {
+        matchedRowIds.add(row.id);
+        if (row.hierarchy[0]) {
+          matchedSectionNames.add(row.hierarchy[0]);
+        }
+        // Also mark instance if it's a repeatable section
+        if (row.hierarchy.length === 3 && row.hierarchy[1]) {
+          matchedInstanceNames.add(row.hierarchy[1]);
+        }
+      }
+    });
+
+    // Second pass: Include all fields in matched sections/instances and matched fields with their sections
+    return ticketsData.filter((row: any) => {
+      if (!Array.isArray(row.hierarchy)) return false;
+
+      const sectionName = row.hierarchy[0];
+      const instanceName = row.hierarchy.length === 3 ? row.hierarchy[1] : null;
+      const isFieldRow = row.hierarchy.length === 2 || row.hierarchy.length === 3;
+
+      if (!isFieldRow) {
+        // This shouldn't happen for field rows, but handle it anyway
+        return matchedSectionNames.has(sectionName);
+      } else {
+        // Field row - include if:
+        // 1. Section matches (show all fields in section)
+        // 2. Instance matches (for repeatable sections, show all fields in instance)
+        // 3. Field itself matches
+        const sectionMatches = matchedSectionNames.has(sectionName);
+        const instanceMatches = instanceName && matchedInstanceNames.has(instanceName);
+        const fieldMatches = matchedRowIds.has(row.id);
+        
+        return sectionMatches || instanceMatches || fieldMatches;
+      }
+    });
+  }, [ticketsData, searchValue]);
+
+  // Calculate completed child counts based on filtered data
+  const completedTicketsCount = React.useMemo(() => {
+    return calculateCompletedCounts(filteredTicketsData);
+  }, [filteredTicketsData]);
 
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles((prevFiles) => [...prevFiles, ...newFiles]);
@@ -2907,7 +2984,7 @@ const Page = () => {
                     className="editableDrawerTables"
                     getTreeDataPath={getTreeDataPath}
                     loading={loading}
-                    rows={ticketsData}
+                    rows={filteredTicketsData}
                     columns={BulkUpdateColumns}
                     groupingColDef={groupingColDefUnified}
                     getRowId={(row: any) => row.id}
@@ -2955,10 +3032,15 @@ const Page = () => {
                     slots={{
                       toolbar: CustomToolbar,
                       noRowsOverlay: CustomNoResultOverlay,
-                      noResultsOverlay: CustomNoRowsOverlay({
-                        text: 'Form not configured for this ticket type',
-                        description: 'Please configure the form for this ticket type',
-                      }),
+                      noResultsOverlay: searchValue.trim()
+                        ? CustomNoRowsOverlay({
+                            text: 'No results found',
+                            description: `No sections or fields match "${searchValue}"`,
+                          })
+                        : CustomNoRowsOverlay({
+                            text: 'Form not configured for this ticket type',
+                            description: 'Please configure the form for this ticket type',
+                          }),
                     }}
                     slotProps={{
                       toolbar: {
@@ -2972,6 +3054,12 @@ const Page = () => {
                         showEllipsisButton: false,
                         showEllipsisMenuButton: false,
                         showExportButton: false,
+                        showSearchBar: true,
+                        searchPlaceholder: 'Search',
+                        enableRealTimeFiltering: false,
+                        onSearchSubmit: (searchValue: string) => {
+                          setSearchValue(searchValue);
+                        },
                         // control per-cell editability based on inputConfigs
                         isCellEditable: undefined,
                         // toolbarSwitchView: (
