@@ -1012,7 +1012,7 @@ const Page = () => {
         setTicketTimeline(timelineData);
         setLinkedTickets(linkedTicketsData);
         trigggerStatusMenuItemsCreation(summaryData.availableTransitions);
-        triggerLocationDetailsDetection(summaryData.properties);
+        triggerLocationDetailsDetection(summaryData.assignedLocations);
       } catch (error) {
         console.error('Error fetching ticket data:', error);
 

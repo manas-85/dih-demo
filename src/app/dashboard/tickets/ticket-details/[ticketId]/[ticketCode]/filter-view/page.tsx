@@ -33,7 +33,7 @@ import {
   Autocomplete,
 } from '@mui/material';
 import React, { ElementRef, useEffect, useState, useRef } from 'react';
-import { useRouter } from 'src/hooks/use-router';
+import { useRouter } from 'src/lib/hooks/use-router';
 import {
   DataGridPro,
   GridColDef,
@@ -47,30 +47,18 @@ import {
   GridDensity,
 } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faXmark,
-  faMagnifyingGlass,
-  faAngleDown,
-  faThumbTack,
-  faEllipsisVertical,
-  faAnglesDown,
-  faArrowRight,
-} from '@fortawesome/pro-regular-svg-icons';
+import { faXmark, faMagnifyingGlass, faAngleDown, faThumbTack, faEllipsisVertical, faAnglesDown, faArrowRight } from '@fortawesome/pro-regular-svg-icons';
 import NextLink from 'next/link';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
-import { useMounted } from 'src/hooks/use-mounted';
-import { useUI } from 'src/hooks/use-ui';
-import { UiContextType } from 'src/contexts/ui';
+import { useMounted } from 'src/lib/hooks/use-mounted';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { UiContextType } from 'src/providers/ui/ui-context';
 import Link from '@mui/material/Link';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   formatCustomCompleteDate,
   formatCustomTime,
@@ -107,13 +95,7 @@ function FiltersTabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
 
   return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`simple-tabpanel-${index}`}
-      aria-labelledby={`simple-tab-${index}`}
-      {...other}
-    >
+    <div role='tabpanel' hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
       {value === index && <Box sx={{ px: 0, py: 2 }}>{children}</Box>}
     </div>
   );
@@ -151,9 +133,7 @@ const Page = () => {
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
@@ -192,7 +172,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -208,16 +188,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Category
               </Typography>
             )}
@@ -225,17 +198,7 @@ const Page = () => {
         );
       },
       renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            <Box onClick={handleOpenAdvanceFilters}>{params.value}</Box>
-          )}
-        </>
+        <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : <Box onClick={handleOpenAdvanceFilters}>{params.value}</Box>}</>
       ),
     },
     {
@@ -248,16 +211,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Action
               </Typography>
             )}
@@ -268,11 +224,7 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={300}
-              />
+              <Skeleton animation='wave' variant='rounded' width={300} />
             ) : (
               <Box
                 sx={{
@@ -303,16 +255,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Perfomed By
               </Typography>
             )}
@@ -322,26 +267,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={0.5}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={0.5} alignItems='center'>
                 <Avatar
                   sx={{
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -362,16 +297,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={160}
-              />
+              <Skeleton animation='wave' variant='rounded' width={160} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Date & Time
               </Typography>
             )}
@@ -381,15 +309,10 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={160}
-            />
+            <Skeleton animation='wave' variant='rounded' width={160} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-              {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
             </Box>
           )}
         </>
@@ -541,16 +464,10 @@ const Page = () => {
     setSearchTerm(searchTerm);
 
     // Filter the projects based on the search term
-    setFilteredProjects(
-      projects.filter((project) => project.label.toLowerCase().includes(searchTerm))
-    );
-    setFilteredTickets(
-      ticketsType.filter((ticket) => ticket.label.toLowerCase().includes(searchTerm))
-    );
-    setFilteredStatus(status.filter((status) => status.label.toLowerCase().includes(searchTerm)));
-    setFilteredAssignee(
-      assignees.filter((assignee) => assignee.label.toLowerCase().includes(searchTerm))
-    );
+    setFilteredProjects(projects.filter(project => project.label.toLowerCase().includes(searchTerm)));
+    setFilteredTickets(ticketsType.filter(ticket => ticket.label.toLowerCase().includes(searchTerm)));
+    setFilteredStatus(status.filter(status => status.label.toLowerCase().includes(searchTerm)));
+    setFilteredAssignee(assignees.filter(assignee => assignee.label.toLowerCase().includes(searchTerm)));
   };
 
   // Handle master checkbox change
@@ -558,28 +475,28 @@ const Page = () => {
     const checked = event.target.checked;
     setMasterProjectChecked(checked);
     setIndeterminateProject(false);
-    setProjects(projects.map((item) => ({ ...item, checked })));
+    setProjects(projects.map(item => ({ ...item, checked })));
   };
 
   const handleTicketMasterChange = (event: any) => {
     const checked = event.target.checked;
     setMasterTicketChecked(checked);
     setIndeterminateTicket(false);
-    setTicketsType(ticketsType.map((item) => ({ ...item, checked })));
+    setTicketsType(ticketsType.map(item => ({ ...item, checked })));
   };
 
   const handleStatusMasterChange = (event: any) => {
     const checked = event.target.checked;
     setMasterStatusChecked(checked);
     setIndeterminateStatus(false);
-    setStatus(status.map((item) => ({ ...item, checked })));
+    setStatus(status.map(item => ({ ...item, checked })));
   };
 
   const handleAssigneeMasterChange = (event: any) => {
     const checked = event.target.checked;
     setMasterAssigneeChecked(checked);
     setIndeterminateAssignee(false);
-    setAssignees(assignees.map((item) => ({ ...item, checked })));
+    setAssignees(assignees.map(item => ({ ...item, checked })));
   };
 
   // Handle individual checkbox change
@@ -588,66 +505,44 @@ const Page = () => {
     const checked = event.target.checked;
 
     // Update the main projects list
-    const updatedItems = projects.map((project) =>
-      project.id === id ? { ...project, checked } : project
-    );
+    const updatedItems = projects.map(project => (project.id === id ? { ...project, checked } : project));
 
     // Update both the projects and filteredProjects states
     setProjects(updatedItems);
-    setFilteredProjects(
-      updatedItems.filter((project) =>
-        project.label.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    );
+    setFilteredProjects(updatedItems.filter(project => project.label.toLowerCase().includes(searchTerm.toLowerCase())));
   };
 
   const handleTicketsChange = (id: number) => (event: React.ChangeEvent<HTMLInputElement>) => {
     const checked = event.target.checked;
 
     // Update the main projects list
-    const updatedItems = ticketsType.map((tickets) =>
-      tickets.id === id ? { ...tickets, checked } : tickets
-    );
+    const updatedItems = ticketsType.map(tickets => (tickets.id === id ? { ...tickets, checked } : tickets));
 
     // Update both the projects and filteredProjects states
     setTicketsType(updatedItems);
-    setFilteredTickets(
-      updatedItems.filter((tickets) =>
-        tickets.label.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    );
+    setFilteredTickets(updatedItems.filter(tickets => tickets.label.toLowerCase().includes(searchTerm.toLowerCase())));
   };
 
   const handleStatusChange = (id: number) => (event: React.ChangeEvent<HTMLInputElement>) => {
     const checked = event.target.checked;
 
     // Update the main projects list
-    const updatedItems = status.map((statusItem) =>
-      statusItem.id === id ? { ...statusItem, checked } : statusItem
-    );
+    const updatedItems = status.map(statusItem => (statusItem.id === id ? { ...statusItem, checked } : statusItem));
 
     // Update both the projects and filteredProjects states
     setStatus(updatedItems);
-    setFilteredStatus(
-      updatedItems.filter((status) => status.label.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+    setFilteredStatus(updatedItems.filter(status => status.label.toLowerCase().includes(searchTerm.toLowerCase())));
   };
 
   const handleAssigneeChange = (id: number) => (event: React.ChangeEvent<HTMLInputElement>) => {
     const checked = event.target.checked;
 
     // Update the main projects list
-    const updatedItems = assignees.map((assignee) =>
-      assignee.id === id ? { ...assignee, checked } : assignee
-    );
+    const updatedItems = assignees.map(assignee => (assignee.id === id ? { ...assignee, checked } : assignee));
 
     // Update both the projects and filteredProjects states
     setAssignees(updatedItems);
-    setFilteredAssignee(
-      updatedItems.filter((assignee) =>
-        assignee.label.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    );
+    setFilteredAssignee(updatedItems.filter(assignee => assignee.label.toLowerCase().includes(searchTerm.toLowerCase())));
   };
 
   const handleSeeMoreClick = (event: any) => {
@@ -668,10 +563,7 @@ const Page = () => {
   const [isAssigneeAccordionExpanded, setAssigneeAccordionExpanded] = useState(true);
 
   // This will toggle the accordion manually
-  const handleProjectAccordionToggle = (
-    event: React.SyntheticEvent,
-    isProjectExpanded: boolean
-  ) => {
+  const handleProjectAccordionToggle = (event: React.SyntheticEvent, isProjectExpanded: boolean) => {
     setProjectAccordionExpanded(isProjectExpanded);
   };
   const handleTicketAccordionToggle = (event: React.SyntheticEvent, isTicketExpanded: boolean) => {
@@ -680,10 +572,7 @@ const Page = () => {
   const handleStatusAccordionToggle = (event: React.SyntheticEvent, isStatusExpanded: boolean) => {
     setStatusAccordionExpanded(isStatusExpanded);
   };
-  const handleAssigneeAccordionToggle = (
-    event: React.SyntheticEvent,
-    isAssigneeExpanded: boolean
-  ) => {
+  const handleAssigneeAccordionToggle = (event: React.SyntheticEvent, isAssigneeExpanded: boolean) => {
     setAssigneeAccordionExpanded(isAssigneeExpanded);
   };
 
@@ -701,26 +590,26 @@ const Page = () => {
     setStoredBannerState(storedState);
     setBannerState(storedState);
 
-    const allProjectChecked = projects.every((item) => item.checked);
-    const someProjectChecked = projects.some((item) => item.checked);
+    const allProjectChecked = projects.every(item => item.checked);
+    const someProjectChecked = projects.some(item => item.checked);
 
     setMasterProjectChecked(allProjectChecked);
     setIndeterminateProject(someProjectChecked && !allProjectChecked);
 
-    const allTicketChecked = ticketsType.every((item) => item.checked);
-    const someTicketChecked = ticketsType.some((item) => item.checked);
+    const allTicketChecked = ticketsType.every(item => item.checked);
+    const someTicketChecked = ticketsType.some(item => item.checked);
 
     setMasterTicketChecked(allTicketChecked);
     setIndeterminateTicket(someTicketChecked && !allTicketChecked);
 
-    const allStatusChecked = status.every((item) => item.checked);
-    const someStatusChecked = status.some((item) => item.checked);
+    const allStatusChecked = status.every(item => item.checked);
+    const someStatusChecked = status.some(item => item.checked);
 
     setMasterStatusChecked(allStatusChecked);
     setIndeterminateStatus(someStatusChecked && !allStatusChecked);
 
-    const allAssigneeChecked = assignees.every((item) => item.checked);
-    const someAssigneeChecked = assignees.some((item) => item.checked);
+    const allAssigneeChecked = assignees.every(item => item.checked);
+    const someAssigneeChecked = assignees.some(item => item.checked);
 
     setMasterAssigneeChecked(allAssigneeChecked);
     setIndeterminateAssignee(someAssigneeChecked && !allAssigneeChecked);
@@ -730,25 +619,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                gap={1}
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.tickets.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.index} variant='h2'>
                     Tickets
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -771,8 +649,8 @@ const Page = () => {
       <Stack>
         <BannerComponent
           isButtonsVisible={false}
-          bannerText="The page below displays the last 100 historical transactions performed on this ticket. To view all historical transactions, download the Export."
-          title="Hint"
+          bannerText='The page below displays the last 100 historical transactions performed on this ticket. To view all historical transactions, download the Export.'
+          title='Hint'
           onBannerStateChange={handleBannerStateChange} // Pass the callback to BannerComponent
         />
         <Card>
@@ -784,15 +662,15 @@ const Page = () => {
                     ? 'calc(100vh - 216px)'
                     : 'calc(100vh - 127px)'
                   : tabletSize
-                  ? 'calc(100vh - 340px)'
-                  : 'calc(100vh - 233px)',
+                    ? 'calc(100vh - 340px)'
+                    : 'calc(100vh - 233px)',
             }}
           >
             <StyledDataGrid
               rows={rows}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
+              onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesListView}
               pagination
               initialState={{
@@ -803,7 +681,7 @@ const Page = () => {
                 },
                 //sorting: { sortModel: [{ field: 'date', sort: 'desc' }] },
               }}
-              getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+              getRowClassName={params => `super-app-theme--${params.row.status}`}
               pageSizeOptions={[25, 50, 100]}
               disableRowSelectionOnClick
               disableAggregation
@@ -843,11 +721,9 @@ const Page = () => {
                 },
               },
             }} */
-              onRowSelectionModelChange={(newRowSelectionModel) => {
+              onRowSelectionModelChange={newRowSelectionModel => {
                 {
-                  newRowSelectionModel.length > 0
-                    ? setRowSelectionModel(true)
-                    : setRowSelectionModel(false);
+                  newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 }
               }}
             />
@@ -855,7 +731,7 @@ const Page = () => {
         </Card>
       </Stack>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -869,13 +745,13 @@ const Page = () => {
         <MenuItem onClick={handleClose}>Delete</MenuItem>
       </Menu>
       <Backdrop
-        className="lighter"
-        sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1 }}
+        className='lighter'
+        sx={{ color: '#fff', zIndex: theme => theme.zIndex.drawer + 1 }}
         open={openAdvanceFilters}
         onClick={handleCloseAdvanceFilters}
       >
         <Stack
-          onClick={(e) => e.stopPropagation()}
+          onClick={e => e.stopPropagation()}
           sx={{
             width: '350px',
             height: 'calc(100vh - 127px)',
@@ -884,19 +760,11 @@ const Page = () => {
             bottom: '16px',
           }}
         >
-          <Slide
-            direction="left"
-            in={openAdvanceFilters}
-          >
+          <Slide direction='left' in={openAdvanceFilters}>
             <Card sx={{ height: '100%' }}>
               <CardContent sx={{ p: 2, '&:last-child': { py: '8px !important' } }}>
                 <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <Stack
-                    direction="row"
-                    sx={{ width: '100%' }}
-                    justifyContent="space-between"
-                    alignItems="center"
-                  >
+                  <Stack direction='row' sx={{ width: '100%' }} justifyContent='space-between' alignItems='center'>
                     <Tabs
                       value={initialFilterTabvalue}
                       onChange={handleFilterTabsChange}
@@ -909,20 +777,14 @@ const Page = () => {
                         },
                       }}
                     >
-                      <Tab
-                        label="Filters"
-                        {...filterTabsIndex(0)}
-                      />
-                      <Tab
-                        label="Saved"
-                        {...filterTabsIndex(1)}
-                      />
+                      <Tab label='Filters' {...filterTabsIndex(0)} />
+                      <Tab label='Saved' {...filterTabsIndex(1)} />
                     </Tabs>
                     <CustomMenuButton
                       buttonIcon={faEllipsisVertical}
                       isIconButton={true}
-                      iconButtonColor="text.secondary"
-                      menuIconColor="inherit"
+                      iconButtonColor='text.secondary'
+                      menuIconColor='inherit'
                       menuIconSizeLG={16}
                       menuIconSizeXS={16}
                       menuItems={[
@@ -954,10 +816,10 @@ const Page = () => {
                           },
                           content: (
                             <TextField
-                              size="small"
-                              label="Save Filter"
-                              placeholder="Filter Name"
-                              variant="outlined"
+                              size='small'
+                              label='Save Filter'
+                              placeholder='Filter Name'
+                              variant='outlined'
                               value={isFilterMenuInputValue}
                               onChange={handleInputChange}
                               sx={{
@@ -978,12 +840,9 @@ const Page = () => {
                               }}
                               InputProps={{
                                 endAdornment: (
-                                  <InputAdornment position="end">
+                                  <InputAdornment position='end'>
                                     <IconButton onClick={handleIconClick}>
-                                      <FontAwesomeIcon
-                                        style={{ fontSize: '18px' }}
-                                        icon={faArrowRight}
-                                      />
+                                      <FontAwesomeIcon style={{ fontSize: '18px' }} icon={faArrowRight} />
                                     </IconButton>
                                   </InputAdornment>
                                 ),
@@ -995,10 +854,7 @@ const Page = () => {
                     />
                   </Stack>
                 </Box>
-                <FiltersTabPanel
-                  value={initialFilterTabvalue}
-                  index={0}
-                >
+                <FiltersTabPanel value={initialFilterTabvalue} index={0}>
                   <Stack>
                     <OutlinedInput
                       sx={{
@@ -1006,124 +862,74 @@ const Page = () => {
                         maxWidth: '100%',
                         minWidth: '285px',
                       }}
-                      defaultValue=""
+                      defaultValue=''
                       fullWidth
                       inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
                       onChange={handleSearchChange}
-                      placeholder="Search in filters"
+                      placeholder='Search in filters'
                       startAdornment={
-                        <InputAdornment position="start">
-                          <FontAwesomeIcon
-                            icon={faMagnifyingGlass}
-                            color="palette.neutral[500]"
-                          />
+                        <InputAdornment position='start'>
+                          <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                         </InputAdornment>
                       }
                       endAdornment={
-                        <InputAdornment position="end">
-                          {searchTerm && (
-                            <FontAwesomeIcon
-                              icon={faXmark}
-                              style={{ cursor: 'pointer' }}
-                              onClick={() => setSearchTerm('')}
-                            />
-                          )}
+                        <InputAdornment position='end'>
+                          {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
                         </InputAdornment>
                       }
                       value={searchTerm}
                     />
                     <Scrollbar sx={{ maxHeight: 'calc(100vh - 320px)' }}>
-                      <Stack
-                        pt={2}
-                        spacing={2}
-                      >
+                      <Stack pt={2} spacing={2}>
                         {/* Quick Filter Accordion */}
-                        <Accordion
-                          defaultExpanded
-                          className="FilterAccordian"
-                        >
-                          <AccordionSummary
-                            sx={{ px: '8px !important', marginRight: '8px' }}
-                            expandIcon={<FontAwesomeIcon icon={faAngleDown} />}
-                          >
-                            <Typography
-                              color="primary"
-                              variant="button"
-                            >
+                        <Accordion defaultExpanded className='FilterAccordian'>
+                          <AccordionSummary sx={{ px: '8px !important', marginRight: '8px' }} expandIcon={<FontAwesomeIcon icon={faAngleDown} />}>
+                            <Typography color='primary' variant='button'>
                               Quick filter
                             </Typography>
                           </AccordionSummary>
                           <AccordionDetails sx={{ px: '0px !important' }}>
-                            <RadioGroup
-                              value={selectedQuickFilter}
-                              onChange={handleQuickFilterChange}
-                            >
+                            <RadioGroup value={selectedQuickFilter} onChange={handleQuickFilterChange}>
                               <FormControlLabel
-                                value="pending"
+                                value='pending'
                                 control={<Radio />}
                                 label={
-                                  <Typography
-                                    variant="subtitle2"
-                                    color={
-                                      selectedQuickFilter === 'pending' ? 'primary' : 'text.primary'
-                                    }
-                                  >
+                                  <Typography variant='subtitle2' color={selectedQuickFilter === 'pending' ? 'primary' : 'text.primary'}>
                                     Pending tickets this week
                                   </Typography>
                                 }
                                 sx={{
-                                  backgroundColor:
-                                    selectedQuickFilter === 'pending'
-                                      ? 'primary.lightest'
-                                      : 'transparent',
+                                  backgroundColor: selectedQuickFilter === 'pending' ? 'primary.lightest' : 'transparent',
                                   borderRadius: '4px',
                                   pl: 1,
                                   mr: 0,
                                 }}
                               />
                               <FormControlLabel
-                                value="overdue"
+                                value='overdue'
                                 control={<Radio />}
                                 label={
-                                  <Typography
-                                    variant="subtitle2"
-                                    color={
-                                      selectedQuickFilter === 'overdue' ? 'primary' : 'text.primary'
-                                    }
-                                  >
+                                  <Typography variant='subtitle2' color={selectedQuickFilter === 'overdue' ? 'primary' : 'text.primary'}>
                                     Overdue tickets
                                   </Typography>
                                 }
                                 sx={{
-                                  backgroundColor:
-                                    selectedQuickFilter === 'overdue'
-                                      ? 'primary.lightest'
-                                      : 'transparent',
+                                  backgroundColor: selectedQuickFilter === 'overdue' ? 'primary.lightest' : 'transparent',
                                   borderRadius: '4px',
                                   pl: 1,
                                   mr: 0,
                                 }}
                               />
                               <FormControlLabel
-                                value="completed"
+                                value='completed'
                                 control={<Radio />}
                                 label={
-                                  <Typography
-                                    variant="subtitle2"
-                                    color={
-                                      selectedQuickFilter === 'completed'
-                                        ? 'primary'
-                                        : 'text.primary'
-                                    }
-                                  >
+                                  <Typography variant='subtitle2' color={selectedQuickFilter === 'completed' ? 'primary' : 'text.primary'}>
                                     Completed tickets
                                   </Typography>
                                 }
                                 sx={{
-                                  backgroundColor:
-                                    selectedQuickFilter === 'completed'
-                                      ? 'primary.lightest'
-                                      : 'transparent',
+                                  backgroundColor: selectedQuickFilter === 'completed' ? 'primary.lightest' : 'transparent',
                                   borderRadius: '4px',
                                   pl: 1,
                                   mr: 0,
@@ -1134,42 +940,22 @@ const Page = () => {
                         </Accordion>
 
                         {/* Project Accordion */}
-                        <Accordion
-                          expanded={isProjectAccordionExpanded || !!searchTerm}
-                          onChange={handleProjectAccordionToggle}
-                          className="FilterAccordian"
-                        >
-                          <AccordionSummary
-                            sx={{ px: '8px !important', marginRight: '8px' }}
-                            expandIcon={<FontAwesomeIcon icon={faAngleDown} />}
-                          >
+                        <Accordion expanded={isProjectAccordionExpanded || !!searchTerm} onChange={handleProjectAccordionToggle} className='FilterAccordian'>
+                          <AccordionSummary sx={{ px: '8px !important', marginRight: '8px' }} expandIcon={<FontAwesomeIcon icon={faAngleDown} />}>
                             <FormControlLabel
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={e => e.stopPropagation()}
                               label={
-                                <Typography
-                                  color="primary"
-                                  variant="button"
-                                >
+                                <Typography color='primary' variant='button'>
                                   Project
                                 </Typography>
                               }
-                              control={
-                                <Checkbox
-                                  checked={masterProjectChecked}
-                                  indeterminate={indeterminateProject}
-                                  onChange={handleProjectMasterChange}
-                                />
-                              }
+                              control={<Checkbox checked={masterProjectChecked} indeterminate={indeterminateProject} onChange={handleProjectMasterChange} />}
                             />
                           </AccordionSummary>
                           <AccordionDetails sx={{ px: '0px !important' }}>
                             <Stack gap={1}>
-                              <Stack
-                                gap={0.5}
-                                sx={{ overflow: 'hidden', maxHeight: '228px' }}
-                                pl={1}
-                              >
-                                {(searchTerm ? filteredProjects : projects).map((item) => (
+                              <Stack gap={0.5} sx={{ overflow: 'hidden', maxHeight: '228px' }} pl={1}>
+                                {(searchTerm ? filteredProjects : projects).map(item => (
                                   <Stack
                                     sx={{
                                       position: 'relative',
@@ -1179,29 +965,18 @@ const Page = () => {
                                   >
                                     <FormControlLabel
                                       sx={{
-                                        backgroundColor: item.checked
-                                          ? 'primary.lightest'
-                                          : 'transparent',
+                                        backgroundColor: item.checked ? 'primary.lightest' : 'transparent',
                                         marginRight: 0,
                                         paddingRight: '58px',
                                       }}
-                                      label={
-                                        <Typography variant="subtitle2">{item.label}</Typography>
-                                      }
-                                      control={
-                                        <Checkbox
-                                          checked={item.checked}
-                                          onChange={handleProjectChange(item.id)}
-                                        />
-                                      }
+                                      label={<Typography variant='subtitle2'>{item.label}</Typography>}
+                                      control={<Checkbox checked={item.checked} onChange={handleProjectChange(item.id)} />}
                                     />
                                     <Stack sx={{ position: 'absolute', right: '8px', top: '10px' }}>
                                       <Chip
-                                        label={
-                                          <Typography variant="caption">{item.count}</Typography>
-                                        }
-                                        variant="outlined"
-                                        color="primary"
+                                        label={<Typography variant='caption'>{item.count}</Typography>}
+                                        variant='outlined'
+                                        color='primary'
                                         sx={{
                                           backgroundColor: 'common.white',
                                           height: '24px',
@@ -1213,14 +988,8 @@ const Page = () => {
                                 ))}
                               </Stack>
                               {!searchTerm && (
-                                <Link
-                                  sx={{ cursor: 'pointer', px: 1 }}
-                                  onClick={handleSeeMoreClick}
-                                >
-                                  <Typography
-                                    variant="body2"
-                                    color="text.secondary"
-                                  >
+                                <Link sx={{ cursor: 'pointer', px: 1 }} onClick={handleSeeMoreClick}>
+                                  <Typography variant='body2' color='text.secondary'>
                                     {isShowMore ? 'Show more' : 'Show less'}
                                   </Typography>
                                 </Link>
@@ -1230,42 +999,22 @@ const Page = () => {
                         </Accordion>
 
                         {/* Ticket Type Accordion */}
-                        <Accordion
-                          expanded={isTicketAccordionExpanded || !!searchTerm}
-                          onChange={handleTicketAccordionToggle}
-                          className="FilterAccordian"
-                        >
-                          <AccordionSummary
-                            sx={{ px: '8px !important', marginRight: '8px' }}
-                            expandIcon={<FontAwesomeIcon icon={faAngleDown} />}
-                          >
+                        <Accordion expanded={isTicketAccordionExpanded || !!searchTerm} onChange={handleTicketAccordionToggle} className='FilterAccordian'>
+                          <AccordionSummary sx={{ px: '8px !important', marginRight: '8px' }} expandIcon={<FontAwesomeIcon icon={faAngleDown} />}>
                             <FormControlLabel
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={e => e.stopPropagation()}
                               label={
-                                <Typography
-                                  color="primary"
-                                  variant="button"
-                                >
+                                <Typography color='primary' variant='button'>
                                   Ticket Type
                                 </Typography>
                               }
-                              control={
-                                <Checkbox
-                                  checked={masterTicketChecked}
-                                  indeterminate={indeterminateTicket}
-                                  onChange={handleTicketMasterChange}
-                                />
-                              }
+                              control={<Checkbox checked={masterTicketChecked} indeterminate={indeterminateTicket} onChange={handleTicketMasterChange} />}
                             />
                           </AccordionSummary>
                           <AccordionDetails sx={{ px: '0px !important' }}>
                             <Stack gap={1}>
-                              <Stack
-                                gap={0.5}
-                                sx={{ overflow: 'hidden', maxHeight: '228px' }}
-                                pl={1}
-                              >
-                                {(searchTerm ? filteredTickets : ticketsType).map((item) => (
+                              <Stack gap={0.5} sx={{ overflow: 'hidden', maxHeight: '228px' }} pl={1}>
+                                {(searchTerm ? filteredTickets : ticketsType).map(item => (
                                   <Stack
                                     sx={{
                                       position: 'relative',
@@ -1275,29 +1024,18 @@ const Page = () => {
                                   >
                                     <FormControlLabel
                                       sx={{
-                                        backgroundColor: item.checked
-                                          ? 'primary.lightest'
-                                          : 'transparent',
+                                        backgroundColor: item.checked ? 'primary.lightest' : 'transparent',
                                         marginRight: 0,
                                         paddingRight: '58px',
                                       }}
-                                      label={
-                                        <Typography variant="subtitle2">{item.label}</Typography>
-                                      }
-                                      control={
-                                        <Checkbox
-                                          checked={item.checked}
-                                          onChange={handleTicketsChange(item.id)}
-                                        />
-                                      }
+                                      label={<Typography variant='subtitle2'>{item.label}</Typography>}
+                                      control={<Checkbox checked={item.checked} onChange={handleTicketsChange(item.id)} />}
                                     />
                                     <Stack sx={{ position: 'absolute', right: '8px', top: '10px' }}>
                                       <Chip
-                                        label={
-                                          <Typography variant="caption">{item.count}</Typography>
-                                        }
-                                        variant="outlined"
-                                        color="primary"
+                                        label={<Typography variant='caption'>{item.count}</Typography>}
+                                        variant='outlined'
+                                        color='primary'
                                         sx={{
                                           backgroundColor: 'common.white',
                                           height: '24px',
@@ -1309,14 +1047,8 @@ const Page = () => {
                                 ))}
                               </Stack>
                               {!searchTerm && (
-                                <Link
-                                  sx={{ cursor: 'pointer', px: 1 }}
-                                  onClick={handleSeeMoreClick}
-                                >
-                                  <Typography
-                                    variant="body2"
-                                    color="text.secondary"
-                                  >
+                                <Link sx={{ cursor: 'pointer', px: 1 }} onClick={handleSeeMoreClick}>
+                                  <Typography variant='body2' color='text.secondary'>
                                     {isShowMore ? 'Show more' : 'Show less'}
                                   </Typography>
                                 </Link>
@@ -1326,42 +1058,22 @@ const Page = () => {
                         </Accordion>
 
                         {/* Status Accordion */}
-                        <Accordion
-                          expanded={isStatusAccordionExpanded || !!searchTerm}
-                          onChange={handleStatusAccordionToggle}
-                          className="FilterAccordian"
-                        >
-                          <AccordionSummary
-                            sx={{ px: '8px !important', marginRight: '8px' }}
-                            expandIcon={<FontAwesomeIcon icon={faAngleDown} />}
-                          >
+                        <Accordion expanded={isStatusAccordionExpanded || !!searchTerm} onChange={handleStatusAccordionToggle} className='FilterAccordian'>
+                          <AccordionSummary sx={{ px: '8px !important', marginRight: '8px' }} expandIcon={<FontAwesomeIcon icon={faAngleDown} />}>
                             <FormControlLabel
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={e => e.stopPropagation()}
                               label={
-                                <Typography
-                                  color="primary"
-                                  variant="button"
-                                >
+                                <Typography color='primary' variant='button'>
                                   Status
                                 </Typography>
                               }
-                              control={
-                                <Checkbox
-                                  checked={masterStatusChecked}
-                                  indeterminate={indeterminateStatus}
-                                  onChange={handleStatusMasterChange}
-                                />
-                              }
+                              control={<Checkbox checked={masterStatusChecked} indeterminate={indeterminateStatus} onChange={handleStatusMasterChange} />}
                             />
                           </AccordionSummary>
                           <AccordionDetails sx={{ px: '0px !important' }}>
                             <Stack gap={1}>
-                              <Stack
-                                gap={0.5}
-                                sx={{ overflow: 'hidden', maxHeight: '228px' }}
-                                pl={1}
-                              >
-                                {(searchTerm ? filteredStatus : status).map((item) => (
+                              <Stack gap={0.5} sx={{ overflow: 'hidden', maxHeight: '228px' }} pl={1}>
+                                {(searchTerm ? filteredStatus : status).map(item => (
                                   <Stack
                                     sx={{
                                       position: 'relative',
@@ -1371,29 +1083,18 @@ const Page = () => {
                                   >
                                     <FormControlLabel
                                       sx={{
-                                        backgroundColor: item.checked
-                                          ? 'primary.lightest'
-                                          : 'transparent',
+                                        backgroundColor: item.checked ? 'primary.lightest' : 'transparent',
                                         marginRight: 0,
                                         paddingRight: '58px',
                                       }}
-                                      label={
-                                        <Typography variant="subtitle2">{item.label}</Typography>
-                                      }
-                                      control={
-                                        <Checkbox
-                                          checked={item.checked}
-                                          onChange={handleStatusChange(item.id)}
-                                        />
-                                      }
+                                      label={<Typography variant='subtitle2'>{item.label}</Typography>}
+                                      control={<Checkbox checked={item.checked} onChange={handleStatusChange(item.id)} />}
                                     />
                                     <Stack sx={{ position: 'absolute', right: '8px', top: '10px' }}>
                                       <Chip
-                                        label={
-                                          <Typography variant="caption">{item.count}</Typography>
-                                        }
-                                        variant="outlined"
-                                        color="primary"
+                                        label={<Typography variant='caption'>{item.count}</Typography>}
+                                        variant='outlined'
+                                        color='primary'
                                         sx={{
                                           backgroundColor: 'common.white',
                                           height: '24px',
@@ -1405,14 +1106,8 @@ const Page = () => {
                                 ))}
                               </Stack>
                               {!searchTerm && (
-                                <Link
-                                  sx={{ cursor: 'pointer', px: 1 }}
-                                  onClick={handleSeeMoreClick}
-                                >
-                                  <Typography
-                                    variant="body2"
-                                    color="text.secondary"
-                                  >
+                                <Link sx={{ cursor: 'pointer', px: 1 }} onClick={handleSeeMoreClick}>
+                                  <Typography variant='body2' color='text.secondary'>
                                     {isShowMore ? 'Show more' : 'Show less'}
                                   </Typography>
                                 </Link>
@@ -1422,42 +1117,22 @@ const Page = () => {
                         </Accordion>
 
                         {/* Created by Accordion */}
-                        <Accordion
-                          expanded={isAssigneeAccordionExpanded || !!searchTerm}
-                          onChange={handleAssigneeAccordionToggle}
-                          className="FilterAccordian"
-                        >
-                          <AccordionSummary
-                            sx={{ px: '8px !important', marginRight: '8px' }}
-                            expandIcon={<FontAwesomeIcon icon={faAngleDown} />}
-                          >
+                        <Accordion expanded={isAssigneeAccordionExpanded || !!searchTerm} onChange={handleAssigneeAccordionToggle} className='FilterAccordian'>
+                          <AccordionSummary sx={{ px: '8px !important', marginRight: '8px' }} expandIcon={<FontAwesomeIcon icon={faAngleDown} />}>
                             <FormControlLabel
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={e => e.stopPropagation()}
                               label={
-                                <Typography
-                                  color="primary"
-                                  variant="button"
-                                >
+                                <Typography color='primary' variant='button'>
                                   Created By
                                 </Typography>
                               }
-                              control={
-                                <Checkbox
-                                  checked={masterAssigneeChecked}
-                                  indeterminate={indeterminateAssignee}
-                                  onChange={handleAssigneeMasterChange}
-                                />
-                              }
+                              control={<Checkbox checked={masterAssigneeChecked} indeterminate={indeterminateAssignee} onChange={handleAssigneeMasterChange} />}
                             />
                           </AccordionSummary>
                           <AccordionDetails sx={{ px: '0px !important' }}>
                             <Stack gap={1}>
-                              <Stack
-                                gap={0.5}
-                                sx={{ overflow: 'hidden', maxHeight: '228px' }}
-                                pl={1}
-                              >
-                                {(searchTerm ? filteredAssignee : assignees).map((item) => (
+                              <Stack gap={0.5} sx={{ overflow: 'hidden', maxHeight: '228px' }} pl={1}>
+                                {(searchTerm ? filteredAssignee : assignees).map(item => (
                                   <Stack
                                     sx={{
                                       position: 'relative',
@@ -1467,29 +1142,18 @@ const Page = () => {
                                   >
                                     <FormControlLabel
                                       sx={{
-                                        backgroundColor: item.checked
-                                          ? 'primary.lightest'
-                                          : 'transparent',
+                                        backgroundColor: item.checked ? 'primary.lightest' : 'transparent',
                                         marginRight: 0,
                                         paddingRight: '58px',
                                       }}
-                                      label={
-                                        <Typography variant="subtitle2">{item.label}</Typography>
-                                      }
-                                      control={
-                                        <Checkbox
-                                          checked={item.checked}
-                                          onChange={handleAssigneeChange(item.id)}
-                                        />
-                                      }
+                                      label={<Typography variant='subtitle2'>{item.label}</Typography>}
+                                      control={<Checkbox checked={item.checked} onChange={handleAssigneeChange(item.id)} />}
                                     />
                                     <Stack sx={{ position: 'absolute', right: '8px', top: '10px' }}>
                                       <Chip
-                                        label={
-                                          <Typography variant="caption">{item.count}</Typography>
-                                        }
-                                        variant="outlined"
-                                        color="primary"
+                                        label={<Typography variant='caption'>{item.count}</Typography>}
+                                        variant='outlined'
+                                        color='primary'
                                         sx={{
                                           backgroundColor: 'common.white',
                                           height: '24px',
@@ -1501,14 +1165,8 @@ const Page = () => {
                                 ))}
                               </Stack>
                               {!searchTerm && (
-                                <Link
-                                  sx={{ cursor: 'pointer', px: 1 }}
-                                  onClick={handleSeeMoreClick}
-                                >
-                                  <Typography
-                                    variant="body2"
-                                    color="text.secondary"
-                                  >
+                                <Link sx={{ cursor: 'pointer', px: 1 }} onClick={handleSeeMoreClick}>
+                                  <Typography variant='body2' color='text.secondary'>
                                     {isShowMore ? 'Show more' : 'Show less'}
                                   </Typography>
                                 </Link>
@@ -1525,7 +1183,7 @@ const Page = () => {
                                 textField: {
                                   InputProps: {
                                     endAdornment: (
-                                      <InputAdornment position="end">
+                                      <InputAdornment position='end'>
                                         <Calendar />
                                       </InputAdornment>
                                     ),
@@ -1537,17 +1195,13 @@ const Page = () => {
                           </DemoContainer>
 
                           {/* Single Date Picker */}
-                          <DatePicker
-                            className="no-label-date-field"
-                            sx={{ width: '100%' }}
-                            slotProps={{ textField: { placeholder: 'Created Date' } }}
-                          />
+                          <DatePicker className='no-label-date-field' sx={{ width: '100%' }} slotProps={{ textField: { placeholder: 'Created Date' } }} />
                         </LocalizationProvider>
                         <Autocomplete
                           multiple
-                          id="tags-outlined"
+                          id='tags-outlined'
                           options={tagsList}
-                          getOptionLabel={(option) => option.name}
+                          getOptionLabel={option => option.name}
                           value={value}
                           onChange={(event, newValue) => {
                             setValue(newValue as Tag[]);
@@ -1579,22 +1233,13 @@ const Page = () => {
                               // />
                             ))
                           }
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              fullWidth
-                              label="Tags"
-                            />
-                          )}
+                          renderInput={params => <TextField {...params} fullWidth label='Tags' />}
                         />
                       </Stack>
                     </Scrollbar>
                   </Stack>
                 </FiltersTabPanel>
-                <FiltersTabPanel
-                  value={initialFilterTabvalue}
-                  index={1}
-                >
+                <FiltersTabPanel value={initialFilterTabvalue} index={1}>
                   {isFilterMenuInputValue}
                 </FiltersTabPanel>
               </CardContent>
@@ -1605,26 +1250,11 @@ const Page = () => {
                   bottom: 0,
                 }}
               >
-                <Stack
-                  flexDirection="row"
-                  justifyContent="flex-end"
-                  gap={2}
-                  pt={1}
-                  sx={{ borderTop: 1, borderColor: 'divider', width: '100%' }}
-                >
-                  <Button
-                    size="small"
-                    variant="text"
-                    color="inherit"
-                  >
+                <Stack flexDirection='row' justifyContent='flex-end' gap={2} pt={1} sx={{ borderTop: 1, borderColor: 'divider', width: '100%' }}>
+                  <Button size='small' variant='text' color='inherit'>
                     Clear All
                   </Button>
-                  <Button
-                    size="small"
-                    variant="contained"
-                    color="primary"
-                    onClick={handleCloseAdvanceFilters}
-                  >
+                  <Button size='small' variant='contained' color='primary' onClick={handleCloseAdvanceFilters}>
                     Apply
                   </Button>
                 </Stack>

@@ -151,7 +151,6 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 const Page = () => {
   const router = useRouter();
   const params = useParams();
-  ;
   const environmentPassing = env.api().baseUrl;
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
@@ -293,53 +292,53 @@ const Page = () => {
     }, // No isExpanded for date fields
   };
 
-  const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
-    return mediaData.filter(row => {
-      let matches = true;
+  // const customFilteredRows = useMemo(() => {
+  //   console.log('appliedFilters', appliedFilters);
+  //   return mediaData.filter(row => {
+  //     let matches = true;
 
-      // if (appliedFilters?.title?.length > 0) {
-      //   matches = matches && appliedFilters.title.some((title) => row.title === title);
-      // }
-      if (appliedFilters?.task?.length > 0) {
-        matches = matches && appliedFilters.task?.some(task => row.task === task);
-      }
-      if (appliedFilters?.project?.length > 0) {
-        matches = matches && appliedFilters.project?.some(project => row.project === project);
-      }
-      if (appliedFilters?.uploadedBy?.length > 0) {
-        matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
-      }
-      if (appliedFilters?.['uploadDate&Time']) {
-        // console.log('dateTime main', appliedFilters['date&Time']);
-        const rowDate = row?.date;
-        // Convert the row time to 24-hour format and create a combined DateTime object
-        const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
-        const [hours, minutes] = time24.split(':'); // Extract hours and minutes
-        const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
+  //     // if (appliedFilters?.title?.length > 0) {
+  //     //   matches = matches && appliedFilters.title.some((title) => row.title === title);
+  //     // }
+  //     if (appliedFilters?.task?.length > 0) {
+  //       matches = matches && appliedFilters.task?.some(task => row.task === task);
+  //     }
+  //     if (appliedFilters?.project?.length > 0) {
+  //       matches = matches && appliedFilters.project?.some(project => row.project === project);
+  //     }
+  //     if (appliedFilters?.uploadedBy?.length > 0) {
+  //       matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
+  //     }
+  //     if (appliedFilters?.['uploadDate&Time']) {
+  //       // console.log('dateTime main', appliedFilters['date&Time']);
+  //       const rowDate = row?.date;
+  //       // Convert the row time to 24-hour format and create a combined DateTime object
+  //       const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
+  //       const [hours, minutes] = time24.split(':'); // Extract hours and minutes
+  //       const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
 
-        // Set the hours and minutes for combinedRowDateTime
-        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
+  //       // Set the hours and minutes for combinedRowDateTime
+  //       combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
 
-        // Parse the selected date and time from the filters
-        const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
+  //       // Parse the selected date and time from the filters
+  //       const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
 
-        if (!isNaN(selectedDateTime.getTime())) {
-          // Compare the date and time parts
-          matches =
-            matches &&
-            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-        } else {
-          console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
-        }
-      }
-      return matches;
-    });
-  }, [appliedFilters]);
+  //       if (!isNaN(selectedDateTime.getTime())) {
+  //         // Compare the date and time parts
+  //         matches =
+  //           matches &&
+  //           combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
+  //           combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
+  //           combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
+  //           combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
+  //           combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
+  //       } else {
+  //         console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
+  //       }
+  //     }
+  //     return matches;
+  //   });
+  // }, [appliedFilters]);
 
   useEffect(() => {
     console.log('storedDateFormat', storedDateFormat);
@@ -434,7 +433,6 @@ const Page = () => {
     try {
       setIsLoadingMedia(true);
 
-      ;
       const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
 
       if (response) {
@@ -876,9 +874,7 @@ const Page = () => {
   };
 
   // Use mediaData from server only
-  const filteredData = selectedChip === 'All'
-    ? mediaData
-    : mediaData.filter((item: any) => item.fileType === selectedChip);
+  const filteredData = selectedChip === 'All' ? mediaData : mediaData.filter((item: any) => item.fileType === selectedChip);
 
   // Create dynamic elements array for LightGallery - only previewable items
   // Exclude PDF and SVG files as LightGallery doesn't support them
@@ -1511,68 +1507,68 @@ const Page = () => {
   // Grid View Search Filter End
   //   ------------------------------------------------------ useEffect ------------------------------------------------
 
-  useEffect(() => {
-    const titleCountMap: { [key: string]: number } = {};
-    const taskCountMap: { [key: string]: number } = {};
-    const projectCountMap: { [key: string]: number } = {};
-    const uploadedByCountMap: { [key: string]: number } = {};
+  // useEffect(() => {
+  //   const titleCountMap: { [key: string]: number } = {};
+  //   const taskCountMap: { [key: string]: number } = {};
+  //   const projectCountMap: { [key: string]: number } = {};
+  //   const uploadedByCountMap: { [key: string]: number } = {};
 
-    // Iterate over the mediaData to count occurrences of both projects and statuses
-    mediaData.forEach(media => {
-      const { title, task, project, uploaded } = media;
+  //   // Iterate over the mediaData to count occurrences of both projects and statuses
+  //   mediaData.forEach(media => {
+  //     const { title, task, project, uploaded } = media;
 
-      if (titleCountMap[title]) {
-        titleCountMap[title]++;
-      } else {
-        titleCountMap[title] = 1;
-      }
+  //     if (titleCountMap[title]) {
+  //       titleCountMap[title]++;
+  //     } else {
+  //       titleCountMap[title] = 1;
+  //     }
 
-      if (taskCountMap[task]) {
-        taskCountMap[task]++;
-      } else {
-        taskCountMap[task] = 1;
-      }
+  //     if (taskCountMap[task]) {
+  //       taskCountMap[task]++;
+  //     } else {
+  //       taskCountMap[task] = 1;
+  //     }
 
-      if (projectCountMap[project]) {
-        projectCountMap[project]++;
-      } else {
-        projectCountMap[project] = 1;
-      }
+  //     if (projectCountMap[project]) {
+  //       projectCountMap[project]++;
+  //     } else {
+  //       projectCountMap[project] = 1;
+  //     }
 
-      if (uploadedByCountMap[uploaded]) {
-        uploadedByCountMap[uploaded]++;
-      } else {
-        uploadedByCountMap[uploaded] = 1;
-      }
-    });
+  //     if (uploadedByCountMap[uploaded]) {
+  //       uploadedByCountMap[uploaded]++;
+  //     } else {
+  //       uploadedByCountMap[uploaded] = 1;
+  //     }
+  //   });
 
-    // Helper function to convert count map to array of objects and sort alphabetically
-    const mapToArray = (countMap: { [key: string]: number }) =>
-      Object.keys(countMap)
-        .map((key, index) => ({
-          id: index + 1, // Assign a unique id based on the index
-          label: key,
-          count: countMap[key],
-          checked: false, // Default value for checked
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
+  //   // Helper function to convert count map to array of objects and sort alphabetically
+  //   const mapToArray = (countMap: { [key: string]: number }) =>
+  //     Object.keys(countMap)
+  //       .map((key, index) => ({
+  //         id: index + 1, // Assign a unique id based on the index
+  //         label: key,
+  //         count: countMap[key],
+  //         checked: false, // Default value for checked
+  //       }))
+  //       .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
 
-    // Convert maps to arrays and update state
-    // const titleArray = mapToArray(titleCountMap);
-    const taskArray = mapToArray(taskCountMap);
-    const projectArray = mapToArray(projectCountMap);
-    const uploadedByArray = mapToArray(uploadedByCountMap);
-    // setTitle(titleArray);
-    setTask(taskArray);
-    setProject(projectArray);
-    setUploadedBy(uploadedByArray);
+  //   // Convert maps to arrays and update state
+  //   // const titleArray = mapToArray(titleCountMap);
+  //   const taskArray = mapToArray(taskCountMap);
+  //   const projectArray = mapToArray(projectCountMap);
+  //   const uploadedByArray = mapToArray(uploadedByCountMap);
+  //   // setTitle(titleArray);
+  //   setTask(taskArray);
+  //   setProject(projectArray);
+  //   setUploadedBy(uploadedByArray);
 
-    // Store initial states
-    // setInitialTitle(titleArray);
-    setInitialTask(taskArray);
-    setInitialProject(projectArray);
-    setInitialUploadedBy(uploadedByArray);
-  }, []);
+  //   // Store initial states
+  //   // setInitialTitle(titleArray);
+  //   setInitialTask(taskArray);
+  //   setInitialProject(projectArray);
+  //   setInitialUploadedBy(uploadedByArray);
+  // }, []);
 
   // Fetch hierarchy path and filter options on component mount (only once)
   useEffect(() => {
