@@ -41,7 +41,9 @@ function getFieldValue(field: ConfiguredField, formState: TicketCreationFormStat
   }
   
   if (defaultFieldId === DefaultFieldIds.Locations) {
-    return formState.locationInputValue;
+    // Location field uses selectedLocationRows, not locationInputValue
+    // Return null here as extractDropdownSelections handles Location specially
+    return null;
   }
   
   if (defaultFieldId === DefaultFieldIds.AssignedTo) {
@@ -144,15 +146,17 @@ function extractDropdownSelections(field: ConfiguredField, rawValue: any, formSt
     };
 
     const out: string[] = [];
+    // Only use selectedLocationRows (the actual selected locations)
+    // Do NOT use locationInputValue as it's just for search input, not the selected value
     if (Array.isArray(formState.selectedLocationRows) && formState.selectedLocationRows.length > 0) {
       for (const v of formState.selectedLocationRows) {
-        out.push(mapNameToId(String(v)) || String(v));
+        const locationId = mapNameToId(String(v));
+        if (locationId) {
+          out.push(locationId);
+        }
       }
     }
-    if (formState.locationInputValue) {
-      const id = mapNameToId(formState.locationInputValue) || formState.locationInputValue;
-      if (!out.includes(id)) out.push(id);
-    }
+    // Only return location IDs, not the search input value
     return out;
   }
 
