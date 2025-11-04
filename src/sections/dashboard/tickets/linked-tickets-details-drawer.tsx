@@ -34,7 +34,7 @@ import {
   Select,
   Autocomplete,
 } from '@mui/material';
-import React, { ElementRef, useEffect } from 'react';
+import React, { ElementRef, useEffect, useCallback } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -142,11 +142,6 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
     AvatarBackgroundColor[]
   >([]);
   const [status, setStatus] = React.useState(); // set status
-  const [tmaVendor, setTMAVendor] = React.useState(); // TMA Vendor
-  const [cmeVendor, setCMEVendor] = React.useState(); // CME Vendor
-  const [designVendor, setDesignVendor] = React.useState(); // Design Vendor
-  const [towerSupply, setTowerSupply] = React.useState(); // Tower Supply
-  const [vendorLoc, setVendorLoc] = React.useState('Test110'); // Vendor Location
   const [selectedChip, setSelectedChip] = React.useState('All'); // State to track the selected chip
 
   const users = [
@@ -191,30 +186,6 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
       .join('');
   };
 
-  // Function For TMA Vendor change
-  const handleTMAVendorChange = (event: any) => {
-    setTMAVendor(event.target.value);
-  };
-
-  // Function For CME Vendor change
-  const handleCMEVendorChange = (event: any) => {
-    setCMEVendor(event.target.value);
-  };
-
-  // Function For design Vendor change
-  const handleDesignVendorChange = (event: any) => {
-    setDesignVendor(event.target.value);
-  };
-
-  // Function For Tower supply change
-  const handleTowerSupplyChange = (event: any) => {
-    setTowerSupply(event.target.value);
-  };
-
-  // Function For Vendor location change
-  const handleVendorLocationChange = (event: any) => {
-    setVendorLoc(event.target.value);
-  };
   const renderOption = ({ key, ...props }: any, option: any) => (
     <li
       key={key}
@@ -251,9 +222,6 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
 
   const [anchorEditBtn, setAnchorEditBtn] = React.useState<null | HTMLElement>(null);
   const openEditMenu = Boolean(anchorEditBtn);
-  const handleEditClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEditBtn(event.currentTarget);
-  };
 
   const handleClose = () => {
     setAnchorProjectBtn(null);
@@ -322,106 +290,106 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
             )}
 
             {params.row.type == 'Document' && (
-              <NextLink
-                href={params.row.galleryImg}
-                target="_blank"
+              <Stack
+                alignItems="center"
+                direction="row"
+                spacing={2}
+                onClick={() => handleDownloadFile(params.row)}
+                sx={{
+                  cursor: 'pointer',
+                  '&:hover': {
+                    '& .MuiTypography-subtitle2': {
+                      textDecoration: 'underline',
+                    },
+                  },
+                }}
               >
-                <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
-                >
-                  <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img
-                      style={{ maxHeight: '40px' }}
-                      src={params.row.img}
-                    />
-                  </Box>
-                  <div>
-                    <Tooltip title={params.value}>
-                      <Typography
-                        noWrap
-                        variant="subtitle2"
-                      >
-                        {params.value}
-                      </Typography>
-                    </Tooltip>
+                <Box sx={{ minWidth: '40px', display: 'flex' }}>
+                  <img
+                    style={{ maxHeight: '40px' }}
+                    src={params.row.img}
+                  />
+                </Box>
+                <div>
+                  <Tooltip title={params.value}>
                     <Typography
-                      color="text.secondary"
                       noWrap
-                      variant="body2"
+                      variant="subtitle2"
                     >
-                      {params.row.size} KB
+                      {params.value}
                     </Typography>
-                  </div>
-                </Stack>
-              </NextLink>
+                  </Tooltip>
+                  <Typography
+                    color="text.secondary"
+                    noWrap
+                    variant="body2"
+                  >
+                    {params.row.size} KB
+                  </Typography>
+                </div>
+              </Stack>
             )}
 
             {(params.row.type == 'Image' || params.row.type == 'Video') && (
-              <LightGallery
-                onInit={onInit}
-                speed={500}
-                plugins={[lgThumbnail, lgZoom]}
-                addClass="lightGallery-Wrapper"
+              <Stack
+                alignItems="center"
+                direction="row"
+                spacing={2}
+                onClick={() => handleDownloadFile(params.row)}
+                sx={{
+                  cursor: 'pointer',
+                  '&:hover': {
+                    '& .MuiTypography-subtitle2': {
+                      textDecoration: 'underline',
+                    },
+                  },
+                }}
               >
-                {' '}
-                <a
-                  data-src={params.row.galleryImg}
-                  style={{ cursor: 'pointer' }}
+                <Box
+                  sx={{
+                    minWidth: '40px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
                 >
                   <Stack
-                    alignItems="center"
-                    direction="row"
-                    spacing={2}
+                    sx={{
+                      backgroundColor: (theme) =>
+                        theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                      padding: '5px',
+                      borderRadius: '5px',
+                      width: '45px',
+                      height: '30px',
+                      justifyContent: 'center',
+                      justifyItems: 'center',
+                    }}
                   >
-                    <Box
-                      sx={{
-                        minWidth: '40px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Stack
-                        sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                          padding: '5px',
-                          borderRadius: '5px',
-                          width: '45px',
-                          height: '30px',
-                          justifyContent: 'center',
-                          justifyItems: 'center',
-                        }}
-                      >
-                        <img
-                          style={{ minHeight: '26px' }}
-                          src={params.row.galleryImg}
-                          alt="Centered Image"
-                        />
-                      </Stack>
-                    </Box>
-                    <div>
-                      <Tooltip title={params.value}>
-                        <Typography
-                          noWrap
-                          variant="subtitle2"
-                        >
-                          {params.value}
-                        </Typography>
-                      </Tooltip>
-                      <Typography
-                        color="text.secondary"
-                        noWrap
-                        variant="body2"
-                      >
-                        {params.row.size} KB
-                      </Typography>
-                    </div>
+                    <img
+                      style={{ minHeight: '26px' }}
+                      src={params.row.galleryImg}
+                      alt="Centered Image"
+                    />
                   </Stack>
-                </a>
-              </LightGallery>
+                </Box>
+                <div>
+                  <Tooltip title={params.value}>
+                    <Typography
+                      noWrap
+                      variant="subtitle2"
+                    >
+                      {params.value}
+                    </Typography>
+                  </Tooltip>
+                  <Typography
+                    color="text.secondary"
+                    noWrap
+                    variant="body2"
+                  >
+                    {params.row.size} KB
+                  </Typography>
+                </div>
+              </Stack>
             )}
           </Box>
         </>
@@ -564,6 +532,40 @@ export const LinkedTicketsDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) =>
   const onInit = () => {
     //console.log('lightGallery has been initialized');
   };
+
+  // Function to download a file
+  const handleDownloadFile = useCallback(async (row: any) => {
+    try {
+      // Skip folders - they shouldn't be downloadable
+      if (row.type === 'Folder') {
+        return;
+      }
+
+      const fileUrl = row.galleryImg || row.img;
+      const fileName = row.title || 'download';
+
+      if (!fileUrl) {
+        console.error('No file URL available for download');
+        return;
+      }
+
+      // If it's a relative path (starts with /), create a full URL
+      const downloadUrl = fileUrl.startsWith('/') 
+        ? `${window.location.origin}${fileUrl}`
+        : fileUrl;
+
+      // Create a temporary anchor element and trigger download
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = fileName;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Error downloading file:', error);
+    }
+  }, []);
 
   useEffect(() => {
     const initialColors = ActivitySummaryRowsData.map((row, index) => ({

@@ -56,22 +56,12 @@ import {
   faChevronRight,
 } from '@fortawesome/pro-light-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
-import {
-  GridColDef,
-  GridDensity,
-} from '@mui/x-data-grid';
+import { GridColDef, GridDensity } from '@mui/x-data-grid';
 import NextLink from 'next/link';
 import { getInitials } from 'src/lib/utils/get-initials';
-import {
-  AvatarBackgroundColor,
-  getColorByIndex,
-  getLighterColorByIndex,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { paths } from 'src/paths';
-import {
-  dataGridStylesDrawerListView,
-  dataGridStylesDrawerMediaView,
-} from 'src/custom-components/custom-datagridpro/dataGridStyles';
+import { dataGridStylesDrawerListView, dataGridStylesDrawerMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
   StyledDataGrid,
   formatCustomDate,
@@ -84,7 +74,7 @@ import {
   CustomNoVideoOverlay,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
-import { DocRows } from '@/app/dashboard/tickets/ticket-details/[ticketId]/media/RowData/media-row-data';
+import { DocRows } from '@/app/dashboard/tickets/ticket-details/[ticketId]/[ticketCode]/media/RowData/media-row-data';
 // import { DocRows } from '../../dashboard/tickets/';
 
 import { ActivitySummaryRowsData } from 'src/app/dashboard/locations/table-data/activitylog-summaryView-row-data';
@@ -120,13 +110,7 @@ function CustomTabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
 
   return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`simple-tabpanel-${index}`}
-      aria-labelledby={`simple-tab-${index}`}
-      {...other}
-    >
+    <div role='tabpanel' hidden={value !== index} id={`simple-tabpanel-${index}`} aria-labelledby={`simple-tab-${index}`} {...other}>
       {value === index && (
         <Box>
           <div>{children}</div>
@@ -152,14 +136,12 @@ const ListItem = styled('li')(({ theme }) => ({
   margin: theme.spacing(0.5),
 }));
 
-export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
+export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = props => {
   const { onClose, open = false, tabValue = 0, currentQuestionIndex = 0, fieldRow = null } = props;
   const [value, setValue] = React.useState(0);
 
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
   const [selectedChip, setSelectedChip] = React.useState('All'); // State to track the selected chip
   const { showSnackbar } = useUI();
 
@@ -185,12 +167,8 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
 
   const [isFilterActive, setFilterActive] = React.useState(true);
 
-  const [drawerColumnsButtonEl, setDrawerColumnsButtonEl] = React.useState<HTMLElement | null>(
-    null
-  );
-  const [drawerFilterButtonEl, setDrawerFilterButtonEl] = React.useState<HTMLButtonElement | null>(
-    null
-  );
+  const [drawerColumnsButtonEl, setDrawerColumnsButtonEl] = React.useState<HTMLElement | null>(null);
+  const [drawerFilterButtonEl, setDrawerFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
   // const [chipData, setChipData] = React.useState<readonly ChipData[]>([
   //   { key: 0, label: 'Bent' },
@@ -200,12 +178,12 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   const [files, setFiles] = React.useState<File[]>([]);
 
   const handleDelete = (chipToDelete: ChipData) => () => {
-    setChipData((chips) => chips.filter((chip) => chip.key !== chipToDelete.key));
+    setChipData(chips => chips.filter(chip => chip.key !== chipToDelete.key));
   };
 
   // Handle change in Autocomplete selection
   const handleAutoCompleteChange = (event: any, newValue: any) => {
-    const updatedChipData = newValue.map((label: any) => tags.find((tag) => tag.label === label));
+    const updatedChipData = newValue.map((label: any) => tags.find(tag => tag.label === label));
     setChipData(updatedChipData);
   };
 
@@ -227,7 +205,6 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
     // Additional logic for handling image click
   };
 
-
   // Function to generate avatar initials
   const generateAvatarInitials = (name: any) => {
     const nameParts = name.split(' ');
@@ -241,13 +218,12 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       .join('');
   };
 
-
   const handleFilesDrop = React.useCallback((newFiles: File[]): void => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    setFiles(prevFiles => [...prevFiles, ...newFiles]);
   }, []);
 
   const handleFileRemove = React.useCallback((file: File): void => {
-    setFiles((prevFiles) => prevFiles.filter((_file) => _file.path !== file.path));
+    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
   }, []);
 
   const handleFilesRemoveAll = React.useCallback((): void => {
@@ -255,26 +231,18 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   }, []);
 
   const renderOption = ({ key, ...props }: any, option: any) => (
-    <li
-      key={key}
-      {...props}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-      >
+    <li key={key} {...props}>
+      <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
           sx={{
             width: 24,
             height: 24,
-            backgroundColor:
-              avatarBackgroundColors.find((color) => color.id === option.id)?.color || '#FFFFFF',
+            backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
           }}
         >
           {generateAvatarInitials(option.name)}
         </Avatar>
-        <Typography variant="body2">{option.name}</Typography>
+        <Typography variant='body2'>{option.name}</Typography>
       </Stack>
     </li>
   );
@@ -308,7 +276,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
     setAnchorProjectBtn(null);
     setAnchorEditBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -335,35 +303,18 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
             }}
           >
             {params.row.type == 'Document' && (
-              <NextLink
-                href={params.row.galleryImg}
-                target="_blank"
-              >
-                <Stack
-                  alignItems="center"
-                  direction="row"
-                  spacing={2}
-                >
+              <NextLink href={params.row.galleryImg} target='_blank'>
+                <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img
-                      style={{ maxHeight: '40px' }}
-                      src={params.row.img}
-                    />
+                    <img style={{ maxHeight: '40px' }} src={params.row.img} />
                   </Box>
                   <div>
                     <Tooltip title={params.value}>
-                      <Typography
-                        noWrap
-                        variant="subtitle2"
-                      >
+                      <Typography noWrap variant='subtitle2'>
                         {params.value}
                       </Typography>
                     </Tooltip>
-                    <Typography
-                      color="text.secondary"
-                      noWrap
-                      variant="body2"
-                    >
+                    <Typography color='text.secondary' noWrap variant='body2'>
                       {params.row.size} KB
                     </Typography>
                   </div>
@@ -372,22 +323,10 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
             )}
 
             {(params.row.type == 'Image' || params.row.type == 'Video') && (
-              <LightGallery
-                onInit={onInit}
-                speed={500}
-                plugins={[lgThumbnail, lgZoom]}
-                addClass="lightGallery-Wrapper"
-              >
+              <LightGallery onInit={onInit} speed={500} plugins={[lgThumbnail, lgZoom]} addClass='lightGallery-Wrapper'>
                 {' '}
-                <a
-                  data-src={params.row.galleryImg}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <Stack
-                    alignItems="center"
-                    direction="row"
-                    spacing={2}
-                  >
+                <a data-src={params.row.galleryImg} style={{ cursor: 'pointer' }}>
+                  <Stack alignItems='center' direction='row' spacing={2}>
                     <Box
                       sx={{
                         minWidth: '40px',
@@ -398,8 +337,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                     >
                       <Stack
                         sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                           padding: '5px',
                           borderRadius: '5px',
                           width: '45px',
@@ -408,27 +346,16 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                           justifyItems: 'center',
                         }}
                       >
-                        <img
-                          style={{ minHeight: '26px' }}
-                          src={params.row.galleryImg}
-                          alt="Centered Image"
-                        />
+                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
                       </Stack>
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography
-                          noWrap
-                          variant="subtitle2"
-                        >
+                        <Typography noWrap variant='subtitle2'>
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography
-                        color="text.secondary"
-                        noWrap
-                        variant="body2"
-                      >
+                      <Typography color='text.secondary' noWrap variant='body2'>
                         {params.row.size} KB
                       </Typography>
                     </div>
@@ -455,8 +382,8 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
               <Tooltip title={params.value}>
                 <Typography
                   noWrap
-                  variant="body2"
-                  color="text.primary"
+                  variant='body2'
+                  color='text.primary'
                   sx={{
                     cursor: 'pointer',
                     '&:hover': {
@@ -469,8 +396,8 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
               </Tooltip>
             ) : (
               <Typography
-                variant="body2"
-                color="text.primary"
+                variant='body2'
+                color='text.primary'
                 sx={{
                   cursor: 'pointer',
                   '&:hover': {
@@ -494,19 +421,13 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       renderCell: (params: any) => (
         <>
           <Box>
-            <Stack
-              direction="row"
-              gap={0.5}
-              alignItems="center"
-            >
+            <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
                 sx={{
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor:
-                    avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                    '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                 }}
                 {...stringAvatar(params.value)}
               />
@@ -525,8 +446,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       renderCell: (params: any) => (
         <>
           <Box>
-            {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-            {formatCustomTime(params.row.time, storedTimeFormat)}
+            {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
           </Box>
         </>
       ),
@@ -577,19 +497,13 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       renderCell: (params: any) => (
         <>
           <Box>
-            <Stack
-              direction="row"
-              gap={0.5}
-              alignItems="center"
-            >
+            <Stack direction='row' gap={0.5} alignItems='center'>
               <Avatar
                 sx={{
                   width: '25px',
                   height: '25px',
                   fontSize: '12px',
-                  backgroundColor:
-                    avatarBackgroundColors.find((color) => color.id === params.row.id + 1)?.color ||
-                    '#FFFFFF',
+                  backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id + 1)?.color || '#FFFFFF',
                 }}
                 {...stringAvatar(params.value)}
               />
@@ -608,8 +522,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       renderCell: (params: any) => (
         <>
           <Box>
-            {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-            {formatCustomTime(params.row.time, storedTimeFormat)}
+            {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
           </Box>
         </>
       ),
@@ -627,68 +540,68 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   };
 
   // Get field name from hierarchy (defined before mapMediaToDocRows uses it)
-  const fieldName = fieldRow?.hierarchy 
-    ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[2] : fieldRow.hierarchy[1]) 
-    : null;
+  const fieldName = fieldRow?.hierarchy ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[2] : fieldRow.hierarchy[1]) : null;
   const sectionName = fieldRow?.hierarchy?.[0] || null;
 
   // Map fieldRow.media to DocRows format
-  const mapMediaToDocRows = React.useCallback((media: any[]): any[] => {
-    if (!Array.isArray(media) || media.length === 0) return [];
-    
-    return media.map((item: any, index: number) => {
-      // Safely extract properties with defaults
-      const fileName = item?.fileName || item?.objectName || `File ${index + 1}`;
-      const fileUrl = item?.fileUrl || item?.objectPath || item?.objectName || '';
-      const contentType = item?.contentType || '';
-      const fileSizeBytes = item?.fileSizeBytes || 0;
-      
-      // Determine file type based on contentType or extension
-      let type = 'Document';
-      let img = '/assets/icons/icon-other.svg';
-      
-      if (contentType && typeof contentType === 'string' && contentType.startsWith('image/')) {
-        type = 'Image';
-        img = '/assets/icons/icon-jpg.svg';
-      } else if (contentType && typeof contentType === 'string' && contentType.startsWith('video/')) {
-        type = 'Video';
-        img = '/assets/icons/icon-mp4.svg';
-      } else if (fileName && typeof fileName === 'string') {
-        // Determine by extension
-        const ext = fileName.split('.').pop()?.toLowerCase() || '';
-        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+  const mapMediaToDocRows = React.useCallback(
+    (media: any[]): any[] => {
+      if (!Array.isArray(media) || media.length === 0) return [];
+
+      return media.map((item: any, index: number) => {
+        // Safely extract properties with defaults
+        const fileName = item?.fileName || item?.objectName || `File ${index + 1}`;
+        const fileUrl = item?.fileUrl || item?.objectPath || item?.objectName || '';
+        const contentType = item?.contentType || '';
+        const fileSizeBytes = item?.fileSizeBytes || 0;
+
+        // Determine file type based on contentType or extension
+        let type = 'Document';
+        let img = '/assets/icons/icon-other.svg';
+
+        if (contentType && typeof contentType === 'string' && contentType.startsWith('image/')) {
           type = 'Image';
           img = '/assets/icons/icon-jpg.svg';
-        } else if (['mp4', 'avi', 'mov', 'wmv'].includes(ext)) {
+        } else if (contentType && typeof contentType === 'string' && contentType.startsWith('video/')) {
           type = 'Video';
           img = '/assets/icons/icon-mp4.svg';
-        } else if (ext === 'pdf') {
-          img = '/assets/icons/icon-pdf.svg';
+        } else if (fileName && typeof fileName === 'string') {
+          // Determine by extension
+          const ext = fileName.split('.').pop()?.toLowerCase() || '';
+          if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+            type = 'Image';
+            img = '/assets/icons/icon-jpg.svg';
+          } else if (['mp4', 'avi', 'mov', 'wmv'].includes(ext)) {
+            type = 'Video';
+            img = '/assets/icons/icon-mp4.svg';
+          } else if (ext === 'pdf') {
+            img = '/assets/icons/icon-pdf.svg';
+          }
         }
-      }
-      
-      return {
-        id: item?.mediaFileId || index + 1,
-        title: fileName || 'Untitled',
-        galleryImg: fileUrl || '',
-        img,
-        type,
-        field: fieldName || '',
-        uploaded: item?.uploadedBy || 'System',
-        date: item?.uploadedAt ? new Date(item.uploadedAt) : new Date(),
-        time: item?.uploadedAt ? new Date(item.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A',
-        size: Math.round(fileSizeBytes / 1024) || 0, // Convert bytes to KB
-      };
-    });
-  }, [fieldName]);
+
+        return {
+          id: item?.mediaFileId || index + 1,
+          title: fileName || 'Untitled',
+          galleryImg: fileUrl || '',
+          img,
+          type,
+          field: fieldName || '',
+          uploaded: item?.uploadedBy || 'System',
+          date: item?.uploadedAt ? new Date(item.uploadedAt) : new Date(),
+          time: item?.uploadedAt ? new Date(item.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A',
+          size: Math.round(fileSizeBytes / 1024) || 0, // Convert bytes to KB
+        };
+      });
+    },
+    [fieldName]
+  );
 
   // Create a stable reference for media array to help useMemo detect changes
   const mediaArray = fieldRow?.media;
   const mediaArrayLength = Array.isArray(mediaArray) ? mediaArray.length : 0;
-  const mediaArrayKey = Array.isArray(mediaArray) && mediaArray.length > 0
-    ? mediaArray.map((m: any) => m.mediaFileId || m.objectName || m.fileUrl || '').join(',')
-    : '';
-  
+  const mediaArrayKey =
+    Array.isArray(mediaArray) && mediaArray.length > 0 ? mediaArray.map((m: any) => m.mediaFileId || m.objectName || m.fileUrl || '').join(',') : '';
+
   const fieldMediaRows = useMemo(() => {
     if (!fieldRow || !Array.isArray(fieldRow.media) || fieldRow.media.length === 0) {
       return [];
@@ -700,11 +613,9 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       return [];
     }
   }, [mediaArrayLength, mediaArrayKey, fieldName, mapMediaToDocRows]);
-  
+
   const filteredData1 = useMemo(() => {
-    return selectedChip === 'All'
-      ? fieldMediaRows
-      : fieldMediaRows.filter((item) => item.type === selectedChip);
+    return selectedChip === 'All' ? fieldMediaRows : fieldMediaRows.filter(item => item.type === selectedChip);
   }, [fieldMediaRows, selectedChip]);
 
   // Function to handle chip click
@@ -730,95 +641,75 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   const contentData = useMemo(() => {
     // Ensure fieldRow and media are properly defined
     if (!fieldRow) {
-      return [{
-        title: 'Section',
-        subTitle: 'Field',
-        content: <Box />,
-      }];
+      return [
+        {
+          title: 'Section',
+          subTitle: 'Field',
+          content: <Box />,
+        },
+      ];
     }
-    
+
     return [
       {
         title: sectionName || 'Section',
         subTitle: fieldName || 'Field',
         content: (
-        <Stack
-          spacing={2}
-          sx={{ px: 2 }}
-        >
-          <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, mx: '-16px' }}>
-            <Tabs
-              value={value}
-              onChange={handleChange}
-              aria-label="basic tabs example"
-            >
-              <Tab
-                label="Summary"
-                {...a11yProps(0)}
-              />
-              {fieldRow?.hasMediaConfig && (
-                <Tab
-                  label="Media"
-                  {...a11yProps(1)}
-                />
-              )}
-            </Tabs>
-          </Box>
-          <CustomTabPanel
-            value={value}
-            index={0}
-          >
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
-              <Table
-                className="editable-tasks-drawer noRowBorders"
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body': {
-                    paddingTop: '16px',
-                    paddingBottom: '16px',
-                  },
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                    padding: '12px !important',
-                  },
-                }}
-                size="medium"
-              >
-                <TableBody>
-                  <TableRow>
-                    <TableCell>Value</TableCell>
-                    <TableCell colSpan={2}>
-                      {fieldRow?.hasValueConfig ? (
-                        <Typography variant="body2" color="text.primary">
-                          {fieldRow?.value 
-                            ? (fieldRow.value === 'N/A' || fieldRow.value === '-' ? '-' : fieldRow.value)
-                            : '-'}
-                        </Typography>
-                      ) : (
-                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                          Not Configured
-                        </Typography>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Option Choice</TableCell>
-                    <TableCell colSpan={2}>
-                      {fieldRow?.hasOptionChoice ? (
-                        <Typography variant="body2" color="text.primary">
-                          {fieldRow?.optionChoice && fieldRow.optionChoice !== '-' 
-                            ? fieldRow.optionChoice 
-                            : '-'}
-                        </Typography>
-                      ) : (
-                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                          Not Configured
-                        </Typography>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                  {/* <TableRow>
+          <Stack spacing={2} sx={{ px: 2 }}>
+            <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, mx: '-16px' }}>
+              <Tabs value={value} onChange={handleChange} aria-label='basic tabs example'>
+                <Tab label='Summary' {...a11yProps(0)} />
+                {fieldRow?.hasMediaConfig && <Tab label='Media' {...a11yProps(1)} />}
+              </Tabs>
+            </Box>
+            <CustomTabPanel value={value} index={0}>
+              <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
+                <Table
+                  className='editable-tasks-drawer noRowBorders'
+                  sx={{
+                    minWidth: 700,
+                    '& .MuiTableCell-body': {
+                      paddingTop: '16px',
+                      paddingBottom: '16px',
+                    },
+                    '& .MuiTableCell-body:first-child': {
+                      width: '226px',
+                      color: 'text.secondary',
+                      padding: '12px !important',
+                    },
+                  }}
+                  size='medium'
+                >
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>Value</TableCell>
+                      <TableCell colSpan={2}>
+                        {fieldRow?.hasValueConfig ? (
+                          <Typography variant='body2' color='text.primary'>
+                            {fieldRow?.value ? (fieldRow.value === 'N/A' || fieldRow.value === '-' ? '-' : fieldRow.value) : '-'}
+                          </Typography>
+                        ) : (
+                          <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                            Not Configured
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Option Choice</TableCell>
+                      <TableCell colSpan={2}>
+                        {fieldRow?.hasOptionChoice ? (
+                          <Typography variant='body2' color='text.primary'>
+                            {fieldRow?.optionChoice && fieldRow.optionChoice !== '-' ? fieldRow.optionChoice : '-'}
+                          </Typography>
+                        ) : (
+                          <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                            Not Configured
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                    {/* <TableRow>
                     <TableCell>Options Choice</TableCell>
                     <TableCell colSpan={2}>
                       <Select
@@ -846,7 +737,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                       </Select>
                     </TableCell>
                   </TableRow> */}
-                  {/* <TableRow>
+                    {/* <TableRow>
                     <TableCell>Tags</TableCell>
                     <TableCell colSpan={1}>
                       <Stack
@@ -899,71 +790,51 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                       </Stack>
                     </TableCell>
                   </TableRow> */}
-                  <TableRow>
-                    <TableCell>Attachments</TableCell>
-                    <TableCell>
-                      {fieldRow?.hasMediaConfig ? (
-                        <Stack
-                          direction="row"
-                          gap={2}
-                          alignItems="center"
-                        >
-                          <Stack
-                            direction="row"
-                            gap={1}
-                            alignItems="center"
-                            ml={2}
-                          >
-                            <SvgIcon
-                              color="primary"
-                              fontSize="small"
-                              onClick={handleImageIconClick}
-                              sx={{ cursor: 'pointer' }}
-                            >
-                              <FontAwesomeIcon icon={faImage} />
-                            </SvgIcon>
-                            <Typography
-                              variant="subtitle2"
-                              color="primary"
-                            >
-                              {fieldRow?.media && Array.isArray(fieldRow.media) && fieldRow.media.length > 0
-                                ? `${fieldRow.media.length} ${fieldRow.media.length === 1 ? 'File' : 'Files'}`
-                                : 'No Media'}
-                            </Typography>
+                    <TableRow>
+                      <TableCell>Attachments</TableCell>
+                      <TableCell>
+                        {fieldRow?.hasMediaConfig ? (
+                          <Stack direction='row' gap={2} alignItems='center'>
+                            <Stack direction='row' gap={1} alignItems='center' ml={2}>
+                              <SvgIcon color='primary' fontSize='small' onClick={handleImageIconClick} sx={{ cursor: 'pointer' }}>
+                                <FontAwesomeIcon icon={faImage} />
+                              </SvgIcon>
+                              <Typography variant='subtitle2' color='primary'>
+                                {fieldRow?.media && Array.isArray(fieldRow.media) && fieldRow.media.length > 0
+                                  ? `${fieldRow.media.length} ${fieldRow.media.length === 1 ? 'File' : 'Files'}`
+                                  : 'No Media'}
+                              </Typography>
+                            </Stack>
                           </Stack>
-                        </Stack>
-                      ) : (
-                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                          Not Configured
-                        </Typography>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Notes</TableCell>
-                    <TableCell>
-                      {fieldRow?.hasNotesConfig ? (
-                        <Typography variant="body2" color="text.primary" sx={{ whiteSpace: 'pre-wrap' }}>
-                          {fieldRow?.comments || '-'}
-                        </Typography>
-                      ) : (
-                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                          Not Configured
-                        </Typography>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Scrollbar>
-          </CustomTabPanel>
-          {fieldRow?.hasMediaConfig && (
-            <CustomTabPanel
-              value={value}
-              index={1}
-            >
-              <>
-                {/* <Stack mb={2}>
+                        ) : (
+                          <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                            Not Configured
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Notes</TableCell>
+                      <TableCell>
+                        {fieldRow?.hasNotesConfig ? (
+                          <Typography variant='body2' color='text.primary' sx={{ whiteSpace: 'pre-wrap' }}>
+                            {fieldRow?.comments || '-'}
+                          </Typography>
+                        ) : (
+                          <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
+                            Not Configured
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </Scrollbar>
+            </CustomTabPanel>
+            {fieldRow?.hasMediaConfig && (
+              <CustomTabPanel value={value} index={1}>
+                <>
+                  {/* <Stack mb={2}>
                   <FileDropzone
                     accept={{ 'image/*, document/*': [] }}
                     caption="(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)"
@@ -973,131 +844,134 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                     onRemoveAll={handleFilesRemoveAll}
                   />
                 </Stack> */}
-                <Grid container>
-                  <Grid lg={12}>
-                    <Stack
-                      direction="row"
-                      spacing={1.5}
-                      mb={2}
-                    >
-                      <Chip
-                        label="All"
-                        style={{
-                          backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
-                          color: selectedChip === 'All' ? 'white' : '',
-                        }}
-                        onClick={(e) => {
-                          handleChipClick('All');
-                        }}
-                      />
-                      <Chip
-                        label="Documents"
-                        style={{
-                          backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
-                          color: selectedChip === 'Form Document' ? 'white' : '',
-                        }}
-                        onClick={(e) => {
-                          handleChipClick('Form Document');
-                        }}
-                      />
-                      <Chip
-                        label="Images"
-                        style={{
-                          backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                          color: selectedChip === 'Image' ? 'white' : '',
-                        }}
-                        onClick={(e) => {
-                          handleChipClick('Image');
-                        }}
-                      />
-                      <Chip
-                        label="Videos"
-                        style={{
-                          backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                          color: selectedChip === 'Video' ? 'white' : '',
-                        }}
-                        onClick={(e) => {
-                          handleChipClick('Video');
-                        }}
-                      />
-                    </Stack>
+                  <Grid container>
+                    <Grid lg={12}>
+                      <Stack direction='row' spacing={1.5} mb={2}>
+                        <Chip
+                          label='All'
+                          style={{
+                            backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
+                            color: selectedChip === 'All' ? 'white' : '',
+                          }}
+                          onClick={e => {
+                            handleChipClick('All');
+                          }}
+                        />
+                        <Chip
+                          label='Documents'
+                          style={{
+                            backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
+                            color: selectedChip === 'Form Document' ? 'white' : '',
+                          }}
+                          onClick={e => {
+                            handleChipClick('Form Document');
+                          }}
+                        />
+                        <Chip
+                          label='Images'
+                          style={{
+                            backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
+                            color: selectedChip === 'Image' ? 'white' : '',
+                          }}
+                          onClick={e => {
+                            handleChipClick('Image');
+                          }}
+                        />
+                        <Chip
+                          label='Videos'
+                          style={{
+                            backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
+                            color: selectedChip === 'Video' ? 'white' : '',
+                          }}
+                          onClick={e => {
+                            handleChipClick('Video');
+                          }}
+                        />
+                      </Stack>
+                    </Grid>
                   </Grid>
-                </Grid>
-                <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
-                  <StyledDataGrid
-                    rows={filteredData1}
-                    columns={docColumns}
-                    density={density}
-                    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                    sx={dataGridStylesDrawerMediaView}
-                    getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-                    disableRowSelectionOnClick
-                    disableVirtualization
-                    hideFooter
-                    checkboxSelection
-                    slots={{
-                      toolbar: CustomToolbarDrawer,
-                      noRowsOverlay:
-                        selectedChip === 'Video'
-                          ? CustomNoVideoOverlay
-                          : selectedChip === 'Form Document'
-                          ? CustomNoDocumentOverlay
-                          : CustomNoMediaOverlay,
-                    }}
-                    slotProps={{
-                      panel: {
-                        anchorEl: drawerFilterButtonEl,
-                        placement: 'bottom',
-                      },
-                      toolbar: {
-                        setDrawerFilterButtonEl,
-                        setFilterActive,
-                        showViewButton: true,
-                        showCreateButton: false,
-                        showColumnsButton: false,
-                        showDensitySelector: false,
-                        showExportButton: true,
-                        showTrashButton: false,
-                        showDownloadButton: true,
-                        showEllipsisMenuButton: false,
-                        showFilterButton: false,
-                        menuItems: [
-                          {
-                            text: 'Download All',
-                            onClick: () => {
-                              console.log('Change Region');
-                              handleClose();
-                            },
-                          },
-                        ],
-                        RowSelectionModel: rowSelectionModel,
-                      } as any,
-                      columnsPanel: {
-                        sx: {
-                          [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
+                  <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
+                    <StyledDataGrid
+                      rows={filteredData1}
+                      columns={docColumns}
+                      density={density}
+                      onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                      sx={dataGridStylesDrawerMediaView}
+                      getRowClassName={params => `super-app-theme--${params.row.status}`}
+                      disableRowSelectionOnClick
+                      disableVirtualization
+                      hideFooter
+                      checkboxSelection
+                      slots={{
+                        toolbar: CustomToolbarDrawer,
+                        noRowsOverlay:
+                          selectedChip === 'Video' ? CustomNoVideoOverlay : selectedChip === 'Form Document' ? CustomNoDocumentOverlay : CustomNoMediaOverlay,
+                      }}
+                      slotProps={{
+                        panel: {
+                          anchorEl: drawerFilterButtonEl,
+                          placement: 'bottom',
+                        },
+                        toolbar: {
+                          setDrawerFilterButtonEl,
+                          setFilterActive,
+                          showViewButton: true,
+                          showCreateButton: false,
+                          showColumnsButton: false,
+                          showDensitySelector: false,
+                          showExportButton: true,
+                          showTrashButton: false,
+                          showDownloadButton: true,
+                          showEllipsisMenuButton: false,
+                          showFilterButton: false,
+                          menuItems: [
                             {
+                              text: 'Download All',
+                              onClick: () => {
+                                console.log('Change Region');
+                                handleClose();
+                              },
+                            },
+                          ],
+                          RowSelectionModel: rowSelectionModel,
+                        } as any,
+                        columnsPanel: {
+                          sx: {
+                            [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
                               display: 'none',
                             },
+                          },
                         },
-                      },
-                    }}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {
-                      {
-                        newRowSelectionModel.length > 0
-                          ? setRowSelectionModel(true)
-                          : setRowSelectionModel(false);
-                      }
-                    }}
-                  />
-                </div>
-              </>
-            </CustomTabPanel>
-          )}
-        </Stack>
-      ),
-    },
+                      }}
+                      onRowSelectionModelChange={newRowSelectionModel => {
+                        {
+                          newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+                        }
+                      }}
+                    />
+                  </div>
+                </>
+              </CustomTabPanel>
+            )}
+          </Stack>
+        ),
+      },
     ];
-  }, [sectionName, fieldName, value, fieldRow, fieldRow?.media, files, selectedChip, filteredData1, density, drawerFilterButtonEl, rowSelectionModel, handleChange, handleImageIconClick]);
+  }, [
+    sectionName,
+    fieldName,
+    value,
+    fieldRow,
+    fieldRow?.media,
+    files,
+    selectedChip,
+    filteredData1,
+    density,
+    drawerFilterButtonEl,
+    rowSelectionModel,
+    handleChange,
+    handleImageIconClick,
+  ]);
 
   const maxSubtitleLength = 60;
   const defaultContent = {
@@ -1112,27 +986,20 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       <CustomDrawer
         isOpen={open}
         onClose={onClose}
-        titleVariant="subtitle2"
-        titleColor="text.primary"
+        titleVariant='subtitle2'
+        titleColor='text.primary'
         title={content.title}
-        subTitleVariant="subtitle2"
-        subTitleColor="text.secondary"
+        subTitleVariant='subtitle2'
+        subTitleColor='text.secondary'
         subTitle={
           content.subTitle && content.subTitle.length > maxSubtitleLength ? (
             <Tooltip title={content.subTitle}>
-              <Typography
-                noWrap
-                variant="subtitle2"
-                color="text.secondary"
-              >
+              <Typography noWrap variant='subtitle2' color='text.secondary'>
                 {`${content.subTitle.substring(0, maxSubtitleLength)}...`}
               </Typography>
             </Tooltip>
           ) : (
-            <Typography
-              variant="subtitle2"
-              color="text.secondary"
-            >
+            <Typography variant='subtitle2' color='text.secondary'>
               {content.subTitle}
             </Typography>
           )
@@ -1141,7 +1008,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
         drawerWidth={800}
         actionButton={
           <IconButton onClick={onClose}>
-            <SvgIcon fontSize="small">
+            <SvgIcon fontSize='small'>
               <FontAwesomeIcon icon={faTimes} />
             </SvgIcon>
           </IconButton>
@@ -1473,8 +1340,8 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       <Dialog
         open={dialogOpen}
         onClose={handleDialogClose}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
+        aria-labelledby='alert-dialog-title'
+        aria-describedby='alert-dialog-description'
         sx={{
           margin: 'auto',
           '& .MuiPaper-root': {
@@ -1486,24 +1353,13 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
           },
         }}
       >
-        <Stack
-          alignItems="center"
-          gap={2}
-          justifyContent="space-between"
-          sx={{ margin: 'auto', padding: 3 }}
-        >
-          <Stack
-            gap={2}
-            flexDirection="row"
-            justifyContent="space-between"
-            alignItems="center"
-            width="100%"
-          >
+        <Stack alignItems='center' gap={2} justifyContent='space-between' sx={{ margin: 'auto', padding: 3 }}>
+          <Stack gap={2} flexDirection='row' justifyContent='space-between' alignItems='center' width='100%'>
             <DialogTitle
-              id="customized-dialog-title"
-              variant="h5"
-              textAlign="left"
-              padding="0"
+              id='customized-dialog-title'
+              variant='h5'
+              textAlign='left'
+              padding='0'
               sx={{
                 padding: 0,
                 maxWidth: { xs: 160, lg: 'none' },
@@ -1515,22 +1371,20 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
             <Box>
               <IconButton
                 sx={{
-                  color: (theme) =>
-                    theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
+                  color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                 }}
               >
-                <SvgIcon fontSize="small">
+                <SvgIcon fontSize='small'>
                   <FontAwesomeIcon icon={faArrowDownToLine} />
                 </SvgIcon>
               </IconButton>
               <IconButton
                 sx={{
-                  color: (theme) =>
-                    theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
+                  color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                 }}
                 onClick={handleDialogClose}
               >
-                <SvgIcon fontSize="small">
+                <SvgIcon fontSize='small'>
                   <FontAwesomeIcon icon={faXmark} />
                 </SvgIcon>
               </IconButton>
@@ -1545,10 +1399,7 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
               }}
             >
               <Scrollbar sx={{ maxHeight: 'calc(100vh - 282px)' }}>
-                <img
-                  src="/assets/doc-view.jpg"
-                  alt="document view"
-                />
+                <img src='/assets/doc-view.jpg' alt='document view' />
               </Scrollbar>
             </Stack>
           </DialogContent>
