@@ -28,9 +28,13 @@ const tabs = [
 
 export const TabLayout: FC<TabLayoutProps> = props => {
   const { children } = props;
-  const params = useParams<{ ticketId?: string; ticketCode?: string }>();
-  const ticketId = encodeURIComponent(params?.ticketId ?? '');
-  const ticketCode = encodeURIComponent(params?.ticketCode ?? '');
+  // const params = useParams<{ ticketId?: string; ticketCode?: string }>();
+  // const ticketId = encodeURIComponent(params?.ticketId ?? '');
+  // const ticketCode = encodeURIComponent(params?.ticketCode ?? '');
+
+  const params = useParams();
+  const ticketId = params.ticketId as string;
+  const ticketCode = params.ticketCode as string;
 
   const tabs = [
     {
@@ -64,9 +68,7 @@ export const TabLayout: FC<TabLayoutProps> = props => {
   const pathNames = pathname.split('/').filter(path => path);
 
   // Extract the [ticketId] and [ticketCode] parameters from the URL
-  const params = useParams();
-  const ticketId = params.ticketId as string;
-  const ticketCode = params.ticketCode as string;
+
   // Get the last segment of the pathname to determine the current tab
   const currentPathSegment = pathNames[pathNames.length - 1];
   let selectedTab = tabs.find(tab => tab.urlSlug === currentPathSegment);
