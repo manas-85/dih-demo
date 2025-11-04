@@ -70,6 +70,8 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
   const [ticketData, setTicketData] = useState<any>(null);
   // Snapshot of initial values for diff
   const initialSnapshotRef = useRef<Record<string, any> | null>(null);
+  // Store original form state to restore on cancel
+  const originalFormStateRef = useRef<Partial<TicketCreationFormState> | null>(null);
 
   // Use ref to access latest formState without causing dependency issues
   const formStateRef = useRef(formState);
@@ -323,8 +325,8 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
           }
           initialSnapshotRef.current = snap;
 
-          // Finally, push transformed state into UI
-          updateFormState({
+          // Store the original form state for reset on cancel
+          const originalState = {
             ...transformedState,
             selectedTicketTypeId: ticketTypeId,
             selectedTicketType: [data?.ticketTypeName || data?.typeName || ''],
@@ -338,7 +340,11 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
             locationsOptions: locationsList.map(l => l.name),
             configurationLoading: false,
             workflowLoading: false,
-          });
+          };
+          originalFormStateRef.current = originalState;
+
+          // Finally, push transformed state into UI
+          updateFormState(originalState);
         }
       } catch (error) {
         enqueueSnackbar('error', 'Failed to load ticket data');
@@ -784,7 +790,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
   }, [ticketId, ticketDto, updateFormState, enqueueSnackbar]);
 
   /**
-   * Resets the form to initial state
+   * Resets the form to initial state (empty form)
    */
   const resetForm = useCallback(() => {
     const initialState = {
@@ -813,6 +819,28 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
       locationsOptions: formState.locationsOptions,
     });
   }, [formState.ticketTypes, formState.ticketTypesApi, formState.priorities, formState.assigneesOptions, formState.locationsOptions, updateFormState]);
+
+  /**
+   * Resets the form to the original ticket data (for cancel action)
+   */
+  const resetToOriginalTicketData = useCallback(() => {
+    if (originalFormStateRef.current) {
+      // Restore to original state
+      updateFormState({
+        ...originalFormStateRef.current,
+        // Keep current options (don't reset them)
+        ticketTypes: formStateRef.current.ticketTypes,
+        ticketTypesApi: formStateRef.current.ticketTypesApi,
+        priorities: formStateRef.current.priorities,
+        assigneesOptions: formStateRef.current.assigneesOptions,
+        locationsOptions: formStateRef.current.locationsOptions,
+        locationOptions: formStateRef.current.locationOptions,
+      });
+    } else if (ticketId) {
+      // If no original state stored, re-fetch the ticket data
+      fetchTicketData(ticketId);
+    }
+  }, [ticketId, updateFormState, fetchTicketData]);
 
   /**
    * Handles dialog close events
@@ -859,6 +887,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
     startUploadProgress,
     handleUpdateTicket,
     resetForm,
+    resetToOriginalTicketData,
     fetchAssignees,
     fetchLocations,
 

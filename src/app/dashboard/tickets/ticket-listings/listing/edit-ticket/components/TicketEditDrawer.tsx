@@ -39,6 +39,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
     fetchLocations,
     updateFormState,
     handleSuccessDialogClose,
+    resetToOriginalTicketData,
     isReadyForSubmission,
   } = useTicketEdit(ticketId, showSnackbar);
 
@@ -167,16 +168,29 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
     );
   }
 
+  // Reset to original state when drawer closes via onCloseByMistake (X button or backdrop)
+  const handleDrawerClose = () => {
+    resetToOriginalTicketData();
+    onCloseByMistake();
+  };
+
   return (
     <CustomDrawer
       isOpen={isOpen}
-      onClose={onCloseByMistake}
+      onClose={handleDrawerClose}
       title={'Tickets'}
       subTitle={`Edit Ticket ${ticketNumber || ticketId || ''}`}
       drawerWidth={'50vw'}
       actionButton={
         <>
-          <Button onClick={onCloseByMistake} variant='text' sx={{ color: 'inherit' }}>
+          <Button
+            onClick={() => {
+              resetToOriginalTicketData();
+              onCloseByMistake();
+            }}
+            variant='text'
+            sx={{ color: 'inherit' }}
+          >
             Cancel
           </Button>
           <Button onClick={handleUpdateTicket} disabled={!isReadyForSubmission} color='primary' variant='contained'>
