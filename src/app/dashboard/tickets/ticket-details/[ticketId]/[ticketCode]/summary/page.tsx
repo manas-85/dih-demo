@@ -1024,6 +1024,25 @@ const Page = () => {
     });
   };
 
+  // Refresh ticket data function - reusable for status changes and ticket edits
+  const refreshTicketData = async () => {
+    if (!currentTicketId) return;
+
+    try {
+      // Refresh ticket data after status change or edit
+      const [updatedSummary, updatedTimeline] = await Promise.all([
+        ticketsApi.getTicketSummary(currentTicketId),
+        ticketsApi.getTicketTimeline(currentTicketId),
+      ]);
+
+      setTicketSummary(updatedSummary);
+      setTicketTimeline(updatedTimeline);
+      trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
+      triggerLocationDetailsDetection(updatedSummary.assignedLocations);
+    } catch (error) {
+      console.error('Error refreshing ticket data:', error);
+      showSnackbar('error', 'Failed to refresh ticket data');
+    }
   /**
    * Transform linked tickets API response to DataGrid row format
    * @param linkedTicketsResponse - The linked tickets response from API
@@ -1138,15 +1157,7 @@ const Page = () => {
       showSnackbar('success', `Ticket status changed to ${statusName}`);
 
       // Refresh ticket data after status change
-      const [updatedSummary, updatedTimeline] = await Promise.all([
-        ticketsApi.getTicketSummary(currentTicketId),
-        ticketsApi.getTicketTimeline(currentTicketId),
-      ]);
-
-      setTicketSummary(updatedSummary);
-      setTicketTimeline(updatedTimeline);
-      trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
-      triggerLocationDetailsDetection(updatedSummary.assignedLocations);
+      await refreshTicketData();
     } catch (error) {
       console.error('Error changing ticket status:', error);
       showSnackbar('error', 'Failed to change ticket status');
@@ -2577,7 +2588,7 @@ const Page = () => {
                     {isTicketID}
                   </Link>
                 </Breadcrumbs>
-                <FavIcon />
+                <FavIcon onEditSuccess={refreshTicketData} />
               </Stack>
             </>
           }
@@ -2684,7 +2695,7 @@ const Page = () => {
                               </SvgIcon>
                             </Tooltip>
                           </IconButton>
-                          <IconButton
+                          {/* <IconButton
                             onClick={() => {
                               setDraweropen(true);
                             }}
@@ -2694,14 +2705,14 @@ const Page = () => {
                                 <FontAwesomeIcon icon={faFilePen} />
                               </SvgIcon>
                             </Tooltip>
-                          </IconButton>
-                          <IconButton>
+                          </IconButton> */}
+                          {/* <IconButton>
                             <Tooltip title='Print'>
                               <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
                                 <FontAwesomeIcon icon={faPrint} />
                               </SvgIcon>
                             </Tooltip>
-                          </IconButton>
+                          </IconButton> */}
                           <IconButton>
                             <Tooltip title='Export'>
                               <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
@@ -2743,7 +2754,7 @@ const Page = () => {
                                         <Typography
                                           variant='caption'
                                           sx={{
-                                            color: theme.palette.mode === 'dark' ? 'inherit' : '#FFFFFF',
+                                            color: theme.palette.mode === 'dark' ? 'inherit' : '#EEE',
                                           }}
                                         >
                                           {ticketSummary?.currentStatus?.statusName}
@@ -2753,8 +2764,8 @@ const Page = () => {
                                       sx={{
                                         backgroundColor:
                                           theme.palette.mode === 'dark'
-                                            ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.4)
-                                            : convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.2),
+                                            ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 1)
+                                            : convertHexToRGBA(ticketSummary?.currentStatus?.color, 1),
                                       }}
                                     />
                                   </>
@@ -2913,17 +2924,17 @@ const Page = () => {
                                       alignItems: 'center',
                                     }}
                                   >
-                                    {ticketSummary.assignedLocations.map((location, locIndex) => (
+                                    {ticketSummary.assignedLocations.slice(0, 2).map((location, locIndex) => (
                                       <React.Fragment key={location.locationId || locIndex}>
                                         <Link
                                           href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
                                           target='_blank'
                                           rel='noopener noreferrer'
                                           sx={{
-                                            color: 'primary.main',
                                             textDecoration: 'underline',
                                             cursor: 'pointer',
-                                            fontWeight: 500,
+                                            fontSize: 12,
+                                            fontWeight: 400,
                                             '&:hover': {
                                               textDecoration: 'underline',
                                               color: 'primary.dark',
@@ -2932,13 +2943,37 @@ const Page = () => {
                                         >
                                           {location.locationCode || 'N/A'}
                                         </Link>
-                                        {locIndex < ticketSummary.assignedLocations.length - 1 && (
+                                        {locIndex < Math.min(2, ticketSummary.assignedLocations.length) - 1 && (
                                           <Typography component='span' variant='body2' color='text.secondary'>
                                             ,
                                           </Typography>
                                         )}
                                       </React.Fragment>
                                     ))}
+                                    {ticketSummary.assignedLocations.length > 2 && (
+                                      <Tooltip
+                                        title={
+                                          <Box>
+                                            {ticketSummary.assignedLocations.slice(2).map((location, index) => (
+                                              <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
+                                                {location.locationCode || 'N/A'}
+                                              </Typography>
+                                            ))}
+                                          </Box>
+                                        }
+                                      >
+                                        <Chip
+                                          label={`+${ticketSummary.assignedLocations.length - 2}`}
+                                          size='small'
+                                          sx={{
+                                            height: '20px',
+                                            fontSize: '0.75rem',
+                                            fontWeight: 500,
+                                            cursor: 'pointer',
+                                          }}
+                                        />
+                                      </Tooltip>
+                                    )}
                                   </Box>
                                 ) : (
                                   <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
@@ -2946,25 +2981,86 @@ const Page = () => {
                                   </Typography>
                                 )
                               ) : isAssignedToField ? (
-                                // Render Assigned Users as plain text
+                                // Render Assigned Users with Avatar
                                 ticketSummary?.assignedUsers && ticketSummary.assignedUsers.length > 0 ? (
-                                  <Typography
-                                    variant='body2'
-                                    sx={{
-                                      fontWeight: 500,
-                                      textOverflow: 'ellipsis',
-                                      overflow: 'hidden',
-                                      whiteSpace: 'nowrap',
-                                    }}
-                                    color={'text.primary'}
-                                  >
-                                    {ticketSummary.assignedUsers.map((user, userIndex) => (
-                                      <React.Fragment key={user.userId || userIndex}>
-                                        {user.fullName || 'Unknown'}
-                                        {userIndex < ticketSummary.assignedUsers.length - 1 && ', '}
-                                      </React.Fragment>
-                                    ))}
-                                  </Typography>
+                                  ticketSummary.assignedUsers.length > 1 ? (
+                                    <Stack direction='row' spacing={0.25} alignItems='center'>
+                                      <AvatarGroup
+                                        max={3}
+                                        sx={{
+                                          '& .MuiAvatarGroup-avatar': {
+                                            height: 25,
+                                            width: 25,
+                                          },
+                                        }}
+                                      >
+                                        {ticketSummary.assignedUsers.slice(0, 3).map((user: any, index: number) => {
+                                          const displayName = user?.fullName || user?.name || user?.label || 'Unknown';
+                                          return (
+                                            <Tooltip title={displayName} key={`${user.userId || displayName}-${index}`}>
+                                              <Avatar
+                                                className={'Class-' + index}
+                                                sx={{
+                                                  width: '25px',
+                                                  marginRight: '2px',
+                                                  height: '25px',
+                                                  fontSize: '12px',
+                                                }}
+                                                {...stringAvatar(displayName)}
+                                              />
+                                            </Tooltip>
+                                          );
+                                        })}
+                                      </AvatarGroup>
+                                      {ticketSummary.assignedUsers.length > 3 && (
+                                        <Tooltip
+                                          title={ticketSummary.assignedUsers
+                                            .slice(3)
+                                            .map((user: any) => user?.fullName || user?.name || user?.label || 'Unknown')
+                                            .join(', ')}
+                                        >
+                                          <Avatar
+                                            sx={{
+                                              width: '25px',
+                                              height: '25px',
+                                              fontSize: '12px',
+                                              ml: '2px',
+                                            }}
+                                          >
+                                            +{ticketSummary.assignedUsers.length - 3}
+                                          </Avatar>
+                                        </Tooltip>
+                                      )}
+                                    </Stack>
+                                  ) : (
+                                    ticketSummary.assignedUsers.map((user: any, index: number) => {
+                                      const displayName = user?.fullName || user?.name || user?.label || 'Unknown';
+                                      return (
+                                        <Box key={`${user.userId || displayName}-${index}`}>
+                                          <Stack direction='row' gap={1} alignItems='center'>
+                                            <Avatar
+                                              sx={{
+                                                width: '25px',
+                                                height: '25px',
+                                                fontSize: '12px',
+                                                marginRight: '2px',
+                                              }}
+                                              {...stringAvatar(displayName)}
+                                            />
+                                            <Typography
+                                              variant='body2'
+                                              sx={{
+                                                fontWeight: 500,
+                                              }}
+                                              color={'text.primary'}
+                                            >
+                                              {displayName}
+                                            </Typography>
+                                          </Stack>
+                                        </Box>
+                                      );
+                                    })
+                                  )
                                 ) : (
                                   <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
                                     Unassigned

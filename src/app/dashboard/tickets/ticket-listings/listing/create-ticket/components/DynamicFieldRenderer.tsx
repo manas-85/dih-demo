@@ -31,6 +31,7 @@ interface DynamicFieldRendererProps {
   onPriorityChange: (event: React.MouseEvent<HTMLElement>, newPriority: string) => void;
   onLocationInputChange: (event: any, newInputValue: string) => void;
   onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
+  fetchAssignees: (search: string) => void;
   onFilesDrop: (newFiles: File[]) => void;
   onFileRemove: (file: File) => void;
   onFilesRemoveAll: () => void;
@@ -52,6 +53,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   onPriorityChange,
   onLocationInputChange,
   onAssigneeChange,
+  fetchAssignees,
   onFilesDrop,
   onFileRemove,
   onFilesRemoveAll,
@@ -94,12 +96,18 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return formState.isDescriptionValue;
     }
 
-    // Handle date fields specifically (including planned date) - return null for proper picker handling
-    if (
-      field.dataTypeName.toLowerCase() === 'date' ||
-      field.dataTypeName.toLowerCase() === 'datetime' ||
-      isPlannedDate
-    ) {
+    // Handle planned date specifically
+    if (isPlannedDate) {
+      return formState.isStartDate;
+    }
+
+    // Handle other date fields - return null for proper picker handling
+    if (field.dataTypeName.toLowerCase() === 'date' || field.dataTypeName.toLowerCase() === 'datetime') {
+      // Check if there's a dynamic field value for this date field
+      const dynamicValue = formState.dynamicFieldValues[field.id];
+      if (dynamicValue !== undefined) {
+        return dynamicValue;
+      }
       return null;
     }
 
@@ -159,7 +167,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               fullWidth
               className={isSummary ? 'no-label-textarea-field' : undefined}
               multiline={isSummary || field.dataTypeName.toLowerCase() === 'textarea'}
-              rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
+              // rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
               inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
@@ -168,7 +176,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
                 '& .MuiFormLabel-asterisk': { color: 'error.main' },
                 '& .MuiInputBase-root': { overflow: 'hidden' },
-                '& .MuiFilledInput-input': { paddingTop: !isSummary && '16px !important' , paddingBottom: !isSummary && '14px !important' },
+                '& .MuiFilledInput-input': { paddingTop: !isSummary && '16px !important', paddingBottom: !isSummary && '14px !important' },
               }}
             />
             {isSummary && (
@@ -201,7 +209,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 className='no-label-date-field'
                 sx={{ width: '100%' }}
                 value={getFieldValue()}
-                onChange={newValue => handleFieldValueChange(newValue)}
+                onChange={newValue => {
+                  if (isPlannedDate) {
+                    updateFormState({ isStartDate: newValue as any });
+                  } else {
+                    handleFieldValueChange(newValue);
+                  }
+                }}
                 slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
               />
             </LocalizationProvider>
@@ -217,11 +231,17 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
           </TableCell>
           <TableCell>
-            <DateTimePicker
+              <DateTimePicker
               sx={{ width: '100%' }}
               className='no-label-date-field'
               value={getFieldValue()}
-              onChange={newValue => handleFieldValueChange(newValue)}
+                onChange={newValue => {
+                  if (isPlannedDate) {
+                    updateFormState({ isStartDate: newValue as any });
+                  } else {
+                    handleFieldValueChange(newValue);
+                  }
+                }}
               slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
             />
           </TableCell>
@@ -239,11 +259,14 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             </TableCell>
             <TableCell>
               <ToggleButtonGroup value={formState.priority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }}>
-                {(formState.priorities.length === 0 ? ['Low', 'Medium', 'High', 'Critical'] : formState.priorities).map(p => (
-                  <ToggleButton key={p} color={mapPriorityColor(p)} sx={{ textTransform: 'none' }} value={p}>
-                    {p}
-                  </ToggleButton>
-                ))}
+                {(formState.priorities.length === 0 ? ['Low', 'Medium', 'High', 'Critical'] : formState.priorities).map(p => {
+                  const label = typeof p === 'string' ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p;
+                  return (
+                    <ToggleButton key={p} color={mapPriorityColor(label)} sx={{ textTransform: 'none' }} value={p}>
+                      {label}
+                    </ToggleButton>
+                  );
+                })}
               </ToggleButtonGroup>
             </TableCell>
           </TableRow>
@@ -273,11 +296,23 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     renderInput={params => <TextField {...params} placeholder='Select Location(s)' required={field.isRequired} />}
                   />
                   {formState.selectedLocationRows.length > 0 && (
-                    <Stack direction='row' spacing={1} mt={1} flexWrap='wrap'>
+                    <Stack direction='row' my={2} gap={1} flexWrap='wrap'>
                       {formState.selectedLocationRows.map(loc => (
-                        <Chip key={loc} label={loc} size='small' onDelete={() => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })} />
+                        <Chip
+                          sx={{ fontSize: '14px', height: '24px', backgroundColor: 'primary.light', color: 'primary.main' }}
+                          key={loc}
+                          label={loc}
+                          size='small'
+                          onDelete={() => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })}
+                        />
                       ))}
-                      <Chip label='Clear All' size='small' onClick={() => updateFormState({ selectedLocationRows: [] })} variant='outlined' />
+                      <Chip
+                        sx={{ fontSize: '14px', height: '24px',}}
+                        label='Clear All'
+                        size='small'
+                        onClick={() => updateFormState({ selectedLocationRows: [] })}
+                        variant='outlined'
+                      />
                     </Stack>
                   )}
                 </Stack>
@@ -307,6 +342,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     getOptionLabel={(user: AssigneeOption) => user.name}
                     value={formState.assigneeCount}
                     onChange={onAssigneeChange}
+                    onInputChange={(_, value) => fetchAssignees(value)}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
                     renderInput={params => <TextField {...params} placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''} />}
                     renderTags={(value, getTagProps) => (

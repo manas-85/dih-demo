@@ -136,6 +136,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
         onPriorityChange={handlePriorityChange}
         onLocationInputChange={handleLocationInputChange}
         onAssigneeChange={handleAssigneeChange}
+        fetchAssignees={fetchAssignees}
         onFilesDrop={handleFilesDrop}
         onFileRemove={handleFileRemove}
         onFilesRemoveAll={handleFilesRemoveAll}
