@@ -30,7 +30,7 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
-import {faClockRotateLeft, faCloudArrowUp, faCommentPlus, faNoteSticky,} from '@fortawesome/pro-light-svg-icons';
+import {faClockRotateLeft, faCloudArrowUp, faCommentPlus, faNoteSticky, faFile} from '@fortawesome/pro-light-svg-icons';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -132,6 +132,9 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   onOpenMediaDrawer?: (rowId: string) => void;
   onSaveNote?: (rowId: string, note: string) => void;
   getProxyImageUrlFromParts?: (imagePath: string | null | undefined) => string;
+  downloadFile?: (item: any) => void;
+  isImageFile?: (item: any) => boolean;
+  getFileExtension?: (item: any) => string;
 }
 export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGroupingCellProps> = ({
   id,
@@ -173,6 +176,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   onOpenMediaDrawer,
   onSaveNote,
   getProxyImageUrlFromParts,
+  downloadFile,
+  isImageFile,
+  getFileExtension,
 }) => {
   const apiRef = useGridApiContext();
   const filteredDescendantCountLookup = useGridSelector(
@@ -582,6 +588,32 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
       }, 100);
     } else {
       console.error('LightGallery instance is not available or openGallery method is undefined.');
+    }
+  };
+
+  // Helper function to handle media item click (image opens gallery, non-image downloads)
+  const handleMediaItemClick = (item: any, originalIndex: number) => {
+    if (isImageFile && isImageFile(item)) {
+      // It's an image, need to find the correct index in the filtered image array
+      if (updateDynamicEl && Array.isArray(row?.media) && row.media.length > 0) {
+        // Filter to only images and find the index of this item
+        const imageItems = row.media.filter((mediaItem: any) => isImageFile(mediaItem));
+        const imageIndex = imageItems.findIndex((img: any) => {
+          // Compare by objectName or URL to find the matching image
+          const itemId = typeof item === 'string' ? item : (item?.objectName || item?.objectPath || item?.fileUrl);
+          const imgId = typeof img === 'string' ? img : (img?.objectName || img?.objectPath || img?.fileUrl);
+          return itemId === imgId;
+        });
+        if (imageIndex !== -1) {
+          handleGalleryOpen(imageIndex);
+        }
+      } else {
+        // Fallback to original index if updateDynamicEl not available
+        handleGalleryOpen(originalIndex);
+      }
+    } else if (downloadFile) {
+      // It's not an image, download the file
+      downloadFile(item);
     }
   };
 
@@ -1640,15 +1672,15 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                               // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
                               url = item.objectName || '';
                             }
-                            // Use proxy URL for authentication if available
-                            const imageSrc = (getProxyImageUrlFromParts && url)
-                              ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
-                              : (url || item);
+                            
+                            const isImage = isImageFile ? isImageFile(item) : false;
+                            const fileExtension = getFileExtension ? getFileExtension(item) : '';
+                            
                             return (
                               <Stack
                                 key={index}
                                 direction="row"
-                                onClick={() => handleGalleryOpen(index)}
+                                onClick={() => handleMediaItemClick(item, index)}
                                 style={{ cursor: 'pointer' }}
                                 sx={{
                                   backgroundColor: (theme) =>
@@ -1657,20 +1689,31 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                   width: '45px',
                                   height: '40px',
                                   justifyContent: 'center',
-                                  justifyItems: 'center',
+                                  alignItems: 'center',
+                                  border: 'solid 1px #c9ccd0',
                                 }}
                               >
-                                <img
-                                  src={imageSrc}
-                                  style={{
-                                    maxHeight: '40px',
-                                    maxWidth: '45px',
-                                    borderRadius: '5px',
-                                    border: 'solid 1px #c9ccd0',
-                                    objectFit: 'cover',
-                                  }}
-                                  alt="Centered Image"
-                                />
+                                {isImage && url ? (
+                                  <img
+                                    src={getProxyImageUrlFromParts ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : url}
+                                    style={{
+                                      maxHeight: '40px',
+                                      maxWidth: '45px',
+                                      borderRadius: '5px',
+                                      objectFit: 'cover',
+                                    }}
+                                    alt="Media thumbnail"
+                                  />
+                                ) : (
+                                  <SvgIcon
+                                    sx={{
+                                      fontSize: '24px',
+                                      color: 'text.secondary',
+                                    }}
+                                  >
+                                    <FontAwesomeIcon icon={faFile} />
+                                  </SvgIcon>
+                                )}
                               </Stack>
                             );
                           })}
@@ -1685,20 +1728,25 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                               // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
                               url = item.objectName || '';
                             }
-                            // Use proxy URL for authentication if available
-                            const backgroundImageUrl = (getProxyImageUrlFromParts && url)
+                            
+                            const isImage = isImageFile ? isImageFile(item) : false;
+                            const backgroundImageUrl = (getProxyImageUrlFromParts && url && isImage)
                               ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
-                              : (url || item);
+                              : '';
+                            
                             return (
                               <Stack
                                 direction="row"
-                                onClick={() => handleGalleryOpen(2)}
+                                onClick={() => handleMediaItemClick(item, 2)}
                                 style={{ cursor: 'pointer' }}
                                 alignItems="center"
                                 sx={{
-                                  // backgroundColor: (theme) =>
-                                  //   theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                  backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${backgroundImageUrl})`,
+                                  backgroundColor: isImage && backgroundImageUrl
+                                    ? undefined
+                                    : (theme) => theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  backgroundImage: isImage && backgroundImageUrl
+                                    ? `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${backgroundImageUrl})`
+                                    : undefined,
                                   backgroundSize: 'cover',
                                   backgroundBlendMode: 'darken',
                                   backdropFilter: 'blur(20px)',
@@ -1708,15 +1756,24 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                   width: '45px',
                                   height: '40px',
                                   justifyContent: 'center',
-                                  justifyItems: 'center',
+                                  alignItems: 'center',
                                 }}
                               >
-                                <Typography
-                                  variant="body2"
-                                  sx={{ color: 'white' }}
-                                >
-                                  +{row.media.length - 2}
-                                </Typography>
+                                {isImage && backgroundImageUrl ? (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: 'white' }}
+                                  >
+                                    +{row.media.length - 2}
+                                  </Typography>
+                                ) : (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: 'text.primary' }}
+                                  >
+                                    +{row.media.length - 2}
+                                  </Typography>
+                                )}
                               </Stack>
                             );
                           })()}

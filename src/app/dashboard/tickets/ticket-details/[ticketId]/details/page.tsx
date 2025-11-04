@@ -79,6 +79,7 @@ import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import { downloadFileFromBlob, downloadFileFromDataUrl } from '@/lib/utils/helpers';
 
 interface User {
   id: number;
@@ -820,6 +821,19 @@ const Page = () => {
       const hasMediaConfig = !!field.inputConfigs?.some((c) => c.inputTypeGroup === 'MEDIA');
       const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
       const optionChoiceOptions = extractDropdownValues(optionCfg);
+      
+      // Map media files from API response to the format expected by the grid
+      const media = (field.mediaFiles || []).map((mediaFile: any) => ({
+        objectName: mediaFile.objectName || '',
+        fileName: mediaFile.fileName || '',
+        objectPath: mediaFile.fileUrl || '',
+        fileUrl: mediaFile.fileUrl || '',
+        contentType: mediaFile.contentType || '',
+        fileSizeBytes: mediaFile.fileSizeBytes || 0,
+        mediaFileId: mediaFile.mediaFileId || '',
+        description: mediaFile.description || '',
+      }));
+      
       rows.push({
         id: makeId(sectionId, sectionInstanceId, field),
         hierarchy,
@@ -844,7 +858,7 @@ const Page = () => {
         valueMandatory: getRequirement(field, 'VALUE'),
         optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
         videoCount: 0,
-        imageCount: 0,
+        imageCount: media.length,
         documentCount: 0,
         audioCount: 0,
         status: (field.isCompleted || field.responseState === 'Completed')
@@ -853,7 +867,7 @@ const Page = () => {
           ? 'not-started'
           : 'in-progress',
         isCompleted: (field.isCompleted ?? false) || field.responseState === 'Completed',
-        media: [],
+        media,
         progress: '0',
         lastUpdated: [],
         ticketType: 'OV',
@@ -1054,11 +1068,36 @@ const Page = () => {
   const lightGallery = useRef<any>(null);
   const [dynamicEl, setDynamicEl] = useState([]);
 
-  // Function to update dynamicEl based on row.media
-  const updateDynamicEl = (media: any) => {
-    const updatedDynamicEl = media.map((item: any) => {
+  // Helper function to check if a file is an image
+  const isImageFile = useCallback((item: any): boolean => {
+    // Check contentType first if available
+    if (item?.contentType) {
+      return item.contentType.startsWith('image/');
+    }
+    
+    // Check file extension from fileName or objectName
+    const fileName = item?.fileName || item?.objectName || (typeof item === 'string' ? item : '');
+    if (!fileName) return false;
+    
+    const extension = fileName.split('.').pop()?.toLowerCase() || '';
+    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'heic', 'heif', 'avif', 'tiff', 'tif', 'raw', 'arw', 'cr2', 'nef', 'orf', 'rw2', 'sr2', 'srw', 'webp', 'jfif', 'jpe', 'jif', 'jfi'];
+    return imageExtensions.includes(extension);
+  }, []);
+
+  // Helper function to get file extension
+  const getFileExtension = useCallback((item: any): string => {
+    const fileName = item?.fileName || item?.objectName || (typeof item === 'string' ? item : '');
+    if (!fileName) return '';
+    return fileName.split('.').pop()?.toLowerCase() || '';
+  }, []);
+
+  // Function to update dynamicEl based on row.media - only include images for lightGallery
+  const updateDynamicEl = useCallback((media: any) => {
+    // Filter to only include images for lightGallery
+    const imageItems = (Array.isArray(media) ? media : []).filter((item: any) => isImageFile(item));
+    
+    const updatedDynamicEl = imageItems.map((item: any) => {
       // Extract URL string from item (handle both string URLs and storage API objects)
-      debugger;
       let url = '';
       if (typeof item === 'string') {
         url = item;
@@ -1071,7 +1110,24 @@ const Page = () => {
       return { src: proxyUrl, thumb: proxyUrl };
     }).filter((item: any) => item.src && item.src.trim() !== ''); // Filter out empty URLs
     setDynamicEl(updatedDynamicEl);
-  };
+  }, [isImageFile]);
+
+  // Function to download a file
+  const downloadFile = useCallback(async (item: any) => {
+    if (!item?.objectName) {
+      console.error('No URL available for download');
+      return;
+    }
+    
+    try {
+      // storageApi.downloadFile returns a data URL string (base64 encoded)
+      const dataUrl = await storageApi.downloadFile(item.objectName);
+      const fileName = item.fileName || item.objectName || 'download';
+      await downloadFileFromDataUrl(dataUrl, fileName);
+    } catch (error) {
+      console.error('Error downloading file:', error);
+    }
+  }, []);
 
   const onInit = useCallback((detail: any) => {
     if (detail) {
@@ -1672,6 +1728,9 @@ const Page = () => {
         lightGallery={lightGallery}
         updateDynamicEl={updateDynamicEl}
         getProxyImageUrlFromParts={getProxyImageUrlFromParts}
+        downloadFile={downloadFile}
+        isImageFile={isImageFile}
+        getFileExtension={getFileExtension}
         onSaveNote={(rowId: string, note: string) => {
           // Update grid rows state
           setTicketsData((prev) =>
