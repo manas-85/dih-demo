@@ -23,6 +23,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
 import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '@/types/tickets';
+import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
@@ -166,49 +167,59 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
   // Helper function to get current field value
   const getFieldValue = (): any => {
-    // Special mappings via flags
+    // Special mappings via flags (system fields with DefaultFieldIds)
     if (isPriority) return formState.priority;
     if (isLocation) return formState.locationInputValue;
     if (isAssignee) return formState.assigneeCount;
     if (isAttachment) return formState.files;
+    if (isSummary) return formState.isDescriptionValue;
+    if (isPlannedDate) return formState.isStartDate;
 
-    // For dynamic fields, check the dynamicFieldValues
+    // For custom fields (without DefaultFieldIds), check dynamicFieldValues
     const dynamicValue = formState.dynamicFieldValues[field.id];
     if (dynamicValue !== undefined) {
       return dynamicValue;
     }
 
-    // Handle summary/description
-    if (isSummary) {
-      return formState.isDescriptionValue;
+    // Return default values based on DATA_TYPES
+    const dataTypeId = field.dataTypeId;
+    
+    // DATE: date only fields
+    if (dataTypeId === DATA_TYPES.DATE) {
+      return null; // Let DatePicker handle empty state
     }
-
-    // Handle planned date specifically
-    if (isPlannedDate) {
-      return formState.isStartDate;
+    
+    // TIME: datetime fields
+    if (dataTypeId === DATA_TYPES.TIME) {
+      return null; // Let DateTimePicker handle empty state
     }
-
-    // Handle other date fields - return null for proper picker handling
-    if (field.dataTypeName.toLowerCase() === 'date' || field.dataTypeName.toLowerCase() === 'datetime') {
-      // Check if there's a dynamic field value for this date field
-      const dynamicValue = formState.dynamicFieldValues[field.id];
-      if (dynamicValue !== undefined) {
-        return dynamicValue;
-      }
-      return null;
+    
+    // DROPDOWN: dropdown fields (single-select custom dropdowns)
+    if (dataTypeId === DATA_TYPES.DROPDOWN) {
+      return null; // Autocomplete handles null
     }
-
-    // For dropdown/multiselect fields, return empty array or null
-    if (field.dataTypeName.toLowerCase() === 'multiselect') {
+    
+    // CHECKBOX: boolean fields
+    if (dataTypeId === DATA_TYPES.CHECKBOX) {
+      return false;
+    }
+    
+    // NUMBER: numeric fields
+    if (dataTypeId === DATA_TYPES.NUMBER) {
+      return '';
+    }
+    
+    // EMAIL, PHONE, TEXT: string fields
+    if (dataTypeId === DATA_TYPES.EMAIL || dataTypeId === DATA_TYPES.PHONE || dataTypeId === DATA_TYPES.TEXT) {
+      return '';
+    }
+    
+    // DOCUMENT: handled separately via files
+    if (dataTypeId === DATA_TYPES.DOCUMENT) {
       return [];
     }
 
-    // For boolean fields, return false
-    if (field.dataTypeName.toLowerCase() === 'boolean') {
-      return false;
-    }
-
-    // For other fields, return empty string
+    // Default: return empty string
     return '';
   };
 
@@ -219,29 +230,33 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
   // Note: Attachment/image/document and Summary are handled inside the switch based on dataTypeId/name
 
-  // Helper to resolve numeric data type id from name when needed
-  const __resolveTypeId = (): number => {
-    if (typeof field.dataTypeId === 'number') return field.dataTypeId;
-    const name = (field.dataTypeName || '').toLowerCase();
-    const map: Record<string, number> = {
-      text: 1,
-      date: 2,
-      datetime: 3,
-      dropdown: 4,
-      image: 5,
-      document: 6,
-      decimal: 7,
-      phonenumber: 8,
-      wholenumber: 9,
-      textarea: 1,
-      number: 7,
-    };
-    return map[name] ?? 1;
+  // Helper to resolve DATA_TYPES constant from field configuration
+  // Uses DATA_TYPES constants from ticket-type-form-configurations.ts
+  // NOTE: dataTypeName is user-configurable and can be anything, so we ONLY use dataTypeId
+  const resolveDataTypeId = (): number => {
+    // Primary: Use dataTypeId if provided (source of truth from backend)
+    if (typeof field.dataTypeId === 'number') {
+      return field.dataTypeId;
+    }
+
+    // Special system fields: Use defaultFieldId for system fields
+    if (isAttachment || defaultId === DefaultFieldIds.Attachment) {
+      return DATA_TYPES.DOCUMENT;
+    }
+
+    // If field has dropdownGroup, it's a dropdown (for backward compatibility)
+    if (field.dropdownGroup?.values && field.dropdownGroup.values.length > 0) {
+      return DATA_TYPES.DROPDOWN;
+    }
+
+    // Default: Treat unknown/missing types as TEXT
+    // Do NOT infer from dataTypeName as it's user-configurable and unreliable
+    return DATA_TYPES.TEXT;
   };
 
-  // Render based on numeric data type id
-  switch (__resolveTypeId()) {
-    case 1: {
+  // Render based on DATA_TYPES constants
+  switch (resolveDataTypeId()) {
+    case DATA_TYPES.TEXT: {
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -283,7 +298,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       );
     }
 
-    case 2:
+    case DATA_TYPES.DATE:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -297,9 +312,12 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 sx={{ width: '100%' }}
                 value={getFieldValue()}
                 onChange={newValue => {
+                  // Only use updateFormState for PlannedDate (system field)
+                  // Custom date fields use handleFieldValueChange
                   if (isPlannedDate) {
                     updateFormState({ isStartDate: newValue as any });
                   } else {
+                    // Custom date field - store in dynamicFieldValues
                     handleFieldValueChange(newValue);
                   }
                 }}
@@ -310,7 +328,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case 3:
+    case DATA_TYPES.TIME:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -318,24 +336,29 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             {field.isRequired && <sup className='required-asterisk'>*</sup>}
           </TableCell>
           <TableCell>
-            <DateTimePicker
-              sx={{ width: '100%' }}
-              className='no-label-date-field'
-              value={getFieldValue()}
-              onChange={newValue => {
-                if (isPlannedDate) {
-                  updateFormState({ isStartDate: newValue as any });
-                } else {
-                  handleFieldValueChange(newValue);
-                }
-              }}
-              slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
-            />
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <DateTimePicker
+                sx={{ width: '100%' }}
+                className='no-label-date-field'
+                value={getFieldValue()}
+                onChange={newValue => {
+                  // Only use updateFormState for PlannedDate (system field)
+                  // Custom datetime fields use handleFieldValueChange
+                  if (isPlannedDate) {
+                    updateFormState({ isStartDate: newValue as any });
+                  } else {
+                    // Custom datetime field - store in dynamicFieldValues
+                    handleFieldValueChange(newValue);
+                  }
+                }}
+                slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
+              />
+            </LocalizationProvider>
           </TableCell>
         </TableRow>
       );
 
-    case 4:
+    case DATA_TYPES.DROPDOWN:
       // Special handling for Priority fields
       if (isPriority) {
         const priorityOptions = formState.priorityOptions || [];
@@ -537,6 +560,16 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
       // Default dropdown for custom fields (not assignee, location, or priority)
       // Use initialOptions from API and merge with dropdownGroup.values
+      // Check if this is a single-select dropdown (maxDropdownSelections === 1 or undefined/null)
+      const maxSelections = field?.maxDropdownSelections;
+      const isSingleSelect = maxSelections === 1 || maxSelections === undefined || maxSelections === null;
+      
+      // Normalize value for single-select: ensure it's a single string, not an array
+      const fieldValue = getFieldValue();
+      const normalizedValue = isSingleSelect 
+        ? (Array.isArray(fieldValue) ? fieldValue[0] || null : fieldValue)
+        : (Array.isArray(fieldValue) ? fieldValue : fieldValue ? [fieldValue] : []);
+      
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -547,9 +580,16 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <Autocomplete
               className='no-label-autocomplete-field'
               fullWidth
+              multiple={!isSingleSelect}
               options={allCustomDropdownOptions}
-              value={getFieldValue()}
-              onChange={(_, newValue) => handleFieldValueChange(newValue)}
+              value={normalizedValue}
+              onChange={(_, newValue) => {
+                // For single-select, ensure we store a single value (not array)
+                const valueToStore = isSingleSelect 
+                  ? (Array.isArray(newValue) ? newValue[0] || null : newValue)
+                  : newValue;
+                handleFieldValueChange(valueToStore);
+              }}
               openOnFocus
               renderInput={params => <TextField {...params} placeholder={`Select ${field.displayName}`} required={field.isRequired} />}
               sx={{
@@ -564,8 +604,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case 5:
-    case 6:
+    case DATA_TYPES.DOCUMENT:
       return (
         <TableRow key={fieldKey}>
           <TableCell className='longHeight-Attachmentlabel'>
@@ -599,8 +638,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    case 7:
-    case 9:
+    case DATA_TYPES.NUMBER:
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -635,32 +673,71 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         </TableRow>
       );
 
-    // case 'boolean':
-    //   return (
-    //     <TableRow key={fieldKey}>
-    //       <TableCell>{field.displayName}</TableCell>
-    //       <TableCell>
-    //         <Switch
-    //           size='medium'
-    //           checked={Boolean(getFieldValue())}
-    //           onChange={(e) => handleFieldValueChange(e.target.checked)}
-    //           sx={{
-    //             '&.MuiSwitch-root': {
-    //               width: '60px !important',
-    //             },
-    //             '& .MuiSwitch-track': {
-    //               borderRadius: '12px',
-    //             },
-    //             '& .MuiSwitch-thumb': {
-    //               marginBottom: '4px',
-    //               height: '20px',
-    //               width: '20px',
-    //             },
-    //           }}
-    //         />
-    //       </TableCell>
-    //     </TableRow>
-    //   );
+    case DATA_TYPES.CHECKBOX:
+      return (
+        <TableRow key={fieldKey}>
+          <TableCell>
+            {field.displayName}
+            {field.isRequired && <sup className='required-asterisk'>*</sup>}
+          </TableCell>
+          <TableCell>
+            <Switch
+              size='medium'
+              checked={Boolean(getFieldValue())}
+              onChange={(e) => handleFieldValueChange(e.target.checked)}
+              sx={{
+                '&.MuiSwitch-root': {
+                  width: '60px !important',
+                },
+                '& .MuiSwitch-track': {
+                  borderRadius: '12px',
+                },
+                '& .MuiSwitch-thumb': {
+                  marginBottom: '4px',
+                  height: '20px',
+                  width: '20px',
+                },
+              }}
+            />
+          </TableCell>
+        </TableRow>
+      );
+
+    case DATA_TYPES.EMAIL:
+    case DATA_TYPES.PHONE:
+      return (
+        <TableRow key={fieldKey}>
+          <TableCell>
+            {field.displayName}
+            {field.isRequired && <sup className='required-asterisk'>*</sup>}
+          </TableCell>
+          <TableCell>
+            <TextField
+              type={resolveDataTypeId() === DATA_TYPES.EMAIL ? 'email' : 'tel'}
+              placeholder={field.displayName}
+              fullWidth
+              value={getFieldValue()}
+              onChange={e => handleFieldValueChange(e.target.value)}
+              sx={{
+                flexGrow: 1,
+                '&.MuiTextField-root .MuiInputBase-root:hover': {
+                  borderColor: 'neutral.200',
+                },
+                '& .MuiFormLabel-asterisk': {
+                  color: 'error.main',
+                },
+                '& .MuiInputBase-root': {
+                  overflow: 'hidden',
+                },
+                '& .MuiFilledInput-input': {
+                  paddingTop: '16px !important',
+                  paddingBottom: '14px !important',
+                },
+              }}
+            />
+          </TableCell>
+        </TableRow>
+      );
 
     default:
       return (

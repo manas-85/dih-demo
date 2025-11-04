@@ -16,6 +16,7 @@ import {
 } from '@/types/tickets';
 import { MediaFile, DropdownSelection } from '@/types/common';
 import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import {
   fetchTicket,
   updateTicketPartial,
@@ -154,18 +155,43 @@ function normalizeDropdownSelections(selections: any[]): DropdownSelection[] {
 
 /**
  * Creates File-like object from API media file
+ * Uses objectName to construct proper proxy URL for displaying images
  */
 function createFileFromMediaFile(mediaFile: MediaFile | MediaFilePayload): File {
   const uploadedAt = 'uploadedAt' in mediaFile ? mediaFile.uploadedAt : undefined;
-  const fileId = 'id' in mediaFile ? mediaFile.id : undefined;
+  // Check both 'id' and 'mediaFileId' (API may use mediaFileId)
+  const fileId = 'id' in mediaFile ? mediaFile.id : 
+                 ('mediaFileId' in mediaFile ? (mediaFile as any).mediaFileId : undefined);
+  
+  // Construct proper URL for displaying images
+  // Prefer objectName (ULID identifier) for constructing storage API URL
+  // Use getProxyImageUrlFromParts to create authenticated proxy URL
+  let displayUrl: string | undefined;
+  if ('objectName' in mediaFile && mediaFile.objectName) {
+    // Use objectName to construct storage API URL: /api/v1/storage/{objectName}
+    displayUrl = getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.objectName}`);
+  } else if (mediaFile.fileUrl) {
+    // Fallback to fileUrl if objectName not available
+    // If fileUrl is already a full URL, use it directly
+    // Otherwise, construct proxy URL
+    if (mediaFile.fileUrl.startsWith('http://') || mediaFile.fileUrl.startsWith('https://')) {
+      displayUrl = getProxyImageUrlFromParts(mediaFile.fileUrl);
+    } else {
+      // Relative path - construct full URL
+      displayUrl = getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.fileUrl}`);
+    }
+  }
+  
   const fileObj = {
     name: mediaFile.fileName || 'Unknown File',
     size: mediaFile.fileSize || 0,
     type: mediaFile.mediaType || 'application/octet-stream',
     lastModified: uploadedAt ? new Date(uploadedAt).getTime() : Date.now(),
     webkitRelativePath: '',
-    existingUrl: mediaFile.fileUrl,
-    id: fileId,
+    existingUrl: displayUrl, // Use properly constructed proxy URL
+    objectName: 'objectName' in mediaFile ? mediaFile.objectName : undefined, // Preserve objectName
+    id: fileId, // Primary ID (from either id or mediaFileId)
+    mediaFileId: 'mediaFileId' in mediaFile ? (mediaFile as any).mediaFileId : fileId, // Preserve mediaFileId if it exists
     isExisting: true,
     path: mediaFile.fileName || 'Unknown File',
   } as any;
@@ -303,17 +329,26 @@ function extractDateValue(fieldResponse: { value?: any }): dayjs.Dayjs | null {
 }
 
 /**
- * Normalizes date to UTC midnight ISO string for snapshot
+ * Normalizes date to ISO string for snapshot
+ * @param date - The date value to normalize
+ * @param dateOnly - If true, returns date only (UTC midnight). If false, returns full datetime with time.
  */
-function normalizeDateToIso(date: any): string | null {
+function normalizeDateToIso(date: any, dateOnly: boolean = true): string | null {
   if (!date) return null;
   try {
     const jsDate: Date = date && typeof (date as any).toDate === 'function' ? (date as any).toDate() : new Date(date);
-    const year = jsDate.getFullYear();
-    const month = jsDate.getMonth();
-    const day = jsDate.getDate();
-    const utcMidnight = new Date(Date.UTC(year, month, day, 0, 0, 0));
-    return utcMidnight.toISOString().slice(0, 19) + 'Z';
+    
+    if (dateOnly) {
+      // DATE: date only (UTC midnight)
+      const year = jsDate.getFullYear();
+      const month = jsDate.getMonth();
+      const day = jsDate.getDate();
+      const utcMidnight = new Date(Date.UTC(year, month, day, 0, 0, 0));
+      return utcMidnight.toISOString().slice(0, 19) + 'Z';
+    } else {
+      // TIME: full datetime with time
+      return jsDate.toISOString();
+    }
   } catch {
     return null;
   }
@@ -426,11 +461,27 @@ function extractGenericFieldValue(fieldResponse: FieldResponse | CreateTicketFie
   if (lowerDataTypeName === 'dropdown' || lowerDataTypeName === 'multiselect') {
     if (fieldResponse.dropdownSelections && fieldResponse.dropdownSelections.length > 0) {
       const candidates = configuredField.dropdownGroup?.values || [];
+      const initialOptions = configuredField.initialOptions || configuredField.InitialOptions || [];
+      
+      // Check if this is a single-select dropdown (maxDropdownSelections === 1 or undefined/null)
+      const maxSelections = configuredField?.maxDropdownSelections;
+      const isSingleSelect = maxSelections === 1 || maxSelections === undefined || maxSelections === null;
+      
       const displayTexts = fieldResponse.dropdownSelections
         .map(sel => {
           const selectionId = String(sel.value || sel.id || '');
           const displayTextFromBackend = sel.displayText || '';
 
+          // First, check initialOptions for custom dropdowns (like Vendor)
+          // The API returns value IDs, we need to map them to labels for display
+          if (initialOptions.length > 0) {
+            const initialOption = initialOptions.find(opt => opt.value === selectionId);
+            if (initialOption?.label) {
+              return initialOption.label;
+            }
+          }
+
+          // Fallback to dropdownGroup.values
           const candidate = candidates.find(
             c => String(c.id) === selectionId || String(c.value) === selectionId || String(c.id).toLowerCase() === selectionId.toLowerCase()
           );
@@ -448,7 +499,13 @@ function extractGenericFieldValue(fieldResponse: FieldResponse | CreateTicketFie
         })
         .filter(Boolean);
 
-      return lowerDataTypeName === 'multiselect' ? displayTexts : displayTexts[0] || null;
+      // For single-select dropdowns, always return a single value (not array)
+      // For multi-select dropdowns, return array
+      if (isSingleSelect) {
+        return displayTexts[0] || null;
+      }
+      // For multi-select, check dataTypeName or return array
+      return lowerDataTypeName === 'multiselect' ? displayTexts : displayTexts;
     }
     return fieldResponse.value;
   }
@@ -532,13 +589,32 @@ function createSnapshotEntry(
 
 /**
  * Converts dropdown values to IDs using candidates
+ * For custom dropdowns, also checks initialOptions (which have label/value properties)
  */
-function convertDropdownValueToIds(val: any, candidates: Array<{ id?: string | number; value?: string | number; displayText?: string }>): string[] {
+function convertDropdownValueToIds(
+  val: any, 
+  candidates: Array<{ id?: string | number; value?: string | number; displayText?: string }>,
+  initialOptions?: Array<{ label?: string; value?: string }>
+): string[] {
   const arr = Array.isArray(val) ? val : val != null ? [val] : [];
   return arr
     .map((v: any) => {
       const str = String(v);
-      const match = candidates.find((c: any) => String(c.id) === str || String(c.value) === str || String(c.displayText?.toLowerCase()) === str.toLowerCase());
+      
+      // First, check initialOptions (for custom dropdowns like Vendor)
+      if (initialOptions && initialOptions.length > 0) {
+        const initialOption = initialOptions.find(opt => opt.label === str || opt.value === str);
+        if (initialOption?.value) {
+          return initialOption.value;
+        }
+      }
+      
+      // Fallback to dropdownGroup.values
+      const match = candidates.find((c: any) => 
+        String(c.id) === str || 
+        String(c.value) === str || 
+        String(c.displayText?.toLowerCase()) === str.toLowerCase()
+      );
       return match ? String(match.id ?? match.value) : str;
     })
     .filter(Boolean);
@@ -546,9 +622,14 @@ function convertDropdownValueToIds(val: any, candidates: Array<{ id?: string | n
 
 /**
  * Extracts file IDs from media array
+ * Checks both 'id' and 'mediaFileId' properties (API may use either)
  */
 function extractFileIds(files: any[]): string[] {
-  return (Array.isArray(files) ? files : []).map((f: any) => String(f?.id || '')).filter(Boolean);
+  return (Array.isArray(files) ? files : []).map((f: any) => {
+    // Check both id and mediaFileId (API may use mediaFileId)
+    const fileId = f?.id || f?.mediaFileId || '';
+    return String(fileId);
+  }).filter(Boolean);
 }
 
 /**
@@ -1105,12 +1186,13 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
           const snap: Record<string, SnapshotEntry> = {};
 
           configured.forEach(cf => {
-            const defaultFieldId = cf.defaultFieldId || '';
+            const defaultFieldId = cf.defaultFieldId;
             const ts = transformedState as any;
 
-            if (defaultFieldId.includes(DefaultFieldIds.Summary)) {
+            // Use strict equality (===) for defaultFieldId checks
+            if (defaultFieldId === DefaultFieldIds.Summary) {
               snap[cf.id] = createSnapshotEntry(cf, String(ts.isDescriptionValue ?? data?.summary ?? ''), 'value');
-            } else if (defaultFieldId.includes(DefaultFieldIds.PlannedDate)) {
+            } else if (defaultFieldId === DefaultFieldIds.PlannedDate) {
               const v = ts.isStartDate;
               const iso = v
                 ? typeof v.toDate === 'function'
@@ -1120,43 +1202,56 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
                   ? new Date(data.plannedDate).toISOString()
                   : null;
               snap[cf.id] = createSnapshotEntry(cf, iso, 'value');
-            } else if (defaultFieldId.includes(DefaultFieldIds.Priority)) {
+            } else if (defaultFieldId === DefaultFieldIds.Priority) {
               const name = ts.priority as string;
               const match = prioritiesList.find(p => p.name.toLowerCase() === (name || '').toLowerCase());
               const pId = match ? String(match.id) : data?.priorityId ? String(data.priorityId) : null;
               snap[cf.id] = createSnapshotEntry(cf, null, 'dropdown', { set: pId ? new Set([pId]) : new Set<string>() });
-            } else if (defaultFieldId.includes(DefaultFieldIds.Locations)) {
+            } else if (defaultFieldId === DefaultFieldIds.Locations) {
               const names: string[] = ts.selectedLocationRows || [];
               const ids = names
                 .map(n => locationsList.find(l => l.name === n)?.id)
                 .filter(Boolean)
                 .map(String);
               snap[cf.id] = createSnapshotEntry(cf, null, 'dropdownSet', { set: new Set(ids) });
-            } else if (defaultFieldId.includes(DefaultFieldIds.AssignedTo)) {
+            } else if (defaultFieldId === DefaultFieldIds.AssignedTo) {
               const ids: string[] = (ts.assigneeCount || []).map((a: any) => String(a.id));
               snap[cf.id] = createSnapshotEntry(cf, null, 'dropdownSet', { set: new Set(ids) });
             } else {
-              // Generic snapshot for custom fields
+              // Generic snapshot for custom fields (fields without defaultFieldId)
+              // Use DATA_TYPES constants for all custom field types
               const typeId = resolveDataTypeId(cf);
               const curr = ts.dynamicFieldValues?.[cf.id];
 
-              if (typeId === DATA_TYPES.DATE || typeId === DATA_TYPES.TIME) {
-                snap[cf.id] = createSnapshotEntry(cf, normalizeDateToIso(curr), 'value');
-              } else if (typeId === DATA_TYPES.DROPDOWN) {
+              // DATE: date only (no time)
+              if (typeId === DATA_TYPES.DATE) {
+                snap[cf.id] = createSnapshotEntry(cf, normalizeDateToIso(curr, true), 'value');
+              }
+              // TIME: datetime (date with time)
+              else if (typeId === DATA_TYPES.TIME) {
+                snap[cf.id] = createSnapshotEntry(cf, normalizeDateToIso(curr, false), 'value');
+              }
+              // DROPDOWN: multi-select dropdown
+              else if (typeId === DATA_TYPES.DROPDOWN) {
                 const candidates = cf?.dropdownGroup?.values || [];
-                const ids = convertDropdownValueToIds(curr, candidates);
+                const initialOptions = cf?.initialOptions || cf?.InitialOptions || [];
+                const ids = convertDropdownValueToIds(curr, candidates, initialOptions);
                 snap[cf.id] = createSnapshotEntry(cf, null, 'dropdownSet', { set: new Set(ids) });
-              } else if (typeId === DATA_TYPES.DOCUMENT) {
+              }
+              // DOCUMENT: file/media fields
+              else if (typeId === DATA_TYPES.DOCUMENT) {
                 const existingIds = extractFileIds(Array.isArray(curr) ? curr : []);
                 snap[cf.id] = createSnapshotEntry(cf, null, 'media', { set: new Set(existingIds) });
-              } else {
+              }
+              // All other types (TEXT, NUMBER, CHECKBOX, EMAIL, PHONE): store as value
+              else {
                 snap[cf.id] = createSnapshotEntry(cf, curr ?? null, 'value');
               }
             }
           });
 
           // Attachments snapshot from transformed state (existing files)
-          const attachFieldForSnap = configured.find(c => c.defaultFieldId?.includes(DefaultFieldIds.Attachment));
+          const attachFieldForSnap = configured.find(c => c.defaultFieldId === DefaultFieldIds.Attachment);
           if (attachFieldForSnap) {
             const existingIds = extractFileIds((transformedState as any).files || []);
             snap[attachFieldForSnap.id] = createSnapshotEntry(attachFieldForSnap, null, 'media', { set: new Set(existingIds) });
@@ -1370,9 +1465,11 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
         files: formState.files.filter(_file => {
           const a: any = _file as any;
           const b: any = file as any;
-          // Prefer stable id for existing files
-          if (a?.id || b?.id) {
-            return String(a?.id || '') !== String(b?.id || '');
+          // Prefer stable id for existing files (check both id and mediaFileId)
+          const aId = a?.id || a?.mediaFileId || '';
+          const bId = b?.id || b?.mediaFileId || '';
+          if (aId || bId) {
+            return String(aId) !== String(bId);
           }
           // Fallback to path or name comparison for new files
           if (a?.path || b?.path) return a?.path !== b?.path;
@@ -1528,24 +1625,25 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
       };
 
       // Walk configured fields and compute diffs for system & custom fields
+      // Use strict equality (===) for defaultFieldId checks
       configured.forEach((cf: any) => {
         // Summary
-        if (cf.defaultFieldId?.includes(DefaultFieldIds.Summary)) {
+        if (cf.defaultFieldId === DefaultFieldIds.Summary) {
           addDiff(cf, formStateRef.current.isDescriptionValue || '');
         }
         // PlannedDate
-        else if (cf.defaultFieldId?.includes(DefaultFieldIds.PlannedDate)) {
+        else if (cf.defaultFieldId === DefaultFieldIds.PlannedDate) {
           addDiff(cf, toIsoOrNull(formStateRef.current.isStartDate));
         }
         // Priority
-        else if (cf.defaultFieldId?.includes(DefaultFieldIds.Priority)) {
+        else if (cf.defaultFieldId === DefaultFieldIds.Priority) {
           const currentName = formStateRef.current.priority || '';
           const match = (formStateRef.current.priorityOptions || []).find(p => p.name.toLowerCase() === currentName.toLowerCase());
           const currentId = match ? String(match.id) : '';
           addSetDiff(cf, currentId ? new Set([currentId]) : new Set());
         }
         // Locations
-        else if (cf.defaultFieldId?.includes(DefaultFieldIds.Locations)) {
+        else if (cf.defaultFieldId === DefaultFieldIds.Locations) {
           const ids = (formStateRef.current.selectedLocationRows || [])
             .map(n => (formStateRef.current.locationOptions || []).find(lo => lo.name === n)?.id)
             .filter(Boolean)
@@ -1553,19 +1651,66 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
           addSetDiff(cf, new Set(ids));
         }
         // Assignees
-        else if (cf.defaultFieldId?.includes(DefaultFieldIds.AssignedTo)) {
+        else if (cf.defaultFieldId === DefaultFieldIds.AssignedTo) {
           const ids = (formStateRef.current.assigneeCount || []).map(a => String(a.id));
           addSetDiff(cf, new Set(ids));
         } else {
-          // Generic custom fields
+          // Generic custom fields - use DATA_TYPES constants for all types
           const typeId = resolveDataTypeId(cf);
           const curr = formStateRef.current.dynamicFieldValues?.[cf.id];
-          if (typeId === DATA_TYPES.DATE || typeId === DATA_TYPES.TIME) {
-            addDiff(cf, normalizeDateToIso(curr));
-          } else if (typeId === DATA_TYPES.DROPDOWN) {
+          
+          // DATE: date only (no time)
+          if (typeId === DATA_TYPES.DATE) {
+            addDiff(cf, normalizeDateToIso(curr, true));
+          }
+          // TIME: datetime (date with time)
+          else if (typeId === DATA_TYPES.TIME) {
+            addDiff(cf, normalizeDateToIso(curr, false));
+          }
+          // DROPDOWN: handle single-select vs multi-select dropdowns
+          else if (typeId === DATA_TYPES.DROPDOWN) {
             const candidates = cf?.dropdownGroup?.values || [];
-            const ids = convertDropdownValueToIds(curr, candidates);
-            addSetDiff(cf, new Set(ids));
+            const initialOptions = cf?.initialOptions || cf?.InitialOptions || [];
+            const ids = convertDropdownValueToIds(curr, candidates, initialOptions);
+            const currentSet = new Set(ids);
+            
+            // Check if this is a single-select dropdown (maxDropdownSelections === 1 or undefined)
+            const maxSelections = cf?.maxDropdownSelections;
+            const isSingleSelect = maxSelections === 1 || maxSelections === undefined || maxSelections === null;
+            
+            if (isSingleSelect) {
+              // Single-select dropdown: send only the new value (replacement), not add/delete
+              const s = snap[cf.id];
+              const prevSet: Set<string> = (s?.set as Set<string>) || new Set();
+              const prevValue = prevSet.size > 0 ? [...prevSet][0] : null;
+              const currentValue = currentSet.size > 0 ? [...currentSet][0] : null;
+              
+              // Only send if value changed
+              if (prevValue !== currentValue) {
+                if (currentValue) {
+                  // New value selected: send only the new value
+                  fieldResponses.push({
+                    fieldTemplateId: cf.id,
+                    fieldName: cf.fieldName,
+                    displayName: cf.displayName,
+                    defaultFieldId: cf.defaultFieldId,
+                    dropdownSelections: [{ value: currentValue, isDeleted: false }],
+                  });
+                } else if (prevValue) {
+                  // Value cleared: send deletion of old value
+                  fieldResponses.push({
+                    fieldTemplateId: cf.id,
+                    fieldName: cf.fieldName,
+                    displayName: cf.displayName,
+                    defaultFieldId: cf.defaultFieldId,
+                    dropdownSelections: [{ value: prevValue, isDeleted: true }],
+                  });
+                }
+              }
+            } else {
+              // Multi-select dropdown: use set diff (adds + deletes)
+              addSetDiff(cf, currentSet);
+            }
           } else if (typeId === DATA_TYPES.DOCUMENT) {
             // Media/document fields - handle file additions and deletions
             const s = snap[cf.id];
@@ -1622,22 +1767,29 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
         }
       });
 
-      // Attachments diff
-      const attachField = configured.find((c: any) => c.defaultFieldId?.includes(DefaultFieldIds.Attachment));
+      // Attachments diff - handle like dropdown fields (with proper deletion tracking)
+      const attachField = configured.find((c: any) => c.defaultFieldId === DefaultFieldIds.Attachment);
       if (attachField) {
         const s = snap[attachField.id];
         const prev: Set<string> = (s?.set as Set<string>) || new Set();
-        // current existing file ids
+        // Current existing file IDs (only files that have IDs - existing files from API)
         const currExistingIds = extractFileIds(formStateRef.current.files || []);
         const currSet = new Set(currExistingIds);
+        
+        // Deletions: files that were in snapshot but are no longer in current files
         const dels: string[] = [...prev].filter(v => !currSet.has(v));
-        if (dels.length) {
+        
+        if (dels.length > 0) {
+          // Send deletions with isDeleted flag (like dropdown fields)
           fieldResponses.push({
             fieldTemplateId: attachField.id,
             fieldName: attachField.fieldName,
             displayName: attachField.displayName,
             defaultFieldId: attachField.defaultFieldId,
-            mediaFiles: dels.map(id => ({ id, isDeleted: true })),
+            mediaFiles: dels.map(id => ({ 
+              id: id, // Use id (backend expects Id which gets serialized)
+              isDeleted: true 
+            })),
           });
         }
         // Additions: files without id (new uploads) - use uploadedFiles from state (matches page.tsx pattern)
@@ -1683,7 +1835,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
         await new Promise(resolve => setTimeout(resolve, 1000));
         
         // Rebuild additions with newly uploaded files
-        const attachField = configured.find((c: any) => c.defaultFieldId?.includes(DefaultFieldIds.Attachment));
+        const attachField = configured.find((c: any) => c.defaultFieldId === DefaultFieldIds.Attachment);
         if (attachField) {
           // Remove old additions and rebuild with new upload responses
           const oldAdditionsIndex = fieldResponses.findIndex(fr => fr.fieldTemplateId === attachField.id && fr.mediaFiles?.some(mf => !mf.id));
