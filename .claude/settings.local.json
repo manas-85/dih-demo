@@ -12,7 +12,8 @@
       "Bash(claude mcp add --transport sse linear-server https://mcp.linear.app/sse)",
       "Bash(gh issue view:*)",
       "Bash(env)",
-      "Bash(powershell -Command:*)"
+      "Bash(powershell -Command:*)",
+      "Bash(node:*)"
     ],
     "deny": [],
     "ask": []
