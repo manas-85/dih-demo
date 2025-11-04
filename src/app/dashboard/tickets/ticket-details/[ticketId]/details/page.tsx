@@ -683,9 +683,15 @@ const Page = () => {
               return optVal === sel;
             });
             if (!match?.id) return [] as any[];
+            
+            // Try to find existing dropdownResponseId from original dropdown selections
+            const existingSelection = Array.isArray(r.originalDropdownSelections)
+              ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
+              : null;
+            
             return [
               {
-                dropdownResponseId: uuidv7(),
+                dropdownResponseId: existingSelection?.dropdownResponseId || null,
                 dropdownGroupValueId: match.id,
                 selectionOrder: 0,
                 isDeleted: false,
@@ -704,8 +710,10 @@ const Page = () => {
                 const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
                 const fileSizeBytes = m.fileSizeBytes ?? 0;
                 const contentType = m.contentType ?? '';
+                // Use existing mediaFileId from API response if available, otherwise null
+                const mediaFileId = m.mediaFileId || null;
                 return {
-                  mediaFileId: uuidv7(),
+                  mediaFileId,
                   fileName,
                   fileUrl,
                   objectName,
@@ -724,7 +732,7 @@ const Page = () => {
               const objectName = looksLikeUrl ? fileName : raw;
               const fileUrl = looksLikeUrl ? raw : '';
               return {
-                mediaFileId: uuidv7(),
+                mediaFileId: null,
                 fileName,
                 fileUrl,
                 objectName,
@@ -742,7 +750,7 @@ const Page = () => {
             r.dataTypeId === 4;
 
           return {
-            fieldResponseId: null,
+            fieldResponseId: r.fieldResponseId || null,
             formFieldId: r.formFieldId,
             valueData: isDropdownValue ? null : (r.value === 'N/A' ? null : r.value),
             optionGroupValueId: optionId,
@@ -850,8 +858,17 @@ const Page = () => {
         fileUrl: mediaFile.fileUrl || '',
         contentType: mediaFile.contentType || '',
         fileSizeBytes: mediaFile.fileSizeBytes || 0,
-        mediaFileId: mediaFile.mediaFileId || '',
+        mediaFileId: mediaFile.mediaFileId || null,
         description: mediaFile.description || '',
+      }));
+      
+      // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
+      const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
+        dropdownResponseId: ds.dropdownResponseId || null,
+        dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
+        value: ds.value || '',
+        displayText: ds.displayText || '',
+        selectionOrder: ds.selectionOrder || 0,
       }));
       
       rows.push({
@@ -861,7 +878,7 @@ const Page = () => {
         sectionInstanceId: sectionInstanceId,
         instanceIdOriginal: originalInstanceId,
         formFieldId: field.formFieldId,
-        fieldResponseId: field.fieldResponseId,
+        fieldResponseId: field.fieldResponseId || null,
         value: field.valueData ?? 'N/A',
         optionChoice: field.optionGroupValueText ?? '-',
         tags: (field.responseTags || []).map((t) => t.tagValue),
@@ -874,6 +891,7 @@ const Page = () => {
         hasMediaConfig,
         valueDropdownOptions,
         optionChoiceOptions,
+        originalDropdownSelections, // Store original dropdown selections with IDs
         responseState: field.responseState || 'NotStarted',
         valueMandatory: getRequirement(field, 'VALUE'),
         optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
