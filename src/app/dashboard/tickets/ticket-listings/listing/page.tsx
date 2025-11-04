@@ -130,6 +130,7 @@ import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
 import { TicketCreationDrawer } from './create-ticket';
+import { TicketEditDrawer } from './edit-ticket';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
 import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
@@ -398,6 +399,9 @@ const Page = () => {
   const [isMaxLength, setMaxLength] = useState<number>(500);
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
+  const [editDrawerOpen, setEditDrawerOpen] = useState<boolean>(false);
+  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
+  const [editingTicketNumber, setEditingTicketNumber] = useState<string | null>(null);
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
@@ -3639,7 +3643,42 @@ const Page = () => {
       >
         <MenuItem
           onClick={() => {
-            setDraweropen(true);
+            if (selectedRowId) {
+              console.log('🔍 Edit clicked - selectedRowId:', selectedRowId);
+              console.log('📊 Current ticketsData:', ticketsData);
+              
+              // Find the ticket in ticketsData
+              const selectedTicket = ticketsData.find((ticket: any) => 
+                String(ticket.id) === selectedRowId || 
+                String(ticket.ulid) === selectedRowId ||
+                String(ticket.guid) === selectedRowId ||
+                String(ticket.ticketId) === selectedRowId
+              );
+              
+              console.log('🎫 Found ticket:', selectedTicket);
+              
+              if (selectedTicket) {
+                // Get the database ID (could be id, ulid, or guid)
+                const ticketDbId = selectedTicket.id || selectedTicket.ulid || selectedTicket.guid || selectedRowId;
+                // Get the display ticket number (could be ticketId, ticketNumber, number, etc.)
+                const ticketNumber = selectedTicket.ticketId || selectedTicket.ticketNumber || selectedTicket.number || ticketDbId;
+                
+                console.log('💾 Setting edit drawer with ID:', ticketDbId, 'Number:', ticketNumber);
+                
+                // Set state and open drawer
+                setEditingTicketId(String(ticketDbId));
+                setEditingTicketNumber(String(ticketNumber));
+                setEditDrawerOpen(true);
+              } else {
+                console.warn('⚠️ Ticket not found in ticketsData, using selectedRowId as fallback');
+                // Fallback: use selectedRowId directly
+                setEditingTicketId(selectedRowId);
+                setEditingTicketNumber(selectedRowId);
+                setEditDrawerOpen(true);
+              }
+            } else {
+              console.error('❌ No selectedRowId available');
+            }
             handleClose();
           }}
         >
@@ -4154,6 +4193,37 @@ const Page = () => {
 
       {/* ------------------------- Tickets Edit Drawer ------------------------- */}
 
+      <TicketEditDrawer
+        isOpen={editDrawerOpen}
+        onClose={() => {
+          setEditDrawerOpen(false);
+          setEditingTicketId(null);
+          setEditingTicketNumber(null);
+        }}
+        onCloseByMistake={() => {
+          setEditDrawerOpen(false);
+          setEditingTicketId(null);
+          setEditingTicketNumber(null);
+        }}
+        onSuccess={() => {
+          // Refresh tickets data after successful update
+          if (filterModel && sortModel) {
+            const request = {
+              page: currentPage,
+              pageSize: pageSize,
+              filterModel: filterModel,
+              sortModel: sortModel,
+              searchQuery: searchQuery,
+            };
+            fetchTicketsData(request);
+          }
+        }}
+        ticketId={editingTicketId}
+        ticketNumber={editingTicketNumber || undefined}
+        showSnackbar={showSnackbar}
+      />
+
+      {/* Legacy TicketsEdit - can be removed if no longer needed */}
       <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
     </>
   );

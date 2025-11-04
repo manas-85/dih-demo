@@ -24,7 +24,7 @@ export class TicketCreationService {
   public static async fetchTicketTypes(signal?: AbortSignal): Promise<TicketType[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting ticket types...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -59,7 +59,7 @@ export class TicketCreationService {
 
         resolve(ticketTypes);
       } catch (error) {
-        console.error('Error fetching ticket types:', error);
+        
         reject(handleApiError(error));
       }
     });
@@ -71,7 +71,7 @@ export class TicketCreationService {
   public static async fetchTicketTypeConfiguration(ticketTypeId: string): Promise<TicketTypeConfiguration> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting ticket type configuration...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -108,7 +108,7 @@ export class TicketCreationService {
 
         resolve(result);
       } catch (error) {
-        console.error('Error fetching ticket type configuration:', error);
+        
         reject(handleApiError(error));
       }
     });
@@ -120,7 +120,7 @@ export class TicketCreationService {
   public static async fetchPriorities(): Promise<{ id: string | number; name: string }[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting priorities...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -163,7 +163,7 @@ export class TicketCreationService {
             ];
         resolve(result);
       } catch (error) {
-        console.error('Error fetching priorities:', error);
+        
         // Fallback priorities with ids
         resolve([
           { id: 1, name: 'Low' },
@@ -178,10 +178,10 @@ export class TicketCreationService {
   /**
    * Fetches available assignees with search functionality
    */
-  public static async fetchAssignees(search: string = '', skip: number = 0, take: number = 10): Promise<AssigneeOption[]> {
+  public static async fetchAssignees(search: string = '', skip: number = 0, take: number = 1000): Promise<AssigneeOption[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting assignees...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -221,7 +221,7 @@ export class TicketCreationService {
 
         resolve(assignees);
       } catch (error) {
-        console.error('Error fetching assignees:', error);
+        
         reject(handleApiError(error));
       }
     });
@@ -233,7 +233,7 @@ export class TicketCreationService {
   public static async fetchLocations(search: string = '', skip: number = 0, take: number = 10): Promise<{ id: string; name: string }[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting locations...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -272,7 +272,7 @@ export class TicketCreationService {
 
         resolve(locations);
       } catch (error) {
-        console.error('Error fetching locations:', error);
+        
         reject(handleApiError(error));
       }
     });
@@ -284,7 +284,7 @@ export class TicketCreationService {
   public static async createTicket(ticketData: CreateTicketDto): Promise<CreateTicketResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Creating ticket...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -307,7 +307,7 @@ export class TicketCreationService {
 
         resolve(result);
       } catch (error) {
-        console.error('Error creating ticket:', error);
+        
         reject(handleApiError(error));
       }
     });
@@ -319,7 +319,7 @@ export class TicketCreationService {
   public static async fetchGridFilterOptions(): Promise<any> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Getting grid filter options...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -336,7 +336,7 @@ export class TicketCreationService {
 
         resolve(data);
       } catch (error) {
-        console.error('Error fetching grid filter options:', error);
+        
         reject(handleApiError(error));
       }
     });
@@ -351,7 +351,7 @@ export class TicketCreationService {
   ): Promise<string[]> {
     return new Promise(async (resolve, reject) => {
       try {
-        console.log('🔄 Uploading files...');
+        
 
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
@@ -384,7 +384,7 @@ export class TicketCreationService {
         const fileIds = await Promise.all(uploadPromises);
         resolve(fileIds);
       } catch (error) {
-        console.error('Error uploading files:', error);
+        
         reject(handleApiError(error));
       }
     });
