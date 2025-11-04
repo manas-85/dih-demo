@@ -358,7 +358,7 @@ const Page = () => {
         instanceGroups[instanceNum].push(field);
       });
 
-      debugger;
+      ;
       // Create instances array
       const instances = Object.keys(instanceGroups)
         .map(Number)
@@ -374,7 +374,7 @@ const Page = () => {
             const isDropdownField = field.options && field.options.length > 0;
             const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
 
-            debugger;
+            ;
             return {
               locationFieldTemplateId: field.locationFieldTemplateId,
               id: ulid(),
@@ -563,7 +563,7 @@ const Page = () => {
     };
 
     try {
-      debugger;
+      ;
       setIsLoadingCreation(true);
 
       // Create field lookup map for O(1) access instead of multiple array.find() calls
@@ -651,7 +651,7 @@ const Page = () => {
 
   // Mapper function to transform Field[] to FieldsMapper[]
   const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number, instanceUlid?: string): FieldsMapperWithInstance[] => {
-    debugger;
+    ;
     return fields.map(field => ({
       id: instanceNumber ? instanceUlid : field.id,
       locationFieldTemplateId: field.id,
@@ -809,7 +809,7 @@ const Page = () => {
           }
         });
 
-        debugger;
+        ;
         setUserDefinedSections(userDefinedSections);
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
@@ -1026,8 +1026,9 @@ const Page = () => {
             <>
               <Grid container spacing={2}>
                 <Grid lg={onEmptySave ? 9 : 12}>
+                  <Stack sx={{width: '100%'}}>
                   <Grid container mt={2}>
-                    <Grid xl={11} lg={12} sx={{ margin: '0 auto' }}>
+                    <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
                       <Card>
                         <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
                           <Stack>
@@ -1035,7 +1036,7 @@ const Page = () => {
                             <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
                           </Stack>
                           <Grid mt={1} container spacing={2}>
-                            <Stack spacing={2}>
+                            <Stack spacing={2} sx={{width: '100%'}}>
                               <Grid container spacing={3}>
                                 {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
                                 {systemDefinedFields.map((field, index) => {
@@ -1060,7 +1061,7 @@ const Page = () => {
                                             }}
                                             onInputChange={value => {
                                               setSearchInputValue(value);
-                                              debugger;
+                                              ;
                                             }}
                                             defaultOptions={field.options?.map(option => ({
                                               id: option.id,
@@ -1134,6 +1135,7 @@ const Page = () => {
                       </Card>
                     </Grid>
                   </Grid>
+                  </Stack>
                   {/* Render user-defined sections */}
 
                   {userDefinedSections.map((section, sectionIndex) => {

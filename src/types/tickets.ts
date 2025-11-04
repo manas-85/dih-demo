@@ -147,3 +147,211 @@ export interface TicketDetailsResponse {
   locations: TicketLocation[];
   mediaFiles: MediaFile[];
 }
+
+/**
+ * Request payload for changing ticket status
+ */
+export interface ChangeTicketStatusRequest {
+  newStatusId: string;
+  comment?: string;
+}
+
+/**
+ * Response for changing ticket status
+ */
+export interface ChangeTicketStatusResponse {
+  ticketId: string;
+  ticketDisplayId: string;
+  previousStatusId: string;
+  previousStatusName: string;
+  newStatusId: string;
+  newStatusName: string;
+  changedAt: string;
+  changedBy: string;
+}
+
+/**
+ * Status change record for ticket timeline
+ */
+export interface StatusChange {
+  id: string;
+  fromStatusId: string | null;
+  fromStatusName: string | null;
+  toStatusId: string;
+  toStatusName: string;
+  transitionedAt: string;
+  changedByUserId: string;
+  changedByUserName: string;
+  comments: string | null;
+}
+
+/**
+ * Response for ticket timeline
+ */
+export interface TicketTimelineResponse {
+  ticketId: string;
+  statusChanges: StatusChange[];
+}
+
+/**
+ * Linked ticket information
+ */
+export interface LinkedTicket {
+  linkId: string;
+  linkedTicketId: string;
+  linkedTicketDisplayId: string;
+  linkType: string;
+  summary: string | null;
+  ticketTypeId: string;
+  ticketTypeName: string;
+  formConfigurationId: string | null;
+  formName: string | null;
+  currentStatusId: string;
+  currentStatusName: string;
+  statusColor: string | null;
+  createdAt: string;
+}
+
+/**
+ * Response for linked tickets
+ */
+export interface LinkedTicketsResponse {
+  ticketId: string;
+  linkedTickets: LinkedTicket[];
+}
+
+/**
+ * Request payload for creating ticket link
+ */
+export interface CreateTicketLinkRequest {
+  linkedTicketId: string;
+  linkType?: string;
+}
+
+/**
+ * Response for creating ticket link
+ */
+export interface CreateTicketLinkResponse {
+  linkId: string;
+  message: string;
+}
+
+/**
+ * Response for deleting ticket link
+ */
+export interface DeleteTicketLinkResponse {
+  success: boolean;
+}
+
+/**
+ * Response for deleting media files
+ */
+export interface DeleteMediaFilesResponse {
+  deletedCount: number;
+  deletedFileIds: string[];
+  errors: string[];
+}
+
+/**
+ * Ticket summary property with location data
+ */
+export interface TicketSummaryLocationData {
+  locationId: string;
+  locationName: string;
+  locationCode: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * Ticket summary property dropdown value
+ */
+export interface TicketSummaryDropdownValue {
+  valueId: string;
+  value: string;
+  displayText: string;
+}
+
+/**
+ * Ticket summary property
+ */
+export interface TicketSummaryProperty {
+  fieldTemplateId: string;
+  fieldName: string;
+  displayName: string;
+  dataType: string;
+  value: string | null;
+  formattedValue: string | null;
+  isSystemField: boolean;
+  sortOrder: number;
+  dropdownValues: TicketSummaryDropdownValue[] | null;
+  locationData: TicketSummaryLocationData | null;
+}
+
+/**
+ * Current status for ticket summary
+ */
+export interface TicketSummaryCurrentStatus {
+  statusId: string;
+  statusName: string;
+  category: string;
+  color: string;
+  sortOrder: number;
+}
+
+/**
+ * Available transition for ticket summary
+ */
+export interface TicketSummaryTransition {
+  transitionId: string;
+  toStatusId: string;
+  toStatusName: string;
+  toStatusCategory: string;
+  toStatusColor: string;
+}
+
+/**
+ * Response for ticket summary
+ */
+export interface TicketSummaryResponse {
+  ticketId?: string;
+  ticketDisplayId?: string;
+  formName?: string;
+  formConfigurationId?: string | null;
+  ticketTypeId?: string;
+  ticketTypeName?: string;
+  currentStatus?: TicketSummaryCurrentStatus;
+  availableTransitions?: TicketSummaryTransition[];
+  properties?: TicketSummaryProperty[];
+  totalDuration?: string;
+  linkedTicketsCount?: number;
+  createdAt?: string;
+  createdBy?: string;
+  createdByFullName?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  updatedByFullName?: string;
+
+  assignedLocations?: AssignedLocation[];
+  assignedUsers?: AssignedUser[];
+}
+
+export class AssignedLocation {
+  locationId?: string;
+  locationName?: string;
+  locationCode?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export class AssignedUser {
+  userId?: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  email?: string;
+  profilePicture?: null | string;
+  jobTitle?: null | string;
+}

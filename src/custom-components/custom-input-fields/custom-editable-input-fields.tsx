@@ -256,7 +256,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
   };
 
   const validateFileSizes = (files: FileList | null): boolean => {
-    debugger;
+    ;
     if (!files || files.length === 0 || !maxFileSize) return true;
 
     const oversizedFiles: string[] = [];
@@ -303,7 +303,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
 
         // Upload file to storage
         const uploadResponse = await storageApi.uploadFile(file);
-        debugger;
+        ;
 
         // Collect uploaded file objects with isDeleted flag
         if (uploadResponse && uploadResponse.objectPath) {
@@ -463,7 +463,7 @@ export const CustomEditableInputFields: React.FC<CustomEditableInputFieldProps> 
                 //   }
                 //   if (option && value && typeof option === 'object' && typeof value === 'object')
                 //   {
-                //     debugger;
+                //     ;
                 //     return option.id === value.id;
                 //   }
                 //   return option === value || value === '' || !value;
