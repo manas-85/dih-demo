@@ -2510,7 +2510,7 @@ const Page = () => {
                             '&zoom=13&q=' +
                             associatedLocationDetail[0]?.latitude +
                             ',' +
-                            associatedLocationDetail[0]?.latitude
+                            associatedLocationDetail[0]?.longitude
                           }
                           style={{
                             width: '100%',
