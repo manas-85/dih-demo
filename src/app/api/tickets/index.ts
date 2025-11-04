@@ -16,6 +16,10 @@ import {
   LinkedTicketsResponse,
   CreateTicketLinkRequest,
   CreateTicketLinkResponse,
+  BulkCreateTicketLinksRequest,
+  BulkCreateTicketLinksResponse,
+  BulkDeleteTicketLinksRequest,
+  BulkDeleteTicketLinksResponse,
   DeleteTicketLinkResponse,
   DeleteMediaFilesResponse,
 } from '@/types/tickets';
@@ -533,6 +537,40 @@ class TicketsApi {
   }
 
   /**
+   * Create links between a parent ticket and multiple other tickets in a single request
+   * Supports partial success where some links may be created successfully while others fail
+   * @param {string} ticketId - Parent ticket identifier (Guid)
+   * @param {Object} request - The request payload
+   * @param {string[]} request.linkedTicketIds - List of ticket IDs to link (max 100, must be valid GUIDs, no duplicates, cannot link to itself)
+   * @param {string} [request.linkType] - Type of relationship (default: "relates_to"). Valid values: "relates_to", "blocks", "blocked_by", "duplicates", "parent_child", "depends_on"
+   * @returns {Promise<{ totalAttempted: number; successfulLinks: number; failedLinks: number; createdLinks: Array<{ linkId: string; linkedTicketId: string; linkedTicketDisplayId: string; linkType: string; createdAt: string }>; errors: Array<{ linkedTicketId: string; error: string }> }>}
+   */
+  async bulkCreateTicketLinks(ticketId: string, request: BulkCreateTicketLinksRequest): Promise<BulkCreateTicketLinksResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Bulk creating ticket links...', request.linkedTicketIds?.length ? `(${request.linkedTicketIds.length} tickets)` : '');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}/links`, true, apiVersion);
+
+        const data = await handleApiCall<BulkCreateTicketLinksResponse>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
    * Remove a link between tickets (soft delete)
    * @param {string} ticketId - Parent ticket identifier (Guid)
    * @param {string} linkId - Link identifier to delete (Guid)
@@ -553,6 +591,40 @@ class TicketsApi {
           axios.delete(apiURL, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Delete multiple ticket links in a single request (soft delete)
+   * Supports partial success where some links may be deleted successfully while others fail
+   * @param {string} ticketId - Ticket unique identifier (Guid)
+   * @param {Object} request - The request payload
+   * @param {string[]} request.linkIds - List of link IDs to delete (max 100, must be valid GUIDs, no duplicates)
+   * @returns {Promise<{ totalAttempted: number; successfulDeletions: number; failedDeletions: number; deletedLinks: Array<{ linkId: string; deletedAt: string }>; errors: Array<{ linkId: string; error: string }> }>}
+   */
+  async bulkDeleteTicketLinks(ticketId: string, request: BulkDeleteTicketLinksRequest): Promise<BulkDeleteTicketLinksResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Bulk deleting ticket links...', request.linkIds?.length ? `(${request.linkIds.length} links)` : '');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}/links`, false, apiVersion);
+
+        const data = await handleApiCall<BulkDeleteTicketLinksResponse>(() =>
+          axios.delete(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            data: request,
           })
         );
 

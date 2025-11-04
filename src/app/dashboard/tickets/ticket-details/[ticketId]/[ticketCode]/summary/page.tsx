@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
+import React, { useState, useEffect, useRef, ChangeEvent, useCallback } from 'react';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -116,9 +116,14 @@ import {
   TicketSummaryProperty,
   StatusChange,
   AssignedLocation,
+  GetTicketsGridRequest,
+  GetTicketsGridResponse,
+  TicketDatum,
 } from '@/types/tickets';
 import { DefaultFieldIds } from '@/app/dashboard/tickets/ticket-listings/listing/create-ticket/types/ticket-creation.types';
 import { googleMapConfig } from '@/config';
+import { HttpStatusCode } from 'axios';
+import { error } from 'console';
 
 type TimelineItemType = {
   id: number;
@@ -136,6 +141,45 @@ type TimelineItemProps = {
 };
 
 // --------------------------------------------------- Preventive Maintenance -----------------------------------------------------
+
+/**
+ * Custom debounced callback hook
+ * @param callback - Function to debounce
+ * @param delay - Delay in milliseconds
+ */
+const useDebouncedCallback = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const callbackRef = useRef(callback);
+
+  // Update callback ref when callback changes
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  const debouncedCallback = useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    },
+    [delay]
+  );
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
+  return debouncedCallback;
+};
 
 const googleMapsAPIKey = googleMapConfig.apiKey;
 
@@ -797,11 +841,14 @@ const Page = () => {
   const [expandedPanel1, setExpandedPanel1] = useState<boolean>(true);
   const [expandedPanel2, setExpandedPanel2] = useState<boolean>(true);
   const [rowAssetSelectionModel, setRowAssetSelectionModel] = React.useState<boolean>(false);
-  const [expandedPanel3, setExpandedPanel3] = useState<boolean>(false);
-  const [expandedPanel4, setExpandedPanel4] = useState<boolean>(false);
+  const [expandedPanel3, setExpandedPanel3] = useState<boolean>(true);
+  const [expandedPanel4, setExpandedPanel4] = useState<boolean>(true);
   const [rowMoveRequestSelectionModel, setRowMoveRequestSelectionModel] = React.useState<boolean>(false);
   const [expandedPanel5, setExpandedPanel5] = useState<boolean>(false);
   const [rowTicketSelectionModel, setRowTicketSelectionModel] = React.useState<boolean>(false);
+  const [selectedLinkedTicketRows, setSelectedLinkedTicketRows] = React.useState<any[]>([]);
+  const [unlinkDialogOpen, setUnlinkDialogOpen] = React.useState<boolean>(false);
+  const [isUnlinking, setIsUnlinking] = React.useState<boolean>(false);
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
   const ticketStatus = localStorage.getItem('TicketStatus') || '';
@@ -865,6 +912,25 @@ const Page = () => {
 
   const workflowType = localStorage.getItem('workFlow') || '';
   const [isWorkflowType, setWorkflowType] = useState<string>(workflowType);
+
+  // -------------------- Link Tickets Drawer State Variables --------------------
+  const [drawerTicketsData, setDrawerTicketsData] = useState<TicketDatum[]>([]);
+  const [isLoadingDrawerTickets, setIsLoadingDrawerTickets] = useState<boolean>(false);
+  const [drawerTicketsError, setDrawerTicketsError] = useState<string | null>(null);
+  const [drawerSearchQuery, setDrawerSearchQuery] = useState<string>('');
+  const [drawerPaginationModel, setDrawerPaginationModel] = useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 25,
+  });
+  const [drawerTotalCount, setDrawerTotalCount] = useState(0);
+  const [isLinking, setIsLinking] = useState<boolean>(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  /**
+   * Persistent selection state - stores actual ticket IDs (not row indices)
+   * This persists across pagination, search, and data refreshes
+   */
+  const [selectedTicketIds, setSelectedTicketIds] = useState<Set<string>>(new Set());
 
   let locResult: string[] = [];
   const lochasComma = ADproperties1[1].value.indexOf(',') > -1;
@@ -958,6 +1024,109 @@ const Page = () => {
     });
   };
 
+  /**
+   * Transform linked tickets API response to DataGrid row format
+   * @param linkedTicketsResponse - The linked tickets response from API
+   */
+  const transformLinkedTicketsToRows = (linkedTicketsResponse: LinkedTicketsResponse | null) => {
+    debugger;
+    if (!linkedTicketsResponse || !linkedTicketsResponse.linkedTickets || linkedTicketsResponse.linkedTickets.length === 0) {
+      return [];
+    }
+
+    return linkedTicketsResponse.linkedTickets.map((ticket, index) => ({
+      id: index,
+      linkId: ticket.linkId, // Include linkId for unlinking
+      ticketId: ticket.linkedTicketId,
+      ticket: ticket.linkedTicketDisplayId,
+      location: '', // Location data not available in linked tickets response
+      ticketForm: ticket.formName || 'N/A',
+      ticketTypeName: ticket.ticketTypeName,
+      status: ticket.currentStatusName,
+      statusBgOpacity: 0.2,
+      statusColor: ticket.statusColor || '#6366F1',
+      summary: ticket.summary,
+    }));
+  };
+
+  /**
+   * Convert selected ticket IDs to row indices for the current page
+   * This syncs persistent selection state with DataGrid's row selection model
+   * @param tickets - Current page tickets
+   * @param selectedIds - Set of selected ticket IDs
+   * @returns Array of row indices to select
+   */
+  const convertTicketIdsToRowIndices = useCallback((tickets: TicketDatum[], selectedIds: Set<string>): number[] => {
+    const indices: number[] = [];
+    tickets.forEach((ticket, index) => {
+      if (ticket.id && selectedIds.has(ticket.id)) {
+        indices.push(index);
+      }
+    });
+    return indices;
+  }, []);
+
+  /**
+   * Convert row indices to ticket IDs for persistence
+   * @param tickets - Current page tickets
+   * @param rowIndices - Selected row indices from DataGrid
+   * @returns Array of ticket IDs
+   */
+  const convertRowIndicesToTicketIds = useCallback((tickets: TicketDatum[], rowIndices: number[]): string[] => {
+    const ticketIds: string[] = [];
+    rowIndices.forEach(index => {
+      const ticket = tickets[index];
+      if (ticket?.id) {
+        ticketIds.push(ticket.id);
+      }
+    });
+    return ticketIds;
+  }, []);
+
+  /**
+   * Transform drawer tickets data (from getTicketsGrid) to DataGrid row format
+   * @param tickets - Array of tickets from getTicketsGrid API
+   */
+  const transformDrawerTicketsToRows = (tickets: TicketDatum[]) => {
+    return tickets.map((ticket, index) => {
+      // Parse locations JSON string to extract location label
+      let locationLabel = '';
+      if (ticket.locations) {
+        try {
+          const locationsArray = JSON.parse(ticket.locations);
+          if (Array.isArray(locationsArray) && locationsArray.length > 0) {
+            locationLabel = locationsArray[0]?.label || '';
+          }
+        } catch (error) {
+          console.error('Error parsing locations:', error);
+          locationLabel = '';
+        }
+      }
+
+      return {
+        id: index,
+        ticketId: ticket.id || '',
+        ticket: ticket.ticketId || 'N/A',
+        location: locationLabel,
+        locationId: ticket.locations
+          ? (() => {
+              try {
+                const locationsArray = JSON.parse(ticket.locations);
+                return Array.isArray(locationsArray) && locationsArray.length > 0 ? locationsArray[0]?.value || '' : '';
+              } catch {
+                return '';
+              }
+            })()
+          : '',
+        ticketForm: ticket.summary || 'N/A',
+        ticketTypeName: ticket.ticketTypeName || 'N/A',
+        status: ticket.currentStatusName || 'N/A',
+        statusBgOpacity: 0.2,
+        statusColor: '#6366F1',
+      };
+    });
+  };
+
   const handleStatusChange = async (statusId: string, statusName: string) => {
     try {
       const request: ChangeTicketStatusRequest = {
@@ -981,6 +1150,245 @@ const Page = () => {
     } catch (error) {
       console.error('Error changing ticket status:', error);
       showSnackbar('error', 'Failed to change ticket status');
+    }
+  };
+
+  /**
+   * Fetch tickets for the linking drawer
+   * @param searchQuery - Optional search query
+   * @param page - Page number (0-indexed)
+   * @param pageSize - Number of items per page
+   */
+  const fetchDrawerTickets = useCallback(
+    async (searchQuery?: string, page: number = 0, pageSize: number = 25) => {
+      try {
+        // Cancel previous request if exists
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
+
+        // Create new abort controller
+        const currentController = new AbortController();
+        abortControllerRef.current = currentController;
+
+        setIsLoadingDrawerTickets(true);
+        setDrawerTicketsError(null);
+
+        const request: GetTicketsGridRequest = {
+          globalSearch: searchQuery || undefined,
+        };
+
+        console.log('🔍 Fetching drawer tickets with:', { searchQuery, page, pageSize });
+
+        const response = await ticketsApi.getTicketsGrid(request);
+
+        // Only update state if this request wasn't cancelled
+        if (!currentController.signal.aborted) {
+          // Filter out the current ticket from the results
+          const filteredTickets = (response.data || []).filter(ticket => ticket.id !== currentTicketId);
+          setDrawerTicketsData(filteredTickets);
+          setDrawerTotalCount(filteredTickets.length);
+          setIsLoadingDrawerTickets(false);
+
+          console.log('✅ Drawer tickets fetched:', filteredTickets.length, 'tickets');
+        }
+      } catch (error: any) {
+        if (error.name !== 'AbortError' && !abortControllerRef.current?.signal.aborted) {
+          console.error('Error fetching drawer tickets:', error);
+          setDrawerTicketsError(error.message || 'Failed to load tickets');
+          setIsLoadingDrawerTickets(false);
+          showSnackbar('error', 'Failed to load tickets for linking');
+        }
+      }
+    },
+    [currentTicketId, showSnackbar]
+  );
+
+  /**
+   * Debounced search handler for drawer tickets
+   */
+  const debouncedDrawerSearch = useDebouncedCallback((query: string) => {
+    setDrawerSearchQuery(query);
+    // Reset to first page when searching
+    setDrawerPaginationModel({ page: 0, pageSize: drawerPaginationModel.pageSize });
+    fetchDrawerTickets(query, 0, drawerPaginationModel.pageSize);
+  }, 400);
+
+  /**
+   * Handle pagination model change
+   */
+  const handleDrawerPaginationChange = useCallback(
+    (newModel: GridPaginationModel) => {
+      console.log('📄 Pagination changed:', newModel);
+      setDrawerPaginationModel(newModel);
+      // Fetch new page with current search query
+      fetchDrawerTickets(drawerSearchQuery, newModel.page, newModel.pageSize);
+    },
+    [drawerSearchQuery, fetchDrawerTickets]
+  );
+
+  // Helper function to extract error message from error object
+  const extractErrorMessage = (error: any): string => {
+    const errorData = error?.error || error?.message;
+
+    if (errorData?.errors && Array.isArray(errorData.errors)) {
+      return errorData.errors.join(', ');
+    }
+    if (errorData?.message) {
+      return errorData.message;
+    }
+    if (typeof errorData === 'string') {
+      return errorData;
+    }
+    if (typeof errorData?.error === 'string') {
+      return errorData.error;
+    }
+
+    return 'Unknown error occurred';
+  };
+
+  /**
+   * Handle linking selected tickets
+   * Uses persistent ticket IDs from selectedTicketIds state
+   */
+  const handleLinkTickets = async () => {
+    if (selectedTicketIds.size === 0) return;
+
+    setIsLinking(true);
+
+    try {
+      // Convert Set to Array for bulk operation
+      const ticketIdsToLink = Array.from(selectedTicketIds);
+
+      console.log('🔗 Linking tickets:', ticketIdsToLink);
+
+      // Bulk link all selected tickets in a single request
+      const response = await ticketsApi.bulkCreateTicketLinks(currentTicketId, {
+        linkedTicketIds: ticketIdsToLink,
+      });
+
+      // Handle partial success scenarios
+      if (response.successfulLinks > 0) {
+        if (response.failedLinks > 0) {
+          // Partial success - some succeeded, some failed
+          const errorMessages = response.errors?.length > 0 ? `: ${response.errors.map(e => e.error).join(', ')}` : '';
+          showSnackbar(
+            'warning',
+            `${response.successfulLinks} ticket(s) linked successfully, ${response.failedLinks} ticket(s) failed to link${errorMessages}`
+          );
+        } else {
+          // All succeeded
+          showSnackbar('success', `${response.successfulLinks} ticket(s) linked successfully`);
+        }
+      } else if (response.failedLinks > 0) {
+        // All failed
+        const errorMessages = response.errors?.length > 0 ? response.errors.map(e => e.error).join(', ') : 'Failed to link tickets';
+        showSnackbar('error', `Failed to link tickets: ${errorMessages}`);
+      }
+
+      // Refresh linked tickets data
+      try {
+        const updatedLinkedTickets = await ticketsApi.getLinkedTickets(currentTicketId);
+        setLinkedTickets(updatedLinkedTickets);
+      } catch (refreshError) {
+        console.info(refreshError);
+        const statusCode = refreshError?.status;
+        const errorMessage = extractErrorMessage(refreshError);
+
+        if (statusCode == HttpStatusCode.BadRequest) {
+          console.log(refreshError);
+          showSnackbar('error', errorMessage);
+        } else {
+          showSnackbar('warning', errorMessage);
+        }
+        // console.error('Error refreshing linked tickets:', refreshError);
+        // Don't show error to user as linking was successful
+      }
+
+      // Close drawer and reset state
+      setOpenLink(false);
+      // Clear persistent selection
+      setSelectedTicketIds(new Set());
+      clearSelectionClose();
+    } catch (error: any) {
+      console.error('Error linking tickets:', error);
+      showSnackbar('error', error.message || 'Failed to link ticket(s)');
+    } finally {
+      setIsLinking(false);
+    }
+  };
+
+  /**
+   * Handle unlinking selected linked tickets
+   * Opens confirmation dialog before proceeding with deletion
+   */
+  const handleUnlinkTickets = async () => {
+    if (selectedLinkedTicketRows.length === 0) return;
+
+    setIsUnlinking(true);
+
+    try {
+      // Extract linkIds from selected rows
+      const linkIdsToDelete = selectedLinkedTicketRows.map(row => row.linkId).filter(Boolean);
+
+      if (linkIdsToDelete.length === 0) {
+        showSnackbar('error', 'No valid links found to unlink');
+        return;
+      }
+
+      console.log('🔓 Unlinking tickets:', linkIdsToDelete);
+
+      // Bulk delete all selected links in a single request
+      const response = await ticketsApi.bulkDeleteTicketLinks(currentTicketId, {
+        linkIds: linkIdsToDelete,
+      });
+
+      // Handle partial success scenarios
+      if (response.successfulDeletions > 0) {
+        if (response.failedDeletions > 0) {
+          // Partial success - some succeeded, some failed
+          const errorMessages = response.errors?.length > 0 ? `: ${response.errors.map(e => e.error).join(', ')}` : '';
+          showSnackbar(
+            'warning',
+            `${response.successfulDeletions} ticket(s) unlinked successfully, ${response.failedDeletions} ticket(s) failed to unlink${errorMessages}`
+          );
+        } else {
+          // All succeeded
+          showSnackbar('success', `${response.successfulDeletions} ticket(s) unlinked successfully`);
+        }
+      } else if (response.failedDeletions > 0) {
+        // All failed
+        const errorMessages = response.errors?.length > 0 ? response.errors.map(e => e.error).join(', ') : 'Failed to unlink tickets';
+        showSnackbar('error', `Failed to unlink tickets: ${errorMessages}`);
+      }
+
+      // Refresh linked tickets data
+      try {
+        const updatedLinkedTickets = await ticketsApi.getLinkedTickets(currentTicketId);
+        setLinkedTickets(updatedLinkedTickets);
+      } catch (refreshError) {
+        console.info(refreshError);
+        const statusCode = refreshError?.status;
+        const errorMessage = extractErrorMessage(refreshError);
+
+        if (statusCode == HttpStatusCode.BadRequest) {
+          console.log(refreshError);
+          showSnackbar('error', errorMessage);
+        } else {
+          showSnackbar('warning', errorMessage);
+        }
+      }
+
+      // Close dialog and reset state
+      setUnlinkDialogOpen(false);
+      setSelectedLinkedTicketRows([]);
+      setRowTicketSelectionModel(false);
+    } catch (error: any) {
+      console.error('Error unlinking tickets:', error);
+      const errorMessage = extractErrorMessage(error);
+      showSnackbar('error', errorMessage || 'Failed to unlink ticket(s)');
+    } finally {
+      setIsUnlinking(false);
     }
   };
 
@@ -1048,6 +1456,7 @@ const Page = () => {
 
   const clearSelectionClose = () => {
     setSelectedRows([]);
+    setSelectedTicketIds(new Set()); // Clear persistent selection
     setShowAllRows(true);
     setRowDrawerSelectionModel(false);
     setAllRowDrawerSelection(false);
@@ -1065,10 +1474,61 @@ const Page = () => {
     handleClose();
   };
 
+  // -------------------- Effects for Link Tickets Drawer --------------------
+
+  /**
+   * Load tickets when the drawer opens
+   */
+  useEffect(() => {
+    if (openLink && linkDrawerText === 'Link Tickets') {
+      fetchDrawerTickets();
+    }
+  }, [openLink, linkDrawerText, fetchDrawerTickets]);
+
+  /**
+   * Sync DataGrid row selection with persistent ticket IDs
+   * This runs whenever drawer data changes (pagination, search, refresh)
+   * Ensures selected rows remain highlighted across page changes
+   */
+  useEffect(() => {
+    if (linkDrawerText === 'Link Tickets' && drawerTicketsData.length > 0) {
+      // Convert persistent ticket IDs to row indices for current page
+      const rowIndices = convertTicketIdsToRowIndices(drawerTicketsData, selectedTicketIds);
+
+      console.log('🔄 Syncing selection:', {
+        persistentIds: Array.from(selectedTicketIds),
+        currentPageRows: rowIndices,
+      });
+
+      // Update DataGrid row selection model
+      setSelectedRows(rowIndices);
+    }
+  }, [drawerTicketsData, selectedTicketIds, linkDrawerText, convertTicketIdsToRowIndices]);
+
+  /**
+   * Cleanup abort controller on unmount
+   */
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
   // ----------------------------------------------------Handle Functions---------------------------------------------
 
   const handleDrawerClose = () => {
     setDraweropen(false);
+  };
+
+  const handleCloseLinkDrawer = () => {
+    setOpenLink(false);
+    setDrawerSearchQuery('');
+    setDrawerTicketsData([]);
+    setDrawerTicketsError(null);
+    setSelectedTicketIds(new Set()); // Clear persistent selection
+    clearSelectionClose();
   };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -1116,7 +1576,7 @@ const Page = () => {
     setOpen(true);
   };
 
-  const handleCloseDrawer = () => {
+  const handleCloseMapDialog = () => {
     setOpen(false);
     setOpenLink(false);
   };
@@ -1525,7 +1985,13 @@ const Page = () => {
                 },
               }}
             >
-              <Link onClick={LinkedTicketsDetailsDialog.handleOpen}>{params.value}</Link>
+              <Link
+                href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${params.value}/summary`}
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                {params.value}
+              </Link>
             </Box>
           )}
         </>
@@ -1550,11 +2016,39 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
+      renderCell: (params: any) => (
+        <>
+          {loading ? (
+            <Skeleton width={130} />
+          ) : params.value ? (
+            <Box
+              sx={{
+                '& a': {
+                  color: 'text.primary',
+                  textDecoration: 'none',
+                  fontWeight: '500',
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  },
+                },
+              }}
+            >
+              <Link href={`${paths.dashboard.locations.index}/${params.row.locationId || params.value}`} target='_blank' rel='noopener noreferrer'>
+                {params.value}
+              </Link>
+            </Box>
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              N/A
+            </Typography>
+          )}
+        </>
+      ),
     },
     {
-      field: 'ticketForm',
-      headerName: 'Workflow',
+      field: 'ticketTypeName',
+      headerName: 'Ticket Type',
       minWidth: 160,
       flex: 0.5,
       display: 'flex',
@@ -1565,13 +2059,34 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                WORKFLOW
+                TICKET TYPE
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
+      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
+    },
+    {
+      field: 'ticketForm',
+      headerName: 'Ticket Form',
+      minWidth: 160,
+      flex: 0.5,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={150} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                TICKET FORM
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
     },
     {
       field: 'status',
@@ -2184,18 +2699,18 @@ const Page = () => {
                                         <Typography
                                           variant='caption'
                                           sx={{
-                                            color: theme.palette.mode === 'dark' ? 'inherit' : theme.palette[statusPillColor].main,
+                                            color: theme.palette.mode === 'dark' ? 'inherit' : '#FFFFFF',
                                           }}
                                         >
-                                          {ticketSummary?.currentStatus?.category}
+                                          {ticketSummary?.currentStatus?.statusName}
                                         </Typography>
                                       }
                                       size='small'
                                       sx={{
                                         backgroundColor:
                                           theme.palette.mode === 'dark'
-                                            ? convertHexToRGBA(theme.palette[statusPillColor].main, 0.3)
-                                            : convertHexToRGBA(theme.palette[statusPillColor].main, 0.1),
+                                            ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.4)
+                                            : convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.2),
                                       }}
                                     />
                                   </>
@@ -2210,10 +2725,10 @@ const Page = () => {
                                   <Typography
                                     variant='caption'
                                     sx={{
-                                      color: theme.palette.mode === 'dark' ? 'inherit' : theme.palette[statusPillColor].main,
+                                      color: theme.palette.mode === 'dark' ? 'inherit' : ticketSummary?.currentStatus?.color,
                                     }}
                                   >
-                                    {ticketSummary?.currentStatus?.category}
+                                    {ticketSummary?.currentStatus?.statusName}
                                   </Typography>
                                 }
                                 size='small'
@@ -2510,7 +3025,7 @@ const Page = () => {
                             '&zoom=13&q=' +
                             associatedLocationDetail[0]?.latitude +
                             ',' +
-                            associatedLocationDetail[0]?.latitude
+                            associatedLocationDetail[0]?.longitude
                           }
                           style={{
                             width: '100%',
@@ -3040,106 +3555,125 @@ const Page = () => {
                 </Card>
               )}
               {/* // --------------------------------------------- Linked Tickets ------------------------------------------------ */}
-              {isWorkflowType === 'Preventive Maintenance' && (
-                <Card>
-                  <Accordion
-                    expanded={expandedPanel4 === true}
-                    // onChange={handleChange('panel4')}
+
+              <Card>
+                <Accordion
+                  expanded={expandedPanel4 === true}
+                  // onChange={handleChange('panel4')}
+                  sx={{
+                    borderRadius: '10px !important',
+                  }}
+                >
+                  <AccordionSummary
+                    aria-controls='panel1d-content'
+                    id='panel1d-header'
                     sx={{
-                      borderRadius: '10px !important',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      height: '70px',
+                      pr: 3,
+                      cursor: 'default !important',
                     }}
                   >
-                    <AccordionSummary
-                      aria-controls='panel1d-content'
-                      id='panel1d-header'
-                      sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        height: '70px',
-                        pr: 3,
-                        cursor: 'default !important',
-                      }}
-                    >
-                      <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
-                        <Stack direction='row' alignItems='center' gap={1}>
-                          <IconButton
-                            onClick={() => {
-                              if (expandedPanel4 === true) {
-                                setExpandedPanel4(false);
-                              } else {
-                                setExpandedPanel4(true);
-                              }
-                            }}
-                          >
-                            <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
-                              <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
-                            </SvgIcon>
-                          </IconButton>
-                          <Typography variant='h6'>Linked Tickets</Typography>
-                          <Chip
-                            label={
-                              <Typography
-                                variant='subtitle2'
-                                sx={{
-                                  color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
-                                }}
-                              >
-                                {linkedTicketsrows.length}
-                              </Typography>
+                    <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
+                      <Stack direction='row' alignItems='center' gap={1}>
+                        <IconButton
+                          onClick={() => {
+                            if (expandedPanel4 === true) {
+                              setExpandedPanel4(false);
+                            } else {
+                              setExpandedPanel4(true);
                             }
-                            size='small'
-                            sx={{
-                              backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
-                            }}
-                          />
-                        </Stack>
-
-                        <Stack direction='row' alignItems='center' gap={2}>
-                          {expandedPanel4 && (
-                            <>
-                              {rowTicketSelectionModel && (
-                                <Button
-                                  variant='text'
-                                  color='inherit'
-                                  startIcon={
-                                    <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                      <FontAwesomeIcon icon={faLinkSlash} />
-                                    </SvgIcon>
-                                  }
-                                >
-                                  Unlink
-                                </Button>
-                              )}
-                            </>
-                          )}
-                          <Button
-                            startIcon={
-                              <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                <FontAwesomeIcon icon={faPlus} />
-                              </SvgIcon>
-                            }
-                            variant='outlined'
-                            onClick={() => {
-                              setOpenLink(true);
-                              setLinkDrawerText('Link Tickets');
-                              setDrawerColumn(linkedTicketsColumns);
-                              setDrawerRow(maintenanceType);
-                            }}
-                          >
-                            Link Tickets
-                          </Button>
-                        </Stack>
+                          }}
+                        >
+                          <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
+                            <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
+                          </SvgIcon>
+                        </IconButton>
+                        <Typography variant='h6'>Linked Tickets</Typography>
+                        <Chip
+                          label={
+                            <Typography
+                              variant='subtitle2'
+                              sx={{
+                                color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
+                              }}
+                            >
+                              {linkedTickets?.linkedTickets?.length || 0}
+                            </Typography>
+                          }
+                          size='small'
+                          sx={{
+                            backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
+                          }}
+                        />
                       </Stack>
-                    </AccordionSummary>
-                    <AccordionDetails sx={{ padding: '0px !important' }}>
-                      <div
-                        style={{
-                          maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 645px)',
+
+                      {/* {JSON.stringify(linkedTickets)} */}
+
+                      <Stack direction='row' alignItems='center' gap={2}>
+                        {expandedPanel4 && (
+                          <>
+                            {rowTicketSelectionModel && (
+                              <Button
+                                variant='text'
+                                color='inherit'
+                                startIcon={
+                                  <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                    <FontAwesomeIcon icon={faLinkSlash} />
+                                  </SvgIcon>
+                                }
+                                onClick={() => setUnlinkDialogOpen(true)}
+                              >
+                                Unlink
+                              </Button>
+                            )}
+                          </>
+                        )}
+                        <Button
+                          startIcon={
+                            <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                              <FontAwesomeIcon icon={faPlus} />
+                            </SvgIcon>
+                          }
+                          variant='outlined'
+                          onClick={() => {
+                            setOpenLink(true);
+                            setLinkDrawerText('Link Tickets');
+                            setDrawerColumn(linkedTicketsColumns);
+                            setDrawerRow(maintenanceType);
+                          }}
+                        >
+                          Link Tickets
+                        </Button>
+                      </Stack>
+                    </Stack>
+                  </AccordionSummary>
+                  <AccordionDetails sx={{ padding: '0px !important' }}>
+                    {transformLinkedTicketsToRows(linkedTickets).length === 0 ? (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          minHeight: '200px',
+                          padding: 3,
                         }}
                       >
+                        <Typography variant='body2' color='text.secondary'>
+                          No linked tickets available at this moment.
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <div
+                        style={{
+                          maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 0px)',
+                        }}
+                      >
+                        {/* {JSON.stringify(transformLinkedTicketsToRows(linkedTickets))} */}
                         <StyledDataGrid
-                          rows={linkedTicketsrows}
+                          rows={transformLinkedTicketsToRows(linkedTickets)}
                           columns={linkedTicketsColumns}
                           sx={dataGridStylesListView}
                           density={density}
@@ -3164,39 +3698,26 @@ const Page = () => {
                           onRowSelectionModelChange={(newRowSelectionModel: any) => {
                             if (newRowSelectionModel.length > 0) {
                               setRowTicketSelectionModel(true); // Set to true when one or more checkboxes are selected
+
+                              // Store full row data for selected rows (including linkId)
+                              const linkedTicketsRows = transformLinkedTicketsToRows(linkedTickets);
+                              const selectedRows = newRowSelectionModel.map((rowId: number) => linkedTicketsRows[rowId]).filter(Boolean);
+                              setSelectedLinkedTicketRows(selectedRows);
+
+                              console.log('Selected linked ticket rows:', selectedRows);
                             } else {
                               setRowTicketSelectionModel(false); // Set to false when no checkbox is selected
+                              setSelectedLinkedTicketRows([]);
                             }
 
                             console.log('rowTicketSelectionModel: ', rowTicketSelectionModel);
                           }}
                         />
                       </div>
-                      {/* <Button
-                      startIcon={
-                        <SvgIcon
-                          fontSize="small"
-                          sx={{ width: '16px' }}
-                        >
-                          <FontAwesomeIcon icon={faPlus} />
-                        </SvgIcon>
-                      }
-                      variant="text"
-                      size="small"
-                      sx={{ color: 'text.secondary', margin: '8px 8px' }}
-                      onClick={() => {
-                        setOpenLink(true);
-                        setLinkDrawerText('Link Tickets');
-                        setDrawerColumn(linkedTicketsColumns);
-                        setDrawerRow(linkedTicketsrows);
-                      }}
-                    >
-                      Link Tickets
-                    </Button> */}
-                    </AccordionDetails>
-                  </Accordion>
-                </Card>
-              )}
+                    )}
+                  </AccordionDetails>
+                </Accordion>
+              </Card>
             </Stack>
           </Scrollbar>
         </Grid>
@@ -3924,7 +4445,7 @@ const Page = () => {
       />
       <CustomDrawer
         isOpen={open}
-        onClose={handleCloseDrawer}
+        onClose={handleCloseMapDialog}
         title='Tickets'
         subTitle={isTicketID}
         contentPadding={0}
@@ -3958,7 +4479,7 @@ const Page = () => {
 
       <CustomDrawer
         isOpen={openLink}
-        onClose={handleCloseDrawer}
+        onClose={handleCloseLinkDrawer}
         title={isTicketID}
         subTitle={linkDrawerText}
         contentPadding={0}
@@ -3976,17 +4497,23 @@ const Page = () => {
               Cancel
             </Button>
             <Button
-              disabled={selectedRows?.length < 1}
+              disabled={(linkDrawerText === 'Link Tickets' ? selectedTicketIds.size < 1 : selectedRows?.length < 1) || isLinking}
               variant='contained'
               onClick={() => {
-                if (linkDrawerText === 'Link Tickets') showSnackbar('success', 'Ticket(s) Linked Successfully');
-                else if (linkDrawerText === 'Link Assets') showSnackbar('success', 'Asset(s) Linked Successfully');
-                else if (linkDrawerText === 'Link Move Requests') showSnackbar('success', 'Move Request(s) Linked Successfully');
-                clearSelectionClose();
-                setOpenLink(false);
+                if (linkDrawerText === 'Link Tickets') {
+                  handleLinkTickets();
+                } else if (linkDrawerText === 'Link Assets') {
+                  showSnackbar('success', 'Asset(s) Linked Successfully');
+                  clearSelectionClose();
+                  setOpenLink(false);
+                } else if (linkDrawerText === 'Link Move Requests') {
+                  showSnackbar('success', 'Move Request(s) Linked Successfully');
+                  clearSelectionClose();
+                  setOpenLink(false);
+                }
               }}
             >
-              Link
+              {isLinking ? 'Linking...' : 'Link'}
             </Button>
           </Stack>
         }
@@ -4046,29 +4573,30 @@ const Page = () => {
               }}
             >
               <StyledDataGrid
-                // rows={linkedTicketsrows}
-                columns={drawerColumn}
-                rows={showAllRows ? drawerRow : drawerRow.filter(row => selectedRows.includes(row.id))}
+                loading={isLoadingDrawerTickets}
+                columns={linkDrawerText === 'Link Tickets' ? linkedTicketsColumns : drawerColumn}
+                rows={
+                  linkDrawerText === 'Link Tickets'
+                    ? showAllRows
+                      ? transformDrawerTicketsToRows(drawerTicketsData)
+                      : transformDrawerTicketsToRows(drawerTicketsData).filter(row => selectedRows.includes(row.id))
+                    : showAllRows
+                      ? drawerRow
+                      : drawerRow.filter(row => selectedRows.includes(row.id))
+                }
                 sx={dataGridStylesListView}
                 density={density}
                 onDensityChange={newDensity => setDensity(newDensity)}
                 pagination={true}
+                paginationMode='client'
                 pageSizeOptions={[25, 50, 100]}
+                paginationModel={drawerPaginationModel}
+                onPaginationModelChange={handleDrawerPaginationChange}
                 checkboxSelection
                 disableRowSelectionOnClick
                 disableAggregation
                 disableRowGrouping
                 disableVirtualization
-                // hideFooterRowCount
-                // hideFooter
-                // hideFooterSelectedRowCount
-                initialState={{
-                  pagination: {
-                    paginationModel: {
-                      pageSize: 100,
-                    },
-                  },
-                }}
                 slots={{
                   toolbar: CustomToolbar,
                   noRowsOverlay: CustomNoRowsOverlay,
@@ -4086,13 +4614,13 @@ const Page = () => {
                     setFilterButtonEl,
                     setColumnsButtonEl,
                     setFilterActive,
-                    loadingState: loading,
+                    loadingState: isLoadingDrawerTickets,
                     showCreateButton: false,
                     RowSelectionModel: rowDrawerSelectionModel,
                     onAllRowSelection: allRowDrawerSelection,
                     allRowSelectionText: (
                       <>
-                        All <strong>{selectedRows?.length}</strong> locations on this page are selected.
+                        All <strong>{selectedRows?.length}</strong> tickets on this page are selected.
                       </>
                     ),
                     allRowSelectionButtonText: allRowSelectionButtonText,
@@ -4109,8 +4637,14 @@ const Page = () => {
                     showDensitySelector: false,
                     showCustomMenuButtonOnClick: true,
                     showFilterButton: false,
+                    showSearchBar: linkDrawerText === 'Link Tickets',
+                    searchValue: drawerSearchQuery,
+                    onSearchChange: (value: string) => {
+                      debouncedDrawerSearch(value);
+                    },
+                    searchPlaceholder: 'Search tickets...',
                     onClickCustomMenuButtonProps: {
-                      buttonText: `${selectedRows?.length} Selected`,
+                      buttonText: linkDrawerText === 'Link Tickets' ? `${selectedTicketIds.size} Selected` : `${selectedRows?.length} Selected`,
                       endIcon: faAngleDown,
                       buttonColor: 'inherit',
                       buttonVariant: 'text',
@@ -4140,17 +4674,31 @@ const Page = () => {
                 }}
                 rowSelectionModel={selectedRows}
                 onRowSelectionModelChange={(newRowSelectionModel: any) => {
+                  // Update UI state
                   if (newRowSelectionModel.length === 0) {
                     setCheckboxSelectionVisibleOnly(true);
                   }
                   {
                     newRowSelectionModel.length > 0 ? setRowDrawerSelectionModel(true) : setRowDrawerSelectionModel(false);
                   }
-                  checkboxSelectionVisibleOnly && newRowSelectionModel.length >= paginationModel.pageSize
+                  checkboxSelectionVisibleOnly && newRowSelectionModel.length >= drawerPaginationModel.pageSize
                     ? setAllRowDrawerSelection(true)
                     : setAllRowDrawerSelection(false);
 
+                  // Update row indices for current page
                   setSelectedRows(newRowSelectionModel);
+
+                  // Update persistent selection with ticket IDs
+                  if (linkDrawerText === 'Link Tickets') {
+                    const ticketIds = convertRowIndicesToTicketIds(drawerTicketsData, newRowSelectionModel);
+
+                    console.log('✅ Selection changed:', {
+                      rowIndices: newRowSelectionModel,
+                      ticketIds: ticketIds,
+                    });
+
+                    setSelectedTicketIds(new Set(ticketIds));
+                  }
                 }}
               />
             </div>
@@ -4177,6 +4725,23 @@ const Page = () => {
         }}
       />
 
+      <CustomDialog
+        isOpen={unlinkDialogOpen}
+        onClose={() => !isUnlinking && setUnlinkDialogOpen(false)}
+        icon={faSquareExclamation}
+        iconBackgroundColor='warning.main'
+        title={'Unlink Tickets'}
+        content={`Are you sure you want to unlink ${selectedLinkedTicketRows.length} selected ticket${selectedLinkedTicketRows.length > 1 ? 's' : ''}?`}
+        button1Text={'No'}
+        button2Text={isUnlinking ? 'Unlinking...' : 'Yes'}
+        button1Disabled={isUnlinking}
+        button2Disabled={isUnlinking}
+        Button1={() => {
+          setUnlinkDialogOpen(false);
+        }}
+        Button2={handleUnlinkTickets}
+      />
+
       <Menu
         id='basic-menu'
         anchorEl={ChipanchorEl}
@@ -4186,23 +4751,17 @@ const Page = () => {
           'aria-labelledby': 'basic-button',
         }}
       >
-        {laptopSize ? (
-          <>
-            {locResult.slice(0).map((item, index) => (
+        {laptopSize
+          ? locResult.slice(0).map((item, index) => (
+              <MenuItem sx={{ pointerEvents: 'none' }} key={index} onClick={handleLocMenuClose}>
+                {item}
+              </MenuItem>
+            ))
+          : locResult.slice(1).map((item, index) => (
               <MenuItem sx={{ pointerEvents: 'none' }} key={index} onClick={handleLocMenuClose}>
                 {item}
               </MenuItem>
             ))}
-          </>
-        ) : (
-          <>
-            {locResult.slice(1).map((item, index) => (
-              <MenuItem sx={{ pointerEvents: 'none' }} key={index} onClick={handleLocMenuClose}>
-                {item}
-              </MenuItem>
-            ))}
-          </>
-        )}
       </Menu>
       <CustomDrawer
         isOpen={isCommentDrawer}
