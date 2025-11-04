@@ -102,7 +102,6 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import env from '@/utils/environment';
 import { storageApi } from '@/app/api/storage';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import dayjs from 'dayjs';
@@ -151,7 +150,6 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 const Page = () => {
   const router = useRouter();
   const params = useParams();
-  const environmentPassing = env.api().baseUrl;
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
   const locationFolderId = params.segmentName.toLocaleString();
@@ -600,7 +598,7 @@ const Page = () => {
                         lightGallery.current?.openGallery(galleryIndex);
                       } else {
                         // File not in gallery (PDF/SVG), open in new tab with proxy URL
-                        const proxyUrl = getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl);
+                        const proxyUrl = getProxyImageUrlFromParts(params.row.downloadUrl);
                         window.open(proxyUrl, '_blank');
                       }
                     }}
@@ -628,7 +626,7 @@ const Page = () => {
                         >
                           <img
                             style={{ minHeight: '26px', objectFit: 'cover' }}
-                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
+                            src={getProxyImageUrlFromParts(params.row.downloadUrl)}
                             alt='Centered Image'
                           />
                         </Stack>
@@ -646,7 +644,7 @@ const Page = () => {
                     </Stack>
                   </a>
                 ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
-                  <NextLink href={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)} target='_blank'>
+                  <NextLink href={getProxyImageUrlFromParts(params.row.downloadUrl)} target='_blank'>
                     <Stack alignItems='center' direction='row' spacing={2}>
                       <Box sx={{ minWidth: '40px', display: 'flex' }}>
                         {params.row.thumbnailUrl ? (
@@ -656,7 +654,7 @@ const Page = () => {
                               maxWidth: '40px',
                               objectFit: 'cover',
                             }}
-                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
+                            src={getProxyImageUrlFromParts(params.row.downloadUrl)}
                             alt={params.value}
                           />
                         ) : (
@@ -895,8 +893,8 @@ const Page = () => {
       const thumbUrl = item.thumbnailUrl || item.downloadUrl || item.galleryImg || '';
 
       return {
-        src: getProxyImageUrlFromParts(environmentPassing, srcUrl), // Full-size image/video URL with auth
-        thumb: getProxyImageUrlFromParts(environmentPassing, thumbUrl), // Thumbnail for preview with auth
+        src: getProxyImageUrlFromParts(srcUrl), // Full-size image/video URL with auth
+        thumb: getProxyImageUrlFromParts(thumbUrl), // Thumbnail for preview with auth
         subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
         id: item.id,
         galleryIndex: index, // Store the index for opening gallery
@@ -1142,7 +1140,7 @@ const Page = () => {
 
         // Create a temporary anchor element to trigger download
         const link = document.createElement('a');
-        link.href = getProxyImageUrlFromParts(environmentPassing, downloadUrl);
+        link.href = getProxyImageUrlFromParts(downloadUrl);
         link.download = (item as any).fileName || (item as any).title || 'download';
         link.target = '_blank';
         document.body.appendChild(link);
@@ -1472,9 +1470,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
+            img: getProxyImageUrlFromParts(item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
+            galleryImg: getProxyImageUrlFromParts(item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -1492,9 +1490,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
+            img: getProxyImageUrlFromParts(item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
+            galleryImg: getProxyImageUrlFromParts(item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -2319,7 +2317,7 @@ const Page = () => {
                               lightGallery.current?.openGallery(galleryIndex);
                             } else {
                               // File not in gallery (PDF/SVG), open in new tab with proxy URL
-                              const proxyUrl = getProxyImageUrlFromParts(environmentPassing, data.downloadUrl);
+                              const proxyUrl = getProxyImageUrlFromParts(data.downloadUrl);
                               window.open(proxyUrl, '_blank');
                             }
                           }}

@@ -162,11 +162,11 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               // Handle existing files that already have a URL
               const fileURL = (file as any).existingUrl || URL.createObjectURL(file);
 
+
               return (
-                <>
+                <React.Fragment key={itemKey}>
                   {!isErrorFile ? (
                     <ListItem
-                      key={file.path}
                       sx={{
                         width: 'auto',
                         padding: 0,
@@ -343,7 +343,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                       </Alert>
                     </>
                   )} */}
-                </>
+                </React.Fragment>
               );
             })}
           </List>

@@ -8,6 +8,8 @@ export interface GetTicketsGridRequest {
   sortModel?: SortModel[];
   filterModel?: FilterModel;
   globalSearch?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 /**
@@ -237,6 +239,78 @@ export interface CreateTicketLinkResponse {
 }
 
 /**
+ * Request payload for bulk creating ticket links
+ */
+export interface BulkCreateTicketLinksRequest {
+  linkedTicketIds: string[];
+  linkType?: string;
+}
+
+/**
+ * Created link information in bulk create response
+ */
+export interface CreatedLink {
+  linkId: string;
+  linkedTicketId: string;
+  linkedTicketDisplayId: string;
+  linkType: string;
+  createdAt: string;
+}
+
+/**
+ * Error information for failed link creation
+ */
+export interface BulkCreateTicketLinksError {
+  linkedTicketId: string;
+  error: string;
+}
+
+/**
+ * Response for bulk creating ticket links
+ */
+export interface BulkCreateTicketLinksResponse {
+  totalAttempted: number;
+  successfulLinks: number;
+  failedLinks: number;
+  createdLinks: CreatedLink[];
+  errors: BulkCreateTicketLinksError[];
+}
+
+/**
+ * Request payload for bulk deleting ticket links
+ */
+export interface BulkDeleteTicketLinksRequest {
+  linkIds: string[];
+}
+
+/**
+ * Deleted link information in bulk delete response
+ */
+export interface DeletedLink {
+  linkId: string;
+  deletedAt: string;
+}
+
+/**
+ * Error information for failed link deletion
+ */
+export interface BulkDeleteTicketLinksError {
+  linkId: string;
+  error: string;
+}
+
+/**
+ * Response for bulk deleting ticket links
+ */
+export interface BulkDeleteTicketLinksResponse {
+  totalAttempted: number;
+  successfulDeletions: number;
+  failedDeletions: number;
+  deletedLinks: DeletedLink[];
+  errors: BulkDeleteTicketLinksError[];
+}
+
+/**
  * Response for deleting ticket link
  */
 export interface DeleteTicketLinkResponse {
@@ -277,16 +351,17 @@ export interface TicketSummaryDropdownValue {
  * Ticket summary property
  */
 export interface TicketSummaryProperty {
-  fieldTemplateId: string;
-  fieldName: string;
-  displayName: string;
-  dataType: string;
-  value: string | null;
-  formattedValue: string | null;
-  isSystemField: boolean;
-  sortOrder: number;
-  dropdownValues: TicketSummaryDropdownValue[] | null;
-  locationData: TicketSummaryLocationData | null;
+  defaultFieldId?: string;
+  fieldTemplateId?: string;
+  fieldName?: string;
+  displayName?: string;
+  dataType?: string;
+  value?: string | null;
+  formattedValue?: string | null;
+  isSystemField?: boolean;
+  sortOrder?: number;
+  dropdownValues?: TicketSummaryDropdownValue[] | null;
+  locationData?: TicketSummaryLocationData | null;
 }
 
 /**
@@ -354,4 +429,51 @@ export class AssignedUser {
   email?: string;
   profilePicture?: null | string;
   jobTitle?: null | string;
+}
+
+/**
+ * Request parameters for getting ticket history
+ */
+export interface GetTicketHistoryRequest {
+  ticketId: string;
+  page?: number;
+  pageSize?: number;
+  timezoneOffsetMinutes?: number;
+  sortDescending?: boolean;
+  searchTerm?: string;
+  categoryFilter?: string;
+  sortBy?: string;
+}
+
+/**
+ * Ticket history item
+ */
+export interface TicketHistoryItem {
+  category: string;
+  action: string;
+  performedBy: string;
+  dateTime: string;
+}
+
+/**
+ * Response for getting ticket history
+ */
+export interface GetTicketHistoryResponse {
+  items: TicketHistoryItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hintText: string | null;
+  noResultsMessage: string | null;
+}
+
+/**
+ * Request parameters for exporting ticket history
+ */
+export interface ExportTicketHistoryRequest {
+  ticketId: string;
+  searchTerm?: string;
+  categoryFilter?: string;
+  timezoneOffsetMinutes?: number;
 }

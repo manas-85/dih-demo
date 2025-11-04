@@ -30,7 +30,7 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
-import {faClockRotateLeft, faCloudArrowUp, faCommentPlus, faNoteSticky,} from '@fortawesome/pro-light-svg-icons';
+import {faClockRotateLeft, faCloudArrowUp, faCommentPlus, faNoteSticky, faFile} from '@fortawesome/pro-light-svg-icons';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -53,7 +53,8 @@ export interface CompletedCount {
   subChildParentHierarchy?: string;
   completedCount: number;
   subChildCompletedCount?: number;
-  // totalCount: number;
+  totalCount?: number;
+  subChildTotalCount?: number;
 }
 
 export interface StyledBadgeProps {
@@ -115,6 +116,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   setCurrentQuestionIndex?: React.Dispatch<React.SetStateAction<number>>;
   setTabValue?: React.Dispatch<React.SetStateAction<number>>;
   rowData?: any;
+  onFieldRowClick?: (rowData: any) => void;
   completedCountsArray?: CompletedCount[];
   isExpandedAll?: boolean;
   isCommentsShow?: boolean;
@@ -129,6 +131,12 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   showCheckBox?: boolean;
   lightGallery?: any;
   updateDynamicEl?: any;
+  onOpenMediaDrawer?: (rowId: string) => void;
+  onSaveNote?: (rowId: string, note: string) => void;
+  getProxyImageUrlFromParts?: (imagePath: string | null | undefined) => string;
+  downloadFile?: (item: any) => void;
+  isImageFile?: (item: any) => boolean;
+  getFileExtension?: (item: any) => string;
 }
 export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGroupingCellProps> = ({
   id,
@@ -153,6 +161,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   fontWeight1 = 600,
   setDrawerOpen,
   rowData,
+  onFieldRowClick,
   completedCountsArray,
   isExpandedAll = false,
   isCommentsShow = false,
@@ -167,6 +176,12 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   handleSaveCallback,
   lightGallery,
   updateDynamicEl,
+  onOpenMediaDrawer,
+  onSaveNote,
+  getProxyImageUrlFromParts,
+  downloadFile,
+  isImageFile,
+  getFileExtension,
 }) => {
   const apiRef = useGridApiContext();
   const filteredDescendantCountLookup = useGridSelector(
@@ -181,6 +196,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   const [open, setOpen] = React.useState<boolean>(false);
   const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const [noteDraft, setNoteDraft] = useState<string>('');
 
   const [isChecked, setChecked] = useState<{ [key: string]: boolean }>({
     child1: false,
@@ -470,6 +486,25 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
     }
   };
 
+  // Ensure the current accordion (group row) stays expanded after adding
+  const handleAddItineraryAndKeepOpen = (e?: React.SyntheticEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    handleAddItinerary();
+    // Re-expand this group on next tick after rows update
+    setTimeout(() => {
+      try {
+        if (rowNode && rowNode.type === 'group') {
+          apiRef.current.setRowChildrenExpansion(rowNode.id, true);
+        }
+      } catch (_) {
+        // no-op
+      }
+    }, 0);
+  };
+
   const handleEditClick = () => {
     setIsEditing(true);
   };
@@ -536,19 +571,52 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   };
 
   const handleGalleryOpen = (index: number) => {
-    if (lightGallery.current && typeof lightGallery.current.openGallery === 'function') {
+    if (lightGallery?.current && typeof lightGallery.current.openGallery === 'function') {
       // Update the dynamicEl in the main component with the current row.media
-      updateDynamicEl(row.media);
+      // Only proceed if media exists and updateDynamicEl is available
+      if (updateDynamicEl && Array.isArray(row?.media) && row.media.length > 0) {
+        updateDynamicEl(row.media);
+      }
       // Using a small delay to ensure the instance is fully initialized
       setTimeout(() => {
         try {
-          lightGallery.current.openGallery(index);
-        } catch (error) {
-          console.error('Error opening gallery:', error);
+          if (lightGallery?.current?.openGallery) {
+            lightGallery.current.openGallery(index);
+          }
+        } catch (error: any) {
+          // Safely log error without accessing potentially undefined properties
+          const errorMessage = error?.message || error?.toString() || 'Unknown error';
+          console.error('Error opening gallery:', errorMessage);
         }
       }, 100);
     } else {
       console.error('LightGallery instance is not available or openGallery method is undefined.');
+    }
+  };
+
+  // Helper function to handle media item click (image opens gallery, non-image downloads)
+  const handleMediaItemClick = (item: any, originalIndex: number) => {
+    if (isImageFile && isImageFile(item)) {
+      // It's an image, need to find the correct index in the filtered image array
+      if (updateDynamicEl && Array.isArray(row?.media) && row.media.length > 0) {
+        // Filter to only images and find the index of this item
+        const imageItems = row.media.filter((mediaItem: any) => isImageFile(mediaItem));
+        const imageIndex = imageItems.findIndex((img: any) => {
+          // Compare by objectName or URL to find the matching image
+          const itemId = typeof item === 'string' ? item : (item?.objectName || item?.objectPath || item?.fileUrl);
+          const imgId = typeof img === 'string' ? img : (img?.objectName || img?.objectPath || img?.fileUrl);
+          return itemId === imgId;
+        });
+        if (imageIndex !== -1) {
+          handleGalleryOpen(imageIndex);
+        }
+      } else {
+        // Fallback to original index if updateDynamicEl not available
+        handleGalleryOpen(originalIndex);
+      }
+    } else if (downloadFile) {
+      // It's not an image, download the file
+      downloadFile(item);
     }
   };
 
@@ -618,7 +686,13 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   // }
   // const isDynamicItinerary = dynamicItineraries?.includes(rowNode?.groupingKey);
   const isDynamicItinerary =
-    rowNode && 'groupingKey' in rowNode && dynamicItineraries?.includes(rowNode.groupingKey);
+    rowNode &&
+    'groupingKey' in rowNode &&
+    (
+      dynamicItineraries?.includes(rowNode.groupingKey) ||
+      // Also treat first-level instance groups (depth 1) as itineraries for UI actions
+      rowNode.depth === 1
+    );
 
   // const dynamicEl = rowData.flatMap((ticket: any, ticketIndex: number) =>
   //   ticket.media.map((mediaItem: any, mediaIndex: number) => ({
@@ -772,10 +846,9 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                   <Button
                     variant="outlined"
                     size="small"
-                    onClick={handleAddItinerary}
-                    // onClick={() => addNewItinerary?.(`Itinerary ${itineraries.length + 1}`)}
+                    onClick={handleAddItineraryAndKeepOpen}
                   >
-                    Add Itinerary
+                    {`Add ${formattedValue}`}
                   </Button>
                 </>
               )}
@@ -787,8 +860,43 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       direction="row"
                       alignItems="center"
                     >
+                      {/* Display count and progress for sections (depth 0) */}
+                      {rowNode.depth === 0 &&
+                        parentCount &&
+                        parentCount.totalCount !== undefined &&
+                        parentCount.totalCount > 0 && (
+                          <>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              mx={1}
+                            >
+                              {`${parentCount.completedCount} / ${parentCount.totalCount}`}
+                            </Typography>
+                            <LinearProgress
+                              color="success"
+                              variant="determinate"
+                              value={
+                                parentCount.totalCount > 0
+                                  ? Math.round((parentCount.completedCount / parentCount.totalCount) * 100)
+                                  : 0
+                              }
+                              sx={{ height: 8, borderRadius: 5, width: '110px' }}
+                            />
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              mx={1}
+                            >
+                              {parentCount.totalCount > 0
+                                ? `${Math.round((parentCount.completedCount / parentCount.totalCount) * 100)}%`
+                                : '0%'}
+                            </Typography>
+                          </>
+                        )}
                       {isTreeWithQuestions &&
                         !isItinerary &&
+                        rowNode.depth !== 0 &&
                         parentCount &&
                         filteredDescendantCount > 0 && (
                           <Typography
@@ -809,7 +917,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           {`${subChildParentCount?.subChildCompletedCount} / ${filteredDescendantCount}`}
                         </Typography>
                       )}
-                      {!isItinerary && !showCheckBox && (
+                      {!isItinerary && !showCheckBox && rowNode.depth !== 0 && (
                         <>
                           <LinearProgress
                             color="success"
@@ -944,6 +1052,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                 multiline
                                 rows={3}
                                 placeholder={'Add Comment'}
+                                value={noteDraft}
+                                onChange={(e) => setNoteDraft(e.target.value)}
                                 InputProps={{
                                   endAdornment: (
                                     <InputAdornment position="end">
@@ -953,7 +1063,11 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                         sx={{ mt: 5 }}
                                         aria-label="clear note"
                                         onClick={() => {
-                                          console.log('Add Comment');
+                                          if (onSaveNote) {
+                                            onSaveNote(String(id), noteDraft);
+                                          }
+                                          setNoteDraft('');
+                                          handlePopoverClose();
                                         }}
                                         edge="end"
                                       >
@@ -998,8 +1112,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                   <Button
                     variant="outlined"
                     size="small"
-                    onClick={handleAddItinerary}
-                    //onClick={() => addNewItinerary?.(`Itinerary ${itineraries.length + 1}`)}
+                    onClick={handleAddItineraryAndKeepOpen}
                   >
                     Add Itinerary
                   </Button>
@@ -1047,7 +1160,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                     }}
                   >
                     <>
-                      {row.status === 'completed' ? (
+                      {row.isCompleted ? (
                         <Checkbox
                           defaultChecked={true}
                           sx={{
@@ -1063,6 +1176,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             />
                           }
                         />
+                      ) : row.responseState === 'NotStarted' ? (
+                        <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                       ) : (
                         <SvgIcon sx={{ fontSize: '16px' }}>
                           <FontAwesomeIcon icon={faClockRotateLeft} />
@@ -1075,7 +1190,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         maxWidth: '100%',
                         textOverflow: 'ellipsis',
                         overflow: 'hidden',
-                        fontWeight: row.status === 'completed' ? '400' : '500',
+                        fontWeight: row.isCompleted ? '400' : '500',
                       }}
                     >
                       {formattedValue.length > 36 ? (
@@ -1105,7 +1220,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         <>
                           {showCheckBox === false ? (
                             <>
-                              {row.status === 'completed' ? (
+                              {row.isCompleted ? (
                                 <Checkbox
                                   defaultChecked={true}
                                   sx={{
@@ -1121,6 +1236,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                     />
                                   }
                                 />
+                              ) : row.responseState === 'NotStarted' ? (
+                                <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                               ) : (
                                 <SvgIcon sx={{ fontSize: '16px' }}>
                                   <FontAwesomeIcon icon={faClockRotateLeft} />
@@ -1172,7 +1289,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           >
                             {isCommentSwitch && (
                               <>
-                                {row.status === 'completed' ? (
+                                {row.isCompleted ? (
                                   <Checkbox
                                     defaultChecked={true}
                                     sx={{
@@ -1188,6 +1305,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                       />
                                     }
                                   />
+                                ) : row.responseState === 'NotStarted' ? (
+                                  <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                                 ) : (
                                   <SvgIcon sx={{ fontSize: '16px' }}>
                                     <FontAwesomeIcon icon={faClockRotateLeft} />
@@ -1197,14 +1316,18 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             )}
                             <Typography
                               onClick={() => {
-                                if (setTabValue) {
-                                  setTabValue(0);
-                                }
-                                if (setCurrentQuestionIndex) {
-                                  setCurrentQuestionIndex(0);
-                                }
-                                if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
-                                  TaskDetailsDialog.handleOpen();
+                                if (onFieldRowClick) {
+                                  onFieldRowClick(row);
+                                } else {
+                                  if (setTabValue) {
+                                    setTabValue(0);
+                                  }
+                                  if (setCurrentQuestionIndex) {
+                                    setCurrentQuestionIndex(0);
+                                  }
+                                  if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
+                                    TaskDetailsDialog.handleOpen();
+                                  }
                                 }
                               }}
                               variant="body2"
@@ -1258,7 +1381,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           )}
                         </Stack>
 
-                        {!isCommentSwitch && isNotesSwitch && row.comments != '' && (
+                        {!isCommentSwitch && isNotesSwitch && row.hasNotesConfig && row.comments != '' && (
                           <ClickAwayListener onClickAway={handleClose}>
                             <Tooltip
                               title={row.comments}
@@ -1287,7 +1410,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             </Tooltip>
                           </ClickAwayListener>
                         )}
-                        {!isCommentSwitch && isNotesSwitch && row.comments === '' && (
+                        {!isCommentSwitch && isNotesSwitch && row.hasNotesConfig && row.comments === '' && (
                           <>
                             <Tooltip title={'Add Note'}>
                               <IconButton
@@ -1355,6 +1478,8 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                       multiline
                                       rows={3}
                                       placeholder={'Add Note'}
+                                      value={noteDraft}
+                                      onChange={(e) => setNoteDraft(e.target.value)}
                                       InputProps={{
                                         endAdornment: (
                                           <InputAdornment position="end">
@@ -1364,7 +1489,11 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                               sx={{ mt: 5 }}
                                               aria-label="clear note"
                                               onClick={() => {
-                                                console.log('Add note');
+                                                if (onSaveNote) {
+                                                  onSaveNote(String(id), noteDraft);
+                                                }
+                                                setNoteDraft('');
+                                                handlePopoverClose();
                                               }}
                                               edge="end"
                                             >
@@ -1416,25 +1545,47 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       </Typography>
                     </Stack>
                   )} */}
-                      <Stack
-                        direction="row"
-                        gap={1}
-                        alignItems="center"
-                      >
-                        <SvgIcon
-                          className="row-hover-icon" // Add a class for the icon
-                          sx={{
-                            color: 'text.secondary',
-                            cursor: 'pointer',
-                            opacity: 0, // Initially hidden
-                            transition: 'opacity 0.3s', // Smooth transition
-                          }}
-                          fontSize="small"
-                          onClick={handleDrawerOpen}
-                        >
-                          <FontAwesomeIcon icon={faCloudArrowUp} />
-                        </SvgIcon>
-                      </Stack>
+                       {(rowNode?.depth === 1 || rowNode?.depth === 2) && (
+                         <Stack
+                           direction="row"
+                           gap={1}
+                           alignItems="center"
+                         >
+                           {row.hasMediaConfig ? (
+                             <SvgIcon
+                               className="row-hover-icon"
+                               sx={{
+                                 color: 'text.secondary',
+                                 cursor: 'pointer',
+                                 opacity: 0,
+                                 transition: 'opacity 0.3s',
+                               }}
+                               fontSize="small"
+                               onClick={() => {
+                                 if (onOpenMediaDrawer) {
+                                   onOpenMediaDrawer(String(id));
+                                 } else {
+                                   handleDrawerOpen();
+                                 }
+                               }}
+                             >
+                               <FontAwesomeIcon icon={faCloudArrowUp} />
+                             </SvgIcon>
+                           ) : (
+                             <Tooltip title="Not configured">
+                               <SvgIcon
+                                 sx={{
+                                   color: 'action.disabled',
+                                   cursor: 'not-allowed',
+                                 }}
+                                 fontSize="small"
+                               >
+                                 <FontAwesomeIcon icon={faCloudArrowUp} />
+                               </SvgIcon>
+                             </Tooltip>
+                           )}
+                         </Stack>
+                       )}
 
                       {/* {row.videoCount != '0' && (
                     <Stack
@@ -1554,65 +1705,120 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           alignItems="center"
                           gap={1}
                         >
-                          {row.media?.slice(0, 2).map((item: any, index: any) => (
-                            <Stack
-                              key={index}
-                              direction="row"
-                              onClick={() => handleGalleryOpen(index)}
-                              style={{ cursor: 'pointer' }}
-                              sx={{
-                                backgroundColor: (theme) =>
-                                  theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                borderRadius: '10px',
-                                width: '45px',
-                                height: '40px',
-                                justifyContent: 'center',
-                                justifyItems: 'center',
-                              }}
-                            >
-                              <img
-                                src={item}
-                                style={{
-                                  maxHeight: '40px',
-                                  maxWidth: '45px',
-                                  borderRadius: '5px',
+                          {row.media?.slice(0, 2).map((item: any, index: any) => {
+                            // Extract URL string from item (handle both string URLs and storage API objects)
+                            let url = '';
+                            if (typeof item === 'string') {
+                              url = item;
+                            } else if (item && typeof item === 'object') {
+                              // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+                              url = item.objectName || '';
+                            }
+                            
+                            const isImage = isImageFile ? isImageFile(item) : false;
+                            const fileExtension = getFileExtension ? getFileExtension(item) : '';
+                            
+                            return (
+                              <Stack
+                                key={index}
+                                direction="row"
+                                onClick={() => handleMediaItemClick(item, index)}
+                                style={{ cursor: 'pointer' }}
+                                sx={{
+                                  backgroundColor: (theme) =>
+                                    theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  borderRadius: '10px',
+                                  width: '45px',
+                                  height: '40px',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
                                   border: 'solid 1px #c9ccd0',
                                 }}
-                                alt="Centered Image"
-                              />
-                            </Stack>
-                          ))}
-
-                          {row.media?.length > 2 && (
-                            <Stack
-                              direction="row"
-                              onClick={() => handleGalleryOpen(2)}
-                              style={{ cursor: 'pointer' }}
-                              alignItems="center"
-                              sx={{
-                                // backgroundColor: (theme) =>
-                                //   theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${row.media[2]})`,
-                                backgroundSize: 'cover',
-                                backgroundBlendMode: 'darken',
-                                backdropFilter: 'blur(20px)',
-                                padding: '0px',
-                                borderRadius: '5px',
-                                border: 'solid 1px #c9ccd0',
-                                width: '45px',
-                                height: '40px',
-                                justifyContent: 'center',
-                                justifyItems: 'center',
-                              }}
-                            >
-                              <Typography
-                                variant="body2"
-                                sx={{ color: 'white' }}
                               >
-                                +{row.media?.length - 2}
-                              </Typography>
-                            </Stack>
-                          )}
+                                {isImage && url ? (
+                                  <img
+                                    src={getProxyImageUrlFromParts ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : url}
+                                    style={{
+                                      maxHeight: '40px',
+                                      maxWidth: '45px',
+                                      borderRadius: '5px',
+                                      objectFit: 'cover',
+                                    }}
+                                    alt="Media thumbnail"
+                                  />
+                                ) : (
+                                  <SvgIcon
+                                    sx={{
+                                      fontSize: '24px',
+                                      color: 'text.secondary',
+                                    }}
+                                  >
+                                    <FontAwesomeIcon icon={faFile} />
+                                  </SvgIcon>
+                                )}
+                              </Stack>
+                            );
+                          })}
+
+                          {row.media?.length > 2 && (() => {
+                            // Extract URL string from item (handle both string URLs and storage API objects)
+                            const item = row.media[2];
+                            let url = '';
+                            if (typeof item === 'string') {
+                              url = item;
+                            } else if (item && typeof item === 'object') {
+                              // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+                              url = item.objectName || '';
+                            }
+                            
+                            const isImage = isImageFile ? isImageFile(item) : false;
+                            const backgroundImageUrl = (getProxyImageUrlFromParts && url && isImage)
+                              ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
+                              : '';
+                            
+                            return (
+                              <Stack
+                                direction="row"
+                                onClick={() => handleMediaItemClick(item, 2)}
+                                style={{ cursor: 'pointer' }}
+                                alignItems="center"
+                                sx={{
+                                  backgroundColor: isImage && backgroundImageUrl
+                                    ? undefined
+                                    : (theme) => theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  backgroundImage: isImage && backgroundImageUrl
+                                    ? `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${backgroundImageUrl})`
+                                    : undefined,
+                                  backgroundSize: 'cover',
+                                  backgroundBlendMode: 'darken',
+                                  backdropFilter: 'blur(20px)',
+                                  padding: '0px',
+                                  borderRadius: '5px',
+                                  border: 'solid 1px #c9ccd0',
+                                  width: '45px',
+                                  height: '40px',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                {isImage && backgroundImageUrl ? (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: 'white' }}
+                                  >
+                                    +{row.media.length - 2}
+                                  </Typography>
+                                ) : (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: 'text.primary' }}
+                                  >
+                                    +{row.media.length - 2}
+                                  </Typography>
+                                )}
+                              </Stack>
+                            );
+                          })()}
                         </Stack>
 
                         {/* <LightGallery

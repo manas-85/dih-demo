@@ -1104,7 +1104,8 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: any) => {
+        return (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
@@ -1154,8 +1155,9 @@ const Page = () => {
               </Tooltip>
             </Box>
           )}
-        </>
-      ),
+          </>
+        );
+      },
     },
     {
       field: 'ticketTypeName',

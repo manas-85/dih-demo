@@ -35,7 +35,7 @@ import {
   Select,
   Autocomplete,
 } from '@mui/material';
-import React, { ElementRef, useEffect } from 'react';
+import React, { ElementRef, useEffect, useMemo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -84,7 +84,7 @@ import {
   CustomNoVideoOverlay,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbarDrawer } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar-drawers';
-import { DocRows } from 'src/app/dashboard/tickets/ticket-details/media/RowData/media-row-data';
+import { DocRows } from '@/app/dashboard/tickets/ticket-details/[ticketId]/media/RowData/media-row-data';
 // import { DocRows } from '../../dashboard/tickets/';
 
 import { ActivitySummaryRowsData } from 'src/app/dashboard/locations/table-data/activitylog-summaryView-row-data';
@@ -107,6 +107,7 @@ interface TaskDetailsDrawerProps {
   open?: boolean;
   tabValue?: number;
   currentQuestionIndex?: number;
+  fieldRow?: any;
 }
 
 interface TabPanelProps {
@@ -114,37 +115,6 @@ interface TabPanelProps {
   index: number;
   value: number;
 }
-
-const DocRows1 = [
-  {
-    id: 1,
-    title: 'Fan Unit test.jpeg',
-    galleryImg: '/assets/locationMedia/mediaFolderImages/3.png',
-    img: '/assets/icons/icon-jpg.svg',
-    type: 'Image',
-    uploaded: 'David Taylor',
-    field: 'Fan Unit operational test',
-    date: new Date('09/16/2024'),
-    time: '12:45 PM',
-    size: 41,
-  },
-];
-
-const DocRows2 = [
-  {
-    id: 1,
-    title: 'Fan Unit cleanliness.jpeg',
-    galleryImg: '/assets/locationMedia/mediaFolderImages/4.png',
-    img: '/assets/locationMedia/mediaFolderImages/4.png',
-    type: 'Image',
-    uploaded: 'David Taylor',
-    field:
-      'Check cleanliness of fan unit including the condition of blades. Also check if there is noticeable dust or debris',
-    date: new Date('09/16/2024'),
-    time: '12:55 PM',
-    size: 41,
-  },
-];
 
 function CustomTabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
@@ -183,23 +153,15 @@ const ListItem = styled('li')(({ theme }) => ({
 }));
 
 export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
-  const { onClose, open = false, tabValue = 0, currentQuestionIndex = 0 } = props;
+  const { onClose, open = false, tabValue = 0, currentQuestionIndex = 0, fieldRow = null } = props;
   const [value, setValue] = React.useState(0);
 
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
     AvatarBackgroundColor[]
   >([]);
-  const [status, setStatus] = React.useState(30); // set status
-  const [tmaVendor, setTMAVendor] = React.useState(); // TMA Vendor
-  const [cmeVendor, setCMEVendor] = React.useState(); // CME Vendor
-  const [designVendor, setDesignVendor] = React.useState(); // Design Vendor
-  const [towerSupply, setTowerSupply] = React.useState(); // Tower Supply
-  const [vendorLoc, setVendorLoc] = React.useState('Test110'); // Vendor Location
   const [selectedChip, setSelectedChip] = React.useState('All'); // State to track the selected chip
   const { showSnackbar } = useUI();
-    const workflowType = localStorage.getItem('workFlow') || '';
-  const [isWorkflowType, setWorkflowType] = React.useState<string>(workflowType);
 
   const users = [
     { id: 1, name: 'Mark Cooper', avatar: 'https://example.com/avatar1.jpg' },
@@ -236,7 +198,6 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   // ]);
   const [chipData, setChipData] = React.useState<readonly ChipData[]>([]);
   const [files, setFiles] = React.useState<File[]>([]);
-  const [currentIndex, setCurrentIndex] = React.useState(currentQuestionIndex);
 
   const handleDelete = (chipToDelete: ChipData) => () => {
     setChipData((chips) => chips.filter((chip) => chip.key !== chipToDelete.key));
@@ -252,6 +213,10 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
     setValue(tabValue);
   }, [tabValue]);
 
+  React.useEffect(() => {
+    setValue(0); // Reset to Summary tab when drawer opens
+  }, [open]);
+
   const handleVideoIconClick = () => {
     setValue(1); // Switch to the Media tab
     // Additional logic for handling video click
@@ -262,10 +227,6 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
     // Additional logic for handling image click
   };
 
-  // Function for status change
-  const handleStatusChange = (event: any) => {
-    setStatus(event.target.value);
-  };
 
   // Function to generate avatar initials
   const generateAvatarInitials = (name: any) => {
@@ -280,30 +241,6 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
       .join('');
   };
 
-  // Function For TMA Vendor change
-  const handleTMAVendorChange = (event: any) => {
-    setTMAVendor(event.target.value);
-  };
-
-  // Function For CME Vendor change
-  const handleCMEVendorChange = (event: any) => {
-    setCMEVendor(event.target.value);
-  };
-
-  // Function For design Vendor change
-  const handleDesignVendorChange = (event: any) => {
-    setDesignVendor(event.target.value);
-  };
-
-  // Function For Tower supply change
-  const handleTowerSupplyChange = (event: any) => {
-    setTowerSupply(event.target.value);
-  };
-
-  // Function For Vendor location change
-  const handleVendorLocationChange = (event: any) => {
-    setVendorLoc(event.target.value);
-  };
 
   const handleFilesDrop = React.useCallback((newFiles: File[]): void => {
     setFiles((prevFiles) => [...prevFiles, ...newFiles]);
@@ -346,8 +283,18 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
   };
 
   function stringAvatar(name: string) {
+    if (!name || typeof name !== 'string') {
+      return { children: '??' };
+    }
+    const nameParts = name.split(' ').filter(part => part.trim());
+    if (nameParts.length === 0) {
+      return { children: '??' };
+    }
+    if (nameParts.length === 1) {
+      return { children: nameParts[0][0]?.toUpperCase() || '?' };
+    }
     return {
-      children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
+      children: `${nameParts[0][0]?.toUpperCase() || ''}${nameParts[1][0]?.toUpperCase() || ''}`,
     };
   }
 
@@ -679,15 +626,86 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
     setdialogOpen(false);
   };
 
-  const filteredData1 =
-  isWorkflowType === 'Operational Visit' || isWorkflowType === 'Asset Decommissioning'
-    ? []
-    : selectedChip === 'All'
-    ? DocRows1
-    : DocRows1.filter((item) => item.type === selectedChip);
+  // Get field name from hierarchy (defined before mapMediaToDocRows uses it)
+  const fieldName = fieldRow?.hierarchy 
+    ? (fieldRow.hierarchy.length === 3 ? fieldRow.hierarchy[2] : fieldRow.hierarchy[1]) 
+    : null;
+  const sectionName = fieldRow?.hierarchy?.[0] || null;
 
-  const filteredData2 =
-    selectedChip === 'All' ? DocRows2 : DocRows2.filter((item) => item.type === selectedChip);
+  // Map fieldRow.media to DocRows format
+  const mapMediaToDocRows = React.useCallback((media: any[]): any[] => {
+    if (!Array.isArray(media) || media.length === 0) return [];
+    
+    return media.map((item: any, index: number) => {
+      // Safely extract properties with defaults
+      const fileName = item?.fileName || item?.objectName || `File ${index + 1}`;
+      const fileUrl = item?.fileUrl || item?.objectPath || item?.objectName || '';
+      const contentType = item?.contentType || '';
+      const fileSizeBytes = item?.fileSizeBytes || 0;
+      
+      // Determine file type based on contentType or extension
+      let type = 'Document';
+      let img = '/assets/icons/icon-other.svg';
+      
+      if (contentType && typeof contentType === 'string' && contentType.startsWith('image/')) {
+        type = 'Image';
+        img = '/assets/icons/icon-jpg.svg';
+      } else if (contentType && typeof contentType === 'string' && contentType.startsWith('video/')) {
+        type = 'Video';
+        img = '/assets/icons/icon-mp4.svg';
+      } else if (fileName && typeof fileName === 'string') {
+        // Determine by extension
+        const ext = fileName.split('.').pop()?.toLowerCase() || '';
+        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+          type = 'Image';
+          img = '/assets/icons/icon-jpg.svg';
+        } else if (['mp4', 'avi', 'mov', 'wmv'].includes(ext)) {
+          type = 'Video';
+          img = '/assets/icons/icon-mp4.svg';
+        } else if (ext === 'pdf') {
+          img = '/assets/icons/icon-pdf.svg';
+        }
+      }
+      
+      return {
+        id: item?.mediaFileId || index + 1,
+        title: fileName || 'Untitled',
+        galleryImg: fileUrl || '',
+        img,
+        type,
+        field: fieldName || '',
+        uploaded: item?.uploadedBy || 'System',
+        date: item?.uploadedAt ? new Date(item.uploadedAt) : new Date(),
+        time: item?.uploadedAt ? new Date(item.uploadedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A',
+        size: Math.round(fileSizeBytes / 1024) || 0, // Convert bytes to KB
+      };
+    });
+  }, [fieldName]);
+
+  // Create a stable reference for media array to help useMemo detect changes
+  const mediaArray = fieldRow?.media;
+  const mediaArrayLength = Array.isArray(mediaArray) ? mediaArray.length : 0;
+  const mediaArrayKey = Array.isArray(mediaArray) && mediaArray.length > 0
+    ? mediaArray.map((m: any) => m.mediaFileId || m.objectName || m.fileUrl || '').join(',')
+    : '';
+  
+  const fieldMediaRows = useMemo(() => {
+    if (!fieldRow || !Array.isArray(fieldRow.media) || fieldRow.media.length === 0) {
+      return [];
+    }
+    try {
+      return mapMediaToDocRows(fieldRow.media);
+    } catch (error) {
+      console.error('Error mapping media to doc rows:', error);
+      return [];
+    }
+  }, [mediaArrayLength, mediaArrayKey, fieldName, mapMediaToDocRows]);
+  
+  const filteredData1 = useMemo(() => {
+    return selectedChip === 'All'
+      ? fieldMediaRows
+      : fieldMediaRows.filter((item) => item.type === selectedChip);
+  }, [fieldMediaRows, selectedChip]);
 
   // Function to handle chip click
   const handleChipClick = (type: any) => {
@@ -698,64 +716,32 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
     //console.log('lightGallery has been initialized');
   };
 
-
-
   useEffect(() => {
-    if (isWorkflowType === 'Preventive Maintenance') {
-      setWorkflowType('Preventive Maintenance');
-    } else if (isWorkflowType === 'Corrective Maintenance') {
-      setWorkflowType('Corrective Maintenance');
-    } else if (isWorkflowType === 'Operational Visit') {
-      setWorkflowType('Operational Visit');
-    } else if (isWorkflowType === 'Site Assessment') {
-      setWorkflowType('Site Assessment');
-    } else if (isWorkflowType === 'SAR') {
-      setWorkflowType('SAR');
-    } else if (isWorkflowType === 'C&I Acceptance') {
-      setWorkflowType('C&I Acceptance');
-    } else if (isWorkflowType === 'PAC') {
-      setWorkflowType('PAC');
-    } else if (isWorkflowType === 'Backhaul Troubleshooting') {
-      setWorkflowType('Backhaul Troubleshooting');
-    } else if (isWorkflowType === 'Site Access Management') {
-      setWorkflowType('Site Access Management');
-    } else if (isWorkflowType === 'Performance Testing') {
-      setWorkflowType('Performance Testing');
-    } else if (isWorkflowType === 'Performance Check') {
-      setWorkflowType('Performance Check');
-    } else if (isWorkflowType === 'Asset Decommissioning') {
-      setWorkflowType('Asset Decommissioning');
-    } else if (isWorkflowType === 'Asset Audit') {
-      setWorkflowType('Asset Audit');
-    }
-
-    const initialColors = DocRows.map((row, index) => ({
+    // Set avatar colors based on media rows if available, otherwise use DocRows
+    const rowsToUse = fieldMediaRows.length > 0 ? fieldMediaRows : DocRows;
+    const initialColors = rowsToUse.map((row: any, index: number) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
     }));
     setAvatarBackgroundColors(initialColors);
-  }, [isWorkflowType]);
+  }, [fieldMediaRows]);
 
-  const contentData = [
-    {
-      title:
-        isWorkflowType === 'Preventive Maintenance'
-          ? 'Cabinet'
-          : isWorkflowType === 'Operational Visit'
-          ? 'Trip Details'
-          : isWorkflowType === 'Asset Decommissioning'
-          ? 'Decommissioning'
-          : 'Tickets Detail',
-      subTitle:
-        isWorkflowType === 'Preventive Maintenance'
-          ? 'Fan Unit operational test'
-          : isWorkflowType === 'Operational Visit'
-          ? 'Trip Start Mileage (KM)'
-          : isWorkflowType === 'Asset Decommissioning'
-          ? 'Reason for Decommissioning'
-          : 'subTitle',
-      content: (
+  const contentData = useMemo(() => {
+    // Ensure fieldRow and media are properly defined
+    if (!fieldRow) {
+      return [{
+        title: 'Section',
+        subTitle: 'Field',
+        content: <Box />,
+      }];
+    }
+    
+    return [
+      {
+        title: sectionName || 'Section',
+        subTitle: fieldName || 'Field',
+        content: (
         <Stack
           spacing={2}
           sx={{ px: 2 }}
@@ -770,10 +756,12 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                 label="Summary"
                 {...a11yProps(0)}
               />
-              <Tab
-                label="Media"
-                {...a11yProps(1)}
-              />
+              {fieldRow?.hasMediaConfig && (
+                <Tab
+                  label="Media"
+                  {...a11yProps(1)}
+                />
+              )}
             </Tabs>
           </Box>
           <CustomTabPanel
@@ -801,20 +789,33 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                   <TableRow>
                     <TableCell>Value</TableCell>
                     <TableCell colSpan={2}>
-                      <TextField
-                        defaultValue={
-                          isWorkflowType === 'Preventive Maintenance'
-                            ? 'Pass'
-                            : isWorkflowType === 'Operational Visit'
-                            ? '27535'
-                            : isWorkflowType === 'Asset Decommissioning'
-                            ? 'Non-operational assets'
-                            : 'Tickets Detail'
-                        }
-                        variant="outlined"
-                        className="editableDrawerInput"
-                        fullWidth
-                      />
+                      {fieldRow?.hasValueConfig ? (
+                        <Typography variant="body2" color="text.primary">
+                          {fieldRow?.value 
+                            ? (fieldRow.value === 'N/A' || fieldRow.value === '-' ? '-' : fieldRow.value)
+                            : '-'}
+                        </Typography>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                          Not Configured
+                        </Typography>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Option Choice</TableCell>
+                    <TableCell colSpan={2}>
+                      {fieldRow?.hasOptionChoice ? (
+                        <Typography variant="body2" color="text.primary">
+                          {fieldRow?.optionChoice && fieldRow.optionChoice !== '-' 
+                            ? fieldRow.optionChoice 
+                            : '-'}
+                        </Typography>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                          Not Configured
+                        </Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                   {/* <TableRow>
@@ -901,693 +902,252 @@ export const TaskDetailsDrawer: FC<TaskDetailsDrawerProps> = (props) => {
                   <TableRow>
                     <TableCell>Attachments</TableCell>
                     <TableCell>
-                      <Stack
-                        direction="row"
-                        gap={2}
-                        alignItems="center"
-                      >
-                        {/* <Stack
+                      {fieldRow?.hasMediaConfig ? (
+                        <Stack
+                          direction="row"
+                          gap={2}
+                          alignItems="center"
+                        >
+                          <Stack
                             direction="row"
                             gap={1}
                             alignItems="center"
+                            ml={2}
                           >
                             <SvgIcon
                               color="primary"
                               fontSize="small"
-                              onClick={handleVideoIconClick}
-                              sx={{ cursor: 'pointer' }} // Changes the mouse pointer on hover
+                              onClick={handleImageIconClick}
+                              sx={{ cursor: 'pointer' }}
                             >
-                              <FontAwesomeIcon icon={faClapperboardPlay} />
+                              <FontAwesomeIcon icon={faImage} />
                             </SvgIcon>
                             <Typography
                               variant="subtitle2"
                               color="primary"
                             >
-                              1 Video
+                              {fieldRow?.media && Array.isArray(fieldRow.media) && fieldRow.media.length > 0
+                                ? `${fieldRow.media.length} ${fieldRow.media.length === 1 ? 'File' : 'Files'}`
+                                : 'No Media'}
                             </Typography>
-                          </Stack> */}
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                          ml={2}
-                        >
-                          <SvgIcon
-                            color="primary"
-                            fontSize="small"
-                            onClick={handleImageIconClick}
-                            sx={{ cursor: 'pointer' }}
-                          >
-                            <FontAwesomeIcon icon={faImage} />
-                          </SvgIcon>
-                          <Typography
-                            variant="subtitle2"
-                            color="primary"
-                          >
-                            {isWorkflowType === 'Preventive Maintenance'
-                              ? '1 Image'
-                              : isWorkflowType === 'Operational Visit'
-                              ? 'No Media'
-                              : isWorkflowType === 'Asset Decommissioning'
-                              ? 'No Media'
-                              : 'Tickets Detail'}
-                          </Typography>
+                          </Stack>
                         </Stack>
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                  {isWorkflowType !== 'Operational Visit' && (
-                    <TableRow>
-                      <TableCell>Notes</TableCell>
-                      <TableCell>
-                        <TextField
-                          multiline={true}
-                          rows={3}
-                          defaultValue={
-                            isWorkflowType === 'Preventive Maintenance'
-                              ? 'The fan unit is operational. All fans are running smoothly with no unusual noise or vibrations. Temperature and airflow are within normal operating parameters'
-                              : isWorkflowType === 'Asset Decommissioning'
-                              ? 'N/A'
-                              : 'Tickets Detail'
-                          }
-                          variant="outlined"
-                          className="editableDrawerInput"
-                          // multiline
-                          // rows={2}
-                          fullWidth
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </Scrollbar>
-          </CustomTabPanel>
-          <CustomTabPanel
-            value={value}
-            index={1}
-          >
-            <>
-              <Stack mb={2}>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption="(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)"
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </Stack>
-              <Grid container>
-                <Grid lg={12}>
-                  <Stack
-                    direction="row"
-                    spacing={1.5}
-                    mb={2}
-                  >
-                    <Chip
-                      label="All"
-                      style={{
-                        backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
-                        color: selectedChip === 'All' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('All');
-                      }}
-                    />
-                    <Chip
-                      label="Documents"
-                      style={{
-                        backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
-                        color: selectedChip === 'Form Document' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('Form Document');
-                      }}
-                    />
-                    <Chip
-                      label="Images"
-                      style={{
-                        backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                        color: selectedChip === 'Image' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('Image');
-                      }}
-                    />
-                    <Chip
-                      label="Videos"
-                      style={{
-                        backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                        color: selectedChip === 'Video' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('Video');
-                      }}
-                    />
-                  </Stack>
-                </Grid>
-              </Grid>
-              <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
-                <StyledDataGrid
-                  rows={filteredData1}
-                  columns={docColumns}
-                  density={density}
-                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                  sx={dataGridStylesDrawerMediaView}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-                  disableRowSelectionOnClick
-                  disableVirtualization
-                  hideFooter
-                  checkboxSelection
-                  slots={{
-                    toolbar: CustomToolbarDrawer,
-                    noRowsOverlay:
-                      selectedChip === 'Video'
-                        ? CustomNoVideoOverlay
-                        : selectedChip === 'Form Document'
-                        ? CustomNoDocumentOverlay
-                        : CustomNoMediaOverlay,
-                  }}
-                  slotProps={{
-                    panel: {
-                      anchorEl: drawerFilterButtonEl,
-                      placement: 'bottom',
-                    },
-                    toolbar: {
-                      setDrawerFilterButtonEl,
-                      setFilterActive,
-                      showViewButton: true,
-                      showCreateButton: false,
-                      showColumnsButton: false,
-                      showDensitySelector: false,
-                      showExportButton: true,
-                      showTrashButton: false,
-                      showDownloadButton: true,
-                      showEllipsisMenuButton: false,
-                      showFilterButton: false,
-                      menuItems: [
-                        {
-                          text: 'Download All',
-                          onClick: () => {
-                            console.log('Change Region');
-                            handleClose();
-                          },
-                        },
-                      ],
-                      RowSelectionModel: rowSelectionModel,
-                    } as any,
-                    columnsPanel: {
-                      sx: {
-                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                          {
-                            display: 'none',
-                          },
-                      },
-                    },
-                  }}
-                  onRowSelectionModelChange={(newRowSelectionModel) => {
-                    {
-                      newRowSelectionModel.length > 0
-                        ? setRowSelectionModel(true)
-                        : setRowSelectionModel(false);
-                    }
-                  }}
-                />
-              </div>
-            </>
-          </CustomTabPanel>
-        </Stack>
-      ),
-    },
-    {
-      title: 'Cabinet',
-      subTitle:
-        'Check cleanliness of fan unit including the condition of blades. Also check if there is noticeable dust or debris',
-      content: (
-        <Stack
-          spacing={2}
-          sx={{ px: 2 }}
-        >
-          <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2, mx: '-16px' }}>
-            <Tabs
-              value={value}
-              onChange={handleChange}
-              aria-label="basic tabs example"
-            >
-              <Tab
-                label="Summary"
-                {...a11yProps(0)}
-              />
-              <Tab
-                label="Media"
-                {...a11yProps(1)}
-              />
-            </Tabs>
-          </Box>
-          <CustomTabPanel
-            value={value}
-            index={0}
-          >
-            <Scrollbar sx={{ maxHeight: 'calc(100vh - 196px)', overflowX: 'hidden' }}>
-              <Table
-                className="editable-tasks-drawer noRowBorders"
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body': {
-                    paddingTop: '16px',
-                    paddingBottom: '16px',
-                  },
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                    padding: '12px !important',
-                  },
-                }}
-                size="medium"
-              >
-                <TableBody>
-                  {/* <TableRow>
-                    <TableCell>Value</TableCell>
-                    <TableCell colSpan={2}>
-                      <TextField
-                        defaultValue={'-'}
-                        variant="outlined"
-                        className="editableDrawerInput"
-                        fullWidth
-                      />
-                    </TableCell>
-                  </TableRow> */}
-                  <TableRow>
-                    <TableCell>Options Choice</TableCell>
-                    <TableCell colSpan={2}>
-                      <Select
-                        id="status-select"
-                        className="editableDrawerSelect"
-                        value={status}
-                        onChange={handleStatusChange}
-                      >
-                        <MenuItem value={10}>Acceptable</MenuItem>
-                        <MenuItem value={20}>Not Acceptable</MenuItem>
-                        <MenuItem value={30}>Corrected</MenuItem>
-                      </Select>
-                    </TableCell>
-                  </TableRow>
-                  {/* <TableRow>
-                    <TableCell>Tags</TableCell>
-                    <TableCell colSpan={1}>
-                      <Stack
-                        direction="row"
-                        gap={2}
-                        className="autocompleteStack"
-                      >
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          gap={1}
-                        >
-                          <Typography variant="caption">
-                            <Autocomplete
-                              className="editableDrawerAutocomplete"
-                              multiple
-                              options={tags.map((item) => item.label)} // Map to just the label property
-                              value={chipData.map((item) => item.label)}
-                              // defaultValue={chipData.map((item) => item.label)} // Pre-selected chips
-                              onChange={handleAutoCompleteChange}
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  //variant="outlined"
-                                  fullWidth
-                                />
-                              )}
-                              renderTags={(value, getTagProps) =>
-                                value.map((option, index) => {
-                                  const { key, ...otherTagProps } = getTagProps({ index }); // Extracting key to avoid duplication
-                                  return (
-                                    <Chip
-                                      key={index} // Using your own key prop
-                                      label={
-                                        <Typography
-                                          variant="caption"
-                                          color={'text.secondary'}
-                                        >
-                                          {option}
-                                        </Typography>
-                                      }
-                                      size="small"
-                                      {...otherTagProps} // Passing the remaining props
-                                    />
-                                  );
-                                })
-                              }
-                            />
-                          </Typography>
-                        </Stack>
-                      </Stack>
-                    </TableCell>
-                  </TableRow> */}
-                  <TableRow>
-                    <TableCell>Attachments</TableCell>
-                    <TableCell>
-                      <Stack
-                        direction="row"
-                        gap={2}
-                        alignItems="center"
-                      >
-                        <Stack
-                          direction="row"
-                          gap={1}
-                          alignItems="center"
-                        >
-                          <SvgIcon
-                            color="primary"
-                            fontSize="small"
-                            onClick={handleImageIconClick}
-                            sx={{ cursor: 'pointer' }}
-                          >
-                            <FontAwesomeIcon icon={faImage} />
-                          </SvgIcon>
-                          <Typography
-                            variant="subtitle2"
-                            color="primary"
-                          >
-                            1 Images
-                          </Typography>
-                        </Stack>
-                      </Stack>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                          Not Configured
+                        </Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>Notes</TableCell>
                     <TableCell>
-                      <TextField
-                        defaultValue={'Dust on fan unit cleaned with blower'}
-                        variant="outlined"
-                        className="editableDrawerInput"
-                        fullWidth
-                      />
+                      {fieldRow?.hasNotesConfig ? (
+                        <Typography variant="body2" color="text.primary" sx={{ whiteSpace: 'pre-wrap' }}>
+                          {fieldRow?.comments || '-'}
+                        </Typography>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                          Not Configured
+                        </Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
             </Scrollbar>
           </CustomTabPanel>
-          <CustomTabPanel
-            value={value}
-            index={1}
-          >
-            <>
-              <Stack mb={2}>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption="(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)"
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                />
-              </Stack>
-              <Grid container>
-                <Grid lg={12}>
-                  <Stack
-                    direction="row"
-                    spacing={1.5}
-                    mb={2}
-                  >
-                    <Chip
-                      label="All"
-                      style={{
-                        backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
-                        color: selectedChip === 'All' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('All');
-                      }}
-                    />
-                    <Chip
-                      label="Documents"
-                      style={{
-                        backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
-                        color: selectedChip === 'Form Document' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('Form Document');
-                      }}
-                    />
-                    <Chip
-                      label="Images"
-                      style={{
-                        backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                        color: selectedChip === 'Image' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('Image');
-                      }}
-                    />
-                    <Chip
-                      label="Videos"
-                      style={{
-                        backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                        color: selectedChip === 'Video' ? 'white' : '',
-                      }}
-                      onClick={(e) => {
-                        handleChipClick('Video');
-                      }}
-                    />
-                  </Stack>
+          {fieldRow?.hasMediaConfig && (
+            <CustomTabPanel
+              value={value}
+              index={1}
+            >
+              <>
+                {/* <Stack mb={2}>
+                  <FileDropzone
+                    accept={{ 'image/*, document/*': [] }}
+                    caption="(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)"
+                    files={files}
+                    onDrop={handleFilesDrop}
+                    onRemove={handleFileRemove}
+                    onRemoveAll={handleFilesRemoveAll}
+                  />
+                </Stack> */}
+                <Grid container>
+                  <Grid lg={12}>
+                    <Stack
+                      direction="row"
+                      spacing={1.5}
+                      mb={2}
+                    >
+                      <Chip
+                        label="All"
+                        style={{
+                          backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
+                          color: selectedChip === 'All' ? 'white' : '',
+                        }}
+                        onClick={(e) => {
+                          handleChipClick('All');
+                        }}
+                      />
+                      <Chip
+                        label="Documents"
+                        style={{
+                          backgroundColor: selectedChip === 'Form Document' ? '#6366F1' : '',
+                          color: selectedChip === 'Form Document' ? 'white' : '',
+                        }}
+                        onClick={(e) => {
+                          handleChipClick('Form Document');
+                        }}
+                      />
+                      <Chip
+                        label="Images"
+                        style={{
+                          backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
+                          color: selectedChip === 'Image' ? 'white' : '',
+                        }}
+                        onClick={(e) => {
+                          handleChipClick('Image');
+                        }}
+                      />
+                      <Chip
+                        label="Videos"
+                        style={{
+                          backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
+                          color: selectedChip === 'Video' ? 'white' : '',
+                        }}
+                        onClick={(e) => {
+                          handleChipClick('Video');
+                        }}
+                      />
+                    </Stack>
+                  </Grid>
                 </Grid>
-              </Grid>
-              <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
-                <StyledDataGrid
-                  rows={filteredData2}
-                  columns={docColumns}
-                  density={density}
-                  onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
-                  sx={dataGridStylesDrawerMediaView}
-                  getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-                  disableRowSelectionOnClick
-                  disableVirtualization
-                  hideFooter
-                  checkboxSelection
-                  slots={{
-                    toolbar: CustomToolbarDrawer,
-                    noRowsOverlay:
-                      selectedChip === 'Video'
-                        ? CustomNoVideoOverlay
-                        : selectedChip === 'Form Document'
-                        ? CustomNoDocumentOverlay
-                        : CustomNoMediaOverlay,
-                  }}
-                  slotProps={{
-                    panel: {
-                      anchorEl: drawerFilterButtonEl,
-                      placement: 'bottom',
-                    },
-                    toolbar: {
-                      setDrawerFilterButtonEl,
-                      setFilterActive,
-                      showViewButton: true,
-                      showCreateButton: false,
-                      showColumnsButton: false,
-                      showDensitySelector: false,
-                      showExportButton: true,
-                      showTrashButton: false,
-                      showDownloadButton: true,
-                      showEllipsisMenuButton: false,
-                      showFilterButton: false,
-                      menuItems: [
-                        {
-                          text: 'Download All',
-                          onClick: () => {
-                            console.log('Change Region');
-                            handleClose();
-                          },
-                        },
-                      ],
-                      RowSelectionModel: rowSelectionModel,
-                    },
-                    columnsPanel: {
-                      sx: {
-                        [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                          {
-                            display: 'none',
-                          },
+                <div style={{ height: 'calc(100vh - 370px)', margin: '0 -16px' }}>
+                  <StyledDataGrid
+                    rows={filteredData1}
+                    columns={docColumns}
+                    density={density}
+                    onDensityChange={(newDensity: GridDensity) => setDensity(newDensity)}
+                    sx={dataGridStylesDrawerMediaView}
+                    getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+                    disableRowSelectionOnClick
+                    disableVirtualization
+                    hideFooter
+                    checkboxSelection
+                    slots={{
+                      toolbar: CustomToolbarDrawer,
+                      noRowsOverlay:
+                        selectedChip === 'Video'
+                          ? CustomNoVideoOverlay
+                          : selectedChip === 'Form Document'
+                          ? CustomNoDocumentOverlay
+                          : CustomNoMediaOverlay,
+                    }}
+                    slotProps={{
+                      panel: {
+                        anchorEl: drawerFilterButtonEl,
+                        placement: 'bottom',
                       },
-                    },
-                  }}
-                  onRowSelectionModelChange={(newRowSelectionModel) => {
-                    {
-                      newRowSelectionModel.length > 0
-                        ? setRowSelectionModel(true)
-                        : setRowSelectionModel(false);
-                    }
-                  }}
-                />
-              </div>
-            </>
-          </CustomTabPanel>
+                      toolbar: {
+                        setDrawerFilterButtonEl,
+                        setFilterActive,
+                        showViewButton: true,
+                        showCreateButton: false,
+                        showColumnsButton: false,
+                        showDensitySelector: false,
+                        showExportButton: true,
+                        showTrashButton: false,
+                        showDownloadButton: true,
+                        showEllipsisMenuButton: false,
+                        showFilterButton: false,
+                        menuItems: [
+                          {
+                            text: 'Download All',
+                            onClick: () => {
+                              console.log('Change Region');
+                              handleClose();
+                            },
+                          },
+                        ],
+                        RowSelectionModel: rowSelectionModel,
+                      } as any,
+                      columnsPanel: {
+                        sx: {
+                          [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
+                            {
+                              display: 'none',
+                            },
+                        },
+                      },
+                    }}
+                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                      {
+                        newRowSelectionModel.length > 0
+                          ? setRowSelectionModel(true)
+                          : setRowSelectionModel(false);
+                      }
+                    }}
+                  />
+                </div>
+              </>
+            </CustomTabPanel>
+          )}
         </Stack>
       ),
     },
-  ];
+    ];
+  }, [sectionName, fieldName, value, fieldRow, fieldRow?.media, files, selectedChip, filteredData1, density, drawerFilterButtonEl, rowSelectionModel, handleChange, handleImageIconClick]);
 
   const maxSubtitleLength = 60;
-
-  const handleNext = () => {
-    setCurrentIndex((prevIndex) => Math.min(prevIndex + 1, contentData.length - 1));
+  const defaultContent = {
+    title: 'Section',
+    subTitle: 'Field',
+    content: <Box />,
   };
-
-  const handlePrevious = () => {
-    setCurrentIndex((prevIndex) => Math.max(prevIndex - 1, 0));
-  };
-
-  React.useEffect(() => {
-    console.log('currentIndex', currentIndex);
-    setCurrentIndex(currentIndex);
-  }, [currentIndex]);
+  const content = contentData[0] || defaultContent;
 
   return (
     <>
-      {currentIndex === 0 && (
-        <CustomDrawer
-          isOpen={open} // Replace with your actual open state
-          onClose={onClose}
-          titleVariant="subtitle2"
-          titleColor="text.primary"
-          title={contentData[0].title} // Access the title based on the current index
-          subTitleVariant="subtitle2"
-          subTitleColor="text.secondary"
-          subTitle={
-            contentData[0].subTitle.length > maxSubtitleLength ? (
-              <Tooltip title={contentData[0].subTitle}>
-                <Typography
-                  noWrap
-                  variant="subtitle2"
-                  color="text.secondary"
-                >
-                  {`${contentData[0].subTitle.substring(0, maxSubtitleLength)}...`}
-                </Typography>
-              </Tooltip>
-            ) : (
+      <CustomDrawer
+        isOpen={open}
+        onClose={onClose}
+        titleVariant="subtitle2"
+        titleColor="text.primary"
+        title={content.title}
+        subTitleVariant="subtitle2"
+        subTitleColor="text.secondary"
+        subTitle={
+          content.subTitle && content.subTitle.length > maxSubtitleLength ? (
+            <Tooltip title={content.subTitle}>
               <Typography
+                noWrap
                 variant="subtitle2"
                 color="text.secondary"
               >
-                {contentData[0].subTitle}
+                {`${content.subTitle.substring(0, maxSubtitleLength)}...`}
               </Typography>
-            )
-          }
-          contentPadding={0}
-          drawerWidth={800}
-          actionButton={
-            <>
-              <Tooltip title="Previous">
-                <IconButton
-                  onClick={handlePrevious}
-                  disabled={currentIndex === 0}
-                >
-                  <SvgIcon fontSize="small">
-                    <FontAwesomeIcon icon={faChevronLeft} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Next">
-                <IconButton
-                  onClick={handleNext}
-                  disabled={currentIndex === contentData.length - 1}
-                >
-                  <SvgIcon fontSize="small">
-                    <FontAwesomeIcon icon={faChevronRight} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
-              <Button
-                color="primary"
-                variant="outlined"
-                size="small"
-                onClick={onClose}
-              >
-                <span>Save</span>
-              </Button>
-              <IconButton onClick={onClose}>
-                <SvgIcon fontSize="small">
-                  <FontAwesomeIcon icon={faTimes} />
-                </SvgIcon>
-              </IconButton>
-            </>
-          }
-          content={contentData[0].content} // Access the content based on the current index
-        />
-      )}
-      {currentIndex === 1 && (
-        <CustomDrawer
-          isOpen={open} // Replace with your actual open state
-          onClose={onClose}
-          titleVariant="subtitle2"
-          titleColor="text.primary"
-          title={contentData[1].title} // Access the title based on the current index
-          subTitleVariant="subtitle2"
-          subTitleColor="text.secondary"
-          subTitle={
-            contentData[1].subTitle.length > maxSubtitleLength ? (
-              <Tooltip title={contentData[1].subTitle}>
-                <Typography
-                  noWrap
-                  variant="subtitle2"
-                  color="text.secondary"
-                >
-                  {`${contentData[1].subTitle.substring(0, maxSubtitleLength)}...`}
-                </Typography>
-              </Tooltip>
-            ) : (
-              <Typography
-                variant="subtitle2"
-                color="text.secondary"
-              >
-                {contentData[1].subTitle}
-              </Typography>
-            )
-          }
-          contentPadding={0}
-          drawerWidth={800}
-          actionButton={
-            <>
-              <Tooltip title="Previous">
-                <IconButton onClick={handlePrevious}>
-                  <SvgIcon fontSize="small">
-                    <FontAwesomeIcon icon={faChevronLeft} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Next">
-                <IconButton
-                  onClick={handleNext}
-                  disabled={currentIndex === contentData.length - 1}
-                >
-                  <SvgIcon fontSize="small">
-                    <FontAwesomeIcon icon={faChevronRight} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
-              <Button
-                color="primary"
-                variant="outlined"
-                size="small"
-                onClick={onClose}
-              >
-                <span>Save</span>
-              </Button>
-              <IconButton onClick={onClose}>
-                <SvgIcon fontSize="small">
-                  <FontAwesomeIcon icon={faTimes} />
-                </SvgIcon>
-              </IconButton>
-            </>
-          }
-          content={contentData[1].content} // Access the content based on the current index
-        />
-      )}
+            </Tooltip>
+          ) : (
+            <Typography
+              variant="subtitle2"
+              color="text.secondary"
+            >
+              {content.subTitle}
+            </Typography>
+          )
+        }
+        contentPadding={0}
+        drawerWidth={800}
+        actionButton={
+          <IconButton onClick={onClose}>
+            <SvgIcon fontSize="small">
+              <FontAwesomeIcon icon={faTimes} />
+            </SvgIcon>
+          </IconButton>
+        }
+        content={content.content}
+      />
 
       {/* <CustomDrawer
         isOpen={open}
