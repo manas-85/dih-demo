@@ -8,7 +8,7 @@ import { usePathname } from 'src/lib/hooks/use-pathname';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
-import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/material';
+import { Avatar, Box } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';
 
 type UsersTabsValueType =

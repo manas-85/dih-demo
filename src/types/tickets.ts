@@ -315,21 +315,43 @@ export interface TicketSummaryTransition {
  * Response for ticket summary
  */
 export interface TicketSummaryResponse {
-  ticketId: string;
-  ticketDisplayId: string;
-  formName: string;
-  formConfigurationId: string | null;
-  ticketTypeId: string;
-  ticketTypeName: string;
-  currentStatus: TicketSummaryCurrentStatus;
-  availableTransitions: TicketSummaryTransition[];
-  properties: TicketSummaryProperty[];
-  totalDuration: string;
-  linkedTicketsCount: number;
-  createdAt: string;
-  createdBy: string;
-  createdByFullName: string;
-  updatedAt: string;
-  updatedBy: string;
-  updatedByFullName: string;
+  ticketId?: string;
+  ticketDisplayId?: string;
+  formName?: string;
+  formConfigurationId?: string | null;
+  ticketTypeId?: string;
+  ticketTypeName?: string;
+  currentStatus?: TicketSummaryCurrentStatus;
+  availableTransitions?: TicketSummaryTransition[];
+  properties?: TicketSummaryProperty[];
+  totalDuration?: string;
+  linkedTicketsCount?: number;
+  createdAt?: string;
+  createdBy?: string;
+  createdByFullName?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  updatedByFullName?: string;
+
+  assignedLocations?: AssignedLocation[];
+  assignedUsers?: AssignedUser[];
+}
+
+export class AssignedLocation {
+  locationId?: string;
+  locationName?: string;
+  locationCode?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export class AssignedUser {
+  userId?: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  email?: string;
+  profilePicture?: null | string;
+  jobTitle?: null | string;
 }
