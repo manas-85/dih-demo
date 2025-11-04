@@ -109,13 +109,16 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
       (parentHierarchy && !parentNodes.has(parentHierarchy)) ||
       !parentNodes.has(subChildParentHierarchy)
     ) {
-      // Filter the immediate children of the parent
+      // Filter the immediate children of the parent (fields in the section)
+      // For sections: count fields where hierarchy[0] matches and hierarchy.length === 2 (non-repeatable) or hierarchy.length === 3 (repeatable)
       const childNodes = data.filter(
-        (child) => child.hierarchy[0] === parentHierarchy && child.hierarchy.length > 1
+        (child) => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3)
       );
 
-      // Calculate completed count for immediate children
-      const completedCount = childNodes.filter((child) => child.status === 'completed').length;
+      // Calculate completed count for immediate children (fields)
+      const completedCount = childNodes.filter((child) => child.isCompleted === true).length;
+      // Calculate total count of fields in the section
+      const totalCount = childNodes.length;
 
       // Filter the immediate children of the parent
       const immediateChildNodes: any = data.filter(
@@ -125,17 +128,19 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
 
       // Calculate completed count for immediate children
       const subChildCompletedCount = immediateChildNodes.filter(
-        (child: any) => child.status === 'completed'
+        (child: any) => child.isCompleted === true
       ).length;
-
-      // const totalCount = childNodes.length;
+      
+      // Calculate total count for sub-child (instance-level)
+      const subChildTotalCount = immediateChildNodes.length;
 
       result.push({
         parentHierarchy: parentHierarchy || '', // Ensure valid string value
         subChildParentHierarchy,
         completedCount,
         subChildCompletedCount,
-        // totalCount,
+        totalCount,
+        subChildTotalCount,
       });
 
       // Mark this parent as processed
@@ -181,6 +186,7 @@ const Page = () => {
   const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
   const [mediaEditRowId, setMediaEditRowId] = React.useState<string | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
+  const [selectedFieldRow, setSelectedFieldRow] = React.useState<any | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [uploadedMediaUrls, setUploadedMediaUrls] = useState<any[]>([]);
   const [itineraries, setItineraries] = useState<any[]>([]);
@@ -189,6 +195,20 @@ const Page = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const params = useParams<{ ticketId: string }>();
+  
+  const mediaDrawerField = React.useMemo(() => {
+    if (!mediaEditRowId) return 'Field';
+    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
+    const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
+    return (h.length === 3 ? h[2] : h[1]) || 'Field';
+  }, [ticketsData, mediaEditRowId]);
+
+  const mediaDrawerSection = React.useMemo(() => {
+    if (!mediaEditRowId) return 'Section';
+    const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
+    const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
+    return h[0] || 'Section';
+  }, [ticketsData, mediaEditRowId]);
   
   // Formik baseline and helpers
   const baselineRef = useRef<any>({});
@@ -663,9 +683,15 @@ const Page = () => {
               return optVal === sel;
             });
             if (!match?.id) return [] as any[];
+            
+            // Try to find existing dropdownResponseId from original dropdown selections
+            const existingSelection = Array.isArray(r.originalDropdownSelections)
+              ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
+              : null;
+            
             return [
               {
-                dropdownResponseId: uuidv7(),
+                dropdownResponseId: existingSelection?.dropdownResponseId || null,
                 dropdownGroupValueId: match.id,
                 selectionOrder: 0,
                 isDeleted: false,
@@ -684,8 +710,10 @@ const Page = () => {
                 const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
                 const fileSizeBytes = m.fileSizeBytes ?? 0;
                 const contentType = m.contentType ?? '';
+                // Use existing mediaFileId from API response if available, otherwise null
+                const mediaFileId = m.mediaFileId || null;
                 return {
-                  mediaFileId: uuidv7(),
+                  mediaFileId,
                   fileName,
                   fileUrl,
                   objectName,
@@ -704,7 +732,7 @@ const Page = () => {
               const objectName = looksLikeUrl ? fileName : raw;
               const fileUrl = looksLikeUrl ? raw : '';
               return {
-                mediaFileId: uuidv7(),
+                mediaFileId: null,
                 fileName,
                 fileUrl,
                 objectName,
@@ -722,7 +750,7 @@ const Page = () => {
             r.dataTypeId === 4;
 
           return {
-            fieldResponseId: null,
+            fieldResponseId: r.fieldResponseId || null,
             formFieldId: r.formFieldId,
             valueData: isDropdownValue ? null : (r.value === 'N/A' ? null : r.value),
             optionGroupValueId: optionId,
@@ -830,8 +858,17 @@ const Page = () => {
         fileUrl: mediaFile.fileUrl || '',
         contentType: mediaFile.contentType || '',
         fileSizeBytes: mediaFile.fileSizeBytes || 0,
-        mediaFileId: mediaFile.mediaFileId || '',
+        mediaFileId: mediaFile.mediaFileId || null,
         description: mediaFile.description || '',
+      }));
+      
+      // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
+      const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
+        dropdownResponseId: ds.dropdownResponseId || null,
+        dropdownGroupValueId: ds.valueId || ds.dropdownGroupValueId || null,
+        value: ds.value || '',
+        displayText: ds.displayText || '',
+        selectionOrder: ds.selectionOrder || 0,
       }));
       
       rows.push({
@@ -841,7 +878,7 @@ const Page = () => {
         sectionInstanceId: sectionInstanceId,
         instanceIdOriginal: originalInstanceId,
         formFieldId: field.formFieldId,
-        fieldResponseId: field.fieldResponseId,
+        fieldResponseId: field.fieldResponseId || null,
         value: field.valueData ?? 'N/A',
         optionChoice: field.optionGroupValueText ?? '-',
         tags: (field.responseTags || []).map((t) => t.tagValue),
@@ -854,6 +891,7 @@ const Page = () => {
         hasMediaConfig,
         valueDropdownOptions,
         optionChoiceOptions,
+        originalDropdownSelections, // Store original dropdown selections with IDs
         responseState: field.responseState || 'NotStarted',
         valueMandatory: getRequirement(field, 'VALUE'),
         optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
@@ -1714,7 +1752,15 @@ const Page = () => {
         dynamicItineraries={dynamicItineraries}
         setItineraries={setItineraries}
         handleSaveCallback={handleSaveCallback}
-        setCurrentQuestionIndex={setCurrentQuestionIndex}
+        setCurrentQuestionIndex={(index: number) => {
+          setCurrentQuestionIndex(index);
+          // Find the row based on the index if needed
+        }}
+        onFieldRowClick={(rowData: any) => {
+          setSelectedFieldRow(rowData);
+          setTabValue(0);
+          TaskDetailsDialog.handleOpen();
+        }}
         setTabValue={setTabValue}
         setDrawerOpen={setOpenMediaDrawer}
         onOpenMediaDrawer={(rowId: string) => {
@@ -2889,15 +2935,15 @@ const Page = () => {
                     slotProps={{
                       toolbar: {
                         loadingState: loading,
-                        showCustomFilterButton: true,
-                        showFilterButton: true,
-                        showCreateButton: true,
+                        showCustomFilterButton: false,
+                        showFilterButton: false,
+                        showCreateButton: false,
                         showTrashButton: false,
                         buttonText: 'Create',
                         showCustomMenuAutoComplete: false,
                         showEllipsisButton: false,
                         showEllipsisMenuButton: false,
-                        showExportButton: true,
+                        showExportButton: false,
                         // control per-cell editability based on inputConfigs
                         isCellEditable: undefined,
                         // toolbarSwitchView: (
@@ -3020,7 +3066,7 @@ const Page = () => {
                               ],
                         RowSelectionModel: rowSelectionModel,
                         showDensitySelector: false,
-                        showColumnsButton: false,
+                        showColumnsButton: true,
                       },
                       columnsPanel: {
                         sx: {
@@ -3289,16 +3335,20 @@ const Page = () => {
       </Grid>
       </Stack>
       <TaskDetailsDrawer
-        onClose={TaskDetailsDialog.handleClose}
+        onClose={() => {
+          TaskDetailsDialog.handleClose();
+          setSelectedFieldRow(null);
+        }}
         open={TaskDetailsDialog.open}
         tabValue={tabValue}
         currentQuestionIndex={currentQuestionIndex}
+        fieldRow={selectedFieldRow}
       />
       <CustomDrawer
         isOpen={openMediaDrawer}
         onClose={handleClose}
-        title={'title'}
-        subTitle={'Upload Media'}
+        title={mediaDrawerSection}
+        subTitle={mediaDrawerField}
         contentPadding={1}
         drawerWidth={'30vw'}
         actionButton={

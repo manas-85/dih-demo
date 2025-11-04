@@ -53,7 +53,8 @@ export interface CompletedCount {
   subChildParentHierarchy?: string;
   completedCount: number;
   subChildCompletedCount?: number;
-  // totalCount: number;
+  totalCount?: number;
+  subChildTotalCount?: number;
 }
 
 export interface StyledBadgeProps {
@@ -115,6 +116,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   setCurrentQuestionIndex?: React.Dispatch<React.SetStateAction<number>>;
   setTabValue?: React.Dispatch<React.SetStateAction<number>>;
   rowData?: any;
+  onFieldRowClick?: (rowData: any) => void;
   completedCountsArray?: CompletedCount[];
   isExpandedAll?: boolean;
   isCommentsShow?: boolean;
@@ -159,6 +161,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   fontWeight1 = 600,
   setDrawerOpen,
   rowData,
+  onFieldRowClick,
   completedCountsArray,
   isExpandedAll = false,
   isCommentsShow = false,
@@ -857,8 +860,43 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       direction="row"
                       alignItems="center"
                     >
+                      {/* Display count and progress for sections (depth 0) */}
+                      {rowNode.depth === 0 &&
+                        parentCount &&
+                        parentCount.totalCount !== undefined &&
+                        parentCount.totalCount > 0 && (
+                          <>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              mx={1}
+                            >
+                              {`${parentCount.completedCount} / ${parentCount.totalCount}`}
+                            </Typography>
+                            <LinearProgress
+                              color="success"
+                              variant="determinate"
+                              value={
+                                parentCount.totalCount > 0
+                                  ? Math.round((parentCount.completedCount / parentCount.totalCount) * 100)
+                                  : 0
+                              }
+                              sx={{ height: 8, borderRadius: 5, width: '110px' }}
+                            />
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              mx={1}
+                            >
+                              {parentCount.totalCount > 0
+                                ? `${Math.round((parentCount.completedCount / parentCount.totalCount) * 100)}%`
+                                : '0%'}
+                            </Typography>
+                          </>
+                        )}
                       {isTreeWithQuestions &&
                         !isItinerary &&
+                        rowNode.depth !== 0 &&
                         parentCount &&
                         filteredDescendantCount > 0 && (
                           <Typography
@@ -879,7 +917,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           {`${subChildParentCount?.subChildCompletedCount} / ${filteredDescendantCount}`}
                         </Typography>
                       )}
-                      {!isItinerary && !showCheckBox && (
+                      {!isItinerary && !showCheckBox && rowNode.depth !== 0 && (
                         <>
                           <LinearProgress
                             color="success"
@@ -1278,14 +1316,18 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             )}
                             <Typography
                               onClick={() => {
-                                if (setTabValue) {
-                                  setTabValue(0);
-                                }
-                                if (setCurrentQuestionIndex) {
-                                  setCurrentQuestionIndex(0);
-                                }
-                                if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
-                                  TaskDetailsDialog.handleOpen();
+                                if (onFieldRowClick) {
+                                  onFieldRowClick(row);
+                                } else {
+                                  if (setTabValue) {
+                                    setTabValue(0);
+                                  }
+                                  if (setCurrentQuestionIndex) {
+                                    setCurrentQuestionIndex(0);
+                                  }
+                                  if (TaskDetailsDialog && TaskDetailsDialog.handleOpen) {
+                                    TaskDetailsDialog.handleOpen();
+                                  }
                                 }
                               }}
                               variant="body2"
@@ -1339,7 +1381,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           )}
                         </Stack>
 
-                        {!isCommentSwitch && isNotesSwitch && row.comments != '' && (
+                        {!isCommentSwitch && isNotesSwitch && row.hasNotesConfig && row.comments != '' && (
                           <ClickAwayListener onClickAway={handleClose}>
                             <Tooltip
                               title={row.comments}
@@ -1368,7 +1410,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             </Tooltip>
                           </ClickAwayListener>
                         )}
-                        {!isCommentSwitch && isNotesSwitch && row.comments === '' && (
+                        {!isCommentSwitch && isNotesSwitch && row.hasNotesConfig && row.comments === '' && (
                           <>
                             <Tooltip title={'Add Note'}>
                               <IconButton

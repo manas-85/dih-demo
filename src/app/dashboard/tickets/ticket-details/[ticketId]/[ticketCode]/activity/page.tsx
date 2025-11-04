@@ -65,7 +65,6 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { rows } from 'src/app/dashboard/tickets/table-data/activity-log';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
@@ -77,6 +76,10 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { ticketActivityLogApi } from 'src/app/api/tickets/activity-log';
+import { GetTicketHistoryRequest, GetTicketHistoryResponse } from '@/types/tickets';
+import { useParams } from 'next/navigation';
+import { faDownload } from '@fortawesome/pro-light-svg-icons';
 
 type AppliedFilters = {
   category: string[];
@@ -89,6 +92,9 @@ const Page = () => {
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
+  const params = useParams();
+  const ticketId = params.ticketId as string;
+  const ticketCode = params.ticketCode as string;
   const loading = useLoadingDelay(1000);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -100,6 +106,16 @@ const Page = () => {
     AvatarBackgroundColor[]
   >([]);
 
+  // API state management
+  const [activityData, setActivityData] = useState<GetTicketHistoryResponse | null>(null);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [paginationModel, setPaginationModel] = useState({
+    page: 0,
+    pageSize: 100,
+  });
+  const [sortModel, setSortModel] = useState([]);
+  const [searchValue, setSearchValue] = useState('');
+
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
 
@@ -110,7 +126,6 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = React.useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-  const showPagination = rows.length >= 100; // Determine if pagination should be shown
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
   const [category, setCategory] = useState<filterHeaderType[]>([]); // Specify the type here
@@ -189,66 +204,52 @@ const Page = () => {
     'date&Time': null,
   });
 
+  // Fetch activity history data
+  const fetchActivityHistory = async (request: Partial<GetTicketHistoryRequest> = {}) => {
+    if (!ticketId) return;
+
+    setApiLoading(true);
+    try {
+      const response = await ticketActivityLogApi.getTicketHistory({
+        ticketId,
+        page: paginationModel.page + 1, // API uses 1-based pagination
+        pageSize: paginationModel.pageSize,
+        sortDescending: sortModel && sortModel.length > 0 ? sortModel[0]?.sort === 'desc' : true,
+        sortBy: sortModel[0]?.field === 'dateTime' ? 'Timestamp' : sortModel[0]?.field,
+        searchTerm: searchValue,
+        categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
+        ...request,
+      });
+      setActivityData(response);
+    } catch (error) {
+      console.error('Error fetching activity history:', error);
+    } finally {
+      setApiLoading(false);
+    }
+  };
+
+  // Transform API data to match the expected format
+  const transformedRows = useMemo(() => {
+    if (!activityData?.items) return [];
+
+    return activityData.items.map((item, index) => ({
+      id: index + 1,
+      category: item.category,
+      action: item.action,
+      createdBy: item.performedBy,
+      date: new Date(item.dateTime).toLocaleDateString(),
+      time: new Date(item.dateTime).toLocaleTimeString(),
+      dateTime: new Date(item.dateTime),
+      actionLink: '', // Add if needed
+      redirectUrl: '', // Add if needed
+    }));
+  }, [activityData]);
+
   const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
-    return rows.filter((row) => {
-      let matches = true;
-
-      if (appliedFilters?.category?.length > 0) {
-        matches = matches && appliedFilters.category?.some((category) => row.title === category);
-      }
-
-      // if (appliedFilters?.action?.length > 0) {
-      //   matches = matches && appliedFilters.action.some((action) => row.action === action);
-      // }
-
-      if (appliedFilters?.performedBy?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.performedBy?.some((performedBy) => row.createdBy === performedBy);
-      }
-      // if (appliedFilters?.['date&Time']) {
-      //   const createdDate = new Date(row.date);
-      //   const selectedDate = new Date(appliedFilters['date&Time']);
-      //   matches =
-      //     matches &&
-      //     createdDate.getFullYear() === selectedDate.getFullYear() &&
-      //     createdDate.getMonth() === selectedDate.getMonth() &&
-      //     createdDate.getDate() === selectedDate.getDate();
-      // }
-      if (appliedFilters?.['date&Time']) {
-        // console.log('dateTime main', appliedFilters['date&Time']);
-        const rowDate = row?.date;
-        // Convert the row time to 24-hour format and create a combined DateTime object
-        const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
-        const [hours, minutes] = time24.split(':'); // Extract hours and minutes
-        const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
-
-        // Set the hours and minutes for combinedRowDateTime
-        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
-
-        // Parse the selected date and time from the filters
-        const selectedDateTime = new Date(appliedFilters['date&Time']);
-
-        if (!isNaN(selectedDateTime.getTime())) {
-          // Compare the date and time parts
-          matches =
-            matches &&
-            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-
-          // console.log('combinedRowDateTime:', combinedRowDateTime);
-          // console.log('selectedDateTime:', selectedDateTime);
-        } else {
-          console.error('Invalid selectedDateTime:', appliedFilters['date&Time']);
-        }
-      }
-      return matches;
-    });
-  }, [appliedFilters]);
+    // Since filtering is now handled by the API, we just return the transformed rows
+    // Additional client-side filtering can be added here if needed
+    return transformedRows;
+  }, [transformedRows, appliedFilters]);
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -279,6 +280,8 @@ const Page = () => {
     setCategory(initialCategory);
     setAction(initialAction);
     setCreatedBy(initialPerformedBy);
+    setSearchValue('');
+    setPaginationModel({ page: 0, pageSize: 100 });
 
     if (advancedFiltersPanelRef.current) {
       console.log('clear all clicked');
@@ -327,9 +330,38 @@ const Page = () => {
     setAppliedFilters(filters);
   };
 
+  // Export functionality
+  const handleExportToExcel = async () => {
+    if (!ticketId) return;
+
+    try {
+      setApiLoading(true);
+      const excelBlob = await ticketActivityLogApi.exportTicketHistory({
+        ticketId,
+        searchTerm: searchValue,
+        categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
+        timezoneOffsetMinutes: 0, // You can adjust this based on user's timezone
+      });
+
+      // Create download link
+      const url = window.URL.createObjectURL(excelBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Ticket ${ticketCode} - Activity Log.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error exporting activity history:', error);
+    } finally {
+      setApiLoading(false);
+    }
+  };
+
   const columns: GridColDef[] = [
     {
-      field: 'title',
+      field: 'category',
       headerName: 'Category',
       minWidth: 100,
       flex: 0.2,
@@ -601,19 +633,21 @@ const Page = () => {
   //   ------------------------------------------------------ useEffect ------------------------------------------------
 
   useEffect(() => {
+    if (!activityData?.items) return;
+
     const categoryCountMap: { [key: string]: number } = {};
     const actionCountMap: { [key: string]: number } = {};
     const performedByCountMap: { [key: string]: number } = {};
 
-    // Iterate over the ticketRows to count occurrences of both projects and statuses
-    rows.forEach((activityLog) => {
-      const { title, action, createdBy } = activityLog;
+    // Iterate over the API data to count occurrences
+    activityData.items.forEach((activityLog) => {
+      const { category, action, performedBy } = activityLog;
 
-      // Count projects
-      if (categoryCountMap[title]) {
-        categoryCountMap[title]++;
+      // Count categories
+      if (categoryCountMap[category]) {
+        categoryCountMap[category]++;
       } else {
-        categoryCountMap[title] = 1;
+        categoryCountMap[category] = 1;
       }
 
       if (actionCountMap[action]) {
@@ -622,11 +656,11 @@ const Page = () => {
         actionCountMap[action] = 1;
       }
 
-      // Count performedBy (createdBy is now a single value, not an array)
-      if (performedByCountMap[createdBy]) {
-        performedByCountMap[createdBy]++;
+      // Count performedBy
+      if (performedByCountMap[performedBy]) {
+        performedByCountMap[performedBy]++;
       } else {
-        performedByCountMap[createdBy] = 1;
+        performedByCountMap[performedBy] = 1;
       }
     });
 
@@ -653,20 +687,33 @@ const Page = () => {
     setInitialCategory(categoryArray);
     setInitialAction(actionArray);
     setInitialPerformedBy(performedByArray);
-  }, []);
+  }, [activityData]);
+
+  // Initial data load
+  useEffect(() => {
+    if (ticketId) {
+      fetchActivityHistory();
+    }
+  }, [ticketId, paginationModel, sortModel, searchValue, appliedFilters]);
 
   useEffect(() => {
-    const initialColors = rows.map((row, index) => ({
+    if (!transformedRows || transformedRows.length === 0) return;
+
+    const initialColors = transformedRows.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
     }));
     setAvatarBackgroundColors(initialColors);
+  }, [transformedRows]);
 
+  useEffect(() => {
     const storedState = localStorage.getItem('Banner') === 'true';
     setStoredBannerState(storedState);
     setBannerState(storedState);
+  }, []);
 
+  useEffect(() => {
     if (isMounted()) {
       setComponent(
         <NavInfo
@@ -697,7 +744,7 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    T00585
+                    {ticketCode}
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
@@ -708,14 +755,14 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent]);
+  }, [isMounted, setComponent, ticketCode]);
 
   return (
     <>
-      <Stack>
+      <Stack mt={2}>
         <BannerComponent
           isButtonsVisible={false}
-          bannerText="The page below displays the last 100 historical transactions performed on this ticket. To view all historical transactions, download the Export."
+          bannerText={activityData?.hintText || 'The page below displays the last 100 historical transactions performed on this ticket. To view all historical transactions, download the Export.'}
           title="Hint"
           onBannerStateChange={handleBannerStateChange} // Pass the callback to BannerComponent
         />
@@ -738,20 +785,29 @@ const Page = () => {
               density={density}
               onDensityChange={(newDensity) => setDensity(newDensity)}
               sx={dataGridStylesListView}
-              pagination
+              pagination={true}
+              paginationMode="server"
+              rowCount={activityData?.totalCount || 0}
+              paginationModel={paginationModel}
+              onPaginationModelChange={setPaginationModel}
+              sortingMode="server"
+              sortModel={sortModel}
+              onSortModelChange={setSortModel}
+              loading={apiLoading || loading}
               initialState={{
                 pagination: {
                   paginationModel: {
-                    pageSize: 500,
+                    pageSize: 100,
                   },
                 },
-                //sorting: { sortModel: [{ field: 'date', sort: 'desc' }] },
+                sorting: { sortModel: [{ field: 'dateTime', sort: 'desc' }] },
               }}
               getRowClassName={(params) => `super-app-theme--${params.row.status}`}
-              pageSizeOptions={[25, 50, 100, 500]}
+              pageSizeOptions={[25, 50, 100]}
               disableRowSelectionOnClick
               disableAggregation
               disableRowGrouping
+              disableVirtualization
               slots={{
                 toolbar: CustomToolbar,
                 noRowsOverlay: CustomNoRowsOverlay,
@@ -765,15 +821,41 @@ const Page = () => {
                   }),
                 },
                 toolbar: {
-                  // setFilterButtonEl,
+                  setFilterButtonEl,
                   setColumnsButtonEl,
                   setFilterActive,
-                  loadingState: loading,
-                  showFilterButton: false,
+                  loadingState: apiLoading || loading,
+                  showFilterButton: true,
                   onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
+                  showCustomFilterButton: false,
+                  showExportButton: true,
+                  onExportButtonClick: handleExportToExcel,
+                  exportButtonText: 'Export',
+                  exportButtonIcon: faDownload,
+                  exportMenuItems: [
+                    {
+                      label: 'Export',
+                      icon: faDownload,
+                      onClick: () => {
+                        handleExportToExcel();
+                      },
+                    },
+                  ],
                   appliedFilterCount, // Use memoized filter count here
                   resetFilters,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: (searchValue: string) => {
+                    setSearchValue(searchValue);
+                  },
+                },
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child`]: {
+                      display: 'none',
+                    },
+                  },
                 },
               }}
               // slots={{
