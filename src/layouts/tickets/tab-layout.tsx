@@ -41,26 +41,31 @@ export const TabLayout: FC<TabLayoutProps> = props => {
       label: 'Summary',
       value: 'summary',
       href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/summary` : paths.dashboard.tickets.summary.byId(ticketId),
+      urlSlug: 'summary',
     },
     {
       label: 'Details',
       value: 'details',
       href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/details` : paths.dashboard.tickets.details.byId(ticketId),
+      urlSlug: 'details',
     },
     {
       label: 'Media',
       value: 'media',
       href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/media` : paths.dashboard.tickets.media.byId(ticketId),
+      urlSlug: 'media',
     },
     {
       label: 'Comments',
       value: 'comments',
       href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/comments` : paths.dashboard.tickets.comments.byId(ticketId),
+      urlSlug: 'comments',
     },
     {
       label: 'Activity Logs',
       value: 'activity',
       href: ticketCode ? `/dashboard/tickets/ticket-details/${ticketId}/${ticketCode}/activity` : paths.dashboard.tickets.activity.byId(ticketId),
+      urlSlug: 'activity',
     },
   ];
 
