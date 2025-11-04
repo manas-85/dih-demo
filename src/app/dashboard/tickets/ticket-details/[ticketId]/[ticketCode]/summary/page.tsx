@@ -2684,7 +2684,7 @@ const Page = () => {
                               </SvgIcon>
                             </Tooltip>
                           </IconButton>
-                          <IconButton
+                          {/* <IconButton
                             onClick={() => {
                               setDraweropen(true);
                             }}
@@ -2694,14 +2694,14 @@ const Page = () => {
                                 <FontAwesomeIcon icon={faFilePen} />
                               </SvgIcon>
                             </Tooltip>
-                          </IconButton>
-                          <IconButton>
+                          </IconButton> */}
+                          {/* <IconButton>
                             <Tooltip title='Print'>
                               <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
                                 <FontAwesomeIcon icon={faPrint} />
                               </SvgIcon>
                             </Tooltip>
-                          </IconButton>
+                          </IconButton> */}
                           <IconButton>
                             <Tooltip title='Export'>
                               <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
@@ -2743,7 +2743,7 @@ const Page = () => {
                                         <Typography
                                           variant='caption'
                                           sx={{
-                                            color: theme.palette.mode === 'dark' ? 'inherit' : '#FFFFFF',
+                                            color: theme.palette.mode === 'dark' ? 'inherit' : '#EEE',
                                           }}
                                         >
                                           {ticketSummary?.currentStatus?.statusName}
@@ -2753,8 +2753,8 @@ const Page = () => {
                                       sx={{
                                         backgroundColor:
                                           theme.palette.mode === 'dark'
-                                            ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.4)
-                                            : convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.2),
+                                            ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 1)
+                                            : convertHexToRGBA(ticketSummary?.currentStatus?.color, 1),
                                       }}
                                     />
                                   </>
@@ -2913,17 +2913,17 @@ const Page = () => {
                                       alignItems: 'center',
                                     }}
                                   >
-                                    {ticketSummary.assignedLocations.map((location, locIndex) => (
+                                    {ticketSummary.assignedLocations.slice(0, 3).map((location, locIndex) => (
                                       <React.Fragment key={location.locationId || locIndex}>
                                         <Link
                                           href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
                                           target='_blank'
                                           rel='noopener noreferrer'
                                           sx={{
-                                            color: 'primary.main',
                                             textDecoration: 'underline',
                                             cursor: 'pointer',
-                                            fontWeight: 500,
+                                            fontSize: 12,
+                                            fontWeight: 400,
                                             '&:hover': {
                                               textDecoration: 'underline',
                                               color: 'primary.dark',
@@ -2932,13 +2932,37 @@ const Page = () => {
                                         >
                                           {location.locationCode || 'N/A'}
                                         </Link>
-                                        {locIndex < ticketSummary.assignedLocations.length - 1 && (
+                                        {locIndex < Math.min(3, ticketSummary.assignedLocations.length) - 1 && (
                                           <Typography component='span' variant='body2' color='text.secondary'>
                                             ,
                                           </Typography>
                                         )}
                                       </React.Fragment>
                                     ))}
+                                    {ticketSummary.assignedLocations.length > 3 && (
+                                      <Tooltip
+                                        title={
+                                          <Box>
+                                            {ticketSummary.assignedLocations.slice(3).map((location, index) => (
+                                              <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
+                                                {location.locationCode || 'N/A'}
+                                              </Typography>
+                                            ))}
+                                          </Box>
+                                        }
+                                      >
+                                        <Chip
+                                          label={`+${ticketSummary.assignedLocations.length - 3} more`}
+                                          size='small'
+                                          sx={{
+                                            height: '20px',
+                                            fontSize: '0.75rem',
+                                            fontWeight: 500,
+                                            cursor: 'pointer',
+                                          }}
+                                        />
+                                      </Tooltip>
+                                    )}
                                   </Box>
                                 ) : (
                                   <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
