@@ -19,33 +19,40 @@ import {
   fetchAssignees as fetchAssigneesApi,
   fetchLocations as fetchLocationsApi,
   createTicket,
-  uploadFiles,
 } from '@/app/api/tickets/createTicket';
+import { UploadFileResponse } from '@/types/storage';
+import { storageApi } from '@/app/api/storage';
+import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
 
 /**
  * Helper function to get field value from form state
+ * Uses DefaultFieldIds with strict equality (===) - no field name matching
  */
 function getFieldValue(field: ConfiguredField, formState: TicketCreationFormState): any {
-  const fieldName = field.displayName.toLowerCase();
+  const defaultFieldId = field.defaultFieldId;
 
-  // Handle special field mappings first
-  if (fieldName.includes('priority')) {
+  // Handle special field mappings by defaultFieldId using strict equality
+  if (defaultFieldId === DefaultFieldIds.PlannedDate) {
+    return formState.isStartDate;
+  }
+  
+  if (defaultFieldId === DefaultFieldIds.Priority) {
     return formState.priority;
   }
   
-  if (fieldName.includes('location')) {
+  if (defaultFieldId === DefaultFieldIds.Locations) {
     return formState.locationInputValue;
   }
   
-  if (fieldName.includes('assignee') || fieldName.includes('assigned to') || fieldName.includes('user')) {
+  if (defaultFieldId === DefaultFieldIds.AssignedTo) {
     return formState.assigneeCount;
   }
   
-  if (fieldName.includes('summary') || fieldName.includes('description')) {
+  if (defaultFieldId === DefaultFieldIds.Summary) {
     return formState.isDescriptionValue;
   }
   
-  if (fieldName.includes('attachment') || fieldName.includes('file')) {
+  if (defaultFieldId === DefaultFieldIds.Attachment) {
     return formState.files;
   }
 
@@ -78,47 +85,57 @@ function normalizeToIsoString(value: any, options?: { dateOnly?: boolean }): str
 
 /**
  * Helper function to format field value based on field type
+ * Uses DATA_TYPES constants for type checking
  */
 function formatFieldValue(field: ConfiguredField, value: any): any {
-  switch (field.dataTypeName.toLowerCase()) {
-    case 'date':
-      return normalizeToIsoString(value, { dateOnly: true });
-    
-    case 'datetime':
-      return normalizeToIsoString(value);
-    
-    case 'number':
-      return typeof value === 'string' ? parseFloat(value) : value;
-    
-    case 'boolean':
-      return Boolean(value);
-    
-    case 'multiselect':
-      // handled as dropdownSelections
-      return null;
-    
-    default:
-      return typeof value === 'object' && value !== null
-        ? String(value)
-        : value;
+  const dataTypeId = field.dataTypeId;
+  const dataTypeName = field.dataTypeName?.toLowerCase() || '';
+
+  // Use DATA_TYPES constants for type checking
+  if (dataTypeId === DATA_TYPES.DATE || dataTypeName === 'date') {
+    return normalizeToIsoString(value, { dateOnly: true });
   }
+  
+  // DateTime is typically handled as date with time, but check dataTypeName
+  if (dataTypeName === 'datetime') {
+    return normalizeToIsoString(value);
+  }
+  
+  if (dataTypeId === DATA_TYPES.NUMBER || dataTypeName === 'number') {
+    return typeof value === 'string' ? parseFloat(value) : value;
+  }
+  
+  if (dataTypeId === DATA_TYPES.CHECKBOX || dataTypeName === 'boolean' || dataTypeName === 'checkbox') {
+    return Boolean(value);
+  }
+  
+  if (dataTypeId === DATA_TYPES.DROPDOWN || dataTypeName === 'multiselect') {
+    // handled as dropdownSelections
+    return null;
+  }
+  
+  // Default: handle as string or return value as-is
+  return typeof value === 'object' && value !== null
+    ? String(value)
+    : value;
 }
 
 /**
  * Helper function to extract dropdown selections from field value
+ * Uses DefaultFieldIds with strict equality (===) - no field name matching
  */
 function extractDropdownSelections(field: ConfiguredField, rawValue: any, formState: TicketCreationFormState): string[] {
-  const name = field.displayName.toLowerCase();
+  const defaultFieldId = field.defaultFieldId;
 
-  // Special mapping for assignees
-  if (name.includes('assignee') || name.includes('assigned to') || name.includes('user')) {
+  // Special mapping for assignees using DefaultFieldIds
+  if (defaultFieldId === DefaultFieldIds.AssignedTo) {
     return Array.isArray(formState.assigneeCount)
       ? formState.assigneeCount.map((a: AssigneeOption) => a.id).filter(Boolean)
       : [];
   }
 
-  // Special mapping for locations
-  if (name.includes('location')) {
+  // Special mapping for locations using DefaultFieldIds
+  if (defaultFieldId === DefaultFieldIds.Locations) {
     const opts = (formState as any).locationOptions as Array<{ id: string; name: string }> | undefined;
     const mapNameToId = (text: string): string | null => {
       if (!opts) return null;
@@ -139,8 +156,8 @@ function extractDropdownSelections(field: ConfiguredField, rawValue: any, formSt
     return out;
   }
 
-  // Priority mapping: try to find matching dropdown value id by display text/name
-  if (name.includes('priority')) {
+  // Priority mapping using DefaultFieldIds
+  if (defaultFieldId === DefaultFieldIds.Priority) {
     const selected = formState.priority;
     // First, try to map using fetched priorityOptions (id+name)
     const optionMatch = (formState as any).priorityOptions?.find((p: any) => p?.name?.toLowerCase() === selected?.toLowerCase());
@@ -160,23 +177,46 @@ function extractDropdownSelections(field: ConfiguredField, rawValue: any, formSt
     return key in map ? [map[key]] : [];
   }
 
-  // Generic dropdown: map selected display texts to ids using dropdownGroup values
-  const candidates = field.dropdownGroup?.values || [];
+  // Generic dropdown: map selected labels to values using initialOptions (for custom dropdowns)
+  // Custom dropdowns have initialOptions with label and value properties
+  const initialOptions = field.initialOptions || field.InitialOptions || [];
+  const dropdownGroupValues = field.dropdownGroup?.values || [];
+  
+  // Helper to find value from label (check initialOptions first, then dropdownGroup.values)
+  const findValueFromLabel = (label: string): string | null => {
+    // First, check initialOptions (for custom dropdowns like Vendor)
+    const initialOption = initialOptions.find(opt => opt.label === label || opt.value === label);
+    if (initialOption?.value) {
+      return initialOption.value;
+    }
+    
+    // Fallback to dropdownGroup.values
+    const dropdownItem = dropdownGroupValues.find(item => 
+      item.displayText === label || item.value === label || String(item.id) === label
+    );
+    if (dropdownItem?.id) return String(dropdownItem.id);
+    if (dropdownItem?.value) return String(dropdownItem.value);
+    
+    return null;
+  };
+
   if (Array.isArray(rawValue)) {
-    const ids = rawValue
+    const values = rawValue
       .map((v: any) => {
         const text = typeof v === 'string' ? v : String(v);
-        const item = candidates.find(c => c.displayText === text || c.value === text || c.id === text);
-        return item?.id || text;
+        const foundValue = findValueFromLabel(text);
+        return foundValue || text; // Return value if found, otherwise return as-is
       })
       .filter(Boolean);
-    return ids;
+    return values;
   }
+  
   if (rawValue) {
     const text = typeof rawValue === 'string' ? rawValue : String(rawValue);
-    const item = candidates.find(c => c.displayText === text || c.value === text || c.id === text);
-    return item?.id ? [item.id] : [text];
+    const foundValue = findValueFromLabel(text);
+    return foundValue ? [foundValue] : [text];
   }
+  
   return [];
 }
 
@@ -192,16 +232,19 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
 
   formState.ticketTypeConfiguration.configuredFields.forEach((field: ConfiguredField) => {
     const rawValue = getFieldValue(field, formState);
+    const isPlannedDate = field.defaultFieldId === DefaultFieldIds.PlannedDate;
 
     const fieldResponse: CreateTicketFieldResponse = {
       fieldTemplateId: field.id,
       fieldName: field.fieldName,
+      defaultFieldId: field.defaultFieldId as DefaultFieldIds | undefined,
       value: null,
     };
 
-    const dataType = field.dataTypeName.toLowerCase();
-    const isDropdown = dataType === 'dropdown' || dataType === 'multiselect';
-    const isAttachment = (field.defaultFieldId || '').includes(DefaultFieldIds.Attachment) || field.displayName.toLowerCase().includes('attachment');
+    const dataTypeId = field.dataTypeId;
+    const dataTypeName = field.dataTypeName?.toLowerCase() || '';
+    const isDropdown = dataTypeId === DATA_TYPES.DROPDOWN || dataTypeName === 'dropdown' || dataTypeName === 'multiselect';
+    const isAttachment = field.defaultFieldId === DefaultFieldIds.Attachment;
 
     if (isDropdown) {
       // Build dropdownSelections from selected values
@@ -210,26 +253,59 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
         fieldResponse.dropdownSelections = selections.map(v => ({ value: String(v) }));
       }
     } else if (isAttachment) {
-      const files = Array.isArray(formState.files) ? formState.files : [];
-      const mapped: MediaFilePayload[] = files.map((f: any) => ({
-        fileName: f.name || '',
-        fileUrl: (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') ? URL.createObjectURL(f) : '',
-        mediaType: f.type || '',
-        fileSize: typeof f.size === 'number' ? f.size : 0,
-      }));
+      // Use uploadedFiles from state (matches page.tsx pattern)
+      const uploadedFiles = Array.isArray(formState.uploadedFiles) ? formState.uploadedFiles : [];
+      const mapped: MediaFilePayload[] = uploadedFiles
+        .map((uploadResponse: UploadFileResponse) => {
+          // Only include files that have been uploaded (have objectPath)
+          if (!uploadResponse?.objectPath) {
+            return null;
+          }
+
+          return {
+            fileName: uploadResponse.fileName || '',
+            fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
+            mediaType: uploadResponse.contentType || 'application/octet-stream',
+            fileSize: uploadResponse.fileSizeBytes || 0,
+          };
+        })
+        .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
+      
       if (mapped.length > 0) {
         fieldResponse.mediaFiles = mapped;
       }
     } else {
       const formatted = formatFieldValue(field, rawValue);
+      // For date/datetime fields, include the formatted value
+      const isDateField = dataTypeId === DATA_TYPES.DATE || dataTypeName === 'date' || dataTypeName === 'datetime';
+      
       if (formatted !== null && formatted !== undefined && formatted !== '') {
         fieldResponse.value = formatted as any;
+      } else if (isDateField && rawValue !== null && rawValue !== undefined) {
+        // If rawValue exists but formatting failed, try to format it manually
+        const manualFormat = normalizeToIsoString(rawValue, { dateOnly: dataTypeId === DATA_TYPES.DATE || dataTypeName === 'date' });
+        if (manualFormat) {
+          fieldResponse.value = manualFormat;
+        }
+      }
+      
+      // Debug logging for PlannedDate field
+      if (isPlannedDate) {
+        console.log('📅 PlannedDate field:', {
+          fieldName: field.fieldName,
+          rawValue,
+          formatted,
+          fieldResponseValue: fieldResponse.value,
+          isStartDate: formState.isStartDate,
+        });
       }
     }
 
     // Only push if we have either a value, dropdown selections, or media files
+    // Always include PlannedDate field if it exists in configuration (even if null, backend may need it)
     if (
       fieldResponse.value !== null ||
+      isPlannedDate || // Always include PlannedDate field
       (fieldResponse.dropdownSelections && fieldResponse.dropdownSelections.length > 0) ||
       (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0)
     ) {
@@ -404,6 +480,9 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     progress: 0,
     showProgress: false,
     
+    // Uploaded files state (separate from files to match page.tsx pattern)
+    uploadedFiles: [],
+    
     // Loading states
     buttonLoading: false,
     ticketTypesLoading: false,
@@ -567,10 +646,10 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       // Extract initial assignees and locations from configuration initialOptions
       const configuredFields = configuration.configuredFields || [];
       const assigneeField = configuredFields.find(cf => 
-        cf.defaultFieldId?.includes(DefaultFieldIds.AssignedTo)
+        cf.defaultFieldId === DefaultFieldIds.AssignedTo
       );
       const locationField = configuredFields.find(cf => 
-        cf.defaultFieldId?.includes(DefaultFieldIds.Locations)
+        cf.defaultFieldId === DefaultFieldIds.Locations
       );
 
       // Extract initial assignees from initialOptions (API provides 10 initial values)
@@ -643,24 +722,61 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
   }, [updateFormState]);
 
   /**
-   * Starts file upload progress simulation
+   * Uploads files to storage (matches page.tsx pattern)
    */
-  const startUploadProgress = useCallback(async () => {
-    try {
-      updateFormState({ progress: 0, showProgress: true, isUploadDocumentComplete: false });
-      await uploadFiles(formState.files, (percent: number) => {
-        updateFormState({ progress: percent, showProgress: true });
-      });
-      updateFormState({ progress: 100, isUploadDocumentComplete: true });
-      // Optionally hide progress after short delay
-      setTimeout(() => updateFormState({ showProgress: false }), 800);
-      enqueueSnackbar('success', 'Files uploaded');
-    } catch (e) {
-      
-      enqueueSnackbar('error', 'Failed to upload files');
-      updateFormState({ showProgress: false });
+  const handleFileUpload = useCallback(
+    async (filesToUpload: File[]): Promise<void> => {
+      if (filesToUpload.length === 0) return;
+
+      updateFormState({ showProgress: true, progress: 0, isUploadDocumentComplete: false });
+      const uploadedFilesData: UploadFileResponse[] = [];
+
+      try {
+        for (let i = 0; i < filesToUpload.length; i++) {
+          const file = filesToUpload[i];
+          console.log('🔄 Uploading file:', file.name);
+          const uploadResponse = await storageApi.uploadFile(file);
+
+          if (uploadResponse && uploadResponse.objectPath) {
+            uploadedFilesData.push(uploadResponse);
+          }
+          
+          // Update progress
+          const percent = Math.round(((i + 1) / filesToUpload.length) * 100);
+          updateFormState({ progress: percent });
+        }
+
+        updateFormState({ 
+          uploadedFiles: uploadedFilesData,
+          progress: 100,
+          isUploadDocumentComplete: true 
+        });
+        console.log('✅ All files uploaded successfully:', uploadedFilesData);
+        
+        // Hide progress after short delay
+        setTimeout(() => updateFormState({ showProgress: false }), 800);
+        enqueueSnackbar('success', 'Files uploaded');
+      } catch (error) {
+        console.error('❌ Error uploading files:', error);
+        enqueueSnackbar('error', 'Failed to upload files. Please try again.');
+        updateFormState({ showProgress: false });
+      }
+    },
+    [updateFormState, enqueueSnackbar]
+  );
+
+  // Effect to auto-upload files when they are added (matches page.tsx pattern)
+  useEffect(() => {
+    // Only upload files that haven't been uploaded yet
+    const filesToUpload = formState.files.filter((file: any) => 
+      !formState.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+    );
+
+    if (filesToUpload.length > 0 && !formState.showProgress) {
+      handleFileUpload(filesToUpload);
     }
-  }, [formState.files, updateFormState, enqueueSnackbar]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formState.files]);
 
   /**
    * Creates the ticket
@@ -675,6 +791,18 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
         enqueueSnackbar('error', 'Please fix the form errors before submitting');
         updateFormState({ buttonLoading: false });
         return;
+      }
+
+      // Check if there are files that need to be uploaded
+      const filesToUpload = formState.files.filter((file: any) => 
+        !formState.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+      );
+      
+      if (filesToUpload.length > 0) {
+        // Upload files first if not already uploaded (matches page.tsx pattern)
+        await handleFileUpload(filesToUpload);
+        // Wait a bit for the upload to complete
+        await new Promise(resolve => setTimeout(resolve, 1000));
       }
 
       // Create API payload
@@ -716,6 +844,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       selectedLocations: false,
       dynamicFieldValues: {},
       files: [],
+      uploadedFiles: [],
       isUploadDocumentComplete: false,
       progress: 0,
       showProgress: false,
@@ -776,7 +905,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     handleFilesDrop,
     handleFileRemove,
     handleFilesRemoveAll,
-    startUploadProgress,
+    handleFileUpload,
     handleCreateTicket,
     resetForm,
     fetchAssignees,

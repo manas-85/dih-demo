@@ -24,9 +24,10 @@ import {
   fetchPriorities,
   fetchAssignees as fetchAssigneesApi,
   fetchLocations as fetchLocationsApi,
-  uploadFiles,
 } from '@/app/api/tickets/editTicket';
 import { validateTicketFormState } from '../../create-ticket/hooks/useTicketCreation';
+import { UploadFileResponse } from '@/types/storage';
+import { storageApi } from '@/app/api/storage';
 import dayjs from 'dayjs';
 
 // ============================================================================
@@ -399,7 +400,7 @@ function extractAssigneeValues(fieldResponse: FieldResponse | CreateTicketFieldR
       if (!assignee && assigneeId && displayText) {
         assignee = {
           id: assigneeId,
-          name: displayText,
+          name: displayText as string,
         };
         // Add to assigneesOptions so it's available for future use
         assigneesOptions.push(assignee);
@@ -1384,27 +1385,70 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
   const handleFilesRemoveAll = useCallback((): void => {
     updateFormState({
       files: [],
+      uploadedFiles: [],
       isUploadDocumentComplete: false,
     });
   }, [updateFormState]);
 
   /**
-   * Starts file upload progress simulation
+   * Uploads files to storage (matches page.tsx pattern)
    */
-  const startUploadProgress = useCallback(async () => {
-    try {
-      updateFormState({ progress: 0, showProgress: true, isUploadDocumentComplete: false });
-      await uploadFiles(formState.files, (percent: number) => {
-        updateFormState({ progress: percent, showProgress: true });
-      });
-      updateFormState({ progress: 100, isUploadDocumentComplete: true });
-      setTimeout(() => updateFormState({ showProgress: false }), 800);
-      enqueueSnackbar('success', 'Files uploaded');
-    } catch (e) {
-      enqueueSnackbar('error', 'Failed to upload files');
-      updateFormState({ showProgress: false });
+  const handleFileUpload = useCallback(
+    async (filesToUpload: File[]): Promise<void> => {
+      if (filesToUpload.length === 0) return;
+
+      updateFormState({ showProgress: true, progress: 0, isUploadDocumentComplete: false });
+      const uploadedFilesData: UploadFileResponse[] = [];
+
+      try {
+        for (let i = 0; i < filesToUpload.length; i++) {
+          const file = filesToUpload[i];
+          console.log('🔄 Uploading file:', file.name);
+          const uploadResponse = await storageApi.uploadFile(file);
+
+          if (uploadResponse && uploadResponse.objectPath) {
+            uploadedFilesData.push(uploadResponse);
+          }
+          
+          // Update progress
+          const percent = Math.round(((i + 1) / filesToUpload.length) * 100);
+          updateFormState({ progress: percent });
+        }
+
+        // Merge new uploads with existing uploadedFiles (preserve existing from API)
+        const existingUploadedFiles = formStateRef.current.uploadedFiles || [];
+        updateFormState({ 
+          uploadedFiles: [...existingUploadedFiles, ...uploadedFilesData],
+          progress: 100,
+          isUploadDocumentComplete: true 
+        });
+        console.log('✅ All files uploaded successfully:', uploadedFilesData);
+        
+        // Hide progress after short delay
+        setTimeout(() => updateFormState({ showProgress: false }), 800);
+        enqueueSnackbar('success', 'Files uploaded');
+      } catch (error) {
+        console.error('❌ Error uploading files:', error);
+        enqueueSnackbar('error', 'Failed to upload files. Please try again.');
+        updateFormState({ showProgress: false });
+      }
+    },
+    [updateFormState, enqueueSnackbar]
+  );
+
+  // Effect to auto-upload files when they are added (matches page.tsx pattern)
+  // Only upload new files (not existing files from API which have id property)
+  useEffect(() => {
+    const newFiles = formState.files.filter((file: any) => !file.id); // Only new files
+    const filesToUpload = newFiles.filter((file: any) => 
+      !formState.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+    );
+
+    if (filesToUpload.length > 0 && !formState.showProgress) {
+      handleFileUpload(filesToUpload);
     }
-  }, [formState.files, updateFormState, enqueueSnackbar]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formState.files]);
 
   /**
    * Updates the ticket
@@ -1541,12 +1585,21 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
 
               const additions = (Array.isArray(curr) ? curr : [])
                 .filter((f: any) => !f?.id)
-                .map((f: any) => ({
-                  fileName: f?.name,
-                  fileUrl: f?.uploadedUrl || f?.existingUrl || f?.preview || '',
-                  mediaType: f?.type || 'application/octet-stream',
-                  fileSize: f?.size || 0,
-                }))
+                .map((f: any) => {
+                  // Use uploaded file's objectPath if available (from upload response)
+                  const uploadResponse = f.uploadResponse as UploadFileResponse | undefined;
+                  const objectPath = uploadResponse?.objectPath || '';
+                  
+                  // For existing files, use existingUrl if available (from API)
+                  const fileUrl = objectPath || f?.existingUrl || '';
+                  
+                  return {
+                    fileName: uploadResponse?.fileName || f?.name || '',
+                    fileUrl: fileUrl, // Use objectPath instead of blob URL
+                    mediaType: uploadResponse?.contentType || f?.type || 'application/octet-stream',
+                    fileSize: uploadResponse?.fileSizeBytes || f?.size || 0,
+                  };
+                })
                 .filter(m => m.fileName && m.fileUrl);
 
               if (additions.length) {
@@ -1584,16 +1637,23 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
             mediaFiles: dels.map(id => ({ id, isDeleted: true })),
           });
         }
-        // Additions: files without id (new uploads) that have an URL/metadata
-        const additions = (formStateRef.current.files || [])
-          .filter((f: any) => !f.id)
-          .map((f: any) => ({
-            fileName: f.name,
-            fileUrl: f.uploadedUrl || f.existingUrl || f.preview || '',
-            mediaType: f.type || 'application/octet-stream',
-            fileSize: f.size || 0,
-          }))
-          .filter(m => m.fileName && m.fileUrl);
+        // Additions: files without id (new uploads) - use uploadedFiles from state (matches page.tsx pattern)
+        const uploadedFiles = formStateRef.current.uploadedFiles || [];
+        const additions: MediaFilePayload[] = uploadedFiles
+          .map((uploadResponse: UploadFileResponse) => {
+            // Only include files that have been uploaded (have objectPath)
+            if (!uploadResponse?.objectPath) {
+              return null;
+            }
+
+            return {
+              fileName: uploadResponse.fileName || '',
+              fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
+              mediaType: uploadResponse.contentType || 'application/octet-stream',
+              fileSize: uploadResponse.fileSizeBytes || 0,
+            };
+          })
+          .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
         if (additions.length) {
           fieldResponses.push({
             fieldTemplateId: attachField.id,
@@ -1606,6 +1666,56 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
         // Note: adding new files upload flow is separate; assume upload provides URLs beforehand
       }
 
+      // Check if there are new files that need to be uploaded BEFORE building final payload
+      const newFiles = formStateRef.current.files.filter((f: any) => !f.id); // Only new files
+      const filesToUpload = newFiles.filter((file: any) => 
+        !formStateRef.current.uploadedFiles.some((uploaded: UploadFileResponse) => uploaded.fileName === file.name)
+      );
+      
+      if (filesToUpload.length > 0) {
+        // Upload files first if not already uploaded (matches page.tsx pattern)
+        await handleFileUpload(filesToUpload);
+        // Wait a bit for the upload to complete
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Rebuild additions with newly uploaded files
+        const attachField = configured.find((c: any) => c.defaultFieldId?.includes(DefaultFieldIds.Attachment));
+        if (attachField) {
+          // Remove old additions and rebuild with new upload responses
+          const oldAdditionsIndex = fieldResponses.findIndex(fr => fr.fieldTemplateId === attachField.id && fr.mediaFiles?.some(mf => !mf.id));
+          if (oldAdditionsIndex >= 0) {
+            fieldResponses.splice(oldAdditionsIndex, 1);
+          }
+          
+          // Rebuild additions with uploaded file paths from uploadedFiles state
+          const uploadedFiles = formStateRef.current.uploadedFiles || [];
+          const newAdditions = uploadedFiles
+            .map((uploadResponse: UploadFileResponse) => {
+              if (!uploadResponse?.objectPath) {
+                return null;
+              }
+              return {
+                fileName: uploadResponse.fileName || '',
+                fileUrl: uploadResponse.objectPath,
+                mediaType: uploadResponse.contentType || 'application/octet-stream',
+                fileSize: uploadResponse.fileSizeBytes || 0,
+              };
+            })
+            .filter((m: MediaFilePayload | null): m is MediaFilePayload => m !== null);
+          
+          if (newAdditions.length > 0) {
+            fieldResponses.push({
+              fieldTemplateId: attachField.id,
+              fieldName: attachField.fieldName,
+              displayName: attachField.displayName,
+              defaultFieldId: attachField.defaultFieldId,
+              mediaFiles: newAdditions,
+            });
+          }
+        }
+      }
+
+      // Build final payload after file uploads (if any)
       const payload = {
         ticketId,
         fieldResponses,
@@ -1744,7 +1854,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
     handleFilesDrop,
     handleFileRemove,
     handleFilesRemoveAll,
-    startUploadProgress,
+    handleFileUpload,
     handleUpdateTicket,
     resetForm,
     resetToOriginalTicketData,

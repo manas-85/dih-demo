@@ -211,6 +211,7 @@ export interface TicketCreationFormState {
   
   // File handling
   files: any[]; // File[] from file-dropzone component
+  uploadedFiles?: any[]; // UploadFileResponse[] from storage API (matches page.tsx pattern)
   isUploadDocumentComplete: boolean;
   progress: number;
   showProgress: boolean;

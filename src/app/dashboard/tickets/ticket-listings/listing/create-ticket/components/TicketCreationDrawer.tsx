@@ -45,7 +45,6 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
     handleFilesDrop,
     handleFileRemove,
     handleFilesRemoveAll,
-    startUploadProgress,
     handleCreateTicket,
     fetchAssignees,
     fetchLocations,
@@ -124,7 +123,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
         onFilesDrop={handleFilesDrop}
         onFileRemove={handleFileRemove}
         onFilesRemoveAll={handleFilesRemoveAll}
-        onUploadStart={startUploadProgress}
+        onUploadStart={() => {}} // Files auto-upload via useEffect (matches page.tsx pattern)
         fetchLocations={fetchLocations}
         generateAvatarInitials={generateAvatarInitials}
         avatarBackgroundColors={avatarBackgroundColors}

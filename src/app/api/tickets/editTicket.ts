@@ -16,6 +16,7 @@ import {
   fetchAssignees,
   fetchLocations,
   uploadFiles,
+  downloadTicketAttachment,
 } from './createTicket';
 
 /**
@@ -129,5 +130,5 @@ export async function updateTicketPartial(
 }
 
 // Re-export shared functions from createTicket
-export { fetchTicketTypes, fetchTicketTypeConfiguration, fetchPriorities, fetchAssignees, fetchLocations, uploadFiles };
+export { fetchTicketTypes, fetchTicketTypeConfiguration, fetchPriorities, fetchAssignees, fetchLocations, uploadFiles, downloadTicketAttachment };
 

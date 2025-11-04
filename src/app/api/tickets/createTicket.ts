@@ -11,6 +11,8 @@ import {
   CreateTicketResponse,
   PriorityOption,
 } from '@/types/tickets';
+import { UploadFileResponse } from '@/types/storage';
+import { storageApi } from '@/app/api/storage';
 
 /**
  * Fetches all available ticket types
@@ -307,43 +309,67 @@ export async function fetchGridFilterOptions(): Promise<any> {
 }
 
 /**
- * Uploads files for ticket attachments
+ * Uploads files for ticket attachments using the storage API
+ * Returns array of upload responses with objectPath for each file
+ * 
+ * Note: Uses the generic storage API which provides centralized file management.
+ * Files are uploaded to storage and can be retrieved later using objectName.
+ * 
+ * Benefits of using storage API:
+ * - Centralized file management
+ * - Consistent objectPath format (e.g., "uploads/2025/11/04/01K97R30ZB6VWCE7229NW0TBE6.png/v1/google.png")
+ * - Can retrieve attachments by objectName from ticket media files
+ * - Supports file versioning
  */
 export async function uploadFiles(
   files: File[],
   onProgress?: (percent: number) => void
-): Promise<string[]> {
+): Promise<UploadFileResponse[]> {
   try {
-    const environmentPassing = env.api().baseUrl;
-    const environmentTimeout = env.config().timeout;
-    const apiVersion = env.config().apiVersion;
+    if (files.length === 0) {
+      return [];
+    }
 
-    const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'tickets/upload', apiVersion, 'POST');
+    // Use storage API for uploading files
+    // This provides centralized file management and consistent objectPath format
+    const uploadResponses: UploadFileResponse[] = [];
+    
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      try {
+        const response = await storageApi.uploadFile(file);
+        uploadResponses.push(response);
+        
+        // Update progress: calculate based on completed files
+        if (onProgress) {
+          const percent = Math.round(((i + 1) / files.length) * 100);
+          onProgress(Math.min(100, percent));
+        }
+      } catch (error) {
+        // If individual file upload fails, throw to be handled by caller
+        throw error;
+      }
+    }
+    
+    // Ensure final progress is 100%
+    if (onProgress) {
+      onProgress(100);
+    }
+    
+    return uploadResponses;
+  } catch (error) {
+    throw handleApiError(error);
+  }
+}
 
-    const uploadPromises = files.map(async (file) => {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const data = await handleApiCall<any>(() =>
-        axios.post(apiURL, formData, {
-          timeout: parseInt(environmentTimeout),
-          headers: {
-            ...getHeaders(),
-            'Content-Type': 'multipart/form-data',
-          },
-          onUploadProgress: (evt) => {
-            if (!onProgress || !evt.total) return;
-            const percent = Math.min(100, Math.round((evt.loaded * 100) / evt.total));
-            onProgress(percent);
-          },
-        })
-      );
-
-      return data?.fileId ?? data?.id ?? '';
-    });
-
-    const fileIds = await Promise.all(uploadPromises);
-    return fileIds;
+/**
+ * Downloads a ticket attachment file by objectName
+ * @param objectName - The object name/identifier from the upload response
+ * @returns Promise<string> - Data URL that can be used in img src or downloaded
+ */
+export async function downloadTicketAttachment(objectName: string): Promise<string> {
+  try {
+    return await storageApi.downloadFile(objectName);
   } catch (error) {
     throw handleApiError(error);
   }
