@@ -1088,7 +1088,7 @@ const Page = () => {
       headerName: 'Ticket ID',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'string',
+      type: 'string',
       display: 'flex',
       hideable: false, // Ticket ID cannot be hidden
       renderHeader: () => {
@@ -1127,7 +1127,7 @@ const Page = () => {
               }}
             >
               <Link
-                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId}
+                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId + '/' + 'summary'}
                 onClick={() => {
                   setLocalStorageValues(params);
                 }}
@@ -1162,7 +1162,7 @@ const Page = () => {
       headerName: 'Type',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'singleSelect',
+      type: 'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
@@ -1187,7 +1187,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
-      type:'string',
+      type: 'string',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
@@ -1210,7 +1210,7 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'singleSelect',
+      type: 'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1277,7 +1277,7 @@ const Page = () => {
       headerName: 'Status',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'singleSelect',
+      type: 'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1320,7 +1320,7 @@ const Page = () => {
       headerName: 'Priority',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'singleSelect',
+      type: 'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1384,7 +1384,7 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'singleSelect',
+      type: 'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -1509,9 +1509,9 @@ const Page = () => {
       headerName: 'Created On',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type:'dateTime',
+      type: 'dateTime',
       display: 'flex',
-      valueGetter: (value: any) => value ? new Date(value) : null,
+      valueGetter: (value: any) => (value ? new Date(value) : null),
       renderHeader: () => {
         return (
           <>
