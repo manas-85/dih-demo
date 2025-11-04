@@ -14,7 +14,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { DynamicFieldRenderer } from './DynamicFieldRenderer';
 import { useTicketCreation } from '../hooks/useTicketCreation';
 import { getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
-import { AssigneeOption } from '../types/ticket-creation.types';
+import { AssigneeOption } from '@/types/tickets';
 
 interface TicketCreationDrawerProps {
   isOpen: boolean;
@@ -45,7 +45,6 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
     handleFilesDrop,
     handleFileRemove,
     handleFilesRemoveAll,
-    startUploadProgress,
     handleCreateTicket,
     fetchAssignees,
     fetchLocations,
@@ -61,22 +60,6 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
       return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     }
     return '';
-  };
-
-  // Map priority to color
-  const mapPriorityColor = (name: string): 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success' => {
-    switch (name.toLowerCase()) {
-      case 'critical':
-        return 'error';
-      case 'high':
-        return 'warning';
-      case 'medium':
-        return 'info';
-      case 'low':
-        return 'success';
-      default:
-        return 'primary';
-    }
   };
 
   // Generate avatar background colors
@@ -136,13 +119,13 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
         onPriorityChange={handlePriorityChange}
         onLocationInputChange={handleLocationInputChange}
         onAssigneeChange={handleAssigneeChange}
+        fetchAssignees={fetchAssignees}
         onFilesDrop={handleFilesDrop}
         onFileRemove={handleFileRemove}
         onFilesRemoveAll={handleFilesRemoveAll}
-        onUploadStart={startUploadProgress}
+        onUploadStart={() => {}} // Files auto-upload via useEffect (matches page.tsx pattern)
         fetchLocations={fetchLocations}
         generateAvatarInitials={generateAvatarInitials}
-        mapPriorityColor={mapPriorityColor}
         avatarBackgroundColors={avatarBackgroundColors}
             updateFormState={updateFormState}
       />

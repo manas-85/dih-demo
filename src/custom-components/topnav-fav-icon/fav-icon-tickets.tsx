@@ -9,31 +9,83 @@ import { faEllipsisStrokeVertical, faTrash } from '@fortawesome/pro-regular-svg-
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
-import { TicketsEdit } from 'src/app/dashboard/tickets/tickets-edit-drawer/customTicketsEdit';
 import { useEffect } from 'react';
+import { useParams } from 'next/navigation';
+import { ticketsApi } from 'src/app/api/tickets';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { TicketEditDrawer } from 'src/app/dashboard/tickets/ticket-listings/listing/edit-ticket/components/TicketEditDrawer';
 
-const FavIcon = () => {
+interface FavIconProps {
+  onEditSuccess?: () => void | Promise<void>;
+}
+
+const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
+  const params = useParams();
   const [openOptions, setOpenOptions] = React.useState<null | HTMLElement>(null);
   const [deleteDialog, setDeleteDialog] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
   const anchorOptions = Boolean(openOptions);
   const router = useRouter();
+  const { showSnackbar } = useUI();
   const [drawerOpen, setDrawerOpen] = React.useState<boolean>(false);
+
+  // Get ticket ID and code from route params (preferred) or fallback to localStorage
+  const currentTicketId = (params?.ticketId as string) || localStorage.getItem('TicketID') || '';
+  const currentTicketCode = (params?.ticketCode as string) || '';
 
   const handleIconBtn = (event: React.MouseEvent<HTMLButtonElement>) => {
     setOpenOptions(event.currentTarget);
   };
 
   const handleEdit = () => {
-    console.log('is Edit', drawerOpen);
+    if (!currentTicketId) {
+      showSnackbar('error', 'Ticket ID not found');
+      return;
+    }
+    // Drawer will be opened by setDrawerOpen(true) in onClick handler
   };
 
   const handleClose = () => {
+    if (isDeleting) return; // Prevent closing while deleting
     setOpenOptions(null);
     setDeleteDialog(false);
   };
 
+  const handleDeleteTicket = async () => {
+    if (!currentTicketId) {
+      showSnackbar('error', 'Ticket ID not found');
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await ticketsApi.deleteTicket(currentTicketId);
+      showSnackbar('success', 'Ticket deleted successfully.');
+      setDeleteDialog(false);
+      router.push(paths.dashboard.tickets.index);
+    } catch (error) {
+      console.error('Error deleting ticket:', error);
+      showSnackbar('error', 'Failed to delete ticket. Please try again.');
+      setIsDeleting(false);
+    }
+  };
+
   const handleDrawerClose = () => {
     setDrawerOpen(false);
+  };
+
+  const handleDrawerCloseByMistake = () => {
+    setDrawerOpen(false);
+  };
+
+  const handleEditSuccess = async () => {
+    // Show success message
+    showSnackbar('success', 'Ticket updated successfully');
+    
+    // Call the refresh callback if provided (e.g., from summary page)
+    if (onEditSuccess) {
+      await onEditSuccess();
+    }
   };
 
   const ticketID = localStorage.getItem('TicketID') || '';
@@ -74,12 +126,7 @@ const FavIcon = () => {
 
   return (
     <>
-      <Stack
-        direction="row"
-        justifyItems="center"
-        alignItems="center"
-        gap={0}
-      >
+      <Stack direction='row' justifyItems='center' alignItems='center' gap={0}>
         {/* <Checkbox
           icon={<StarBorderIcon />}
           checkedIcon={<StarIcon />}
@@ -94,17 +141,14 @@ const FavIcon = () => {
           }}
         /> */}
         <IconButton
-          aria-label="project-menu"
+          aria-label='project-menu'
           sx={{
             width: '34px',
-            color: (theme) => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
+            color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
           }}
           onClick={handleIconBtn}
         >
-          <FontAwesomeIcon
-            icon={faEllipsisStrokeVertical}
-            fontSize="18px"
-          />
+          <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
         </IconButton>
         <Menu
           anchorEl={openOptions}
@@ -155,26 +199,26 @@ const FavIcon = () => {
         isOpen={deleteDialog}
         onClose={handleClose}
         icon={faTrash}
-        iconBackgroundColor="#ff1100"
+        iconBackgroundColor='#ff1100'
         title={'Delete Ticket'}
-        content={'Are you sure you want to delete this ticket?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
+        content={'Are you sure you want to delete this ticket? This action cannot be undone.'}
+        button1Text={'Cancel'}
+        button2Text={isDeleting ? 'Deleting...' : 'Delete'}
         Button1={() => {
           setDeleteDialog(false);
         }}
-        Button2={() => {
-          setDeleteDialog(false);
-          router.push(paths.dashboard.tickets.index);
-        }}
+        Button2={handleDeleteTicket}
+        button2Disabled={isDeleting}
       />
 
-      <TicketsEdit
-        title="Tickets"
-        subTiile={`${isWorkflowType} on FL04A`}
-        openDrawer={drawerOpen}
-        closeDrawer={handleDrawerClose}
-        drawerWidth={1000}
+      <TicketEditDrawer
+        isOpen={drawerOpen}
+        onClose={handleDrawerClose}
+        onCloseByMistake={handleDrawerCloseByMistake}
+        onSuccess={handleEditSuccess}
+        ticketId={currentTicketId || null}
+        ticketNumber={currentTicketCode || undefined}
+        showSnackbar={showSnackbar}
       />
     </>
   );

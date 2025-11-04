@@ -416,7 +416,7 @@ export const LocationsGoogleMap: FC<LogisticsFleetMapProps> = ({ locationData = 
     }
   };
   const onBoundsChanged = useCallback(() => {
-    debugger;
+    ;
     if (!mapRef.current) return;
 
     // Get current bounds and zoom level

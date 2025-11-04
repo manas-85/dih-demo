@@ -22,7 +22,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
 import type { File } from 'src/components/file-dropzone';
-import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '../types/ticket-creation.types';
+import { ConfiguredField, TicketCreationFormState, AssigneeOption, DefaultFieldIds } from '@/types/tickets';
 
 interface DynamicFieldRendererProps {
   field: ConfiguredField;
@@ -31,13 +31,13 @@ interface DynamicFieldRendererProps {
   onPriorityChange: (event: React.MouseEvent<HTMLElement>, newPriority: string) => void;
   onLocationInputChange: (event: any, newInputValue: string) => void;
   onAssigneeChange: (event: any, newValue: AssigneeOption[] | null) => void;
+  fetchAssignees: (search: string) => void;
   onFilesDrop: (newFiles: File[]) => void;
   onFileRemove: (file: File) => void;
   onFilesRemoveAll: () => void;
   onUploadStart: () => void;
   fetchLocations: (search: string) => void;
   generateAvatarInitials: (name: string) => string;
-  mapPriorityColor: (priority: string) => 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
   avatarBackgroundColors: Array<{ id: string; color: string }>;
   updateFormState: (updates: Partial<TicketCreationFormState>) => void;
 }
@@ -45,6 +45,17 @@ interface DynamicFieldRendererProps {
 /**
  * Renders dynamic form fields based on field configuration
  */
+// Helper function to convert hex to rgba with opacity
+const hexToRgba = (hex: string, opacity: number): string => {
+  if (!hex) return '#e6e6e6';
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (!result) return hex;
+  const r = parseInt(result[1], 16);
+  const g = parseInt(result[2], 16);
+  const b = parseInt(result[3], 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+};
+
 export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   field,
   formState,
@@ -52,13 +63,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   onPriorityChange,
   onLocationInputChange,
   onAssigneeChange,
+  fetchAssignees,
   onFilesDrop,
   onFileRemove,
   onFilesRemoveAll,
   onUploadStart,
   fetchLocations,
   generateAvatarInitials,
-  mapPriorityColor,
   avatarBackgroundColors,
   updateFormState,
 }) => {
@@ -74,6 +85,84 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
   const isAttachment = defaultId.includes(DefaultFieldIds.Attachment);
   // Fallback: also normalize display name (helps for custom fields without default id)
   const normalizedName = (field.displayName || '').toLowerCase();
+
+  // Extract initial options from field configuration (from API's initialOptions)
+  const fieldInitialOptions = field.initialOptions || field.InitialOptions || [];
+
+  // Extract initial location names from field.initialOptions
+  const initialLocationNames = React.useMemo(() => {
+    if (isLocation && fieldInitialOptions.length > 0) {
+      return fieldInitialOptions.map(opt => opt.label || opt.value);
+    }
+    return [];
+  }, [isLocation, fieldInitialOptions]);
+
+  // Extract initial assignees from field.initialOptions
+  const initialAssignees = React.useMemo(() => {
+    if (isAssignee && fieldInitialOptions.length > 0) {
+      return fieldInitialOptions.map(opt => ({
+        id: opt.value,
+        name: opt.label || opt.value,
+        email: undefined,
+      }));
+    }
+    return [];
+  }, [isAssignee, fieldInitialOptions]);
+
+  // Extract initial custom dropdown options from field.initialOptions
+  const initialCustomDropdownOptions = React.useMemo(() => {
+    // For custom dropdowns (not assignee, not location), extract from initialOptions
+    if (!isAssignee && !isLocation && !isPriority && fieldInitialOptions.length > 0) {
+      return fieldInitialOptions.map(opt => opt.label || opt.value);
+    }
+    return [];
+  }, [isAssignee, isLocation, isPriority, fieldInitialOptions]);
+
+  // Combine initial location values with fetched options
+  const allLocationOptions = React.useMemo(() => {
+    if (!isLocation) return [];
+    const existing = new Set(formState.locationsOptions);
+    const merged = [...formState.locationsOptions];
+    initialLocationNames.forEach(name => {
+      if (!existing.has(name)) {
+        merged.push(name);
+      }
+    });
+    return merged;
+  }, [isLocation, formState.locationsOptions, initialLocationNames]);
+
+  // Combine initial assignees with fetched options
+  const allAssigneeOptions = React.useMemo(() => {
+    if (!isAssignee) return [];
+    const existingIds = new Set(formState.assigneesOptions.map(a => a.id));
+    const merged = [...formState.assigneesOptions];
+    initialAssignees.forEach(assignee => {
+      if (!existingIds.has(assignee.id)) {
+        merged.push(assignee);
+      }
+    });
+    return merged;
+  }, [isAssignee, formState.assigneesOptions, initialAssignees]);
+
+  // Combine initial custom dropdown options with dropdownGroup.values
+  const allCustomDropdownOptions = React.useMemo(() => {
+    // Only for custom dropdowns (not assignee, not location, not priority)
+    if (isAssignee || isLocation || isPriority) return [];
+    
+    // Get existing options from dropdownGroup.values
+    const existingOptions = field.dropdownGroup?.values?.map(v => v.displayText || v.value) || [];
+    const existingSet = new Set(existingOptions);
+    
+    // Merge initial options with existing options
+    const merged = [...existingOptions];
+    initialCustomDropdownOptions.forEach(option => {
+      if (!existingSet.has(option)) {
+        merged.push(option);
+      }
+    });
+    
+    return merged;
+  }, [isAssignee, isLocation, isPriority, field.dropdownGroup?.values, initialCustomDropdownOptions]);
 
   // Helper function to get current field value
   const getFieldValue = (): any => {
@@ -94,12 +183,18 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
       return formState.isDescriptionValue;
     }
 
-    // Handle date fields specifically (including planned date) - return null for proper picker handling
-    if (
-      field.dataTypeName.toLowerCase() === 'date' ||
-      field.dataTypeName.toLowerCase() === 'datetime' ||
-      isPlannedDate
-    ) {
+    // Handle planned date specifically
+    if (isPlannedDate) {
+      return formState.isStartDate;
+    }
+
+    // Handle other date fields - return null for proper picker handling
+    if (field.dataTypeName.toLowerCase() === 'date' || field.dataTypeName.toLowerCase() === 'datetime') {
+      // Check if there's a dynamic field value for this date field
+      const dynamicValue = formState.dynamicFieldValues[field.id];
+      if (dynamicValue !== undefined) {
+        return dynamicValue;
+      }
       return null;
     }
 
@@ -159,7 +254,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               fullWidth
               className={isSummary ? 'no-label-textarea-field' : undefined}
               multiline={isSummary || field.dataTypeName.toLowerCase() === 'textarea'}
-              rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
+              // rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
               inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
@@ -168,7 +263,7 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 '&.MuiTextField-root .MuiInputBase-root:hover': { borderColor: 'neutral.200' },
                 '& .MuiFormLabel-asterisk': { color: 'error.main' },
                 '& .MuiInputBase-root': { overflow: 'hidden' },
-                '& .MuiFilledInput-input': { paddingTop: !isSummary && '16px !important' , paddingBottom: !isSummary && '14px !important' },
+                '& .MuiFilledInput-input': { paddingTop: !isSummary && '16px !important', paddingBottom: !isSummary && '14px !important' },
               }}
             />
             {isSummary && (
@@ -201,7 +296,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                 className='no-label-date-field'
                 sx={{ width: '100%' }}
                 value={getFieldValue()}
-                onChange={newValue => handleFieldValueChange(newValue)}
+                onChange={newValue => {
+                  if (isPlannedDate) {
+                    updateFormState({ isStartDate: newValue as any });
+                  } else {
+                    handleFieldValueChange(newValue);
+                  }
+                }}
                 slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
               />
             </LocalizationProvider>
@@ -221,7 +322,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               sx={{ width: '100%' }}
               className='no-label-date-field'
               value={getFieldValue()}
-              onChange={newValue => handleFieldValueChange(newValue)}
+              onChange={newValue => {
+                if (isPlannedDate) {
+                  updateFormState({ isStartDate: newValue as any });
+                } else {
+                  handleFieldValueChange(newValue);
+                }
+              }}
               slotProps={{ textField: { placeholder: `Select ${field.displayName}` } }}
             />
           </TableCell>
@@ -231,6 +338,19 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
     case 4:
       // Special handling for Priority fields
       if (isPriority) {
+        const priorityOptions = formState.priorityOptions || [];
+        const currentPriority = formState.priority;
+
+        // Sort priorities by sortOrder if available, otherwise maintain original order
+        const sortedPriorities = [...priorityOptions].sort((a, b) => {
+          const sortA = a.sortOrder ?? a.priorityId ?? a.id;
+          const sortB = b.sortOrder ?? b.priorityId ?? b.id;
+          if (typeof sortA === 'number' && typeof sortB === 'number') {
+            return sortA - sortB;
+          }
+          return String(sortA).localeCompare(String(sortB));
+        });
+
         return (
           <TableRow key={fieldKey}>
             <TableCell>
@@ -238,12 +358,47 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               {field.isRequired && <sup className='required-asterisk'>*</sup>}
             </TableCell>
             <TableCell>
-              <ToggleButtonGroup value={formState.priority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }}>
-                {(formState.priorities.length === 0 ? ['Low', 'Medium', 'High', 'Critical'] : formState.priorities).map(p => (
-                  <ToggleButton key={p} color={mapPriorityColor(p)} sx={{ textTransform: 'none' }} value={p}>
-                    {p}
-                  </ToggleButton>
-                ))}
+              <ToggleButtonGroup value={currentPriority} exclusive onChange={onPriorityChange} aria-label='Priority' sx={{ height: '42px' }}>
+                {sortedPriorities.length > 0
+                  ? sortedPriorities.map(priority => {
+                      const priorityId = String(priority.priorityId ?? priority.id);
+                      const displayName = priority.displayName || priority.name;
+                      const colorCode = priority.colorCode;
+                      // Use case-insensitive comparison to handle any case mismatches
+                      const isSelected = currentPriority && priority.name && currentPriority.toLowerCase() === priority.name.toLowerCase();
+
+                      return (
+                        <ToggleButton
+                          key={priorityId}
+                          value={priority.name}
+                          sx={{
+                            textTransform: 'none',
+                            backgroundColor: isSelected && colorCode ? hexToRgba(colorCode, 0.3) : 'transparent',
+                            color: 'inherit',
+                            '&:hover': {
+                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.1) : '#e6e6e6',
+                              color: colorCode ? colorCode : 'inherit',
+                            },
+                            '&.Mui-selected': {
+                              backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : '#e6e6e6',
+                              color: colorCode ? colorCode : 'inherit',
+                              '&:hover': {
+                                backgroundColor: colorCode ? hexToRgba(colorCode, 0.2) : '#e6e6e6',
+                                color: colorCode ? colorCode : 'inherit',
+                              },
+                            },
+                          }}
+                        >
+                          {displayName}
+                        </ToggleButton>
+                      );
+                    })
+                  : // Fallback if no priority options available
+                    ['Low', 'Medium', 'High', 'Critical'].map(p => (
+                      <ToggleButton key={p} sx={{ textTransform: 'none', backgroundColor: '#e6e6e6' }} value={p.toLowerCase()}>
+                        {p}
+                      </ToggleButton>
+                    ))}
               </ToggleButtonGroup>
             </TableCell>
           </TableRow>
@@ -265,19 +420,37 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                     className='no-label-autocomplete-field'
                     multiple
                     value={formState.selectedLocationRows}
-                    options={formState.locationsOptions}
+                    options={allLocationOptions}
                     loading={formState.locationsLoading}
-                    onInputChange={onLocationInputChange}
+                    openOnFocus
+                    onInputChange={(event, value, reason) => {
+                      // Only fetch if user is actually typing (not just focusing)
+                      if (reason === 'input' && value.trim()) {
+                        onLocationInputChange(event, value);
+                      }
+                    }}
                     onChange={(_, newValue) => updateFormState({ selectedLocationRows: (newValue || []) as string[] })}
                     renderTags={() => null}
                     renderInput={params => <TextField {...params} placeholder='Select Location(s)' required={field.isRequired} />}
                   />
                   {formState.selectedLocationRows.length > 0 && (
-                    <Stack direction='row' spacing={1} mt={1} flexWrap='wrap'>
+                    <Stack direction='row' my={2} gap={1} flexWrap='wrap'>
                       {formState.selectedLocationRows.map(loc => (
-                        <Chip key={loc} label={loc} size='small' onDelete={() => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })} />
+                        <Chip
+                          sx={{ fontSize: '14px', height: '24px', backgroundColor: 'primary.light', color: 'primary.main' }}
+                          key={loc}
+                          label={loc}
+                          size='small'
+                          onDelete={() => updateFormState({ selectedLocationRows: formState.selectedLocationRows.filter(l => l !== loc) })}
+                        />
                       ))}
-                      <Chip label='Clear All' size='small' onClick={() => updateFormState({ selectedLocationRows: [] })} variant='outlined' />
+                      <Chip
+                        sx={{ fontSize: '14px', height: '24px' }}
+                        label='Clear All'
+                        size='small'
+                        onClick={() => updateFormState({ selectedLocationRows: [] })}
+                        variant='outlined'
+                      />
                     </Stack>
                   )}
                 </Stack>
@@ -301,12 +474,19 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
                   <Autocomplete
                     className='selectAssigneeAutocomplete'
                     multiple
-                    options={formState.assigneesOptions}
+                    options={allAssigneeOptions}
                     loading={formState.assigneesLoading}
                     sx={{ width: '100%' }}
+                    openOnFocus
                     getOptionLabel={(user: AssigneeOption) => user.name}
                     value={formState.assigneeCount}
                     onChange={onAssigneeChange}
+                    onInputChange={(event, value, reason) => {
+                      // Only fetch if user is actually typing (not just focusing)
+                      if (reason === 'input' && value.trim()) {
+                        fetchAssignees(value);
+                      }
+                    }}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
                     renderInput={params => <TextField {...params} placeholder={formState.assigneeCount.length === 0 ? 'Select Assignee' : ''} />}
                     renderTags={(value, getTagProps) => (
@@ -355,7 +535,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
         );
       }
 
-      // Default dropdown for other fields
+      // Default dropdown for custom fields (not assignee, location, or priority)
+      // Use initialOptions from API and merge with dropdownGroup.values
       return (
         <TableRow key={fieldKey}>
           <TableCell>
@@ -366,9 +547,10 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
             <Autocomplete
               className='no-label-autocomplete-field'
               fullWidth
-              options={field.dropdownGroup?.values?.map(v => v.displayText) || []}
+              options={allCustomDropdownOptions}
               value={getFieldValue()}
               onChange={(_, newValue) => handleFieldValueChange(newValue)}
+              openOnFocus
               renderInput={params => <TextField {...params} placeholder={`Select ${field.displayName}`} required={field.isRequired} />}
               sx={{
                 '& .MuiFilledInput-root': {

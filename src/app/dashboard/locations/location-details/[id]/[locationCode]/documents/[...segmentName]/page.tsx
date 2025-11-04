@@ -22,7 +22,6 @@ import {
   TextField,
   OutlinedInput,
   InputAdornment,
-  Badge,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
@@ -78,7 +77,6 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/locations/location-details/[id]/[locationCode]/documents/[...segmentName]/RowData/media-project-row-data';
 
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
@@ -104,7 +102,6 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import env from '@/utils/environment';
 import { storageApi } from '@/app/api/storage';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import dayjs from 'dayjs';
@@ -153,8 +150,6 @@ const useDebouncedCallback = (callback: Function, delay: number) => {
 const Page = () => {
   const router = useRouter();
   const params = useParams();
-  debugger;
-  const environmentPassing = env.api().baseUrl;
   const locationId = params.id as string;
   const locationCode = params.locationCode as string;
   const locationFolderId = params.segmentName.toLocaleString();
@@ -197,12 +192,10 @@ const Page = () => {
   // Hierarchy path state
   const [hierarchyPath, setHierarchyPath] = useState<any>(null);
 
-  // Use server-based mediaData when available, fallback to DocRows
-  const dataForCounts = mediaData.length > 0 ? mediaData : DocRows;
-
-  const imageDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Image');
-  const documentDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Document');
-  const videosDocs = dataForCounts.filter((item: any) => (item.fileType || item.type) === 'Videos');
+  // Use server-based mediaData only
+  const imageDocs = mediaData.filter((item: any) => (item.fileType || item.type) === 'Image');
+  const documentDocs = mediaData.filter((item: any) => (item.fileType || item.type) === 'Document');
+  const videosDocs = mediaData.filter((item: any) => (item.fileType || item.type) === 'Videos');
 
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
@@ -297,53 +290,53 @@ const Page = () => {
     }, // No isExpanded for date fields
   };
 
-  const customFilteredRows = useMemo(() => {
-    console.log('appliedFilters', appliedFilters);
-    return DocRows.filter(row => {
-      let matches = true;
+  // const customFilteredRows = useMemo(() => {
+  //   console.log('appliedFilters', appliedFilters);
+  //   return mediaData.filter(row => {
+  //     let matches = true;
 
-      // if (appliedFilters?.title?.length > 0) {
-      //   matches = matches && appliedFilters.title.some((title) => row.title === title);
-      // }
-      if (appliedFilters?.task?.length > 0) {
-        matches = matches && appliedFilters.task?.some(task => row.task === task);
-      }
-      if (appliedFilters?.project?.length > 0) {
-        matches = matches && appliedFilters.project?.some(project => row.project === project);
-      }
-      if (appliedFilters?.uploadedBy?.length > 0) {
-        matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
-      }
-      if (appliedFilters?.['uploadDate&Time']) {
-        // console.log('dateTime main', appliedFilters['date&Time']);
-        const rowDate = row?.date;
-        // Convert the row time to 24-hour format and create a combined DateTime object
-        const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
-        const [hours, minutes] = time24.split(':'); // Extract hours and minutes
-        const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
+  //     // if (appliedFilters?.title?.length > 0) {
+  //     //   matches = matches && appliedFilters.title.some((title) => row.title === title);
+  //     // }
+  //     if (appliedFilters?.task?.length > 0) {
+  //       matches = matches && appliedFilters.task?.some(task => row.task === task);
+  //     }
+  //     if (appliedFilters?.project?.length > 0) {
+  //       matches = matches && appliedFilters.project?.some(project => row.project === project);
+  //     }
+  //     if (appliedFilters?.uploadedBy?.length > 0) {
+  //       matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
+  //     }
+  //     if (appliedFilters?.['uploadDate&Time']) {
+  //       // console.log('dateTime main', appliedFilters['date&Time']);
+  //       const rowDate = row?.date;
+  //       // Convert the row time to 24-hour format and create a combined DateTime object
+  //       const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
+  //       const [hours, minutes] = time24.split(':'); // Extract hours and minutes
+  //       const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
 
-        // Set the hours and minutes for combinedRowDateTime
-        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
+  //       // Set the hours and minutes for combinedRowDateTime
+  //       combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
 
-        // Parse the selected date and time from the filters
-        const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
+  //       // Parse the selected date and time from the filters
+  //       const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
 
-        if (!isNaN(selectedDateTime.getTime())) {
-          // Compare the date and time parts
-          matches =
-            matches &&
-            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-        } else {
-          console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
-        }
-      }
-      return matches;
-    });
-  }, [appliedFilters]);
+  //       if (!isNaN(selectedDateTime.getTime())) {
+  //         // Compare the date and time parts
+  //         matches =
+  //           matches &&
+  //           combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
+  //           combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
+  //           combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
+  //           combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
+  //           combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
+  //       } else {
+  //         console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
+  //       }
+  //     }
+  //     return matches;
+  //   });
+  // }, [appliedFilters]);
 
   useEffect(() => {
     console.log('storedDateFormat', storedDateFormat);
@@ -438,7 +431,6 @@ const Page = () => {
     try {
       setIsLoadingMedia(true);
 
-      debugger;
       const response: LocationMediaResponseDTO = await locationsApi.FetchLocationMediaGrid(request, locationId, locationFolderId);
 
       if (response) {
@@ -606,7 +598,7 @@ const Page = () => {
                         lightGallery.current?.openGallery(galleryIndex);
                       } else {
                         // File not in gallery (PDF/SVG), open in new tab with proxy URL
-                        const proxyUrl = getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl);
+                        const proxyUrl = getProxyImageUrlFromParts(params.row.downloadUrl);
                         window.open(proxyUrl, '_blank');
                       }
                     }}
@@ -634,7 +626,7 @@ const Page = () => {
                         >
                           <img
                             style={{ minHeight: '26px', objectFit: 'cover' }}
-                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
+                            src={getProxyImageUrlFromParts(params.row.downloadUrl)}
                             alt='Centered Image'
                           />
                         </Stack>
@@ -652,7 +644,7 @@ const Page = () => {
                     </Stack>
                   </a>
                 ) : /* Case 3: Non-Previewable Files - download link */ params.row?.isPreviewable === false ? (
-                  <NextLink href={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)} target='_blank'>
+                  <NextLink href={getProxyImageUrlFromParts(params.row.downloadUrl)} target='_blank'>
                     <Stack alignItems='center' direction='row' spacing={2}>
                       <Box sx={{ minWidth: '40px', display: 'flex' }}>
                         {params.row.thumbnailUrl ? (
@@ -662,7 +654,7 @@ const Page = () => {
                               maxWidth: '40px',
                               objectFit: 'cover',
                             }}
-                            src={getProxyImageUrlFromParts(environmentPassing, params.row.downloadUrl)}
+                            src={getProxyImageUrlFromParts(params.row.downloadUrl)}
                             alt={params.value}
                           />
                         ) : (
@@ -879,15 +871,8 @@ const Page = () => {
     setFolderName(''); // Reset folder name when closing
   };
 
-  // Use mediaData from server when available, fallback to DocRows for client-side
-  const filteredData =
-    mediaData.length > 0
-      ? selectedChip === 'All'
-        ? mediaData
-        : mediaData.filter((item: any) => item.fileType === selectedChip)
-      : selectedChip === 'All'
-        ? customFilteredRows
-        : customFilteredRows.filter(item => item.type === selectedChip);
+  // Use mediaData from server only
+  const filteredData = selectedChip === 'All' ? mediaData : mediaData.filter((item: any) => item.fileType === selectedChip);
 
   // Create dynamic elements array for LightGallery - only previewable items
   // Exclude PDF and SVG files as LightGallery doesn't support them
@@ -908,8 +893,8 @@ const Page = () => {
       const thumbUrl = item.thumbnailUrl || item.downloadUrl || item.galleryImg || '';
 
       return {
-        src: getProxyImageUrlFromParts(environmentPassing, srcUrl), // Full-size image/video URL with auth
-        thumb: getProxyImageUrlFromParts(environmentPassing, thumbUrl), // Thumbnail for preview with auth
+        src: getProxyImageUrlFromParts(srcUrl), // Full-size image/video URL with auth
+        thumb: getProxyImageUrlFromParts(thumbUrl), // Thumbnail for preview with auth
         subHtml: `<h4>${item.fileName || item.title || 'File'}</h4><p>${item.fieldName || item.field || ''}</p>`, // Caption with filename and field
         id: item.id,
         galleryIndex: index, // Store the index for opening gallery
@@ -1106,8 +1091,8 @@ const Page = () => {
   // Function to download single file or folder
   const handleDownloadSingleFile = useCallback(
     async (fileId: string): Promise<void> => {
-      // Find the file/folder in mediaData or DocRows
-      const item = mediaData.find(item => String(item.id) === String(fileId)) || DocRows.find(item => String(item.id) === String(fileId));
+      // Find the file/folder in mediaData
+      const item = mediaData.find(item => String(item.id) === String(fileId));
 
       if (!item) {
         showSnackbar('error', 'Item not found');
@@ -1155,7 +1140,7 @@ const Page = () => {
 
         // Create a temporary anchor element to trigger download
         const link = document.createElement('a');
-        link.href = getProxyImageUrlFromParts(environmentPassing, downloadUrl);
+        link.href = getProxyImageUrlFromParts(downloadUrl);
         link.download = (item as any).fileName || (item as any).title || 'download';
         link.target = '_blank';
         document.body.appendChild(link);
@@ -1472,8 +1457,8 @@ const Page = () => {
   };
 
   // Map MediaItem to GalleryCard expected structure
-  // Use mediaData from server when available, fallback to DocRows
-  const dataSource = mediaData.length > 0 ? mediaData : DocRows;
+  // Use mediaData from server only
+  const dataSource = mediaData;
 
   const cardFilteredItems =
     selectedChip === 'All'
@@ -1485,9 +1470,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
+            img: getProxyImageUrlFromParts(item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
+            galleryImg: getProxyImageUrlFromParts(item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -1505,9 +1490,9 @@ const Page = () => {
           .map((item: any) => ({
             id: item.id,
             title: item.fileName || item.title || 'Untitled',
-            img: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
+            img: getProxyImageUrlFromParts(item.thumbnailUrl || item.img || '/assets/icons/file-icon.png'), // Icon/thumbnail with auth
             type: item.fileType || item.type || 'File',
-            galleryImg: getProxyImageUrlFromParts(environmentPassing, item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
+            galleryImg: getProxyImageUrlFromParts(item.thumbnailUrl || item.downloadUrl || item.galleryImg || ''), // Gallery image with auth
             date: item.uploadedAt || item.date || new Date(),
             size: item.formattedSize,
             isPreviewable: item.isPreviewable || false,
@@ -1520,68 +1505,68 @@ const Page = () => {
   // Grid View Search Filter End
   //   ------------------------------------------------------ useEffect ------------------------------------------------
 
-  useEffect(() => {
-    const titleCountMap: { [key: string]: number } = {};
-    const taskCountMap: { [key: string]: number } = {};
-    const projectCountMap: { [key: string]: number } = {};
-    const uploadedByCountMap: { [key: string]: number } = {};
+  // useEffect(() => {
+  //   const titleCountMap: { [key: string]: number } = {};
+  //   const taskCountMap: { [key: string]: number } = {};
+  //   const projectCountMap: { [key: string]: number } = {};
+  //   const uploadedByCountMap: { [key: string]: number } = {};
 
-    // Iterate over the ticketRows to count occurrences of both projects and statuses
-    DocRows.forEach(media => {
-      const { title, task, project, uploaded } = media;
+  //   // Iterate over the mediaData to count occurrences of both projects and statuses
+  //   mediaData.forEach(media => {
+  //     const { title, task, project, uploaded } = media;
 
-      if (titleCountMap[title]) {
-        titleCountMap[title]++;
-      } else {
-        titleCountMap[title] = 1;
-      }
+  //     if (titleCountMap[title]) {
+  //       titleCountMap[title]++;
+  //     } else {
+  //       titleCountMap[title] = 1;
+  //     }
 
-      if (taskCountMap[task]) {
-        taskCountMap[task]++;
-      } else {
-        taskCountMap[task] = 1;
-      }
+  //     if (taskCountMap[task]) {
+  //       taskCountMap[task]++;
+  //     } else {
+  //       taskCountMap[task] = 1;
+  //     }
 
-      if (projectCountMap[project]) {
-        projectCountMap[project]++;
-      } else {
-        projectCountMap[project] = 1;
-      }
+  //     if (projectCountMap[project]) {
+  //       projectCountMap[project]++;
+  //     } else {
+  //       projectCountMap[project] = 1;
+  //     }
 
-      if (uploadedByCountMap[uploaded]) {
-        uploadedByCountMap[uploaded]++;
-      } else {
-        uploadedByCountMap[uploaded] = 1;
-      }
-    });
+  //     if (uploadedByCountMap[uploaded]) {
+  //       uploadedByCountMap[uploaded]++;
+  //     } else {
+  //       uploadedByCountMap[uploaded] = 1;
+  //     }
+  //   });
 
-    // Helper function to convert count map to array of objects and sort alphabetically
-    const mapToArray = (countMap: { [key: string]: number }) =>
-      Object.keys(countMap)
-        .map((key, index) => ({
-          id: index + 1, // Assign a unique id based on the index
-          label: key,
-          count: countMap[key],
-          checked: false, // Default value for checked
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
+  //   // Helper function to convert count map to array of objects and sort alphabetically
+  //   const mapToArray = (countMap: { [key: string]: number }) =>
+  //     Object.keys(countMap)
+  //       .map((key, index) => ({
+  //         id: index + 1, // Assign a unique id based on the index
+  //         label: key,
+  //         count: countMap[key],
+  //         checked: false, // Default value for checked
+  //       }))
+  //       .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
 
-    // Convert maps to arrays and update state
-    // const titleArray = mapToArray(titleCountMap);
-    const taskArray = mapToArray(taskCountMap);
-    const projectArray = mapToArray(projectCountMap);
-    const uploadedByArray = mapToArray(uploadedByCountMap);
-    // setTitle(titleArray);
-    setTask(taskArray);
-    setProject(projectArray);
-    setUploadedBy(uploadedByArray);
+  //   // Convert maps to arrays and update state
+  //   // const titleArray = mapToArray(titleCountMap);
+  //   const taskArray = mapToArray(taskCountMap);
+  //   const projectArray = mapToArray(projectCountMap);
+  //   const uploadedByArray = mapToArray(uploadedByCountMap);
+  //   // setTitle(titleArray);
+  //   setTask(taskArray);
+  //   setProject(projectArray);
+  //   setUploadedBy(uploadedByArray);
 
-    // Store initial states
-    // setInitialTitle(titleArray);
-    setInitialTask(taskArray);
-    setInitialProject(projectArray);
-    setInitialUploadedBy(uploadedByArray);
-  }, []);
+  //   // Store initial states
+  //   // setInitialTitle(titleArray);
+  //   setInitialTask(taskArray);
+  //   setInitialProject(projectArray);
+  //   setInitialUploadedBy(uploadedByArray);
+  // }, []);
 
   // Fetch hierarchy path and filter options on component mount (only once)
   useEffect(() => {
@@ -1629,7 +1614,7 @@ const Page = () => {
   }, [locationId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
 
   useEffect(() => {
-    const initialColors = DocRows.map((row, index) => ({
+    const initialColors = mediaData.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
@@ -1711,18 +1696,16 @@ const Page = () => {
                   {loading ? (
                     <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                   ) : (
-                    <Badge badgeContent={documentDocs.length} color='primary'>
-                      <Chip
-                        label='Documents'
-                        style={{
-                          backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
-                          color: selectedChip === 'Document' ? 'white' : '',
-                        }}
-                        onClick={e => {
-                          handleChipClick('Document');
-                        }}
-                      />
-                    </Badge>
+                    <Chip
+                      label={`Documents (${documentDocs.length})`}
+                      style={{
+                        backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
+                        color: selectedChip === 'Document' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Document');
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -1731,18 +1714,16 @@ const Page = () => {
                   {loading ? (
                     <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                   ) : (
-                    <Badge badgeContent={imageDocs.length} color='primary'>
-                      <Chip
-                        label='Images'
-                        style={{
-                          backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                          color: selectedChip === 'Image' ? 'white' : '',
-                        }}
-                        onClick={e => {
-                          handleChipClick('Image');
-                        }}
-                      />
-                    </Badge>
+                    <Chip
+                      label={`Images (${imageDocs.length})`}
+                      style={{
+                        backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
+                        color: selectedChip === 'Image' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Image');
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -1751,18 +1732,16 @@ const Page = () => {
                   {loading ? (
                     <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                   ) : (
-                    <Badge badgeContent={videosDocs.length} color='primary'>
-                      <Chip
-                        label='Videos'
-                        style={{
-                          backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                          color: selectedChip === 'Video' ? 'white' : '',
-                        }}
-                        onClick={e => {
-                          handleChipClick('Video');
-                        }}
-                      />
-                    </Badge>
+                    <Chip
+                      label={`Videos (${videosDocs.length})`}
+                      style={{
+                        backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
+                        color: selectedChip === 'Video' ? 'white' : '',
+                      }}
+                      onClick={e => {
+                        handleChipClick('Video');
+                      }}
+                    />
                   )}
                 </>
               )}
@@ -2338,7 +2317,7 @@ const Page = () => {
                               lightGallery.current?.openGallery(galleryIndex);
                             } else {
                               // File not in gallery (PDF/SVG), open in new tab with proxy URL
-                              const proxyUrl = getProxyImageUrlFromParts(environmentPassing, data.downloadUrl);
+                              const proxyUrl = getProxyImageUrlFromParts(data.downloadUrl);
                               window.open(proxyUrl, '_blank');
                             }
                           }}

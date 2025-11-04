@@ -332,7 +332,7 @@ const Page = () => {
   // Function to create a new instance of a repeatable section
   const createSectionInstance = useCallback(
     (sectionId: string, section: Section) => {
-      debugger;
+      ;
       const currentInstanceCount = sectionInstances[sectionId] || 1;
       const newInstanceNumber = currentInstanceCount + 1;
 

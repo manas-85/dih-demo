@@ -218,6 +218,26 @@ export const downloadFileFromBase64 = (base64Content: string, fileName: string, 
   }
 };
 
+/**
+ * Download a file given a data URL by converting it to a Blob first
+ *
+ * @param dataUrl - A data URL string (e.g., data:image/png;base64,...)
+ * @param fileName - The file name to save as
+ */
+export const downloadFileFromDataUrl = async (dataUrl: string, fileName: string): Promise<void> => {
+  try {
+    const response = await fetch(dataUrl);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch data URL: ${response.status} ${response.statusText}`);
+    }
+    const blob = await response.blob();
+    downloadFileFromBlob(blob, fileName);
+  } catch (error) {
+    console.error('Error downloading file from data URL:', error);
+    throw error;
+  }
+};
+
 export const blobToBase64 = (blob: Blob): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

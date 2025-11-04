@@ -128,7 +128,6 @@ class StorageApi {
   async downloadFileViaURL(objectName: string, token?: string): Promise<string> {
     const filename = objectName.substring(objectName.lastIndexOf('/') + 1);
     const mediaFilePath = this.downloadFile(filename);
-    debugger;
     return mediaFilePath;
   }
 

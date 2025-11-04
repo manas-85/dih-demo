@@ -129,10 +129,11 @@ import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
-import { TicketCreationDrawer } from './create-ticket';
+import { TicketCreationDrawer } from './create-ticket/components/TicketCreationDrawer';
+import { TicketEditDrawer } from './edit-ticket/components/TicketEditDrawer';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
-import { ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
+import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
 import { TicketTypeDto } from '@/types/ticket-types';
 import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
@@ -398,6 +399,9 @@ const Page = () => {
   const [isMaxLength, setMaxLength] = useState<number>(500);
 
   const [drawerOpen, setDraweropen] = useState<boolean>(false);
+  const [editDrawerOpen, setEditDrawerOpen] = useState<boolean>(false);
+  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
+  const [editingTicketNumber, setEditingTicketNumber] = useState<string | null>(null);
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
@@ -1084,6 +1088,7 @@ const Page = () => {
       headerName: 'Ticket ID',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'string',
       display: 'flex',
       hideable: false, // Ticket ID cannot be hidden
       renderHeader: () => {
@@ -1099,7 +1104,8 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
+      renderCell: (params: any) => {
+        return (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={180} />
@@ -1122,7 +1128,7 @@ const Page = () => {
               }}
             >
               <Link
-                href={paths.dashboard.tickets.summary.index}
+                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId + '/' + 'summary'}
                 onClick={() => {
                   setLocalStorageValues(params);
                 }}
@@ -1149,14 +1155,16 @@ const Page = () => {
               </Tooltip>
             </Box>
           )}
-        </>
-      ),
+          </>
+        );
+      },
     },
     {
       field: 'ticketTypeName',
       headerName: 'Type',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
@@ -1181,6 +1189,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       display: 'flex',
+      type: 'string',
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
@@ -1203,6 +1212,7 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1269,6 +1279,7 @@ const Page = () => {
       headerName: 'Status',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1306,12 +1317,12 @@ const Page = () => {
         );
       },
     },
-
     {
       field: 'priorityName',
       headerName: 'Priority',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'singleSelect',
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1362,7 +1373,7 @@ const Page = () => {
                   })}
                   variant='body2'
                 >
-                  {params.value}
+                  {params.value || '--'}
                 </Typography>
               </Stack>
             )}
@@ -1375,6 +1386,7 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'singleSelect',
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -1439,7 +1451,6 @@ const Page = () => {
         );
       },
     },
-
     {
       field: 'createdByUserName',
       headerName: 'Created By',
@@ -1500,7 +1511,9 @@ const Page = () => {
       headerName: 'Created On',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
+      type: 'dateTime',
       display: 'flex',
+      valueGetter: (value: any) => (value ? new Date(value) : null),
       renderHeader: () => {
         return (
           <>
@@ -1756,88 +1769,6 @@ const Page = () => {
   const [priority, setPriority] = useState('');
   const [priorities, setPriorities] = useState<string[]>([]);
   const [prioritiesLoading, setPrioritiesLoading] = useState<boolean>(false);
-  const fetchAssignees = useCallback(async (search: string) => {
-    try {
-      setAssigneesLoading(true);
-      const { data } = await apiClient.get(`/api/v1/tickets/assignees`, {
-        params: { search: search || undefined, skip: 0, take: 10 },
-      });
-      const items = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.data)
-          ? data.data
-          : Array.isArray(data?.items)
-            ? data.items
-            : Array.isArray(data?.result)
-              ? data.result
-              : [];
-      const normalized = items
-        .map((u: any) => ({
-          id: u?.id ?? u?.userId ?? u?.ulid ?? u?.guid ?? '',
-          name: u?.fullName ?? u?.name ?? u?.displayName ?? u?.email ?? '',
-        }))
-        .filter((x: any) => x.id && x.name);
-      setAssigneesOptions(normalized);
-    } finally {
-      setAssigneesLoading(false);
-    }
-  }, []);
-
-  const fetchLocations = useCallback(async (search: string) => {
-    try {
-      setLocationsLoading(true);
-      const { data } = await apiClient.get(`/api/v1/tickets/locations`, {
-        params: { search: search || undefined, skip: 0, take: 10 },
-      });
-      const items = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.data)
-          ? data.data
-          : Array.isArray(data?.items)
-            ? data.items
-            : Array.isArray(data?.result)
-              ? data.result
-              : [];
-      const names = items
-        .map((l: any) => l?.name ?? l?.displayName ?? l?.locationId ?? l?.code ?? '')
-        .filter((n: any) => typeof n === 'string' && n.length > 0);
-      setLocationsOptions(names);
-    } finally {
-      setLocationsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchAssignees('');
-    fetchLocations('');
-  }, [fetchAssignees, fetchLocations]);
-
-  useEffect(() => {
-    setPrioritiesLoading(true);
-    apiClient
-      .get(`/api/v1/tickets/priorities`)
-      .then(({ data }) => {
-        const items = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.data)
-            ? data.data
-            : Array.isArray(data?.items)
-              ? data.items
-              : Array.isArray(data?.result)
-                ? data.result
-                : [];
-        const names = items
-          .map((p: any) => p?.name ?? p?.priorityName ?? (typeof p === 'string' ? p : ''))
-          .filter((n: any) => typeof n === 'string' && n.length > 0);
-        const finalNames = names.length > 0 ? names : ['Low', 'Medium', 'High', 'Critical'];
-        setPriorities(finalNames);
-        if (!priority && finalNames.length > 0) {
-          setPriority(finalNames[0]);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setPrioritiesLoading(false));
-  }, []);
 
   const handlePriority = (event: React.MouseEvent<HTMLElement>, newPriority: string) => {
     setPriority(newPriority);
@@ -1854,63 +1785,6 @@ const Page = () => {
   const [workflowLoading, setWorkflowLoading] = useState<boolean>(false);
   const [ticketTypeConfiguration, setTicketTypeConfiguration] = useState<any>(null);
   const [configurationLoading, setConfigurationLoading] = useState<boolean>(false);
-
-  const handleCreateTicket = React.useCallback(async () => {
-    try {
-      setButtonLoading(true);
-
-      const body: any = {
-        ticketTypeId: selectedTicketTypeId || undefined,
-        formConfigurationId: undefined,
-        summary: isDescriptionValue || '',
-        plannedDate: isStartDate ? new Date(isStartDate).toISOString() : null,
-        allowTicketLinking: false,
-        fieldResponses: [],
-        assigneeIds: Array.isArray(assigneeCount) ? assigneeCount.map((u: any) => u.id).filter(Boolean) : [],
-        locationIds: Array.isArray(selectedLocationRows) ? selectedLocationRows.filter(Boolean) : [],
-        mediaFiles: [],
-      };
-
-      await apiClient.post(`/api/v1/tickets`, body);
-      setSuccessDialogOpen(true);
-    } catch (err) {
-      showSnackbar('error', 'Failed to create ticket');
-    } finally {
-      setButtonLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setTicketTypesLoading(true);
-    apiClient
-      .get(`/api/v1/tickets/types`, {
-        signal: controller.signal,
-        timeout: 15000,
-      })
-      .then(({ data }) => {
-        const items = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.data)
-            ? data.data
-            : Array.isArray(data?.items)
-              ? data.items
-              : Array.isArray(data?.result)
-                ? data.result
-                : [];
-        const normalized = items
-          .map((i: any) => ({
-            id: i?.id ?? i?.ticketTypeId ?? i?.ulid ?? i?.guid ?? '',
-            name: i?.name ?? i?.typeName ?? i?.displayName ?? '',
-          }))
-          .filter((x: any) => x.id && x.name);
-        setTicketTypes(normalized);
-        setTicketTypesApi(normalized.map((x: any) => x.name));
-      })
-      .catch(() => {})
-      .finally(() => setTicketTypesLoading(false));
-    return () => controller.abort();
-  }, []);
 
   // Function to generate avatar initials
   const generateAvatarInitials = (name: any): string => {
@@ -2876,7 +2750,6 @@ const Page = () => {
   const [showProgress, setShowProgress] = useState(false);
   const [isUploadDocumentComplete, setUploadDocumentComplete] = useState<boolean>(false);
 
-
   useEffect(() => {
     const initialColors = ticketRows.map((row, index) => ({
       id: row.id,
@@ -3017,7 +2890,7 @@ const Page = () => {
 
     // Fetch grid filter options and ticket types on component mount (runs once)
     fetchGridFilterOptions();
-    fetchTicketTypes();
+    fetchTicketTypes().then(r => {});
   }, []);
 
   // Initialize tickets data function
@@ -3084,42 +2957,6 @@ const Page = () => {
     }
   }, [isRunning, isUploadDone, isImportDone, isValidateDone, isReviewDone]);
 
-  const handleTicketTypeChange = React.useCallback(
-    (_: React.SyntheticEvent, newValue: string | null) => {
-      const newTicketType = (newValue ?? '') as string;
-      setSelectedTicketType([newTicketType]);
-
-      const type = ticketTypes.find(t => t.name === newTicketType);
-      const typeId = type?.id || '';
-      setSelectedTicketTypeId(typeId);
-      setSelectedTicketForm(['']);
-      setWorkflowOptions([]);
-
-      if (!typeId) return;
-      setWorkflowLoading(true);
-      setConfigurationLoading(true);
-      apiClient
-        .get(`/api/v1/tickets/types/${typeId}/configuration`)
-        .then(({ data }) => {
-          const config = data?.data || data;
-          setTicketTypeConfiguration(config);
-
-          const workflows = (config?.availableWorkflows || config?.AvailableWorkflows || []) as any[];
-          const names = workflows
-            .filter(w => w && (w.isPublished === true || typeof w.isPublished === 'undefined'))
-            .map(w => w.formName || w.name || w.displayName || w.FormName)
-            .filter((n: any) => typeof n === 'string' && n.length > 0);
-          setWorkflowOptions(names);
-        })
-        .catch(() => {})
-        .finally(() => {
-          setWorkflowLoading(false);
-          setConfigurationLoading(false);
-        });
-    },
-    [ticketTypes]
-  );
-
   // Custom hook for ticket validation logic
   const useTicketValidation = () => {
     const isFormValid = React.useMemo(() => {
@@ -3146,7 +2983,7 @@ const Page = () => {
           return locationInputValue !== '' && assigneeCount.length > 0;
 
         default:
-          return selectedLocations ? false : true;
+          return !selectedLocations;
       }
     }, [
       selectedTicketForm,
@@ -3167,10 +3004,36 @@ const Page = () => {
 
   const { isFormValid } = useTicketValidation();
 
+  /**
+   *
+   */
+  const clearFilters = () => {
+    setSelectedTicketTypeId('');
+    setFilterModel({ items: [] });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
+
+  /**
+   *
+   * @param name
+   */
+  function handleTicketTypeFilter(name: string): any {
+    setSelectedTicketTypeId(name);
+    setCurrentPage(1); // reset to default
+    setFilterModel(getFilterModelForTicketType(name));
+  }
+
+  const getFilterModelForTicketType = (value: string): FilterModel => {
+    return {
+      items: [{ field: 'TicketTypeId', operator: 'is', value: value }],
+      linkOperator: 'And',
+    };
+  };
+
   return (
     <>
-      <Stack pb={2}>
-        {/* <Grid container columnSpacing={2} rowSpacing={0}>
+      {/* <Stack pb={2}>
+       <Grid container columnSpacing={2} rowSpacing={0}>
           <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
@@ -3242,8 +3105,8 @@ const Page = () => {
               cardHeight='88px'
             />
           </Grid>
-        </Grid> */}
-      </Stack>
+        </Grid>
+      </Stack> */}
       {/* Show loading state while fetching ticket types */}
       {isLoadingTicketTypes ? (
         <Card>
@@ -3252,7 +3115,7 @@ const Page = () => {
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
             }}
           >
             <LinearProgress sx={{ width: '200px' }} />
@@ -3267,7 +3130,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -3299,8 +3162,8 @@ const Page = () => {
             </Button>
           </Box>
         </Card>
-      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 ? (
-        // Empty state when ticket types exist but no tickets have been created
+      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 && !searchQuery && filterModel.items.length === 0 ? (
+        // Empty state when ticket types exist but no tickets have been created (and no active filters/search)
         <Card>
           <Box
             sx={{
@@ -3308,7 +3171,7 @@ const Page = () => {
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               textAlign: 'center',
               padding: 4,
             }}
@@ -3345,7 +3208,7 @@ const Page = () => {
         <Card>
           <div
             style={{
-              height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 232px)',
+              height: tabletSize ? 'calc(100vh - 242px)' : 'calc(100vh - 126px)',
               width: '100%',
             }}
           >
@@ -3508,38 +3371,28 @@ const Page = () => {
                       },
                     ],
                   },
+                  resetFilters: clearFilters,
                   showCustomChecklistButton: true,
                   customChecklistButtonProps: {
-                    buttonText: 'Quick Filter',
+                    buttonText: 'Ticket Type',
                     endIcon: faAngleDown,
                     buttonColor: 'inherit',
                     buttonVariant: 'text',
-                    onClick: handleAllTicketsClick,
+                    selectedValue: selectedTicketTypeId,
                     menuItems: [
                       {
-                        title: 'Maintenance',
-                        onClick: () => handleFilterChange('Maintenance'),
+                        title: 'All',
+                        value: 'All',
+                        onClick: () => {
+                          setSelectedTicketTypeId('All');
+                          setFilterModel({ items: [] });
+                        },
                       },
-                      {
-                        title: 'Assets',
-                        onClick: () => handleFilterChange('Assets'),
-                      },
-                      {
-                        title: 'Travel Expense',
-                        onClick: () => handleFilterChange('Travel Expense'),
-                      },
-                      {
-                        title: 'Operations',
-                        onClick: () => handleFilterChange('Operations'),
-                      },
-                      {
-                        title: 'Deployment',
-                        onClick: () => handleFilterChange('Deployment'),
-                      },
-                      {
-                        title: 'Inspection',
-                        onClick: () => handleFilterChange('Inspection'),
-                      },
+                      ...ticketTypes.map(type => ({
+                        title: type.name,
+                        value: type.id,
+                        onClick: () => handleTicketTypeFilter(type.id),
+                      })),
                     ],
                   },
                   showCustomMenuButton2: false,
@@ -3615,7 +3468,42 @@ const Page = () => {
       >
         <MenuItem
           onClick={() => {
-            setDraweropen(true);
+            if (selectedRowId) {
+              console.log('🔍 Edit clicked - selectedRowId:', selectedRowId);
+              console.log('📊 Current ticketsData:', ticketsData);
+              
+              // Find the ticket in ticketsData
+              const selectedTicket = ticketsData.find((ticket: any) => 
+                String(ticket.id) === selectedRowId || 
+                String(ticket.ulid) === selectedRowId ||
+                String(ticket.guid) === selectedRowId ||
+                String(ticket.ticketId) === selectedRowId
+              );
+              
+              console.log('🎫 Found ticket:', selectedTicket);
+              
+              if (selectedTicket) {
+                // Get the database ID (could be id, ulid, or guid)
+                const ticketDbId = selectedTicket.id || selectedTicket.ulid || selectedTicket.guid || selectedRowId;
+                // Get the display ticket number (could be ticketId, ticketNumber, number, etc.)
+                const ticketNumber = selectedTicket.ticketId || selectedTicket.ticketNumber || selectedTicket.number || ticketDbId;
+                
+                console.log('💾 Setting edit drawer with ID:', ticketDbId, 'Number:', ticketNumber);
+                
+                // Set state and open drawer
+                setEditingTicketId(String(ticketDbId));
+                setEditingTicketNumber(String(ticketNumber));
+                setEditDrawerOpen(true);
+              } else {
+                console.warn('⚠️ Ticket not found in ticketsData, using selectedRowId as fallback');
+                // Fallback: use selectedRowId directly
+                setEditingTicketId(selectedRowId);
+                setEditingTicketNumber(selectedRowId);
+                setEditDrawerOpen(true);
+              }
+            } else {
+              console.error('❌ No selectedRowId available');
+            }
             handleClose();
           }}
         >
@@ -4130,6 +4018,37 @@ const Page = () => {
 
       {/* ------------------------- Tickets Edit Drawer ------------------------- */}
 
+      <TicketEditDrawer
+        isOpen={editDrawerOpen}
+        onClose={() => {
+          setEditDrawerOpen(false);
+          setEditingTicketId(null);
+          setEditingTicketNumber(null);
+        }}
+        onCloseByMistake={() => {
+          setEditDrawerOpen(false);
+          setEditingTicketId(null);
+          setEditingTicketNumber(null);
+        }}
+        onSuccess={() => {
+          // Refresh tickets data after successful update
+          if (filterModel && sortModel) {
+            const request = {
+              page: currentPage,
+              pageSize: pageSize,
+              filterModel: filterModel,
+              sortModel: sortModel,
+              searchQuery: searchQuery,
+            };
+            fetchTicketsData(request);
+          }
+        }}
+        ticketId={editingTicketId}
+        ticketNumber={editingTicketNumber || undefined}
+        showSnackbar={showSnackbar}
+      />
+
+      {/* Legacy TicketsEdit - can be removed if no longer needed */}
       <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
     </>
   );

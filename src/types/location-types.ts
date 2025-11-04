@@ -24,9 +24,7 @@ export interface LocationType {
   createdByName: string;
 }
 
-export interface MediaFile extends MediaFileInstance {
-  
-}
+export interface MediaFile extends MediaFileInstance {}
 
 export interface CreateLocationTypeRequest {
   name: string;
@@ -835,6 +833,14 @@ export interface LocationMediaDownloadResponseDTO {
   lastModified?: string;
   entityTag?: EntityTag;
   enableRangeProcessing?: boolean;
+}
+
+/**
+ * Request payload for downloading media files/folders as ZIP
+ */
+export interface DownloadMediaFilesRequest {
+  fileIds?: string[];
+  folderIds?: string[];
 }
 
 export interface EntityTag {
