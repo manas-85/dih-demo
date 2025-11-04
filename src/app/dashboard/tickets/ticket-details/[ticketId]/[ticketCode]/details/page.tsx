@@ -964,8 +964,9 @@ const Page = () => {
       }
 
       // Repeatable -> every instance is an itinerary level: [Section, InstanceName, Field]
+      // Generate instance names using the same pattern as addNewItinerary: `${sectionLabel} ${idx}`
       (section.instances || []).forEach((instance: FormSectionInstance, idx: number) => {
-        const instanceLabel = instance.instanceName || `Instance ${idx}`;
+        const instanceLabel = `${sectionLabel} ${idx}`;
         (instance.fields || []).forEach((field: FormFieldResponse) => {
           const fieldLabel = field.displayName || field.fieldName || 'Field';
           pushField(

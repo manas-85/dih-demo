@@ -1777,6 +1777,10 @@ export const TemplateFieldsMulti = ({
           fields: sectionToClone.fields.map(field => ({
             ...field,
             id: uuidv7(),
+            inputConfigs: field.inputConfigs?.map(inputConfig => ({
+              ...inputConfig,
+              id: uuidv7(),
+            })) || [],
           })),
         };
 
