@@ -265,6 +265,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
           return {
             fileName: uploadResponse.fileName || '',
             fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
+            objectName: uploadResponse.objectName || '', // Include objectName from storage API
             mediaType: uploadResponse.contentType || 'application/octet-stream',
             fileSize: uploadResponse.fileSizeBytes || 0,
           };

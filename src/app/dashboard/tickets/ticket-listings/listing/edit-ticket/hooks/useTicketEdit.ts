@@ -756,6 +756,7 @@ function createFieldResponse(
   const mediaFilesPayload: MediaFilePayload[] = mediaFiles.map(mf => ({
     fileName: mf.fileName || '',
     fileUrl: mf.fileUrl || '',
+    objectName: 'objectName' in mf ? mf.objectName : undefined, // Preserve objectName if present
     mediaType: mf.mediaType || 'application/octet-stream',
     fileSize: mf.fileSize || 0,
   }));
@@ -1596,6 +1597,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
                   return {
                     fileName: uploadResponse?.fileName || f?.name || '',
                     fileUrl: fileUrl, // Use objectPath instead of blob URL
+                    objectName: uploadResponse?.objectName || '', // Include objectName from storage API
                     mediaType: uploadResponse?.contentType || f?.type || 'application/octet-stream',
                     fileSize: uploadResponse?.fileSizeBytes || f?.size || 0,
                   };
@@ -1649,6 +1651,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
             return {
               fileName: uploadResponse.fileName || '',
               fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
+              objectName: uploadResponse.objectName || '', // Include objectName from storage API
               mediaType: uploadResponse.contentType || 'application/octet-stream',
               fileSize: uploadResponse.fileSizeBytes || 0,
             };
@@ -1697,6 +1700,7 @@ export const useTicketEdit = (ticketId: string | null, showSnackbar?: (type: 'su
               return {
                 fileName: uploadResponse.fileName || '',
                 fileUrl: uploadResponse.objectPath,
+                objectName: uploadResponse.objectName || '', // Include objectName from storage API
                 mediaType: uploadResponse.contentType || 'application/octet-stream',
                 fileSize: uploadResponse.fileSizeBytes || 0,
               };

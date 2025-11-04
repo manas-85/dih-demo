@@ -382,6 +382,7 @@ export interface CreateTicketDropdownSelection {
 export interface MediaFilePayload {
   fileName: string;
   fileUrl: string;
+  objectName?: string;
   mediaType: string;
   fileSize: number;
 }
