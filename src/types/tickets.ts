@@ -1,6 +1,247 @@
 import { FilterModel, SortModel } from './mui-grid-types';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption, UserInfo } from './common';
 
+// ============================================================================
+// Core Ticket Types - Shared across ticket creation and editing
+// ============================================================================
+
+/**
+ * Default field IDs for system-defined ticket fields
+ */
+export enum DefaultFieldIds {
+  Summary = '019330c0-0002-7000-8000-000000000002',
+  AssignedTo = '019330c0-0002-7000-8000-000000000003',
+  Priority = '019330c0-0002-7000-8000-000000000004',
+  PlannedDate = '019330c0-0002-7000-8000-000000000005',
+  Locations = '019330c0-0002-7000-8000-000000000006',
+  Attachment = '019330c0-0002-7000-8000-000000000007',
+}
+
+/**
+ * Ticket type information
+ */
+export interface TicketType {
+  id: string;
+  name: string;
+}
+
+/**
+ * Assignee option for ticket forms
+ */
+export interface AssigneeOption {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+/**
+ * Location option for ticket forms
+ */
+export interface LocationOption {
+  id: string;
+  name: string;
+  displayName?: string;
+  locationId?: string;
+  code?: string;
+}
+
+/**
+ * Priority option with color coding
+ */
+export interface PriorityOption {
+  id: string | number;
+  priorityId?: string | number;
+  name: string;
+  displayName?: string;
+  colorCode?: string;
+  description?: string;
+  sortOrder?: number;
+  color?: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success'; // For Fallback
+}
+
+/**
+ * Workflow/form configuration option
+ */
+export interface WorkflowOption {
+  id: string;
+  name: string;
+  formName?: string;
+  displayName?: string;
+  isPublished?: boolean;
+}
+
+/**
+ * Dropdown value option
+ */
+export interface DropdownValue {
+  id: string;
+  value: string;
+  displayText: string;
+  sortOrder: number;
+  isActive?: boolean;
+}
+
+/**
+ * Dropdown group configuration
+ */
+export interface DropdownGroup {
+  id: string;
+  groupName: string;
+  isGlobal: boolean;
+  allowMultiSelect: boolean;
+  values: DropdownValue[];
+}
+
+/**
+ * Data type information
+ */
+export interface DataType {
+  id: string | number;
+  typeName: string;
+  displayName: string;
+  validationRegex?: string;
+  minLength?: number;
+  maxLength?: number;
+  minValue?: number;
+  maxValue?: number;
+}
+
+/**
+ * Initial dropdown option from API
+ */
+export interface InitialDropdownOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Configured field for ticket types
+ */
+export interface ConfiguredField {
+  id: string;
+  fieldName: string;
+  displayName: string;
+  fieldAlias?: string;
+  dataTypeId?: number;
+  dataTypeName: string;
+  dropdownGroup?: DropdownGroup;
+  dropdownGroupId?: string;
+  isRequired: boolean;
+  isActive: boolean;
+  isCore?: boolean;
+  isSystemDefined?: boolean;
+  sortOrder: number;
+  showInSummary?: boolean;
+  maxDropdownSelections?: number;
+  defaultFieldId?: string;
+  initialOptions?: InitialDropdownOption[];
+  InitialOptions?: InitialDropdownOption[]; // Case variation from API
+  hasMoreOptions?: boolean;
+  HasMoreOptions?: boolean; // Case variation from API
+}
+
+/**
+ * Ticket type configuration with workflows and fields
+ */
+export interface TicketTypeConfiguration {
+  ticketTypeId: string;
+  typeName: string;
+  description?: string;
+  configuredFields: ConfiguredField[];
+  availableWorkflows?: WorkflowOption[];
+  AvailableWorkflows?: WorkflowOption[]; // Alternative naming from API
+}
+
+/**
+ * Validation result
+ */
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  fieldErrors: Record<string, string>;
+}
+
+/**
+ * Field validation rule
+ */
+export interface FieldValidationRule {
+  fieldId: string;
+  required: boolean;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  customValidator?: (value: any) => boolean;
+}
+
+/**
+ * Form configuration for different ticket types
+ */
+export interface TicketFormConfiguration {
+  ticketType: string;
+  workflow: string;
+  requiredFields: string[];
+  validationRules: FieldValidationRule[];
+}
+
+/**
+ * Form state interface for ticket creation/editing UI
+ * This represents the complete form state for the ticket creation/editing forms
+ */
+export interface TicketCreationFormState {
+  // Basic fields
+  selectedTicketType: string[];
+  selectedTicketTypeId: string;
+  selectedTicketForm: string[];
+  priority: string;
+  isDescriptionValue: string;
+  isMaxLength: number;
+  
+  // Date fields
+  isStartDate: Date | null;
+  isEndDate: Date | null;
+  
+  // Selection fields
+  assigneeCount: AssigneeOption[];
+  locationInputValue: string;
+  selectedLocationRows: string[];
+  selectedLocations: boolean;
+  
+  // Dynamic field values
+  dynamicFieldValues: Record<string, any>;
+  
+  // File handling
+  files: any[]; // File[] from file-dropzone component
+  isUploadDocumentComplete: boolean;
+  progress: number;
+  showProgress: boolean;
+  
+  // Loading states
+  buttonLoading: boolean;
+  ticketTypesLoading: boolean;
+  workflowLoading: boolean;
+  configurationLoading: boolean;
+  assigneesLoading: boolean;
+  locationsLoading: boolean;
+  prioritiesLoading: boolean;
+  
+  // Options
+  ticketTypes: TicketType[];
+  ticketTypesApi: string[];
+  workflowOptions: string[];
+  assigneesOptions: AssigneeOption[];
+  locationsOptions: string[];
+  locationOptions?: LocationOption[];
+  priorities: string[];
+  priorityOptions?: PriorityOption[];
+  
+  // Configuration
+  ticketTypeConfiguration: TicketTypeConfiguration | null;
+}
+
+// ============================================================================
+// API Request/Response Types
+// ============================================================================
+
 /**
  * Request payload for fetching tickets grid data
  */
@@ -114,7 +355,7 @@ export interface TicketLocation {
 }
 
 /**
- * Field response for dynamic ticket fields
+ * Field response for dynamic ticket fields (API Response)
  */
 export interface FieldResponse {
   fieldTemplateId: string;
@@ -123,6 +364,55 @@ export interface FieldResponse {
   dataTypeId: number;
   value: string;
   dropdownSelections: DropdownSelection[];
+}
+
+/**
+ * Dropdown selection for ticket creation/update requests
+ */
+export interface CreateTicketDropdownSelection {
+  value: string | number;
+}
+
+/**
+ * Media file payload for ticket creation/update
+ */
+export interface MediaFilePayload {
+  fileName: string;
+  fileUrl: string;
+  mediaType: string;
+  fileSize: number;
+}
+
+/**
+ * Field response for ticket creation/update requests (API Request)
+ */
+export interface CreateTicketFieldResponse {
+  fieldTemplateId?: string;
+  fieldId?: string;
+  fieldName?: string;
+  defaultFieldId?: DefaultFieldIds;
+  value?: string | number | boolean | null;
+  dropdownSelections?: CreateTicketDropdownSelection[];
+  mediaFiles?: MediaFilePayload[];
+}
+
+/**
+ * Request payload for creating a ticket
+ */
+export interface CreateTicketDto {
+  ticketTypeId?: string;
+  formConfigurationId?: string;
+  allowTicketLinking: boolean;
+  fieldResponses: CreateTicketFieldResponse[];
+}
+
+/**
+ * Response for ticket creation
+ */
+export interface CreateTicketResponse {
+  ticketId: string;
+  ticketNumber?: string;
+  message?: string;
 }
 
 /**
@@ -147,6 +437,51 @@ export interface TicketDetailsResponse {
   locations: TicketLocation[];
   mediaFiles: MediaFile[];
 }
+
+/**
+ * API ticket response with variations (handles different API response shapes)
+ * Extends TicketDetailsResponse to handle case variations and alternative field names
+ */
+export type ApiTicketResponse = Partial<TicketDetailsResponse> & {
+  // Field response variations
+  fieldResponses?: FieldResponse[];
+  fields?: FieldResponse[];
+  fieldResponse?: FieldResponse[];
+  ticketFieldResponses?: FieldResponse[];
+  FieldResponses?: FieldResponse[];
+  
+  // Configuration field variations
+  configuredFields?: ConfiguredField[];
+  ticketTypeConfiguration?: { configuredFields?: ConfiguredField[] };
+  ConfiguredFields?: ConfiguredField[];
+  
+  // Priority variations
+  priority?: string | { name?: string; priorityName?: string };
+  priorityName?: string;
+  priorityId?: string | number;
+  currentStatus?: { priority?: string | { name?: string } };
+  
+  // Ticket type variations
+  ticketType?: { id?: string; name?: string };
+  typeName?: string;
+  typeId?: string;
+  
+  // Workflow variations
+  workflow?: { id?: string; name?: string };
+  workflowName?: string;
+  formConfiguration?: { name?: string };
+  formConfigurationName?: string;
+  
+  // Assignee variations
+  assignees?: Array<{ id?: string; userId?: string; assigneeId?: string }>;
+  
+  // Location variations
+  locations?: Array<{ id?: string; locationId?: string; Id?: string; LocationId?: string }>;
+  
+  // Root-level fields
+  summary?: string;
+  plannedDate?: string | Date;
+};
 
 /**
  * Request payload for changing ticket status

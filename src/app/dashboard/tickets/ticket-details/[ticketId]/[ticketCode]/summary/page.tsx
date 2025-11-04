@@ -117,7 +117,7 @@ import {
   StatusChange,
   AssignedLocation,
 } from '@/types/tickets';
-import { DefaultFieldIds } from '@/app/dashboard/tickets/ticket-listings/listing/create-ticket/types/ticket-creation.types';
+import { DefaultFieldIds } from '@/types/tickets';
 import { googleMapConfig } from '@/config';
 
 type TimelineItemType = {
