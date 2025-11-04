@@ -1024,6 +1024,25 @@ const Page = () => {
     });
   };
 
+  // Refresh ticket data function - reusable for status changes and ticket edits
+  const refreshTicketData = async () => {
+    if (!currentTicketId) return;
+
+    try {
+      // Refresh ticket data after status change or edit
+      const [updatedSummary, updatedTimeline] = await Promise.all([
+        ticketsApi.getTicketSummary(currentTicketId),
+        ticketsApi.getTicketTimeline(currentTicketId),
+      ]);
+
+      setTicketSummary(updatedSummary);
+      setTicketTimeline(updatedTimeline);
+      trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
+      triggerLocationDetailsDetection(updatedSummary.assignedLocations);
+    } catch (error) {
+      console.error('Error refreshing ticket data:', error);
+      showSnackbar('error', 'Failed to refresh ticket data');
+    }
   /**
    * Transform linked tickets API response to DataGrid row format
    * @param linkedTicketsResponse - The linked tickets response from API
@@ -1138,15 +1157,7 @@ const Page = () => {
       showSnackbar('success', `Ticket status changed to ${statusName}`);
 
       // Refresh ticket data after status change
-      const [updatedSummary, updatedTimeline] = await Promise.all([
-        ticketsApi.getTicketSummary(currentTicketId),
-        ticketsApi.getTicketTimeline(currentTicketId),
-      ]);
-
-      setTicketSummary(updatedSummary);
-      setTicketTimeline(updatedTimeline);
-      trigggerStatusMenuItemsCreation(updatedSummary.availableTransitions);
-      triggerLocationDetailsDetection(updatedSummary.assignedLocations);
+      await refreshTicketData();
     } catch (error) {
       console.error('Error changing ticket status:', error);
       showSnackbar('error', 'Failed to change ticket status');
@@ -2577,7 +2588,7 @@ const Page = () => {
                     {isTicketID}
                   </Link>
                 </Breadcrumbs>
-                <FavIcon />
+                <FavIcon onEditSuccess={refreshTicketData} />
               </Stack>
             </>
           }
