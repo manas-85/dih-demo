@@ -131,6 +131,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   updateDynamicEl?: any;
   onOpenMediaDrawer?: (rowId: string) => void;
   onSaveNote?: (rowId: string, note: string) => void;
+  getProxyImageUrlFromParts?: (imagePath: string | null | undefined) => string;
 }
 export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGroupingCellProps> = ({
   id,
@@ -171,6 +172,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   updateDynamicEl,
   onOpenMediaDrawer,
   onSaveNote,
+  getProxyImageUrlFromParts,
 }) => {
   const apiRef = useGridApiContext();
   const filteredDescendantCountLookup = useGridSelector(
@@ -560,15 +562,22 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
   };
 
   const handleGalleryOpen = (index: number) => {
-    if (lightGallery.current && typeof lightGallery.current.openGallery === 'function') {
+    if (lightGallery?.current && typeof lightGallery.current.openGallery === 'function') {
       // Update the dynamicEl in the main component with the current row.media
-      updateDynamicEl(row.media);
+      // Only proceed if media exists and updateDynamicEl is available
+      if (updateDynamicEl && Array.isArray(row?.media) && row.media.length > 0) {
+        updateDynamicEl(row.media);
+      }
       // Using a small delay to ensure the instance is fully initialized
       setTimeout(() => {
         try {
-          lightGallery.current.openGallery(index);
-        } catch (error) {
-          console.error('Error opening gallery:', error);
+          if (lightGallery?.current?.openGallery) {
+            lightGallery.current.openGallery(index);
+          }
+        } catch (error: any) {
+          // Safely log error without accessing potentially undefined properties
+          const errorMessage = error?.message || error?.toString() || 'Unknown error';
+          console.error('Error opening gallery:', errorMessage);
         }
       }, 100);
     } else {
@@ -1622,65 +1631,95 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           alignItems="center"
                           gap={1}
                         >
-                          {row.media?.slice(0, 2).map((item: any, index: any) => (
-                            <Stack
-                              key={index}
-                              direction="row"
-                              onClick={() => handleGalleryOpen(index)}
-                              style={{ cursor: 'pointer' }}
-                              sx={{
-                                backgroundColor: (theme) =>
-                                  theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                borderRadius: '10px',
-                                width: '45px',
-                                height: '40px',
-                                justifyContent: 'center',
-                                justifyItems: 'center',
-                              }}
-                            >
-                              <img
-                                src={item}
-                                style={{
-                                  maxHeight: '40px',
-                                  maxWidth: '45px',
+                          {row.media?.slice(0, 2).map((item: any, index: any) => {
+                            // Extract URL string from item (handle both string URLs and storage API objects)
+                            let url = '';
+                            if (typeof item === 'string') {
+                              url = item;
+                            } else if (item && typeof item === 'object') {
+                              // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+                              url = item.objectName || '';
+                            }
+                            // Use proxy URL for authentication if available
+                            const imageSrc = (getProxyImageUrlFromParts && url)
+                              ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
+                              : (url || item);
+                            return (
+                              <Stack
+                                key={index}
+                                direction="row"
+                                onClick={() => handleGalleryOpen(index)}
+                                style={{ cursor: 'pointer' }}
+                                sx={{
+                                  backgroundColor: (theme) =>
+                                    theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  borderRadius: '10px',
+                                  width: '45px',
+                                  height: '40px',
+                                  justifyContent: 'center',
+                                  justifyItems: 'center',
+                                }}
+                              >
+                                <img
+                                  src={imageSrc}
+                                  style={{
+                                    maxHeight: '40px',
+                                    maxWidth: '45px',
+                                    borderRadius: '5px',
+                                    border: 'solid 1px #c9ccd0',
+                                    objectFit: 'cover',
+                                  }}
+                                  alt="Centered Image"
+                                />
+                              </Stack>
+                            );
+                          })}
+
+                          {row.media?.length > 2 && (() => {
+                            // Extract URL string from item (handle both string URLs and storage API objects)
+                            const item = row.media[2];
+                            let url = '';
+                            if (typeof item === 'string') {
+                              url = item;
+                            } else if (item && typeof item === 'object') {
+                              // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+                              url = item.objectName || '';
+                            }
+                            // Use proxy URL for authentication if available
+                            const backgroundImageUrl = (getProxyImageUrlFromParts && url)
+                              ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
+                              : (url || item);
+                            return (
+                              <Stack
+                                direction="row"
+                                onClick={() => handleGalleryOpen(2)}
+                                style={{ cursor: 'pointer' }}
+                                alignItems="center"
+                                sx={{
+                                  // backgroundColor: (theme) =>
+                                  //   theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${backgroundImageUrl})`,
+                                  backgroundSize: 'cover',
+                                  backgroundBlendMode: 'darken',
+                                  backdropFilter: 'blur(20px)',
+                                  padding: '0px',
                                   borderRadius: '5px',
                                   border: 'solid 1px #c9ccd0',
+                                  width: '45px',
+                                  height: '40px',
+                                  justifyContent: 'center',
+                                  justifyItems: 'center',
                                 }}
-                                alt="Centered Image"
-                              />
-                            </Stack>
-                          ))}
-
-                          {row.media?.length > 2 && (
-                            <Stack
-                              direction="row"
-                              onClick={() => handleGalleryOpen(2)}
-                              style={{ cursor: 'pointer' }}
-                              alignItems="center"
-                              sx={{
-                                // backgroundColor: (theme) =>
-                                //   theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${row.media[2]})`,
-                                backgroundSize: 'cover',
-                                backgroundBlendMode: 'darken',
-                                backdropFilter: 'blur(20px)',
-                                padding: '0px',
-                                borderRadius: '5px',
-                                border: 'solid 1px #c9ccd0',
-                                width: '45px',
-                                height: '40px',
-                                justifyContent: 'center',
-                                justifyItems: 'center',
-                              }}
-                            >
-                              <Typography
-                                variant="body2"
-                                sx={{ color: 'white' }}
                               >
-                                +{row.media?.length - 2}
-                              </Typography>
-                            </Stack>
-                          )}
+                                <Typography
+                                  variant="body2"
+                                  sx={{ color: 'white' }}
+                                >
+                                  +{row.media.length - 2}
+                                </Typography>
+                              </Stack>
+                            );
+                          })()}
                         </Stack>
 
                         {/* <LightGallery

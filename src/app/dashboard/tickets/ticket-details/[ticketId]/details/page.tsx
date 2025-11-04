@@ -78,6 +78,7 @@ import type {
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 
 interface User {
   id: number;
@@ -180,7 +181,7 @@ const Page = () => {
   const [mediaEditRowId, setMediaEditRowId] = React.useState<string | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = React.useState(0);
   const [files, setFiles] = useState<File[]>([]);
-  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<string[]>([]);
+  const [uploadedMediaUrls, setUploadedMediaUrls] = useState<any[]>([]);
   const [itineraries, setItineraries] = useState<any[]>([]);
   const [ticketsData, setTicketsData] = useState<any[]>([]);
   const [dynamicItineraries, setDynamicItineraries] = useState<string[]>([]);
@@ -720,7 +721,7 @@ const Page = () => {
             r.dataTypeId === 4;
 
           return {
-            fieldResponseId: r.fieldResponseId || null,
+            fieldResponseId: null,
             formFieldId: r.formFieldId,
             valueData: isDropdownValue ? null : (r.value === 'N/A' ? null : r.value),
             optionGroupValueId: optionId,
@@ -1000,13 +1001,14 @@ const Page = () => {
         newFiles.map(async (file: any) => {
           try {
             const res = await storageApi.uploadFile(file);
-            return res?.objectName || '';
+            return res || null;
           } catch (_) {
             console.error('Error uploading file:', _, file?.name);
+            return null;
           }
         })
       );
-      const successful = uploads.filter((u) => !!u) as string[];
+      const successful = uploads.filter((u) => u !== null && u !== undefined);
       if (successful.length > 0) {
         setUploadedMediaUrls((prev) => [...prev, ...successful]);
         setUploadFileStatus(true);
@@ -1054,7 +1056,20 @@ const Page = () => {
 
   // Function to update dynamicEl based on row.media
   const updateDynamicEl = (media: any) => {
-    const updatedDynamicEl = media.map((item: any) => ({ src: item, thumb: item }));
+    const updatedDynamicEl = media.map((item: any) => {
+      // Extract URL string from item (handle both string URLs and storage API objects)
+      debugger;
+      let url = '';
+      if (typeof item === 'string') {
+        url = item;
+      } else if (item && typeof item === 'object') {
+        // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+        url = item.objectName || '';
+      }
+      // Use proxy URL for authentication
+      const proxyUrl = url ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : '';
+      return { src: proxyUrl, thumb: proxyUrl };
+    }).filter((item: any) => item.src && item.src.trim() !== ''); // Filter out empty URLs
     setDynamicEl(updatedDynamicEl);
   };
 
@@ -1656,6 +1671,7 @@ const Page = () => {
         isCommentsShow={true}
         lightGallery={lightGallery}
         updateDynamicEl={updateDynamicEl}
+        getProxyImageUrlFromParts={getProxyImageUrlFromParts}
         onSaveNote={(rowId: string, note: string) => {
           // Update grid rows state
           setTicketsData((prev) =>
@@ -2757,6 +2773,7 @@ const Page = () => {
                     treeData
                     className="editableDrawerTables"
                     getTreeDataPath={getTreeDataPath}
+                    loading={loading}
                     rows={ticketsData}
                     columns={BulkUpdateColumns}
                     groupingColDef={groupingColDefUnified}
@@ -2804,8 +2821,11 @@ const Page = () => {
                     disableRowGrouping
                     slots={{
                       toolbar: CustomToolbar,
-                      noRowsOverlay: CustomNoRowsOverlay,
-                      noResultsOverlay: CustomNoResultOverlay,
+                      noRowsOverlay: CustomNoResultOverlay,
+                      noResultsOverlay: CustomNoRowsOverlay({
+                        text: 'Form not configured for this ticket type',
+                        description: 'Please configure the form for this ticket type',
+                      }),
                     }}
                     slotProps={{
                       toolbar: {
