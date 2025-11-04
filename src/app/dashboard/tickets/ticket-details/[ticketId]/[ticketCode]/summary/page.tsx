@@ -958,6 +958,29 @@ const Page = () => {
     });
   };
 
+  /**
+   * Transform linked tickets API response to DataGrid row format
+   * @param linkedTicketsResponse - The linked tickets response from API
+   */
+  const transformLinkedTicketsToRows = (linkedTicketsResponse: LinkedTicketsResponse | null) => {
+    if (!linkedTicketsResponse || !linkedTicketsResponse.linkedTickets || linkedTicketsResponse.linkedTickets.length === 0) {
+      return [];
+    }
+
+    return linkedTicketsResponse.linkedTickets.map((ticket, index) => ({
+      id: index,
+      ticketId: ticket.linkedTicketId,
+      ticket: ticket.linkedTicketDisplayId,
+      location: '', // Location data not available in linked tickets response
+      ticketForm: ticket.formName || 'N/A',
+      ticketTypeName: ticket.ticketTypeName,
+      status: ticket.currentStatusName,
+      statusBgOpacity: 0.2,
+      statusColor: ticket.statusColor || '#6366F1',
+      summary: ticket.summary,
+    }));
+  };
+
   const handleStatusChange = async (statusId: string, statusName: string) => {
     try {
       const request: ChangeTicketStatusRequest = {
@@ -1525,7 +1548,13 @@ const Page = () => {
                 },
               }}
             >
-              <Link onClick={LinkedTicketsDetailsDialog.handleOpen}>{params.value}</Link>
+              <Link
+                href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${params.value}/summary`}
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                {params.value}
+              </Link>
             </Box>
           )}
         </>
@@ -1550,11 +1579,39 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
+      renderCell: (params: any) => (
+        <>
+          {loading ? (
+            <Skeleton width={130} />
+          ) : params.value ? (
+            <Box
+              sx={{
+                '& a': {
+                  color: 'text.primary',
+                  textDecoration: 'none',
+                  fontWeight: '500',
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  },
+                },
+              }}
+            >
+              <Link href={`${paths.dashboard.locations.index}/${params.value}`} target='_blank' rel='noopener noreferrer'>
+                {params.value}
+              </Link>
+            </Box>
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              N/A
+            </Typography>
+          )}
+        </>
+      ),
     },
     {
-      field: 'ticketForm',
-      headerName: 'Workflow',
+      field: 'ticketTypeName',
+      headerName: 'Ticket Type',
       minWidth: 160,
       flex: 0.5,
       display: 'flex',
@@ -1565,13 +1622,34 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                WORKFLOW
+                TICKET TYPE
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value}</>,
+      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
+    },
+    {
+      field: 'ticketForm',
+      headerName: 'Ticket Form',
+      minWidth: 160,
+      flex: 0.5,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={150} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                TICKET FORM
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => <>{loading ? <Skeleton width={130} /> : params.value || 'N/A'}</>,
     },
     {
       field: 'status',
@@ -3040,106 +3118,121 @@ const Page = () => {
                 </Card>
               )}
               {/* // --------------------------------------------- Linked Tickets ------------------------------------------------ */}
-              {isWorkflowType === 'Preventive Maintenance' && (
-                <Card>
-                  <Accordion
-                    expanded={expandedPanel4 === true}
-                    // onChange={handleChange('panel4')}
+
+              <Card>
+                <Accordion
+                  expanded={expandedPanel4 === true}
+                  // onChange={handleChange('panel4')}
+                  sx={{
+                    borderRadius: '10px !important',
+                  }}
+                >
+                  <AccordionSummary
+                    aria-controls='panel1d-content'
+                    id='panel1d-header'
                     sx={{
-                      borderRadius: '10px !important',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      height: '70px',
+                      pr: 3,
+                      cursor: 'default !important',
                     }}
                   >
-                    <AccordionSummary
-                      aria-controls='panel1d-content'
-                      id='panel1d-header'
-                      sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        height: '70px',
-                        pr: 3,
-                        cursor: 'default !important',
-                      }}
-                    >
-                      <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
-                        <Stack direction='row' alignItems='center' gap={1}>
-                          <IconButton
-                            onClick={() => {
-                              if (expandedPanel4 === true) {
-                                setExpandedPanel4(false);
-                              } else {
-                                setExpandedPanel4(true);
-                              }
-                            }}
-                          >
-                            <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
-                              <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
-                            </SvgIcon>
-                          </IconButton>
-                          <Typography variant='h6'>Linked Tickets</Typography>
-                          <Chip
-                            label={
-                              <Typography
-                                variant='subtitle2'
-                                sx={{
-                                  color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
-                                }}
-                              >
-                                {linkedTicketsrows.length}
-                              </Typography>
+                    <Stack direction='row' justifyContent='space-between' sx={{ width: '100%' }}>
+                      <Stack direction='row' alignItems='center' gap={1}>
+                        <IconButton
+                          onClick={() => {
+                            if (expandedPanel4 === true) {
+                              setExpandedPanel4(false);
+                            } else {
+                              setExpandedPanel4(true);
                             }
-                            size='small'
-                            sx={{
-                              backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
-                            }}
-                          />
-                        </Stack>
-
-                        <Stack direction='row' alignItems='center' gap={2}>
-                          {expandedPanel4 && (
-                            <>
-                              {rowTicketSelectionModel && (
-                                <Button
-                                  variant='text'
-                                  color='inherit'
-                                  startIcon={
-                                    <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                      <FontAwesomeIcon icon={faLinkSlash} />
-                                    </SvgIcon>
-                                  }
-                                >
-                                  Unlink
-                                </Button>
-                              )}
-                            </>
-                          )}
-                          <Button
-                            startIcon={
-                              <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                                <FontAwesomeIcon icon={faPlus} />
-                              </SvgIcon>
-                            }
-                            variant='outlined'
-                            onClick={() => {
-                              setOpenLink(true);
-                              setLinkDrawerText('Link Tickets');
-                              setDrawerColumn(linkedTicketsColumns);
-                              setDrawerRow(maintenanceType);
-                            }}
-                          >
-                            Link Tickets
-                          </Button>
-                        </Stack>
+                          }}
+                        >
+                          <SvgIcon fontSize='small' sx={{ color: 'text.primary', cursor: 'pointer', width: '18px' }}>
+                            <FontAwesomeIcon icon={expandedPanel4 === true ? faChevronUp : faChevronDown} />
+                          </SvgIcon>
+                        </IconButton>
+                        <Typography variant='h6'>Linked Tickets</Typography>
+                        <Chip
+                          label={
+                            <Typography
+                              variant='subtitle2'
+                              sx={{
+                                color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
+                              }}
+                            >
+                              {linkedTickets?.linkedTickets?.length || 0}
+                            </Typography>
+                          }
+                          size='small'
+                          sx={{
+                            backgroundColor: theme.palette.mode === 'dark' ? convertHexToRGBA('#6366F1', 0.3) : convertHexToRGBA('#6366F1', 0.2),
+                          }}
+                        />
                       </Stack>
-                    </AccordionSummary>
-                    <AccordionDetails sx={{ padding: '0px !important' }}>
+
+                      <Stack direction='row' alignItems='center' gap={2}>
+                        {expandedPanel4 && (
+                          <>
+                            {rowTicketSelectionModel && (
+                              <Button
+                                variant='text'
+                                color='inherit'
+                                startIcon={
+                                  <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                    <FontAwesomeIcon icon={faLinkSlash} />
+                                  </SvgIcon>
+                                }
+                              >
+                                Unlink
+                              </Button>
+                            )}
+                          </>
+                        )}
+                        <Button
+                          startIcon={
+                            <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                              <FontAwesomeIcon icon={faPlus} />
+                            </SvgIcon>
+                          }
+                          variant='outlined'
+                          onClick={() => {
+                            setOpenLink(true);
+                            setLinkDrawerText('Link Tickets');
+                            setDrawerColumn(linkedTicketsColumns);
+                            setDrawerRow(maintenanceType);
+                          }}
+                        >
+                          Link Tickets
+                        </Button>
+                      </Stack>
+                    </Stack>
+                  </AccordionSummary>
+                  <AccordionDetails sx={{ padding: '0px !important' }}>
+                    {transformLinkedTicketsToRows(linkedTickets).length === 0 ? (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          minHeight: '200px',
+                          padding: 3,
+                        }}
+                      >
+                        <Typography variant='body2' color='text.secondary'>
+                          No linked tickets available at this moment.
+                        </Typography>
+                      </Box>
+                    ) : (
                       <div
                         style={{
                           maxHeight: laptopSmallSize ? 'calc(100vh - 435px)' : 'calc(100vh - 645px)',
                         }}
                       >
                         <StyledDataGrid
-                          rows={linkedTicketsrows}
+                          rows={transformLinkedTicketsToRows(linkedTickets)}
                           columns={linkedTicketsColumns}
                           sx={dataGridStylesListView}
                           density={density}
@@ -3172,7 +3265,8 @@ const Page = () => {
                           }}
                         />
                       </div>
-                      {/* <Button
+                    )}
+                    {/* <Button
                       startIcon={
                         <SvgIcon
                           fontSize="small"
@@ -3193,10 +3287,9 @@ const Page = () => {
                     >
                       Link Tickets
                     </Button> */}
-                    </AccordionDetails>
-                  </Accordion>
-                </Card>
-              )}
+                  </AccordionDetails>
+                </Accordion>
+              </Card>
             </Stack>
           </Scrollbar>
         </Grid>
