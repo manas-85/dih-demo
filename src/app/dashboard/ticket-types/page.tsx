@@ -236,7 +236,7 @@ const Page = () => {
       await loadTicketTypes();
     } catch (error: any) {
       console.error('Error updating ticket type:', error);
-      showSnackbar('error', error.message || 'Failed to update ticket type. Please try again.');
+      showSnackbar('error', error?.error?.message || 'Failed to update ticket type. Please try again.');
     } finally {
       setIsUpdating(false);
     }
