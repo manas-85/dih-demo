@@ -287,6 +287,9 @@ const Page = () => {
 
       byInstance.forEach((instanceRows, instLabel) => {
         const instanceId = (instanceRows?.[0]?.instanceIdOriginal) || null;
+        // Check if the instance should be marked as deleted (all rows have isDeleted: true)
+        const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
+        
         const fields = instanceRows.map((r: any) => {
           // Resolve OPTION_CHOICE -> optionGroupValueId from current options list
           const optionId = (() => {
@@ -394,7 +397,7 @@ const Page = () => {
           instanceId: instanceId,
           instanceName: instLabel,
           sortOrder: 0,
-          isDeleted: false,
+          isDeleted: isInstanceDeleted,
           fields,
         });
       });
@@ -690,8 +693,11 @@ const Page = () => {
 
   // Filter tickets data based on search value
   const filteredTicketsData = React.useMemo(() => {
+    // Filter out deleted rows from display
+    const visibleRows = ticketsData.filter((row: any) => !row.isDeleted);
+    
     if (!searchValue.trim()) {
-      return ticketsData;
+      return visibleRows;
     }
 
     const searchTerm = searchValue.toLowerCase().trim();
@@ -700,7 +706,7 @@ const Page = () => {
     const matchedInstanceNames = new Set<string>(); // instance-level matches
 
     // First pass: collect matches at field, instance, and section level
-    ticketsData.forEach((row: any) => {
+    visibleRows.forEach((row: any) => {
       if (!Array.isArray(row.hierarchy)) return;
 
       const sectionLc = (row.hierarchy[0] || '').toLowerCase();
@@ -725,17 +731,17 @@ const Page = () => {
     // Priority: field matches > instance matches > section matches
     if (matchedRowIds.size > 0) {
       // Show only matched fields (narrowest filter)
-      return ticketsData.filter((row: any) => matchedRowIds.has(row.id));
+      return visibleRows.filter((row: any) => matchedRowIds.has(row.id));
     }
 
     if (matchedInstanceNames.size > 0) {
       // Show all fields within matched instances
-      return ticketsData.filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]));
+      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]));
     }
 
     if (matchedSectionNames.size > 0) {
       // Fallback: show all fields under matched sections
-      return ticketsData.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0]));
+      return visibleRows.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0]));
     }
 
     // Nothing matched
@@ -746,6 +752,11 @@ const Page = () => {
   const completedTicketsCount = React.useMemo(() => {
     return calculateCompletedCounts(filteredTicketsData);
   }, [filteredTicketsData]);
+
+  // Check if there are any deleted rows
+  const hasDeletedRows = React.useMemo(() => {
+    return ticketsData.some((row: any) => row.isDeleted === true);
+  }, [ticketsData]);
 
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles((prevFiles) => [...prevFiles, ...newFiles]);
@@ -1409,7 +1420,15 @@ const Page = () => {
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
   const deleteItinerary = (groupingKey: string) => {
-    setTicketsData((prev) => prev.filter((row: any) => !(Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && row.hierarchy[1] === groupingKey)));
+    // Mark rows as deleted instead of removing them
+    setTicketsData((prev) =>
+      prev.map((row: any) => {
+        if (Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && row.hierarchy[1] === groupingKey) {
+          return { ...row, isDeleted: true };
+        }
+        return row;
+      })
+    );
     setItineraries((prev) => prev.filter((it) => it.hierarchy[0] !== groupingKey));
     setDynamicItineraries((prev) => prev.filter((k) => k !== groupingKey));
   };
@@ -3005,7 +3024,7 @@ const Page = () => {
               type='button'
               variant='contained'
               color='primary'
-              disabled={!formik.dirty || loading || isSaving}
+              disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving}
               onClick={async () => {
                 try {
                   setIsSaving(true);
