@@ -3570,26 +3570,29 @@ const Page = () => {
           setUnarchiveSingleOpen(false);
         }}
       />
-      <TicketCreationDrawer
-        isOpen={createDrawer}
-        onClose={() => setCreateDrawer(false)}
-        onCloseByMistake={createDrawerCloseByMistake}
-        onSuccess={() => {
-          setCreateDrawer(false);
-          // Refresh the tickets data
-          fetchTicketsData({
-            pageNumber: paginationModel.page + 1,
-            pageSize: paginationModel.pageSize,
-            sortBy: sortModel.length > 0 ? sortModel[0].field : undefined,
-            sortDirection: sortModel.length > 0 ? sortModel[0].sort : undefined,
-            filters: convertGridFilterToApiFilter(filterModel),
-          });
-        }}
-        showSnackbar={showSnackbar}
-        onResetFormRef={(resetFn) => {
-          resetTicketCreationFormRef.current = resetFn;
-        }}
-      />
+      {createDrawer && (
+        <TicketCreationDrawer
+          key="create-ticket-drawer"
+          isOpen={createDrawer}
+          onClose={() => setCreateDrawer(false)}
+          onCloseByMistake={createDrawerCloseByMistake}
+          onSuccess={() => {
+            setCreateDrawer(false);
+            // Refresh the tickets data
+            fetchTicketsData({
+              pageNumber: paginationModel.page + 1,
+              pageSize: paginationModel.pageSize,
+              sortBy: sortModel.length > 0 ? sortModel[0].field : undefined,
+              sortDirection: sortModel.length > 0 ? sortModel[0].sort : undefined,
+              filters: convertGridFilterToApiFilter(filterModel),
+            });
+          }}
+          showSnackbar={showSnackbar}
+          onResetFormRef={(resetFn) => {
+            resetTicketCreationFormRef.current = resetFn;
+          }}
+        />
+      )}
       <SelectMultipleLocationDrawer
         title='Create Ticket'
         subTiile='Select Multiple Locations'
@@ -4034,35 +4037,38 @@ const Page = () => {
 
       {/* ------------------------- Tickets Edit Drawer ------------------------- */}
 
-      <TicketEditDrawer
-        isOpen={editDrawerOpen}
-        onClose={() => {
-          setEditDrawerOpen(false);
-          setEditingTicketId(null);
-          setEditingTicketNumber(null);
-        }}
-        onCloseByMistake={() => {
-          setEditDrawerOpen(false);
-          setEditingTicketId(null);
-          setEditingTicketNumber(null);
-        }}
-        onSuccess={() => {
-          // Refresh tickets data after successful update
-          if (filterModel && sortModel) {
-            const request = {
-              page: currentPage,
-              pageSize: pageSize,
-              filterModel: filterModel,
-              sortModel: sortModel,
-              searchQuery: searchQuery,
-            };
+      {editDrawerOpen && (
+        <TicketEditDrawer
+          key={`edit-ticket-drawer-${editingTicketId || 'new'}`}
+          isOpen={editDrawerOpen}
+          onClose={() => {
+            setEditDrawerOpen(false);
+            setEditingTicketId(null);
+            setEditingTicketNumber(null);
+          }}
+          onCloseByMistake={() => {
+            setEditDrawerOpen(false);
+            setEditingTicketId(null);
+            setEditingTicketNumber(null);
+          }}
+          onSuccess={() => {
+            // Refresh tickets data after successful update
+            if (filterModel && sortModel) {
+              const request = {
+                page: currentPage,
+                pageSize: pageSize,
+                filterModel: filterModel,
+                sortModel: sortModel,
+                searchQuery: searchQuery,
+              };
             fetchTicketsData(request);
           }
         }}
-        ticketId={editingTicketId}
-        ticketNumber={editingTicketNumber || undefined}
-        showSnackbar={showSnackbar}
-      />
+          ticketId={editingTicketId}
+          ticketNumber={editingTicketNumber || undefined}
+          showSnackbar={showSnackbar}
+        />
+      )}
 
       {/* Legacy TicketsEdit - can be removed if no longer needed */}
       <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
