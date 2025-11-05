@@ -381,6 +381,7 @@ export interface CreateTicketDropdownSelection {
  * Media file payload for ticket creation/update
  */
 export interface MediaFilePayload {
+  id:string;
   fileName: string;
   fileUrl: string;
   objectName?: string;

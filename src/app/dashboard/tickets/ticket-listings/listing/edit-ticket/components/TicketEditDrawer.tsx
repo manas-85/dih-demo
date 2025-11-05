@@ -38,6 +38,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
     fetchLocations,
     updateFormState,
     handleSuccessDialogClose,
+    resetForm,
     resetToOriginalTicketData,
     isReadyForSubmission,
   } = useTicketEdit(ticketId, showSnackbar);
@@ -138,7 +139,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
         <>
           <Button
             onClick={() => {
-              resetToOriginalTicketData();
+              resetForm();
               onCloseByMistake();
             }}
             variant='text'
