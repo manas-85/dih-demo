@@ -83,6 +83,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   onInviteButtonClick?: () => void;
   showSearchBar?: boolean;
   searchPlaceholder?: string;
+  searchValue?: string;
   enableRealTimeFiltering?: boolean;
   onSearchSubmit?: (searchValue: string) => void;
   toolbarSwitchView?: React.ReactElement<any> | React.ReactNode;
@@ -227,6 +228,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   onInviteButtonClick,
   showSearchBar = true,
   searchPlaceholder = 'Search',
+  searchValue: controlledSearchValue,
   enableRealTimeFiltering = true,
   onSearchSubmit,
   toolbarSwitchView,
@@ -345,6 +347,13 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
 
+  // Sync internal state with controlled value
+  useEffect(() => {
+    if (controlledSearchValue !== undefined) {
+      setSearchValue(controlledSearchValue);
+    }
+  }, [controlledSearchValue]);
+
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
@@ -374,7 +383,9 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
     if (event.key === 'Enter') {
       event.preventDefault();
       if (onSearchSubmit) {
-        onSearchSubmit(searchValue);
+        // Get the current value directly from the input element to ensure we have the latest value
+        const currentValue = (event.currentTarget as HTMLInputElement).value || searchValue;
+        onSearchSubmit(currentValue);
       }
     }
   };
@@ -385,6 +396,13 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
       onSearchSubmit(''); // Trigger search with empty value to clear results
     }
   };
+  // Sync controlled searchValue prop with internal state
+  useEffect(() => {
+    if (controlledSearchValue !== undefined) {
+      setSearchValue(controlledSearchValue);
+    }
+  }, [controlledSearchValue]);
+
   useEffect(() => {
     console.log('RowSelectionModel', RowSelectionModel);
     console.log('onAllRowSelection', onAllRowSelection);

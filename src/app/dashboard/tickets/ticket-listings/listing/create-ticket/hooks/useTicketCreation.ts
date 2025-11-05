@@ -312,6 +312,7 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
           }
 
           return {
+            id: null,
             fileName: uploadResponse.fileName || '',
             fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
             objectName: uploadResponse.objectName || '', // Include objectName from storage API
@@ -490,7 +491,7 @@ function createApiPayload(formState: TicketCreationFormState): CreateTicketDto {
   return {
     ticketTypeId: formState.selectedTicketTypeId || undefined,
     formConfigurationId: selectedWorkflowId || undefined,
-    allowTicketLinking: false,
+    allowTicketLinking: Boolean(formState.allowTicketLinking),
     fieldResponses,
   };
 }
@@ -555,6 +556,9 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     
     // Configuration
     ticketTypeConfiguration: null,
+    
+    // Linkages
+    allowTicketLinking: false,
   });
 
   // Dialog states
@@ -915,6 +919,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       locationsOptions: [],
       priorities: [],
       ticketTypeConfiguration: null,
+      allowTicketLinking: false,
     };
     updateFormState({
       ...initialState,

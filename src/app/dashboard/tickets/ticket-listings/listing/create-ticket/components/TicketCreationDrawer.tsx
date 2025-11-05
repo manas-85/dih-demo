@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Button,
-  Table,
-  TableBody,
-  TableRow,
-  TableCell,
-  TextField,
-  Autocomplete,
-  Stack,
-} from '@mui/material';
+import { Button, Table, TableBody, TableRow, TableCell, TextField, Autocomplete, Stack, Switch, Typography } from '@mui/material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { DynamicFieldRenderer } from './DynamicFieldRenderer';
@@ -27,13 +18,7 @@ interface TicketCreationDrawerProps {
 /**
  * Main ticket creation drawer component
  */
-export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
-  isOpen,
-  onClose,
-  onCloseByMistake,
-  onSuccess,
-  showSnackbar,
-}) => {
+export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOpen, onClose, onCloseByMistake, onSuccess, showSnackbar }) => {
   const {
     formState,
     validation,
@@ -110,7 +95,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
       return null;
     }
 
-    return formState.ticketTypeConfiguration.configuredFields.map((field) => (
+    return formState.ticketTypeConfiguration.configuredFields.map(field => (
       <DynamicFieldRenderer
         key={field.id}
         field={field}
@@ -127,7 +112,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
         fetchLocations={fetchLocations}
         generateAvatarInitials={generateAvatarInitials}
         avatarBackgroundColors={avatarBackgroundColors}
-            updateFormState={updateFormState}
+        updateFormState={updateFormState}
       />
     ));
   };
@@ -141,104 +126,110 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({
       drawerWidth={'50vw'}
       actionButton={
         <>
-          <Button
-            onClick={onCloseByMistake}
-            variant='text'
-            sx={{ color: 'inherit' }}
-          >
+          <Button onClick={onCloseByMistake} variant='text' sx={{ color: 'inherit' }}>
             Cancel
           </Button>
-          <Button
-            onClick={handleCreateTicket}
-            disabled={!isReadyForSubmission}
-            color='primary'
-            variant='contained'
-          >
+          <Button onClick={handleCreateTicket} disabled={!isReadyForSubmission} color='primary' variant='contained'>
             Create
           </Button>
         </>
       }
       content={
-        <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-          <Stack>
-            <Table
-              className='editable-tasks-drawer noRowBorders standardPadding'
-              sx={{
-                minWidth: 700,
-                '& .MuiTableCell-body:first-child': {
-                  width: '226px',
-                  color: 'text.secondary',
-                },
-              }}
-            >
-              <TableBody>
-                {/* Ticket Type Field */}
-                <TableRow>
-                  <TableCell>
-                    Type <sup className='required-asterisk'>*</sup>
-                  </TableCell>
-                  <TableCell>
-                    <Autocomplete
-                      id='TicketType'
-                      className='no-label-autocomplete-field'
-                      fullWidth
-                      onChange={(_, newValue) => handleTicketTypeChange(newValue)}
-                      options={formState.ticketTypesApi}
-                      loading={formState.ticketTypesLoading}
-                      value={formState.selectedTicketType.length > 0 && formState.selectedTicketType[0] !== '' ? formState.selectedTicketType[0] : null}
-                      filterSelectedOptions
-                      sx={{
-                        '& .MuiFilledInput-root': {
-                          pt: 1,
-                          pb: 0,
-                        },
-                        '& .MuiInputBase-input': { marginTop: '8px' },
-                      }}
-                      ChipProps={{
-                        size: 'small',
-                      }}
-                      renderInput={params => <TextField {...params} fullWidth placeholder='Select Type' required />}
-                    />
-                  </TableCell>
-                </TableRow>
+        <Stack sx={{ marginRight: '-12px' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', paddingRight: '12px' }}>
+            <Stack pt={'2px'}>
+              <Table
+                className='editable-tasks-drawer noRowBorders standardPadding'
+                sx={{
+                  minWidth: 700,
+                  '& .MuiTableCell-body:first-child': {
+                    width: '226px',
+                    color: 'text.secondary',
+                  },
+                }}
+              >
+                <TableBody>
+                  {/* Ticket Type Field */}
+                  <TableRow>
+                    <TableCell>
+                      Type <sup className='required-asterisk'>*</sup>
+                    </TableCell>
+                    <TableCell>
+                      <Autocomplete
+                        id='TicketType'
+                        className='no-label-autocomplete-field'
+                        fullWidth
+                        onChange={(_, newValue) => handleTicketTypeChange(newValue)}
+                        options={formState.ticketTypesApi}
+                        loading={formState.ticketTypesLoading}
+                        value={formState.selectedTicketType.length > 0 && formState.selectedTicketType[0] !== '' ? formState.selectedTicketType[0] : null}
+                        filterSelectedOptions
+                        sx={{
+                          '& .MuiFilledInput-root': {
+                            pt: 1,
+                            pb: 0,
+                          },
+                          '& .MuiInputBase-input': { marginTop: '8px' },
+                        }}
+                        ChipProps={{
+                          size: 'small',
+                        }}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Type' required />}
+                      />
+                    </TableCell>
+                  </TableRow>
 
-                {/* Workflow Field */}
-                <TableRow>
-                  <TableCell>
-                    Workflow
-                  </TableCell>
-                  <TableCell>
-                    <Autocomplete
-                      id='ticketform'
-                      className='no-label-autocomplete-field'
-                      fullWidth
-                      disabled={formState.selectedTicketType.length <= 0 || formState.selectedTicketType[0] === ''}
-                      options={formState.workflowOptions}
-                      onChange={(_, newValue) => handleWorkflowChange(newValue)}
-                      value={formState.selectedTicketForm.length > 0 && formState.selectedTicketForm[0] !== '' ? formState.selectedTicketForm[0] : null}
-                      loading={formState.workflowLoading}
-                      filterSelectedOptions
-                      sx={{
-                        '& .MuiFilledInput-root': {
-                          pt: 1,
-                          pb: 0,
-                        },
-                        '& .MuiInputBase-input': { marginTop: '8px' },
-                      }}
-                      ChipProps={{
-                        size: 'small',
-                      }}
-                      renderInput={params => <TextField {...params} fullWidth placeholder='Select Workflow' />}
-                    />
-                  </TableCell>
-                </TableRow>
+                  {/* Workflow Field */}
+                  <TableRow>
+                    <TableCell>Workflow</TableCell>
+                    <TableCell>
+                      <Autocomplete
+                        id='ticketform'
+                        className='no-label-autocomplete-field'
+                        fullWidth
+                        disabled={formState.selectedTicketType.length <= 0 || formState.selectedTicketType[0] === ''}
+                        options={formState.workflowOptions}
+                        onChange={(_, newValue) => handleWorkflowChange(newValue)}
+                        value={formState.selectedTicketForm.length > 0 && formState.selectedTicketForm[0] !== '' ? formState.selectedTicketForm[0] : null}
+                        loading={formState.workflowLoading}
+                        filterSelectedOptions
+                        sx={{
+                          '& .MuiFilledInput-root': {
+                            pt: 1,
+                            pb: 0,
+                          },
+                          '& .MuiInputBase-input': { marginTop: '8px' },
+                        }}
+                        ChipProps={{
+                          size: 'small',
+                        }}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Workflow' />}
+                      />
+                    </TableCell>
+                  </TableRow>
 
-                {/* Dynamic Fields */}
-                {formState.selectedTicketType[0] !== '' && renderDynamicFields()}
-              </TableBody>
-            </Table>
-          </Stack>
-        </Scrollbar>
+                  {/* Dynamic Fields */}
+                  {formState.selectedTicketType[0] !== '' && renderDynamicFields()}
+
+                  {/* Linkages Section */}
+
+                  <TableRow>
+                    <TableCell>
+                      <Typography color={'text.primary'}><strong>Linkages</strong></Typography>
+                    </TableCell>
+                  </TableRow>
+
+                  <TableRow>
+                    <TableCell>Link Ticket</TableCell>
+                    <TableCell>
+                      <Switch checked={Boolean(formState.allowTicketLinking)} onChange={e => updateFormState({ allowTicketLinking: e.target.checked })} />
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </Stack>
+          </Scrollbar>
+        </Stack>
       }
     />
   );

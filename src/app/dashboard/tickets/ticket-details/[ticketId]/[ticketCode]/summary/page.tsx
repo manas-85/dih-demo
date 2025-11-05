@@ -839,10 +839,10 @@ const Page = () => {
   const [openLink, setOpenLink] = useState(false);
   const [linkDrawerText, setLinkDrawerText] = useState<string>('');
   const [expandedPanel1, setExpandedPanel1] = useState<boolean>(true);
-  const [expandedPanel2, setExpandedPanel2] = useState<boolean>(true);
+  const [expandedPanel2, setExpandedPanel2] = useState<boolean>(false);
   const [rowAssetSelectionModel, setRowAssetSelectionModel] = React.useState<boolean>(false);
-  const [expandedPanel3, setExpandedPanel3] = useState<boolean>(true);
-  const [expandedPanel4, setExpandedPanel4] = useState<boolean>(true);
+  const [expandedPanel3, setExpandedPanel3] = useState<boolean>(false);
+  const [expandedPanel4, setExpandedPanel4] = useState<boolean>(false);
   const [rowMoveRequestSelectionModel, setRowMoveRequestSelectionModel] = React.useState<boolean>(false);
   const [expandedPanel5, setExpandedPanel5] = useState<boolean>(false);
   const [rowTicketSelectionModel, setRowTicketSelectionModel] = React.useState<boolean>(false);
@@ -1029,7 +1029,6 @@ const Page = () => {
    * @param linkedTicketsResponse - The linked tickets response from API
    */
   const transformLinkedTicketsToRows = (linkedTicketsResponse: LinkedTicketsResponse | null) => {
-    debugger;
     if (!linkedTicketsResponse || !linkedTicketsResponse.linkedTickets || linkedTicketsResponse.linkedTickets.length === 0) {
       return [];
     }
@@ -1039,7 +1038,8 @@ const Page = () => {
       linkId: ticket.linkId, // Include linkId for unlinking
       ticketId: ticket.linkedTicketId,
       ticket: ticket.linkedTicketDisplayId,
-      location: '', // Location data not available in linked tickets response
+      location: ticket.locations || [], // Location data not available in linked tickets response
+      locations: ticket.locations || [], // Location data not available in linked tickets response
       ticketForm: ticket.formName || 'N/A',
       ticketTypeName: ticket.ticketTypeName,
       status: ticket.currentStatusName,
@@ -1210,7 +1210,7 @@ const Page = () => {
         const apiPage = currentPage + 1;
 
         const request: GetTicketsGridRequest = {
-          globalSearch: searchQuery || undefined,
+          globalSearch: drawerSearchQuery || searchQuery || undefined,
           filterModel:
             filterItems.length > 0
               ? {
@@ -1257,6 +1257,18 @@ const Page = () => {
     setDrawerPaginationModel({ page: 0, pageSize: drawerPaginationModel.pageSize });
     fetchDrawerTickets(query, 0, drawerPaginationModel.pageSize);
   }, 400);
+
+  /**
+   * Search submit handler for drawer tickets (triggered on Enter key press)
+   * Similar to ticket-listings pattern
+   */
+  const handleSearchSubmitDebounced = (searchValue: string) => {
+    setDrawerSearchQuery(searchValue);
+    // Reset to first page when searching
+    setDrawerPaginationModel({ page: 0, pageSize: drawerPaginationModel.pageSize });
+    // Immediately fetch with the search query (no debounce)
+    fetchDrawerTickets(searchValue, 0, drawerPaginationModel.pageSize);
+  };
 
   /**
    * Handle pagination model change
@@ -2042,7 +2054,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'location',
+      field: 'locations',
       headerName: 'Location ID',
       minWidth: 160,
       flex: 0.5,
@@ -2060,35 +2072,104 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={130} />
-          ) : params.value ? (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  },
-                },
-              }}
-            >
-              <Link href={`${paths.dashboard.locations.index}/${params.row.locationId || params.value}`} target='_blank' rel='noopener noreferrer'>
-                {params.value}
-              </Link>
-            </Box>
-          ) : (
+      renderCell: (params: any) => {
+        if (loading) {
+          return <Skeleton width={130} />;
+        }
+
+        const locations = params.value;
+
+        // Handle empty array or null/undefined
+        if (!locations || (Array.isArray(locations) && locations.length === 0)) {
+          return (
             <Typography variant='body2' color='text.secondary'>
               N/A
             </Typography>
-          )}
-        </>
-      ),
+          );
+        }
+
+        // Handle array of location objects
+        if (Array.isArray(locations) && locations.length > 0) {
+          return (
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 0.5,
+                alignItems: 'center',
+              }}
+            >
+              {locations.slice(0, 3).map((location: any, locIndex: number) => (
+                <React.Fragment key={location.locationId || locIndex}>
+                  <Link
+                    href={`${paths.dashboard.locations.index}/${location.locationId}`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    sx={{
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                      fontSize: 12,
+                      fontWeight: 400,
+                      '&:hover': {
+                        textDecoration: 'underline',
+                        color: 'primary.dark',
+                      },
+                    }}
+                  >
+                    {location.locationCode || location.locationId || 'N/A'}
+                    {locIndex < Math.min(3, locations.length) - 1 && <span>,</span>}
+                  </Link>
+                </React.Fragment>
+              ))}
+              {locations.length > 3 && (
+                <Tooltip
+                  title={
+                    <Box>
+                      {locations.slice(3).map((location: any, index: number) => (
+                        <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
+                          {location.locationCode || location.locationId || 'N/A'}
+                        </Typography>
+                      ))}
+                    </Box>
+                  }
+                >
+                  <Chip
+                    label={`+${locations.length - 3} more`}
+                    size='small'
+                    sx={{
+                      height: '20px',
+                      fontSize: '0.75rem',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                    }}
+                  />
+                </Tooltip>
+              )}
+            </Box>
+          );
+        }
+
+        // Fallback for single value (backward compatibility)
+        return (
+          <Box
+            sx={{
+              '& a': {
+                color: 'text.primary',
+                textDecoration: 'none',
+                fontWeight: '500',
+                '&:hover': {
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                },
+              },
+            }}
+          >
+            <Link href={`${paths.dashboard.locations.index}/${params.row.locationId || params.value}`} target='_blank' rel='noopener noreferrer'>
+              {params.value}
+            </Link>
+          </Box>
+        );
+      },
     },
     {
       field: 'ticketTypeName',
@@ -2638,37 +2719,12 @@ const Page = () => {
                               <FontAwesomeIcon icon={expandedPanel1 === true ? faChevronUp : faChevronDown} />
                             </SvgIcon>
                           </IconButton>
-                          {/*<Typography variant="h6">*/}
-                          {/*  {isWorkflowType === 'Preventive Maintenance'*/}
-                          {/*    ? 'Preventive Maintenance - Properties'*/}
-                          {/*    : isWorkflowType === 'Corrective Maintenance'*/}
-                          {/*      ? 'Corrective Maintenance - Properties'*/}
-                          {/*      : isWorkflowType === 'Asset Decommissioning'*/}
-                          {/*        ? 'Asset Decommissioning - Properties'*/}
-                          {/*        : isWorkflowType === 'Asset Audit'*/}
-                          {/*          ? 'Asset Audit - Properties'*/}
-                          {/*          : isWorkflowType === 'Operational Visit'*/}
-                          {/*            ? 'Operational Visit - Properties'*/}
-                          {/*            : isWorkflowType === 'Site Assessment'*/}
-                          {/*              ? 'Site Assessment - Properties'*/}
-                          {/*              : isWorkflowType === 'SAR'*/}
-                          {/*                ? 'Site Acquisition Report - Properties'*/}
-                          {/*                : isWorkflowType === 'C&I Acceptance'*/}
-                          {/*                  ? 'C&I Acceptance - Properties'*/}
-                          {/*                  : isWorkflowType === 'PAC'*/}
-                          {/*                    ? 'PAC - Properties'*/}
-                          {/*                    : isWorkflowType === 'Backhaul Troubleshooting'*/}
-                          {/*                      ? 'Backhaul Troubleshooting - Properties'*/}
-                          {/*                      : isWorkflowType === 'Site Access Management'*/}
-                          {/*                        ? 'Site Access Management - Properties'*/}
-                          {/*                        : isWorkflowType === 'Performance Testing'*/}
-                          {/*                          ? 'Performance Testing - Properties'*/}
-                          {/*                          : isWorkflowType === 'Performance Check'*/}
-                          {/*                            ? 'Performance Check - Properties'*/}
-                          {/*                            : ''}*/}
-                          {/*</Typography>*/}
 
-                          <Typography variant='h6'>{ticketSummary?.ticketTypeName}</Typography>
+                          {isLoadingSummary ? (
+                            <Skeleton variant='text' width={200} height={32} />
+                          ) : (
+                            <Typography variant='h6'>{ticketSummary?.ticketTypeName}</Typography>
+                          )}
                         </Stack>
                       </Stack>
                       <Stack display='flex' justifyContent='right' direction='row' alignItems='center' gap={2}>
@@ -2684,24 +2740,7 @@ const Page = () => {
                               </SvgIcon>
                             </Tooltip>
                           </IconButton>
-                          {/* <IconButton
-                            onClick={() => {
-                              setDraweropen(true);
-                            }}
-                          >
-                            <Tooltip title='Edit'>
-                              <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
-                                <FontAwesomeIcon icon={faFilePen} />
-                              </SvgIcon>
-                            </Tooltip>
-                          </IconButton> */}
-                          {/* <IconButton>
-                            <Tooltip title='Print'>
-                              <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
-                                <FontAwesomeIcon icon={faPrint} />
-                              </SvgIcon>
-                            </Tooltip>
-                          </IconButton> */}
+
                           <IconButton>
                             <Tooltip title='Export'>
                               <SvgIcon fontSize='small' sx={{ color: 'text.secondary', cursor: 'pointer' }}>
@@ -2711,18 +2750,71 @@ const Page = () => {
                           </IconButton>
                         </Stack>
                         <Stack direction='row' gap={2} alignItems='center'>
-                          <Stack direction='row' gap={0} alignItems='center'>
-                            {(isStatus === 'Completed' || isStatus === 'Approved') && isWorkflowType === 'Operational Visit' ? (
-                              <>
+                          {isLoadingSummary ? (
+                            <Skeleton variant='rounded' width={100} height={24} />
+                          ) : (
+                            <Stack direction='row' gap={0} alignItems='center'>
+                              {(isStatus === 'Completed' || isStatus === 'Approved') && isWorkflowType === 'Operational Visit' ? (
+                                <>
+                                  <Chip
+                                    label={
+                                      <Typography
+                                        variant='caption'
+                                        sx={{
+                                          color: theme.palette.mode === 'dark' ? 'inherit' : theme.palette[statusPillColor].main,
+                                        }}
+                                      >
+                                        {isStatus}
+                                      </Typography>
+                                    }
+                                    size='small'
+                                    sx={{
+                                      backgroundColor:
+                                        theme.palette.mode === 'dark'
+                                          ? convertHexToRGBA(theme.palette[statusPillColor].main, 0.3)
+                                          : convertHexToRGBA(theme.palette[statusPillColor].main, 0.1),
+                                    }}
+                                  />
+                                </>
+                              ) : dynamicStatusMenuItems.length > 0 ? (
+                                <CustomMenuButton
+                                  buttonText={
+                                    <>
+                                      <Chip
+                                        label={
+                                          <Typography
+                                            variant='caption'
+                                            sx={{
+                                              color: theme.palette.mode === 'dark' ? 'inherit' : '#EEE',
+                                            }}
+                                          >
+                                            {ticketSummary?.currentStatus?.statusName}
+                                          </Typography>
+                                        }
+                                        size='small'
+                                        sx={{
+                                          backgroundColor:
+                                            theme.palette.mode === 'dark'
+                                              ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 1)
+                                              : convertHexToRGBA(ticketSummary?.currentStatus?.color, 1),
+                                        }}
+                                      />
+                                    </>
+                                  }
+                                  buttonVariant='text'
+                                  endIcon={faChevronDown}
+                                  menuItems={dynamicStatusMenuItems}
+                                />
+                              ) : (
                                 <Chip
                                   label={
                                     <Typography
                                       variant='caption'
                                       sx={{
-                                        color: theme.palette.mode === 'dark' ? 'inherit' : theme.palette[statusPillColor].main,
+                                        color: theme.palette.mode === 'dark' ? 'inherit' : ticketSummary?.currentStatus?.color,
                                       }}
                                     >
-                                      {isStatus}
+                                      {ticketSummary?.currentStatus?.statusName}
                                     </Typography>
                                   }
                                   size='small'
@@ -2733,104 +2825,61 @@ const Page = () => {
                                         : convertHexToRGBA(theme.palette[statusPillColor].main, 0.1),
                                   }}
                                 />
-                              </>
-                            ) : dynamicStatusMenuItems.length > 0 ? (
-                              <CustomMenuButton
-                                buttonText={
-                                  <>
-                                    <Chip
-                                      label={
-                                        <Typography
-                                          variant='caption'
-                                          sx={{
-                                            color: theme.palette.mode === 'dark' ? 'inherit' : '#EEE',
-                                          }}
-                                        >
-                                          {ticketSummary?.currentStatus?.statusName}
-                                        </Typography>
-                                      }
-                                      size='small'
-                                      sx={{
-                                        backgroundColor:
-                                          theme.palette.mode === 'dark'
-                                            ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 1)
-                                            : convertHexToRGBA(ticketSummary?.currentStatus?.color, 1),
-                                      }}
-                                    />
-                                  </>
-                                }
-                                buttonVariant='text'
-                                endIcon={faChevronDown}
-                                menuItems={dynamicStatusMenuItems}
-                              />
-                            ) : (
-                              <Chip
-                                label={
-                                  <Typography
-                                    variant='caption'
-                                    sx={{
-                                      color: theme.palette.mode === 'dark' ? 'inherit' : ticketSummary?.currentStatus?.color,
-                                    }}
-                                  >
-                                    {ticketSummary?.currentStatus?.statusName}
-                                  </Typography>
-                                }
-                                size='small'
-                                sx={{
-                                  backgroundColor:
-                                    theme.palette.mode === 'dark'
-                                      ? convertHexToRGBA(theme.palette[statusPillColor].main, 0.3)
-                                      : convertHexToRGBA(theme.palette[statusPillColor].main, 0.1),
-                                }}
-                              />
-                            )}
-                          </Stack>
-                          <CustomMenuButton
-                            buttonText='Actions'
-                            endIcon={faChevronDown}
-                            buttonColor='primary'
-                            buttonVariant='outlined'
-                            menuItems={[
-                              {
-                                title: 'Expand all',
-                                onClick: () => {
-                                  handleClose();
-                                  handleExpandAll();
-                                },
-                              },
-                              {
-                                title: 'Collapse all',
-                                onClick: () => {
-                                  handleClose();
-                                  handleCollapseAll();
-                                },
-                              },
-                            ]}
-                          />
-                          {isStatus === 'Completed' && (
+                              )}
+                            </Stack>
+                          )}
+                          {isLoadingSummary ? (
+                            <Skeleton variant='rounded' width={90} height={36} />
+                          ) : (
                             <>
-                              <Stack direction='row' alignItems='center' gap={1}>
-                                <Button
-                                  color='error'
-                                  variant='contained'
-                                  onClick={() => {
-                                    setDrawerButton('Reject');
-                                    commentDrawerOpen();
-                                  }}
-                                >
-                                  Reject
-                                </Button>
-                                <Button
-                                  color='success'
-                                  variant='contained'
-                                  onClick={() => {
-                                    setDrawerButton('Accept');
-                                    commentDrawerOpen();
-                                  }}
-                                >
-                                  Accept
-                                </Button>
-                              </Stack>
+                              <CustomMenuButton
+                                buttonText='Actions'
+                                endIcon={faChevronDown}
+                                buttonColor='primary'
+                                buttonVariant='outlined'
+                                menuItems={[
+                                  {
+                                    title: 'Expand all',
+                                    onClick: () => {
+                                      handleClose();
+                                      handleExpandAll();
+                                    },
+                                  },
+                                  {
+                                    title: 'Collapse all',
+                                    onClick: () => {
+                                      handleClose();
+                                      handleCollapseAll();
+                                    },
+                                  },
+                                ]}
+                              />
+                              {isStatus === 'Completed' && (
+                                <>
+                                  <Stack direction='row' alignItems='center' gap={1}>
+                                    <Button
+                                      color='error'
+                                      variant='contained'
+                                      onClick={() => {
+                                        setDrawerButton('Reject');
+                                        commentDrawerOpen();
+                                      }}
+                                    >
+                                      Reject
+                                    </Button>
+                                    <Button
+                                      color='success'
+                                      variant='contained'
+                                      onClick={() => {
+                                        setDrawerButton('Accept');
+                                        commentDrawerOpen();
+                                      }}
+                                    >
+                                      Accept
+                                    </Button>
+                                  </Stack>
+                                </>
+                              )}
                             </>
                           )}
                         </Stack>
@@ -2838,140 +2887,170 @@ const Page = () => {
                     </Stack>
                   </AccordionSummary>
                   <AccordionDetails>
-                    <Stack
-                      sx={{
-                        display: 'grid',
-                        /* gridTemplateColumns: 'repeat(6, 1fr)', */
-                        gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
-                        '& .MuiStack-root': {
-                          '&:nth-of-type(2n)': {
-                            position: 'relative',
-                            '&::before': {
-                              content: '""',
-                              position: 'absolute',
-                              backgroundColor: 'white',
-                              width: '20px',
-                              height: 'calc(100% + 1px)',
-                              zIndex: 1,
-                              right: 0,
-                              top: 0,
-                            },
+                    {isLoadingSummary ? (
+                      <Stack spacing={2} p={2}>
+                        <Skeleton variant='text' width='100%' height={40} />
+                        <Skeleton variant='text' width='100%' height={40} />
+                        <Skeleton variant='text' width='100%' height={40} />
+                        <Skeleton variant='text' width='100%' height={40} />
+                        <Skeleton variant='text' width='100%' height={40} />
+                        <Skeleton variant='text' width='100%' height={40} />
+                      </Stack>
+                    ) : (
+                      <Stack
+                        sx={{
+                          display: 'grid',
+                          /* gridTemplateColumns: 'repeat(6, 1fr)', */
+                          gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+                          '& .MuiStack-root': {
+                            '&:nth-of-type(2n)': {
+                              position: 'relative',
+                              '&::before': {
+                                content: '""',
+                                position: 'absolute',
+                                backgroundColor: 'white',
+                                width: '20px',
+                                height: 'calc(100% + 1px)',
+                                zIndex: 1,
+                                right: 0,
+                                top: 0,
+                              },
 
-                            '&::after': {
-                              content: '""',
-                              position: 'absolute',
-                              backgroundColor: theme.palette.divider,
-                              width: '1px',
-                              height: 'calc(100% + 1px)',
-                              zIndex: 1,
-                              right: '9px',
-                              top: 0,
+                              '&::after': {
+                                content: '""',
+                                position: 'absolute',
+                                backgroundColor: theme.palette.divider,
+                                width: '1px',
+                                height: 'calc(100% + 1px)',
+                                zIndex: 1,
+                                right: '9px',
+                                top: 0,
+                              },
+                            },
+                            [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
+                              '&::before': {
+                                display: 'none',
+                              },
+
+                              '&::after': {
+                                display: 'none',
+                              },
+                            },
+                            '&:last-child': {
+                              '&::after': {
+                                display: 'none',
+                              },
                             },
                           },
-                          [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
-                            '&::before': {
-                              display: 'none',
-                            },
+                        }}
+                      >
+                        {ticketSummary?.properties?.map((item, index) => {
+                          // Check if this is the Locations field
+                          const isLocationsField = item.defaultFieldId == DefaultFieldIds.Locations;
 
-                            '&::after': {
-                              display: 'none',
-                            },
-                          },
-                          '&:last-child': {
-                            '&::after': {
-                              display: 'none',
-                            },
-                          },
-                        },
-                      }}
-                    >
-                      {ticketSummary?.properties?.map((item, index) => {
-                        // Check if this is the Locations field
-                        const isLocationsField = item.defaultFieldId == DefaultFieldIds.Locations;
+                          // Check if this is the Assigned To field
+                          const isAssignedToField = item.defaultFieldId == DefaultFieldIds.AssignedTo;
 
-                        // Check if this is the Assigned To field
-                        const isAssignedToField = item.defaultFieldId == DefaultFieldIds.AssignedTo;
-
-                        return (
-                          <React.Fragment key={item.fieldTemplateId || index}>
-                            <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-                              <Typography variant='body2' color={'text.secondary'}>
-                                {loading ? <Skeleton width={100} /> : item?.displayName}
-                              </Typography>
-                            </Stack>
-                            <Stack p={1.5} direction='row' gap={1} alignItems='center' sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-                              {loading ? (
-                                <Skeleton width={100} />
-                              ) : isLocationsField ? (
-                                // Render Locations as clickable links
-                                ticketSummary?.assignedLocations && ticketSummary.assignedLocations.length > 0 ? (
-                                  <Box
-                                    sx={{
-                                      display: 'flex',
-                                      flexWrap: 'wrap',
-                                      gap: 0.5,
-                                      alignItems: 'center',
-                                    }}
-                                  >
-                                    {ticketSummary.assignedLocations.slice(0, 3).map((location, locIndex) => (
-                                      <React.Fragment key={location.locationId || locIndex}>
-                                        <Link
-                                          href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
-                                          target='_blank'
-                                          rel='noopener noreferrer'
-                                          sx={{
-                                            textDecoration: 'underline',
-                                            cursor: 'pointer',
-                                            fontSize: 12,
-                                            fontWeight: 400,
-                                            '&:hover': {
+                          return (
+                            <React.Fragment key={item.fieldTemplateId || index}>
+                              <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
+                                <Typography variant='body2' color={'text.secondary'}>
+                                  {loading ? <Skeleton width={100} /> : item?.displayName}
+                                </Typography>
+                              </Stack>
+                              <Stack p={1.5} direction='row' gap={1} alignItems='center' sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
+                                {loading ? (
+                                  <Skeleton width={100} />
+                                ) : isLocationsField ? (
+                                  // Render Locations as clickable links
+                                  ticketSummary?.assignedLocations && ticketSummary.assignedLocations.length > 0 ? (
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        gap: 0.5,
+                                        alignItems: 'center',
+                                      }}
+                                    >
+                                      {ticketSummary.assignedLocations.slice(0, 3).map((location, locIndex) => (
+                                        <React.Fragment key={location.locationId || locIndex}>
+                                          <Link
+                                            href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
+                                            target='_blank'
+                                            rel='noopener noreferrer'
+                                            sx={{
                                               textDecoration: 'underline',
-                                              color: 'primary.dark',
-                                            },
-                                          }}
+                                              cursor: 'pointer',
+                                              fontSize: 12,
+                                              fontWeight: 400,
+                                              '&:hover': {
+                                                textDecoration: 'underline',
+                                                color: 'primary.dark',
+                                              },
+                                            }}
+                                          >
+                                            {location.locationCode || 'N/A'}
+                                            {locIndex < Math.min(3, ticketSummary.assignedLocations.length) - 1 && <span>,</span>}
+                                          </Link>
+                                        </React.Fragment>
+                                      ))}
+                                      {ticketSummary.assignedLocations.length > 3 && (
+                                        <Tooltip
+                                          title={
+                                            <Box>
+                                              {ticketSummary.assignedLocations.slice(3).map((location, index) => (
+                                                <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
+                                                  {location.locationCode || 'N/A'}
+                                                </Typography>
+                                              ))}
+                                            </Box>
+                                          }
                                         >
-                                          {location.locationCode || 'N/A'}
-                                        </Link>
-                                        {locIndex < Math.min(3, ticketSummary.assignedLocations.length) - 1 && (
-                                          <Typography component='span' variant='body2' color='text.secondary'>
-                                            ,
-                                          </Typography>
-                                        )}
-                                      </React.Fragment>
-                                    ))}
-                                    {ticketSummary.assignedLocations.length > 3 && (
-                                      <Tooltip
-                                        title={
-                                          <Box>
-                                            {ticketSummary.assignedLocations.slice(3).map((location, index) => (
-                                              <Typography key={location.locationId || index} variant='body2' sx={{ mb: 0.5 }}>
-                                                {location.locationCode || 'N/A'}
-                                              </Typography>
-                                            ))}
-                                          </Box>
-                                        }
-                                      >
-                                        <Chip
-                                          label={`+${ticketSummary.assignedLocations.length - 3} more`}
-                                          size='small'
-                                          sx={{
-                                            height: '20px',
-                                            fontSize: '0.75rem',
-                                            fontWeight: 500,
-                                            cursor: 'pointer',
-                                          }}
-                                        />
-                                      </Tooltip>
-                                    )}
-                                  </Box>
+                                          <Chip
+                                            label={`+${ticketSummary.assignedLocations.length - 3} more`}
+                                            size='small'
+                                            sx={{
+                                              height: '20px',
+                                              fontSize: '0.75rem',
+                                              fontWeight: 500,
+                                              cursor: 'pointer',
+                                            }}
+                                          />
+                                        </Tooltip>
+                                      )}
+                                    </Box>
+                                  ) : (
+                                    <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
+                                      N/A
+                                    </Typography>
+                                  )
+                                ) : isAssignedToField ? (
+                                  // Render Assigned Users as plain text
+                                  ticketSummary?.assignedUsers && ticketSummary.assignedUsers.length > 0 ? (
+                                    <Typography
+                                      variant='body2'
+                                      sx={{
+                                        fontWeight: 500,
+                                        textOverflow: 'ellipsis',
+                                        overflow: 'hidden',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                      color={'text.primary'}
+                                    >
+                                      {ticketSummary.assignedUsers.map((user, userIndex) => (
+                                        <React.Fragment key={user.userId || userIndex}>
+                                          {user.fullName || 'Unknown'}
+                                          {userIndex < ticketSummary.assignedUsers.length - 1 && ', '}
+                                        </React.Fragment>
+                                      ))}
+                                    </Typography>
+                                  ) : (
+                                    <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
+                                      Unassigned
+                                    </Typography>
+                                  )
                                 ) : (
-                                  <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
-                                    N/A
-                                  </Typography>
-                                )
-                              ) : isAssignedToField ? (
-                                // Render Assigned Users as plain text
-                                ticketSummary?.assignedUsers && ticketSummary.assignedUsers.length > 0 ? (
+                                  // Default rendering for other fields
                                   <Typography
                                     variant='body2'
                                     sx={{
@@ -2982,44 +3061,21 @@ const Page = () => {
                                     }}
                                     color={'text.primary'}
                                   >
-                                    {ticketSummary.assignedUsers.map((user, userIndex) => (
-                                      <React.Fragment key={user.userId || userIndex}>
-                                        {user.fullName || 'Unknown'}
-                                        {userIndex < ticketSummary.assignedUsers.length - 1 && ', '}
-                                      </React.Fragment>
-                                    ))}
+                                    {item.formattedValue && item.formattedValue.length > 18 ? (
+                                      <Tooltip title={item.formattedValue}>
+                                        <span>{item.formattedValue}</span>
+                                      </Tooltip>
+                                    ) : (
+                                      item.formattedValue || '--'
+                                    )}
                                   </Typography>
-                                ) : (
-                                  <Typography variant='body2' color='text.secondary' sx={{ fontWeight: 500 }}>
-                                    Unassigned
-                                  </Typography>
-                                )
-                              ) : (
-                                // Default rendering for other fields
-                                <Typography
-                                  variant='body2'
-                                  sx={{
-                                    fontWeight: 500,
-                                    textOverflow: 'ellipsis',
-                                    overflow: 'hidden',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                  color={'text.primary'}
-                                >
-                                  {item.formattedValue && item.formattedValue.length > 18 ? (
-                                    <Tooltip title={item.formattedValue}>
-                                      <span>{item.formattedValue}</span>
-                                    </Tooltip>
-                                  ) : (
-                                    item.formattedValue || '--'
-                                  )}
-                                </Typography>
-                              )}
-                            </Stack>
-                          </React.Fragment>
-                        );
-                      })}
-                    </Stack>
+                                )}
+                              </Stack>
+                            </React.Fragment>
+                          );
+                        })}
+                      </Stack>
+                    )}
                   </AccordionDetails>
                 </Accordion>
               </Card>
@@ -3683,7 +3739,7 @@ const Page = () => {
                       <Stack direction='row' alignItems='center' gap={2}>
                         {expandedPanel4 && (
                           <>
-                            {rowTicketSelectionModel && (
+                            {rowTicketSelectionModel && ticketSummary?.allowTicketLinking && (
                               <Button
                                 variant='text'
                                 color='inherit'
@@ -3699,22 +3755,25 @@ const Page = () => {
                             )}
                           </>
                         )}
-                        <Button
-                          startIcon={
-                            <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                              <FontAwesomeIcon icon={faPlus} />
-                            </SvgIcon>
-                          }
-                          variant='outlined'
-                          onClick={() => {
-                            setOpenLink(true);
-                            setLinkDrawerText('Link Tickets');
-                            setDrawerColumn(linkedTicketsColumns);
-                            setDrawerRow(maintenanceType);
-                          }}
-                        >
-                          Link Tickets
-                        </Button>
+
+                        {ticketSummary?.allowTicketLinking && (
+                          <Button
+                            startIcon={
+                              <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                <FontAwesomeIcon icon={faPlus} />
+                              </SvgIcon>
+                            }
+                            variant='outlined'
+                            onClick={() => {
+                              setOpenLink(true);
+                              setLinkDrawerText('Link Tickets');
+                              setDrawerColumn(linkedTicketsColumns);
+                              setDrawerRow(maintenanceType);
+                            }}
+                          >
+                            Link Tickets
+                          </Button>
+                        )}
                       </Stack>
                     </Stack>
                   </AccordionSummary>
@@ -4702,12 +4761,15 @@ const Page = () => {
                     showDensitySelector: false,
                     showCustomMenuButtonOnClick: true,
                     showFilterButton: false,
+
                     showSearchBar: linkDrawerText === 'Link Tickets',
                     searchValue: drawerSearchQuery,
+                    searchPlaceholder: 'Search tickets...',
+                    enableRealTimeFiltering: false,
                     onSearchChange: (value: string) => {
                       debouncedDrawerSearch(value);
                     },
-                    searchPlaceholder: 'Search tickets...',
+                    onSearchSubmit: handleSearchSubmitDebounced,
                     onClickCustomMenuButtonProps: {
                       buttonText: linkDrawerText === 'Link Tickets' ? `${selectedTicketIds.size} Selected` : `${selectedRows?.length} Selected`,
                       endIcon: faAngleDown,
@@ -4743,9 +4805,7 @@ const Page = () => {
                   if (newRowSelectionModel.length === 0) {
                     setCheckboxSelectionVisibleOnly(true);
                   }
-                  {
-                    newRowSelectionModel.length > 0 ? setRowDrawerSelectionModel(true) : setRowDrawerSelectionModel(false);
-                  }
+                  setRowDrawerSelectionModel(newRowSelectionModel.length > 0);
                   checkboxSelectionVisibleOnly && newRowSelectionModel.length >= drawerPaginationModel.pageSize
                     ? setAllRowDrawerSelection(true)
                     : setAllRowDrawerSelection(false);
