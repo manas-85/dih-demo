@@ -303,7 +303,7 @@ export function computeFieldResponseDiffs(
                 const fileUrl = objectPath || (file.existingUrl as string) || '';
 
                 return {
-                  id: uploadResponse?.objectName || uploadResponse?.objectPath || '',
+                  id: null,
                   fileName: (uploadResponse?.fileName as string) || (file.name as string) || '',
                   fileUrl: fileUrl, // Use objectPath instead of blob URL
                   objectName: (uploadResponse?.objectName as string) || '', // Include objectName from storage API
@@ -363,7 +363,7 @@ export function computeFieldResponseDiffs(
         }
 
         return {
-          id: uploadResponse.objectName || uploadResponse.objectPath || '',
+          id: null,
           fileName: uploadResponse.fileName || '',
           fileUrl: uploadResponse.objectPath, // Use objectPath from storage API
           objectName: uploadResponse.objectName || '', // Include objectName from storage API
@@ -398,7 +398,7 @@ export function rebuildFileAdditionsAfterUpload(attachField: ConfiguredField, up
       }
 
       return {
-        id: uploadResponse.objectName || uploadResponse.objectPath || '',
+        id: null,
         fileName: uploadResponse.fileName || '',
         fileUrl: uploadResponse.objectPath,
         objectName: uploadResponse.objectName || '',
