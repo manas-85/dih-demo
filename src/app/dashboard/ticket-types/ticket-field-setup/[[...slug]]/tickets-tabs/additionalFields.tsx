@@ -392,7 +392,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
           // Refetch data after successful update
           await fetchFieldBankData();
         } catch (error) {
-          showSnackbar('error', 'Failed to save configuration. Please try again.');
+          showSnackbar('error', error?.error?.message || 'Failed to save configuration. Please try again.');
         } finally {
           setSubmitting(false);
         }
