@@ -477,3 +477,122 @@ export interface ExportTicketHistoryRequest {
   categoryFilter?: string;
   timezoneOffsetMinutes?: number;
 }
+
+/**
+ * Ticket media file information from the media grid API
+ */
+export interface TicketMediaFile {
+  id: string;
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  formattedSize: string;
+  objectName: string;
+  previewUrl: string;
+  downloadUrl: string;
+  fieldName: string;
+  fileTypeDisplay: string;
+  fileType: string;
+  ticketId: string;
+  uploadedBy: string;
+  uploadedByName: string;
+  createdAt: string;
+}
+
+/**
+ * Request payload for fetching ticket media grid data
+ */
+export interface GetTicketMediaGridRequest {
+  filterModel?: FilterModel;
+  sortModel?: SortModel[];
+  page?: number;
+  pageSize?: number;
+}
+
+/**
+ * Response type for ticket media grid
+ */
+export interface GetTicketMediaGridResponse {
+  data: TicketMediaFile[];
+  totalRecords: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/**
+ * Filter option value for SingleSelect fields
+ */
+export interface TicketMediaFilterOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Field configuration for ticket media grid filter options
+ */
+export interface TicketMediaFieldConfig {
+  field: string;
+  displayName: string;
+  dataType: string;
+  sortable: boolean;
+  filterable: boolean;
+  isSearchable?: boolean;
+  operators: string[];
+  options?: TicketMediaFilterOption[];
+}
+
+/**
+ * Response type for ticket media grid filter options
+ */
+export interface GetTicketMediaFilterOptionsResponse {
+  fields: TicketMediaFieldConfig[];
+}
+
+/**
+ * Filter value item with count
+ */
+export interface TicketMediaFilterValue {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/**
+ * Request parameters for getting ticket media filter values
+ */
+export interface GetTicketMediaFilterValuesRequest {
+  search?: string;
+  limit?: number;
+}
+
+/**
+ * Response type for ticket media grid filter values
+ */
+export interface GetTicketMediaFilterValuesResponse {
+  field: string;
+  values: TicketMediaFilterValue[];
+  totalCount: number;
+}
+
+export interface MediaDownloadResponseDTO {
+  fileStream?: string;
+  contentType?: string;
+  fileDownloadName?: string;
+  lastModified?: string;
+  entityTag?: EntityTag;
+  enableRangeProcessing?: boolean;
+}
+
+export interface EntityTag {
+  tag?: Tag;
+  isWeak?: boolean;
+}
+
+export interface Tag {
+  buffer?: string;
+  offset?: number;
+  length?: number;
+  value?: string;
+  hasValue?: boolean;
+}

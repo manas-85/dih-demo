@@ -29,7 +29,7 @@ import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react'
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'src/lib/hooks/use-router';
 import Link from '@mui/material/Link';
-import { GridColDef, GridDensity } from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowDownToLine,
@@ -78,9 +78,12 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/tickets/ticket-details/[ticketId]/[ticketCode]/media/RowData/media-row-data';
+// import { DocRows } from 'src/app/dashboard/tickets/ticket-details/[ticketId]/[ticketCode]/media/RowData/media-row-data';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
+import { ticketsApi } from 'src/app/api/tickets';
+import { TicketMediaFile, GetTicketMediaGridResponse } from '@/types/tickets';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -91,6 +94,7 @@ import AdvancedFiltersPanel, {
   QuickFilterType,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
+import { useParams } from 'next/navigation';
 
 type AppliedFilters = {
   //title: string[];
@@ -100,12 +104,15 @@ type AppliedFilters = {
 
 const Page = () => {
   const router = useRouter();
+  const params = useParams();
+
   const loading = useLoadingDelay(1000);
   const { showSnackbar } = useUI();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
+  const [selectedFileIdForDeletion, setSelectedFileIdForDeletion] = useState<string | null>(null);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
@@ -120,6 +127,30 @@ const Page = () => {
   const formatTime = formatCustomTime('04:48 PM', storedTimeFormat);
   console.log('formatDate', formatDate);
   console.log('formatTime', formatTime);
+
+  const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode as string);
+  const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
+
+  // API state management
+  const [mediaData, setMediaData] = useState<TicketMediaFile[]>([]);
+  const [isLoadingMedia, setIsLoadingMedia] = useState<boolean>(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [totalRecords, setTotalRecords] = useState<number>(0);
+
+  // Server-side pagination, sorting, and filtering state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(100);
+  const [totalPages, setTotalPages] = useState(0);
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
+  const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Row selection state for bulk operations
+  const [rowSelectionModel, setRowSelectionModel] = useState<any[]>([]); // Store selected row IDs for Grid View
+  const [selectedGalleryItems, setSelectedGalleryItems] = useState<number[]>([]); // Store selected item IDs for Gallery View
+  const [switchView, setSwitchView] = useState(true); // Toggle between Grid (false) and Gallery (true) views
 
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
@@ -174,9 +205,35 @@ const Page = () => {
     }, // No isExpanded for date fields
   };
 
+  // Transform API data to match the component's expected structure
+  const transformedMediaData = useMemo(() => {
+    return mediaData.map((item, index) => ({
+      id: index + 1, // Generate sequential ID for grid
+      apiId: item.id, // Keep original API ID
+      title: item.fileName,
+      galleryImg: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl), // Use downloadUrl (actual image path) with proxy for auth
+      img: `/assets/icons/icon-${item.fileType.toLowerCase()}.svg`, // Icon based on file type
+      type: item.fileTypeDisplay, // Document, Image, Video
+      field: item.fieldName,
+      uploaded: item.uploadedByName,
+
+      date: new Date(item.createdAt),
+      time: new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      size: item.fileSizeBytes,
+      formattedSize: item.formattedSize,
+      contentType: item.contentType,
+      downloadUrl: getProxyImageUrlFromParts(item.downloadUrl), // Wrap with proxy for auth
+      previewUrl: getProxyImageUrlFromParts(item.previewUrl), // Wrap with proxy for auth (fallback)
+      objectName: item.objectName,
+    }));
+  }, [mediaData]);
+
+  // Use API data if available, otherwise fall back to mock data
+  const dataSource = mediaData.length > 0 ? transformedMediaData : [];
+
   const customFilteredRows = useMemo(() => {
     console.log('appliedFilters', appliedFilters);
-    return DocRows.filter(row => {
+    return dataSource.filter(row => {
       let matches = true;
 
       // if (appliedFilters?.title?.length > 0) {
@@ -214,15 +271,174 @@ const Page = () => {
       }
       return matches;
     });
-  }, [appliedFilters]);
+  }, [appliedFilters, dataSource]);
 
   useEffect(() => {
     console.log('storedDateFormat', storedDateFormat);
     console.log('storedTimeFormat', storedTimeFormat);
   }, [storedDateFormat, storedTimeFormat]);
 
+  // API fetch function for media grid data with server-side pagination/sorting/filtering
+  const fetchMediaData = async () => {
+    if (!currentTicketId) {
+      console.warn('No ticket ID available');
+      return;
+    }
+
+    // Cancel previous request if it exists
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    abortControllerRef.current = new AbortController();
+
+    try {
+      setIsLoadingMedia(true);
+      setMediaError(null);
+
+      console.log('🔄 Fetching media for ticket:', currentTicketId, {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel,
+        filterModel: filterModel,
+      });
+
+      const response = await ticketsApi.getTicketMediaGrid(currentTicketId, {
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+
+      setMediaData(response.data);
+      setTotalRecords(response.totalRecords);
+      setTotalPages(response.totalPages);
+      console.log('✅ Media data fetched successfully:', response);
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+        console.error('❌ Error fetching media data:', error);
+        setMediaError(error?.message || 'Failed to fetch media data');
+        showSnackbar('error', 'Failed to load media files');
+      }
+    } finally {
+      setIsLoadingMedia(false);
+    }
+  };
+
+  // Fetch media data when pagination, sorting, or filtering changes
+  useEffect(() => {
+    if (currentTicketId) {
+      fetchMediaData();
+    }
+
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTicketId, currentPage, pageSize, sortModel, filterModel]);
+
+  // Function to download single file
+  const handleDownloadSingleFile = useCallback(
+    async (fileId: string): Promise<void> => {
+      // Find the file in transformed data
+      const item = transformedMediaData.find(item => String(item.apiId) === String(fileId));
+
+      if (!item) {
+        showSnackbar('error', 'File not found');
+        return;
+      }
+
+      // Handle individual file download
+      const downloadUrl = item.downloadUrl || item.previewUrl;
+
+      if (!downloadUrl) {
+        showSnackbar('error', 'Download URL not available for this file');
+        return;
+      }
+
+      try {
+        // Create a temporary anchor element to trigger download
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = item.title || 'download';
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showSnackbar('success', 'File downloaded successfully');
+      } catch (error) {
+        console.error('Error downloading file:', error);
+        showSnackbar('error', 'Failed to download file');
+      }
+    },
+    [transformedMediaData, showSnackbar]
+  );
+
+  // Function to download selected files as ZIP
+  const handleBulkDownload = useCallback(async (): Promise<void> => {
+    if (!currentTicketId) {
+      showSnackbar('error', 'Ticket ID not available');
+      return;
+    }
+
+    // Combine selections from both Grid View (rowSelectionModel) and Gallery View (selectedGalleryItems)
+    const selectedIds = switchView ? selectedGalleryItems : rowSelectionModel;
+
+    if (selectedIds.length === 0) {
+      showSnackbar('warning', 'Please select files to download');
+      return;
+    }
+
+    try {
+      showSnackbar('info', 'Preparing download...');
+
+      // Get the API IDs of selected files from transformedMediaData
+      const selectedApiIds = selectedIds
+        .map(selectedId => {
+          const item = transformedMediaData.find(data => data.id === selectedId);
+          return item?.apiId;
+        })
+        .filter(Boolean);
+
+      if (selectedApiIds.length === 0) {
+        showSnackbar('error', 'Selected files not found');
+        return;
+      }
+
+      // Convert array to comma-separated string
+      const fileIdsString = selectedApiIds.join(',');
+
+      // Call the download API with file IDs
+      const response = await ticketsApi.TicketMediaDownload(fileIdsString, undefined, currentTicketId);
+
+      // The response should be a blob, trigger download
+      const blob = response as any;
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+
+      // Generate filename: Ticket_[TicketCode]_Files.zip
+      const totalCount = selectedApiIds.length;
+      link.download = `Ticket_${currentTicketCode}_${totalCount}_Files.zip`;
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      showSnackbar('success', 'The selected file(s) downloaded successfully.');
+    } catch (error) {
+      console.error('Error downloading files:', error);
+      showSnackbar('error', 'Failed to download files');
+    }
+  }, [currentTicketId, currentTicketCode, switchView, rowSelectionModel, selectedGalleryItems, transformedMediaData, showSnackbar]);
+
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedFileIdForDeletion(String(rowId));
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -296,14 +512,109 @@ const Page = () => {
     setAppliedFilters(filters);
   };
 
+  // Helper function to convert GridFilterModel to API FilterModel
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): any => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: item.field,
+        operator: item.operator,
+        value: item.value,
+      })),
+      linkOperator: gridFilter.logicOperator === 'or' ? 'Or' : 'And',
+    };
+  };
+
+  // Handle sort model changes
+  const handleSortModelChange = (newSortModel: GridSortModel) => {
+    setSortModel(newSortModel);
+  };
+
+  // Debounced filter change handler
+  const useDebouncedCallback = (callback: Function, delay: number) => {
+    const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+    const callbackRef = useRef(callback);
+
+    useEffect(() => {
+      callbackRef.current = callback;
+    }, [callback]);
+
+    const debouncedCallback = useCallback(
+      (...args: any[]) => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+
+        timeoutRef.current = setTimeout(() => {
+          callbackRef.current(...args);
+        }, delay);
+      },
+      [delay]
+    );
+
+    useEffect(() => {
+      return () => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+      };
+    }, []);
+
+    return debouncedCallback;
+  };
+
+  const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 800);
+
+  // Handle filter model changes
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      setFilterModelApi(newFilterModel);
+
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  // Handle pagination model changes
+  const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 100,
+  });
+
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel);
+    setCurrentPage(newModel.page + 1);
+    setPageSize(newModel.pageSize);
+  };
+
+  // Update pagination model when currentPage or pageSize changes
+  useEffect(() => {
+    setPaginationModel({
+      page: currentPage - 1,
+      pageSize: pageSize,
+    });
+  }, [currentPage, pageSize]);
+
   // Dynamic Light Gallery Start
 
-  const dynamicEl = DocRows.filter((item: any) => item.type === 'Image' || item.type === 'Video').map((item: any) => ({
-    src: item.galleryImg,
-    thumb: item.galleryImg,
-    subHtml: `<span>${item.field} Date: ${item.date.toLocaleDateString('en-US')} - ${item.time} PKT Latitude, Longitude: 37.59, -84.85<div>`,
-    id: item.id,
-  }));
+  const dynamicEl = dataSource
+    .filter((item: any) => item.type === 'Image' || item.type === 'Video')
+    .map((item: any) => ({
+      src: item.downloadUrl || item.galleryImg || item.previewUrl, // Prioritize downloadUrl (actual image path)
+      thumb: item.downloadUrl || item.galleryImg || item.previewUrl, // Prioritize downloadUrl (actual image path)
+      subHtml: `<span>${item.field} Date: ${item.date.toLocaleDateString('en-US')} - ${item.time} PKT Latitude, Longitude: 37.59, -84.85<div>`,
+      id: item.id,
+    }));
 
   const lightGallery = useRef<any>(null);
   const onInit = useCallback((detail: any) => {
@@ -311,6 +622,11 @@ const Page = () => {
       lightGallery.current = detail.instance;
     }
   }, []);
+
+  // Helper function to get gallery index for a specific item
+  const getGalleryIndex = (itemId: string | number) => {
+    return dynamicEl.findIndex((el: any) => el.id === itemId);
+  };
 
   // Dynamic Light Gallery End
 
@@ -321,6 +637,8 @@ const Page = () => {
       minWidth: 100,
       flex: 0.26,
       display: 'flex',
+      filterable: true,
+      sortable: true,
       renderHeader: () => {
         return (
           <>
@@ -364,7 +682,7 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} MB • {params.row.items} items
+                        {params.row.formattedSize || params.row.size + ' MB'} • {params.row.items} items
                       </Typography>
                     </div>
                   </Stack>
@@ -372,7 +690,16 @@ const Page = () => {
               )}
 
               {params.row.type == 'Document' && (
-                <NextLink href={params.row.galleryImg} target='_blank'>
+                <a
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => {
+                    // Open document in new tab with download URL
+                    const downloadUrl = params.row.downloadUrl || params.row.galleryImg;
+                    if (downloadUrl) {
+                      window.open(downloadUrl, '_blank');
+                    }
+                  }}
+                >
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
                       <img style={{ maxHeight: '40px' }} src={params.row.img} />
@@ -384,18 +711,21 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} KB
+                        {params.row.formattedSize || '--'}
                       </Typography>
                     </div>
                   </Stack>
-                </NextLink>
+                </a>
               )}
 
               {(params.row.type == 'Image' || params.row.type == 'Video') && (
                 <a
                   style={{ cursor: 'pointer' }}
                   onClick={() => {
-                    lightGallery.current.openGallery(params.row.GalleryCount);
+                    const galleryIndex = getGalleryIndex(params.row.id);
+                    if (galleryIndex !== -1) {
+                      lightGallery.current?.openGallery(galleryIndex);
+                    }
                   }}
                 >
                   <Stack alignItems='center' direction='row' spacing={2}>
@@ -428,7 +758,7 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.size} KB
+                        {params.row.formattedSize || '--'}
                       </Typography>
                     </div>
                   </Stack>
@@ -445,6 +775,8 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
+      filterable: true,
+      sortable: true,
       renderHeader: () => {
         return (
           <>
@@ -476,6 +808,8 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
+      filterable: true,
+      sortable: true,
       renderHeader: () => {
         return (
           <>
@@ -518,6 +852,8 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
+      filterable: true,
+      sortable: true,
       renderHeader: () => {
         return (
           <>
@@ -600,13 +936,11 @@ const Page = () => {
   //   -----------------------------------------------------------------------------------------------------------------
 
   const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
-  const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
 
   const [dialogOpen, setdialogOpen] = useState(false);
   const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
   const [createFolderDrawer, setCreateFolderDrawer] = React.useState(false);
   const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
-  const [switchView, setSwitchView] = useState(true);
 
   const handleClickOpen = () => {
     setdialogOpen(true);
@@ -635,9 +969,9 @@ const Page = () => {
     setSelectedChip(type);
   };
 
-  const imageDocs = DocRows.filter(doc => doc.type === 'Image');
-  const documentDocs = DocRows.filter(doc => doc.type === 'Document');
-  const videosDocs = DocRows.filter(doc => doc.type === 'Videos');
+  const imageDocs = dataSource.filter(doc => doc.type === 'Image');
+  const documentDocs = dataSource.filter(doc => doc.type === 'Document');
+  const videosDocs = dataSource.filter(doc => doc.type === 'Videos' || doc.type === 'Video');
 
   function stringAvatar(name: string) {
     return {
@@ -673,15 +1007,17 @@ const Page = () => {
 
   const [cardanchorEl, setCardAnchorEl] = React.useState<null | HTMLElement>(null);
   const cardMenuOpen = Boolean(cardanchorEl);
-  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, itemId?: number) => {
     setCardAnchorEl(event.currentTarget);
+    if (itemId) {
+      setSelectedFileIdForDeletion(String(itemId));
+    }
   };
   const cardMenuClose = () => {
     setCardAnchorEl(null);
   };
 
   const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
-  const [selectedGalleryItems, setSelectedGalleryItems] = useState<number[]>([]);
   const [isAllSelected, setAllSelected] = useState<boolean>(false);
 
   const handleSelectAll = () => {
@@ -721,7 +1057,7 @@ const Page = () => {
     setSwitchView(true);
     setSelectedGalleryItems([]);
     setGalleryViewCheck(false);
-    setRowSelectionModel(false);
+    setRowSelectionModel([]);
   };
 
   // Grid View Search Filter Start
@@ -757,7 +1093,7 @@ const Page = () => {
     const uploadedByCountMap: { [key: string]: number } = {};
 
     // Iterate over the ticketRows to count occurrences of both projects and statuses
-    DocRows.forEach(media => {
+    dataSource.forEach(media => {
       const { title, uploaded } = media;
 
       if (titleCountMap[title]) {
@@ -796,7 +1132,7 @@ const Page = () => {
   }, []);
 
   useEffect(() => {
-    const initialColors = DocRows.map((row, index) => ({
+    const initialColors = dataSource.map((row, index) => ({
       id: row.id,
       color: getColorByIndex(index),
       lighterColor: getLighterColorByIndex(index),
@@ -820,7 +1156,7 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    T00585
+                    {currentTicketCode}
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
@@ -916,6 +1252,45 @@ const Page = () => {
         </Grid>
       </Grid>
 
+      {/* Error Display */}
+      {mediaError && (
+        <Box sx={{ mb: 2 }}>
+          <Card sx={{ p: 2, backgroundColor: 'error.lightest', borderLeft: '4px solid', borderColor: 'error.main' }}>
+            <Stack direction='row' alignItems='center' spacing={2}>
+              <Typography variant='body2' color='error.main'>
+                {mediaError}
+              </Typography>
+              <Button
+                size='small'
+                variant='outlined'
+                color='error'
+                onClick={() => {
+                  setMediaError(null);
+                  // Retry fetching
+                  const fetchMediaData = async () => {
+                    if (!currentTicketId) return;
+                    setIsLoadingMedia(true);
+                    try {
+                      const response = await ticketsApi.getTicketMediaGrid(currentTicketId, { page: 1, pageSize: 100 });
+                      setMediaData(response.data);
+                      setTotalRecords(response.totalRecords);
+                    } catch (error: any) {
+                      setMediaError(error?.message || 'Failed to fetch media data');
+                      showSnackbar('error', 'Failed to load media files');
+                    } finally {
+                      setIsLoadingMedia(false);
+                    }
+                  };
+                  fetchMediaData();
+                }}
+              >
+                Retry
+              </Button>
+            </Stack>
+          </Card>
+        </Box>
+      )}
+
       {/* <Box pb={2}>
         {loading ? (
           <Skeleton
@@ -950,22 +1325,33 @@ const Page = () => {
         <Card>
           <div style={{ height: 'calc(100vh - 180px)' }}>
             <StyledDataGrid
+              loading={isLoadingMedia}
               rows={filteredData}
               columns={columns}
               density={density}
               onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               pagination={showPagination}
+              paginationMode='server'
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              rowCount={totalRecords}
+              sortingMode='server'
+              sortModel={sortModel}
+              onSortModelChange={handleSortModelChange}
+              filterMode='server'
+              filterModel={filterModelApi}
+              onFilterModelChange={onFilterChange}
               initialState={{
                 pagination: {
                   paginationModel: {
                     pageSize: 100,
                   },
                 },
-                sorting: { sortModel: [{ field: 'type', sort: 'asc' }] },
+                sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] },
               }}
               getRowClassName={params => `row--${params.row.type}`}
-              pageSizeOptions={[25, 50, 100]}
+              pageSizeOptions={[100, 250, 500]}
               checkboxSelection
               disableRowSelectionOnClick
               disableAggregation
@@ -988,14 +1374,13 @@ const Page = () => {
                   loadingState: loading,
                   showCreateButton: false,
                   showFilterButton: false,
-                  onCustomFilterButtonClick,
-                  showCustomFilterButton: true,
+                  showCustomFilterButton: false,
                   appliedFilterCount, // Use memoized filter count here
                   resetFilters,
                   buttonText: 'Create Folder',
                   onCreateButtonClick: createFolderDrawerOpen,
                   showCustomMenuButton: false,
-                  RowSelectionModel: rowSelectionModel,
+                  RowSelectionModel: rowSelectionModel.length > 0,
                   showEllipsisMenuButton: false,
                   showEllipsisButton: false,
                   menuItems: [
@@ -1015,12 +1400,8 @@ const Page = () => {
                     },
                   ],
                   showDownloadButton: true,
-                  onDownloadButtonClick: () => {
-                    showSnackbar('success', 'The selected file(s) downloaded successfully.');
-                  },
-                  onTrashButtonClick: () => {
-                    setFolderDialogOpen(true);
-                  },
+                  onDownloadButtonClick: handleBulkDownload,
+
                   customMenuButtonProps: {
                     buttonText: 'Upload',
                     startIcon: faArrowUpFromBracket,
@@ -1101,10 +1482,9 @@ const Page = () => {
                 },
               }}
               onRowSelectionModelChange={newRowSelectionModel => {
-                {
-                  newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-                }
+                setRowSelectionModel(newRowSelectionModel);
               }}
+              rowSelectionModel={rowSelectionModel}
             />
           </div>
         </Card>
@@ -1208,7 +1588,7 @@ const Page = () => {
                           color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                         }}
                         onClick={() => {
-                          showSnackbar('success', 'The selected file(s) downloaded successfully.');
+                          handleBulkDownload();
                         }}
                       >
                         <FontAwesomeIcon icon={faArrowDownToLine} fontSize='18px' />
@@ -1311,7 +1691,7 @@ const Page = () => {
               >
                 {cardFilteredItems.map(data => (
                   <>
-                    {loading ? (
+                    {loading || isLoadingMedia ? (
                       <Skeleton animation='wave' variant='rounded' width={240} height={200} />
                     ) : (
                       <>
@@ -1326,7 +1706,20 @@ const Page = () => {
                           time={data.time}
                           size={data.size}
                           tooltip={data.title + ' | ' + data.field}
-                          onMenuClick={cardMenuClick}
+                          onMenuClick={e => cardMenuClick(e, data.id)}
+                          onImageClick={() => {
+                            const galleryIndex = getGalleryIndex(data.id);
+                            if (galleryIndex !== -1) {
+                              // File is in gallery (images/videos), open in LightGallery
+                              lightGallery.current?.openGallery(galleryIndex);
+                            } else {
+                              // File not in gallery (PDF/SVG), open in new tab with proxy URL
+                              const downloadUrl = data.galleryImg || data.downloadUrl;
+                              if (downloadUrl) {
+                                window.open(downloadUrl, '_blank');
+                              }
+                            }
+                          }}
                           onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
                           onCheckClick={() => handleCheckClick(data.id)}
                           selected={selectedGalleryItems.includes(data.id)}
@@ -1344,7 +1737,12 @@ const Page = () => {
                 fontSize: '14px',
               }}
             >
-              <CustomNoRowsOverlay />
+              {/* Show different messages based on whether it's filtered or no data at all */}
+              {searchTerm || selectedChip !== 'All' || appliedFilterCount > 0 ? (
+                <CustomNoRowsOverlay text='Sorry, no results found' description='Try modifying your filters to find what you are looking for.' />
+              ) : (
+                <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />
+              )}
             </Stack>
           )}
         </Card>
@@ -1363,38 +1761,42 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
-            showSnackbar('success', 'The selected file downloaded successfully.');
+            if (selectedFileIdForDeletion) {
+              handleDownloadSingleFile(selectedFileIdForDeletion);
+            }
           }}
         >
           Download
         </MenuItem>
-        <MenuItem
+        {/* <MenuItem
           onClick={() => {
             handleClose();
             setDialogOpen(true);
           }}
         >
           Delete
-        </MenuItem>
+        </MenuItem> */}
       </Menu>
 
       <Menu id='card-menu' aria-labelledby='card-menu' anchorEl={cardanchorEl} open={cardMenuOpen} onClose={cardMenuClose}>
         <MenuItem
           onClick={() => {
             cardMenuClose();
-            showSnackbar('success', 'The selected file downloaded successfully.');
+            if (selectedFileIdForDeletion) {
+              handleDownloadSingleFile(selectedFileIdForDeletion);
+            }
           }}
         >
           Download
         </MenuItem>
-        <MenuItem
+        {/* <MenuItem
           onClick={() => {
             cardMenuClose();
             setDialogOpen(true);
           }}
         >
           Delete
-        </MenuItem>
+        </MenuItem> */}
       </Menu>
       <CustomDialog
         isOpen={isDialogOpen}
