@@ -137,7 +137,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
       content={
         <Stack sx={{ marginRight: '-12px' }}>
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', paddingRight: '12px' }}>
-            <Stack>
+            <Stack pt={'2px'}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
