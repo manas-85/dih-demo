@@ -355,6 +355,7 @@ export interface TicketAssignee extends UserInfo {
  */
 export interface TicketLocation {
   locationId: string | null;
+  locationCode: any;
   name: string;
   fullPath: string;
   assignmentOrder: number;
@@ -546,6 +547,7 @@ export interface LinkedTicket {
   linkType: string;
   summary: string | null;
   ticketTypeId: string;
+  locations: TicketLocation[] | any[];
   ticketTypeName: string;
   formConfigurationId: string | null;
   formName: string | null;
