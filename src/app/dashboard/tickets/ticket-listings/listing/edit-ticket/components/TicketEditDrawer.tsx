@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Table, TableBody, TableRow, TableCell, TextField, Autocomplete, Stack, CircularProgress, Box } from '@mui/material';
+import { Button, Table, TableBody, TableRow, TableCell, TextField, Autocomplete, Stack, CircularProgress, Box, Switch, Typography } from '@mui/material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { DynamicFieldRenderer } from '../../create-ticket/components/DynamicFieldRenderer';
@@ -267,6 +267,22 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
 
                       {/* Dynamic Fields */}
                       {formState.selectedTicketType[0] !== '' && renderDynamicFields()}
+
+                      {/* Linkages Section */}
+                      <TableRow>
+                        <TableCell>
+                          <Typography color={'text.primary'}><strong>Linkages</strong></Typography>
+                        </TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>Link Ticket</TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={Boolean(formState.allowTicketLinking)}
+                            onChange={e => updateFormState({ allowTicketLinking: e.target.checked })}
+                          />
+                        </TableCell>
+                      </TableRow>
                     </TableBody>
                   </Table>
                 </Stack>
