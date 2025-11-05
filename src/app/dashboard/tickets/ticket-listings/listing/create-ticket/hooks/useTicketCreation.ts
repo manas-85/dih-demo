@@ -23,6 +23,7 @@ import {
 import { UploadFileResponse } from '@/types/storage';
 import { storageApi } from '@/app/api/storage';
 import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
+import { validateFiles, filterValidFiles } from '../../shared/utils/file-validation';
 
 /**
  * Helper function to get field value from form state
@@ -302,15 +303,21 @@ function buildFieldResponses(formState: TicketCreationFormState): CreateTicketFi
         fieldResponse.dropdownSelections = selections.map(v => ({ value: String(v) }));
       }
     } else if (isDocument || isAttachment) {
-      // Use uploadedFiles from state (matches page.tsx pattern)
+      // Use uploadedFiles from state, but only include files that are still in formState.files
+      // This ensures removed files are not sent to backend
       const uploadedFiles = Array.isArray(formState.uploadedFiles) ? formState.uploadedFiles : [];
+      const currentFileNames = new Set((formState.files || []).map((f: File) => f.name));
+      
       const mapped: MediaFilePayload[] = uploadedFiles
+        .filter((uploadResponse: UploadFileResponse) => {
+          // Only include files that:
+          // 1. Have been uploaded (have objectPath)
+          // 2. Are still present in formState.files (not removed by user)
+          return uploadResponse?.objectPath && 
+                 uploadResponse?.fileName && 
+                 currentFileNames.has(uploadResponse.fileName);
+        })
         .map((uploadResponse: UploadFileResponse) => {
-          // Only include files that have been uploaded (have objectPath)
-          if (!uploadResponse?.objectPath) {
-            return null;
-          }
-
           return {
             id: null,
             fileName: uploadResponse.fileName || '',
@@ -760,20 +767,64 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
    * File handling functions
    */
   const handleFilesDrop = useCallback((newFiles: File[]): void => {
-    updateFormState({ 
-      files: [...formState.files, ...newFiles] 
-    });
-  }, [formState.files, updateFormState]);
+    // Validate files using common validation function
+    const { validFiles, rejectedFiles } = validateFiles(newFiles);
+    
+    // Show snackbar for rejected files
+    if (rejectedFiles.length > 0) {
+      rejectedFiles.forEach(({ result }) => {
+        if (result.errorMessage) {
+          enqueueSnackbar('error', result.errorMessage);
+        }
+      });
+    }
+    
+    // Only add valid files to state
+    if (validFiles.length > 0) {
+      updateFormState({ 
+        files: [...formState.files, ...validFiles] 
+      });
+    }
+  }, [formState.files, updateFormState, enqueueSnackbar]);
 
   const handleFileRemove = useCallback((file: File): void => {
-    updateFormState({ 
-      files: formState.files.filter(_file => _file.path !== file.path) 
+    const fileName = file.name || '';
+    const filePath = file.path || '';
+    
+    // Remove from files array
+    const updatedFiles = formState.files.filter(_file => {
+      // Match by path (most reliable for new files)
+      if (_file.path && filePath) {
+        return _file.path !== filePath;
+      }
+      // Fallback to name comparison
+      return _file.name !== fileName;
     });
-  }, [formState.files, updateFormState]);
+    
+    // Also remove from uploadedFiles if it was a newly uploaded file
+    // Match by fileName to find the corresponding UploadFileResponse
+    const updatedUploadedFiles = (formState.uploadedFiles || []).filter((uploaded: UploadFileResponse) => {
+      // Match by fileName (most reliable)
+      if (uploaded.fileName && fileName) {
+        return uploaded.fileName !== fileName;
+      }
+      // Fallback: match by objectName if available
+      if (uploaded.objectName && filePath) {
+        return uploaded.objectName !== filePath;
+      }
+      return true;
+    });
+    
+    updateFormState({
+      files: updatedFiles,
+      uploadedFiles: updatedUploadedFiles,
+    });
+  }, [formState.files, formState.uploadedFiles, updateFormState]);
 
   const handleFilesRemoveAll = useCallback((): void => {
     updateFormState({ 
       files: [],
+      uploadedFiles: [], // Clear uploaded files as well
       isUploadDocumentComplete: false 
     });
   }, [updateFormState]);
@@ -785,12 +836,29 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     async (filesToUpload: File[]): Promise<void> => {
       if (filesToUpload.length === 0) return;
 
+      // Validate files using common validation function (safety check)
+      const { validFiles, rejectedFiles } = validateFiles(filesToUpload);
+      
+      // Show error messages for rejected files
+      if (rejectedFiles.length > 0) {
+        rejectedFiles.forEach(({ result }) => {
+          if (result.errorMessage) {
+            enqueueSnackbar('error', result.errorMessage);
+          }
+        });
+      }
+
+      if (validFiles.length === 0) {
+        enqueueSnackbar('error', 'No valid files to upload. All files were either empty or exceeded the 10MB size limit.');
+        return;
+      }
+
       updateFormState({ showProgress: true, progress: 0, isUploadDocumentComplete: false });
       const uploadedFilesData: UploadFileResponse[] = [];
 
       try {
-        for (let i = 0; i < filesToUpload.length; i++) {
-          const file = filesToUpload[i];
+        for (let i = 0; i < validFiles.length; i++) {
+          const file = validFiles[i];
           console.log('🔄 Uploading file:', file.name);
           const uploadResponse = await storageApi.uploadFile(file);
 
@@ -799,7 +867,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
           }
           
           // Update progress
-          const percent = Math.round(((i + 1) / filesToUpload.length) * 100);
+          const percent = Math.round(((i + 1) / validFiles.length) * 100);
           updateFormState({ progress: percent });
         }
 
