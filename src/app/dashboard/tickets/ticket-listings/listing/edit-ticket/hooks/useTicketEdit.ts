@@ -35,6 +35,7 @@ import {
 import { validateTicketFormState } from '../../create-ticket/hooks/useTicketCreation';
 import { UploadFileResponse } from '@/types/storage';
 import { storageApi } from '@/app/api/storage';
+import { validateFiles } from '../../shared/utils/file-validation';
 import { toIsoOrNull } from './utils/ticket-edit-helpers';
 import { transformApiResponseToFormState, TicketEditError, resolveDataTypeId, normalizeDateToIso } from './utils/ticket-edit-transformers';
 import {
@@ -616,11 +617,26 @@ export const useTicketEdit = (
    */
   const handleFilesDrop = useCallback(
     (newFiles: File[]): void => {
-      updateFormState({
-        files: [...formState.files, ...newFiles],
-      });
+      // Validate files using common validation function
+      const { validFiles, rejectedFiles } = validateFiles(newFiles);
+      
+      // Show snackbar for rejected files
+      if (rejectedFiles.length > 0) {
+        rejectedFiles.forEach(({ result }) => {
+          if (result.errorMessage) {
+            enqueueSnackbar('error', result.errorMessage);
+          }
+        });
+      }
+      
+      // Only add valid files to state
+      if (validFiles.length > 0) {
+        updateFormState({
+          files: [...formState.files, ...validFiles],
+        });
+      }
     },
-    [formState.files, updateFormState]
+    [formState.files, updateFormState, enqueueSnackbar]
   );
 
   const handleFileRemove = useCallback(
@@ -679,12 +695,29 @@ export const useTicketEdit = (
 
       if (realFiles.length === 0) return;
 
+      // Validate files using common validation function (safety check)
+      const { validFiles, rejectedFiles } = validateFiles(realFiles);
+      
+      // Show error messages for rejected files
+      if (rejectedFiles.length > 0) {
+        rejectedFiles.forEach(({ result }) => {
+          if (result.errorMessage) {
+            enqueueSnackbar('error', result.errorMessage);
+          }
+        });
+      }
+
+      if (validFiles.length === 0) {
+        enqueueSnackbar('error', 'No valid files to upload. All files were either empty or exceeded the 10MB size limit.');
+        return;
+      }
+
       updateFormState({ showProgress: true, progress: 0, isUploadDocumentComplete: false });
       const uploadedFilesData: UploadFileResponse[] = [];
 
       try {
-        for (let i = 0; i < realFiles.length; i++) {
-          const file = realFiles[i];
+        for (let i = 0; i < validFiles.length; i++) {
+          const file = validFiles[i];
           const uploadResponse = await storageApi.uploadFile(file);
 
           if (uploadResponse?.objectPath) {
@@ -692,7 +725,7 @@ export const useTicketEdit = (
           }
 
           // Update progress
-          const percent = Math.round(((i + 1) / realFiles.length) * 100);
+          const percent = Math.round(((i + 1) / validFiles.length) * 100);
           updateFormState({ progress: percent });
         }
 
