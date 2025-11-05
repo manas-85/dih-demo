@@ -1213,8 +1213,8 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'singleSelect',
-      valueOptions: getFilterOptions('locations'),
+      type: 'string',
+     
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1282,7 +1282,6 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'singleSelect',
-
       valueOptions: getFilterOptions('currentStatusName'),
       display: 'flex',
       renderHeader: () => {
@@ -1391,7 +1390,7 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'singleSelect',
+      type: 'string',
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -3133,7 +3132,7 @@ const Page = () => {
             <LinearProgress sx={{ width: '200px' }} />
           </Box>
         </Card>
-      ) : ticketTypes?.length === 0 ? (
+      ) : ticketTypes?.length === 0 && isLoadingTickets==false ? (
         // Empty state when no ticket types exist
         <Card>
           <Box
