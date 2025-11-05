@@ -169,8 +169,8 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
             </Box>
           ) : (
             <>
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-                <Stack>
+              <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', marginLeft: '-10px' }}>
+                <Stack mr={1.5} pt={'2px'}>
                   <Table
                     className='editable-tasks-drawer noRowBorders standardPadding'
                     sx={{
