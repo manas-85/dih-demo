@@ -1,29 +1,16 @@
 import React, { FC, useEffect, useState, MouseEvent } from 'react';
-import {
-  Box,
-  IconButton,
-  Stack,
-  Typography,
-  Card,
-  Checkbox,
-  Divider,
-  Link,
-  AvatarGroup,
-  Avatar,
-  Tooltip,
-} from '@mui/material';
+import { Box, IconButton, Stack, Typography, Card, Checkbox, Divider, Link, AvatarGroup, Avatar, Tooltip } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
-import {
-  formatCustomCompleteDate,
-  formatCustomTime,
-} from 'src/custom-components/reusable-functions/functions';
+import { formatCustomCompleteDate, formatCustomTime } from 'src/custom-components/reusable-functions/functions';
 
 interface GalleryCardProps {
-  onLinkClick: URL | string;
-  onMenuClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  onLinkClick?: URL | string | (() => void);
+  onLinkClickFunction?: () => void;
+  onMenuClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   onCheckClick?: () => void;
   onImageClick?: () => void;
+  onCustomClick?: () => void;
   id?: number | string;
   title?: string;
   iconImg?: string;
@@ -41,6 +28,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
   onMenuClick,
   onCheckClick,
   onImageClick,
+  onCustomClick,
   id = 1,
   title = 'Title',
   iconImg = '/assets/icons/icon-pdf.svg',
@@ -63,15 +51,17 @@ const GalleryCard: FC<GalleryCardProps> = ({
       {type !== 'Image' ? (
         <Card
           key={id}
+          onClick={onCustomClick}
           sx={{
             backgroundColor: 'background.paper',
             boxShadow: 0,
             border: '2px solid transparent',
+            cursor: onCustomClick ? 'pointer' : 'default',
 
             '& .MuiIconButton-root': {
               opacity: 0,
             },
-            transition: (theme) =>
+            transition: theme =>
               theme.transitions.create(['background-color, box-shadow, opacity, border'], {
                 easing: theme.transitions.easing.easeInOut,
                 duration: 200,
@@ -84,32 +74,22 @@ const GalleryCard: FC<GalleryCardProps> = ({
               }, */
             },
           }}
-          variant="outlined"
+          variant='outlined'
         >
           <Stack
-            alignItems="center"
-            direction="row"
-            justifyContent="space-between"
+            alignItems='center'
+            direction='row'
+            justifyContent='space-between'
             spacing={3}
             sx={{
               pt: 2,
               px: 2,
             }}
+            onClick={e => e.stopPropagation()}
           >
-            <Checkbox
-              checked={selected}
-              onChange={onCheckClick}
-              inputProps={{ 'aria-label': 'Select document' }}
-            />
-            <IconButton
-              aria-label="project-menu"
-              sx={{ width: '34px' }}
-              onClick={onMenuClick}
-            >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+            <Checkbox checked={selected} onChange={onCheckClick} inputProps={{ 'aria-label': 'Select document' }} />
+            <IconButton aria-label='project-menu' sx={{ width: '34px' }} onClick={onMenuClick}>
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           </Stack>
           <Box sx={{ p: 2 }}>
@@ -128,30 +108,15 @@ const GalleryCard: FC<GalleryCardProps> = ({
                 <img src={iconImg} />
               </Box>
             </Box>
-            <Typography
-              sx={{ cursor: 'pointer' }}
-              variant="subtitle2"
-            >
-              <Link
-                color="inherit"
-                href={typeof onLinkClick === 'string' ? onLinkClick : onLinkClick.toString()}
-                target="_blank"
-              >
+            <Typography sx={{ cursor: 'pointer' }} variant='subtitle2'>
+              <Link color='inherit' href={typeof onLinkClick === 'string' ? onLinkClick : onLinkClick.toString()} target='_blank'>
                 {title}
               </Link>
             </Typography>
             <Divider sx={{ my: 1 }} />
-            <Stack
-              alignItems="center"
-              direction="row"
-              justifyContent="space-between"
-              spacing={1}
-            >
+            <Stack alignItems='center' direction='row' justifyContent='space-between' spacing={1}>
               <div>
-                <Typography
-                  color="text.secondary"
-                  variant="body2"
-                >
+                <Typography color='text.secondary' variant='body2'>
                   {size} KB
                 </Typography>
               </div>
@@ -171,22 +136,20 @@ const GalleryCard: FC<GalleryCardProps> = ({
               </AvatarGroup>
             </div> */}
             </Stack>
-            <Typography
-              color="text.secondary"
-              variant="caption"
-            >
-              {formatCustomCompleteDate(date, storedDateFormat)} -{' '}
-              {formatCustomTime(time, storedTimeFormat)}
+            <Typography color='text.secondary' variant='caption'>
+              {formatCustomCompleteDate(date, storedDateFormat)} - {formatCustomTime(time, storedTimeFormat)}
             </Typography>
           </Box>
         </Card>
       ) : (
         <Card
+          onClick={onCustomClick}
           sx={{
             backgroundColor: 'background.paper',
             boxShadow: 0,
             border: '2px solid transparent',
-            transition: (theme) =>
+            cursor: onCustomClick ? 'pointer' : 'default',
+            transition: theme =>
               theme.transitions.create(['background-color, box-shadow, border'], {
                 easing: theme.transitions.easing.easeInOut,
                 duration: 200,
@@ -202,12 +165,9 @@ const GalleryCard: FC<GalleryCardProps> = ({
               }, */
             },
           }}
-          variant="outlined"
+          variant='outlined'
         >
-          <Tooltip
-            title={tooltip}
-            placement="top"
-          >
+          <Tooltip title={tooltip} placement='top'>
             <Box
               sx={{
                 position: 'relative',
@@ -231,32 +191,26 @@ const GalleryCard: FC<GalleryCardProps> = ({
               }}
             >
               <Stack
-                alignItems="center"
-                direction="row"
-                justifyContent="space-between"
+                alignItems='center'
+                direction='row'
+                justifyContent='space-between'
                 spacing={3}
                 sx={{
                   pt: 2,
                   px: 1,
                 }}
+                onClick={e => e.stopPropagation()}
               >
-                <Checkbox
-                  sx={{ zIndex: 1000, color: 'black', opacity: 0.6 }}
-                  onChange={onCheckClick}
-                  checked={selected}
-                />
-                <IconButton
-                  sx={{ width: '34px', zIndex: 1000 }}
-                  onClick={onMenuClick}
-                >
-                  <FontAwesomeIcon
-                    icon={faEllipsisStrokeVertical}
-                    fontSize="18px"
-                  />
+                <Checkbox sx={{ zIndex: 1000, color: 'black', opacity: 0.6 }} onChange={onCheckClick} checked={selected} />
+                <IconButton sx={{ width: '34px', zIndex: 1000 }} onClick={onMenuClick}>
+                  <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
                 </IconButton>
               </Stack>
               <Box
-                onClick={onImageClick}
+                onClick={e => {
+                  e.stopPropagation();
+                  onImageClick?.();
+                }}
                 sx={{ cursor: 'pointer' }}
               >
                 <img src={galleryImg} />
