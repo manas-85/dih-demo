@@ -2216,6 +2216,22 @@ export const TemplateFieldsMulti = ({
       
       showSnackbar('success', `Form configuration published successfully!`);
       console.log('✅ Publish completed successfully:', publishResponse);
+
+      // Mark selected configuration as published in local state so UI updates immediately
+      setSelectedFormConfiguration(prev => prev ? { ...prev, isPublished: true } : prev);
+      setAllFormConfigurations(prev => prev.map(cfg => cfg.id === selectedFormConfiguration.id ? { ...cfg, isPublished: true } : cfg));
+      setChipViews(prev => prev.map(chip =>
+        chip.id === selectedFormConfiguration.id
+          ? {
+              ...chip,
+              isNotSaved: false,
+              formConfiguration: {
+                ...chip.formConfiguration,
+                isPublished: true,
+              },
+            }
+          : chip
+      ));
     } catch (error) {
       console.error('❌ Publish failed:', error);
       showSnackbar('error', `Publish failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -2654,10 +2670,18 @@ export const TemplateFieldsMulti = ({
                               </Typography>
                               {view.formConfiguration && (
                                 <SeverityPill 
-                                  color={view.formConfiguration.isPublished ? 'success' : 'warning'}
+                                  color={
+                                    selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
+                                      ? 'warning'
+                                      : (view.formConfiguration.isPublished ? 'success' : 'warning')
+                                  }
                                   sx={{ fontSize: '10px', height: '16px' }}
                                 >
-                                  {view.formConfiguration.isPublished ? 'Published' : 'Draft'}
+                                  {(
+                                    selectedFormConfiguration && view.id === selectedFormConfiguration.id && draftId
+                                  )
+                                    ? 'Draft'
+                                    : (view.formConfiguration.isPublished ? 'Published' : 'Draft')}
                                 </SeverityPill>
                               )}
                             </Box>

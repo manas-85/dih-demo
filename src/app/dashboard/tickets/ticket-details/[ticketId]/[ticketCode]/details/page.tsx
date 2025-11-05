@@ -80,6 +80,7 @@ import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { downloadFileFromBlob, downloadFileFromDataUrl } from '@/lib/utils/helpers';
+import { ResponseState } from '@/types/ticket-details';
 
 interface User {
   id: number;
@@ -116,7 +117,7 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
       );
 
       // Calculate completed count for immediate children (fields)
-      const completedCount = childNodes.filter((child) => child.isCompleted === true).length;
+      const completedCount = childNodes.filter((child) => child.responseState === ResponseState.Completed).length;
       // Calculate total count of fields in the section
       const totalCount = childNodes.length;
 
@@ -128,7 +129,7 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
 
       // Calculate completed count for immediate children
       const subChildCompletedCount = immediateChildNodes.filter(
-        (child: any) => child.isCompleted === true
+        (child: any) => child.responseState === ResponseState.Completed
       ).length;
       
       // Calculate total count for sub-child (instance-level)
@@ -180,7 +181,6 @@ const Page = () => {
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
 
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
-  const [assigneeCount, setAssigneeCount] = React.useState<any | null>(null);
 
   const [tabValue, setTabValue] = React.useState(0);
   const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
@@ -195,6 +195,11 @@ const Page = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [searchValue, setSearchValue] = useState<string>('');
+  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState({
+    tags: false,
+    lastUpdated: false,
+    comments: true,
+  });
   const params = useParams<{ ticketId: string }>();
   
   const mediaDrawerField = React.useMemo(() => {
@@ -254,387 +259,6 @@ const Page = () => {
     },
     onSubmit: () => {},
   });
-
-  // Temporary: build dummy GetTicketFormDetailsResponse matching our FormSection types
-  // const buildDummyFormDetails = (): GetTicketFormDetailsResponse => {
-  //   return {
-  //     ticketId: 'T-0001',
-  //     ticketDisplayId: 'AT-000001',
-  //     ticketTypeId: 'TT-OV',
-  //     ticketTypeName: 'Overhaul',
-  //     formConfigurationId: 'FC-001',
-  //     formConfigurationName: 'Dummy Config',
-  //     configurationVersion: 1,
-  //     formConfigurationSnapshot: '{}',
-  //     createdAt: new Date().toISOString(),
-  //     createdBy: 'system',
-  //     updatedAt: new Date().toISOString(),
-  //     updatedBy: 'system',
-  //     sections: [
-  //       {
-  //         sectionId: '019a344a-5133-72bf-96e2-94cde23d3e2f',
-  //         sectionName: 'Section 1',
-  //         displayName: 'Section 1',
-  //         isRepeatable: false,
-  //         sortOrder: 0,
-  //         instances: [
-  //           {
-  //             instanceId: 'S1-I0',
-  //             sectionInstanceId: 'S1-I0',
-  //             instanceName: null,
-  //             sortOrder: 0,
-  //             fields: [
-  //               {
-  //                 fieldResponseId: '019a344b-ae52-7f35-9a38-6afd58452f55',
-  //                 formFieldId: 'F-S1-2',
-  //                 fieldName: 'Field 2',
-  //                 displayName: 'Field 2',
-  //                 sortOrder: 0,
-  //                 inputConfigs: [
-  //                   {
-  //                     inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
-  //                     inputTypeGroup: 'OPTION_CHOICE',
-  //                     dataTypeId: null,
-  //                     dataTypeName: null,
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     dropdownGroup: [
-  //                       {
-  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfe',
-  //                         groupName: 'Yes/No',
-  //                         allowMultiSelect: false,
-  //                         values: [
-  //                           {
-  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
-  //                             value: 'Yes',
-  //                             displayText: 'Yes',
-  //                             sortOrder: 1,
-  //                             isActive: true
-  //                           },
-  //                           {
-  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
-  //                             value: 'No',
-  //                             displayText: 'No',
-  //                             sortOrder: 0,
-  //                             isActive: true
-  //                           }
-  //                         ]
-  //                       }
-  //                     ],
-  //                     optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
-  //                     optionGroupName: 'Yes/No',
-  //                     requirementLevel: 'required',
-  //                     maxLength: null,
-  //                     maxFiles: null,
-  //                     maxDropdownSelections: null,
-  //                     decimalPrecision: null,
-  //                     configurationJson: '{"source":"custom","options":["Option 2"]}',
-  //                     sortOrder: 0,
-  //                   },
-  //                 ],
-  //                 valueData: null,
-  //                 optionGroupValueId: null,
-  //                 optionGroupValueText: null,
-  //                 notesData: null,
-  //                 dropdownSelections: [],
-  //                 mediaFiles: [],
-  //                 responseTags: [],
-  //                 responseState: 'NotStarted',
-  //                 isCompleted: true,
-  //                 completedAt: null,
-  //                 completedBy: null,
-  //               },
-                
-  //               {
-  //                 fieldResponseId: '019a344b-ae52-7f35-9a38-6afd58452f56',
-  //                 formFieldId: 'F-S1-3',
-  //                 fieldName: 'Field 3',
-  //                 displayName: 'Field 3',
-  //                 sortOrder: 0,
-  //                 inputConfigs: [
-  //                   {
-  //                     inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
-  //                     inputTypeGroup: 'OPTION_CHOICE',
-  //                     dataTypeId: null,
-  //                     dataTypeName: null,
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     dropdownGroup: [
-  //                       {
-  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bff',
-  //                         groupName: 'Field 3 Options',
-  //                         allowMultiSelect: false,
-  //                         values: [
-  //                           {
-  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
-  //                             value: 'option 2',
-  //                             displayText: 'option 2',
-  //                             sortOrder: 0,
-  //                             isActive: true
-  //                           }
-  //                         ]
-  //                       }
-  //                     ],
-  //                     optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
-  //                     optionGroupName: 'Field 2 Options',
-  //                     requirementLevel: 'optional',
-  //                     maxLength: null,
-  //                     maxFiles: null,
-  //                     maxDropdownSelections: null,
-  //                     decimalPrecision: null,
-  //                     configurationJson: '{"source":"custom","options":["Option 2"]}',
-  //                     sortOrder: 0,
-  //                   },
-  //                 ],
-  //                 valueData: null,
-  //                 optionGroupValueId: null,
-  //                 optionGroupValueText: null,
-  //                 notesData: null,
-  //                 dropdownSelections: [],
-  //                 mediaFiles: [],
-  //                 responseTags: [],
-  //                 responseState: 'NotStarted',
-  //                 isCompleted: false,
-  //                 completedAt: null,
-  //                 completedBy: null,
-  //               },
-  //             ],
-  //           },
-  //         ],
-  //       },
-  //       {
-  //         sectionId: '019a344a-7b00-771c-b030-02dc739d675b',
-  //         sectionName: 'Section R',
-  //         displayName: 'Section R',
-  //         isRepeatable: true,
-  //         sortOrder: 1,
-  //         instances: [
-  //           {
-  //             instanceId: 'SR-I0',
-  //             sectionInstanceId: 'SR-I0',
-  //             instanceName: 'Trip 2',
-  //             sortOrder: 0,
-  //             fields: [
-  //               {
-  //                 fieldResponseId: '019a344b-0b6f-73ea-a746-ece60742e5d7',
-  //                 formFieldId: 'F-SR-1',
-  //                 fieldName: 'Field',
-  //                 displayName: 'Field',
-  //                 sortOrder: 0,
-  //                 inputConfigs: [
-  //                   {
-  //                     inputConfigId: '019a344b-0b6f-73ea-a746-ece3e7e4b23e',
-  //                     inputTypeGroup: 'VALUE',
-  //                     dataTypeId: 4,
-  //                     dataTypeName: 'Dropdown',
-  //                     dropdownGroupId: '019a344b-0b6f-73ea-a746-ece4b93154bd',
-  //                     dropdownGroupName: 'Field Options',
-  //                     dropdownGroup: [
-  //                       {
-  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfd',
-  //                         groupName: 'Field 1 Options',
-  //                         allowMultiSelect: false,
-  //                         values: [
-  //                           {
-  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
-  //                             value: 'option 1',
-  //                             displayText: 'option 1',
-  //                             sortOrder: 0,
-  //                             isActive: true
-  //                           }
-  //                         ]
-  //                       }
-  //                     ],
-  //                     optionGroupId: null,
-  //                     optionGroupName: null,
-  //                     requirementLevel: 'optional',
-  //                     maxLength: null,
-  //                     maxFiles: null,
-  //                     maxDropdownSelections: null,
-  //                     decimalPrecision: null,
-  //                     configurationJson: '{"dataType":"dropdown","source":"custom"}',
-  //                     sortOrder: 0,
-  //                   },
-  //                   {
-  //                     inputConfigId: '019a344b-ae51-7857-9481-10f7600843d9',
-  //                     inputTypeGroup: 'OPTION_CHOICE',
-  //                     dataTypeId: null,
-  //                     dataTypeName: null,
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     dropdownGroup: [
-  //                       {
-  //                         id: '019a39f8-47f8-7c36-b8f5-ae8007ee5bfe',
-  //                         groupName: 'Yes/No',
-  //                         allowMultiSelect: false,
-  //                         values: [
-  //                           {
-  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a1',
-  //                             value: 'Yes',
-  //                             displayText: 'Yes',
-  //                             sortOrder: 1,
-  //                             isActive: true
-  //                           },
-  //                           {
-  //                             id: '019a39f8-47f8-7c36-b8f5-ae81575c58a2',
-  //                             value: 'No',
-  //                             displayText: 'No',
-  //                             sortOrder: 0,
-  //                             isActive: true
-  //                           }
-  //                         ]
-  //                       }
-  //                     ],
-  //                     optionGroupId: '019a344b-ae52-7f35-9a38-6afb72ac8e83',
-  //                     optionGroupName: 'Yes/No',
-  //                     requirementLevel: 'optional',
-  //                     maxLength: null,
-  //                     maxFiles: null,
-  //                     maxDropdownSelections: null,
-  //                     decimalPrecision: null,
-  //                     configurationJson: '{"source":"custom","options":["Option 2"]}',
-  //                     sortOrder: 0,
-  //                   },
-  //                   {
-  //                     inputConfigId: "019a2eed-2d26-77f8-a9d0-3a4da7b9958f",
-  //                     inputTypeGroup: "MEDIA",
-  //                     dataTypeId: null,
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     optionGroupId: null,
-  //                     optionGroupName: null,
-  //                     requirementLevel: "required",
-  //                     configurationJson: "{\"source\": \"gallery\"}",
-  //                     sortOrder: 0,
-  //                     dataTypeName: '',
-  //                     dropdownGroup: [],
-  //                     maxLength: 0,
-  //                     maxFiles: 0,
-  //                     maxDropdownSelections: 0,
-  //                     decimalPrecision: 0
-  //                   },
-  //                   {
-  //                     inputConfigId: "019a2ed6-0136-7bf9-9115-39b35217ab96",
-  //                     inputTypeGroup: "NOTES",
-  //                     dataTypeId: null,
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     dropdownGroup: [],
-  //                     optionGroupId: null,
-  //                     optionGroupName: null,
-  //                     requirementLevel: "optional",
-  //                     configurationJson: null,
-  //                     sortOrder: 0,
-  //                     dataTypeName: '',
-  //                     maxLength: 0,
-  //                     maxFiles: 0,
-  //                     maxDropdownSelections: 0,
-  //                     decimalPrecision: 0
-  //                   }
-  //                 ],
-  //                 valueData: null,
-  //                 optionGroupValueId: null,
-  //                 optionGroupValueText: null,
-  //                 notesData: null,
-  //                 dropdownSelections: [],
-  //                 mediaFiles: [],
-  //                 responseTags: [],
-  //                 responseState: 'InProgress',
-  //                 isCompleted: false,
-  //                 completedAt: null,
-  //                 completedBy: null,
-  //               },
-  //             ],
-  //           },
-  //           {
-  //             instanceId: 'SR-I1',
-  //             sectionInstanceId: 'SR-I1',
-  //             instanceName: 'Trip 1',
-  //             sortOrder: 1,
-  //             fields: [
-  //               {
-  //                 fieldResponseId: '019a344b-AAAA-73ea-a746-ece60742e5d7',
-  //                 formFieldId: 'F-SR-2',
-  //                 fieldName: 'Return Date',
-  //                 displayName: 'Return Date',
-  //                 sortOrder: 0,
-  //                 inputConfigs: [
-  //                   {
-  //                     inputConfigId: '019a344b-BBBB-73ea-a746-ece3e7e4b23e',
-  //                     inputTypeGroup: 'VALUE',
-  //                     dataTypeId: 2,
-  //                     dataTypeName: 'Date',
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     dropdownGroup: [],
-  //                     optionGroupId: null,
-  //                     optionGroupName: null,
-  //                     requirementLevel: 'optional',
-  //                     maxLength: null,
-  //                     maxFiles: null,
-  //                     maxDropdownSelections: null,
-  //                     decimalPrecision: null,
-  //                     configurationJson: null,
-  //                     sortOrder: 0,
-  //                   },
-  //                 ],
-  //                 valueData: '2024-09-20',
-  //                 optionGroupValueId: null,
-  //                 optionGroupValueText: null,
-  //                 notesData: null,
-  //                 dropdownSelections: [],
-  //                 mediaFiles: [],
-  //                 responseTags: [],
-  //                 responseState: 'Completed',
-  //                 isCompleted: true,
-  //                 completedAt: new Date().toISOString(),
-  //                 completedBy: 'user@example.com',
-  //               },
-  //               {
-  //                 fieldResponseId: '019a344b-AAAA-73ea-a746-ece60742e5d8',
-  //                 formFieldId: 'F-SR-3',
-  //                 fieldName: 'Field 3',
-  //                 displayName: 'Field 3',
-  //                 sortOrder: 0,
-  //                 inputConfigs: [
-  //                   {
-  //                     inputConfigId: '019a344b-BBBB-73ea-a746-ece3e7e4b23e',
-  //                     inputTypeGroup: 'VALUE',
-  //                     dataTypeId: 2,
-  //                     dataTypeName: 'Date',
-  //                     dropdownGroupId: null,
-  //                     dropdownGroupName: null,
-  //                     dropdownGroup: [],
-  //                     optionGroupId: null,
-  //                     optionGroupName: null,
-  //                     requirementLevel: 'optional',
-  //                     maxLength: null,
-  //                     maxFiles: null,
-  //                     maxDropdownSelections: null,
-  //                     decimalPrecision: null,
-  //                     configurationJson: null,
-  //                     sortOrder: 0,
-  //                   },
-  //                 ],
-  //                 valueData: '2024-09-20',
-  //                 optionGroupValueId: null,
-  //                 optionGroupValueText: null,
-  //                 notesData: null,
-  //                 dropdownSelections: [],
-  //                 mediaFiles: [],
-  //                 responseTags: [],
-  //                 responseState: 'Completed',
-  //                 isCompleted: true,
-  //                 completedAt: new Date().toISOString(),
-  //                 completedBy: 'user@example.com',
-  //               },
-  //             ],
-  //           },
-  //         ],
-  //       },
-  //     ],
-  //   };
-  // };
 
   const buildUpdateRequestFromRows = (rows: any[]): UpdateTicketFormDataRequest => {
     const bySection = new Map<string, any[]>();
@@ -753,13 +377,13 @@ const Page = () => {
           return {
             fieldResponseId: r.fieldResponseId || null,
             formFieldId: r.formFieldId,
-            valueData: isDropdownValue ? null : (r.value === 'N/A' ? null : r.value),
+            valueData: isDropdownValue ? null : (r.value === '' ? null : r.value),
             optionGroupValueId: optionId,
             notesData: r.comments || null,
             dropdownSelections,
             responseTags: [],
             mediaFiles,
-            isCompleted: false,
+            
             isDeleted: false,
           };
         });
@@ -873,7 +497,7 @@ const Page = () => {
       }));
       
       // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
-      let initialValue = field.valueData ?? 'N/A';
+      let initialValue = field.valueData ?? '';
       if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
         if (originalDropdownSelections.length > 0 && valueDropdownOptions.length > 0) {
           // Sort by selectionOrder and get the first selection
@@ -887,16 +511,16 @@ const Page = () => {
           
           if (matchingOption) {
             // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
-            initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? 'N/A';
+            initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? '';
           } else {
             // Fallback: use value or displayText from the selection itself
-            initialValue = firstSelection.value || firstSelection.displayText || 'N/A';
+            initialValue = firstSelection.value || firstSelection.displayText || '';
           }
         } else if (originalDropdownSelections.length > 0) {
           // If no dropdown options available, use the selection value directly
           const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
           const firstSelection = sortedSelections[0];
-          initialValue = firstSelection.value || firstSelection.displayText || 'N/A';
+          initialValue = firstSelection.value || firstSelection.displayText || '';
         }
       }
       
@@ -921,19 +545,13 @@ const Page = () => {
         valueDropdownOptions,
         optionChoiceOptions,
         originalDropdownSelections, // Store original dropdown selections with IDs
-        responseState: field.responseState || 'NotStarted',
+        responseState: field.responseState,
         valueMandatory: getRequirement(field, 'VALUE'),
         optionChoiceMandatory: getRequirement(field, 'OPTION_CHOICE'),
         videoCount: 0,
         imageCount: media.length,
         documentCount: 0,
         audioCount: 0,
-        status: (field.isCompleted || field.responseState === 'Completed')
-          ? 'completed'
-          : field.responseState === 'NotStarted'
-          ? 'not-started'
-          : 'in-progress',
-        isCompleted: (field.isCompleted ?? false) || field.responseState === 'Completed',
         media,
         progress: '0',
         lastUpdated: [],
@@ -966,7 +584,7 @@ const Page = () => {
       // Repeatable -> every instance is an itinerary level: [Section, InstanceName, Field]
       // Generate instance names using the same pattern as addNewItinerary: `${sectionLabel} ${idx}`
       (section.instances || []).forEach((instance: FormSectionInstance, idx: number) => {
-        const instanceLabel = `${sectionLabel} ${idx}`;
+        const instanceLabel = `${sectionLabel} ${idx + 1}`;
         (instance.fields || []).forEach((field: FormFieldResponse) => {
           const fieldLabel = field.displayName || field.fieldName || 'Field';
           pushField(
@@ -1077,71 +695,51 @@ const Page = () => {
     }
 
     const searchTerm = searchValue.toLowerCase().trim();
-    const matchedRowIds = new Set<string>();
-    const matchedSectionNames = new Set<string>();
-    const matchedInstanceNames = new Set<string>();
+    const matchedRowIds = new Set<string>(); // field-level matches
+    const matchedSectionNames = new Set<string>(); // section-level matches
+    const matchedInstanceNames = new Set<string>(); // instance-level matches
 
-    // First pass: Find matching rows
+    // First pass: collect matches at field, instance, and section level
     ticketsData.forEach((row: any) => {
       if (!Array.isArray(row.hierarchy)) return;
 
-      const sectionName = row.hierarchy[0]?.toLowerCase() || '';
-      const instanceName = row.hierarchy.length === 3 ? row.hierarchy[1]?.toLowerCase() || '' : '';
-      const fieldName = row.hierarchy.length === 2 
-        ? row.hierarchy[1]?.toLowerCase() || ''
+      const sectionLc = (row.hierarchy[0] || '').toLowerCase();
+      const instanceLc = row.hierarchy.length === 3 ? (row.hierarchy[1] || '').toLowerCase() : '';
+      const fieldLc = row.hierarchy.length === 2
+        ? (row.hierarchy[1] || '').toLowerCase()
         : row.hierarchy.length === 3
-        ? row.hierarchy[2]?.toLowerCase() || ''
+        ? (row.hierarchy[2] || '').toLowerCase()
         : '';
 
-      // If section name matches, mark this section
-      if (sectionName.includes(searchTerm)) {
-        matchedSectionNames.add(row.hierarchy[0]);
+      if (fieldLc && fieldLc.includes(searchTerm)) {
         matchedRowIds.add(row.id);
       }
-
-      // If instance name matches (for repeatable sections), mark this instance and section
-      if (instanceName && instanceName.includes(searchTerm)) {
+      if (instanceLc && instanceLc.includes(searchTerm)) {
         matchedInstanceNames.add(row.hierarchy[1]);
+      }
+      if (sectionLc && sectionLc.includes(searchTerm)) {
         matchedSectionNames.add(row.hierarchy[0]);
-        matchedRowIds.add(row.id);
-      }
-
-      // If field name matches, mark this field and its section
-      if (fieldName.includes(searchTerm)) {
-        matchedRowIds.add(row.id);
-        if (row.hierarchy[0]) {
-          matchedSectionNames.add(row.hierarchy[0]);
-        }
-        // Also mark instance if it's a repeatable section
-        if (row.hierarchy.length === 3 && row.hierarchy[1]) {
-          matchedInstanceNames.add(row.hierarchy[1]);
-        }
       }
     });
 
-    // Second pass: Include all fields in matched sections/instances and matched fields with their sections
-    return ticketsData.filter((row: any) => {
-      if (!Array.isArray(row.hierarchy)) return false;
+    // Priority: field matches > instance matches > section matches
+    if (matchedRowIds.size > 0) {
+      // Show only matched fields (narrowest filter)
+      return ticketsData.filter((row: any) => matchedRowIds.has(row.id));
+    }
 
-      const sectionName = row.hierarchy[0];
-      const instanceName = row.hierarchy.length === 3 ? row.hierarchy[1] : null;
-      const isFieldRow = row.hierarchy.length === 2 || row.hierarchy.length === 3;
+    if (matchedInstanceNames.size > 0) {
+      // Show all fields within matched instances
+      return ticketsData.filter((row: any) => Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && matchedInstanceNames.has(row.hierarchy[1]));
+    }
 
-      if (!isFieldRow) {
-        // This shouldn't happen for field rows, but handle it anyway
-        return matchedSectionNames.has(sectionName);
-      } else {
-        // Field row - include if:
-        // 1. Section matches (show all fields in section)
-        // 2. Instance matches (for repeatable sections, show all fields in instance)
-        // 3. Field itself matches
-        const sectionMatches = matchedSectionNames.has(sectionName);
-        const instanceMatches = instanceName && matchedInstanceNames.has(instanceName);
-        const fieldMatches = matchedRowIds.has(row.id);
-        
-        return sectionMatches || instanceMatches || fieldMatches;
-      }
-    });
+    if (matchedSectionNames.size > 0) {
+      // Fallback: show all fields under matched sections
+      return ticketsData.filter((row: any) => Array.isArray(row.hierarchy) && matchedSectionNames.has(row.hierarchy[0]));
+    }
+
+    // Nothing matched
+    return [] as any[];
   }, [ticketsData, searchValue]);
 
   // Calculate completed child counts based on filtered data
@@ -1427,7 +1025,7 @@ const Page = () => {
               textField: {
                 fullWidth: true,
                 autoFocus: true, // Ensure focus when editing starts
-                placeholder: !params.value ? 'N/A' : '', // Set 'N/A' when no date is selected
+                placeholder: '',
               },
             }}
             //open // Ensures the picker opens automatically when editing starts
@@ -1466,7 +1064,7 @@ const Page = () => {
               textField: {
                 fullWidth: true,
                 autoFocus: true, // Ensure focus when editing starts
-                placeholder: !params.value ? 'N/A' : '', // Set 'N/A' when no date is selected
+                placeholder: '',
               },
             }}
             //open // Ensures the picker opens automatically when editing starts
@@ -1604,10 +1202,10 @@ const Page = () => {
           <Typography
             variant="body2"
             color={
-              (params.value === '-' || params.value === 'N/A') &&
+              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
               params.row.valueMandatory === false
                 ? 'text.secondary'
-                : (params.value === '-' || params.value === 'N/A') &&
+                : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
                   params.row.valueMandatory === true &&
                   isMilestoneView === true
                 ? 'error.main'
@@ -1615,7 +1213,7 @@ const Page = () => {
             }
             sx={{
               fontWeight:
-                params.value === '-' || params.value === 'N/A'
+                params.value === '-' || params.value === '' || params.value === null || params.value === undefined
                   ? isMilestoneView === true
                     ? 600
                     : 300
@@ -1625,18 +1223,18 @@ const Page = () => {
             {/* Display 'Select Value' if no value is present */}
             {/* Display 'N/A' if no Date | Date-Time type filed value is present */}
             {
-              (params.value === '-' || params.value === 'N/A') &&
+              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
               params.row.valueMandatory === false
                 ? 'Select Value'
-                : (params.value === '-' || params.value === 'N/A') &&
+                : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
                   params.row.valueMandatory === true
                 ? 'Select Value *'
-                : params.row.fieldType === 'Date' && params.value === 'N/A'
-                ? params.value // Show 'N/A' if the field type is 'Date' and the value is 'N/A'
+                : params.row.fieldType === 'Date' && (params.value === '' || params.value === null || params.value === undefined)
+                ? ''
                 : params.row.fieldType === 'Date' && params.value
                 ? formatCustomCompleteDate(params.value, storedDateFormat) // Format the date if a valid date value is present
-                : params.row.fieldType === 'Date-Time' && params.value === 'N/A'
-                ? params.value
+                : params.row.fieldType === 'Date-Time' && (params.value === '' || params.value === null || params.value === undefined)
+                ? ''
                 : params.row.fieldType === 'Date-Time' && params.value
                 ? `${formatCustomCompleteDate(params.value, storedDateFormat)} - ${formatCustomTime(
                     time,
@@ -1665,6 +1263,7 @@ const Page = () => {
 
   // Add a new itinerary by cloning the first instance under the given section
   const addNewItinerary = (sectionLabel: string) => {
+    debugger;
     // Gather all rows for this section by label
     const sectionRows = ticketsData.filter(
       (r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel
@@ -1692,13 +1291,23 @@ const Page = () => {
     const sourceRows = sectionRows.filter((r: any) => r.hierarchy[1] === sourceInstanceLabel);
     // Generate a brand new backend instanceId for this new instance
     const newInstanceId = uuidv7();
-    const clonedRows = sourceRows.map((row: any, i: number) => ({
+    // Create cleared clones (no values/comments/media/option)
+    const clonedRows = sourceRows.map((row: any) => ({
       ...row,
       id: uuidv7(),
       hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
       instanceIdOriginal: newInstanceId,
+      value: '',
+      optionChoice: '-',
+      comments: '',
+      media: [],
+      imageCount: 0,
+      documentCount: 0,
+      audioCount: 0,
+      responseState: ResponseState.NotStarted,
     }));
 
+    // Append new cleared rows without resetting existing unsaved changes
     setTicketsData((prev) => [...prev, ...clonedRows]);
 
     // Update itineraries helper state for UI consumers
@@ -1708,9 +1317,19 @@ const Page = () => {
     ]);
 
     setDynamicItineraries((prev) => [...prev, newInstanceLabel]);
-    showSnackbar('success', 'Itinerary added successfully.');
-    console.log('itineraries', ticketsData);
+
+    // Preserve existing unsaved changes and add empty entries for new rows
+    try {
+      const currentValues: any = { ...(formik.values as any) };
+      clonedRows.forEach((cr: any) => {
+        currentValues[cr.id] = { value: '', optionChoice: '-', comments: '', media: [] };
+      });
+      formik.setValues(currentValues, false);
+    } catch (_) {}
+
+    showSnackbar('success', `${newInstanceLabel} added successfully.`);
   };
+  
   // Function to handle instance cloning
   // Clone an existing itinerary (instance) identified by its instance label (groupingKey)
   const cloneItinerary = (groupingKey: string) => {
@@ -1750,58 +1369,43 @@ const Page = () => {
       ? `${baseName} - Copy` 
       : `${baseName} - Copy ${nextIndex}`;
     
-    // Use latest selected values from Formik when cloning so grid + formik stay in sync
-    const currentValuesForClone: any = (formik?.values as any) || {};
     // Generate a brand new backend instanceId for this cloned instance
     const newInstanceId = uuidv7();
-    const clonedRows = instanceRows.map((row: any) => {
-      const newId = uuidv7();
-      const srcVals = currentValuesForClone?.[row.id];
-      return {
-        ...row,
-        id: newId,
-        hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
-        instanceIdOriginal: newInstanceId,
-        value: srcVals?.value ?? row.value,
-        optionChoice: srcVals?.optionChoice ?? row.optionChoice,
-        comments: srcVals?.comments ?? row.comments,
-        media: Array.isArray(srcVals?.media) ? [...srcVals.media] : (Array.isArray(row.media) ? [...row.media] : []),
-      };
-    });
+    // Produce cleared clones
+    const clonedRows = instanceRows.map((row: any) => ({
+      ...row,
+      id: uuidv7(),
+      hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
+      instanceIdOriginal: newInstanceId,
+      value: '',
+      optionChoice: '-',
+      comments: '',
+      media: [],
+      imageCount: 0,
+      documentCount: 0,
+      audioCount: 0,
+      responseState: ResponseState.NotStarted,
+    }));
 
+    // Append new cleared rows without resetting existing unsaved changes
     setTicketsData((prev) => [...prev, ...clonedRows]);
     setItineraries((prev) => [
       ...prev,
       { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows },
     ]);
 
-    // Clone current form values for the new rows so the instance retains inputs
+    // Preserve existing unsaved changes and add empty entries for new rows
     try {
-      const currentValues: any = (formik?.values as any) || {};
-      const nextValues: any = { ...currentValues };
-
-      clonedRows.forEach((clonedRow: any, index: number) => {
-        const sourceRow = instanceRows[index];
-        const sourceValues = currentValues?.[sourceRow.id] ?? {
-          value: sourceRow.value,
-          optionChoice: sourceRow.optionChoice,
-          comments: sourceRow.comments,
-          media: Array.isArray(sourceRow.media) ? sourceRow.media : [],
-        };
-        nextValues[clonedRow.id] = {
-          value: sourceValues.value,
-          optionChoice: sourceValues.optionChoice,
-          comments: sourceValues.comments,
-          media: Array.isArray(sourceValues.media) ? [...sourceValues.media] : [],
-        };
+      const currentValues: any = { ...(formik.values as any) };
+      clonedRows.forEach((clonedRow: any) => {
+        currentValues[clonedRow.id] = { value: '', optionChoice: '-', comments: '', media: [] };
       });
-
-      formik.setValues(nextValues, false);
-      baselineRef.current = nextValues;
+      formik.setValues(currentValues, false);
     } catch (_) {
       console.error('Error cloning itinerary', _);
     }
   };
+  
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
   const deleteItinerary = (groupingKey: string) => {
@@ -2994,16 +2598,12 @@ const Page = () => {
                     sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
+                    columnVisibilityModel={columnVisibilityModel}
+                    onColumnVisibilityModelChange={(newModel) => setColumnVisibilityModel(newModel)}
                     initialState={{
                       pagination: {
                         paginationModel: {
                           pageSize: 100,
-                        },
-                      },
-                      columns: {
-                        columnVisibilityModel: {
-                          tags: false,
-                          lastUpdated: false,
                         },
                       },
                     }}
@@ -3127,7 +2727,7 @@ const Page = () => {
                             },
                           ],
                         },
-                        showCustomIconButtons: true,
+                        showCustomIconButtons: false,
                         customIconButtons:
                           [
                                 <Stack
