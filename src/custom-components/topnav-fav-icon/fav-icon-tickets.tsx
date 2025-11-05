@@ -211,15 +211,18 @@ const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
         button2Disabled={isDeleting}
       />
 
-      <TicketEditDrawer
-        isOpen={drawerOpen}
-        onClose={handleDrawerClose}
-        onCloseByMistake={handleDrawerCloseByMistake}
-        onSuccess={handleEditSuccess}
-        ticketId={currentTicketId || null}
-        ticketNumber={currentTicketCode || undefined}
-        showSnackbar={showSnackbar}
-      />
+      {drawerOpen && (
+        <TicketEditDrawer
+          key={`fav-edit-ticket-drawer-${currentTicketId || 'new'}`}
+          isOpen={drawerOpen}
+          onClose={handleDrawerClose}
+          onCloseByMistake={handleDrawerCloseByMistake}
+          onSuccess={handleEditSuccess}
+          ticketId={currentTicketId || null}
+          ticketNumber={currentTicketCode || undefined}
+          showSnackbar={showSnackbar}
+        />
+      )}
     </>
   );
 };
