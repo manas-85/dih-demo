@@ -195,27 +195,27 @@ export interface TicketCreationFormState {
   priority: string;
   isDescriptionValue: string;
   isMaxLength: number;
-  
+
   // Date fields
   isStartDate: Date | null;
   isEndDate: Date | null;
-  
+
   // Selection fields
   assigneeCount: AssigneeOption[];
   locationInputValue: string;
   selectedLocationRows: string[];
   selectedLocations: boolean;
-  
+
   // Dynamic field values
   dynamicFieldValues: Record<string, any>;
-  
+
   // File handling
   files: any[]; // File[] from file-dropzone component
   uploadedFiles?: any[]; // UploadFileResponse[] from storage API (matches page.tsx pattern)
   isUploadDocumentComplete: boolean;
   progress: number;
   showProgress: boolean;
-  
+
   // Loading states
   buttonLoading: boolean;
   ticketTypesLoading: boolean;
@@ -224,7 +224,7 @@ export interface TicketCreationFormState {
   assigneesLoading: boolean;
   locationsLoading: boolean;
   prioritiesLoading: boolean;
-  
+
   // Options
   ticketTypes: TicketType[];
   ticketTypesApi: string[];
@@ -234,7 +234,7 @@ export interface TicketCreationFormState {
   locationOptions?: LocationOption[];
   priorities: string[];
   priorityOptions?: PriorityOption[];
-  
+
   // Configuration
   ticketTypeConfiguration: TicketTypeConfiguration | null;
 }
@@ -453,35 +453,35 @@ export type ApiTicketResponse = Partial<TicketDetailsResponse> & {
   fieldResponse?: FieldResponse[];
   ticketFieldResponses?: FieldResponse[];
   FieldResponses?: FieldResponse[];
-  
+
   // Configuration field variations
   configuredFields?: ConfiguredField[];
   ticketTypeConfiguration?: { configuredFields?: ConfiguredField[] };
   ConfiguredFields?: ConfiguredField[];
-  
+
   // Priority variations
   priority?: string | { name?: string; priorityName?: string };
   priorityName?: string;
   priorityId?: string | number;
   currentStatus?: { priority?: string | { name?: string } };
-  
+
   // Ticket type variations
   ticketType?: { id?: string; name?: string };
   typeName?: string;
   typeId?: string;
-  
+
   // Workflow variations
   workflow?: { id?: string; name?: string };
   workflowName?: string;
   formConfiguration?: { name?: string };
   formConfigurationName?: string;
-  
+
   // Assignee variations
   assignees?: Array<{ id?: string; userId?: string; assigneeId?: string }>;
-  
+
   // Location variations
   locations?: Array<{ id?: string; locationId?: string; Id?: string; LocationId?: string }>;
-  
+
   // Root-level fields
   summary?: string;
   plannedDate?: string | Date;
@@ -744,7 +744,7 @@ export interface TicketSummaryResponse {
   updatedAt?: string;
   updatedBy?: string;
   updatedByFullName?: string;
-
+  allowTicketLinking?: boolean;
   assignedLocations?: AssignedLocation[];
   assignedUsers?: AssignedUser[];
 }
