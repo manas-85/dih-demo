@@ -354,14 +354,23 @@ export function computeFieldResponseDiffs(
       });
     }
     // Additions: files without id (new uploads) - use uploadedFiles from state
+    // Only include files that are still present in formState.files (not removed by user)
     const uploadedFiles = formState.uploadedFiles || [];
+    const currentFileNames = new Set((formState.files || []).map((f: unknown) => {
+      const file = f as File & { name?: string };
+      return file.name || '';
+    }).filter(Boolean));
+    
     const additions: MediaFilePayload[] = uploadedFiles
+      .filter((uploadResponse: UploadFileResponse) => {
+        // Only include files that:
+        // 1. Have been uploaded (have objectPath)
+        // 2. Are still present in formState.files (not removed by user)
+        return uploadResponse?.objectPath && 
+               uploadResponse?.fileName && 
+               currentFileNames.has(uploadResponse.fileName);
+      })
       .map((uploadResponse: UploadFileResponse) => {
-        // Only include files that have been uploaded (have objectPath)
-        if (!uploadResponse?.objectPath) {
-          return null;
-        }
-
         return {
           id: null,
           fileName: uploadResponse.fileName || '',
