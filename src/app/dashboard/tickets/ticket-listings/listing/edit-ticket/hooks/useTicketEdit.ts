@@ -135,6 +135,9 @@ function createInitialFormState(): TicketCreationFormState {
 
     // Configuration
     ticketTypeConfiguration: null,
+    
+    // Linkages
+    allowTicketLinking: false,
   };
 }
 
@@ -414,6 +417,7 @@ export const useTicketEdit = (
           selectedTicketTypeId: ticketTypeId,
           selectedTicketType: [(data?.ticketTypeName || data?.typeName || '') as string],
           selectedTicketForm: workflowName ? [workflowName] : [],
+          allowTicketLinking: Boolean((data as any)?.allowTicketLinking),
           ticketTypeConfiguration: configuration,
           workflowOptions: workflowNames,
           priorities: priorityNames,
@@ -808,14 +812,29 @@ export const useTicketEdit = (
         }
       }
 
+      // Determine if allowTicketLinking changed vs original ticket data
+      const originalAllow = Boolean(originalFormStateRef.current?.allowTicketLinking ?? (ticketData as any)?.allowTicketLinking);
+      const currentAllow = Boolean(formStateRef.current.allowTicketLinking);
+      const allowChanged = originalAllow !== currentAllow;
+
       // Build final payload after file uploads (if any)
-      const payload = {
+      // Only include allowTicketLinking if it changed
+      const payload: {
+        ticketId: string;
+        allowTicketLinking?: boolean;
+        fieldResponses: typeof fieldResponses;
+      } = {
         ticketId,
         fieldResponses,
       };
 
-      // Short-circuit if nothing changed
-      if (fieldResponses.length === 0) {
+      // Only include allowTicketLinking in payload if it changed
+      if (allowChanged) {
+        payload.allowTicketLinking = currentAllow;
+      }
+
+      // Short-circuit only if nothing changed at all (no field diffs and linkage unchanged)
+      if (fieldResponses.length === 0 && !allowChanged) {
         enqueueSnackbar('info', 'No changes to update');
         updateFormState({ buttonLoading: false });
         return;
