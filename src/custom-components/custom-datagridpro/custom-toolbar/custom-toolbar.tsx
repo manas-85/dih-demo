@@ -383,7 +383,9 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
     if (event.key === 'Enter') {
       event.preventDefault();
       if (onSearchSubmit) {
-        onSearchSubmit(searchValue);
+        // Get the current value directly from the input element to ensure we have the latest value
+        const currentValue = (event.currentTarget as HTMLInputElement).value || searchValue;
+        onSearchSubmit(currentValue);
       }
     }
   };
@@ -394,6 +396,13 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
       onSearchSubmit(''); // Trigger search with empty value to clear results
     }
   };
+  // Sync controlled searchValue prop with internal state
+  useEffect(() => {
+    if (controlledSearchValue !== undefined) {
+      setSearchValue(controlledSearchValue);
+    }
+  }, [controlledSearchValue]);
+
   useEffect(() => {
     console.log('RowSelectionModel', RowSelectionModel);
     console.log('onAllRowSelection', onAllRowSelection);
