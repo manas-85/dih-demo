@@ -1,3 +1,9 @@
+export enum ResponseState {
+  NotStarted = 0,
+  InProgress = 1,
+  Completed = 2,
+}
+
 /**
  * Ticket form and details-specific types
  */
@@ -61,7 +67,7 @@ export interface FormFieldResponse {
   dropdownSelections: FormDropdownSelection[];
   mediaFiles: FormMediaFile[];
   responseTags: ResponseTag[];
-  responseState: 'NotStarted' | 'InProgress' | 'Completed';
+  responseState: ResponseState | number;
   isCompleted: boolean;
   completedAt: string | null;
   completedBy: string | null;

@@ -33,6 +33,7 @@ import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {faClockRotateLeft, faCloudArrowUp, faCommentPlus, faNoteSticky, faFile} from '@fortawesome/pro-light-svg-icons';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import { ResponseState } from '@/types/ticket-details';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import {useTheme} from '@mui/material/styles';
 import {faNoteMedical, faXmark} from '@fortawesome/pro-regular-svg-icons';
@@ -1160,7 +1161,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                     }}
                   >
                     <>
-                      {row.isCompleted ? (
+                      {row.responseState === ResponseState.Completed ? (
                         <Checkbox
                           defaultChecked={true}
                           sx={{
@@ -1176,7 +1177,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                             />
                           }
                         />
-                      ) : row.responseState === 'NotStarted' ? (
+                      ) : row.responseState === ResponseState.NotStarted ? (
                         <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                       ) : (
                         <SvgIcon sx={{ fontSize: '16px' }}>
@@ -1190,7 +1191,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         maxWidth: '100%',
                         textOverflow: 'ellipsis',
                         overflow: 'hidden',
-                        fontWeight: row.isCompleted ? '400' : '500',
+                        fontWeight: row.responseState === ResponseState.Completed ? '400' : '500',
                       }}
                     >
                       {formattedValue.length > 36 ? (
@@ -1220,7 +1221,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                         <>
                           {showCheckBox === false ? (
                             <>
-                              {row.isCompleted ? (
+                              {row.responseState === ResponseState.Completed ? (
                                 <Checkbox
                                   defaultChecked={true}
                                   sx={{
@@ -1236,7 +1237,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                     />
                                   }
                                 />
-                              ) : row.responseState === 'NotStarted' ? (
+                              ) : row.responseState === ResponseState.NotStarted ? (
                                 <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                               ) : (
                                 <SvgIcon sx={{ fontSize: '16px' }}>
@@ -1289,7 +1290,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                           >
                             {isCommentSwitch && (
                               <>
-                                {row.isCompleted ? (
+                                {row.responseState === ResponseState.Completed ? (
                                   <Checkbox
                                     defaultChecked={true}
                                     sx={{
@@ -1305,7 +1306,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                       />
                                     }
                                   />
-                                ) : row.responseState === 'NotStarted' ? (
+                                ) : row.responseState === ResponseState.NotStarted ? (
                                   <RadioButtonUncheckedIcon sx={{ fontSize: '16px', color: 'action.disabled' }} />
                                 ) : (
                                   <SvgIcon sx={{ fontSize: '16px' }}>
@@ -1335,7 +1336,7 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                                 maxWidth: macSize ? '40ch' : '68ch',
                                 textOverflow: 'ellipsis',
                                 overflow: 'hidden',
-                                fontWeight: row.status === 'completed' ? '400' : '500',
+                                fontWeight: row.responseState === ResponseState.Completed ? '400' : '500',
                               }}
                             >
                               {formattedValue.length > (macSize ? 40 : 57) ? (
