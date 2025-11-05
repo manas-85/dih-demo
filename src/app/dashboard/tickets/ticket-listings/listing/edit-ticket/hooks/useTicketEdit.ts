@@ -36,7 +36,7 @@ import { validateTicketFormState } from '../../create-ticket/hooks/useTicketCrea
 import { UploadFileResponse } from '@/types/storage';
 import { storageApi } from '@/app/api/storage';
 import { toIsoOrNull } from './utils/ticket-edit-helpers';
-import { transformApiResponseToFormState, TicketEditError } from './utils/ticket-edit-transformers';
+import { transformApiResponseToFormState, TicketEditError, resolveDataTypeId, normalizeDateToIso } from './utils/ticket-edit-transformers';
 import {
   createInitialSnapshot,
   computeFieldResponseDiffs,
@@ -44,6 +44,7 @@ import {
   FieldResponseDiff,
 } from './utils/ticket-edit-snapshot';
 import { SnapshotEntry } from './utils/ticket-edit-helpers';
+import { DATA_TYPES } from '@/types/ticket-type-form-configurations';
 
 // ============================================================================
 // Error Handling Utilities
@@ -845,24 +846,54 @@ export const useTicketEdit = (
 
       await updateTicketPartial(ticketId, payload);
 
-      // Refresh ticket data to reflect persisted values (incl. planned date)
-      await fetchTicketData(ticketId);
-
-      // Update snapshot to the latest values so subsequent diffs are correct
+      // Update snapshot with saved values to prevent phantom diffs if drawer is reopened
+      // Only update fields that were actually changed in this update
       if (initialSnapshotRef.current && configured.length > 0) {
-        const plannedField = configured.find(c => c.defaultFieldId?.includes(DefaultFieldIds.PlannedDate));
-        if (plannedField) {
-          const newIso = toIsoOrNull(formStateRef.current.isStartDate);
-          initialSnapshotRef.current[plannedField.id] = {
-            ...(initialSnapshotRef.current[plannedField.id] || { type: 'value' }),
-            type: 'value',
-            value: newIso,
-            fieldName: plannedField.fieldName,
-            displayName: plannedField.displayName,
-            defaultFieldId: plannedField.defaultFieldId,
-            dataTypeName: plannedField.dataTypeName,
-          };
-        }
+        fieldResponses.forEach(fr => {
+          const cf = configured.find(c => c.id === fr.fieldTemplateId);
+          if (!cf) return;
+
+          // Update snapshot based on field type
+          if (cf.defaultFieldId?.includes(DefaultFieldIds.PlannedDate)) {
+            const newIso = toIsoOrNull(formStateRef.current.isStartDate);
+            if (initialSnapshotRef.current[cf.id]) {
+              initialSnapshotRef.current[cf.id] = {
+                ...initialSnapshotRef.current[cf.id],
+                value: newIso,
+              };
+            }
+          } else if (cf.defaultFieldId === DefaultFieldIds.AssignedTo) {
+            const ids = (formStateRef.current.assigneeCount || []).map(a => String(a.id));
+            if (initialSnapshotRef.current[cf.id]) {
+              initialSnapshotRef.current[cf.id] = {
+                ...initialSnapshotRef.current[cf.id],
+                set: new Set(ids),
+              };
+            }
+          } else if (cf.defaultFieldId?.includes(DefaultFieldIds.Locations)) {
+            const locationNames = formStateRef.current.selectedLocationRows || [];
+            if (initialSnapshotRef.current[cf.id]) {
+              initialSnapshotRef.current[cf.id] = {
+                ...initialSnapshotRef.current[cf.id],
+                set: new Set(locationNames),
+              };
+            }
+          } else if (fr.value !== undefined) {
+            // Generic field value update
+            const value = formStateRef.current.dynamicFieldValues?.[cf.id];
+            if (initialSnapshotRef.current[cf.id] && value !== undefined) {
+              const dataTypeId = resolveDataTypeId(cf);
+              const snapshotValue = 
+                (dataTypeId === DATA_TYPES.DATE || dataTypeId === DATA_TYPES.TIME)
+                  ? normalizeDateToIso(value, dataTypeId === DATA_TYPES.DATE)
+                  : value;
+              initialSnapshotRef.current[cf.id] = {
+                ...initialSnapshotRef.current[cf.id],
+                value: snapshotValue,
+              };
+            }
+          }
+        });
       }
 
       enqueueSnackbar('success', 'Ticket updated successfully');
@@ -873,7 +904,7 @@ export const useTicketEdit = (
     } finally {
       updateFormState({ buttonLoading: false });
     }
-  }, [ticketId, updateFormState, enqueueSnackbar, handleFileUpload, fetchTicketData]);
+  }, [ticketId, updateFormState, enqueueSnackbar, handleFileUpload]);
 
   // ============================================================================
   // Form Reset
@@ -942,9 +973,16 @@ export const useTicketEdit = (
   }, [initializeData]);
 
   // Fetch ticket data when ticketId changes
+  // Only fetch if ticketId is provided and not already loading
   useEffect(() => {
     if (ticketId && !isLoadingTicket) {
       fetchTicketData(ticketId);
+    } else if (!ticketId) {
+      // Reset state when ticketId becomes null (drawer closed)
+      setIsLoadingTicket(false);
+      setTicketData(null);
+      initialSnapshotRef.current = null;
+      originalFormStateRef.current = null;
     }
     // Only depend on ticketId to avoid infinite loops
     // eslint-disable-next-line react-hooks/exhaustive-deps

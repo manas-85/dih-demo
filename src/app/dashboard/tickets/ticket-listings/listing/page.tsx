@@ -1642,6 +1642,7 @@ const Page = () => {
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
+  const resetTicketCreationFormRef = React.useRef<(() => void) | null>(null);
 
   const createDrawerOpen = React.useCallback(() => {
     setCreateDrawer(true);
@@ -1868,6 +1869,7 @@ const Page = () => {
   };
 
   const resetTheForm = () => {
+    // Reset local page state
     setPriority('');
     setAssigneeCount([]);
     setEmployeeCount([]);
@@ -1888,6 +1890,11 @@ const Page = () => {
     setSelectedTravelTo([]);
     handleStepperUpdate('', '');
     setImportSuccessful(false);
+    
+    // Reset the ticket creation form state (managed by useTicketCreation hook)
+    if (resetTicketCreationFormRef.current) {
+      resetTicketCreationFormRef.current();
+    }
   };
 
   const loadingButtonTimer = () => {
@@ -3579,6 +3586,9 @@ const Page = () => {
           });
         }}
         showSnackbar={showSnackbar}
+        onResetFormRef={(resetFn) => {
+          resetTicketCreationFormRef.current = resetFn;
+        }}
       />
       <SelectMultipleLocationDrawer
         title='Create Ticket'
