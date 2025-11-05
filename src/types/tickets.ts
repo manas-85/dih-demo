@@ -237,6 +237,9 @@ export interface TicketCreationFormState {
 
   // Configuration
   ticketTypeConfiguration: TicketTypeConfiguration | null;
+  
+  // Linkages
+  allowTicketLinking?: boolean;
 }
 
 // ============================================================================

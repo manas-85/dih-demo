@@ -491,7 +491,7 @@ function createApiPayload(formState: TicketCreationFormState): CreateTicketDto {
   return {
     ticketTypeId: formState.selectedTicketTypeId || undefined,
     formConfigurationId: selectedWorkflowId || undefined,
-    allowTicketLinking: false,
+    allowTicketLinking: Boolean(formState.allowTicketLinking),
     fieldResponses,
   };
 }
@@ -556,6 +556,9 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
     
     // Configuration
     ticketTypeConfiguration: null,
+    
+    // Linkages
+    allowTicketLinking: false,
   });
 
   // Dialog states
@@ -916,6 +919,7 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
       locationsOptions: [],
       priorities: [],
       ticketTypeConfiguration: null,
+      allowTicketLinking: false,
     };
     updateFormState({
       ...initialState,
