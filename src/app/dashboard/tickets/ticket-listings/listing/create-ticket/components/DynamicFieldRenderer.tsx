@@ -78,14 +78,13 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
 
   // Derive flags from defaultFieldId primarily (server canonical IDs)
   const defaultId = field.defaultFieldId || '';
-  const isSummary = defaultId.includes(DefaultFieldIds.Summary);
-  const isAssignee = defaultId.includes(DefaultFieldIds.AssignedTo);
-  const isPriority = defaultId.includes(DefaultFieldIds.Priority);
-  const isPlannedDate = defaultId.includes(DefaultFieldIds.PlannedDate);
-  const isLocation = defaultId.includes(DefaultFieldIds.Locations);
-  const isAttachment = defaultId.includes(DefaultFieldIds.Attachment);
-  // Fallback: also normalize display name (helps for custom fields without default id)
-  const normalizedName = (field.displayName || '').toLowerCase();
+  const isSummary = defaultId === DefaultFieldIds.Summary;
+  const isAssignee = defaultId === DefaultFieldIds.AssignedTo;
+  const isPriority = defaultId === DefaultFieldIds.Priority;
+  const isPlannedDate = defaultId === DefaultFieldIds.PlannedDate;
+  const isLocation = defaultId === DefaultFieldIds.Locations;
+  const isAttachment = defaultId === DefaultFieldIds.Attachment;
+  // Note: avoid name-based inference; rely on DefaultFieldIds/DATA_TYPES only
 
   // Extract initial options from field configuration (from API's initialOptions)
   const fieldInitialOptions = field.initialOptions || field.InitialOptions || [];
@@ -268,8 +267,8 @@ export const DynamicFieldRenderer: React.FC<DynamicFieldRendererProps> = ({
               placeholder={isSummary ? `Add ${field.displayName}` : field.displayName}
               fullWidth
               className={isSummary ? 'no-label-textarea-field' : undefined}
-              multiline={isSummary || field.dataTypeName.toLowerCase() === 'textarea'}
-              // rows={isSummary || field.dataTypeName.toLowerCase() === 'textarea' ? 3 : 1}
+              multiline={isSummary}
+              // rows={isSummary ? 3 : 1}
               value={isSummary ? formState.isDescriptionValue : getFieldValue()}
               onChange={e => handleFieldValueChange(e.target.value, { isSummary: isSummary })}
               inputProps={isSummary ? { maxLength: formState.isMaxLength } : undefined}
