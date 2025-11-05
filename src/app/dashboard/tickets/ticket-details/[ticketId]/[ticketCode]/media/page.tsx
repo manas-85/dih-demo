@@ -207,25 +207,33 @@ const Page = () => {
 
   // Transform API data to match the component's expected structure
   const transformedMediaData = useMemo(() => {
-    return mediaData.map((item, index) => ({
-      id: index + 1, // Generate sequential ID for grid
-      apiId: item.id, // Keep original API ID
-      title: item.fileName,
-      galleryImg: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl), // Use downloadUrl (actual image path) with proxy for auth
-      img: `/assets/icons/icon-${item.fileType.toLowerCase()}.svg`, // Icon based on file type
-      type: item.fileTypeDisplay, // Document, Image, Video
-      field: item.fieldName,
-      uploaded: item.uploadedByName,
+    return mediaData.map((item, index) => {
+      const iconPath = `/assets/icons/icon-${item.fileType.toLowerCase()}.svg`;
 
-      date: new Date(item.createdAt),
-      time: new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-      size: item.fileSizeBytes,
-      formattedSize: item.formattedSize,
-      contentType: item.contentType,
-      downloadUrl: getProxyImageUrlFromParts(item.downloadUrl), // Wrap with proxy for auth
-      previewUrl: getProxyImageUrlFromParts(item.previewUrl), // Wrap with proxy for auth (fallback)
-      objectName: item.objectName,
-    }));
+      // For Documents, use icon instead of preview/download URL for gallery display
+      // For Images and Videos, use the actual preview/download URL
+      const galleryImgPath = item.fileTypeDisplay === 'Document' ? iconPath : getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+
+      return {
+        id: index + 1, // Generate sequential ID for grid
+        apiId: item.id, // Keep original API ID
+        title: item.fileName,
+        galleryImg: galleryImgPath, // Use icon for documents, proxy URL for images/videos
+        img: iconPath, // Icon based on file type
+        type: item.fileTypeDisplay, // Document, Image, Video
+        field: item.fieldName,
+        uploaded: item.uploadedByName,
+
+        date: new Date(item.createdAt),
+        time: new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        size: item.fileSizeBytes,
+        formattedSize: item.formattedSize,
+        contentType: item.contentType,
+        downloadUrl: getProxyImageUrlFromParts(item.downloadUrl), // Wrap with proxy for auth
+        previewUrl: getProxyImageUrlFromParts(item.previewUrl), // Wrap with proxy for auth (fallback)
+        objectName: item.objectName,
+      };
+    });
   }, [mediaData]);
 
   // Use API data if available, otherwise fall back to mock data
@@ -308,6 +316,7 @@ const Page = () => {
         pageSize: pageSize,
         sortModel: sortModel.length > 0 ? [...sortModel] : [],
         filterModel: convertGridFilterToApiFilter(filterModel),
+        globalSearch: searchQuery || undefined,
       });
 
       setMediaData(response.data);
@@ -337,7 +346,7 @@ const Page = () => {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentTicketId, currentPage, pageSize, sortModel, filterModel]);
+  }, [currentTicketId, currentPage, pageSize, sortModel, filterModel, searchQuery]);
 
   // Function to download single file
   const handleDownloadSingleFile = useCallback(
@@ -436,15 +445,19 @@ const Page = () => {
     }
   }, [currentTicketId, currentTicketCode, switchView, rowSelectionModel, selectedGalleryItems, transformedMediaData, showSnackbar]);
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, fileApiId: string) => {
     setAnchorProjectBtn(event.currentTarget);
-    setSelectedFileIdForDeletion(String(rowId));
-    const currentRow = document.querySelector('[data-id="' + rowId + '"]');
-    setTimeout(() => {
-      if (currentRow) {
-        currentRow.classList.add('Mui-hovered');
-      }
-    }, 0);
+    setSelectedFileIdForDeletion(String(fileApiId));
+    // Find the row with the matching apiId to add hover effect
+    const matchingRow = transformedMediaData.find(item => item.apiId === fileApiId);
+    if (matchingRow) {
+      const currentRow = document.querySelector('[data-id="' + matchingRow.id + '"]');
+      setTimeout(() => {
+        if (currentRow) {
+          currentRow.classList.add('Mui-hovered');
+        }
+      }, 0);
+    }
   };
 
   const handleClose = () => {
@@ -690,16 +703,7 @@ const Page = () => {
               )}
 
               {params.row.type == 'Document' && (
-                <a
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => {
-                    // Open document in new tab with download URL
-                    const downloadUrl = params.row.downloadUrl || params.row.galleryImg;
-                    if (downloadUrl) {
-                      window.open(downloadUrl, '_blank');
-                    }
-                  }}
-                >
+                <a style={{ cursor: 'pointer' }}>
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
                       <img style={{ maxHeight: '40px' }} src={params.row.img} />
@@ -902,7 +906,7 @@ const Page = () => {
               aria-label='project-menu'
               sx={{ width: '34px' }}
               onClick={e => {
-                handleProjectBtn(e, params.row.id);
+                handleProjectBtn(e, params.row.apiId);
               }}
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
@@ -1007,10 +1011,10 @@ const Page = () => {
 
   const [cardanchorEl, setCardAnchorEl] = React.useState<null | HTMLElement>(null);
   const cardMenuOpen = Boolean(cardanchorEl);
-  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, itemId?: number) => {
+  const cardMenuClick = (event: React.MouseEvent<HTMLButtonElement>, itemApiId?: string) => {
     setCardAnchorEl(event.currentTarget);
-    if (itemId) {
-      setSelectedFileIdForDeletion(String(itemId));
+    if (itemApiId) {
+      setSelectedFileIdForDeletion(String(itemApiId));
     }
   };
   const cardMenuClose = () => {
@@ -1063,26 +1067,33 @@ const Page = () => {
   // Grid View Search Filter Start
 
   const queryRef = useRef<HTMLInputElement | null>(null);
-
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchInputValue, setSearchInputValue] = useState('');
 
   // this function handle search change
   const handleSearchChange = (event: any) => {
-    setSearchTerm(event.target.value);
+    setSearchInputValue(event.target.value);
   };
 
-  // const cardFilteredItems =
-  //   selectedChip === 'All'
-  //     ? DocRows.filter((item) => item.title.toLowerCase().includes(searchTerm.toLowerCase()))
-  //     : DocRows.filter(
-  //         (item) =>
-  //           item.type === selectedChip &&
-  //           item.title.toLowerCase().includes(searchTerm.toLowerCase())
-  //       );
+  // Handle Enter key press to submit search
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      setSearchQuery(searchInputValue);
+      setCurrentPage(1); // Reset to first page when searching
+    }
+  };
+
+  // Clear search
+  const handleClearSearch = () => {
+    setSearchInputValue('');
+    setSearchQuery('');
+    setCurrentPage(1);
+  };
+
   const cardFilteredItems =
     selectedChip === 'All'
-      ? customFilteredRows.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()))
-      : customFilteredRows.filter(item => item.type === selectedChip && item.title.toLowerCase().includes(searchTerm.toLowerCase()));
+      ? customFilteredRows.filter(item => item.title.toLowerCase().includes(searchQuery.toLowerCase()))
+      : customFilteredRows.filter(item => item.type === selectedChip && item.title.toLowerCase().includes(searchQuery.toLowerCase()));
 
   // Grid View Search Filter End
 
@@ -1383,6 +1394,15 @@ const Page = () => {
                   RowSelectionModel: rowSelectionModel.length > 0,
                   showEllipsisMenuButton: false,
                   showEllipsisButton: false,
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search',
+                  searchValue: searchInputValue,
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: (searchValue: string) => {
+                    setSearchQuery(searchValue);
+                    setSearchInputValue(searchValue);
+                    setCurrentPage(1);
+                  },
                   menuItems: [
                     {
                       text: 'Change Status',
@@ -1518,10 +1538,10 @@ const Page = () => {
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=''
                         fullWidth
                         inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
                         onChange={handleSearchChange}
+                        onKeyDown={handleSearchKeyDown}
                         placeholder='Search'
                         startAdornment={
                           <InputAdornment position='start'>
@@ -1530,10 +1550,10 @@ const Page = () => {
                         }
                         endAdornment={
                           <InputAdornment position='end'>
-                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
+                            {searchInputValue && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={handleClearSearch} />}
                           </InputAdornment>
                         }
-                        value={searchTerm}
+                        value={searchInputValue}
                       />
                       {/* <Button
                         variant="text"
@@ -1706,7 +1726,7 @@ const Page = () => {
                           time={data.time}
                           size={data.size}
                           tooltip={data.title + ' | ' + data.field}
-                          onMenuClick={e => cardMenuClick(e, data.id)}
+                          onMenuClick={e => cardMenuClick(e, data.apiId)}
                           onImageClick={() => {
                             const galleryIndex = getGalleryIndex(data.id);
                             if (galleryIndex !== -1) {
@@ -1714,13 +1734,13 @@ const Page = () => {
                               lightGallery.current?.openGallery(galleryIndex);
                             } else {
                               // File not in gallery (PDF/SVG), open in new tab with proxy URL
-                              const downloadUrl = data.galleryImg || data.downloadUrl;
+                              const downloadUrl = data.downloadUrl || data.galleryImg;
                               if (downloadUrl) {
                                 window.open(downloadUrl, '_blank');
                               }
                             }
                           }}
-                          onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
+                          onLinkClick={data.type !== 'Image' ? data.downloadUrl : ''}
                           onCheckClick={() => handleCheckClick(data.id)}
                           selected={selectedGalleryItems.includes(data.id)}
                         />
@@ -1738,7 +1758,7 @@ const Page = () => {
               }}
             >
               {/* Show different messages based on whether it's filtered or no data at all */}
-              {searchTerm || selectedChip !== 'All' || appliedFilterCount > 0 ? (
+              {searchQuery || selectedChip !== 'All' || appliedFilterCount > 0 ? (
                 <CustomNoRowsOverlay text='Sorry, no results found' description='Try modifying your filters to find what you are looking for.' />
               ) : (
                 <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />

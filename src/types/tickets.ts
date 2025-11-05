@@ -844,6 +844,7 @@ export interface GetTicketMediaGridRequest {
   sortModel?: SortModel[];
   page?: number;
   pageSize?: number;
+  globalSearch?: string;
 }
 
 /**
