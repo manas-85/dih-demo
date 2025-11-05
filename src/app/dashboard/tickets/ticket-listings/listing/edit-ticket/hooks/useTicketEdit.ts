@@ -290,7 +290,10 @@ export const useTicketEdit = (
   ): AssigneeOption[] {
     const ticketAssigneeField = ticketFieldResponses.find((fr: Record<string, unknown>) => {
       const defaultFieldId = fr.defaultFieldId as string | undefined;
-      return defaultFieldId?.includes(DefaultFieldIds.AssignedTo);
+      // Fallback to name-based detection when defaultFieldId is missing from API
+      const fieldName = (fr.fieldName as string | undefined) || (fr.displayName as string | undefined) || '';
+      const isAssigneeByName = fieldName.trim().toLowerCase() === 'assignee';
+      return defaultFieldId?.includes(DefaultFieldIds.AssignedTo) || isAssigneeByName;
     });
 
     if (!ticketAssigneeField || !('dropdownSelections' in ticketAssigneeField)) {
