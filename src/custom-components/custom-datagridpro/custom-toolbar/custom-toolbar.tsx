@@ -83,6 +83,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   onInviteButtonClick?: () => void;
   showSearchBar?: boolean;
   searchPlaceholder?: string;
+  searchValue?: string;
   enableRealTimeFiltering?: boolean;
   onSearchSubmit?: (searchValue: string) => void;
   toolbarSwitchView?: React.ReactElement<any> | React.ReactNode;
@@ -227,6 +228,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   onInviteButtonClick,
   showSearchBar = true,
   searchPlaceholder = 'Search',
+  searchValue: controlledSearchValue,
   enableRealTimeFiltering = true,
   onSearchSubmit,
   toolbarSwitchView,
@@ -344,6 +346,13 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
+
+  // Sync internal state with controlled value
+  useEffect(() => {
+    if (controlledSearchValue !== undefined) {
+      setSearchValue(controlledSearchValue);
+    }
+  }, [controlledSearchValue]);
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);

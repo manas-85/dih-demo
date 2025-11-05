@@ -195,27 +195,27 @@ export interface TicketCreationFormState {
   priority: string;
   isDescriptionValue: string;
   isMaxLength: number;
-  
+
   // Date fields
   isStartDate: Date | null;
   isEndDate: Date | null;
-  
+
   // Selection fields
   assigneeCount: AssigneeOption[];
   locationInputValue: string;
   selectedLocationRows: string[];
   selectedLocations: boolean;
-  
+
   // Dynamic field values
   dynamicFieldValues: Record<string, any>;
-  
+
   // File handling
   files: any[]; // File[] from file-dropzone component
   uploadedFiles?: any[]; // UploadFileResponse[] from storage API (matches page.tsx pattern)
   isUploadDocumentComplete: boolean;
   progress: number;
   showProgress: boolean;
-  
+
   // Loading states
   buttonLoading: boolean;
   ticketTypesLoading: boolean;
@@ -224,7 +224,7 @@ export interface TicketCreationFormState {
   assigneesLoading: boolean;
   locationsLoading: boolean;
   prioritiesLoading: boolean;
-  
+
   // Options
   ticketTypes: TicketType[];
   ticketTypesApi: string[];
@@ -234,7 +234,7 @@ export interface TicketCreationFormState {
   locationOptions?: LocationOption[];
   priorities: string[];
   priorityOptions?: PriorityOption[];
-  
+
   // Configuration
   ticketTypeConfiguration: TicketTypeConfiguration | null;
 }
@@ -380,6 +380,7 @@ export interface CreateTicketDropdownSelection {
  * Media file payload for ticket creation/update
  */
 export interface MediaFilePayload {
+  id:string;
   fileName: string;
   fileUrl: string;
   objectName?: string;
@@ -453,35 +454,35 @@ export type ApiTicketResponse = Partial<TicketDetailsResponse> & {
   fieldResponse?: FieldResponse[];
   ticketFieldResponses?: FieldResponse[];
   FieldResponses?: FieldResponse[];
-  
+
   // Configuration field variations
   configuredFields?: ConfiguredField[];
   ticketTypeConfiguration?: { configuredFields?: ConfiguredField[] };
   ConfiguredFields?: ConfiguredField[];
-  
+
   // Priority variations
   priority?: string | { name?: string; priorityName?: string };
   priorityName?: string;
   priorityId?: string | number;
   currentStatus?: { priority?: string | { name?: string } };
-  
+
   // Ticket type variations
   ticketType?: { id?: string; name?: string };
   typeName?: string;
   typeId?: string;
-  
+
   // Workflow variations
   workflow?: { id?: string; name?: string };
   workflowName?: string;
   formConfiguration?: { name?: string };
   formConfigurationName?: string;
-  
+
   // Assignee variations
   assignees?: Array<{ id?: string; userId?: string; assigneeId?: string }>;
-  
+
   // Location variations
   locations?: Array<{ id?: string; locationId?: string; Id?: string; LocationId?: string }>;
-  
+
   // Root-level fields
   summary?: string;
   plannedDate?: string | Date;
@@ -744,7 +745,7 @@ export interface TicketSummaryResponse {
   updatedAt?: string;
   updatedBy?: string;
   updatedByFullName?: string;
-
+  allowTicketLinking?: boolean;
   assignedLocations?: AssignedLocation[];
   assignedUsers?: AssignedUser[];
 }
@@ -813,4 +814,124 @@ export interface ExportTicketHistoryRequest {
   searchTerm?: string;
   categoryFilter?: string;
   timezoneOffsetMinutes?: number;
+}
+
+/**
+ * Ticket media file information from the media grid API
+ */
+export interface TicketMediaFile {
+  id: string;
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  formattedSize: string;
+  objectName: string;
+  previewUrl: string;
+  downloadUrl: string;
+  fieldName: string;
+  fileTypeDisplay: string;
+  fileType: string;
+  ticketId: string;
+  uploadedBy: string;
+  uploadedByName: string;
+  createdAt: string;
+}
+
+/**
+ * Request payload for fetching ticket media grid data
+ */
+export interface GetTicketMediaGridRequest {
+  filterModel?: FilterModel;
+  sortModel?: SortModel[];
+  page?: number;
+  pageSize?: number;
+  globalSearch?: string;
+}
+
+/**
+ * Response type for ticket media grid
+ */
+export interface GetTicketMediaGridResponse {
+  data: TicketMediaFile[];
+  totalRecords: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/**
+ * Filter option value for SingleSelect fields
+ */
+export interface TicketMediaFilterOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Field configuration for ticket media grid filter options
+ */
+export interface TicketMediaFieldConfig {
+  field: string;
+  displayName: string;
+  dataType: string;
+  sortable: boolean;
+  filterable: boolean;
+  isSearchable?: boolean;
+  operators: string[];
+  options?: TicketMediaFilterOption[];
+}
+
+/**
+ * Response type for ticket media grid filter options
+ */
+export interface GetTicketMediaFilterOptionsResponse {
+  fields: TicketMediaFieldConfig[];
+}
+
+/**
+ * Filter value item with count
+ */
+export interface TicketMediaFilterValue {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/**
+ * Request parameters for getting ticket media filter values
+ */
+export interface GetTicketMediaFilterValuesRequest {
+  search?: string;
+  limit?: number;
+}
+
+/**
+ * Response type for ticket media grid filter values
+ */
+export interface GetTicketMediaFilterValuesResponse {
+  field: string;
+  values: TicketMediaFilterValue[];
+  totalCount: number;
+}
+
+export interface MediaDownloadResponseDTO {
+  fileStream?: string;
+  contentType?: string;
+  fileDownloadName?: string;
+  lastModified?: string;
+  entityTag?: EntityTag;
+  enableRangeProcessing?: boolean;
+}
+
+export interface EntityTag {
+  tag?: Tag;
+  isWeak?: boolean;
+}
+
+export interface Tag {
+  buffer?: string;
+  offset?: number;
+  length?: number;
+  value?: string;
+  hasValue?: boolean;
 }
