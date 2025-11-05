@@ -222,8 +222,10 @@ const Page = () => {
         img: iconPath, // Icon based on file type
         type: item.fileTypeDisplay, // Document, Image, Video
         field: item.fieldName,
+        fieldName: item.fieldName,
         uploaded: item.uploadedByName,
-
+        uploadedByName: item.uploadedByName,
+        createdAt: new Date(item.createdAt),
         date: new Date(item.createdAt),
         time: new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
         size: item.fileSizeBytes,
@@ -244,9 +246,6 @@ const Page = () => {
     return dataSource.filter(row => {
       let matches = true;
 
-      // if (appliedFilters?.title?.length > 0) {
-      //   matches = matches && appliedFilters.title.some((title) => row.title === title);
-      // }
       if (appliedFilters?.uploadedBy?.length > 0) {
         matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
       }
@@ -774,7 +773,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'field',
+      field: 'fieldName',
       headerName: 'Field',
       minWidth: 100,
       flex: 0.2,
@@ -800,14 +799,14 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box>
-              <Tooltip title={params.value}>{params.value}</Tooltip>
+              <Tooltip title={params.row.fieldName}>{params.row.fieldName}</Tooltip>
             </Box>
           )}
         </>
       ),
     },
     {
-      field: 'uploaded',
+      field: 'uploadedByName',
       headerName: 'Uploaded By',
       minWidth: 100,
       flex: 0.2,
@@ -851,12 +850,13 @@ const Page = () => {
       ),
     },
     {
-      field: 'date',
+      field: 'createdAt',
       headerName: 'Upload Date & Time',
       minWidth: 100,
       flex: 0.2,
       display: 'flex',
       filterable: true,
+      type: 'dateTime',
       sortable: true,
       renderHeader: () => {
         return (
@@ -977,9 +977,16 @@ const Page = () => {
   const documentDocs = dataSource.filter(doc => doc.type === 'Document');
   const videosDocs = dataSource.filter(doc => doc.type === 'Videos' || doc.type === 'Video');
 
-  function stringAvatar(name: string) {
+  function stringAvatar(name: string | undefined | null) {
+    if (!name) {
+      return {
+        children: '??',
+      };
+    }
+    const words = name.split(' ');
+    const initialsArray = words.map(word => word?.charAt(0)).filter(Boolean);
     return {
-      children: `${name.split(' ')[0][0]}${name.split(' ')[1][0]}`,
+      children: initialsArray.join('').substring(0, 2) || '??',
     };
   }
 
@@ -1334,6 +1341,7 @@ const Page = () => {
       </Box> */}
       {!switchView ? (
         <Card>
+          {/* {JSON.stringify(filteredData)} */}
           <div style={{ height: 'calc(100vh - 180px)' }}>
             <StyledDataGrid
               loading={isLoadingMedia}
@@ -1379,15 +1387,13 @@ const Page = () => {
                   placement: 'bottom-end',
                 },
                 toolbar: {
-                  //setFilterButtonEl,
+                  setFilterButtonEl,
                   setColumnsButtonEl,
                   setFilterActive,
                   loadingState: loading,
                   showCreateButton: false,
-                  showFilterButton: false,
-                  showCustomFilterButton: false,
-                  appliedFilterCount, // Use memoized filter count here
-                  resetFilters,
+                  showFilterButton: true, // Enable MUI built-in column filters
+                  showCustomFilterButton: false, // Hide custom advanced filters button
                   buttonText: 'Create Folder',
                   onCreateButtonClick: createFolderDrawerOpen,
                   showCustomMenuButton: false,
