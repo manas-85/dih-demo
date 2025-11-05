@@ -67,7 +67,11 @@ import 'lightgallery/css/lg-thumbnail.css';
 // import plugins if you need
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
-import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import {
+  AvatarBackgroundColor,
+  getColorByIndex,
+  getLighterColorByIndex,
+} from 'src/custom-components/avatar-background-color/avatarBgColor';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { dataGridStylesMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
@@ -353,6 +357,7 @@ const Page = () => {
       // Find the file in transformed data
       const item = transformedMediaData.find(item => String(item.apiId) === String(fileId));
 
+      debugger;
       if (!item) {
         showSnackbar('error', 'File not found');
         return;
@@ -382,7 +387,7 @@ const Page = () => {
         showSnackbar('error', 'Failed to download file');
       }
     },
-    [transformedMediaData, showSnackbar]
+    [transformedMediaData, showSnackbar],
   );
 
   // Function to download selected files as ZIP
@@ -560,7 +565,7 @@ const Page = () => {
           callbackRef.current(...args);
         }, delay);
       },
-      [delay]
+      [delay],
     );
 
     useEffect(() => {
@@ -594,7 +599,7 @@ const Page = () => {
         }
       }
     },
-    [debouncedFilterChange, filterModel]
+    [debouncedFilterChange, filterModel],
   );
 
   // Handle pagination model changes
@@ -655,9 +660,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
+              <Skeleton animation="wave" variant="rounded" width={150} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Title
               </Typography>
             )}
@@ -667,7 +672,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={150} height={40} />
+            <Skeleton animation="wave" variant="rounded" width={150} height={40} />
           ) : (
             <Box
               sx={{
@@ -683,17 +688,17 @@ const Page = () => {
             >
               {params.row.type == 'Folder' && (
                 <NextLink href={paths.dashboard.tickets.media.ticketDocuments}>
-                  <Stack alignItems='center' direction='row' spacing={2}>
+                  <Stack alignItems="center" direction="row" spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
                       <img style={{ maxHeight: '40px' }} src={params.row.img} />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
+                        <Typography noWrap variant="subtitle2">
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
+                      <Typography color="text.secondary" noWrap variant="body2">
                         {params.row.formattedSize || params.row.size + ' MB'} • {params.row.items} items
                       </Typography>
                     </div>
@@ -702,18 +707,23 @@ const Page = () => {
               )}
 
               {params.row.type == 'Document' && (
-                <a style={{ cursor: 'pointer' }}>
-                  <Stack alignItems='center' direction='row' spacing={2}>
+                <a
+                  onClick={() => {
+
+                    handleDownloadSingleFile(params.row.apiId);
+                  }}
+                  style={{ cursor: 'pointer' }}>
+                  <Stack alignItems="center" direction="row" spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
                       <img style={{ maxHeight: '40px' }} src={params.row.img} />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
+                        <Typography noWrap variant="subtitle2">
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
+                      <Typography color="text.secondary" noWrap variant="body2">
                         {params.row.formattedSize || '--'}
                       </Typography>
                     </div>
@@ -731,7 +741,7 @@ const Page = () => {
                     }
                   }}
                 >
-                  <Stack alignItems='center' direction='row' spacing={2}>
+                  <Stack alignItems="center" direction="row" spacing={2}>
                     <Box
                       sx={{
                         minWidth: '40px',
@@ -751,16 +761,16 @@ const Page = () => {
                           justifyItems: 'center',
                         }}
                       >
-                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Centered Image' />
+                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt="Centered Image" />
                       </Stack>
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography noWrap variant='subtitle2'>
+                        <Typography noWrap variant="subtitle2">
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
+                      <Typography color="text.secondary" noWrap variant="body2">
                         {params.row.formattedSize || '--'}
                       </Typography>
                     </div>
@@ -784,9 +794,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
+              <Skeleton animation="wave" variant="rounded" width={150} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Field
               </Typography>
             )}
@@ -796,7 +806,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={150} />
+            <Skeleton animation="wave" variant="rounded" width={150} />
           ) : (
             <Box>
               <Tooltip title={params.row.fieldName}>{params.row.fieldName}</Tooltip>
@@ -817,9 +827,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
+              <Skeleton animation="wave" variant="rounded" width={100} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Uploaded By
               </Typography>
             )}
@@ -829,10 +839,10 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={100} />
+            <Skeleton animation="wave" variant="rounded" width={100} />
           ) : (
             <Box>
-              <Stack direction='row' gap={0.5} alignItems='center'>
+              <Stack direction="row" gap={0.5} alignItems="center">
                 <Avatar
                   sx={{
                     width: '25px',
@@ -862,9 +872,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={150} />
+              <Skeleton animation="wave" variant="rounded" width={150} />
             ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
+              <Typography variant="subtitle2" fontWeight={600}>
                 Upload Date & Time
               </Typography>
             )}
@@ -874,7 +884,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={150} />
+            <Skeleton animation="wave" variant="rounded" width={150} />
           ) : (
             <Box>
               {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
@@ -900,16 +910,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={30} height={30} />
+            <Skeleton animation="wave" variant="rounded" width={30} height={30} />
           ) : (
             <IconButton
-              aria-label='project-menu'
+              aria-label="project-menu"
               sx={{ width: '34px' }}
               onClick={e => {
                 handleProjectBtn(e, params.row.apiId);
               }}
             >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
             </IconButton>
           )}
         </>
@@ -1161,14 +1171,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack direction='row' alignItems='center' gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
-                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.index} variant='h2'>
+              <Stack direction="row" alignItems="center" gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
+                  <Link color="text.primary" component={RouterLink} href={paths.dashboard.tickets.index} variant="h2">
                     Tickets
                   </Link>
                   <Link
-                    color='text.primary'
-                    variant='h2'
+                    color="text.primary"
+                    variant="h2"
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -1182,21 +1192,25 @@ const Page = () => {
             </>
           }
           showProjectInfo={false}
-        />
+        />,
       );
     }
   }, [isMounted, setComponent]);
+
+  async function handleCustomClick(id: string) {
+    await handleDownloadSingleFile(id);
+  }
 
   return (
     <>
       <Grid container>
         <Grid lg={12}>
-          <Stack direction='row' spacing={1.5} mb={2}>
+          <Stack direction="row" spacing={1.5} mb={2}>
             {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={40} height={32} />
+              <Skeleton animation="wave" variant="rounded" width={40} height={32} />
             ) : (
               <Chip
-                label='All'
+                label="All"
                 style={{
                   backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
                   color: selectedChip === 'All' ? 'white' : '',
@@ -1209,11 +1223,11 @@ const Page = () => {
             {documentDocs.length > 0 && (
               <>
                 {loading ? (
-                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                  <Skeleton animation="wave" variant="rounded" width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={documentDocs.length} color='primary'>
+                  <Badge badgeContent={documentDocs.length} color="primary">
                     <Chip
-                      label='Documents'
+                      label="Documents"
                       style={{
                         backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
                         color: selectedChip === 'Document' ? 'white' : '',
@@ -1229,11 +1243,11 @@ const Page = () => {
             {imageDocs.length > 0 && (
               <>
                 {loading ? (
-                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                  <Skeleton animation="wave" variant="rounded" width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={imageDocs.length} color='primary'>
+                  <Badge badgeContent={imageDocs.length} color="primary">
                     <Chip
-                      label='Images'
+                      label="Images"
                       style={{
                         backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
                         color: selectedChip === 'Image' ? 'white' : '',
@@ -1249,11 +1263,11 @@ const Page = () => {
             {videosDocs.length > 0 && (
               <>
                 {loading ? (
-                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
+                  <Skeleton animation="wave" variant="rounded" width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={videosDocs.length} color='primary'>
+                  <Badge badgeContent={videosDocs.length} color="primary">
                     <Chip
-                      label='Videos'
+                      label="Videos"
                       style={{
                         backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
                         color: selectedChip === 'Video' ? 'white' : '',
@@ -1274,14 +1288,14 @@ const Page = () => {
       {mediaError && (
         <Box sx={{ mb: 2 }}>
           <Card sx={{ p: 2, backgroundColor: 'error.lightest', borderLeft: '4px solid', borderColor: 'error.main' }}>
-            <Stack direction='row' alignItems='center' spacing={2}>
-              <Typography variant='body2' color='error.main'>
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Typography variant="body2" color="error.main">
                 {mediaError}
               </Typography>
               <Button
-                size='small'
-                variant='outlined'
-                color='error'
+                size="small"
+                variant="outlined"
+                color="error"
                 onClick={() => {
                   setMediaError(null);
                   // Retry fetching
@@ -1351,14 +1365,14 @@ const Page = () => {
               onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
               pagination={showPagination}
-              paginationMode='server'
+              paginationMode="server"
               paginationModel={paginationModel}
               onPaginationModelChange={handlePaginationModelChange}
               rowCount={totalRecords}
-              sortingMode='server'
+              sortingMode="server"
               sortModel={sortModel}
               onSortModelChange={handleSortModelChange}
-              filterMode='server'
+              filterMode="server"
               filterModel={filterModelApi}
               onFilterModelChange={onFilterChange}
               initialState={{
@@ -1472,7 +1486,7 @@ const Page = () => {
                               setSwitchView(false);
                             }}
                           >
-                            <SvgIcon fontSize='small'>
+                            <SvgIcon fontSize="small">
                               <FontAwesomeIcon icon={faList} />
                             </SvgIcon>
                           </IconButton>
@@ -1490,7 +1504,7 @@ const Page = () => {
                             }}
                             onClick={() => handleGridClick()}
                           >
-                            <SvgIcon fontSize='small'>
+                            <SvgIcon fontSize="small">
                               <FontAwesomeIcon icon={faGrid} />
                             </SvgIcon>
                           </IconButton>
@@ -1527,17 +1541,18 @@ const Page = () => {
             }}
           >
             <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
-              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
+              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }}
+                     flexWrap="wrap" spacing={2}>
                 {loading ? (
-                  <Skeleton animation='wave' variant='rounded' width={285} height={40} />
+                  <Skeleton animation="wave" variant="rounded" width={285} height={40} />
                 ) : (
                   <Box
-                    component='form'
+                    component="form"
                     sx={{
                       borderRadius: '8px',
                     }}
                   >
-                    <Stack direction='row' alignItems='center' gap={2}>
+                    <Stack direction="row" alignItems="center" gap={2}>
                       <OutlinedInput
                         sx={{
                           width: '100%',
@@ -1548,15 +1563,16 @@ const Page = () => {
                         inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
                         onChange={handleSearchChange}
                         onKeyDown={handleSearchKeyDown}
-                        placeholder='Search'
+                        placeholder="Search"
                         startAdornment={
-                          <InputAdornment position='start'>
-                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
+                          <InputAdornment position="start">
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color="palette.neutral[500]" />
                           </InputAdornment>
                         }
                         endAdornment={
-                          <InputAdornment position='end'>
-                            {searchInputValue && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={handleClearSearch} />}
+                          <InputAdornment position="end">
+                            {searchInputValue && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }}
+                                                                  onClick={handleClearSearch} />}
                           </InputAdornment>
                         }
                         value={searchInputValue}
@@ -1577,11 +1593,11 @@ const Page = () => {
                       </Button> */}
                       {selectedGalleryItems.length > 0 && (
                         <>
-                          <Stack direction='row' alignItems='center' gap={2} sx={{ width: '100%' }}>
-                            <Button variant='outlined' onClick={handleSelectAll}>
+                          <Stack direction="row" alignItems="center" gap={2} sx={{ width: '100%' }}>
+                            <Button variant="outlined" onClick={handleSelectAll}>
                               Select All
                             </Button>
-                            <Button variant='outlined' onClick={handleUnselectAll}>
+                            <Button variant="outlined" onClick={handleUnselectAll}>
                               Unselect All
                             </Button>
                           </Stack>
@@ -1593,7 +1609,7 @@ const Page = () => {
                 {galleryViewCheck && selectedGalleryItems.length > 0 && (
                   <>
                     {loading ? (
-                      <Skeleton animation='wave' variant='rounded' width={40} height={40} />
+                      <Skeleton animation="wave" variant="rounded" width={40} height={40} />
                     ) : (
                       <IconButton
                         sx={{
@@ -1603,11 +1619,11 @@ const Page = () => {
                           setFolderDialogOpen(true);
                         }}
                       >
-                        <FontAwesomeIcon icon={faTrash} fontSize='18px' />
+                        <FontAwesomeIcon icon={faTrash} fontSize="18px" />
                       </IconButton>
                     )}
                     {loading ? (
-                      <Skeleton animation='wave' variant='rounded' width={40} height={40} />
+                      <Skeleton animation="wave" variant="rounded" width={40} height={40} />
                     ) : (
                       <IconButton
                         sx={{
@@ -1617,7 +1633,7 @@ const Page = () => {
                           handleBulkDownload();
                         }}
                       >
-                        <FontAwesomeIcon icon={faArrowDownToLine} fontSize='18px' />
+                        <FontAwesomeIcon icon={faArrowDownToLine} fontSize="18px" />
                       </IconButton>
                     )}
                   </>
@@ -1666,7 +1682,7 @@ const Page = () => {
                       setSwitchView(false);
                     }}
                   >
-                    <SvgIcon fontSize='small'>
+                    <SvgIcon fontSize="small">
                       <FontAwesomeIcon icon={faList} />
                     </SvgIcon>
                   </IconButton>
@@ -1689,7 +1705,7 @@ const Page = () => {
                       setSwitchView(true);
                     }}
                   >
-                    <SvgIcon fontSize='small'>
+                    <SvgIcon fontSize="small">
                       <FontAwesomeIcon icon={faGrid} />
                     </SvgIcon>
                   </IconButton>
@@ -1718,7 +1734,7 @@ const Page = () => {
                 {cardFilteredItems.map(data => (
                   <>
                     {loading || isLoadingMedia ? (
-                      <Skeleton animation='wave' variant='rounded' width={240} height={200} />
+                      <Skeleton animation="wave" variant="rounded" width={240} height={200} />
                     ) : (
                       <>
                         <GalleryCard
@@ -1746,7 +1762,8 @@ const Page = () => {
                               }
                             }
                           }}
-                          onLinkClick={data.type !== 'Image' ? data.downloadUrl : ''}
+                          onCustomClick={() => handleCustomClick(data.apiId as unknown as string)}
+                          
                           onCheckClick={() => handleCheckClick(data.id)}
                           selected={selectedGalleryItems.includes(data.id)}
                         />
@@ -1765,16 +1782,18 @@ const Page = () => {
             >
               {/* Show different messages based on whether it's filtered or no data at all */}
               {searchQuery || selectedChip !== 'All' || appliedFilterCount > 0 ? (
-                <CustomNoRowsOverlay text='Sorry, no results found' description='Try modifying your filters to find what you are looking for.' />
+                <CustomNoRowsOverlay text="Sorry, no results found"
+                                     description="Try modifying your filters to find what you are looking for." />
               ) : (
-                <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />
+                <CustomNoRowsOverlay text="No files available"
+                                     description="Files uploaded through the form fields will appear here automatically." />
               )}
             </Stack>
           )}
         </Card>
       )}
       <Menu
-        id='project-menu'
+        id="project-menu"
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -1804,7 +1823,8 @@ const Page = () => {
         </MenuItem> */}
       </Menu>
 
-      <Menu id='card-menu' aria-labelledby='card-menu' anchorEl={cardanchorEl} open={cardMenuOpen} onClose={cardMenuClose}>
+      <Menu id="card-menu" aria-labelledby="card-menu" anchorEl={cardanchorEl} open={cardMenuOpen}
+            onClose={cardMenuClose}>
         <MenuItem
           onClick={() => {
             cardMenuClose();
@@ -1828,7 +1848,7 @@ const Page = () => {
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#FF1100'
+        iconBackgroundColor="#FF1100"
         title={'Delete File?'}
         content={'Are you sure you want to delete the selected file?'}
         button1Text={'No'}
@@ -1846,7 +1866,7 @@ const Page = () => {
         isOpen={isFolderDialogOpen}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor='#FF1100'
+        iconBackgroundColor="#FF1100"
         title={'Delete Files(s)?'}
         content={'Are you sure you want to delete the selected files(s)?'}
         button1Text={'No'}
@@ -1868,7 +1888,7 @@ const Page = () => {
         drawerWidth={600}
         actionButton={
           <>
-            <Button onClick={uploadDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+            <Button onClick={uploadDrawerClose} variant="text" sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
@@ -1876,7 +1896,7 @@ const Page = () => {
                 showSnackbar('success', 'File(s) Uploaded Successfully');
                 uploadDrawerClose();
               }}
-              variant='contained'
+              variant="contained"
             >
               Save
             </Button>
@@ -1885,16 +1905,18 @@ const Page = () => {
         content={
           <>
             <Box pb={2}>
-              <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
-                <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.details.index} variant='body1'>
+              <Breadcrumbs separator={<NavigateNextIcon fontSize="small" />}>
+                <Link color="text.primary" component={RouterLink} href={paths.dashboard.tickets.details.index}
+                      variant="body1">
                   T00585
                 </Link>
-                <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.media.index} variant='body1'>
+                <Link color="text.primary" component={RouterLink} href={paths.dashboard.tickets.media.index}
+                      variant="body1">
                   Media
                 </Link>
                 <Link
-                  color='text.primary'
-                  variant='subtitle1'
+                  color="text.primary"
+                  variant="subtitle1"
                   sx={{
                     textDecoration: 'none !important',
                   }}
@@ -1905,7 +1927,7 @@ const Page = () => {
             </Box>
             <FileDropzone
               accept={{ 'image/*, document/*': [] }}
-              caption='(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)'
+              caption="(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)"
               files={files}
               onDrop={handleFilesDrop}
               onRemove={handleFileRemove}
@@ -1923,7 +1945,7 @@ const Page = () => {
         drawerWidth={600}
         actionButton={
           <>
-            <Button onClick={createFolderDrawerClose} variant='text' sx={{ color: 'inherit' }}>
+            <Button onClick={createFolderDrawerClose} variant="text" sx={{ color: 'inherit' }}>
               Cancel
             </Button>
             <Button
@@ -1931,7 +1953,7 @@ const Page = () => {
                 showSnackbar('success', 'Folder Created Successfully');
                 createFolderDrawerClose();
               }}
-              variant='contained'
+              variant="contained"
             >
               Create
             </Button>
@@ -1940,16 +1962,18 @@ const Page = () => {
         content={
           <>
             <Box pb={2}>
-              <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
-                <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.details.index} variant='body1'>
+              <Breadcrumbs separator={<NavigateNextIcon fontSize="small" />}>
+                <Link color="text.primary" component={RouterLink} href={paths.dashboard.tickets.details.index}
+                      variant="body1">
                   T00585
                 </Link>
-                <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.media.index} variant='body1'>
+                <Link color="text.primary" component={RouterLink} href={paths.dashboard.tickets.media.index}
+                      variant="body1">
                   Media
                 </Link>
                 <Link
-                  color='text.primary'
-                  variant='subtitle1'
+                  color="text.primary"
+                  variant="subtitle1"
                   sx={{
                     textDecoration: 'none !important',
                   }}
@@ -1960,8 +1984,8 @@ const Page = () => {
             </Box>
             <TextField
               fullWidth
-              label='Folder Name'
-              name='folderName'
+              label="Folder Name"
+              name="folderName"
               helperText="Please specify the name of the folder you'd like to create."
               required
               inputProps={{ maxLength: 20 }}
@@ -1986,7 +2010,8 @@ const Page = () => {
         appliedFilters={appliedFilters}
       />
 
-      <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl}></LightGallery>
+      <LightGallery onInit={onInit} addClass="lightGallery-Wrapper" dynamic={true} plugins={[lgZoom, lgThumbnail]}
+                    dynamicEl={dynamicEl}></LightGallery>
     </>
   );
 };
