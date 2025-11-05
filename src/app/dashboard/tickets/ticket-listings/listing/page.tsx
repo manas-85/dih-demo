@@ -415,7 +415,7 @@ const Page = () => {
   const [buttonLoading, setButtonLoading] = React.useState(false);
   // const [filterCategories, setFilterCategories] = useState<FilterCategoryMapping[]>([]);
   const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
-  const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>([]);
+  const [ticketTypes, setTicketTypes] = useState<TicketTypeDto[]>(null);
   const [isLoadingTicketTypes, setIsLoadingTicketTypes] = useState<boolean>(true);
 
   // Server-side state variables
@@ -859,7 +859,6 @@ const Page = () => {
         setTotalPages(response.totalPages || 0);
         setCurrentPage(response.page || 1);
         setPageSize(response.pageSize || 100);
-        setIsLoadingTickets(false);
 
         const initialColors = response.data.map((row, index) => ({
           id: row.id,
@@ -867,6 +866,7 @@ const Page = () => {
           lighterColor: getLighterColorByIndex(index),
         }));
         setAvatarBackgroundColors(initialColors);
+        setIsLoadingTickets(false);
       }
     } catch (error: any) {
       // Don't show error or update loading state if request was cancelled
@@ -2916,7 +2916,7 @@ const Page = () => {
   // Fetch tickets data when page, pageSize, sortModel, or filterModel changes
   useEffect(() => {
     // Only fetch if ticket types have been loaded
-    if (!isLoadingTicketTypes && ticketTypes.length > 0) {
+    if (!isLoadingTicketTypes && ticketTypes?.length > 0) {
       initializeData();
     }
 
@@ -2926,7 +2926,7 @@ const Page = () => {
         abortControllerRef.current.abort();
       }
     };
-  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, isLoadingTicketTypes, ticketTypes.length]);
+  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, isLoadingTicketTypes, ticketTypes?.length]);
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
@@ -3126,7 +3126,7 @@ const Page = () => {
             <LinearProgress sx={{ width: '200px' }} />
           </Box>
         </Card>
-      ) : ticketTypes.length === 0 ? (
+      ) : ticketTypes?.length === 0 ? (
         // Empty state when no ticket types exist
         <Card>
           <Box
@@ -3167,7 +3167,12 @@ const Page = () => {
             </Button>
           </Box>
         </Card>
-      ) : ticketTypes.length > 0 && !isLoadingTickets && ticketsData.length === 0 && !searchQuery && filterModel.items.length === 0 ? (
+      ) : ticketTypes?.length > 0 &&
+        !isLoadingTickets &&
+        ticketsData?.length === 0 &&
+        !searchQuery &&
+        filterModel.items.length === 0 &&
+        isLoadingTickets == false ? (
         // Empty state when ticket types exist but no tickets have been created (and no active filters/search)
         <Card>
           <Box
