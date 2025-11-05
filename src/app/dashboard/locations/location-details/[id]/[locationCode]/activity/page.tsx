@@ -19,7 +19,8 @@ import { UiContextType } from 'src/providers/ui';
 import Link from '@mui/material/Link';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { generateAvatarColorsFromUsernames } from '@/lib/utils/avatar-utils';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
@@ -30,7 +31,6 @@ import {
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { ActivityRowsData } from 'src/app/dashboard/locations/table-data/activity-log';
 import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import BannerComponent from 'src/components/bannercomponent/banner-component';
@@ -65,7 +65,7 @@ const Page = () => {
   const [anchorProjectBtn, setAnchorProjectBtn] = React.useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const storedTimeFormat = localStorage.getItem('timeFormat') || 'USA (HH:MM AM/PM)'; // Default to 'HH:MM XM' if null
 
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
@@ -407,7 +407,7 @@ const Page = () => {
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.value)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -602,12 +602,22 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const initialColors = ActivityRowsData.map((row, index) => ({
-      id: row.id,
-      color: getColorByIndex(index),
-      lighterColor: getLighterColorByIndex(index),
-    }));
-    setAvatarBackgroundColors(initialColors);
+    if (!transformedRows || transformedRows.length === 0) return;
+
+    // Get unique usernames and generate colors for each
+    const uniqueUsernames = new Set<string>();
+    transformedRows.forEach((row) => {
+      if (row.createdBy) {
+        uniqueUsernames.add(row.createdBy);
+      }
+    });
+
+    // Generate colors for each unique username using the utility function
+    const usernameColors = generateAvatarColorsFromUsernames(Array.from(uniqueUsernames));
+    setAvatarBackgroundColors(usernameColors);
+  }, [transformedRows]);
+
+  useEffect(() => {
     if (isMounted()) {
       setComponent(
         <NavInfo

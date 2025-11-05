@@ -17,7 +17,8 @@ import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from '@/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from '@/custom-components/custom-datagridpro/dataGridStyles';
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid, stringAvatar } from '@/custom-components/reusable-functions/functions';
-import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from '@/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor } from '@/custom-components/avatar-background-color/avatarBgColor';
+import { generateAvatarColorsFromUsernames } from '@/lib/utils/avatar-utils';
 import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import { paths } from '@/paths';
@@ -473,7 +474,7 @@ const Page = () => {
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.value)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -580,12 +581,19 @@ const Page = () => {
   }, [density]);
 
   useEffect(() => {
-    const initialColors = ticketTypes.map((ticketType, index) => ({
-      id: parseInt(ticketType.id.replace(/\D/g, '')) || index, // Convert string ID to number or use index
-      color: getColorByIndex(index),
-      lighterColor: getLighterColorByIndex(index),
-    }));
-    setAvatarBackgroundColors(initialColors);
+    if (!ticketTypes || ticketTypes.length === 0) return;
+
+    // Get unique usernames and generate colors for each
+    const uniqueUsernames = new Set<string>();
+    ticketTypes.forEach((ticketType) => {
+      if (ticketType.createdByFullName) {
+        uniqueUsernames.add(ticketType.createdByFullName);
+      }
+    });
+
+    // Generate colors for each unique username using the utility function
+    const usernameColors = generateAvatarColorsFromUsernames(Array.from(uniqueUsernames));
+    setAvatarBackgroundColors(usernameColors);
   }, [ticketTypes]);
 
   return (
@@ -634,14 +642,6 @@ const Page = () => {
                   paginationModel: {
                     pageSize: 100,
                   },
-                },
-                sorting: {
-                  sortModel: [
-                    {
-                      field: 'LastUpdate',
-                      sort: 'desc',
-                    },
-                  ],
                 },
                 pinnedColumns: {
                   left: ['__check__', 'Template'],
