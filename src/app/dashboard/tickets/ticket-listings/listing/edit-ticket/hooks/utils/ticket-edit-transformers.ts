@@ -264,6 +264,15 @@ export function mapFieldValue(
     mapFieldByDefaultId(fieldResponse, configuredField.defaultFieldId, formState, assigneesOptions, locationsOptions, priorities);
     return;
   }
+  // Fallback: Some responses may miss defaultFieldId; detect by common display/name
+  const configuredName = (configuredField.displayName || configuredField.fieldName || '').trim().toLowerCase();
+  if (configuredName === 'assignee') {
+    const assignees = extractAssigneeValues(fieldResponse, assigneesOptions);
+    if (assignees.length > 0) {
+      formState.assigneeCount = assignees;
+      return;
+    }
+  }
   // Generic dynamic field: rely on DATA_TYPES via configuredField metadata
   const dataTypeName = configuredField.dataTypeName.toLowerCase();
   const value = extractGenericFieldValue(fieldResponse, configuredField, dataTypeName);
@@ -502,6 +511,13 @@ export function transformApiResponseToFormState(
     if (!configuredField) {
       if (defaultFieldId && !defaultFieldId.includes(DefaultFieldIds.Priority)) {
         mapFieldByDefaultId(fieldResponseObj, defaultFieldId, formState, assigneesOptions, locationsOptions, priorities);
+      } else {
+        // Fallback: detect assignee by field name when defaultFieldId is absent
+        const normalizedName = (displayName || fieldName || '').trim().toLowerCase();
+        if (normalizedName === 'assignee') {
+          const assignees = extractAssigneeValues(fieldResponseObj, assigneesOptions);
+          if (assignees.length > 0) formState.assigneeCount = assignees;
+        }
       }
       return;
     }
