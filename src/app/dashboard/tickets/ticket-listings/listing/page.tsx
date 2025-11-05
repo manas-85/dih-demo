@@ -129,8 +129,8 @@ import LoadingButton from '@mui/lab/LoadingButton';
 import { BulkCreationDrawer } from './tickets-bulk-creation/customBulkCreation';
 import { SelectMultipleLocationDrawer } from 'src/app/dashboard/tickets/tickets-select-multi-location-drawer/selectMultiLocationsDrawer';
 import { TaskRow } from './tickets-bulk-creation/customBulkCreation';
-import { TicketCreationDrawer } from './create-ticket';
-import { TicketEditDrawer } from './edit-ticket';
+import { TicketCreationDrawer } from './create-ticket/components/TicketCreationDrawer';
+import { TicketEditDrawer } from './edit-ticket/components/TicketEditDrawer';
 import { ticketsApi } from 'src/app/api/tickets';
 import { GetGridFilterOptionsResponse } from '@/types/tickets';
 import { ticketTypesApi, ticketTypesApi as ticketTypesAPIInstance } from 'src/app/api/ticket-types';
@@ -1774,88 +1774,6 @@ const Page = () => {
   const [priority, setPriority] = useState('');
   const [priorities, setPriorities] = useState<string[]>([]);
   const [prioritiesLoading, setPrioritiesLoading] = useState<boolean>(false);
-  const fetchAssignees = useCallback(async (search: string) => {
-    try {
-      setAssigneesLoading(true);
-      const { data } = await apiClient.get(`/api/v1/tickets/assignees`, {
-        params: { search: search || undefined, skip: 0, take: 10 },
-      });
-      const items = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.data)
-          ? data.data
-          : Array.isArray(data?.items)
-            ? data.items
-            : Array.isArray(data?.result)
-              ? data.result
-              : [];
-      const normalized = items
-        .map((u: any) => ({
-          id: u?.id ?? u?.userId ?? u?.ulid ?? u?.guid ?? '',
-          name: u?.fullName ?? u?.name ?? u?.displayName ?? u?.email ?? '',
-        }))
-        .filter((x: any) => x.id && x.name);
-      setAssigneesOptions(normalized);
-    } finally {
-      setAssigneesLoading(false);
-    }
-  }, []);
-
-  const fetchLocations = useCallback(async (search: string) => {
-    try {
-      setLocationsLoading(true);
-      const { data } = await apiClient.get(`/api/v1/tickets/locations`, {
-        params: { search: search || undefined, skip: 0, take: 10 },
-      });
-      const items = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.data)
-          ? data.data
-          : Array.isArray(data?.items)
-            ? data.items
-            : Array.isArray(data?.result)
-              ? data.result
-              : [];
-      const names = items
-        .map((l: any) => l?.name ?? l?.displayName ?? l?.locationId ?? l?.code ?? '')
-        .filter((n: any) => typeof n === 'string' && n.length > 0);
-      setLocationsOptions(names);
-    } finally {
-      setLocationsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchAssignees('');
-    fetchLocations('');
-  }, [fetchAssignees, fetchLocations]);
-
-  useEffect(() => {
-    setPrioritiesLoading(true);
-    apiClient
-      .get(`/api/v1/tickets/priorities`)
-      .then(({ data }) => {
-        const items = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.data)
-            ? data.data
-            : Array.isArray(data?.items)
-              ? data.items
-              : Array.isArray(data?.result)
-                ? data.result
-                : [];
-        const names = items
-          .map((p: any) => p?.name ?? p?.priorityName ?? (typeof p === 'string' ? p : ''))
-          .filter((n: any) => typeof n === 'string' && n.length > 0);
-        const finalNames = names.length > 0 ? names : ['Low', 'Medium', 'High', 'Critical'];
-        setPriorities(finalNames);
-        if (!priority && finalNames.length > 0) {
-          setPriority(finalNames[0]);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setPrioritiesLoading(false));
-  }, []);
 
   const handlePriority = (event: React.MouseEvent<HTMLElement>, newPriority: string) => {
     setPriority(newPriority);
@@ -1872,63 +1790,6 @@ const Page = () => {
   const [workflowLoading, setWorkflowLoading] = useState<boolean>(false);
   const [ticketTypeConfiguration, setTicketTypeConfiguration] = useState<any>(null);
   const [configurationLoading, setConfigurationLoading] = useState<boolean>(false);
-
-  const handleCreateTicket = React.useCallback(async () => {
-    try {
-      setButtonLoading(true);
-
-      const body: any = {
-        ticketTypeId: selectedTicketTypeId || undefined,
-        formConfigurationId: undefined,
-        summary: isDescriptionValue || '',
-        plannedDate: isStartDate ? new Date(isStartDate).toISOString() : null,
-        allowTicketLinking: false,
-        fieldResponses: [],
-        assigneeIds: Array.isArray(assigneeCount) ? assigneeCount.map((u: any) => u.id).filter(Boolean) : [],
-        locationIds: Array.isArray(selectedLocationRows) ? selectedLocationRows.filter(Boolean) : [],
-        mediaFiles: [],
-      };
-
-      await apiClient.post(`/api/v1/tickets`, body);
-      setSuccessDialogOpen(true);
-    } catch (err) {
-      showSnackbar('error', 'Failed to create ticket');
-    } finally {
-      setButtonLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setTicketTypesLoading(true);
-    apiClient
-      .get(`/api/v1/tickets/types`, {
-        signal: controller.signal,
-        timeout: 15000,
-      })
-      .then(({ data }) => {
-        const items = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.data)
-            ? data.data
-            : Array.isArray(data?.items)
-              ? data.items
-              : Array.isArray(data?.result)
-                ? data.result
-                : [];
-        const normalized = items
-          .map((i: any) => ({
-            id: i?.id ?? i?.ticketTypeId ?? i?.ulid ?? i?.guid ?? '',
-            name: i?.name ?? i?.typeName ?? i?.displayName ?? '',
-          }))
-          .filter((x: any) => x.id && x.name);
-        setTicketTypes(normalized);
-        setTicketTypesApi(normalized.map((x: any) => x.name));
-      })
-      .catch(() => {})
-      .finally(() => setTicketTypesLoading(false));
-    return () => controller.abort();
-  }, []);
 
   // Function to generate avatar initials
   const generateAvatarInitials = (name: any): string => {
@@ -3100,42 +2961,6 @@ const Page = () => {
       return () => clearInterval(uploadTimer);
     }
   }, [isRunning, isUploadDone, isImportDone, isValidateDone, isReviewDone]);
-
-  const handleTicketTypeChange = React.useCallback(
-    (_: React.SyntheticEvent, newValue: string | null) => {
-      const newTicketType = (newValue ?? '') as string;
-      setSelectedTicketType([newTicketType]);
-
-      const type = ticketTypes.find(t => t.name === newTicketType);
-      const typeId = type?.id || '';
-      setSelectedTicketTypeId(typeId);
-      setSelectedTicketForm(['']);
-      setWorkflowOptions([]);
-
-      if (!typeId) return;
-      setWorkflowLoading(true);
-      setConfigurationLoading(true);
-      apiClient
-        .get(`/api/v1/tickets/types/${typeId}/configuration`)
-        .then(({ data }) => {
-          const config = data?.data || data;
-          setTicketTypeConfiguration(config);
-
-          const workflows = (config?.availableWorkflows || config?.AvailableWorkflows || []) as any[];
-          const names = workflows
-            .filter(w => w && (w.isPublished === true || typeof w.isPublished === 'undefined'))
-            .map(w => w.formName || w.name || w.displayName || w.FormName)
-            .filter((n: any) => typeof n === 'string' && n.length > 0);
-          setWorkflowOptions(names);
-        })
-        .catch(() => {})
-        .finally(() => {
-          setWorkflowLoading(false);
-          setConfigurationLoading(false);
-        });
-    },
-    [ticketTypes]
-  );
 
   // Custom hook for ticket validation logic
   const useTicketValidation = () => {

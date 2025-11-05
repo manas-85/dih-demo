@@ -2691,6 +2691,7 @@ export const TemplateFieldsMulti = ({
                                 mx: 0,
                               },
                             },
+                            '& .SeverityPill': {backgroundColor: selectedChipView === view.value && 'rgba(255,255,255,0.3)', color: selectedChipView === view.value && 'common.white'},
                             borderColor: selectedChipView === view.value ? 'primary.main' : 'grey.300',
                             '&:hover': {
                               backgroundColor: selectedChipView === view.value ? 'primary.dark' : 'grey.100',

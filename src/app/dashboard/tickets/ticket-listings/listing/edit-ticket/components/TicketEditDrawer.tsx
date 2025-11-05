@@ -5,7 +5,7 @@ import { Scrollbar } from 'src/components/scrollbar';
 import { DynamicFieldRenderer } from '../../create-ticket/components/DynamicFieldRenderer';
 import { useTicketEdit } from '../hooks/useTicketEdit';
 import { getColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
-import { AssigneeOption } from '../../create-ticket/types/ticket-creation.types';
+import { AssigneeOption } from '@/types/tickets';
 
 interface TicketEditDrawerProps {
   isOpen: boolean;
@@ -33,7 +33,6 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
     handleFilesDrop,
     handleFileRemove,
     handleFilesRemoveAll,
-    startUploadProgress,
     handleUpdateTicket,
     fetchAssignees,
     fetchLocations,
@@ -50,26 +49,6 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
       return nameParts.map((part: string) => (part.trim() ? part[0].toUpperCase() : '')).join('');
     }
     return '';
-  };
-
-  // Map priority to color
-  const mapPriorityColor = (name: string): 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success' => {
-    switch (name.toLowerCase()) {
-      case 'critical':
-      case 'Critical':
-        return 'error';
-      case 'high':
-      case 'High':
-        return 'warning';
-      case 'medium':
-      case 'Medium':
-        return 'info';
-      case 'low':
-      case 'Low':
-        return 'success';
-      default:
-        return 'primary';
-    }
   };
 
   // Generate avatar background colors
@@ -133,40 +112,14 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
         onFilesDrop={handleFilesDrop}
         onFileRemove={handleFileRemove}
         onFilesRemoveAll={handleFilesRemoveAll}
-        onUploadStart={startUploadProgress}
+        onUploadStart={() => {}} // Files auto-upload via useEffect (matches page.tsx pattern)
         fetchLocations={fetchLocations}
         generateAvatarInitials={generateAvatarInitials}
-        mapPriorityColor={mapPriorityColor}
         avatarBackgroundColors={avatarBackgroundColors}
         updateFormState={updateFormState}
       />
     ));
   };
-
-  // Show loading state while fetching ticket data
-  if (isLoadingTicket) {
-    return (
-      <CustomDrawer
-        isOpen={isOpen}
-        onClose={onCloseByMistake}
-        title={'Tickets'}
-        subTitle={`Edit Ticket ${ticketNumber || ticketId || ''}`}
-        drawerWidth={'50vw'}
-        content={
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              minHeight: '400px',
-            }}
-          >
-            <CircularProgress />
-          </Box>
-        }
-      />
-    );
-  }
 
   // Reset to original state when drawer closes via onCloseByMistake (X button or backdrop)
   const handleDrawerClose = () => {
@@ -199,110 +152,127 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
         </>
       }
       content={
-        <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-          <Stack>
-            <Table
-              className='editable-tasks-drawer noRowBorders standardPadding'
+        <>
+          {isLoadingTicket ? (
+            <Box
               sx={{
-                minWidth: 700,
-                '& .MuiTableCell-body:first-child': {
-                  width: '226px',
-                  color: 'text.secondary',
-                },
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                minHeight: '400px',
               }}
             >
-              <TableBody>
-                {/* Ticket Type Field */}
-                <TableRow>
-                  <TableCell>
-                    Type <sup className='required-asterisk'>*</sup>
-                  </TableCell>
-                  <TableCell>
-                    <Autocomplete
-                      id='TicketType'
-                      className='no-label-autocomplete-field'
-                      fullWidth
-                      disabled={true} // Disable editing ticket type in edit mode
-                      onChange={(_, newValue) => handleTicketTypeChange(newValue)}
-                      options={formState.ticketTypesApi}
-                      loading={formState.ticketTypesLoading}
-                      value={formState.selectedTicketType.length > 0 && formState.selectedTicketType[0] !== '' ? formState.selectedTicketType[0] : null}
-                      filterSelectedOptions
-                      sx={{
-                        '& .MuiFilledInput-root': {
-                          pt: 1,
-                          pb: 0,
-                          backgroundColor: 'action.disabledBackground', // Visual indication it's disabled
-                        },
-                        '& .MuiInputBase-input': { marginTop: '8px' },
-                      }}
-                      ChipProps={{
-                        size: 'small',
-                      }}
-                      renderInput={params => (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          placeholder='Select Type'
-                          required
-                          disabled
-                          InputProps={{
-                            ...params.InputProps,
-                            readOnly: true, // Additional read-only protection
-                          }}
-                        />
-                      )}
-                    />
-                  </TableCell>
-                </TableRow>
+              <CircularProgress />
+            </Box>
+          ) : (
+            <>
+              <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+                <Stack>
+                  <Table
+                    className='editable-tasks-drawer noRowBorders standardPadding'
+                    sx={{
+                      minWidth: 700,
+                      '& .MuiTableCell-body:first-child': {
+                        width: '226px',
+                        color: 'text.secondary',
+                      },
+                    }}
+                  >
+                    <TableBody>
+                      {/* Ticket Type Field */}
+                      <TableRow>
+                        <TableCell>
+                          Type <sup className='required-asterisk'>*</sup>
+                        </TableCell>
+                        <TableCell>
+                          <Autocomplete
+                            id='TicketType'
+                            className='no-label-autocomplete-field'
+                            fullWidth
+                            disabled={true} // Disable editing ticket type in edit mode
+                            onChange={(_, newValue) => handleTicketTypeChange(newValue)}
+                            options={formState.ticketTypesApi}
+                            loading={formState.ticketTypesLoading}
+                            value={formState.selectedTicketType.length > 0 && formState.selectedTicketType[0] !== '' ? formState.selectedTicketType[0] : null}
+                            filterSelectedOptions
+                            sx={{
+                              '& .MuiFilledInput-root': {
+                                pt: 1,
+                                pb: 0,
+                                backgroundColor: 'action.disabledBackground', // Visual indication it's disabled
+                              },
+                              '& .MuiInputBase-input': { marginTop: '8px' },
+                            }}
+                            ChipProps={{
+                              size: 'small',
+                            }}
+                            renderInput={params => (
+                              <TextField
+                                {...params}
+                                fullWidth
+                                placeholder='Select Type'
+                                required
+                                disabled
+                                InputProps={{
+                                  ...params.InputProps,
+                                  readOnly: true, // Additional read-only protection
+                                }}
+                              />
+                            )}
+                          />
+                        </TableCell>
+                      </TableRow>
 
-                {/* Workflow Field */}
-                <TableRow>
-                  <TableCell>Workflow</TableCell>
-                  <TableCell>
-                    <Autocomplete
-                      id='ticketform'
-                      className='no-label-autocomplete-field'
-                      fullWidth
-                      disabled={true} // Disable editing workflow in edit mode
-                      options={formState.workflowOptions}
-                      onChange={(_, newValue) => handleWorkflowChange(newValue)}
-                      value={formState.selectedTicketForm.length > 0 && formState.selectedTicketForm[0] !== '' ? formState.selectedTicketForm[0] : null}
-                      loading={formState.workflowLoading}
-                      filterSelectedOptions
-                      sx={{
-                        '& .MuiFilledInput-root': {
-                          pt: 1,
-                          pb: 0,
-                          backgroundColor: 'action.disabledBackground', // Visual indication it's disabled
-                        },
-                        '& .MuiInputBase-input': { marginTop: '8px' },
-                      }}
-                      ChipProps={{
-                        size: 'small',
-                      }}
-                      renderInput={params => (
-                        <TextField
-                          {...params}
-                          fullWidth
-                          placeholder='Select Workflow'
-                          disabled
-                          InputProps={{
-                            ...params.InputProps,
-                            readOnly: true, // Additional read-only protection
-                          }}
-                        />
-                      )}
-                    />
-                  </TableCell>
-                </TableRow>
+                      {/* Workflow Field */}
+                      <TableRow>
+                        <TableCell>Workflow</TableCell>
+                        <TableCell>
+                          <Autocomplete
+                            id='ticketform'
+                            className='no-label-autocomplete-field'
+                            fullWidth
+                            disabled={true} // Disable editing workflow in edit mode
+                            options={formState.workflowOptions}
+                            onChange={(_, newValue) => handleWorkflowChange(newValue)}
+                            value={formState.selectedTicketForm.length > 0 && formState.selectedTicketForm[0] !== '' ? formState.selectedTicketForm[0] : null}
+                            loading={formState.workflowLoading}
+                            filterSelectedOptions
+                            sx={{
+                              '& .MuiFilledInput-root': {
+                                pt: 1,
+                                pb: 0,
+                                backgroundColor: 'action.disabledBackground', // Visual indication it's disabled
+                              },
+                              '& .MuiInputBase-input': { marginTop: '8px' },
+                            }}
+                            ChipProps={{
+                              size: 'small',
+                            }}
+                            renderInput={params => (
+                              <TextField
+                                {...params}
+                                fullWidth
+                                placeholder='Select Workflow'
+                                disabled
+                                InputProps={{
+                                  ...params.InputProps,
+                                  readOnly: true, // Additional read-only protection
+                                }}
+                              />
+                            )}
+                          />
+                        </TableCell>
+                      </TableRow>
 
-                {/* Dynamic Fields */}
-                {formState.selectedTicketType[0] !== '' && renderDynamicFields()}
-              </TableBody>
-            </Table>
-          </Stack>
-        </Scrollbar>
+                      {/* Dynamic Fields */}
+                      {formState.selectedTicketType[0] !== '' && renderDynamicFields()}
+                    </TableBody>
+                  </Table>
+                </Stack>
+              </Scrollbar>
+            </>
+          )}
+        </>
       }
     />
   );
