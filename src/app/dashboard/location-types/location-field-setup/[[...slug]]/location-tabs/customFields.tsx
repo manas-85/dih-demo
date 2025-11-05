@@ -1683,11 +1683,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
-        drawerWidth={'350px'}
+        drawerWidth={'450px'}
         content={
-          <Stack gap={2}>
+          <Stack gap={2} sx={{marginRight: '-12px'}}>
             <Scrollbar
               sx={{
+                paddingRight: '12px',
                 height: 'calc(100vh - 206px)',
                 overflowX: 'hidden',
               }}
@@ -1953,11 +1954,12 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
-        drawerWidth={'350px'}
+        drawerWidth={'450px'}
         content={
-          <Stack gap={2}>
+          <Stack gap={2} sx={{marginRight: '-12px'}}>
             <Scrollbar
               sx={{
+                paddingRight: '12px',
                 height: 'calc(100vh - 206px)',
                 overflowX: 'hidden',
               }}

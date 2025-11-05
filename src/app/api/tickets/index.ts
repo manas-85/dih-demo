@@ -1,4 +1,4 @@
-import { createAPIString, getHeaders } from '@/lib/utils/api-url-create';
+import { createAPIString, createMultiOptionAPIString, getHeaders } from '@/lib/utils/api-url-create';
 import { handleApiError, handleApiCall } from '@/lib/utils/axios-error-handler';
 import { env } from '@/lib/utils/environment';
 import axios from 'axios';
@@ -21,6 +21,12 @@ import {
   BulkDeleteTicketLinksRequest,
   BulkDeleteTicketLinksResponse,
   DeleteTicketLinkResponse,
+  GetTicketMediaGridRequest,
+  GetTicketMediaGridResponse,
+  GetTicketMediaFilterOptionsResponse,
+  GetTicketMediaFilterValuesRequest,
+  GetTicketMediaFilterValuesResponse,
+  MediaDownloadResponseDTO,
 } from '@/types/tickets';
 
 /**
@@ -421,6 +427,149 @@ class TicketsApi {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
             data: request,
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Retrieves ticket media files with advanced filtering, sorting, and pagination capabilities
+   * @param {string} ticketId - Unique identifier of the ticket (Guid)
+   * @param {GetTicketMediaGridRequest} request - The request payload containing filter model, sort model, page, and page size
+   * @returns {Promise<GetTicketMediaGridResponse>}
+   */
+  async getTicketMediaGrid(ticketId: string, request: GetTicketMediaGridRequest = {}): Promise<GetTicketMediaGridResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting ticket media grid...', ticketId);
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}/media/grid`, true, apiVersion);
+
+        const data = await handleApiCall<GetTicketMediaGridResponse>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Returns available filter options for the ticket media grid, used to populate filter dropdowns in the UI
+   * @param {string} ticketId - Unique identifier of the ticket (Guid)
+   * @returns {Promise<GetTicketMediaFilterOptionsResponse>}
+   */
+  async getTicketMediaFilterOptions(ticketId: string): Promise<GetTicketMediaFilterOptionsResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting ticket media filter options...', ticketId);
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createAPIString(environmentPassing, 'tickets', `${ticketId}/media/grid/filter-options`, false, apiVersion);
+
+        const data = await handleApiCall<GetTicketMediaFilterOptionsResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Returns distinct values for a searchable field, used for autocomplete/searchable dropdowns with large datasets
+   * @param {string} ticketId - Unique identifier of the ticket (Guid)
+   * @param {string} field - Field name to get values for (e.g., "FieldName", "UploadedByName")
+   * @param {GetTicketMediaFilterValuesRequest} request - Optional request parameters containing search term and limit
+   * @returns {Promise<GetTicketMediaFilterValuesResponse>}
+   */
+  async getTicketMediaFilterValues(
+    ticketId: string,
+    field: string,
+    request: GetTicketMediaFilterValuesRequest = {}
+  ): Promise<GetTicketMediaFilterValuesResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Getting ticket media filter values...', { ticketId, field, search: request.search });
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        // Build query parameters
+        const queryParams = new URLSearchParams();
+        if (request.search) queryParams.append('search', request.search);
+        if (request.limit !== undefined) queryParams.append('limit', request.limit.toString());
+
+        const queryString = queryParams.toString();
+        const baseURL = createAPIString(environmentPassing, 'tickets', `${ticketId}/media/grid/filter-values/${field}`, false, apiVersion);
+        const apiURL = queryString ? `${baseURL}?${queryString}` : baseURL;
+
+        const data = await handleApiCall<GetTicketMediaFilterValuesResponse>(() =>
+          axios.get(apiURL, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   *
+   * @param incomingMediaIds
+   * @param incomingFolderIds
+   * @param incomingLocationId
+   * @constructor
+   */
+  async TicketMediaDownload(incomingMediaIds?: string, incomingFolderIds?: string, incomingTicketId?: string): Promise<MediaDownloadResponseDTO> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Downloading location media...');
+        debugger;
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        // Build request body based on parameter existence
+        const request = {
+          fileIds: incomingMediaIds ? incomingMediaIds.split(',') : null,
+          folderIds: incomingFolderIds ? incomingFolderIds.split(',') : null,
+        };
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'tickets', `${incomingTicketId}/media/download-zip`, apiVersion);
+
+        const data = await handleApiCall<MediaDownloadResponseDTO>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+            responseType: 'blob', // Important for binary file download
           })
         );
 

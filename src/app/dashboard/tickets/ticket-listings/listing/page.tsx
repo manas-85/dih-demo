@@ -1106,55 +1106,55 @@ const Page = () => {
       },
       renderCell: (params: any) => {
         return (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={180} />
-          ) : (
-            <Box
-              sx={{
-                '& a': {
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  fontWeight: '500',
-                  minWidth: '100%',
-                  textOverflow: 'ellipsis',
-                  overflow: 'hidden',
-                  '&:hover': {
-                    textDecoration: 'underline',
+          <>
+            {loading ? (
+              <Skeleton animation='wave' variant='rounded' width={180} />
+            ) : (
+              <Box
+                sx={{
+                  '& a': {
+                    color: 'text.primary',
+                    textDecoration: 'none',
+                    fontWeight: '500',
+                    minWidth: '100%',
+                    textOverflow: 'ellipsis',
+                    overflow: 'hidden',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                    },
                   },
-                },
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <Link
-                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId + '/' + 'summary'}
-                onClick={() => {
-                  setLocalStorageValues(params);
-                }}
-                onAuxClick={e => {
-                  // Handle right-click or middle-click to ensure localStorage is set
-                  if (e.button === 1 || e.button === 2) {
-                    setLocalStorageValues(params);
-                  }
+                  display: 'flex',
+                  alignItems: 'center',
                 }}
               >
-                {params.value}
-              </Link>
-              <Tooltip title={params.row.description} placement='right'>
-                <SvgIcon
-                  className='descriptionIcon'
-                  sx={{
-                    fontSize: 14,
-                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
-                    ml: '4px',
+                <Link
+                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId + '/' + 'summary'}
+                  onClick={() => {
+                    setLocalStorageValues(params);
+                  }}
+                  onAuxClick={e => {
+                    // Handle right-click or middle-click to ensure localStorage is set
+                    if (e.button === 1 || e.button === 2) {
+                      setLocalStorageValues(params);
+                    }
                   }}
                 >
-                  <FontAwesomeIcon icon={faCircleInfo} />
-                </SvgIcon>
-              </Tooltip>
-            </Box>
-          )}
+                  {params.value}
+                </Link>
+                <Tooltip title={params.row.description} placement='right'>
+                  <SvgIcon
+                    className='descriptionIcon'
+                    sx={{
+                      fontSize: 14,
+                      color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
+                      ml: '4px',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faCircleInfo} />
+                  </SvgIcon>
+                </Tooltip>
+              </Box>
+            )}
           </>
         );
       },
@@ -1166,6 +1166,7 @@ const Page = () => {
       flex: 1,
       type: 'singleSelect',
       display: 'flex',
+      valueOptions: getFilterOptions('ticketTypeName'),
       renderCell: (params: any) => {
         return <>{loading ? <Skeleton animation='wave' variant='rounded' width={120} /> : params.value}</>;
       },
@@ -1213,6 +1214,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'singleSelect',
+      valueOptions: getFilterOptions('locations'),
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1280,6 +1282,8 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'singleSelect',
+
+      valueOptions: getFilterOptions('currentStatusName'),
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1323,6 +1327,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'singleSelect',
+      valueOptions: getFilterOptions('priorityName'),
       display: 'flex',
       renderHeader: () => {
         return (
@@ -3471,25 +3476,26 @@ const Page = () => {
             if (selectedRowId) {
               console.log('🔍 Edit clicked - selectedRowId:', selectedRowId);
               console.log('📊 Current ticketsData:', ticketsData);
-              
+
               // Find the ticket in ticketsData
-              const selectedTicket = ticketsData.find((ticket: any) => 
-                String(ticket.id) === selectedRowId || 
-                String(ticket.ulid) === selectedRowId ||
-                String(ticket.guid) === selectedRowId ||
-                String(ticket.ticketId) === selectedRowId
+              const selectedTicket = ticketsData.find(
+                (ticket: any) =>
+                  String(ticket.id) === selectedRowId ||
+                  String(ticket.ulid) === selectedRowId ||
+                  String(ticket.guid) === selectedRowId ||
+                  String(ticket.ticketId) === selectedRowId
               );
-              
+
               console.log('🎫 Found ticket:', selectedTicket);
-              
+
               if (selectedTicket) {
                 // Get the database ID (could be id, ulid, or guid)
                 const ticketDbId = selectedTicket.id || selectedTicket.ulid || selectedTicket.guid || selectedRowId;
                 // Get the display ticket number (could be ticketId, ticketNumber, number, etc.)
                 const ticketNumber = selectedTicket.ticketId || selectedTicket.ticketNumber || selectedTicket.number || ticketDbId;
-                
+
                 console.log('💾 Setting edit drawer with ID:', ticketDbId, 'Number:', ticketNumber);
-                
+
                 // Set state and open drawer
                 setEditingTicketId(String(ticketDbId));
                 setEditingTicketNumber(String(ticketNumber));
