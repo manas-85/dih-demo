@@ -49,11 +49,7 @@ import { UiContextType } from 'src/providers/ui';
 import Link from '@mui/material/Link';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   formatCustomCompleteDate,
   formatCustomTime,
@@ -80,6 +76,7 @@ import { ticketActivityLogApi } from 'src/app/api/tickets/activity-log';
 import { GetTicketHistoryRequest, GetTicketHistoryResponse } from '@/types/tickets';
 import { useParams } from 'next/navigation';
 import { faDownload } from '@fortawesome/pro-light-svg-icons';
+import { generateAvatarColorsFromUsernames } from '@/lib/utils/avatar-utils';
 
 type AppliedFilters = {
   category: string[];
@@ -117,7 +114,7 @@ const Page = () => {
   const [searchValue, setSearchValue] = useState('');
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
+  const storedTimeFormat = localStorage.getItem('timeFormat') || 'USA (HH:MM AM/PM)'; // Default to 12-hour format with AM/PM
 
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
@@ -507,7 +504,7 @@ const Page = () => {
                     height: '25px',
                     fontSize: '12px',
                     backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
+                      avatarBackgroundColors.find((color) => color.id === params.value)?.color ||
                       '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
@@ -704,12 +701,17 @@ const Page = () => {
   useEffect(() => {
     if (!transformedRows || transformedRows.length === 0) return;
 
-    const initialColors = transformedRows.map((row, index) => ({
-      id: row.id,
-      color: getColorByIndex(index),
-      lighterColor: getLighterColorByIndex(index),
-    }));
-    setAvatarBackgroundColors(initialColors);
+    // Get unique usernames and generate colors for each
+    const uniqueUsernames = new Set<string>();
+    transformedRows.forEach((row) => {
+      if (row.createdBy) {
+        uniqueUsernames.add(row.createdBy);
+      }
+    });
+
+    // Generate colors for each unique username using the utility function
+    const usernameColors = generateAvatarColorsFromUsernames(Array.from(uniqueUsernames));
+    setAvatarBackgroundColors(usernameColors);
   }, [transformedRows]);
 
   useEffect(() => {
