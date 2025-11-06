@@ -62,6 +62,8 @@ interface FormikValuesExtended extends FormikValues {
   [key: string]: any;
 }
 
+function handleFieldBlur(label: string | undefined, value, index: number, b: boolean) {}
+
 const Page = () => {
   const params = useParams();
   const isMounted = useMounted();
@@ -239,7 +241,6 @@ const Page = () => {
       locationDetails.longitude = parseFloat(
         locationDetails.sections?.find(x => x.isSystemSection == true).fields?.find(x => x.defaultFieldId == CoreFieldDefaultIds.Longitude).value
       );
-      
 
       setCurrentLatitude(locationDetails.latitude);
       setCurrentLongitude(locationDetails.longitude);
@@ -253,7 +254,23 @@ const Page = () => {
       }
 
       // Process user-defined sections
-      const userSections = locationDetails.sections.filter(x => x.isSystemSection != true);
+      const userSections = locationDetails.sections.filter(x => x.isSystemSection !== true);
+      userSections.forEach(section => {
+        if (section && !section.id) {
+          section.id = ulid();
+        }
+        section?.instances?.forEach(instance => {
+          if (instance && !instance.id) {
+            instance.id = ulid();
+          }
+          instance?.fields?.forEach(field => {
+            if (field && !field.id) {
+              field.id = ulid();
+            }
+          });
+        });
+      });
+
       setUserDefinedSections(userSections);
 
       // Flatten all fields from all instances of all user-defined sections
@@ -332,7 +349,6 @@ const Page = () => {
   // Function to create a new instance of a repeatable section
   const createSectionInstance = useCallback(
     (sectionId: string, section: Section) => {
-      ;
       const currentInstanceCount = sectionInstances[sectionId] || 1;
       const newInstanceNumber = currentInstanceCount + 1;
 
@@ -698,138 +714,6 @@ const Page = () => {
     }
   };
 
-  // const handleFieldFilled = (label: string, isUserDefined: boolean, sectionName?: string, instanceNumber?: number) => {
-  //       if (isUserDefined) {
-  //     // Create the same field description format used in the empty fields logic
-  //     let fieldDescription = label;
-  //     if (sectionName) {
-  //       fieldDescription += ` (${sectionName}`;
-  //       if (instanceNumber && instanceNumber > 1) {
-  //         fieldDescription += ` - Instance ${instanceNumber}`;
-  //       }
-  //       fieldDescription += ')';
-  //     }
-  //
-  //     setEmptyUserDefinedFields(prevEmptyFields => prevEmptyFields.filter(field => field !== fieldDescription));
-  //     setFilledUserDefinedFields(prevFilledFields => [...prevFilledFields, fieldDescription]);
-  //       } else {
-  //           setEmptyFields(prevEmptyFields => prevEmptyFields.filter(field => field !== label));
-  //           setFilledFields(prevFilledFields => [...prevFilledFields, label]);
-  //       }
-  //   };
-  const handleEnterPress = (label: string, value: any, index: number, isUserDefined: boolean) => (event: React.KeyboardEvent<HTMLInputElement>) => {
-    // if (event.key === 'Enter') {
-    //   if (value) {
-    //     handleFieldFilled(label, isUserDefined);
-    //     let fieldsArray = isUserDefined ? userDefinedFieldsFromAPI : locationInformationFields;
-    //     if (isUserDefined) {
-    //       const updatedFields = [...userDefinedFieldsFromAPI];
-    //
-    //       updatedFields[index].value = value;
-    //       // setUserDefinedFields(updatedFields);
-    //     } else {
-    //       const updatedFields = [...locationInformationFields];
-    //       updatedFields[index].value = value;
-    //       setLocationInformationFields(updatedFields);
-    //     }
-    //
-    //     let nextEmptyIndex = fieldsArray.findIndex((field, i) => i > index && (!field.value || (typeof field.value === 'string' && field.value.trim() === '')));
-    //
-    //     // If it's locationInformationFields and there's no next empty field in the current array,
-    //     // look for the first empty field in userDefinedFields.
-    //     if (nextEmptyIndex === -1 && !isUserDefined) {
-    //       fieldsArray = userDefinedFields;
-    //       nextEmptyIndex = fieldsArray.findIndex(field => !field.value || field.value?.trim() === '');
-    //       isUserDefined = true;
-    //     }
-    //
-    //     if (nextEmptyIndex !== -1) {
-    //       const nextEmptyField = fieldsArray[nextEmptyIndex];
-    //       const nextEmptyFieldName = nextEmptyField.name;
-    //       // Use a slight delay to ensure the DOM is ready
-    //       setTimeout(() => {
-    //         const nextFieldInput = document.getElementsByName(nextEmptyFieldName)[0];
-    //         if (nextFieldInput) {
-    //           nextFieldInput.focus();
-    //         }
-    //       }, 0);
-    //     }
-    //   } else {
-    //     // If value does not exist, set the updated array values
-    //     if (isUserDefined) {
-    //       const updatedFields = [...userDefinedFields];
-    //
-    //       updatedFields[index].value = value;
-    //       setUserDefinedFields(updatedFields);
-    //     } else {
-    //       const updatedFields = [...locationInformationFields];
-    //       updatedFields[index].value = value;
-    //       setLocationInformationFields(updatedFields);
-    //     }
-    //     // If value does not exist, remove the last index from the filled fields array
-    //     if (isUserDefined) {
-    //       setFilledUserDefinedFields(prevFilledFields => {
-    //         if (prevFilledFields.length > 0) {
-    //           return prevFilledFields.slice(0, prevFilledFields.length - 1);
-    //         }
-    //         return prevFilledFields;
-    //       });
-    //     } else {
-    //       setFilledFields(prevFilledFields => {
-    //         if (prevFilledFields.length > 0) {
-    //           return prevFilledFields.slice(0, prevFilledFields.length - 1);
-    //         }
-    //         return prevFilledFields;
-    //       });
-    //     }
-    //   }
-    // }
-  };
-
-  const handleFieldBlur = (label: string, value: any, index: number, isUserDefined: boolean) => {
-    // if (value) {
-    //   handleFieldFilled(label, isUserDefined);
-    //   if (isUserDefined) {
-    //     const updatedFields = [...userDefinedFields];
-    //
-    //     updatedFields[index].value = value;
-    //     setUserDefinedFields(updatedFields);
-    //   } else {
-    //     const updatedFields = [...locationInformationFields];
-    //     updatedFields[index].value = value;
-    //     setLocationInformationFields(updatedFields);
-    //   }
-    // } else {
-    //   // If value does not exist, set the updated array values
-    //   if (isUserDefined) {
-    //     const updatedFields = [...userDefinedFields];
-    //
-    //     updatedFields[index].value = value;
-    //     setUserDefinedFields(updatedFields);
-    //   } else {
-    //     const updatedFields = [...locationInformationFields];
-    //     updatedFields[index].value = value;
-    //     setLocationInformationFields(updatedFields);
-    //   }
-    //   // If value does not exist, remove the last index from the filled fields array
-    //   if (isUserDefined) {
-    //     setFilledUserDefinedFields(prevFilledFields => {
-    //       if (prevFilledFields.length > 0) {
-    //         return prevFilledFields.slice(0, prevFilledFields.length - 1);
-    //       }
-    //       return prevFilledFields;
-    //     });
-    //   } else {
-    //     setFilledFields(prevFilledFields => {
-    //       if (prevFilledFields.length > 0) {
-    //         return prevFilledFields.slice(0, prevFilledFields.length - 1);
-    //       }
-    //       return prevFilledFields;
-    //     });
-    //   }
-    // }
-  };
-
   useEffect(() => {
     if (isMounted()) {
       setComponent(
@@ -1046,7 +930,7 @@ const Page = () => {
   ]);
 
   /**
-   * 
+   *
    * @param locationIds
    */
   const handleBatchDeleteLocations = async (locationIds: string[]) => {
@@ -1093,6 +977,10 @@ const Page = () => {
       }
     }
   };
+
+  function handleEnterPress(label: string | undefined, value: any, index: number, b: boolean) {
+    return function (p1: React.KeyboardEvent<HTMLInputElement>) {};
+  }
 
   return (
     <>
