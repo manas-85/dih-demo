@@ -14,7 +14,9 @@
       "Bash(env)",
       "Bash(powershell -Command:*)",
       "Bash(node:*)",
-      "Bash(nul)"
+      "Bash(nul)",
+      "Bash(npm run type-check:*)",
+      "Bash(git reset:*)"
     ],
     "deny": [],
     "ask": []
