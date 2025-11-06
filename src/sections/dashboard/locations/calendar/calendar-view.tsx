@@ -48,7 +48,7 @@ const useEvents = (): CalendarEvent[] => {
 
 const useCurrentEvent = (
   events: CalendarEvent[],
-  dialogData?: UpdateDialogData
+  dialogData?: UpdateDialogData,
 ): CalendarEvent | undefined => {
   return useMemo((): CalendarEvent | undefined => {
     if (!dialogData) {
@@ -89,7 +89,7 @@ const TaskCalendarView = () => {
       handleScreenResize();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mdUp]
+    [mdUp],
   );
 
   const handleViewChange = useCallback((view: CalendarView): void => {
@@ -157,7 +157,7 @@ const TaskCalendarView = () => {
         },
       });
     },
-    [createDialog]
+    [createDialog],
   );
 
   const handleEventSelect = useCallback(
@@ -166,7 +166,7 @@ const TaskCalendarView = () => {
         eventId: arg.event.id,
       });
     },
-    [updateDialog]
+    [updateDialog],
   );
 
   const handleEventResize = useCallback(
@@ -186,7 +186,7 @@ const TaskCalendarView = () => {
         console.error(err);
       }
     },
-    [updateEvent]
+    [updateEvent],
   );
 
   const handleEventDrop = useCallback(
@@ -206,7 +206,7 @@ const TaskCalendarView = () => {
         console.error(err);
       }
     },
-    [updateEvent]
+    [updateEvent],
   );
 
   const [Filteropen, setFilteropen] = useState<boolean>(false);

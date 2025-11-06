@@ -60,7 +60,7 @@ import {
   GridDensity,
 } from '@mui/x-data-grid-pro';
 import NextLink from 'next/link';
-import { getInitials } from 'src/utils/get-initials';
+// import { getInitials } from 'src/utils/get-initials';
 import {
   AvatarBackgroundColor,
   getColorByIndex,

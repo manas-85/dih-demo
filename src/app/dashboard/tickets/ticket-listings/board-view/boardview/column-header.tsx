@@ -34,7 +34,7 @@ export const ColumnHeader: FC<ColumnHeaderProps> = (props) => {
       handleNameReset();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [name]
+    [name],
   );
 
   const handleNameBlur = useCallback(() => {
@@ -62,7 +62,7 @@ export const ColumnHeader: FC<ColumnHeaderProps> = (props) => {
         }
       }
     },
-    [nameCopy, name, onRename]
+    [nameCopy, name, onRename],
   );
 
   const handleClear = useCallback((): void => {

@@ -211,7 +211,7 @@ const Page = () => {
   const filteredItems = rows.filter(
     (item) =>
       item.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.type.toLowerCase().includes(searchTerm.toLowerCase())
+      item.type.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const [anchorSortBtn, setAnchorSortBtn] = React.useState<null | HTMLElement>(null);
@@ -302,7 +302,7 @@ const Page = () => {
           return true;
         }
         return false;
-      })
+      }),
     );
 
     return (
@@ -420,7 +420,7 @@ const Page = () => {
   });
 
   const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(
-    `Select all ${locationRows.length} rows`
+    `Select all ${locationRows.length} rows`,
   );
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
@@ -1068,7 +1068,7 @@ const Page = () => {
                 field: params.field,
                 value: newValue,
               },
-              e
+              e,
             );
 
             // Track the edited state
@@ -1188,7 +1188,7 @@ const Page = () => {
                 field: params.field,
                 value: newValue,
               },
-              e
+              e,
             );
 
             // Track the edited state
@@ -1241,7 +1241,7 @@ const Page = () => {
           title="Tickets"
           showProjectInfo={false}
           subTitle="Efficiently manage and monitor all ticket data within a centralized system"
-        />
+        />,
       );
     }
   }, [isMounted, setComponent, locationInputValue]);
@@ -1776,7 +1776,7 @@ const Page = () => {
                                                         marginRight: '0 !important',
                                                         backgroundColor:
                                                           avatarBackgroundColors.find(
-                                                            (color) => color.id === user.id
+                                                            (color) => color.id === user.id,
                                                           )?.color || '#FFFFFF',
                                                       }}
                                                     >
@@ -1801,7 +1801,7 @@ const Page = () => {
                                                         marginRight: '6px !important',
                                                         backgroundColor:
                                                           avatarBackgroundColors.find(
-                                                            (color) => color.id === user.id
+                                                            (color) => color.id === user.id,
                                                           )?.color || '#FFFFFF',
                                                       }}
                                                     >
