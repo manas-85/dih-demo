@@ -769,9 +769,13 @@ const FieldForm = ({
                                   value={newDropdownOption}
                                   onChange={(e) => setNewDropdownOption(e.target.value)}
                                   onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && newDropdownOption.trim()) {
-                                      setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
-                                      setNewDropdownOption('');
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      if (newDropdownOption.trim()) {
+                                        setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
+                                        setNewDropdownOption('');
+                                      }
                                     }
                                   }}
                                 />
@@ -967,9 +971,13 @@ const FieldForm = ({
                                 value={newOptionChoiceOption}
                                 onChange={(e) => setNewOptionChoiceOption(e.target.value)}
                                 onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && newOptionChoiceOption.trim()) {
-                                    setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
-                                    setNewOptionChoiceOption('');
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    if (newOptionChoiceOption.trim()) {
+                                      setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
+                                      setNewOptionChoiceOption('');
+                                    }
                                   }
                                 }}
                               />

@@ -80,6 +80,8 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     categoryId: string;
   } | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
+  const [addStatusError, setAddStatusError] = useState<string>('');
+  const [editStatusError, setEditStatusError] = useState<string>('');
   const { showSnackbar } = useUI();
   const router = useRouter();
 
@@ -148,20 +150,61 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
     setAddingStatusCategory(categoryId);
     setNewStatusName('');
     setSelectedColor('#00BCD4');
+    setAddStatusError('');
   };
 
   const handleCancelAddStatus = () => {
     setAddingStatusCategory(null);
     setNewStatusName('');
     setSelectedColor('#00BCD4');
+    setAddStatusError('');
+  };
+
+  const validateStatusName = (name: string, values: WorkflowStatusFormValues, excludeStatusId?: string): string => {
+    const trimmedName = name.trim();
+
+    if (!trimmedName) {
+      return '';
+    }
+
+    // Validate max length
+    if (trimmedName.length > 50) {
+      return 'Status name must be 50 characters or less.';
+    }
+
+    // Validate uniqueness - check all categories for existing status names (excluding deleted and current status if editing)
+    const allStatuses = values.statusCategories.flatMap(category =>
+      (category.statuses || []).filter(
+        status => !status.isDeleted && (!excludeStatusId || status.id !== excludeStatusId)
+      )
+    );
+    const isDuplicate = allStatuses.some(
+      status => status.statusName.toLowerCase() === trimmedName.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      return 'A status with this name already exists. Please use a unique name.';
+    }
+
+    return '';
   };
 
   const handleSaveStatus = (setFieldValue: any, values: WorkflowStatusFormValues) => {
     if (!newStatusName.trim() || !addingStatusCategory) return;
 
+    const trimmedName = newStatusName.trim();
+    const error = validateStatusName(trimmedName, values);
+
+    if (error) {
+      setAddStatusError(error);
+      return;
+    }
+
+    setAddStatusError('');
+
     const newStatus: TicketStatus = {
       id: null,
-      statusName: newStatusName.trim(),
+      statusName: trimmedName,
       statusCategoryId: addingStatusCategory,
       categoryName: '',
       isDefault: false,
@@ -206,6 +249,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
         name: status.statusName,
         color: status.color || '#00BCD4',
       });
+      setEditStatusError('');
     }
 
     handleCloseContextMenu();
@@ -232,6 +276,16 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
   const handleSaveEdit = (setFieldValue: any, values: WorkflowStatusFormValues) => {
     if (!editingStatus || !editingStatus.name.trim()) return;
 
+    const trimmedName = editingStatus.name.trim();
+    const error = validateStatusName(trimmedName, values, editingStatus.statusId);
+
+    if (error) {
+      setEditStatusError(error);
+      return;
+    }
+
+    setEditStatusError('');
+
     const updatedCategories = values.statusCategories.map(category =>
       category.categoryId === editingStatus.categoryId
         ? {
@@ -240,7 +294,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
               status.id === editingStatus.statusId 
                 ? { 
                     ...status, 
-                    statusName: editingStatus.name.trim(), 
+                    statusName: trimmedName, 
                     color: editingStatus.color 
                   } 
                 : status
@@ -255,6 +309,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
 
   const handleCancelEdit = () => {
     setEditingStatus(null);
+    setEditStatusError('');
   };
 
   const handleDragStart = (e: React.DragEvent, statusId: string, categoryId: string) => {
@@ -566,7 +621,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                             >
                               {editingStatus && editingStatus.statusId === status.id ? (
                                 <Stack spacing={2}>
-                                  <Stack direction='row' alignItems='center' spacing={2}>
+                                  <Stack direction='row' alignItems='flex-start' spacing={2}>
                                     {(category.statuses?.length || 0) > 1 && (
                                       <IconButton
                                         size='small'
@@ -584,6 +639,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                                           '&:active': {
                                             cursor: 'grabbing',
                                           },
+                                          mt: 0.5,
                                         }}
                                         onMouseDown={e => e.stopPropagation()}
                                         onClick={e => e.stopPropagation()}
@@ -600,24 +656,40 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                                         backgroundColor: editingStatus.color,
                                         border: '2px solid',
                                         borderColor: 'divider',
+                                        mt: 0.75,
                                       }}
                                     />
 
                                     <TextField
                                       value={editingStatus.name}
-                                      onChange={e =>
-                                        setEditingStatus({
-                                          ...editingStatus,
-                                          name: e.target.value,
-                                        })
-                                      }
+                                      onChange={e => {
+                                        const newName = e.target.value;
+                                        if (newName.length <= 50) {
+                                          setEditingStatus({
+                                            ...editingStatus,
+                                            name: newName,
+                                          });
+                                          // Clear error when user starts typing
+                                          if (editStatusError) {
+                                            setEditStatusError('');
+                                          }
+                                        }
+                                      }}
+                                      onBlur={() => {
+                                        // Validate on blur
+                                        const error = validateStatusName(editingStatus.name, values, editingStatus.statusId);
+                                        setEditStatusError(error);
+                                      }}
                                       variant='outlined'
                                       size='small'
                                       sx={{ flexGrow: 1 }}
                                       autoFocus
+                                      error={!!editStatusError}
+                                      helperText={editStatusError || `${editingStatus.name.length}/50 characters`}
+                                      inputProps={{ maxLength: 50 }}
                                     />
 
-                                    <Stack direction='row' spacing={1}>
+                                    <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
                                       <Button variant='text' size='small' onClick={handleCancelEdit} sx={{ color: 'text.secondary' }}>
                                         Cancel
                                       </Button>
@@ -625,13 +697,13 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                                         variant='contained'
                                         size='small'
                                         onClick={() => handleSaveEdit(setFieldValue, values)}
-                                        disabled={!editingStatus.name.trim()}
+                                        disabled={!editingStatus.name.trim() || !!editStatusError}
                                         sx={{
                                           backgroundColor: 'primary.main',
                                           '&:hover': { backgroundColor: 'primary.dark' },
                                         }}
                                       >
-                                        Save
+                                        update
                                       </Button>
                                     </Stack>
                                   </Stack>
@@ -735,7 +807,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                               }}
                             >
                               <Stack spacing={2}>
-                                <Stack direction='row' alignItems='center' spacing={2}>
+                                <Stack direction='row' alignItems='flex-start' spacing={2}>
                                   <Box
                                     sx={{
                                       width: 24,
@@ -744,20 +816,38 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                                       backgroundColor: selectedColor,
                                       border: '2px solid',
                                       borderColor: 'divider',
+                                      mt: 0.75,
                                     }}
                                   />
 
                                   <TextField
                                     placeholder='Status name'
                                     value={newStatusName}
-                                    onChange={e => setNewStatusName(e.target.value)}
+                                    onChange={e => {
+                                      const newName = e.target.value;
+                                      if (newName.length <= 50) {
+                                        setNewStatusName(newName);
+                                        // Clear error when user starts typing
+                                        if (addStatusError) {
+                                          setAddStatusError('');
+                                        }
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      // Validate on blur
+                                      const error = validateStatusName(newStatusName, values);
+                                      setAddStatusError(error);
+                                    }}
                                     variant='outlined'
                                     size='small'
                                     sx={{ flexGrow: 1 }}
                                     autoFocus
+                                    error={!!addStatusError}
+                                    helperText={addStatusError || `${newStatusName.length}/50 characters`}
+                                    inputProps={{ maxLength: 50 }}
                                   />
 
-                                  <Stack direction='row' spacing={1}>
+                                  <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
                                     <Button variant='text' size='small' onClick={handleCancelAddStatus} sx={{ color: 'text.secondary' }}>
                                       Cancel
                                     </Button>
@@ -765,7 +855,7 @@ export const WorkflowStatus = ({ ticketTypeId }: WorkflowStatusProps) => {
                                       variant='contained'
                                       size='small'
                                       onClick={() => handleSaveStatus(setFieldValue, values)}
-                                      disabled={!newStatusName.trim()}
+                                      disabled={!newStatusName.trim() || !!addStatusError}
                                       sx={{
                                         backgroundColor: 'primary.main',
                                         '&:hover': { backgroundColor: 'primary.dark' },
