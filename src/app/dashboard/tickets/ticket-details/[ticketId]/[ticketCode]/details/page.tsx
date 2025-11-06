@@ -20,7 +20,6 @@ import {
   Stack,
   Typography,
   Tooltip,
-  Autocomplete,
   TextField,
   Switch,
   FormControlLabel,
@@ -36,6 +35,7 @@ import {
   DataGridPremiumProps,
   GridCellEditStopParams,
   GridCellEditStopReasons,
+  GridCellParams,
   MuiEvent,
 } from '@mui/x-data-grid-premium';
 import {
@@ -79,22 +79,8 @@ import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
-import { downloadFileFromBlob, downloadFileFromDataUrl } from '@/lib/utils/helpers';
+import { downloadFileFromDataUrl } from '@/lib/utils/helpers';
 import { ResponseState } from '@/types/ticket-details';
-
-interface User {
-  id: number;
-  name: string;
-}
-
-const users: User[] = [
-  { id: 1, name: 'David Taylor' },
-  { id: 2, name: 'Olivia Thomas' },
-  { id: 3, name: 'Max Harris' },
-  { id: 4, name: 'Simon Moore' },
-  { id: 5, name: 'Zoe Jackson' },
-];
-
 
 const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
   const result: CompletedCount[] = [];
@@ -217,6 +203,7 @@ const Page = () => {
   }, [ticketsData, mediaEditRowId]);
   
   // Formik baseline and helpers
+  // It acts as a snapshot of the last known "clean" state of the form data.
   const baselineRef = useRef<any>({});
 
   const buildFormValuesFromRows = (rows: any[]) => {
@@ -604,6 +591,7 @@ const Page = () => {
     return rows;
   };
 
+  // is section repeatable
   const isSectionItinerary = (params: any, rows: any[]): boolean => {
     const depth = params?.rowNode?.depth ?? 0;
     const label = params?.formattedValue;
@@ -889,30 +877,30 @@ const Page = () => {
   }, []);
 
   // renderer function
-  const renderOption = ({ key, ...props }: any, option: any) => (
-    <li
-      key={key}
-      {...props}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-      >
-        <Avatar
-          sx={{
-            width: 24,
-            height: 24,
-            backgroundColor:
-              avatarBackgroundColors.find((color) => color.id === option.id)?.color || '#FFFFFF',
-          }}
-        >
-          {generateAvatarInitials(option.name)}
-        </Avatar>
-        <Typography>{option.name}</Typography>
-      </Stack>
-    </li>
-  );
+  // const renderOption = ({ key, ...props }: any, option: any) => (
+  //   <li
+  //     key={key}
+  //     {...props}
+  //   >
+  //     <Stack
+  //       direction="row"
+  //       alignItems="center"
+  //       spacing={1}
+  //     >
+  //       <Avatar
+  //         sx={{
+  //           width: 24,
+  //           height: 24,
+  //           backgroundColor:
+  //             avatarBackgroundColors.find((color) => color.id === option.id)?.color || '#FFFFFF',
+  //         }}
+  //       >
+  //         {generateAvatarInitials(option.name)}
+  //       </Avatar>
+  //       <Typography>{option.name}</Typography>
+  //     </Stack>
+  //   </li>
+  // );
 
   const renderEditCell = (params: any) => {
     // const fieldType = params.row.fieldType; // Assuming fieldType is in the row data
@@ -1388,6 +1376,7 @@ const Page = () => {
       id: uuidv7(),
       hierarchy: [sectionLabel, newInstanceLabel, row.hierarchy[2]],
       instanceIdOriginal: newInstanceId,
+      fieldResponseId: null, // Generate new fieldResponseId when saving
       value: '',
       optionChoice: '-',
       comments: '',
@@ -2071,7 +2060,7 @@ const Page = () => {
           ) : (
             <>
               {!params?.row?.hasOptionChoice ? (
-                (Array.isArray(params?.row?.hierarchy) && params.row.hierarchy.length === 3) ? (
+                (Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3)) ? (
                   <Tooltip title="Not configured">
                     <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
                       Not configured
@@ -2626,7 +2615,38 @@ const Page = () => {
                         },
                       },
                     }}
+                    // onCellClick to start cell edit mode on single click for editable cells
+                    onCellClick={(params: GridCellParams, event: MuiEvent) => {
+                      // Only handle clicks on editable data columns (value, optionChoice, comments)
+                      if (!params.field || !['value', 'optionChoice', 'comments'].includes(params.field)) {
+                        return;
+                      }
+                      
+                      // Check if cell is editable
+                      const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
+                      if (!isLeaf) return;
+                      
+                      let isEditable = false;
+                      if (params.field === 'optionChoice') {
+                        isEditable = !!params?.row?.hasOptionChoice;
+                      } else if (params.field === 'value') {
+                        isEditable = !!params?.row?.hasValueConfig;
+                      } else if (params.field === 'comments') {
+                        isEditable = !!params?.row?.hasNotesConfig;
+                      }
+                      
+                      // Start edit mode on single click for editable cells
+                      if (isEditable && params.api) {
+                        event.defaultMuiPrevented = true;
+                        params.api.startCellEditMode({ id: params.id, field: params.field });
+                      }
+                    }}
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
+                      // Prevent cell from closing on Enter key press
+                      if (params.reason === GridCellEditStopReasons.enterKeyDown) {
+                        event.defaultMuiPrevented = true;
+                      }
+                      // Prevent cell from closing on focus out
                       if (params.reason === GridCellEditStopReasons.cellFocusOut) {
                         event.defaultMuiPrevented = true;
                       }
@@ -2871,6 +2891,11 @@ const Page = () => {
                     disableAggregation
                     disableRowGrouping
                     onCellEditStop={(params: GridCellEditStopParams, event: MuiEvent) => {
+                      // Prevent cell from closing on Enter key press
+                      if (params.reason === GridCellEditStopReasons.enterKeyDown) {
+                        event.defaultMuiPrevented = true;
+                      }
+                      // Prevent cell from closing on focus out
                       if (params.reason === GridCellEditStopReasons.cellFocusOut) {
                         event.defaultMuiPrevented = true;
                       }
