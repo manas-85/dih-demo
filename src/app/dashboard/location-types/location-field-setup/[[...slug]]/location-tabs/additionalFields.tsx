@@ -836,14 +836,14 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           }
         });
 
-        if (invalidFields.length > 0) {
-          showSnackbar(
-            'error',
-            `Some dropdown options in the following fields contain special characters: ${invalidFields.join(', ')}. Only alphanumeric characters and spaces are allowed.`
-          );
-          setIsSavingDraft(false);
-          return null;
-        }
+        // if (invalidFields.length > 0) {
+        //   showSnackbar(
+        //     'error',
+        //     `Some dropdown options in the following fields contain special characters: ${invalidFields.join(', ')}. Only alphanumeric characters and spaces are allowed.`
+        //   );
+        //   setIsSavingDraft(false);
+        //   return null;
+        // }
 
         // Use ref to get the latest categoryConfigurationData
         const currentCategoryData = categoryConfigurationDataRef.current;
