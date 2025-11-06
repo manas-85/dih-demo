@@ -41,7 +41,7 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
     resetForm,
     resetToOriginalTicketData,
     isReadyForSubmission,
-  } = useTicketEdit(ticketId, showSnackbar);
+  } = useTicketEdit(isOpen ? ticketId : null, showSnackbar);
 
   // Generate avatar initials
   const generateAvatarInitials = (name: string): string => {
@@ -90,9 +90,11 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
     if (successDialogOpen) {
       handleSuccessDialogClose();
       onSuccess?.();
+      // Reset form after success callback to ensure clean state
+      resetForm();
       onClose();
     }
-  }, [successDialogOpen, handleSuccessDialogClose, onSuccess, onClose]);
+  }, [successDialogOpen, handleSuccessDialogClose, onSuccess, onClose, resetForm]);
 
   // Render dynamic fields
   const renderDynamicFields = () => {
@@ -167,8 +169,8 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
             </Box>
           ) : (
             <>
-              <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-                <Stack>
+              <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', marginLeft: '-10px' }}>
+                <Stack mr={1.5} pt={'2px'}>
                   <Table
                     className='editable-tasks-drawer noRowBorders standardPadding'
                     sx={{
@@ -271,16 +273,15 @@ export const TicketEditDrawer: React.FC<TicketEditDrawerProps> = ({ isOpen, onCl
                       {/* Linkages Section */}
                       <TableRow>
                         <TableCell>
-                          <Typography color={'text.primary'}><strong>Linkages</strong></Typography>
+                          <Typography color={'text.primary'}>
+                            <strong>Linkages</strong>
+                          </Typography>
                         </TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell>Link Ticket</TableCell>
                         <TableCell>
-                          <Switch
-                            checked={Boolean(formState.allowTicketLinking)}
-                            onChange={e => updateFormState({ allowTicketLinking: e.target.checked })}
-                          />
+                          <Switch checked={Boolean(formState.allowTicketLinking)} onChange={e => updateFormState({ allowTicketLinking: e.target.checked })} />
                         </TableCell>
                       </TableRow>
                     </TableBody>

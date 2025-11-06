@@ -1213,8 +1213,8 @@ const Page = () => {
       headerName: 'Location',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'singleSelect',
-      valueOptions: getFilterOptions('locations'),
+      type: 'string',
+     
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1282,7 +1282,6 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'singleSelect',
-
       valueOptions: getFilterOptions('currentStatusName'),
       display: 'flex',
       renderHeader: () => {
@@ -1391,7 +1390,7 @@ const Page = () => {
       headerName: 'Assignee',
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
-      type: 'singleSelect',
+      type: 'string',
       display: 'flex',
       renderCell: (params: any) => {
         const items = (() => {
@@ -1642,6 +1641,7 @@ const Page = () => {
   const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
+  const resetTicketCreationFormRef = React.useRef<(() => void) | null>(null);
 
   const createDrawerOpen = React.useCallback(() => {
     setCreateDrawer(true);
@@ -1868,6 +1868,7 @@ const Page = () => {
   };
 
   const resetTheForm = () => {
+    // Reset local page state
     setPriority('');
     setAssigneeCount([]);
     setEmployeeCount([]);
@@ -1888,6 +1889,11 @@ const Page = () => {
     setSelectedTravelTo([]);
     handleStepperUpdate('', '');
     setImportSuccessful(false);
+    
+    // Reset the ticket creation form state (managed by useTicketCreation hook)
+    if (resetTicketCreationFormRef.current) {
+      resetTicketCreationFormRef.current();
+    }
   };
 
   const loadingButtonTimer = () => {
@@ -3126,7 +3132,7 @@ const Page = () => {
             <LinearProgress sx={{ width: '200px' }} />
           </Box>
         </Card>
-      ) : ticketTypes?.length === 0 ? (
+      ) : ticketTypes?.length === 0 && isLoadingTickets==false ? (
         // Empty state when no ticket types exist
         <Card>
           <Box
@@ -3568,23 +3574,29 @@ const Page = () => {
           setUnarchiveSingleOpen(false);
         }}
       />
-      <TicketCreationDrawer
-        isOpen={createDrawer}
-        onClose={() => setCreateDrawer(false)}
-        onCloseByMistake={createDrawerCloseByMistake}
-        onSuccess={() => {
-          setCreateDrawer(false);
-          // Refresh the tickets data
-          fetchTicketsData({
-            pageNumber: paginationModel.page + 1,
-            pageSize: paginationModel.pageSize,
-            sortBy: sortModel.length > 0 ? sortModel[0].field : undefined,
-            sortDirection: sortModel.length > 0 ? sortModel[0].sort : undefined,
-            filters: convertGridFilterToApiFilter(filterModel),
-          });
-        }}
-        showSnackbar={showSnackbar}
-      />
+      {createDrawer && (
+        <TicketCreationDrawer
+          key="create-ticket-drawer"
+          isOpen={createDrawer}
+          onClose={() => setCreateDrawer(false)}
+          onCloseByMistake={createDrawerCloseByMistake}
+          onSuccess={() => {
+            setCreateDrawer(false);
+            // Refresh the tickets data
+            fetchTicketsData({
+              pageNumber: paginationModel.page + 1,
+              pageSize: paginationModel.pageSize,
+              sortBy: sortModel.length > 0 ? sortModel[0].field : undefined,
+              sortDirection: sortModel.length > 0 ? sortModel[0].sort : undefined,
+              filters: convertGridFilterToApiFilter(filterModel),
+            });
+          }}
+          showSnackbar={showSnackbar}
+          onResetFormRef={(resetFn) => {
+            resetTicketCreationFormRef.current = resetFn;
+          }}
+        />
+      )}
       <SelectMultipleLocationDrawer
         title='Create Ticket'
         subTiile='Select Multiple Locations'
@@ -4029,35 +4041,38 @@ const Page = () => {
 
       {/* ------------------------- Tickets Edit Drawer ------------------------- */}
 
-      <TicketEditDrawer
-        isOpen={editDrawerOpen}
-        onClose={() => {
-          setEditDrawerOpen(false);
-          setEditingTicketId(null);
-          setEditingTicketNumber(null);
-        }}
-        onCloseByMistake={() => {
-          setEditDrawerOpen(false);
-          setEditingTicketId(null);
-          setEditingTicketNumber(null);
-        }}
-        onSuccess={() => {
-          // Refresh tickets data after successful update
-          if (filterModel && sortModel) {
-            const request = {
-              page: currentPage,
-              pageSize: pageSize,
-              filterModel: filterModel,
-              sortModel: sortModel,
-              searchQuery: searchQuery,
-            };
+      {editDrawerOpen && (
+        <TicketEditDrawer
+          key={`edit-ticket-drawer-${editingTicketId || 'new'}`}
+          isOpen={editDrawerOpen}
+          onClose={() => {
+            setEditDrawerOpen(false);
+            setEditingTicketId(null);
+            setEditingTicketNumber(null);
+          }}
+          onCloseByMistake={() => {
+            setEditDrawerOpen(false);
+            setEditingTicketId(null);
+            setEditingTicketNumber(null);
+          }}
+          onSuccess={() => {
+            // Refresh tickets data after successful update
+            if (filterModel && sortModel) {
+              const request = {
+                page: currentPage,
+                pageSize: pageSize,
+                filterModel: filterModel,
+                sortModel: sortModel,
+                searchQuery: searchQuery,
+              };
             fetchTicketsData(request);
           }
         }}
-        ticketId={editingTicketId}
-        ticketNumber={editingTicketNumber || undefined}
-        showSnackbar={showSnackbar}
-      />
+          ticketId={editingTicketId}
+          ticketNumber={editingTicketNumber || undefined}
+          showSnackbar={showSnackbar}
+        />
+      )}
 
       {/* Legacy TicketsEdit - can be removed if no longer needed */}
       <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />

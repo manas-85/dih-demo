@@ -13,12 +13,13 @@ interface TicketCreationDrawerProps {
   onCloseByMistake: () => void;
   onSuccess?: () => void;
   showSnackbar?: (type: 'success' | 'error' | 'info' | 'warning', message: string) => void;
+  onResetFormRef?: (resetFn: () => void) => void;
 }
 
 /**
  * Main ticket creation drawer component
  */
-export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOpen, onClose, onCloseByMistake, onSuccess, showSnackbar }) => {
+export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOpen, onClose, onCloseByMistake, onSuccess, showSnackbar, onResetFormRef }) => {
   const {
     formState,
     validation,
@@ -35,8 +36,16 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
     fetchLocations,
     updateFormState,
     handleSuccessDialogClose,
+    resetForm,
     isReadyForSubmission,
   } = useTicketCreation(showSnackbar);
+
+  // Expose resetForm to parent via ref callback
+  React.useEffect(() => {
+    if (onResetFormRef) {
+      onResetFormRef(resetForm);
+    }
+  }, [onResetFormRef, resetForm]);
 
   // Generate avatar initials
   const generateAvatarInitials = (name: string): string => {
@@ -137,7 +146,7 @@ export const TicketCreationDrawer: React.FC<TicketCreationDrawerProps> = ({ isOp
       content={
         <Stack sx={{ marginRight: '-12px' }}>
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', paddingRight: '12px' }}>
-            <Stack pt={'2px'}>
+            <Stack  mr={1.5} pt={'2px'}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
