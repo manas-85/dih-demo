@@ -150,10 +150,10 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
       <Stack sx={{ marginTop: '0 !important' }}>
         {(() => {
           switch (currentTab) {
-            case 'form':
+            case 'form': // Field Bank
               return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
             case 'templates':
-              return (
+              return ( // Forms
                 <TemplateFieldsMulti 
                   key="templates" 
                   formConfigurations={formConfigurations}
@@ -162,7 +162,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
                   ticketTypeId={ticketTypeId}
                 />
               );
-            case 'workflow':
+            case 'workflow': // Workflow
               return <WorkFlowTabs key="workflow" ticketTypeId={ticketTypeId} />;
             default:
               return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
