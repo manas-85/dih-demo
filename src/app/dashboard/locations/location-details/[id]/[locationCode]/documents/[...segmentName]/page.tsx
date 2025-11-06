@@ -205,7 +205,6 @@ const Page = () => {
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
   const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-  // const [title, setTitle] = useState<filterHeaderType[]>([]); // Specify the type here
   const [task, setTask] = useState<filterHeaderType[]>([]);
   const [project, setProject] = useState<filterHeaderType[]>([]);
   const [uploadedBy, setUploadedBy] = useState<filterHeaderType[]>([]);
@@ -248,13 +247,6 @@ const Page = () => {
     }));
   };
   const categoryMapping: { [key: string]: FilterCategoryMapping } = {
-    // Title: {
-    //   name: 'Title',
-    //   items: title,
-    //   onChange: setTitle,
-    //   isExpanded: true,
-    //   fieldType: 'text', // Add field type
-    // },
     Task: {
       name: 'Task',
       items: task,
@@ -290,62 +282,10 @@ const Page = () => {
     }, // No isExpanded for date fields
   };
 
-  // const customFilteredRows = useMemo(() => {
-  //   console.log('appliedFilters', appliedFilters);
-  //   return mediaData.filter(row => {
-  //     let matches = true;
-
-  //     // if (appliedFilters?.title?.length > 0) {
-  //     //   matches = matches && appliedFilters.title.some((title) => row.title === title);
-  //     // }
-  //     if (appliedFilters?.task?.length > 0) {
-  //       matches = matches && appliedFilters.task?.some(task => row.task === task);
-  //     }
-  //     if (appliedFilters?.project?.length > 0) {
-  //       matches = matches && appliedFilters.project?.some(project => row.project === project);
-  //     }
-  //     if (appliedFilters?.uploadedBy?.length > 0) {
-  //       matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
-  //     }
-  //     if (appliedFilters?.['uploadDate&Time']) {
-  //       // console.log('dateTime main', appliedFilters['date&Time']);
-  //       const rowDate = row?.date;
-  //       // Convert the row time to 24-hour format and create a combined DateTime object
-  //       const time24 = formatCustomTime(row?.time, 'HH:MM'); // Convert row.time to 24-hour format
-  //       const [hours, minutes] = time24.split(':'); // Extract hours and minutes
-  //       const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
-
-  //       // Set the hours and minutes for combinedRowDateTime
-  //       combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
-
-  //       // Parse the selected date and time from the filters
-  //       const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
-
-  //       if (!isNaN(selectedDateTime.getTime())) {
-  //         // Compare the date and time parts
-  //         matches =
-  //           matches &&
-  //           combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
-  //           combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
-  //           combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
-  //           combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
-  //           combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
-  //       } else {
-  //         console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
-  //       }
-  //     }
-  //     return matches;
-  //   });
-  // }, [appliedFilters]);
-
   useEffect(() => {
     console.log('storedDateFormat', storedDateFormat);
     console.log('storedTimeFormat', storedTimeFormat);
   }, [storedDateFormat, storedTimeFormat]);
-
-  /* const onInit = () => {
-          //console.log('lightGallery has been initialized');
-        }; */
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: string | number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -624,11 +564,7 @@ const Page = () => {
                             justifyItems: 'center',
                           }}
                         >
-                          <img
-                            style={{ minHeight: '26px', objectFit: 'cover' }}
-                            src={getProxyImageUrlFromParts(params.row.downloadUrl)}
-                            alt='Centered Image'
-                          />
+                          <img style={{ minHeight: '26px', objectFit: 'cover' }} src={getProxyImageUrlFromParts(params.row.downloadUrl)} alt='Centered Image' />
                         </Stack>
                       </Box>
                       <div>
@@ -1661,18 +1597,39 @@ const Page = () => {
                 <Skeleton animation='wave' variant='rounded' width={200} height={20} />
               ) : (
                 <Breadcrumbs separator={<NavigateNextIcon fontSize='small' />}>
-                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.locations.documents.index} variant='body1'>
-                    Media
-                  </Link>
                   <Link
                     color='text.primary'
-                    variant='subtitle1'
-                    sx={{
-                      textDecoration: 'none !important',
-                    }}
+                    component={RouterLink}
+                    href={paths.dashboard.locations.detailspages.index + '/' + locationId + '/' + locationCode + '/' + 'documents'}
+                    variant='body1'
                   >
-                    {folderName}
+                    Media
                   </Link>
+
+                  {hierarchyPath?.path && hierarchyPath.path.length > 0
+                    ? hierarchyPath.path.slice(-2).map((item: any, index: number, array: any[]) => {
+                        const isLastItem = index === array.length - 1;
+                        return (
+                          <Link
+                            key={index}
+                            color='text.primary'
+                            variant='subtitle1'
+                            component={isLastItem ? 'span' : RouterLink}
+                            href={
+                              isLastItem
+                                ? undefined
+                                : `${paths.dashboard.locations.detailspages.index}/${locationId}/${locationCode}/documents/${item.folderId}`
+                            }
+                            sx={{
+                              textDecoration: 'none !important',
+                              cursor: isLastItem ? 'default' : 'pointer',
+                            }}
+                          >
+                            {item.folderName}
+                          </Link>
+                        );
+                      })
+                    : null}
                 </Breadcrumbs>
               )}
             </Stack>
