@@ -3,6 +3,8 @@ export { useCalendarStore } from './calendar-store';
 export { useChatStore } from './chat-store';
 export { useKanbanStore } from './kanban-store';
 export { useMailStore } from './mail-store';
+export { useAuthStore } from './auth-store';
+export { useAppStore } from './app-store';
 
 // Re-export types if needed
 export type { CalendarEvent } from 'src/types/calendar';
