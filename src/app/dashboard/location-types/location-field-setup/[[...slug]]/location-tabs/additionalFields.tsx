@@ -821,20 +821,20 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
 
       try {
         // Validate all dropdown options in systemDefinedOpenFields before saving
-        const invalidFields: string[] = [];
-        systemDefinedOpenFields.forEach(field => {
-          if (field.dataType?.id === FieldType.Dropdown && field.dropdownGroup?.values) {
-            const activeOptions = field.dropdownGroup.values.filter(option => !option.isDeleted);
-            const invalidOptions = activeOptions.filter(option => {
-              const value = option.displayText || option.value || '';
-              return !validateDropdownOption(value);
-            });
+        // const invalidFields: string[] = [];
+        // systemDefinedOpenFields.forEach(field => {
+        //   if (field.dataType?.id === FieldType.Dropdown && field.dropdownGroup?.values) {
+        //     const activeOptions = field.dropdownGroup.values.filter(option => !option.isDeleted);
+        //     const invalidOptions = activeOptions.filter(option => {
+        //       const value = option.displayText || option.value || '';
+        //       return !validateDropdownOption(value);
+        //     });
 
-            if (invalidOptions.length > 0) {
-              invalidFields.push(field.displayName || field.fieldName || 'Unknown field');
-            }
-          }
-        });
+        //     if (invalidOptions.length > 0) {
+        //       invalidFields.push(field.displayName || field.fieldName || 'Unknown field');
+        //     }
+        //   }
+        // });
 
         // if (invalidFields.length > 0) {
         //   showSnackbar(
