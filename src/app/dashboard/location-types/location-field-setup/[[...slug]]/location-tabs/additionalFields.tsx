@@ -820,6 +820,31 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       let combined: Section[] = [];
 
       try {
+        // Validate all dropdown options in systemDefinedOpenFields before saving
+        const invalidFields: string[] = [];
+        systemDefinedOpenFields.forEach(field => {
+          if (field.dataType?.id === FieldType.Dropdown && field.dropdownGroup?.values) {
+            const activeOptions = field.dropdownGroup.values.filter(option => !option.isDeleted);
+            const invalidOptions = activeOptions.filter(option => {
+              const value = option.displayText || option.value || '';
+              return !validateDropdownOption(value);
+            });
+
+            if (invalidOptions.length > 0) {
+              invalidFields.push(field.displayName || field.fieldName || 'Unknown field');
+            }
+          }
+        });
+
+        if (invalidFields.length > 0) {
+          showSnackbar(
+            'error',
+            `Some dropdown options in the following fields contain special characters: ${invalidFields.join(', ')}. Only alphanumeric characters and spaces are allowed.`
+          );
+          setIsSavingDraft(false);
+          return null;
+        }
+
         // Use ref to get the latest categoryConfigurationData
         const currentCategoryData = categoryConfigurationDataRef.current;
 
@@ -1357,12 +1382,125 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
   }, []);
 
   /**
+   * ============================================================================
+   * TESTING STEPS FOR SPECIAL CHARACTER VALIDATION IN DROPDOWN OPTIONS
+   * ============================================================================
+   *
+   * To verify that special characters are properly rejected in dropdown options
+   * for system fields, follow these testing steps:
+   *
+   * TEST SCENARIO 1: Adding New Option via "Manage Options" Drawer
+   * ----------------------------------------------------------------------------
+   * 1. Navigate to Location Types > Field Setup > Additional Fields tab
+   * 2. Find a system-defined optional field with Dropdown type
+   * 3. Click the three-dots menu (⋮) on the dropdown field
+   * 4. Select "Edit Field" or click "Manage Options" button
+   * 5. In the "Add Value" field, try entering:
+   *    - Valid: "Option 1", "Test123", "My Option"
+   *    - Invalid: "Option@1", "Test#123", "My-Option", "Option$1"
+   * 6. Click "Add" button
+   * 7. EXPECTED: Invalid entries should show error: "Only alphanumeric characters and spaces are allowed."
+   * 8. Valid entries should be added successfully
+   *
+   * TEST SCENARIO 2: Editing Existing Option via "Manage Options" Drawer
+   * ----------------------------------------------------------------------------
+   * 1. Open "Manage Options" drawer for a dropdown field
+   * 2. Click the three-dots menu (⋮) on an existing option
+   * 3. Select "Edit"
+   * 4. Try editing the option value to include special characters:
+   *    - Invalid: "Option@1", "Test#123", "My-Option"
+   * 5. Click the checkmark (✓) to save
+   * 6. EXPECTED: Error message should appear: "Only alphanumeric characters and spaces are allowed."
+   * 7. Valid edits should save successfully
+   *
+   * TEST SCENARIO 3: Saving Options via "Manage Options" Drawer
+   * ----------------------------------------------------------------------------
+   * 1. Open "Manage Options" drawer
+   * 2. Add or edit options (some valid, some with special characters)
+   * 3. Click "Save Changes" button
+   * 4. EXPECTED: If any option contains special characters, error should appear:
+   *    "Some dropdown options contain special characters. Only alphanumeric characters and spaces are allowed."
+   * 5. Options should NOT be saved to systemDefinedOpenFields
+   * 6. Remove invalid options and try again - should save successfully
+   *
+   * TEST SCENARIO 4: Editing Field via "Edit Field" Drawer
+   * ----------------------------------------------------------------------------
+   * 1. Click three-dots menu (⋮) on a dropdown field
+   * 2. Select "Edit Field"
+   * 3. In the "Add value" field, try adding options with special characters:
+   *    - Invalid: "Option@1", "Test#123", "My-Option"
+   * 4. Click "Add" button
+   * 5. EXPECTED: Error should appear: "Only alphanumeric characters and spaces are allowed."
+   * 6. Add valid options, then click "Update Field"
+   * 7. EXPECTED: If any existing options in the list contain special characters,
+   *    error should appear: "Some dropdown options contain special characters..."
+   * 8. Field should NOT be updated
+   *
+   * TEST SCENARIO 5: Saving Draft with Invalid Options
+   * ----------------------------------------------------------------------------
+   * 1. Add/edit dropdown options (ensure at least one has special characters)
+   * 2. Make other changes to fields (toggle, required, etc.)
+   * 3. Click "Save as Draft" button
+   * 4. EXPECTED: Error message should appear listing field names with invalid options:
+   *    "Some dropdown options in the following fields contain special characters: [Field Name].
+   *     Only alphanumeric characters and spaces are allowed."
+   * 5. Draft should NOT be saved
+   * 6. Fix invalid options and try again - should save successfully
+   *
+   * TEST SCENARIO 6: Publishing with Invalid Options
+   * ----------------------------------------------------------------------------
+   * 1. Add/edit dropdown options with special characters
+   * 2. Click "Publish" button
+   * 3. EXPECTED: Since draft save is called first, validation will catch invalid options
+   *    and prevent publishing
+   * 4. Error message should appear before publish attempt
+   *
+   * VALIDATION RULES:
+   * - Allowed: Letters (a-z, A-Z), Numbers (0-9), Spaces
+   * - Rejected: @, #, $, %, &, *, (, ), -, _, +, =, [, ], {, }, |, \, /, <, >, ?, !, etc.
+   *
+   * VERIFICATION POINTS:
+   * - Check browser console for any errors
+   * - Verify error messages are user-friendly and clear
+   * - Confirm invalid options are NOT saved to systemDefinedOpenFields state
+   * - Confirm invalid options are NOT persisted to backend
+   * - Verify originalSystemDefinedOpenFields remains unchanged when validation fails
+   *
+   * ============================================================================
+   */
+
+  /**
+   * Validate dropdown option value (alphanumeric and spaces only)
+   * @param value - The option value to validate
+   * @returns true if valid, false otherwise
+   */
+  const validateDropdownOption = (value: string): boolean => {
+    if (!value || value.trim() === '') {
+      return false;
+    }
+    const alphanumericRegex = /^[a-zA-Z0-9\s]+$/;
+    return alphanumericRegex.test(value.trim());
+  };
+
+  /**
    * Save dropdown option changes back to the main field state
    * Updates the systemDefinedOpenFields with the modified dropdown options
    */
   function triggerOptionUpdate() {
     if (!selectedFieldForOptions) {
       showSnackbar('error', 'No field selected for option update');
+      return;
+    }
+
+    // Validate all active dropdown options before updating
+    const activeOptions = selectedFieldForOptions.dropdownGroup?.values?.filter(option => !option.isDeleted) || [];
+    const invalidOptions = activeOptions.filter(option => {
+      const value = option.displayText || option.value || '';
+      return !validateDropdownOption(value);
+    });
+
+    if (invalidOptions.length > 0) {
+      showSnackbar('error', 'Some dropdown options contain special characters. Only alphanumeric characters and spaces are allowed.');
       return;
     }
 
@@ -1707,6 +1845,18 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
    */
   const handleUpdateCustomField = () => {
     if (!editingFieldIdForDrawer) return;
+
+    // If it's a dropdown field, validate all options before updating
+    const currentField = systemDefinedOpenFields.find(field => field.id === editingFieldIdForDrawer);
+    if (currentField?.dataType?.id === FieldType.Dropdown && editCustomField.type === FieldType.Dropdown) {
+      // Validate all dropdown options
+      const invalidOptions = editCustomField.dropdownOptions.filter((option: string) => !validateDropdownOption(option));
+
+      if (invalidOptions.length > 0) {
+        showSnackbar('error', 'Some dropdown options contain special characters. Only alphanumeric characters and spaces are allowed.');
+        return;
+      }
+    }
 
     // Update the field in systemDefinedOpenFields
     setSystemDefinedOpenFields(prevFields =>
@@ -2194,7 +2344,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
             drawerWidth={'450px'}
             content={
               <Stack gap={2}>
-                <Typography variant='body1'>Add New Option </Typography>
+                <Typography variant='body1'>Add Value </Typography>
                 <Stack direction='row' gap={1}>
                   <TextField
                     fullWidth
@@ -2424,9 +2574,9 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
                             <Stack flex={1}>
                               <TextField
                                 fullWidth
-                                label='Add new option'
+                                label='Add value'
                                 required
-                                placeholder='Add new option'
+                                placeholder='Add value'
                                 inputProps={{ maxLength: 50 }}
                                 value={editFieldDropdownOption}
                                 onChange={e => setEditFieldDropdownOption(e.target.value)}
@@ -2594,11 +2744,11 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
           >
             <MenuItem onClick={handleEditFieldOptionFromMenu}>
               <FontAwesomeIcon icon={faPencil} style={{ marginRight: '8px' }} />
-              Edit Option
+              Edit
             </MenuItem>
             <MenuItem onClick={handleDeleteEditFieldOption} sx={{ color: 'error.main' }}>
               <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-              Delete Option
+              Delete
             </MenuItem>
           </Menu>
 
@@ -2763,7 +2913,7 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
       >
         <MenuItem onClick={handleEditDropdownOption}>
           <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
-          Edit Option
+          Edit
         </MenuItem>
       </Menu>
 
