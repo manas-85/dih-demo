@@ -2094,9 +2094,8 @@ const Page = () => {
               {locations.slice(0, 3).map((location: any, locIndex: number) => (
                 <React.Fragment key={location.locationId || locIndex}>
                   <Link
-                    href={`${paths.dashboard.locations.index}/${location.locationId}`}
-                    target='_blank'
-                    rel='noopener noreferrer'
+                    component={RouterLink}
+                    href={`${paths.dashboard.locations.detailspages.index}/${location.locationId}/${location.locationCode || location.locationId}/summary`}
                     sx={{
                       textDecoration: 'underline',
                       cursor: 'pointer',
@@ -2142,6 +2141,8 @@ const Page = () => {
         }
 
         // Fallback for single value (backward compatibility)
+        const locationId = params.row.locationId || params.value;
+        const locationCode = params.row.locationCode || params.value;
         return (
           <Box
             sx={{
@@ -2156,7 +2157,7 @@ const Page = () => {
               },
             }}
           >
-            <Link href={`${paths.dashboard.locations.index}/${params.row.locationId || params.value}`} target='_blank' rel='noopener noreferrer'>
+            <Link component={RouterLink} href={`${paths.dashboard.locations.detailspages.index}/${locationId}/${locationCode}/summary`}>
               {params.value}
             </Link>
           </Box>
