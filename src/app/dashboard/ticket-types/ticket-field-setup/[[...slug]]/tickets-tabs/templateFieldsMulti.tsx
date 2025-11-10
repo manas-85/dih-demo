@@ -2648,6 +2648,7 @@ export const TemplateFieldsMulti = ({
                           size='small'
                               error={touched.label && Boolean(errors.label)}
                               helperText={touched.label && errors.label ? String(errors.label) : ''}
+                              inputProps={{ maxLength: 50 }}
                           sx={{
                             '& .MuiOutlinedInput-root': {
                               borderRadius: '20px',
@@ -2799,6 +2800,7 @@ export const TemplateFieldsMulti = ({
                       placeholder='Form name'
                           error={touched.label && Boolean(errors.label)}
                           helperText={touched.label && errors.label ? String(errors.label) : ''}
+                          inputProps={{ maxLength: 50 }}
                       sx={{
                         '& .MuiOutlinedInput-root': {
                           borderRadius: '20px',
