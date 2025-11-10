@@ -1366,7 +1366,7 @@ const Page = () => {
   const columns: GridColDef[] = [
     {
       field: 'locationCode',
-      headerName: 'Location Code',
+      headerName: 'Location ID',
       minWidth: 120,
       maxWidth: 400,
       hideable: false,
@@ -1380,7 +1380,7 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                Location Code
+                Location ID
               </Typography>
             )}
           </>
@@ -1585,20 +1585,20 @@ const Page = () => {
       },
     },
     {
-      field: 'ownerName',
-      headerName: 'Owner',
+      field: 'managerName',
+      headerName: 'Manager',
       minWidth: 140,
       flex: 0.1,
       display: 'flex',
       type: 'singleSelect',
-      valueOptions: getFilterOptions('ownerName'),
+      valueOptions: getFilterOptions('managerName'),
       renderCell: (params: any) => (
         <>
           {isLoadingLocations ? (
             <Skeleton animation='wave' variant='rounded' width={130} />
           ) : (
             <>
-              {params.value ? (
+              {params.value && params.value !== " " ? (
                 <Box>
                   <Stack direction='row' gap={1} alignItems='center'>
                     <Avatar
@@ -1615,7 +1615,7 @@ const Page = () => {
                 </Box>
               ) : (
                 <Typography variant='body2' color='text.secondary'>
-                  No owner assigned
+                  No manager assigned
                 </Typography>
               )}
             </>
@@ -1629,7 +1629,7 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                Owner
+                Manager
               </Typography>
             )}
           </>
