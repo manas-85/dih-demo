@@ -1089,17 +1089,21 @@ const Page = () => {
    */
   const transformDrawerTicketsToRows = (tickets: TicketDatum[]) => {
     return tickets.map((ticket, index) => {
-      // Parse locations JSON string to extract location label
-      let locationLabel = '';
+      // Parse locations JSON string and transform to array format expected by locations column
+      let parsedLocations: any[] = [];
       if (ticket.locations) {
         try {
           const locationsArray = JSON.parse(ticket.locations);
           if (Array.isArray(locationsArray) && locationsArray.length > 0) {
-            locationLabel = locationsArray[0]?.label || '';
+            // Transform from {label, value} to {locationCode, locationId} format
+            parsedLocations = locationsArray.map((loc: any) => ({
+              locationId: loc.value || loc.locationId || '',
+              locationCode: loc.label || loc.locationCode || '',
+            }));
           }
         } catch (error) {
           console.error('Error parsing locations:', error);
-          locationLabel = '';
+          parsedLocations = [];
         }
       }
 
@@ -1107,17 +1111,9 @@ const Page = () => {
         id: index,
         ticketId: ticket.id || '',
         ticket: ticket.ticketId || 'N/A',
-        location: locationLabel,
-        locationId: ticket.locations
-          ? (() => {
-              try {
-                const locationsArray = JSON.parse(ticket.locations);
-                return Array.isArray(locationsArray) && locationsArray.length > 0 ? locationsArray[0]?.value || '' : '';
-              } catch {
-                return '';
-              }
-            })()
-          : '',
+        location: parsedLocations.length > 0 ? parsedLocations[0]?.locationCode || '' : '',
+        locations: parsedLocations, // Array format for locations column
+        locationId: parsedLocations.length > 0 ? parsedLocations[0]?.locationId || '' : '',
         ticketForm: ticket.summary || 'N/A',
         ticketTypeName: ticket.ticketTypeName || 'N/A',
         status: ticket.currentStatusName || 'N/A',
@@ -2041,11 +2037,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link
-                href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${params.value}/summary`}
-                target='_blank'
-                rel='noopener noreferrer'
-              >
+              <Link component={RouterLink} href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${params.value}/summary`}>
                 {params.value}
               </Link>
             </Box>
@@ -4831,6 +4823,7 @@ const Page = () => {
         }
       />
       <TicketsEdit title='Tickets' subTiile='Preventive Maintenance on FL04A' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
+
       <CustomDialog
         isOpen={isDialogOpen}
         onClose={handleDialogClose}
