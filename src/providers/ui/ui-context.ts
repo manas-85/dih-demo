@@ -54,6 +54,7 @@ export interface UiContextType extends State {
   ) => void;
   hideSnackbar: () => void;
   toggleNotification: (enable: boolean) => void;
+  setShowAssetDetailsToggle: (show: boolean) => void;
 }
 
 export const UiContext = createContext<UiContextType>({
@@ -65,4 +66,5 @@ export const UiContext = createContext<UiContextType>({
   showSnackbar: () => {},
   hideSnackbar: () => {},
   toggleNotification: () => {},
+  setShowAssetDetailsToggle: () => {},
 });

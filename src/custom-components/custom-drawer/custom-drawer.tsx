@@ -59,6 +59,7 @@ interface CustomDrawerProps {
   fullWidthDrawer?: boolean;
   hideBackDrop?: boolean;
   commentStyle?: boolean;
+  showSubTitle?: boolean; // not implemented yet
   selectableBackground?: boolean;
 }
 
@@ -80,6 +81,7 @@ const CustomDrawer: FC<CustomDrawerProps> = ({
   fullWidthDrawer = false,
   hideBackDrop = false,
   commentStyle = false,
+  showSubTitle = true,
   selectableBackground = false,
 }) => {
   return (

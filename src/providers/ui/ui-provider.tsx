@@ -39,6 +39,7 @@ enum ActionType {
   HIDE_SNACKBAR = 'HIDE_SNACKBAR',
   SET_DRAWER_STATE = 'SET_DRAWER_STATE',
   TOGGLE_NOTIFICATION = 'TOGGLE_NOTIFICATION',
+  SET_SHOW_ASSET_DETAILS_TOGGLE = 'SET_SHOW_ASSET_DETAILS_TOGGLE',
 }
 
 type SetComponentAction = {
@@ -83,6 +84,11 @@ type ToggleNotificationAction = {
   payload: { browserNotification: boolean };
 };
 
+type SetShowAssetDetailsToggleAction = {
+  type: ActionType.SET_SHOW_ASSET_DETAILS_TOGGLE;
+  payload: { show: boolean };
+};
+
 type Action =
   | SetComponentAction
   | ClearComponentAction
@@ -91,8 +97,9 @@ type Action =
   | ShowSnackbarAction
   | HideSnackbarAction
   | SetDrawerStateAction
-  | ToggleNotificationAction;
-
+  | ToggleNotificationAction
+  | SetShowAssetDetailsToggleAction;
+  ;
 type Handler = (state: State, action: Action) => State;
 
 const handlers: Record<ActionType, Handler> = {
@@ -163,6 +170,13 @@ const handlers: Record<ActionType, Handler> = {
         ...state,
         enableNotification: action.payload.browserNotification,
       };
+    }
+    return state;
+  },
+
+  SET_SHOW_ASSET_DETAILS_TOGGLE: (state, action) => {
+    if (action.type === ActionType.SET_SHOW_ASSET_DETAILS_TOGGLE) {
+      return { ...state, showAssetDetailsToggle: action.payload.show };
     }
     return state;
   },
@@ -269,6 +283,13 @@ export const UiProvider: FC<PropsWithChildren> = ({ children }) => {
     dispatch({ type: ActionType.HIDE_SNACKBAR });
   }, []);
 
+  const setShowAssetDetailsToggle = useCallback((show: boolean) => {
+    dispatch({
+      type: ActionType.SET_SHOW_ASSET_DETAILS_TOGGLE,
+      payload: { show },
+    });
+  }, []);
+
   return (
     <UiContext.Provider
       value={{
@@ -280,6 +301,7 @@ export const UiProvider: FC<PropsWithChildren> = ({ children }) => {
         showSnackbar,
         hideSnackbar,
         toggleNotification,
+        setShowAssetDetailsToggle,
       }}
     >
       {children}

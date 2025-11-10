@@ -301,6 +301,15 @@ export const paths = {
       index: '/dashboard/audit-log',
     },
     locationTypes: '/dashboard/location-types',
+    assetTypes: {
+      index: '/dashboard/asset-types',
+      assetField: {
+        index: '/dashboard/asset-types/asset-field',
+      },
+      workflow: {
+        index: '/dashboard/asset-types/workflow',
+      },
+    },
     ticketTypes: {
       index: '/dashboard/ticket-types',
       ticketFieldSetup: {
