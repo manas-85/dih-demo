@@ -47,6 +47,10 @@ export const useSectionsAdmin = () => {
                 title: 'Ticket Types',
                 path: paths.dashboard.ticketTypes.index,
               },
+              {
+                title: 'Asset Types',
+                path: paths.dashboard.assetTypes.index,
+              },
             ],
           },
           {
