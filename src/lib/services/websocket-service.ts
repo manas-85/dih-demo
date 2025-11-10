@@ -32,24 +32,10 @@ class WebSocketService {
   private reconnectDelay = 1000; // Start with 1 second
 
   constructor() {
-    this.initializeConnection();
-  }
-
-  private initializeConnection() {
-    const hubUrl = process.env.NEXT_PUBLIC_WS_URL;
-
-    if (!hubUrl) {
+    // Validate WebSocket URL is configured
+    if (!process.env.NEXT_PUBLIC_WS_URL) {
       console.warn('NEXT_PUBLIC_WS_URL not configured, WebSocket service disabled');
-      return;
     }
-
-    this.connection = new HubConnectionBuilder()
-      .withUrl(`${hubUrl}/hubs/notifications`) // Adjust hub name as needed
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Information)
-      .build();
-
-    this.setupEventHandlers();
   }
 
   private setupEventHandlers() {
@@ -93,12 +79,14 @@ class WebSocketService {
   /**
    * Establishes WebSocket connection to the server
    *
-   * @param accessToken - Optional JWT access token for authentication
+   * @param accessToken - JWT access token for authentication
    * @throws Error if connection fails after max retry attempts
    */
-  async connect(accessToken?: string): Promise<void> {
-    if (!this.connection) {
-      console.warn('WebSocket connection not initialized');
+  async connect(accessToken: string): Promise<void> {
+    const hubUrl = process.env.NEXT_PUBLIC_WS_URL;
+
+    if (!hubUrl) {
+      console.warn('WebSocket connection not initialized - NEXT_PUBLIC_WS_URL not configured');
       return;
     }
 
@@ -108,18 +96,16 @@ class WebSocketService {
     }
 
     try {
-      // Add authorization header if token provided
-      if (accessToken) {
-        this.connection = new HubConnectionBuilder()
-          .withUrl(`${process.env.NEXT_PUBLIC_WS_URL}/hubs/notifications`, {
-            accessTokenFactory: () => accessToken,
-          })
-          .withAutomaticReconnect()
-          .configureLogging(LogLevel.Information)
-          .build();
+      // Build connection with access token for authentication
+      this.connection = new HubConnectionBuilder()
+        .withUrl(`${hubUrl}/hubs/notifications`, {
+          accessTokenFactory: () => accessToken,
+        })
+        .withAutomaticReconnect()
+        .configureLogging(LogLevel.Information)
+        .build();
 
-        this.setupEventHandlers();
-      }
+      this.setupEventHandlers();
 
       await this.connection.start();
       this.isConnected = true;
