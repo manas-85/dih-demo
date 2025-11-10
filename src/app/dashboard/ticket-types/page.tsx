@@ -61,6 +61,15 @@ const Page = () => {
   const [openSnackbar, setOpenSnackbar] = useState<boolean>(false);
   const [deleteProgress, setDeleteProgress] = useState<number>(0);
   const [progressMessage, setProgressMessage] = useState<string>('');
+  
+  // Prefix validation regex: only capital letters, numbers, and hyphens
+  const prefixRegex = /^[A-Z0-9-]*$/;
+  
+  // Helper function to validate prefix
+  const isValidPrefix = (prefix: string): boolean => {
+    if (!prefix) return true; // Prefix is optional
+    return prefixRegex.test(prefix);
+  };
 
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -139,6 +148,11 @@ const Page = () => {
       return;
     }
 
+    if (isPrefixValue && !isValidPrefix(isPrefixValue)) {
+      showSnackbar('error', 'Prefix can only contain capital letters, numbers, and hyphens.');
+      return;
+    }
+
     setIsCreating(true);
 
     try {
@@ -163,7 +177,6 @@ const Page = () => {
       
       router.push(`${paths.dashboard.ticketTypes.ticketFieldSetup.index}/${response.ticketTypeId}/${encodeURI(response.typeName)}`);
     } catch (error: any) {
-      debugger;
       console.error('Error creating ticket type:', error);
       showSnackbar('error', error?.error?.message || 'Failed to create ticket type. Please try again.');
     } finally {
@@ -201,6 +214,11 @@ const Page = () => {
 
     if (isDescriptionValue.length > 500) {
       showSnackbar('error', 'Description must not exceed 500 characters.');
+      return;
+    }
+
+    if (isPrefixValue && !isValidPrefix(isPrefixValue)) {
+      showSnackbar('error', 'Prefix can only contain capital letters, numbers, and hyphens.');
       return;
     }
 
@@ -870,7 +888,8 @@ const Page = () => {
                 disabled={
                   (isCreating || isUpdating) || 
                   !typeName.trim() || 
-                  (isEditMode && !hasFormChanges())
+                  (isEditMode && !hasFormChanges()) ||
+                  (isPrefixValue && !isValidPrefix(isPrefixValue))
                 }
               >
                 {isUpdating ? 'Updating...' : isCreating ? 'Creating...' : (isEditMode ? 'Update' : 'Create')}
@@ -970,9 +989,11 @@ const Page = () => {
                           value={isPrefixValue}
                           onChange={e => {
                             if (!isEditMode) {
-                              // Convert input to uppercase and limit to 5 characters
+                              // Convert input to uppercase and filter to only allow capital letters, numbers, and hyphens
                               const upperValue = e.target.value.toUpperCase();
-                              setPrefixValue(upperValue.slice(0, 5));
+                              // Filter out any characters that don't match the regex pattern
+                              const filteredValue = upperValue.replace(/[^A-Z0-9-]/g, '');
+                              setPrefixValue(filteredValue.slice(0, 5));
                             }
                           }}
                           disabled={isEditMode}
