@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -19,9 +20,10 @@ import {
   MenuItem,
   TextField,
   InputAdornment,
+  CircularProgress,
 } from '@mui/material';
-import { FormJiraStyle } from '../asset-tabs/AssetFormJiraStyle';
-import { PartDefination } from '../asset-tabs/PartDefination';
+import { FormJiraStyle } from '../../../asset-tabs/AssetFormJiraStyle';
+import { PartDefination } from '../../../asset-tabs/PartDefination';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 
@@ -32,36 +34,51 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import { Scrollbar } from 'src/components/scrollbar';
+import { assetTypesApi } from 'src/app/api/assets/types';
+import { AssetType } from 'src/types/asset-types';
 
 const tabs = [
   { label: 'Form', value: 'form' },
   { label: 'Part Definitions', value: 'partdefination' },
 ];
 
-const menuItems = [
-  'Router',
-  'Base Band Unit',
-  'Rectifier',
-  'Microwave',
-  'Asset Type 1',
-  'Asset Type 2',
-  'Asset Type 3',
-  'Asset Type 4',
-  'Asset Type 5',
-  'Asset Type 6',
-  'Asset Type 7',
-  'Asset Type 8',
-  'Asset Type 9',
-  'Asset Type 10',
-];
-
 const Page = () => {
+  const params = useParams();
+  const router = useRouter();
+  const { showSnackbar } = useUI();
   const [currentTab, setCurrentTab] = useState<string>('form');
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
+  const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(false);
+  const [hasFetchedAssetTypes, setHasFetchedAssetTypes] = useState<boolean>(false);
   const open = Boolean(anchorEl);
 
+  // Get current asset type from route params
+  const currentAssetTypeId = params?.assetTypeId as string;
+  const currentAssetTypeName = params?.assestTypeName as string;
+
   usePageView();
+
+  // Fetch asset types function
+  const fetchAssetTypes = useCallback(async () => {
+    // Only fetch if we haven't fetched before (cache the data)
+    if (hasFetchedAssetTypes) {
+      return;
+    }
+
+    try {
+      setIsLoadingAssetTypes(true);
+      const data = await assetTypesApi.getAllAssetTypes();
+      setAssetTypes(data);
+      setHasFetchedAssetTypes(true);
+    } catch (error) {
+      console.error('Error fetching asset types:', error);
+      showSnackbar('error', 'Failed to load asset types');
+    } finally {
+      setIsLoadingAssetTypes(false);
+    }
+  }, [hasFetchedAssetTypes, showSnackbar]);
 
   const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
     setCurrentTab(value);
@@ -69,7 +86,11 @@ const Page = () => {
 
   const handleMenuClick = useCallback((event: React.MouseEvent<HTMLElement>): void => {
     setAnchorEl(event.currentTarget);
-  }, []);
+    // Fetch asset types when menu opens (only if not already fetched)
+    if (!hasFetchedAssetTypes) {
+      fetchAssetTypes();
+    }
+  }, [hasFetchedAssetTypes, fetchAssetTypes]);
 
   const handleMenuClose = useCallback((): void => {
     setAnchorEl(null);
@@ -80,9 +101,20 @@ const Page = () => {
     setSearchQuery(event.target.value);
   }, []);
 
+  const handleMenuItemClick = useCallback((assetType: AssetType): void => {
+    router.push(`/dashboard/asset-types/${assetType.id}/${assetType.typeName}/asset-field-cols`);
+    handleMenuClose();
+  }, [router, handleMenuClose]);
+
   const filteredMenuItems = useMemo(() => {
-    return menuItems.filter((item) => item.toLowerCase().includes(searchQuery.toLowerCase()));
-  }, [searchQuery]);
+    if (!searchQuery.trim()) {
+      return assetTypes;
+    }
+    const searchLower = searchQuery.toLowerCase();
+    return assetTypes.filter((assetType) => 
+      (assetType.typeName || '').toLowerCase().includes(searchLower)
+    );
+  }, [assetTypes, searchQuery]);
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -116,7 +148,7 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    Router
+                    {decodeURIComponent(currentAssetTypeName) || 'Asset Type'}
                   </Link>
                 </Breadcrumbs>
                 <IconButton
@@ -144,34 +176,41 @@ const Page = () => {
                   transformOrigin={{ horizontal: 'right', vertical: 'top' }}
                   anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
                 >
-                  <Box sx={{ p: '0 12px 6px 12px' }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      variant="outlined"
-                      placeholder="Search"
-                      value={searchQuery}
-                      onChange={handleSearchChange}
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SvgIcon sx={{ fontSize: '16px' }}>
-                              <SearchMdIcon />
-                            </SvgIcon>
-                          </InputAdornment>
-                        ),
-                      }}
-                      autoFocus
-                    />
-                  </Box>
+                  {!isLoadingAssetTypes && (
+                    <Box sx={{ p: '0 12px 6px 12px' }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        variant="outlined"
+                        placeholder="Search"
+                        value={searchQuery}
+                        onChange={handleSearchChange}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <SvgIcon sx={{ fontSize: '16px' }}>
+                                <SearchMdIcon />
+                              </SvgIcon>
+                            </InputAdornment>
+                          ),
+                        }}
+                        autoFocus
+                      />
+                    </Box>
+                  )}
                   <Scrollbar sx={{ maxHeight: '300px' }}>
-                    {filteredMenuItems.length > 0 ? (
-                      filteredMenuItems.map((item) => (
+                    {isLoadingAssetTypes ? (
+                      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 3 }}>
+                        <CircularProgress size={24} />
+                      </Box>
+                    ) : filteredMenuItems.length > 0 ? (
+                      filteredMenuItems.map((assetType) => (
                         <MenuItem
-                          key={item}
-                          onClick={handleMenuClose}
+                          key={assetType.id}
+                          onClick={() => handleMenuItemClick(assetType)}
+                          selected={assetType.id === currentAssetTypeId}
                         >
-                          {item}
+                          {assetType.typeName}
                         </MenuItem>
                       ))
                     ) : (
@@ -192,10 +231,16 @@ const Page = () => {
     handleMenuClick,
     handleMenuClose,
     handleSearchChange,
+    handleMenuItemClick,
     open,
     anchorEl,
     searchQuery,
     filteredMenuItems,
+    currentAssetTypeId,
+    currentAssetTypeName,
+    isLoadingAssetTypes,
+    hasFetchedAssetTypes,
+    fetchAssetTypes,
   ]);
   return (
     <Stack spacing={3}>

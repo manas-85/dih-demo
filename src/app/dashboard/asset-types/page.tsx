@@ -478,7 +478,7 @@ const Page = () => {
     {
       field: 'description',
       headerName: 'Description',
-      minWidth: 450,
+      minWidth: 300,
       flex: 0.7,
       display: 'flex',
       renderHeader: () => {

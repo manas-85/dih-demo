@@ -1128,7 +1128,7 @@ const Page = () => {
                 }}
               >
                 <Link
-                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + params.row.ticketId + '/' + 'summary'}
+                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + encodeURIComponent(params.row.ticketId)  + '/' + 'summary'}
                   onClick={() => {
                     setLocalStorageValues(params);
                   }}
