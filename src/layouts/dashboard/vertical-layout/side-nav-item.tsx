@@ -22,6 +22,7 @@ interface SideNavItemProps {
   path?: string;
   title: string;
   drawerOpen: boolean;
+  hovered: boolean;
   handleHoverToggle: () => void;
 }
 
@@ -37,6 +38,7 @@ export const SideNavItem: FC<SideNavItemProps> = (props) => {
     open: openProp,
     path,
     title,
+    hovered,
     handleHoverToggle,
     drawerOpen,
   } = props;
