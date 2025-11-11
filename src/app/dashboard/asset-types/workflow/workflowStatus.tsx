@@ -797,6 +797,7 @@ export const WorkflowStatus = () => {
         container
         spacing={0}
         mt={'16px !important'}
+        marginRight={2}
       >
         <Grid
           xl={12}

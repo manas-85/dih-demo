@@ -699,7 +699,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
           </Grid>
         </Grid>
       </Scrollbar>
-      {workflowTransitionsData && workflowTransitionsData.transitionGroups.length > 0 && (
+      {(values.transitions.length > 0 || deletedTransitions.size > 0 || dirty) && (
         <Grid container spacing={0} mt={'16px !important'}>
           <Grid
             xl={12}

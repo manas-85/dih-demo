@@ -19,12 +19,14 @@ const renderItems = ({
   items,
   pathname,
   drawerOpen,
+  hovered,
   handleHoverToggle,
 }: {
   depth?: number;
   items: Item[];
   pathname?: string | null;
   drawerOpen: boolean;
+  hovered: boolean;
   handleHoverToggle: () => void;
 }): JSX.Element[] => {
   return items.reduce(
@@ -35,6 +37,7 @@ const renderItems = ({
         item,
         pathname,
         drawerOpen,
+        hovered,
         handleHoverToggle,
       }),
     []
@@ -47,6 +50,7 @@ const reduceChildRoutes = ({
   item,
   pathname,
   drawerOpen,
+  hovered,
   handleHoverToggle,
 }: {
   acc: JSX.Element[];
@@ -54,6 +58,7 @@ const reduceChildRoutes = ({
   item: Item;
   pathname?: string | null;
   drawerOpen: boolean;
+  hovered: boolean;
   handleHoverToggle: () => void;
 }): Array<JSX.Element> => {
   const checkPath = !!(item.path && pathname);
@@ -154,8 +159,10 @@ const reduceChildRoutes = ({
         open={parentMatch}
         title={item.title}
         drawerOpen={drawerOpen}
+        hovered={hovered}
         handleHoverToggle={handleHoverToggle}
-      >
+      >    
+      {(drawerOpen || hovered) && (
         <Stack
           component="ul"
           spacing={0.5}
@@ -170,9 +177,11 @@ const reduceChildRoutes = ({
             items: item.items,
             pathname,
             drawerOpen,
+            hovered,
             handleHoverToggle,
           })}
         </Stack>
+        )}
       </SideNavItem>
     );
   } else {
@@ -187,7 +196,8 @@ const reduceChildRoutes = ({
         label={item.label}
         path={item.path}
         title={item.title}
-        drawerOpen
+        drawerOpen={drawerOpen}
+        hovered={hovered}
         handleHoverToggle={handleHoverToggle}
       />
     );
@@ -200,11 +210,12 @@ interface SideNavSectionProps {
   pathname?: string | null;
   subheader?: string | ReactNode;
   drawerOpen: boolean;
+  hovered: boolean;
   handleHoverToggle: () => void;
 }
 
 export const SideNavSection: FC<SideNavSectionProps> = (props) => {
-  const { items = [], pathname, subheader = '', drawerOpen, handleHoverToggle, ...other } = props;
+  const { items = [], pathname, subheader = '', drawerOpen, hovered, handleHoverToggle, ...other } = props;
 
   return (
     <Stack
@@ -234,7 +245,7 @@ export const SideNavSection: FC<SideNavSectionProps> = (props) => {
           {subheader}
         </Box>
       )}
-      {renderItems({ items, pathname, drawerOpen, handleHoverToggle })}
+      {renderItems({ items, pathname, drawerOpen, hovered, handleHoverToggle })}
     </Stack>
   );
 };

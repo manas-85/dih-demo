@@ -57,7 +57,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { auditApi } from 'src/app/api/audit';
 import { AuditHistoryItem, AuditHistoryResponse, AuditHistoryParams } from 'src/types/audit-logs';
-import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
+import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
@@ -612,7 +612,7 @@ const Page = () => {
 
   return (
     <>
-      <UserGroupPermissionGuard>
+      <AdminPermissionGuard>
         <Box
           sx={theme => ({
             borderBottom: 1,
@@ -893,7 +893,7 @@ const Page = () => {
             Print
           </MenuItem>
         </Menu>
-      </UserGroupPermissionGuard>
+      </AdminPermissionGuard>
     </>
   );
 };

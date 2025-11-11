@@ -13,7 +13,7 @@ import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { RouterLink } from 'src/components/router-link';
 import { paths } from 'src/paths';
 import type { ChangeEvent } from 'react';
-import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
+import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { useSearchParams } from 'next/navigation';
 import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
@@ -250,9 +250,9 @@ const Page = () => {
       {isViewingOwnProfile ? (
         <PageContent />
       ) : (
-        <UserGroupPermissionGuard>
+        <AdminPermissionGuard>
           <PageContent />
-        </UserGroupPermissionGuard>
+        </AdminPermissionGuard>
       )}
     </>
   );
