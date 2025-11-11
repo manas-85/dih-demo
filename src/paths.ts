@@ -303,8 +303,8 @@ export const paths = {
     locationTypes: '/dashboard/location-types',
     assetTypes: {
       index: '/dashboard/asset-types',
-      assetField: {
-        index: '/dashboard/asset-types/asset-field',
+      assetFieldCols: {
+        index: '/dashboard/asset-types/asset-field-cols',
       },
       workflow: {
         index: '/dashboard/asset-types/workflow',

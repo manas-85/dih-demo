@@ -387,15 +387,18 @@ export const PartDefination = () => {
   };
   return (
     <>
-      <FormPills canAddNewChip={false} />
+      {/* <FormPills canAddNewChip={false} /> */}
 
       <Card
         sx={{
-          minHeight: 'calc(100vh - 184px)',
+          minHeight: 'calc(100vh - 126px)',
           position: 'relative',
+          mt: 2,
+          marginLeft: 2,
+          marginRight: 2,
         }}
       >
-        <div style={{ height: 'calc(100vh - 186px)' }}>
+        <div style={{ height: 'calc(100vh - 126px)' }}>
           <StyledDataGrid
             rows={rows}
             columns={columns}

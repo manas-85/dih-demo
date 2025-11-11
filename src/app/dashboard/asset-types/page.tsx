@@ -396,7 +396,7 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
     if (isMounted()) {
       setComponent(
-        <NavInfo title='Asset Type' showProjectInfo={false} subTitle='Fundamental infrastructure components configured and managed within the platform' />
+        <NavInfo title='Asset Types' showProjectInfo={false} subTitle='Fundamental infrastructure components configured and managed within the platform' />
       );
     }
   }, [isMounted, setComponent]);
@@ -579,12 +579,7 @@ const Page = () => {
                 onClick={() => {
                   setCreateDrawer(false);
                   showSnackbar('success', 'Asset has been Created!');
-                  /* if (formType === 'movement') {
-                  router.push(paths.dashboard.templates.assetTypes.assetMovementFields.index);
-                } else {
-                  router.push(paths.dashboard.templates.assetTypes.assetField.index);
-                } */
-                  router.push(paths.dashboard.assetTypes.assetField.index);
+                  router.push(paths.dashboard.assetTypes.assetFieldCols.index);
                 }}
                 color='primary'
                 variant='contained'
