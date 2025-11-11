@@ -435,6 +435,7 @@ export const SideNav: FC<SideNavProps> = props => {
                 pathname={pathname}
                 subheader={section.subheader}
                 drawerOpen={open}
+                hovered={hovered}
                 handleHoverToggle={handleHoverToggle}
               />
             ))}
