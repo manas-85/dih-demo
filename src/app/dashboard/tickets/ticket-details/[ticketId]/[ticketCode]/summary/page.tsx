@@ -899,7 +899,7 @@ const Page = () => {
   const ticketID = localStorage.getItem('TicketID') || '';
   const [isTicketID, setTicketID] = useState<string>(ticketID);
 
-  const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode as string);
+  const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode ? decodeURIComponent(params.ticketCode as string) : '');
   const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
   const [ticketSummary, setTicketSummary] = useState<TicketSummaryResponse | null>(null);
 
@@ -2037,7 +2037,7 @@ const Page = () => {
                 },
               }}
             >
-              <Link component={RouterLink} href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${params.value}/summary`}>
+              <Link component={RouterLink} href={`${paths.dashboard.tickets.mainRouteDetail}/${params.row.ticketId}/${encodeURIComponent(params.value)}/summary`}>
                 {params.value}
               </Link>
             </Box>

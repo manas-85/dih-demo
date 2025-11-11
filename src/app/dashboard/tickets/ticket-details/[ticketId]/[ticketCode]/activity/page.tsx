@@ -91,7 +91,7 @@ const Page = () => {
   const router = useRouter();
   const params = useParams();
   const ticketId = params.ticketId as string;
-  const ticketCode = params.ticketCode as string;
+  const ticketCode = params.ticketCode ? decodeURIComponent(params.ticketCode as string) : '';
   const loading = useLoadingDelay(1000);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
