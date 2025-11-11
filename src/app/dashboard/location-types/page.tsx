@@ -56,7 +56,7 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
 import { locationsApi } from 'src/app/api/locations';
 import { LocationType, CreateLocationTypeRequest, UpdateLocationTypeRequest, AddCategoryRequest } from 'src/types/location-types';
-import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
+import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -706,7 +706,7 @@ const Page = () => {
 
   return (
     <>
-      <UserGroupPermissionGuard>
+      <AdminPermissionGuard>
         <Box
           sx={theme => ({
             borderBottom: '1px solid',
@@ -1457,7 +1457,7 @@ const Page = () => {
             Print
           </MenuItem>
         </Menu>
-      </UserGroupPermissionGuard>
+      </AdminPermissionGuard>
     </>
   );
 };

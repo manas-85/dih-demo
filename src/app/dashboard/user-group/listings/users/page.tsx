@@ -101,7 +101,7 @@ import { CustomWidgetCard } from 'src/custom-components/custom-card/widgets-card
 import AdvancedFiltersPanel, { AdvancedFiltersPanelRef, filterHeaderType } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { userApi } from '@/app/api/Users';
 import { authApi } from '@/app/api/auth';
-import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
+import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { FilterResponseDTO } from '@/types/fiter-shared';
 import { UserGridDTO, UserGridResponseDTO, UserStatsWidgetDTO, UserStatus } from '@/types/user';
 import dayjs from 'dayjs';
@@ -2089,7 +2089,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
   }
 
   return (
-    <UserGroupPermissionGuard>
+    <AdminPermissionGuard>
       {/* ========== SECTION: Statistics Widget Cards ========== */}
       <Stack pb={2}>
         <Grid container disableEqualOverflow spacing={2}>
@@ -3507,7 +3507,7 @@ const Page = ({ bulkFormReset }: PageProps) => {
         />
       </Snackbar>
       {/* ========== END SECTION: Context Menus & Dialogs ========== */}
-    </UserGroupPermissionGuard>
+    </AdminPermissionGuard>
   );
 };
 // @ts-ignore

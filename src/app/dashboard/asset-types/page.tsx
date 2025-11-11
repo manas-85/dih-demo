@@ -1,13 +1,7 @@
 'use client';
 
 import React, { ElementRef, useEffect, useState, useCallback, ChangeEvent } from 'react';
-import {
-  faEllipsisStrokeVertical,
-  faFileExport,
-  faPlus,
-  faTableColumns,
-  faTrash,
-} from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisStrokeVertical, faFileExport, faPlus, faTableColumns, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import CloseIcon from '@mui/icons-material/Close';
@@ -72,21 +66,12 @@ import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import {
-  StyledDataGrid,
-  CustomNoRowsOverlay,
-  CustomNoResultOverlay,
-  convertHexToRGBA,
-  stringAvatar,
-} from 'src/custom-components/reusable-functions/functions';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, convertHexToRGBA, stringAvatar } from 'src/custom-components/reusable-functions/functions';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
+import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -126,7 +111,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -139,7 +124,7 @@ const Page = () => {
   };
 
   const handleRemoveCategory = (categoryToRemove: string) => {
-    setCategories(categories.filter((category) => category !== categoryToRemove));
+    setCategories(categories.filter(category => category !== categoryToRemove));
   };
 
   const handleKeyPress = (event: React.KeyboardEvent) => {
@@ -158,16 +143,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Type
               </Typography>
             )}
@@ -177,11 +155,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              width={170}
-              animation="wave"
-              variant="rounded"
-            />
+            <Skeleton width={170} animation='wave' variant='rounded' />
           ) : (
             <Box
               sx={{
@@ -251,16 +225,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 CREATED BY
               </Typography>
             )}
@@ -273,19 +240,13 @@ const Page = () => {
             <Skeleton width={170} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 <Avatar
                   sx={{
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -306,16 +267,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 LAST Modified
               </Typography>
             )}
@@ -341,25 +295,17 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              width={30}
-              height={30}
-              animation="wave"
-              variant="rounded"
-            />
+            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
               disabled={mainGridSelectedRows.length > 1}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -414,9 +360,7 @@ const Page = () => {
     },
   ];
 
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
@@ -452,295 +396,282 @@ const Page = () => {
     setAvatarBackgroundColors(initialColors);
     if (isMounted()) {
       setComponent(
-        <NavInfo
-          title="Asset Type"
-          showProjectInfo={false}
-          subTitle="Fundamental infrastructure components configured and managed within the platform"
-        />
+        <NavInfo title='Asset Type' showProjectInfo={false} subTitle='Fundamental infrastructure components configured and managed within the platform' />
       );
     }
   }, [isMounted, setComponent]);
 
   return (
     <>
-      <Box
-        sx={(theme) => ({
-          borderBottom: '1px solid',
-          borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
-          mb: 2,
-        })}
-      >
-        <Tabs
-          indicatorColor="primary"
-          scrollButtons="auto"
-          textColor="primary"
-          value={currentTab}
-          variant="scrollable"
+      <AdminPermissionGuard>
+        <Box
+          sx={theme => ({
+            borderBottom: '1px solid',
+            borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
+            mb: 2,
+          })}
+        >
+          <Tabs
+            indicatorColor='primary'
+            scrollButtons='auto'
+            textColor='primary'
+            value={currentTab}
+            variant='scrollable'
+            sx={{
+              minHeight: '36px',
+            }}
+          >
+            {tabs.map(tab => (
+              <Tab
+                onClick={() => {
+                  router.push(tab.href);
+                }}
+                key={tab.value}
+                label={tab.label}
+                value={tab.value}
+                sx={{
+                  minHeight: '36px',
+                  paddingTop: 0,
+                  paddingBottom: 1,
+                }}
+              />
+            ))}
+          </Tabs>
+        </Box>
+        <Card
           sx={{
-            minHeight: '36px',
+            minHeight: 'calc(100vh - 138px)',
+            position: 'relative',
           }}
         >
-          {tabs.map((tab) => (
-            <Tab
-              onClick={() => {
-                router.push(tab.href);
-              }}
-              key={tab.value}
-              label={tab.label}
-              value={tab.value}
-              sx={{
-                minHeight: '36px',
-                paddingTop: 0,
-                paddingBottom: 1,
-              }}
-            />
-          ))}
-        </Tabs>
-      </Box>
-      <Card
-        sx={{
-          minHeight: 'calc(100vh - 138px)',
-          position: 'relative',
-        }}
-      >
-        <div style={{ height: 'calc(100vh - 132px)' }}>
-          <StyledDataGrid
-            rows={rows}
-            columns={columns}
-            density="standard"
-            sx={dataGridStylesListView}
-            pagination={showPagination}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 100,
-                },
-              },
-            }}
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                ...(isFilterActive === false && {
-                  placement: 'bottom-end',
-                }),
-              },
-              toolbar: {
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: loading,
-                showCreateButton: true,
-                buttonText: 'Create',
-                singleButtonIcon: faPlus,
-                onCreateButtonClick: () => {
-                  setCreateDrawer(true);
-                },
-                RowSelectionModel: rowSelectionModel,
-                showCustomMenuButton: false,
-                onTrashButtonClick: () => {
-                  setDialogOpen(true);
-                },
-                showEllipsisButton: true,
-                menuItems: [
-                  {
-                    text: 'Change Description',
-                    onClick: () => {
-                      handleClose();
-                    },
+          <div style={{ height: 'calc(100vh - 132px)' }}>
+            <StyledDataGrid
+              rows={rows}
+              columns={columns}
+              density='standard'
+              sx={dataGridStylesListView}
+              pagination={showPagination}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
                   },
-                ],
-                showEllipsisMenuButton: false,
-              },
-              columnsPanel: {
-                sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
+                },
+              }}
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  setFilterButtonEl,
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  loadingState: loading,
+                  showCreateButton: true,
+                  buttonText: 'Create',
+                  singleButtonIcon: faPlus,
+                  onCreateButtonClick: () => {
+                    setCreateDrawer(true);
+                  },
+                  RowSelectionModel: rowSelectionModel,
+                  showCustomMenuButton: false,
+                  onTrashButtonClick: () => {
+                    setDialogOpen(true);
+                  },
+                  showEllipsisButton: true,
+                  menuItems: [
                     {
+                      text: 'Change Description',
+                      onClick: () => {
+                        handleClose();
+                      },
+                    },
+                  ],
+                  showEllipsisMenuButton: false,
+                },
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
                       display: 'none',
                     },
-                  /* [`& .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root`]: {
+                    /* [`& .MuiDataGrid-columnsManagementFooter .MuiFormControlLabel-root`]: {
                     display: 'none',
                   }, */
+                  },
                 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            disableVirtualization
-            onRowSelectionModelChange={(newRowSelectionModel) => {
-              {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
-                setMainGridSelectedRows(newRowSelectionModel);
-              }
-            }}
-          />
-        </div>
-      </Card>
-      <Menu
-        id="project-menu"
-        anchorEl={anchorProjectBtn}
-        open={openProjectBtn}
-        onClose={() => {
-          handleClose();
-        }}
-        MenuListProps={{
-          'aria-labelledby': 'project-menu',
-        }}
-      >
-        <MenuItem onClick={handleClose}>Inactive</MenuItem>
-        <MenuItem onClick={handleClose}>Delete</MenuItem>
-      </Menu>
-      <CustomDialog
-        isOpen={isDialogOpen}
-        onClose={handleDialogClose}
-        icon={faTrash}
-        iconBackgroundColor="#FF1100"
-        title={'Delete Asset Template ?'}
-        content={'Are you sure you want to delete this Asset Template?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('error', 'Asset Template has been Deleted!');
-          setDialogOpen(false);
-        }}
-      />
-
-      <CustomDrawer
-        isOpen={createDrawer}
-        onClose={() => setCreateDrawer(false)}
-        title={'Assets'}
-        subTitle={'Create Type'}
-        drawerWidth={'50vw'}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                setCreateDrawer(false);
               }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                setCreateDrawer(false);
-                showSnackbar('success', 'Asset has been Created!');
-                /* if (formType === 'movement') {
+              pageSizeOptions={[25, 50, 100]}
+              checkboxSelection
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              disableVirtualization
+              onRowSelectionModelChange={newRowSelectionModel => {
+                {
+                  newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+                  setMainGridSelectedRows(newRowSelectionModel);
+                }
+              }}
+            />
+          </div>
+        </Card>
+        <Menu
+          id='project-menu'
+          anchorEl={anchorProjectBtn}
+          open={openProjectBtn}
+          onClose={() => {
+            handleClose();
+          }}
+          MenuListProps={{
+            'aria-labelledby': 'project-menu',
+          }}
+        >
+          <MenuItem onClick={handleClose}>Inactive</MenuItem>
+          <MenuItem onClick={handleClose}>Delete</MenuItem>
+        </Menu>
+        <CustomDialog
+          isOpen={isDialogOpen}
+          onClose={handleDialogClose}
+          icon={faTrash}
+          iconBackgroundColor='#FF1100'
+          title={'Delete Asset Template ?'}
+          content={'Are you sure you want to delete this Asset Template?'}
+          button1Text={'No'}
+          button2Text={'Yes'}
+          Button1={() => {
+            setDialogOpen(false);
+          }}
+          Button2={() => {
+            showSnackbar('error', 'Asset Template has been Deleted!');
+            setDialogOpen(false);
+          }}
+        />
+
+        <CustomDrawer
+          isOpen={createDrawer}
+          onClose={() => setCreateDrawer(false)}
+          title={'Assets'}
+          subTitle={'Create Type'}
+          drawerWidth={'50vw'}
+          actionButton={
+            <>
+              <Button
+                onClick={() => {
+                  setCreateDrawer(false);
+                }}
+                variant='text'
+                sx={{ color: 'inherit' }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  setCreateDrawer(false);
+                  showSnackbar('success', 'Asset has been Created!');
+                  /* if (formType === 'movement') {
                   router.push(paths.dashboard.templates.assetTypes.assetMovementFields.index);
                 } else {
                   router.push(paths.dashboard.templates.assetTypes.assetField.index);
                 } */
-                router.push(paths.dashboard.assetTypes.assetField.index);
-              }}
-              color="primary"
-              variant="contained"
-            >
-              Create
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack p={'2px'}>
-              <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
+                  router.push(paths.dashboard.assetTypes.assetField.index);
                 }}
+                color='primary'
+                variant='contained'
               >
-                <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      <Typography>Create From</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={createFromValue}
-                        onChange={(e) => setCreateFromValue(e.target.value as string)}
-                        fullWidth
-                        sx={{
-                          '&.Mui-disabled .MuiOutlinedInput-notchedOutline': {
-                            borderColor: '#E5E7EB',
-                          },
-                        }}
-                      >
-                        <MenuItem
-                          value="emptyform"
-                          disabled
+                Create
+              </Button>
+            </>
+          }
+          content={
+            <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+              <Stack p={'2px'}>
+                <Table
+                  className='editable-tasks-drawer noRowBorders standardPadding'
+                  sx={{
+                    minWidth: 700,
+                    '& .MuiTableCell-body:first-child': {
+                      width: '226px',
+                      color: 'text.secondary',
+                    },
+                  }}
+                >
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>
+                        <Typography>Create From</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Select
+                          value={createFromValue}
+                          onChange={e => setCreateFromValue(e.target.value as string)}
+                          fullWidth
                           sx={{
-                            color: 'text.secondary',
+                            '&.Mui-disabled .MuiOutlinedInput-notchedOutline': {
+                              borderColor: '#E5E7EB',
+                            },
                           }}
                         >
-                          Select create from
-                        </MenuItem>
-                        {createFromOptions.map((type) => (
                           <MenuItem
-                            key={type.value}
-                            value={type.value}
+                            value='emptyform'
+                            disabled
+                            sx={{
+                              color: 'text.secondary',
+                            }}
                           >
-                            <Stack
-                              direction="row"
-                              alignItems="center"
-                              spacing={1}
-                            >
-                              <Typography>{type.label}</Typography>
-                            </Stack>
+                            Select create from
                           </MenuItem>
-                        ))}
-                      </Select>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      <Typography>
-                        Type <sup className="required-asterisk">*</sup>
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        type="text"
-                        placeholder="Type Name"
-                        value={typeName}
-                        onChange={(e) => setTypeName(e.target.value)}
-                        fullWidth
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden', // Prevent scrollbar from appearing
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                          mb: 1,
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  {/* <TableRow>
+                          {createFromOptions.map(type => (
+                            <MenuItem key={type.value} value={type.value}>
+                              <Stack direction='row' alignItems='center' spacing={1}>
+                                <Typography>{type.label}</Typography>
+                              </Stack>
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>
+                        <Typography>
+                          Type <sup className='required-asterisk'>*</sup>
+                        </Typography>
+                      </TableCell>
+                      <TableCell>
+                        <TextField
+                          type='text'
+                          placeholder='Type Name'
+                          value={typeName}
+                          onChange={e => setTypeName(e.target.value)}
+                          fullWidth
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden', // Prevent scrollbar from appearing
+                            },
+                            '& .MuiFilledInput-input': {
+                              paddingTop: '16px !important',
+                              paddingBottom: '14px !important',
+                            },
+                            mb: 1,
+                          }}
+                        />
+                      </TableCell>
+                    </TableRow>
+                    {/* <TableRow>
                     <TableCell>
                       <Typography>Select Form Category</Typography>
                     </TableCell>
@@ -776,12 +707,13 @@ const Page = () => {
                       </Select>
                     </TableCell>
                   </TableRow> */}
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
+                  </TableBody>
+                </Table>
+              </Stack>
+            </Scrollbar>
+          }
+        />
+      </AdminPermissionGuard>
     </>
   );
 };
