@@ -18,7 +18,7 @@ import { faMemoCircleCheck, faTriangleExclamation } from '@fortawesome/pro-light
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import { UserGroupPermissionGuard } from 'src/components/guards/admin-permission-guard';
+import { AdminPermissionGuard } from 'src/components/guards/admin-permission-guard';
 import { userApi } from '@/app/api/Users';
 import toast from 'react-hot-toast';
 
@@ -164,7 +164,7 @@ const Page = () => {
   }, []);
 
   return (
-    <UserGroupPermissionGuard>
+    <AdminPermissionGuard>
       <Box
         sx={theme => ({
           borderBottom: '1px solid',
@@ -256,7 +256,7 @@ const Page = () => {
         Button1={handleDialogClose}
         Button2={handleYesOnCancel}
       />
-    </UserGroupPermissionGuard>
+    </AdminPermissionGuard>
   );
 };
 

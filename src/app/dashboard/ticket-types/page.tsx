@@ -23,7 +23,7 @@ import { useLoadingDelay } from '@/custom-hooks/useLoadingDelay';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 import { paths } from '@/paths';
 import { Seo } from '@/components/seo';
-import { UserGroupPermissionGuard } from '@/components/guards/admin-permission-guard';
+import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 import { ticketTypesApi } from '@/app/api/ticket-types';
 import { CreateTicketTypeRequest, TicketTypeDto, UpdateTicketTypeRequest } from '@/types/ticket-types';
 import { formatTimestampForExport } from '@/lib/utils/helpers';
@@ -616,7 +616,7 @@ const Page = () => {
 
   return (
     <>
-      <UserGroupPermissionGuard>
+      <AdminPermissionGuard>
         <Seo title='Ticket Types' />
         <Box
           sx={theme => ({
@@ -1108,7 +1108,7 @@ const Page = () => {
             Print
           </MenuItem>
         </Menu>
-      </UserGroupPermissionGuard>
+      </AdminPermissionGuard>
     </>
   );
 };

@@ -5,17 +5,17 @@ import { useAuthStore } from 'src/lib/stores/auth-store';
 import { userGroupPermissionService } from 'src/lib/services/user-group-permission-service';
 import { paths } from 'src/paths';
 
-interface UserGroupPermissionGuardProps {
+interface AdminPermissionGuardProps {
   children: ReactNode;
   fallback?: ReactNode;
   redirectOnDeny?: boolean;
 }
 
 /**
- * Guard component that checks user-group permissions and either renders children
+ * Guard component that checks admin permissions and either renders children
  * or redirects to not-found page if access is denied
  */
-export const UserGroupPermissionGuard: FC<UserGroupPermissionGuardProps> = (props) => {
+export const AdminPermissionGuard: FC<AdminPermissionGuardProps> = (props) => {
   const { children, fallback = null, redirectOnDeny = true } = props;
   const router = useRouter();
   const authStore = useAuthStore();
