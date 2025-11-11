@@ -2209,8 +2209,8 @@ const Page = () => {
     {
       field: 'status',
       headerName: 'Status',
-      minWidth: 160,
-      flex: 0.5,
+      minWidth: 120,
+      flex: 0.3,
       display: 'flex',
       renderHeader: () => {
         return (
