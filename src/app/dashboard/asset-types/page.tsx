@@ -95,10 +95,22 @@ const Page = () => {
   // Form state
   const [typeName, setTypeName] = useState<string>('');
   const [typeNameError, setTypeNameError] = useState<string>('');
+  const [description, setDescription] = useState<string>('');
+  const [prefix, setPrefix] = useState<string>('');
+  const [maxDescriptionLength] = useState<number>(500);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [isCreating, setIsCreating] = useState<boolean>(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
   const [createFromValue, setCreateFromValue] = useState<string>('emptyform');
+
+  // Prefix validation regex: only capital letters, numbers, and hyphens
+  const prefixRegex = /^[A-Z0-9-]*$/;
+  
+  // Helper function to validate prefix
+  const isValidPrefix = (prefixValue: string): boolean => {
+    if (!prefixValue) return true; // Prefix is optional
+    return prefixRegex.test(prefixValue);
+  };
 
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -141,7 +153,18 @@ const Page = () => {
     if (!searchTerm.trim()) {
       setFilteredAssetTypes(assetTypes);
     } else {
-      const filtered = assetTypes.filter(assetType => (assetType.typeName || '').toLowerCase().includes(searchTerm.toLowerCase()));
+      const searchLower = searchTerm.toLowerCase();
+      const filtered = assetTypes.filter(assetType => {
+        const typeName = (assetType.typeName || '').toLowerCase();
+        const description = (assetType.description || '').toLowerCase();
+        const createdBy = (assetType.createdBy || '').toLowerCase();
+        
+        return (
+          typeName.includes(searchLower) ||
+          description.includes(searchLower) ||
+          createdBy.includes(searchLower)
+        );
+      });
       setFilteredAssetTypes(filtered);
     }
   };
@@ -155,10 +178,32 @@ const Page = () => {
         return;
       }
 
+      if (typeName.length > 50) {
+        showSnackbar('error', 'Type name must not exceed 50 characters.');
+        return;
+      }
+
+      if (description.length > 500) {
+        showSnackbar('error', 'Description must not exceed 500 characters.');
+        return;
+      }
+
+      if (prefix.length > 5) {
+        showSnackbar('error', 'Prefix must not exceed 5 characters.');
+        return;
+      }
+
+      if (prefix && !isValidPrefix(prefix)) {
+        showSnackbar('error', 'Prefix can only contain capital letters, numbers, and hyphens.');
+        return;
+      }
+
       setIsCreating(true);
 
       const request: CreateAssetTypeRequest = {
         typeName: typeName.trim(),
+        description: description.trim() || undefined,
+        assetIdPrefix: prefix.trim() || undefined,
         cloneFromAssetTypeId: createFromValue !== 'emptyform' && createFromValue !== 'createnew' ? createFromValue : undefined,
       };
 
@@ -170,7 +215,7 @@ const Page = () => {
       await fetchAssetTypes();
       
       // Route to the created type configuration
-      router.push(`/dashboard/asset-types/asset-field-cols/${createResponse.id}/${createResponse.typeName}`);
+      router.push(`/dashboard/asset-types/${createResponse.id}/${createResponse.typeName}/asset-field-cols`);
     } catch (error) {
       console.error('Error creating asset type:', error);
       showSnackbar('error', 'Unable to create the asset type. Please try again.');
@@ -193,11 +238,22 @@ const Page = () => {
         return;
       }
 
+      if (typeName.length > 50) {
+        showSnackbar('error', 'Type name must not exceed 50 characters.');
+        return;
+      }
+
+      if (description.length > 500) {
+        showSnackbar('error', 'Description must not exceed 500 characters.');
+        return;
+      }
+
       setIsUpdating(true);
 
       const request: UpdateAssetTypeRequest = {
         id: editingAssetType.id,
         typeName: typeName.trim(),
+        description: description.trim() || undefined,
       };
 
       await assetTypesApi.updateAssetType(editingAssetType.id, request);
@@ -248,6 +304,8 @@ const Page = () => {
   const resetForm = () => {
     setTypeName('');
     setTypeNameError('');
+    setDescription('');
+    setPrefix('');
     setCreateFromValue('emptyform');
     setEditingAssetType(null);
   };
@@ -280,7 +338,9 @@ const Page = () => {
 
   const openEditDrawer = (assetType: AssetType) => {
     setEditingAssetType(assetType);
-    setTypeName(assetType.typeName);
+    setTypeName(assetType.typeName || '');
+    setDescription(assetType.description || '');
+    setPrefix(assetType.assetIdPrefix || '');
     setEditDrawer(true);
   };
 
@@ -329,7 +389,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['typeName', 'createdBy', 'createdAt'],
+          fields: ['typeName', 'description', 'createdBy', 'createdAt'],
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -338,7 +398,7 @@ const Page = () => {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
           allColumns: false,
-          fields: ['typeName', 'createdBy', 'createdAt'],
+          fields: ['typeName', 'description', 'createdBy', 'createdAt'],
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
@@ -347,7 +407,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['typeName', 'createdBy', 'createdAt'],
+          fields: ['typeName', 'description', 'createdBy', 'createdAt'],
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -370,7 +430,7 @@ const Page = () => {
     {
       field: 'typeName',
       headerName: 'Type',
-      minWidth: 500,
+      minWidth: 300,
       flex: 0.6,
       display: 'flex',
       hideable: false,
@@ -406,11 +466,42 @@ const Page = () => {
             >
               <Link
                 prefetch={false}
-                href={`/dashboard/asset-types/asset-field-cols/${params.row?.id}/${params.row?.typeName}`}
+                href={`/dashboard/asset-types/${params.row?.id}/${params.row?.typeName}/asset-field-cols`}
               >
                 {params.value}
               </Link>
             </Box>
+          )}
+        </>
+      ),
+    },
+    {
+      field: 'description',
+      headerName: 'Description',
+      minWidth: 450,
+      flex: 0.7,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Description
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => (
+        <>
+          {isLoading ? (
+            <Skeleton width={170} />
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              {params.value || '--'}
+            </Typography>
           )}
         </>
       ),
@@ -828,7 +919,17 @@ const Page = () => {
               >
                 Cancel
               </Button>
-              <Button onClick={handleCreateAssetType} color='primary' variant='contained' disabled={!typeName.trim() || !!typeNameError || isCreating}>
+              <Button 
+                onClick={handleCreateAssetType} 
+                color='primary' 
+                variant='contained' 
+                disabled={
+                  !typeName.trim() || 
+                  !!typeNameError || 
+                  isCreating ||
+                  (prefix && !isValidPrefix(prefix))
+                }
+              >
                 {isCreating ? 'Creating...' : 'Create'}
               </Button>
             </>
@@ -927,6 +1028,91 @@ const Page = () => {
                         />
                       </TableCell>
                     </TableRow>
+                    <TableRow>
+                      <TableCell>Description</TableCell>
+                      <TableCell>
+                        <TextField
+                          fullWidth
+                          placeholder='Add Description'
+                          className='no-label-textarea-field'
+                          value={description}
+                          onChange={e => {
+                            setDescription(e.target.value);
+                          }}
+                          inputProps={{
+                            maxLength: maxDescriptionLength,
+                          }}
+                          multiline={true}
+                          rows={3}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden',
+                            },
+                          }}
+                        />
+                        <div
+                          style={{
+                            textAlign: 'right',
+                            margin: '5px 10px -10px auto',
+                            fontSize: '0.75em',
+                            fontWeight: 300,
+                          }}
+                        >{`${description.length}/${maxDescriptionLength}`}</div>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Prefix</TableCell>
+                      <TableCell>
+                        <TextField
+                          fullWidth
+                          placeholder='Add prefix, auto-generated if not provided.'
+                          value={prefix}
+                          onChange={e => {
+                            // Convert input to uppercase and filter to only allow capital letters, numbers, and hyphens
+                            const upperValue = e.target.value.toUpperCase();
+                            // Filter out any characters that don't match the regex pattern
+                            const filteredValue = upperValue.replace(/[^A-Z0-9-]/g, '');
+                            setPrefix(filteredValue.slice(0, 5));
+                          }}
+                          inputProps={{
+                            maxLength: 5,
+                          }}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden',
+                            },
+                            '& .MuiFilledInput-input': {
+                              paddingTop: '16px !important',
+                              paddingBottom: '14px !important',
+                              textTransform: 'uppercase',
+                            },
+                            '& input::placeholder': {
+                              textTransform: 'none',
+                            },
+                            mb: 1,
+                          }}
+                        />
+                        <div
+                          style={{
+                            textAlign: 'right',
+                            margin: '5px 10px -10px auto',
+                            fontSize: '0.75em',
+                            fontWeight: 300,
+                          }}
+                        >{`${prefix.length}/5`}</div>
+                      </TableCell>
+                    </TableRow>
                   </TableBody>
                 </Table>
               </Stack>
@@ -1014,6 +1200,83 @@ const Page = () => {
                             mb: 1,
                           }}
                         />
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Description</TableCell>
+                      <TableCell>
+                        <TextField
+                          fullWidth
+                          placeholder='Add Description'
+                          className='no-label-textarea-field'
+                          value={description}
+                          onChange={e => {
+                            setDescription(e.target.value);
+                          }}
+                          inputProps={{
+                            maxLength: maxDescriptionLength,
+                          }}
+                          multiline={true}
+                          rows={3}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiFormLabel-asterisk': {
+                              color: 'error.main',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden',
+                            },
+                          }}
+                        />
+                        <div
+                          style={{
+                            textAlign: 'right',
+                            margin: '5px 10px -10px auto',
+                            fontSize: '0.75em',
+                            fontWeight: 300,
+                          }}
+                        >{`${description.length}/${maxDescriptionLength}`}</div>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell>Prefix</TableCell>
+                      <TableCell>
+                        <TextField
+                          fullWidth
+                          placeholder='Prefix (read-only in edit mode)'
+                          value={prefix}
+                          disabled={true}
+                          sx={{
+                            flexGrow: 1,
+                            '&.MuiTextField-root .MuiInputBase-root:hover': {
+                              borderColor: 'neutral.200',
+                            },
+                            '& .MuiInputBase-root': {
+                              overflow: 'hidden',
+                            },
+                            '& .MuiFilledInput-input': {
+                              paddingTop: '16px !important',
+                              paddingBottom: '14px !important',
+                              textTransform: 'uppercase',
+                            },
+                            '& input::placeholder': {
+                              textTransform: 'none',
+                            },
+                            mb: 1,
+                          }}
+                        />
+                        <div
+                          style={{
+                            textAlign: 'right',
+                            margin: '5px 10px -10px auto',
+                            fontSize: '0.75em',
+                            fontWeight: 300,
+                            color: 'text.secondary',
+                          }}
+                        >{`${prefix.length}/5 (Immutable)`}</div>
                       </TableCell>
                     </TableRow>
                   </TableBody>

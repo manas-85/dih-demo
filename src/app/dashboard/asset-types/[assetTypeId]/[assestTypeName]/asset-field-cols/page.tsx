@@ -20,8 +20,8 @@ import {
   TextField,
   InputAdornment,
 } from '@mui/material';
-import { FormJiraStyle } from './asset-tabs/AssetFormJiraStyle';
-import { PartDefination } from './asset-tabs/PartDefination';
+import { FormJiraStyle } from '../asset-tabs/AssetFormJiraStyle';
+import { PartDefination } from '../asset-tabs/PartDefination';
 import { usePageView } from 'src/lib/hooks/use-page-view';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 
