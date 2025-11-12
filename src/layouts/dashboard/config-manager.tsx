@@ -16,7 +16,7 @@ import {
   faRadar,
   faShieldCheck,
   faBrain,
-  faGlobe,
+  faGlobe,faMessageBot
 } from '@fortawesome/pro-light-svg-icons';
 import { tokens } from 'src/locales/tokens';
 import { paths } from 'src/paths';
@@ -116,9 +116,19 @@ export const useSectionsManager = () => {
               <FontAwesomeIcon icon={faFileChartColumn} />
             </SvgIcon>
           ),
-        }
+        },
+        {
+            title: 'Augment AI',
+            path: paths.dashboard.augmentAi.index,
+            icon: (
+              <SvgIcon fontSize="small">
+                <FontAwesomeIcon icon={faMessageBot} />
+              </SvgIcon>
+            ),
+          },
       );
     }
+
 
     // Add AI features only if uiMode is 'all' or 'AI'
     if (showAIFeatures) {

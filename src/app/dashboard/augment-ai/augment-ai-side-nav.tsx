@@ -1,0 +1,339 @@
+import { FC, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import MuiDrawer from '@mui/material/Drawer';
+import Stack from '@mui/material/Stack';
+import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faPenToSquare,
+  faBars,
+  faMagnifyingGlass,
+  faPlus,
+} from '@fortawesome/pro-regular-svg-icons';
+import { Scrollbar } from 'src/components/scrollbar';
+import { IconButton, InputAdornment, OutlinedInput, Typography, Link, Avatar } from '@mui/material';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
+import { paths } from 'src/paths';
+
+const SIDE_NAV_WIDTH = 280;
+const SIDE_NAV_COLLAPSED_WIDTH = 0;
+
+const openedMixin = (theme: Theme): CSSObject => ({
+  width: SIDE_NAV_WIDTH,
+  transition: theme.transitions.create('width', {
+    easing: theme.transitions.easing.sharp,
+    duration: theme.transitions.duration.enteringScreen,
+  }),
+  overflowX: 'hidden',
+});
+
+const closedMixin = (theme: Theme): CSSObject => ({
+  transition: theme.transitions.create('width', {
+    easing: theme.transitions.easing.sharp,
+    duration: theme.transitions.duration.leavingScreen,
+  }),
+  overflowX: 'hidden',
+  width: SIDE_NAV_COLLAPSED_WIDTH,
+});
+
+interface AugmentAiSideNavProps {
+  open: boolean;
+  systemNavHovered?: boolean;
+  onToggle: () => void;
+}
+
+const Drawer = styled(MuiDrawer, {
+  shouldForwardProp: (prop) =>
+    prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered',
+})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean }>(({
+  theme,
+  open,
+  systemNavOpen,
+  systemNavHovered,
+}) => {
+  // System nav is effectively open if openDrawer is true OR hovered is true
+  const systemNavEffectiveOpen = systemNavOpen || systemNavHovered;
+
+  return {
+    width: SIDE_NAV_WIDTH,
+    flexShrink: 0,
+    whiteSpace: 'nowrap',
+    boxSizing: 'border-box',
+    position: 'absolute',
+    left: systemNavEffectiveOpen ? '280px' : '0px',
+    top: 0,
+    height: '100vh',
+    transition: 'left 0.3s ease-in-out',
+    ...(open && {
+      ...openedMixin(theme),
+      '& .MuiDrawer-paper': openedMixin(theme),
+    }),
+    ...(!open && {
+      ...closedMixin(theme),
+      '& .MuiDrawer-paper': closedMixin(theme),
+    }),
+  };
+});
+
+const recentItems = [
+  'Lorem ipsum dolor sit amet',
+  'Consectetur adipiscing elit, sed...',
+  'Eiusmod tempor incididunt',
+  'Ut labore et dolore magna',
+  'Aliqua enim ad minim veniam',
+  'Quis nostrud exercitation',
+  'Ullamco laboris nisi ut',
+  'Aliquip ex ea commodo',
+  'Consequat duis aute irure',
+  'Dolor in reprehenderit',
+];
+
+export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
+  open,
+  systemNavHovered,
+  onToggle,
+}) => {
+  const theme = useTheme();
+  const router = useRouter();
+  const { openDrawer } = useUI(); // System side-nav state
+  const systemNavEffectiveOpen = openDrawer || systemNavHovered;
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const handleNewChatClick = () => {
+    // Navigate to the augment-ai page to reset to default view
+    // Using replace to avoid adding to history, and adding a timestamp to force navigation
+    router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
+    
+    // Dispatch custom event to reset state immediately (in case we're already on the page)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
+    }
+  };
+
+  // Filter recent items based on search query
+  const filteredRecentItems = recentItems.filter((item) =>
+    item.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <Drawer
+      open={open}
+      systemNavOpen={openDrawer}
+      systemNavHovered={systemNavHovered}
+      variant="permanent"
+      PaperProps={{
+        sx: {
+          left: systemNavEffectiveOpen ? '280px' : '64px',
+          top: 0,
+          transition: 'left 0.3s ease-in-out',
+          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
+          borderRight: `1px solid ${
+            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
+          }`,
+          overflow: 'hidden',
+          margin: 0,
+          padding: 0,
+        },
+      }}
+    >
+      <Stack
+        sx={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          p: 2,
+        }}
+      >
+        {/* Logo */}
+        <Stack
+          direction="row"
+          alignItems="center"
+          sx={{
+            pl: 3,
+            pt: 2,
+            mb: 3,
+            opacity: open ? 1 : 0,
+            transition: 'opacity 0.3s ease-in-out',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+          }}
+        >
+          <img
+            src="/assets/augment-logo/Vector.svg"
+            alt="Augment Hub"
+            style={{ maxWidth: '100%', height: '20px' }}
+          />
+        </Stack>
+
+        {/* New Chat Button */}
+        {open && (
+          <Button
+            variant="contained"
+            onClick={handleNewChatClick}
+            startIcon={<FontAwesomeIcon icon={faPenToSquare} />}
+            endIcon={
+              <IconButton
+                aria-label="add new chat"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNewChatClick();
+                }}
+                sx={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '10px',
+                  backgroundColor:
+                    theme.palette.mode === 'dark'
+                      ? 'rgba(255, 255, 255, 0.2)'
+                      : 'rgba(255, 255, 255, 0.3)',
+                  color: theme.palette.common.white,
+                  '&:hover': {
+                    backgroundColor: 'rgb(0, 0, 0)',
+                  },
+                }}
+              >
+                <FontAwesomeIcon icon={faMessageLines} fontSize="20px" />
+              </IconButton>
+            }
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'primary.main' : '#E91E63',
+              color: 'common.white',
+              borderRadius: '8px',
+              mb: 2,
+              textTransform: 'none',
+              width: '100%',
+              justifyContent: 'flex-start',
+              pr: 1,
+              '.MuiButton-endIcon': {
+                marginLeft: 'auto',
+                marginRight: 0,
+              },
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'primary.dark' : '#C2185B',
+              },
+            }}
+          >
+            New Chat
+          </Button>
+        )}
+
+        {/* Search Bar */}
+        {open && (
+          <OutlinedInput
+            placeholder="Search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            startAdornment={
+              <InputAdornment position="start">
+                <FontAwesomeIcon
+                  icon={faMagnifyingGlass}
+                  style={{
+                    color:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.text.secondary
+                        : theme.palette.text.secondary,
+                  }}
+                />
+              </InputAdornment>
+            }
+            sx={{
+              backgroundColor:
+                theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgb(255, 255, 255)',
+              borderRadius: '8px',
+              mb: 3,
+              '& .MuiOutlinedInput-notchedOutline': {
+                borderColor:
+                  theme.palette.mode === 'dark' ? 'transparent' : 'rgba(136, 136, 136, 0.2)',
+              },
+              '&:hover .MuiOutlinedInput-notchedOutline': {
+                borderColor:
+                  theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgb(131, 131, 131)',
+              },
+              '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                borderColor:
+                  theme.palette.mode === 'dark'
+                    ? 'rgba(255, 255, 255, 0.2)'
+                    : 'rgba(163, 163, 163, 1)',
+              },
+              '& input': {
+                color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.text.secondary,
+                '&::placeholder': {
+                  color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : '#999',
+                  opacity: 1,
+                },
+              },
+            }}
+          />
+        )}
+
+        {/* Recent Section */}
+        {open && (
+          <Typography
+            variant="subtitle2"
+            sx={{
+              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+              mb: 1.5,
+              textTransform: 'uppercase',
+              fontSize: '12px',
+              fontWeight: 600,
+            }}
+          >
+            RECENT
+          </Typography>
+        )}
+
+        {open && (
+          <Scrollbar sx={{ flex: 1 }}>
+            <Stack gap={1}>
+              {filteredRecentItems.length > 0 ? (
+                filteredRecentItems.map((item, index) => (
+                  <Link
+                    key={index}
+                    sx={{
+                      marginBottom: '8px',
+                      cursor: 'pointer',
+                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                      textDecoration: 'none',
+                      '&:hover': {
+                        textDecoration: 'underline',
+                      },
+                    }}
+                  >
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                        fontSize: '14px',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {item}
+                    </Typography>
+                  </Link>
+                ))
+              ) : (
+                searchQuery && (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                      fontSize: '14px',
+                      textAlign: 'center',
+                      py: 2,
+                    }}
+                  >
+                    No results found
+                  </Typography>
+                )
+              )}
+            </Stack>
+          </Scrollbar>
+        )}
+      </Stack>
+    </Drawer>
+  );
+};
