@@ -61,7 +61,7 @@ import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
-import { assetTypesApi } from 'src/app/api/assets/types';
+import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType, CreateAssetTypeRequest, UpdateAssetTypeRequest } from 'src/types/asset-types';
 
 const Page = () => {

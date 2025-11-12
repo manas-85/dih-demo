@@ -43,7 +43,7 @@ import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from 'src/lib/hooks/use-ui';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import { assetStatusesApi } from '@/app/api/assets/statuses';
+import { assetStatusesApi } from '@/app/api/assets/asset-types/statuses';
 import { AssetStatus, AssetStatusCategoryWithStatuses, BulkUpdateAssetStatusesRequest, AssetStatusChange } from '@/types/asset-statuses-transitions';
 
 interface WorkflowStatusFormValues {

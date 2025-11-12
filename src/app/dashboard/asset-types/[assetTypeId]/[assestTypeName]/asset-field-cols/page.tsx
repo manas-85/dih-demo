@@ -34,7 +34,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import { Scrollbar } from 'src/components/scrollbar';
-import { assetTypesApi } from 'src/app/api/assets/types';
+import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType } from 'src/types/asset-types';
 
 const tabs = [
