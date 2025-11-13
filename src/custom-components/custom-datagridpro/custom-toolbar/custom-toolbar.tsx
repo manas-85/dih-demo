@@ -73,6 +73,7 @@ export interface CustomToolbarProps extends GridToolbarProps {
   buttonText?: string; // Button Text for the First toolbar button
   singleButtonIcon?: IconProp; // Button Icon
   onCreateButtonClick?: () => void; // Button onCLick function
+  createButtonDisabled?: boolean; // Disable the create button
   showCustomMenuButton?: boolean; // The First Custom menu button that can be used instead of showCreateButton
   customMenuButtonProps?: CustomMenuButtonProps; // Props from the CustomMenuButton component for the above Menu Button
   showCustomGroupButton?: boolean; // The First Custom group button that can be used instead of showCreateButton
@@ -218,6 +219,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
   buttonText, // Button Text for the First toolbar button
   singleButtonIcon = faPlus, // Button Icon
   onCreateButtonClick, // Button onCLick function
+  createButtonDisabled = false, // Disable the create button
   showCustomMenuButton = false, // The First Custom menu button that can be used instead of showCreateButton
   customMenuButtonProps, // Props from the CustomMenuButton component for the above Menu Button
   showCustomGroupButton = false, // The First Custom menu button that can be used instead of showCreateButton
@@ -508,6 +510,7 @@ export const CustomToolbar: React.FC<CustomToolbarProps> = ({
                     variant='contained'
                     startIcon={<FontAwesomeIcon icon={singleButtonIcon} />}
                     onClick={onCreateButtonClick}
+                    disabled={createButtonDisabled}
                   >
                     {buttonText}
                   </Button>
