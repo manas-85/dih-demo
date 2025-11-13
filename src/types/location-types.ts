@@ -867,3 +867,73 @@ export interface Path {
   allowUpload?: boolean;
   allowDelete?: boolean;
 }
+
+// Publish Draft API Types
+export interface PublishDraftRequest {
+  sections: PublishDraftSection[];
+  standaloneFields: PublishDraftField[];
+}
+
+export interface PublishDraftSection {
+  id?: string | null;
+  sectionName: string;
+  displayName: string;
+  isActive: boolean;
+  isRepeatable: boolean;
+  repeatLimit?: number | null;
+  sortOrder: number;
+  showOnSummaryPage: boolean;
+  defaultSectionId?: string;
+  isDeleted?: boolean;
+  fields: PublishDraftField[];
+}
+
+export interface PublishDraftField {
+  id?: string | null;
+  fieldName: string;
+  displayName: string;
+  fieldAlias?: string;
+  dataTypeId: string;
+  dropdownGroupId?: string;
+  sectionId?: string | null;
+  isRequired: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  showOnSummaryPage: boolean;
+  maxDropdownSelections?: number;
+  defaultFieldId?: string;
+  isDeleted?: boolean;
+  dropdownGroup?: PublishDraftDropdownGroup;
+}
+
+export interface PublishDraftDropdownGroup {
+  id?: string;
+  groupName: string;
+  isGlobal: boolean;
+  allowMultiSelect: boolean;
+  values: PublishDraftDropdownValue[];
+}
+
+export interface PublishDraftDropdownValue {
+  id?: string;
+  value: string;
+  displayText: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PublishDraftResponse {
+  categoryId?: string;
+  newVersion?: number;
+  sectionsCreated?: number;
+  sectionsUpdated?: number;
+  sectionsDeleted?: number;
+  fieldsCreated?: number;
+  fieldsUpdated?: number;
+  fieldsDeleted?: number;
+  fieldsMoved?: number;
+  publishedAt?: string;
+  message?: string;
+  error?: string;
+  status?: number;
+}
