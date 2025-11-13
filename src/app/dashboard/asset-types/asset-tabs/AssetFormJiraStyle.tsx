@@ -3,7 +3,6 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Grid from '@mui/material/Unstable_Grid2';
 import Stack from '@mui/material/Stack';
-import SvgIcon from '@mui/material/SvgIcon';
 import Typography from '@mui/material/Typography';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -13,29 +12,24 @@ import {
   Checkbox,
   FormControlLabel,
   Switch,
-  CardHeader,
   CardContent,
-  Divider,
   Chip,
   IconButton,
   Menu,
   MenuItem,
   TextField,
-  Tooltip,
   FormControl,
   InputLabel,
   Select,
   InputAdornment,
+  CircularProgress,
 } from '@mui/material';
-import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
-  faArrowRight,
   faEdit,
   faCheck,
   faTimes,
-  faLock,
   faChevronDown,
-  faChevronUp,
   faChevronRight,
   faChevronLeft,
   faList,
@@ -47,7 +41,6 @@ import {
   faInputNumeric,
   faEnvelope,
   faMobileScreen,
-  faPlus,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
@@ -61,277 +54,488 @@ import {
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { FormPills } from './FormPills';
+import { assetTypeConfigurationApi } from '@/app/api/assets/asset-types/forms';
+import {
+  AssetTypeConfigurationResponse,
+  AssetTypeConfigurationSection,
+  AssetTypeConfigurationField,
+  UpdateAssetTypeConfigurationRequest,
+} from '@/types/asset-type-configuration';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
+import { uuidv7 } from 'uuidv7';
 
-interface Section {
-  id: number;
-  name: string;
-  fields: any[];
-  isSelected: boolean;
-  isRepeatable: boolean;
-  showInSummary: boolean;
+const fieldTypes = [
+  { value: 'alphanumeric', label: 'Alphanumeric', icon: faEdit },
+  { value: 'date', label: 'Date', icon: faCalendar },
+  { value: 'time', label: 'Time', icon: faClock },
+  { value: 'dropdown', label: 'Dropdown', icon: faList },
+  { value: 'image', label: 'Image', icon: faImage },
+  { value: 'user', label: 'User picker', icon: faUser },
+  { value: 'location', label: 'Location', icon: faMapMarkerAlt },
+  { value: 'number', label: 'Whole Number', icon: faInputNumeric },
+  { value: 'email', label: 'Email', icon: faEnvelope },
+  { value: 'phone', label: 'Phone Number', icon: faMobileScreen },
+];
+
+interface FormJiraStyleProps {
+  assetTypeId: string;
 }
 
-interface Field {
-  id: number;
-  label: string;
-  alias: string;
-  mandatory: boolean;
-  enabled: boolean;
-  showInForm: boolean;
-  showInSummary: boolean;
-  type: string;
-  isSystemField: boolean;
-  sectionId?: number | null;
-  isPreviewField?: boolean;
-  dropdownOptions?: string[];
-}
-
-const initialCoreFields = [
-  { id: 0, label: 'Part #', type: 'Alphanumeric', required: true },
-  { id: 1, label: 'Part Name', type: 'Alphanumeric', required: true },
-  { id: 2, label: 'Serialized', type: 'Alphanumeric', required: true },
-  { id: 3, label: 'Serial #', type: 'Alphanumeric', required: true },
-  { id: 4, label: 'Quantity', type: 'Number', required: true },
-  { id: 5, label: 'Manufacturer', type: 'Dropdown', required: true },
-  { id: 6, label: 'Description', type: 'Alphanumeric', required: true },
-];
-
-const initialFields = [
-  {
-    id: 0,
-    label: 'Domain',
-    alias: 'Alias',
-    mandatory: true,
-    enabled: true,
-    showInForm: false,
-    showInSummary: false,
-    type: 'Alphanumeric',
-    isSystemField: true,
-    sectionId: null,
-  },
-  {
-    id: 1,
-    label: 'Asset Label',
-    alias: 'Alias',
-    mandatory: false,
-    enabled: false,
-    showInForm: false,
-    showInSummary: false,
-    type: 'Alphanumeric',
-    isSystemField: true,
-    sectionId: null,
-  },
-
-  {
-    id: 2,
-    label: 'Field 1',
-    alias: 'Field 1',
-    mandatory: true,
-    enabled: true,
-    showInForm: true,
-    showInSummary: true,
-    type: 'Alphanumeric',
-    isPreviewField: true,
-    isSystemField: false,
-    sectionId: 2,
-  },
-  {
-    id: 3,
-    label: 'Field 2',
-    alias: 'Field 2',
-    mandatory: false,
-    enabled: true,
-    showInForm: true,
-    showInSummary: true,
-    type: 'Date',
-    isPreviewField: true,
-    isSystemField: false,
-    sectionId: 2,
-  },
-];
-
-const initialChipViews = [
-  { id: 1, label: 'Router', value: 'default', isNotSaved: true, isDefault: true },
-  { id: 2, label: 'Base Band Unit', value: 'unit', isNotSaved: false, isDefault: false },
-  { id: 3, label: 'Rectifier', value: 'rectifier', isNotSaved: false, isDefault: false },
-  { id: 3, label: 'Microwave', value: 'microwave', isNotSaved: false, isDefault: false },
-];
-
-const initialSections: Section[] = [
-  {
-    id: 1,
-    name: 'General',
-    isSelected: true,
-    isRepeatable: false,
-    showInSummary: false,
-    fields: [
-      {
-        id: 1,
-        label: 'Part #',
-        type: 'Alphanumeric',
-        required: true,
-        showInSummary: false,
-      },
-      {
-        id: 2,
-        label: 'Part Name',
-        type: 'Alphanumeric',
-        required: true,
-        showInSummary: false,
-      },
-      {
-        id: 3,
-        label: 'Serialized',
-        type: 'Alphanumeric',
-        required: true,
-        showInSummary: false,
-      },
-      {
-        id: 4,
-        label: 'Serial #',
-        type: 'Alphanumeric',
-        required: true,
-        showInSummary: false,
-      },
-      {
-        id: 5,
-        label: 'Quantity',
-        type: 'Number',
-        required: true,
-        showInSummary: false,
-      },
-      {
-        id: 6,
-        label: 'Manufacturer',
-        type: 'Dropdown',
-        required: true,
-        showInSummary: false,
-      },
-      {
-        id: 7,
-        label: 'Description',
-        type: 'Alphanumeric',
-        required: true,
-        showInSummary: false,
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: 'Section 1',
-    isSelected: false,
-    isRepeatable: true,
-    showInSummary: true,
-    fields: [
-      {
-        id: 1,
-        label: 'Field 1',
-        type: 'date',
-        required: true,
-        showInSummary: false,
-      },
-    ],
-  },
-];
-
-export const FormJiraStyle = () => {
-  const [fields, setFields] = useState<any[]>(initialFields);
-  const [coreFields, setCoreFields] = useState(initialCoreFields);
-  const [sections, setSections] = useState<Section[]>(initialSections);
-  const [selectedSection, setSelectedSection] = useState<number>(1);
+export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
+  const [fields, setFields] = useState<AssetTypeConfigurationField[]>([]);
+  const [sections, setSections] = useState<AssetTypeConfigurationSection[]>([]);
+  const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [showAddSectionForm, setShowAddSectionForm] = useState(false);
   const [newSectionName, setNewSectionName] = useState('');
   const [newSectionRepeatable, setNewSectionRepeatable] = useState(false);
   const [newSectionShowInSummary, setNewSectionShowInSummary] = useState(false);
-  const [editingSectionId, setEditingSectionId] = useState<number | null>(null);
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editSectionName, setEditSectionName] = useState('');
   const [editSectionRepeatable, setEditSectionRepeatable] = useState(false);
   const [editSectionShowInSummary, setEditSectionShowInSummary] = useState(false);
   const [sectionMenuAnchor, setSectionMenuAnchor] = useState<null | HTMLElement>(null);
-  const [selectedSectionForMenu, setSelectedSectionForMenu] = useState<number | null>(null);
-  const [draggedSectionId, setDraggedSectionId] = useState<number | null>(null);
-  const [dragOverSectionId, setDragOverSectionId] = useState<number | null>(null);
-  const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
-  const [tempAlias, setTempAlias] = useState<string>('');
+  const [selectedSectionForMenu, setSelectedSectionForMenu] = useState<string | null>(null);
+  const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
+  const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState<string>('');
-  const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(true);
-  const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(false);
-  const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
-  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([1])); // Section 1 is expanded by default
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const { showSnackbar } = useUI();
   const router = useRouter();
-  const [isSearchFromsOpen, setIsSearchFromsOpen] = useState(false);
-  const isLeftPanelOpen: boolean = localStorage.getItem('openDrawer') === 'true';
 
-  const [selectedChipView, setSelectedChipView] = useState<string>('default');
-  const [chipViews, setChipViews] = useState(initialChipViews);
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [editingChip, setEditingChip] = useState<any>(null);
-  const [editingChipName, setEditingChipName] = useState('');
-  const [isAddingNew, setIsAddingNew] = useState(false);
-  const [newChipName, setNewChipName] = useState('');
-  const [nextChipId, setNextChipId] = useState(4);
-  const [editingChipId, setEditingChipId] = useState<number | null>(null);
-  const [openCloneForm, setOpenCloneForm] = useState(false);
-  const [searchValueFroms, setSearchValueFroms] = useState<string>('');
+  // Store initial state for change detection
+  const initialSectionsRef = useRef<AssetTypeConfigurationSection[]>([]);
+  const initialFieldsRef = useRef<AssetTypeConfigurationField[]>([]);
 
-  // Horizontal scroll for chip views
-  const chipScrollRef = useRef<HTMLDivElement | null>(null);
-  const addButtonStickyRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const updateScrollButtons = useCallback(() => {
-    const el = chipScrollRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    const stickyWidth = addButtonStickyRef.current?.offsetWidth ?? 0;
-    const effectiveScrollWidth = Math.max(0, scrollWidth - stickyWidth);
-    const overflowTolerancePx = 4;
-    const hasOverflow = effectiveScrollWidth - clientWidth > overflowTolerancePx;
-    setCanScrollLeft(hasOverflow && scrollLeft > overflowTolerancePx);
-    setCanScrollRight(
-      hasOverflow && scrollLeft + clientWidth < effectiveScrollWidth - overflowTolerancePx
-    );
-  }, []);
-  const scrollChipsLeft = () => {
-    if (chipScrollRef.current) {
-      chipScrollRef.current.scrollBy({ left: -240, behavior: 'smooth' });
-    }
-  };
-  const scrollChipsRight = () => {
-    if (chipScrollRef.current) {
-      chipScrollRef.current.scrollBy({ left: 240, behavior: 'smooth' });
+  // Helper function to get field type name from DataTypeEnum
+  const getFieldTypeName = (dataTypeId: number): string => {
+    switch (dataTypeId) {
+      case DataTypeEnum.Text:
+        return 'Text';
+      case DataTypeEnum.Date:
+        return 'Date';
+      case DataTypeEnum.DateTime:
+        return 'DateTime';
+      case DataTypeEnum.Dropdown:
+        return 'Dropdown';
+      case DataTypeEnum.Image:
+        return 'Image';
+      case DataTypeEnum.Document:
+        return 'Document';
+      case DataTypeEnum.Decimal:
+        return 'Decimal';
+      case DataTypeEnum.PhoneNumber:
+        return 'PhoneNumber';
+      case DataTypeEnum.WholeNumber:
+        return 'WholeNumber';
+      default:
+        return 'Text';
     }
   };
 
-  // Keep arrow button state in sync
-  useEffect(() => {
-    updateScrollButtons();
-  }, [updateScrollButtons, isSearchFromsOpen, chipViews, selectedChipView]);
-  useEffect(() => {
-    const el = chipScrollRef.current;
-    if (!el) return;
-    const onScroll = () => updateScrollButtons();
-    el.addEventListener('scroll', onScroll, { passive: true } as AddEventListenerOptions);
-    window.addEventListener('resize', updateScrollButtons);
-    // initial
-    updateScrollButtons();
-    return () => {
-      el.removeEventListener('scroll', onScroll as EventListener);
-      window.removeEventListener('resize', updateScrollButtons);
-    };
-  }, [updateScrollButtons]);
+  // Helper function to get DataTypeEnum from field type name
+  const getDataTypeId = (typeName: string): number => {
+    switch (typeName.toLowerCase()) {
+      case 'text':
+      case 'alphanumeric':
+        return DataTypeEnum.Text;
+      case 'date':
+        return DataTypeEnum.Date;
+      case 'datetime':
+      case 'time':
+        return DataTypeEnum.DateTime;
+      case 'dropdown':
+        return DataTypeEnum.Dropdown;
+      case 'image':
+        return DataTypeEnum.Image;
+      case 'document':
+        return DataTypeEnum.Document;
+      case 'decimal':
+      case 'number':
+        return DataTypeEnum.Decimal;
+      case 'phonenumber':
+      case 'phone':
+        return DataTypeEnum.PhoneNumber;
+      case 'wholenumber':
+        return DataTypeEnum.WholeNumber;
+      default:
+        return DataTypeEnum.Text;
+    }
+  };
 
-  const filteredChipViews = useMemo(
-    () =>
-      chipViews.filter((view) =>
-        !searchValueFroms
-          ? true
-          : String(view.label).toLowerCase().includes(String(searchValueFroms).toLowerCase())
-      ),
-    [chipViews, searchValueFroms]
-  );
+  // Get core fields from fields array (with null check)
+  const coreFields = (fields || []).filter((field) => field.isCore);
+
+  // Helper function to normalize state for comparison (removes temp IDs, normalizes structure)
+  const normalizeForComparison = (
+    sections: AssetTypeConfigurationSection[],
+    fields: AssetTypeConfigurationField[]
+  ) => {
+    // Normalize sections: sort by sortOrder
+    const normalizedSections = sections
+      .map((section) => ({
+        ...section,
+        id: section.id, // Keep UUID as-is
+        fields: [], // Remove fields array for section comparison
+      }))
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+    // Normalize fields: normalize sectionId
+    const normalizedFields = fields
+      .map((field) => ({
+        ...field,
+        id: field.id, // Keep UUID as-is
+        sectionId: field.sectionId || null,
+        // Normalize dropdown values
+        dropdownGroup: field.dropdownGroup
+          ? {
+              ...field.dropdownGroup,
+              id: field.dropdownGroup.id || null,
+              values: (field.dropdownGroup.values || [])
+                .map((val) => ({
+                  ...val,
+                  id: val.id || null,
+                }))
+                .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)),
+            }
+          : null,
+      }))
+      .sort((a, b) => {
+        // Sort by sectionId first, then sortOrder
+        const sectionCompare = (a.sectionId || '').localeCompare(b.sectionId || '');
+        if (sectionCompare !== 0) return sectionCompare;
+        return (a.sortOrder || 0) - (b.sortOrder || 0);
+      });
+
+    return { sections: normalizedSections, fields: normalizedFields };
+  };
+
+  // Handle cancel - revert to last saved state
+  const handleCancel = () => {
+    if (initialSectionsRef.current.length === 0) {
+      // If no initial state, just navigate away
+      router.push(paths.dashboard.templates.location.index);
+      return;
+    }
+
+    // Revert sections and fields to initial state
+    setSections(JSON.parse(JSON.stringify(initialSectionsRef.current)));
+    setFields(JSON.parse(JSON.stringify(initialFieldsRef.current)));
+
+    // Reset expanded sections to default
+    const defaultSection = initialSectionsRef.current.find((s) => s.isDefault);
+    if (defaultSection) {
+      setExpandedSections(new Set([defaultSection.id]));
+      setSelectedSection(defaultSection.id);
+    } else if (initialSectionsRef.current.length > 0) {
+      setExpandedSections(new Set([initialSectionsRef.current[0].id]));
+      setSelectedSection(initialSectionsRef.current[0].id);
+    }
+
+    // Close any open forms/modals
+    setShowAddSectionForm(false);
+    setNewSectionName('');
+    setEditingSectionId(null);
+    setOpenEditField(false);
+    setOpenAddField(false);
+  };
+
+  // Check if there are changes compared to initial state
+  const hasChanges = () => {
+    if (isLoading || initialSectionsRef.current.length === 0) return false;
+
+    const currentNormalized = normalizeForComparison(sections, fields);
+    const initialNormalized = normalizeForComparison(initialSectionsRef.current, initialFieldsRef.current);
+
+    // Compare sections
+    if (currentNormalized.sections.length !== initialNormalized.sections.length) return true;
+
+    for (let i = 0; i < currentNormalized.sections.length; i++) {
+      const current = currentNormalized.sections[i];
+      const initial = initialNormalized.sections[i];
+      
+      if (
+        current.sectionName !== initial.sectionName ||
+        current.description !== initial.description ||
+        current.sortOrder !== initial.sortOrder ||
+        current.isActive !== initial.isActive ||
+        current.isDefault !== initial.isDefault
+      ) {
+        return true;
+      }
+    }
+
+    // Compare fields - match by ID when possible
+    if (currentNormalized.fields.length !== initialNormalized.fields.length) return true;
+
+    // Create maps for easier lookup
+    const initialFieldsMap = new Map();
+    initialNormalized.fields.forEach((field) => {
+      if (field.id) {
+        initialFieldsMap.set(field.id, field);
+      }
+    });
+
+    const currentFieldsMap = new Map();
+    currentNormalized.fields.forEach((field) => {
+      if (field.id) {
+        currentFieldsMap.set(field.id, field);
+      }
+    });
+
+    // Check for new fields (fields with UUIDs that don't exist in initial state)
+    // All fields now have UUIDs, so we check if a UUID exists in initial state
+    const currentNewFields = currentNormalized.fields.filter((f) => f.id && !initialFieldsMap.has(f.id));
+    const initialNewFields = initialNormalized.fields.filter((f) => f.id && !currentFieldsMap.has(f.id));
+    if (currentNewFields.length !== initialNewFields.length) return true;
+
+    // Compare existing fields by ID
+    for (const [id, current] of currentFieldsMap.entries()) {
+      const initial = initialFieldsMap.get(id);
+      if (!initial) {
+        // Field is new (UUID doesn't exist in initial state)
+        return true;
+      }
+
+      // Compare properties
+      if (
+        current.fieldName !== initial.fieldName ||
+        current.displayName !== initial.displayName ||
+        current.fieldAlias !== initial.fieldAlias ||
+        current.dataTypeId !== initial.dataTypeId ||
+        current.isRequired !== initial.isRequired ||
+        current.isActive !== initial.isActive ||
+        current.showInSummary !== initial.showInSummary ||
+        current.sectionId !== initial.sectionId ||
+        current.sortOrder !== initial.sortOrder
+      ) {
+        return true;
+      }
+
+      // Compare dropdown groups
+      if (current.dropdownGroup || initial.dropdownGroup) {
+        if (!current.dropdownGroup || !initial.dropdownGroup) return true;
+        if (current.dropdownGroup.groupName !== initial.dropdownGroup.groupName) return true;
+        if (current.dropdownGroup.allowMultiSelect !== initial.dropdownGroup.allowMultiSelect) return true;
+        
+        const currentValues = current.dropdownGroup.values || [];
+        const initialValues = initial.dropdownGroup.values || [];
+        if (currentValues.length !== initialValues.length) return true;
+        
+        for (let j = 0; j < currentValues.length; j++) {
+          const cv = currentValues[j];
+          const iv = initialValues[j];
+          if (cv.value !== iv.value || cv.displayText !== iv.displayText) return true;
+        }
+      }
+    }
+
+    // Check if any initial fields were deleted
+    for (const [id] of initialFieldsMap.entries()) {
+      if (!currentFieldsMap.has(id)) {
+        return true;
+      }
+    }
+
+    // Compare new fields (those with UUIDs not in initial state) by properties
+    // Since UUIDs are unique, if counts differ, there's a change
+    if (currentNewFields.length !== initialNewFields.length) {
+      return true;
+    }
+
+    return false;
+  };
+
+  // Helper function to fetch and process configuration
+  const fetchConfiguration = async (showLoading: boolean = true) => {
+    if (!assetTypeId) return;
+
+    try {
+      if (showLoading) {
+        setIsLoading(true);
+      }
+      const response = await assetTypeConfigurationApi.getAssetTypeConfiguration(assetTypeId);
+      
+      // Extract sections
+      const sectionsArray = response?.sections || [];
+      setSections(sectionsArray);
+      
+      // Extract all fields from sections and combine with unassigned fields
+      const allFields: AssetTypeConfigurationField[] = [];
+      
+      // Get fields from each section
+      sectionsArray.forEach((section) => {
+        if (section.fields && Array.isArray(section.fields)) {
+          section.fields.forEach((field) => {
+            // Ensure sectionId is set correctly
+            allFields.push({
+              ...field,
+              sectionId: field.sectionId || section.id,
+            });
+          });
+        }
+      });
+      
+      // Add unassigned custom fields (handle both camelCase and PascalCase)
+      // TypeScript type uses UnassignedCustomFields, but API may return unassignedCustomFields
+      const unassignedFields = (response as any)?.UnassignedCustomFields || (response as any)?.unassignedCustomFields || [];
+      unassignedFields.forEach((field) => {
+        // Unassigned fields should have empty sectionId
+        allFields.push({
+          ...field,
+          sectionId: field.sectionId || '',
+        });
+      });
+      
+      setFields(allFields);
+      
+      // Store initial state for change detection
+      initialSectionsRef.current = JSON.parse(JSON.stringify(sectionsArray));
+      initialFieldsRef.current = JSON.parse(JSON.stringify(allFields));
+      
+      // Set expanded sections (default section expanded by default)
+      const defaultSection = sectionsArray.find((s) => s.isDefault);
+      if (defaultSection) {
+        setExpandedSections(new Set([defaultSection.id]));
+        setSelectedSection(defaultSection.id);
+      }
+    } catch (error) {
+      console.error('Error fetching asset type configuration:', error);
+      showSnackbar('error', 'Failed to load asset type configuration');
+      // Set empty arrays on error to prevent filter errors
+      setFields([]);
+      setSections([]);
+    } finally {
+      if (showLoading) {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  // Fetch configuration on mount
+  useEffect(() => {
+    fetchConfiguration();
+  }, [assetTypeId, showSnackbar]);
+
+  // Handle save
+  const handleSave = async () => {
+    if (!assetTypeId) return;
+
+    try {
+      setIsSaving(true);
+      
+      // Ensure sections and fields are arrays
+      const safeSections = Array.isArray(sections) ? sections : [];
+      const safeFields = Array.isArray(fields) ? fields : [];
+      
+      // Build request directly from state
+      const apiSections = safeSections.map((section, index) => {
+        // Get all fields assigned to this section, sorted by sortOrder
+        const sectionFields = safeFields
+          .filter((field) => field.sectionId === section.id)
+          .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+        // Normalize sortOrder to whole numbers (0, 1, 2, 3, ...)
+        const apiFields = sectionFields.map((field, fieldIndex) => ({
+          // Set id to null if field is new (isNew: true), otherwise send UUID as-is
+          id: (field as any).isNew ? null : field.id,
+          defaultFieldId: field.defaultFieldId || null,
+          fieldName: field.fieldName,
+          displayName: field.displayName,
+          fieldAlias: field.fieldAlias || null,
+          dataTypeId: field.dataTypeId,
+          dropdownGroupId: field.dropdownGroup?.id || null,
+          dropdownGroup: field.dropdownGroup
+            ? {
+                ...field.dropdownGroup,
+                // Preserve IDs for dropdown values - if ID exists in original, keep it, otherwise null
+                values: field.dropdownGroup.values?.map((val) => ({
+                  id: val.id || null, // Preserve existing ID or null for new values
+                  value: val.value,
+                  displayText: val.displayText,
+                  sortOrder: val.sortOrder,
+                })) || [],
+              }
+            : null,
+          maxDropdownSelections: field.maxDropdownSelections || null,
+          isRequired: field.isRequired,
+          isActive: field.isActive,
+          showInSummary: field.showInSummary,
+          sortOrder: fieldIndex, // Normalize to sequential whole numbers
+          isDeleted: false,
+        }));
+
+        return {
+          // Set id to null if section is new (isNew: true), otherwise send UUID as-is
+          id: (section as any).isNew ? null : section.id,
+          isDefault: section.isDefault || false,
+          sectionName: section.sectionName,
+          description: section.description || null,
+          sortOrder: section.sortOrder !== undefined ? section.sortOrder : index,
+          isActive: section.isActive,
+          isDeleted: false,
+          fields: apiFields,
+        };
+      });
+
+      // Separate unassigned fields (these will be sent as UnassignedCustomFields)
+      // Unassigned fields are those that have sectionId as null or empty string
+      const unassignedFields = safeFields.filter(
+        (field) => !field.sectionId || field.sectionId === null || field.sectionId === ''
+      );
+
+      // Format unassigned fields for the API request
+      // Note: UnassignedCustomFields expects AssetTypeConfigurationField[] format
+      // which includes all field properties
+      const formattedUnassignedFields = unassignedFields.map((field, index) => ({
+        // Set id to null if field is new (isNew: true), otherwise send UUID as-is
+        id: (field as any).isNew ? null : field.id,
+        fieldName: field.fieldName,
+        displayName: field.displayName,
+        fieldAlias: field.fieldAlias || null,
+        dataTypeId: field.dataTypeId,
+        dropdownGroup: field.dropdownGroup
+          ? {
+              ...field.dropdownGroup,
+              // Preserve IDs for dropdown values - if ID exists in original, keep it, otherwise null
+              values: field.dropdownGroup.values?.map((val) => ({
+                id: val.id || null, // Preserve existing ID or null for new values
+                value: val.value,
+                displayText: val.displayText,
+                sortOrder: val.sortOrder,
+              })) || [],
+            }
+          : null,
+        isRequired: field.isRequired,
+        isActive: field.isActive,
+        isCore: field.isCore,
+        isSystemDefined: field.isSystemDefined,
+        sortOrder: field.sortOrder !== undefined ? field.sortOrder : index,
+        showInSummary: field.showInSummary,
+        maxDropdownSelections: field.maxDropdownSelections || null,
+        defaultFieldId: field.defaultFieldId || null,
+        sectionId: null, // Unassigned fields should have null sectionId
+      }));
+
+      const request: UpdateAssetTypeConfigurationRequest = {
+        sections: apiSections,
+        UnassignedCustomFields: formattedUnassignedFields,
+      };
+
+      await assetTypeConfigurationApi.updateAssetTypeConfiguration(assetTypeId, request);
+      
+      // Re-fetch configuration after successful save
+      // This will also update the initial state refs inside fetchConfiguration
+      await fetchConfiguration(false); // Don't show loading spinner on refetch
+      showSnackbar('success', 'Configuration saved successfully.');
+    } catch (error) {
+      console.error('Error saving asset type configuration:', error);
+      showSnackbar('error', 'Failed to save configuration');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // Edit custom field drawer state (copied from customFields.tsx)
   const [openEditField, setOpenEditField] = useState(false);
@@ -388,56 +592,54 @@ export const FormJiraStyle = () => {
   );
 
   // Drag and drop state for core fields
-  const [draggedCoreFieldId, setDraggedCoreFieldId] = useState<number | null>(null);
-  const [dragOverCoreFieldId, setDragOverCoreFieldId] = useState<number | null>(null);
-  const [dragOverCoreField, setDragOverCoreField] = useState<any>(null);
-
-  // Drag and drop state for optional fields
-  const [draggedFieldId, setDraggedFieldId] = useState<number | null>(null);
-  const [dragOverFieldId, setDragOverFieldId] = useState<number | null>(null);
+  const [draggedCoreFieldId, setDraggedCoreFieldId] = useState<string | null>(null);
+  const [dragOverCoreFieldId, setDragOverCoreFieldId] = useState<string | null>(null);
+  const [dragOverCoreField, setDragOverCoreField] = useState<AssetTypeConfigurationField | null>(null);
 
   // Cross-type drag and drop state
   const [draggedItem, setDraggedItem] = useState<{
     type: 'section' | 'coreField' | 'field';
-    id: number;
+    id: string;
   } | null>(null);
   const [dragOverItem, setDragOverItem] = useState<{
     type: 'section' | 'coreField' | 'field';
-    id: number;
+    id: string;
   } | null>(null);
 
   // Create a unified order array that tracks the position of all items
-  const [itemOrder, setItemOrder] = useState<Array<{ type: 'coreField' | 'section'; id: number }>>(
+  const [itemOrder, setItemOrder] = useState<Array<{ type: 'coreField' | 'section'; id: string }>>(
     () => {
-      const coreFieldOrder = coreFields.map((f) => ({ type: 'coreField' as const, id: f.id }));
-      const sectionOrder = sections.map((s) => ({ type: 'section' as const, id: s.id }));
+      const coreFieldOrder = (coreFields || []).map((f) => ({ type: 'coreField' as const, id: f.id }));
+      const sectionOrder = (sections || []).map((s) => ({ type: 'section' as const, id: s.id }));
       return [...coreFieldOrder, ...sectionOrder];
     }
   );
 
-  // Initialize itemOrder only once
-  useEffect(() => {
-    const coreFieldOrder = coreFields.map((f) => ({ type: 'coreField' as const, id: f.id }));
-    const sectionOrder = sections.map((s) => ({ type: 'section' as const, id: s.id }));
-    const newOrder = [...coreFieldOrder, ...sectionOrder];
-    setItemOrder(newOrder);
-  }, []); // Only run once on mount
+  // Use ref to track previous order to prevent infinite loops
+  const prevOrderRef = useRef<string>('');
 
-  // Initialize order property for fields
+  // Initialize itemOrder when fields or sections change
   useEffect(() => {
-    setFields((prevFields) => {
-      return prevFields.map((field, index) => ({
-        ...field,
-        order: field.order !== undefined ? field.order : index,
-      }));
-    });
-  }, []); // Only run once on mount
+    // Compute coreFields inside useEffect to avoid dependency issues
+    const currentCoreFields = (fields || []).filter((field) => field.isCore);
+    const coreFieldOrder = currentCoreFields.map((f) => ({ type: 'coreField' as const, id: f.id }));
+    const sectionOrder = (sections || []).map((s) => ({ type: 'section' as const, id: s.id }));
+    const newOrder = [...coreFieldOrder, ...sectionOrder];
+    
+    // Only update if the order actually changed (prevent infinite loops)
+    const newOrderString = JSON.stringify(newOrder);
+    
+    if (prevOrderRef.current !== newOrderString) {
+      prevOrderRef.current = newOrderString;
+      setItemOrder(newOrder);
+    }
+  }, [fields, sections]); // Only depend on fields and sections, not coreFields
 
   // Field menu state
   const [fieldMenuAnchor, setFieldMenuAnchor] = useState<null | HTMLElement>(null);
-  const [selectedField, setSelectedField] = useState<any>(null);
+  const [selectedField, setSelectedField] = useState<AssetTypeConfigurationField | null>(null);
   // Track which field is being edited in the drawer
-  const [editingFieldIdForDrawer, setEditingFieldIdForDrawer] = useState<number | null>(null);
+  const [editingFieldIdForDrawer, setEditingFieldIdForDrawer] = useState<string | null>(null);
   // Track if edit field is opened from preview fields (true) or fields panel (false)
   const [isEditFromPreviewFields, setIsEditFromPreviewFields] = useState<boolean>(false);
 
@@ -446,25 +648,12 @@ export const FormJiraStyle = () => {
   const [selectedPreviewField, setSelectedPreviewField] = useState<string | null>(null);
 
   // Drag and drop state for preview fields
-  const [draggedField, setDraggedField] = useState<any>(null);
-  const [dragOverField, setDragOverField] = useState<any>(null);
-  const [dragOverSection, setDragOverSection] = useState<any>(null);
+  const [draggedField, setDraggedField] = useState<AssetTypeConfigurationField | null>(null);
+  const [dragOverField, setDragOverField] = useState<AssetTypeConfigurationField | null>(null);
+  const [dragOverSection, setDragOverSection] = useState<AssetTypeConfigurationSection | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isDraggingRightField, setIsDraggingRightField] = useState(false);
   const [dragStartTime, setDragStartTime] = useState<number | null>(null);
-
-  const fieldTypes = [
-    { value: 'alphanumeric', label: 'Alphanumeric', icon: faEdit },
-    { value: 'date', label: 'Date', icon: faCalendar },
-    { value: 'time', label: 'Time', icon: faClock },
-    { value: 'dropdown', label: 'Dropdown', icon: faList },
-    { value: 'image', label: 'Image', icon: faImage },
-    { value: 'user', label: 'User picker', icon: faUser },
-    { value: 'location', label: 'Location', icon: faMapMarkerAlt },
-    { value: 'number', label: 'Whole Number', icon: faInputNumeric },
-    { value: 'email', label: 'Email', icon: faEnvelope },
-    { value: 'phone', label: 'Phone Number', icon: faMobileScreen },
-  ];
 
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     if (!isEdit) return;
@@ -579,34 +768,40 @@ export const FormJiraStyle = () => {
 
   const handleAddField = () => {
     if (newField.label.trim()) {
-      const newFieldId = Math.max(...fields.map((f) => f.id), 0) + 1;
-      const fieldTypeMap: { [key: string]: string } = {
-        alphanumeric: 'Alphanumeric',
-        date: 'Date',
-        time: 'Time',
-        dropdown: 'Dropdown',
-        image: 'Image',
-        user: 'User',
-        location: 'Location',
-        number: 'Number',
-        email: 'Email',
-        phone: 'Phone',
-      };
+      const dataTypeId = getDataTypeId(newField.type);
+      const maxSortOrder = fields.length > 0 
+        ? Math.max(...fields.map((f) => f.sortOrder || 0))
+        : -1;
 
-      const newFieldData = {
-        id: newFieldId,
-        label: newField.label,
-        alias: newField.label,
-        mandatory: newField.required,
-        enabled: false,
-        showInForm: false,
+      const newFieldData: AssetTypeConfigurationField & { isNew?: boolean } = {
+        id: uuidv7(), // Generate UUIDv7 for new field
+        fieldName: newField.label,
+        displayName: newField.label,
+        fieldAlias: newField.label,
+        dataTypeId: dataTypeId,
+        dropdownGroup: newField.type === 'dropdown' && newField.dropdownOptions.length > 0
+          ? {
+              id: null,
+              groupName: `${newField.label} Options`,
+              allowMultiSelect: false,
+              values: newField.dropdownOptions.map((opt, idx) => ({
+                id: null,
+                value: opt,
+                displayText: opt,
+                sortOrder: idx,
+              })),
+            }
+          : null,
+        isRequired: newField.required,
+        isActive: true,
+        isCore: false,
+        isSystemDefined: false,
+        sortOrder: maxSortOrder + 1,
         showInSummary: newField.showInSummary,
-        type: fieldTypeMap[newField.type] || 'Alphanumeric',
-        dropdownOptions: newField.type === 'dropdown' ? newField.dropdownOptions : [],
-        isSystemField: false,
-        isPreviewField: false,
-        sectionId: newField.showInSummary ? selectedSection : null,
-        order: fields.length, // Set order to the current length
+        maxDropdownSelections: null,
+        defaultFieldId: null,
+        sectionId: null, // New fields should be unassigned initially
+        isNew: true, // Mark as new
       };
 
       setFields([...fields, newFieldData]);
@@ -619,7 +814,6 @@ export const FormJiraStyle = () => {
       });
       setNewDropdownOption('');
       setOpenAddField(false);
-      showSnackbar('success', 'Field added successfully');
     }
   };
 
@@ -721,13 +915,8 @@ export const FormJiraStyle = () => {
   };
 
   // Drag and drop handlers for core fields
-  const handleCoreFieldDragStart = (e: React.DragEvent, fieldId: number) => {
-    setDraggedCoreFieldId(fieldId);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `core-field-${fieldId}`);
-  };
 
-  const handleCoreFieldDragOver = (e: React.DragEvent, fieldId: number) => {
+  const handleCoreFieldDragOver = (e: React.DragEvent, fieldId: string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDragOverCoreFieldId(fieldId);
@@ -744,7 +933,7 @@ export const FormJiraStyle = () => {
     setDragOverCoreField(null);
   };
 
-  const handleCoreFieldDrop = (e: React.DragEvent, targetFieldId: number) => {
+  const handleCoreFieldDrop = (e: React.DragEvent, targetFieldId: string) => {
     e.preventDefault();
 
     // Check if it's a field drop (from right side or other section)
@@ -758,24 +947,16 @@ export const FormJiraStyle = () => {
         const draggedField = fields.find((f) => f.id === draggedFieldData.id);
         if (!draggedField) return;
 
-        // Check if trying to move ID or Address fields
-        if (draggedField.label === 'ID' || draggedField.label === 'Address') {
-          showSnackbar('error', 'ID and Address fields cannot be moved');
-          setDragOverCoreFieldId(null);
-          setDragOverCoreField(null);
-          return;
-        }
-
-        const generalSection = sections.find((s) => s.id === 1);
+        const generalSection = sections.find((s) => s.isDefault);
         if (generalSection) {
           // Determine a reasonable insertion order inside General.
           // We don't have a matching entry in `fields` for core fields, so we
           // append after the last existing General field while keeping order stable.
           const generalSectionFields = fields
-            .filter((f) => f.showInForm && f.sectionId === generalSection.id)
-            .sort((a, b) => (a.order || 0) - (b.order || 0));
+            .filter((f) => f.sectionId === generalSection.id)
+            .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
           const lastOrder = generalSectionFields.length
-            ? generalSectionFields[generalSectionFields.length - 1].order || 0
+            ? generalSectionFields[generalSectionFields.length - 1].sortOrder || 0
             : -1;
           const newOrder = lastOrder + 1;
 
@@ -783,16 +964,14 @@ export const FormJiraStyle = () => {
             if (field.id === draggedFieldData.id) {
               return {
                 ...field,
-                showInForm: true,
                 sectionId: generalSection.id,
-                order: newOrder,
+                sortOrder: newOrder,
               };
             }
             return field;
           });
 
           setFields(updatedFields);
-          showSnackbar('success', `Field added to General section`);
         }
 
         setDragOverCoreFieldId(null);
@@ -809,10 +988,16 @@ export const FormJiraStyle = () => {
       const draggedIndex = coreFields.findIndex((f) => f.id === draggedId);
       const targetIndex = coreFields.findIndex((f) => f.id === targetFieldId);
       if (draggedIndex !== -1 && targetIndex !== -1) {
-        const newCoreFields = [...coreFields];
-        const [draggedItem] = newCoreFields.splice(draggedIndex, 1);
-        newCoreFields.splice(targetIndex, 0, draggedItem);
-        setCoreFields(newCoreFields);
+        // Reorder fields by updating their sortOrder
+        const reorderedFields = [...fields];
+        const draggedField = reorderedFields.find((f) => f.id === draggedId && f.isCore);
+        const targetField = reorderedFields.find((f) => f.id === targetFieldId && f.isCore);
+        if (draggedField && targetField) {
+          const tempOrder = draggedField.sortOrder;
+          draggedField.sortOrder = targetField.sortOrder;
+          targetField.sortOrder = tempOrder;
+          setFields(reorderedFields);
+        }
       }
     }
     setDraggedCoreFieldId(null);
@@ -820,45 +1005,12 @@ export const FormJiraStyle = () => {
     setDragOverCoreField(null);
   };
 
-  // Drag and drop handlers for optional fields
-  const handleFieldDragStart = (e: React.DragEvent, fieldId: number) => {
-    setDraggedFieldId(fieldId);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `field-${fieldId}`);
-  };
-
-  const handleFieldDragOver = (e: React.DragEvent, fieldId: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverFieldId(fieldId);
-  };
-
-  const handleFieldDragLeave = () => {
-    setDragOverFieldId(null);
-  };
-
-  const handleFieldDrop = (e: React.DragEvent, targetFieldId: number) => {
-    e.preventDefault();
-    const draggedId = draggedFieldId;
-    if (draggedId && draggedId !== targetFieldId) {
-      const draggedIndex = fields.findIndex((f) => f.id === draggedId);
-      const targetIndex = fields.findIndex((f) => f.id === targetFieldId);
-      if (draggedIndex !== -1 && targetIndex !== -1) {
-        const newFields = [...fields];
-        const [draggedItem] = newFields.splice(draggedIndex, 1);
-        newFields.splice(targetIndex, 0, draggedItem);
-        setFields(newFields);
-      }
-    }
-    setDraggedFieldId(null);
-    setDragOverFieldId(null);
-  };
 
   // Cross-type drag and drop handlers
   const handleCrossDragStart = (
     e: React.DragEvent,
     type: 'section' | 'coreField' | 'field',
-    id: number
+    id: string
   ) => {
     console.log('Drag start:', { type, id });
     setDraggedItem({ type, id });
@@ -869,7 +1021,7 @@ export const FormJiraStyle = () => {
   const handleCrossDragOver = (
     e: React.DragEvent,
     type: 'section' | 'coreField' | 'field',
-    id: number
+    id: string
   ) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
@@ -884,7 +1036,7 @@ export const FormJiraStyle = () => {
   const handleCrossDrop = (
     e: React.DragEvent,
     targetType: 'section' | 'coreField' | 'field',
-    targetId: number
+    targetId: string
   ) => {
     e.preventDefault();
     const dragged = draggedItem;
@@ -926,26 +1078,28 @@ export const FormJiraStyle = () => {
       console.log('New order:', newOrder);
 
       // Update the actual arrays based on the new order
-      const newCoreFields = newOrder
-        .filter((item) => item.type === 'coreField')
-        .map((item) => coreFields.find((f) => f.id === item.id))
-        .filter((item): item is NonNullable<typeof item> => item !== undefined);
+      // For core fields, update their sortOrder in the fields array
+      const coreFieldItems = newOrder.filter((item) => item.type === 'coreField');
+      const updatedFields = [...fields];
+      coreFieldItems.forEach((item, index) => {
+        const field = updatedFields.find((f) => f.id === item.id && f.isCore);
+        if (field) {
+          field.sortOrder = index;
+        }
+      });
+      setFields(updatedFields);
 
+      // For sections, reorder them
       const newSections = newOrder
         .filter((item) => item.type === 'section')
         .map((item) => sections.find((s) => s.id === item.id))
         .filter((item): item is NonNullable<typeof item> => item !== undefined);
 
-      // Prevent duplicates by checking if the arrays are actually different
-      const coreFieldsChanged = JSON.stringify(newCoreFields) !== JSON.stringify(coreFields);
       const sectionsChanged = JSON.stringify(newSections) !== JSON.stringify(sections);
 
-      console.log('Updated arrays:', { newCoreFields, newSections });
+      console.log('Updated arrays:', { newSections });
 
       // Only update if there are actual changes
-      if (coreFieldsChanged) {
-        setCoreFields(newCoreFields);
-      }
       if (sectionsChanged) {
         setSections(newSections);
       }
@@ -963,26 +1117,30 @@ export const FormJiraStyle = () => {
   // Section handlers
   const handleAddSection = () => {
     if (newSectionName.trim()) {
-      const newSectionId = Math.max(...sections.map((s) => s.id)) + 1;
-      const newSection: Section = {
+      const maxSortOrder = sections.length > 0
+        ? Math.max(...sections.map((s) => s.sortOrder || 0))
+        : -1;
+
+      // Generate UUIDv7 for the new section
+      const newSectionId = uuidv7();
+
+      const newSection: AssetTypeConfigurationSection & { isNew?: boolean } = {
         id: newSectionId,
-        name: newSectionName,
-        isSelected: true,
-        isRepeatable: newSectionRepeatable,
-        showInSummary: newSectionShowInSummary,
+        sectionName: newSectionName,
+        description: null,
+        sortOrder: maxSortOrder + 1,
+        isActive: true,
+        isDefault: false,
+        isSystemDefined: false,
         fields: [],
+        isNew: true, // Mark as new
       };
 
-      // Update all existing sections to be unselected and add the new section
-      const updatedSections = sections.map((section) => ({ ...section, isSelected: false }));
-      setSections([...updatedSections, newSection]);
-      setSelectedSection(newSectionId);
+      setSections([...sections, newSection]);
+      setSelectedSection(null);
 
-      // Add new section to expanded sections
+      // Add new section to expanded sections using the UUID
       setExpandedSections((prev) => new Set([...prev, newSectionId]));
-
-      // Update itemOrder to include the new section
-      setItemOrder((prevOrder) => [...prevOrder, { type: 'section' as const, id: newSectionId }]);
 
       setNewSectionName('');
       setNewSectionRepeatable(false);
@@ -991,17 +1149,16 @@ export const FormJiraStyle = () => {
     }
   };
 
-  const handleSelectSection = (sectionId: number) => {
-    setSections(sections.map((s) => ({ ...s, isSelected: s.id === sectionId })));
+  const handleSelectSection = (sectionId: string) => {
     setSelectedSection(sectionId);
   };
 
-  const handleEditSection = (sectionId: number) => {
+  const handleEditSection = (sectionId: string) => {
     const section = sections.find((s) => s.id === sectionId);
     if (section) {
-      setEditSectionName(section.name);
-      setEditSectionRepeatable(section.isRepeatable);
-      setEditSectionShowInSummary(section.showInSummary);
+      setEditSectionName(section.sectionName);
+      setEditSectionRepeatable(false); // Not in API type
+      setEditSectionShowInSummary(false); // Not in API type
       setEditingSectionId(sectionId);
     }
   };
@@ -1012,9 +1169,7 @@ export const FormJiraStyle = () => {
         section.id === editingSectionId
           ? {
               ...section,
-              name: editSectionName,
-              isRepeatable: editSectionRepeatable,
-              showInSummary: editSectionShowInSummary,
+              sectionName: editSectionName,
             }
           : section
       );
@@ -1033,15 +1188,14 @@ export const FormJiraStyle = () => {
     setEditSectionShowInSummary(false);
   };
 
-  const handleDeleteSection = (sectionId: number) => {
-    // Move all fields from the deleted section back to the right side
+  const handleDeleteSection = (sectionId: string) => {
+    // Move all fields from the deleted section back to unassigned (null sectionId)
     setFields((prevFields) =>
       prevFields.map((field) => {
-        if (field.sectionId === sectionId && field.showInForm) {
+        if (field.sectionId === sectionId) {
           return {
             ...field,
-            showInForm: false,
-            sectionId: field.sectionId, // Keep original sectionId for potential future use
+            sectionId: null, // Unassign from section
           };
         }
         return field;
@@ -1057,36 +1211,45 @@ export const FormJiraStyle = () => {
     );
 
     if (selectedSection === sectionId) {
-      setSelectedSection(sections.length > 1 ? sections[0].id : 0);
+      setSelectedSection(sections.length > 1 ? sections[0]?.id || null : null);
     }
 
     // Show success message
-    showSnackbar('success', 'Section deleted and fields moved back to available fields');
+    // showSnackbar('success', 'Section deleted and fields moved back to available fields');
   };
 
-  const handleCloneSection = (sectionId: number) => {
+  const handleCloneSection = (sectionId: string) => {
     const sectionToClone = sections.find((s) => s.id === sectionId);
     if (sectionToClone) {
-      const newSectionId = Math.max(...sections.map((s) => s.id)) + 1;
-      const clonedSection: Section = {
+      const maxSortOrder = sections.length > 0
+        ? Math.max(...sections.map((s) => s.sortOrder || 0))
+        : -1;
+
+      const clonedSection: AssetTypeConfigurationSection & { isNew?: boolean } = {
         ...sectionToClone,
-        id: newSectionId,
-        name: `${sectionToClone.name} (Copy)`,
-        isSelected: true,
-        fields: sectionToClone.fields.map((field) => ({
-          ...field,
-          id: Math.max(...sectionToClone.fields.map((f) => f.id), 0) + field.id,
-        })),
+        id: uuidv7(), // Generate UUIDv7 for cloned section
+        sectionName: `${sectionToClone.sectionName} (Copy)`,
+        sortOrder: maxSortOrder + 1,
+        isDefault: false,
+        isNew: true, // Mark as new
       };
 
-      // Update all existing sections to be unselected and add the cloned section
-      const updatedSections = sections.map((section) => ({ ...section, isSelected: false }));
-      setSections([...updatedSections, clonedSection]);
-      setSelectedSection(newSectionId);
+      // Clone fields that belong to this section
+      const sectionFields = fields.filter((f) => f.sectionId === sectionId);
+      const clonedFields = sectionFields.map((field) => ({
+        ...field,
+        id: uuidv7(), // Generate UUIDv7 for cloned field
+        sectionId: clonedSection.id, // Assign to the cloned section
+        isNew: true, // Mark as new
+      }));
+
+      setSections([...sections, clonedSection]);
+      setFields([...fields, ...clonedFields]);
+      setSelectedSection(null); // Will be set after backend assigns ID
     }
   };
 
-  const handleSectionMenuOpen = (event: React.MouseEvent<HTMLElement>, sectionId: number) => {
+  const handleSectionMenuOpen = (event: React.MouseEvent<HTMLElement>, sectionId: string) => {
     event.stopPropagation();
     setSectionMenuAnchor(event.currentTarget);
     setSelectedSectionForMenu(sectionId);
@@ -1119,7 +1282,7 @@ export const FormJiraStyle = () => {
   };
 
   // Generic toggle handler for all sections
-  const handleToggleSection = (sectionId: number) => {
+  const handleToggleSection = (sectionId: string) => {
     setExpandedSections((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(sectionId)) {
@@ -1132,13 +1295,8 @@ export const FormJiraStyle = () => {
   };
 
   // Drag and drop handlers for sections
-  const handleSectionDragStart = (e: React.DragEvent, sectionId: number) => {
-    setDraggedSectionId(sectionId);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `section-${sectionId}`);
-  };
 
-  const handleSectionDragOver = (e: React.DragEvent, sectionId: number) => {
+  const handleSectionDragOver = (e: React.DragEvent, sectionId: string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDragOverSectionId(sectionId);
@@ -1155,7 +1313,7 @@ export const FormJiraStyle = () => {
     setDragOverSection(null);
   };
 
-  const handleSectionDrop = (e: React.DragEvent, targetSectionId: number) => {
+  const handleSectionDrop = (e: React.DragEvent, targetSectionId: string) => {
     e.preventDefault();
     const draggedId = draggedSectionId;
 
@@ -1168,27 +1326,53 @@ export const FormJiraStyle = () => {
       if (draggedFieldData.id) {
         const draggedField = fields.find((f) => f.id === draggedFieldData.id);
         if (draggedField) {
-          // Check if trying to move ID or Address fields to a different section
-          if (draggedField.label === 'ID' || draggedField.label === 'Address') {
-            showSnackbar('error', 'ID and Address fields cannot be moved to other sections');
+          // Check if field is already assigned to a section and just moving sections
+          if (draggedField.sectionId && draggedField.sectionId !== targetSectionId) {
+            // Move field to different section and normalize sortOrder
+            const targetSectionFields = fields
+              .filter((f) => f.sectionId === targetSectionId && f.id !== draggedField.id)
+              .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+            // Add to end of target section with normalized sortOrder
+            const newSortOrder = targetSectionFields.length;
+
+            // Re-normalize all fields in target section
+            const updatedFields = fields.map((field) => {
+              if (field.id === draggedFieldData.id) {
+                return {
+                  ...field,
+                  sectionId: targetSectionId,
+                  sortOrder: newSortOrder,
+                };
+              }
+              if (field.sectionId === targetSectionId) {
+                // Keep existing normalized order for other fields
+                const currentIndex = targetSectionFields.findIndex((tf) => tf.id === field.id);
+                return { ...field, sortOrder: currentIndex >= 0 ? currentIndex : field.sortOrder || 0 };
+              }
+              return field;
+            });
+
+            setFields(updatedFields);
+            // const targetSection = sections.find((s) => s.id === targetSectionId);
+            // showSnackbar('success', `Field moved to ${targetSection?.sectionName || 'section'}`);
             setDragOverSection(null);
             return;
-          }
+          } else if (!draggedField.sectionId || draggedField.sectionId === '' || draggedField.sectionId === null) {
+            // Field is unassigned, add it to the target section and normalize sortOrder
+            const targetSectionFields = fields
+              .filter((f) => f.sectionId === targetSectionId)
+              .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 
-          // Check if field is already in preview and just moving sections
-          if (draggedField.showInForm && draggedField.sectionId !== targetSectionId) {
-            // Move field to different section
-            const targetSectionFields = fields.filter(
-              (f) => f.showInForm && f.sectionId === targetSectionId
-            );
-            const maxOrder = Math.max(...targetSectionFields.map((f) => f.order || 0), -1);
+            // Add to end of target section with normalized sortOrder
+            const newSortOrder = targetSectionFields.length;
 
             const updatedFields = fields.map((field) => {
               if (field.id === draggedFieldData.id) {
                 return {
                   ...field,
                   sectionId: targetSectionId,
-                  order: maxOrder + 1,
+                  sortOrder: newSortOrder,
                 };
               }
               return field;
@@ -1196,31 +1380,7 @@ export const FormJiraStyle = () => {
 
             setFields(updatedFields);
             const targetSection = sections.find((s) => s.id === targetSectionId);
-            showSnackbar('success', `Field moved to ${targetSection?.name || 'section'}`);
-            setDragOverSection(null);
-            return;
-          } else if (!draggedField.showInForm) {
-            // Field is from right side, add it to preview in the target section
-            const targetSectionFields = fields.filter(
-              (f) => f.showInForm && f.sectionId === targetSectionId
-            );
-            const maxOrder = Math.max(...targetSectionFields.map((f) => f.order || 0), -1);
-
-            const updatedFields = fields.map((field) => {
-              if (field.id === draggedFieldData.id) {
-                return {
-                  ...field,
-                  showInForm: true,
-                  sectionId: targetSectionId,
-                  order: maxOrder + 1,
-                };
-              }
-              return field;
-            });
-
-            setFields(updatedFields);
-            const targetSection = sections.find((s) => s.id === targetSectionId);
-            showSnackbar('success', `Field added to ${targetSection?.name || 'section'}`);
+            // showSnackbar('success', `Field added to ${targetSection?.sectionName || 'section'}`);
             setDragOverSection(null);
             return;
           }
@@ -1248,25 +1408,56 @@ export const FormJiraStyle = () => {
   };
 
   const handleUpdateCustomField = () => {
-    if (editingFieldIdForDrawer !== null) {
-      setFields((prevFields) =>
-        prevFields.map((f) =>
-          f.id === editingFieldIdForDrawer
-            ? {
-                ...f,
-                label: editCustomField.label,
-                alias: editCustomField.label,
-                showInForm: f.showInForm,
-                showInSummary: !!editCustomField.showInSummary,
-                mandatory: !!editCustomField.required,
-                dropdownOptions:
-                  editCustomField.type === 'dropdown' ? editCustomField.dropdownOptions : [],
-              }
-            : f
-        )
-      );
+    if (editingFieldIdForDrawer === null) {
+      showSnackbar('error', 'No field selected for editing');
+      return;
     }
-    showSnackbar('success', 'Field updated');
+
+    // Find the field to ensure it exists
+    const fieldToUpdate = fields.find((f) => f.id === editingFieldIdForDrawer);
+    if (!fieldToUpdate) {
+      showSnackbar('error', 'Field not found');
+      setOpenEditField(false);
+      setEditingFieldIdForDrawer(null);
+      return;
+    }
+
+    setFields((prevFields) =>
+      prevFields.map((f) =>
+        f.id === editingFieldIdForDrawer
+          ? {
+              ...f,
+              fieldName: editCustomField.label,
+              displayName: editCustomField.label,
+              fieldAlias: editCustomField.label,
+              isRequired: !!editCustomField.required,
+              showInSummary: !!editCustomField.showInSummary,
+              dataTypeId: getDataTypeId(editCustomField.type),
+              dropdownGroup: editCustomField.type === 'dropdown' && editCustomField.dropdownOptions.length > 0
+                ? {
+                    id: f.dropdownGroup?.id || null,
+                    groupName: f.dropdownGroup?.groupName || `${editCustomField.label} Options`,
+                    allowMultiSelect: f.dropdownGroup?.allowMultiSelect || false,
+                    values: editCustomField.dropdownOptions.map((opt, idx) => {
+                      // Try to find existing value by matching displayText or value
+                      const existingValue = f.dropdownGroup?.values?.find(
+                        (v) => v.displayText === opt || v.value === opt
+                      );
+                      // Preserve existing ID if found, otherwise null for new values
+                      return {
+                        id: existingValue?.id || null,
+                        value: opt,
+                        displayText: opt,
+                        sortOrder: idx,
+                      };
+                    }),
+                  }
+                : f.dropdownGroup,
+            }
+          : f
+      )
+    );
+    // showSnackbar('success', 'Field updated');
     setOpenEditField(false);
     setEditingFieldIdForDrawer(null);
   };
@@ -1292,16 +1483,21 @@ export const FormJiraStyle = () => {
 
   const handleCloneFieldFromMenu = () => {
     if (selectedField) {
-      const newFieldId = Math.max(...fields.map((f) => f.id), 0) + 1;
-      const clonedField = {
+      const maxSortOrder = fields.length > 0
+        ? Math.max(...fields.map((f) => f.sortOrder || 0))
+        : -1;
+
+      const clonedField: AssetTypeConfigurationField & { isNew?: boolean } = {
         ...selectedField,
-        id: newFieldId,
-        label: `${selectedField.label} (Copy)`,
-        alias: `${selectedField.alias} (Copy)`,
-        order: fields.length, // Set order to the current length
+        id: uuidv7(), // Generate UUIDv7 for cloned field
+        fieldName: `${selectedField.displayName} (Copy)`,
+        displayName: `${selectedField.displayName} (Copy)`,
+        fieldAlias: selectedField.fieldAlias ? `${selectedField.fieldAlias} (Copy)` : null,
+        sortOrder: maxSortOrder + 1,
+        isNew: true, // Mark as new
       };
       setFields([...fields, clonedField]);
-      showSnackbar('success', 'Field cloned successfully');
+      // showSnackbar('success', 'Field cloned successfully');
     }
     handleFieldMenuClose();
   };
@@ -1309,7 +1505,7 @@ export const FormJiraStyle = () => {
   const handleDeleteFieldFromMenu = () => {
     if (selectedField) {
       setFields(fields.filter((f) => f.id !== selectedField.id));
-      showSnackbar('success', 'Field deleted successfully');
+      // showSnackbar('success', 'Field deleted successfully');
     }
     handleFieldMenuClose();
   };
@@ -1326,60 +1522,15 @@ export const FormJiraStyle = () => {
     setSelectedPreviewField(null);
   };
 
-  const handleToggleShowInSummary = () => {
-    if (selectedPreviewField) {
-      const field = fields.find((f) => f.label === selectedPreviewField);
-      if (field) {
-        setFields(
-          fields.map((f) => (f.id === field.id ? { ...f, showInSummary: !f.showInSummary } : f))
-        );
-        showSnackbar(
-          'success',
-          `Field ${field.showInSummary ? 'hidden from' : 'shown in'} summary`
-        );
-      }
-    }
-    handlePreviewFieldMenuClose();
-  };
-
-  const handleEditPreviewField = () => {
-    if (selectedPreviewField) {
-      const field = fields.find((f) => f.label === selectedPreviewField);
-      if (field) {
-        setIsEditFromPreviewFields(true); // Set flag for preview fields (right panel)
-        handleDDOptionsOpen(field);
-      }
-    }
-    handlePreviewFieldMenuClose();
-  };
-
-  const handleClonePreviewField = () => {
-    if (selectedPreviewField) {
-      const field = fields.find((f) => f.label === selectedPreviewField);
-      if (field) {
-        const newFieldId = Math.max(...fields.map((f) => f.id), 0) + 1;
-        const clonedField = {
-          ...field,
-          id: newFieldId,
-          label: `${field.label} (Copy)`,
-          alias: `${field.alias} (Copy)`,
-          order: fields.length, // Set order to the current length
-        };
-        setFields([...fields, clonedField]);
-        showSnackbar('success', 'Field cloned successfully');
-      }
-    }
-    handlePreviewFieldMenuClose();
-  };
 
   const handleDeletePreviewField = () => {
     if (selectedPreviewField) {
-      const field = fields.find((f) => f.label === selectedPreviewField);
+      const field = fields.find((f) => f.displayName === selectedPreviewField);
       if (field) {
-        // Instead of removing the field completely, just set showInForm to false
+        // Instead of removing the field completely, just unassign it from section
         // This will remove it from preview panel but keep it in right panel (unchecked)
-        setFields(fields.map((f) => (f.id === field.id ? { ...f, showInForm: false } : f)));
-        showSnackbar('success', 'Field removed from preview panel');
+        setFields(fields.map((f) => (f.id === field.id ? { ...f, sectionId: null } : f)));
+        // showSnackbar('success', 'Field removed from preview panel');
       }
     }
     handlePreviewFieldMenuClose();
@@ -1413,16 +1564,15 @@ export const FormJiraStyle = () => {
     };
 
     // Set up the edit field data
+    const fieldTypeName = field ? getFieldTypeName(field.dataTypeId) : '';
     setEditCustomField({
-      label: field?.label || '',
-      alias: field?.alias || '',
-      type: getFieldTypeValue(field?.type),
-      required: !!field?.mandatory,
+      label: field?.displayName || '',
+      alias: field?.fieldAlias || '',
+      type: getFieldTypeValue(fieldTypeName),
+      required: !!field?.isRequired,
       showInSummary: !!field?.showInSummary,
       dropdownOptions:
-        field?.type === 'Dropdown'
-          ? field?.dropdownOptions || ['Option 1', 'Option 2', 'Option 3']
-          : [],
+        field?.dropdownGroup?.values?.map((v) => v.displayText || v.value) || [],
     });
     setEditingFieldIdForDrawer(field?.id ?? null);
     setOpenEditField(true);
@@ -1465,49 +1615,53 @@ export const FormJiraStyle = () => {
     const draggedField = fields.find((f) => f.id === draggedFieldData.id);
     if (!draggedField) return;
 
-    // Protect system fields
-    if (draggedField.label === 'ID' || draggedField.label === 'Address') {
-      if (draggedField.sectionId !== targetField.sectionId) {
-        showSnackbar('error', 'ID and Address fields cannot be moved to other sections');
-        return;
-      }
-    }
-
-    // Calculate the order for the new field (after the target field)
-    const targetOrder = targetField.order || 0;
-    const newOrder = targetOrder + 0.5; // Insert between target and next field
-
-    // If the dragged field is not yet in preview or is from another section, insert and shift orders
-    if (!draggedField.showInForm || draggedField.sectionId !== targetField.sectionId) {
+    // If the dragged field is not yet assigned or is from another section, insert and normalize orders
+    if (!draggedField.sectionId || draggedField.sectionId === '' || draggedField.sectionId !== targetField.sectionId) {
+      // Get all fields in the target section (excluding the dragged field)
+      const targetSectionFields = fields
+        .filter((f) => f.sectionId === targetField.sectionId && f.id !== draggedField.id)
+        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      
+      // Find the target field's index in the sorted list
+      const targetIndex = targetSectionFields.findIndex((f) => f.id === targetField.id);
+      
+      // Insert the dragged field at the position after the target
+      const insertIndex = targetIndex + 1;
+      
+      // Re-normalize all sortOrder values in the target section to whole numbers
       const updatedFields = fields.map((f) => {
-        if (f.sectionId === targetField.sectionId && f.showInForm) {
-          // Shift fields that come after the insertion point
-          if ((f.order || 0) > targetOrder) {
-            return { ...f, order: (f.order || 0) + 1 };
-          }
-        }
         if (f.id === draggedField.id) {
+          // Assign the dragged field to the target section with normalized sortOrder
           return {
             ...f,
-            showInForm: true,
             sectionId: targetField.sectionId,
-            order: newOrder,
+            sortOrder: insertIndex,
           };
+        }
+        if (f.sectionId === targetField.sectionId) {
+          // Re-normalize existing fields in the target section
+          const currentIndex = targetSectionFields.findIndex((tf) => tf.id === f.id);
+          if (currentIndex === -1) return f;
+          
+          // Adjust index if it comes after the insertion point
+          const newIndex = currentIndex >= insertIndex ? currentIndex + 1 : currentIndex;
+          return { ...f, sortOrder: newIndex };
         }
         return f;
       });
+      
       setFields(updatedFields);
       const targetSection = sections.find((s) => s.id === targetField.sectionId);
-      showSnackbar('success', `Field added to ${targetSection?.name || 'section'}`);
+      // showSnackbar('success', `Field added to ${targetSection?.sectionName || 'section'}`);
       setDragOverField(null);
       return;
     }
 
     // Same-section reorder: move dragged item to just after targetField
-    // Get all fields in the section, sorted by order
+    // Get all fields in the section, sorted by sortOrder
     const sectionFields = fields
-      .filter((f) => f.showInForm && f.sectionId === targetField.sectionId)
-      .sort((a, b) => (a.order || 0) - (b.order || 0));
+      .filter((f) => f.sectionId === targetField.sectionId)
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 
     const draggedIndex = sectionFields.findIndex((f) => f.id === draggedField.id);
     const targetIndex = sectionFields.findIndex((f) => f.id === targetField.id);
@@ -1529,216 +1683,82 @@ export const FormJiraStyle = () => {
 
     // Update fields with new order values
     const updated = fields.map((field) => {
-      if (field.sectionId === targetField.sectionId && field.showInForm) {
+      if (field.sectionId === targetField.sectionId) {
         const newIndex = reorderedFields.findIndex((f: any) => f.id === field.id);
-        return { ...field, order: newIndex };
+        return { ...field, sortOrder: newIndex };
       }
       return field;
     });
 
     setFields(updated);
-    showSnackbar('success', 'Field order updated');
+    // showSnackbar('success', 'Field order updated');
     setDragOverField(null);
   };
 
-  const handleFieldToggle = (fieldId: number) => {
+
+  const handleShowInFormToggle = (fieldId: string) => {
     setFields((prevFields) =>
-      prevFields.map((field) =>
-        field.id === fieldId ? { ...field, enabled: !field.enabled } : field
-      )
-    );
-    handleCancelEdit();
-  };
-
-  const handleShowInFormToggle = (fieldId: number) => {
-    setFields((prevFields: any[]) =>
-      prevFields.map((field: any) => {
+      prevFields.map((field) => {
         if (field.id === fieldId) {
-          // Only add to preview if not already there
-          if (!field.showInForm) {
-            // Always add to the last (newest) non-General section
-            let targetSectionId = field.sectionId;
+          // Only assign to section if not already assigned
+          if (!field.sectionId || field.sectionId === '') {
+            // Always add to the last (newest) non-default section
+            let targetSectionId: string | null = null;
 
-            // Find the last non-General section (newest section)
-            const nonGeneralSections = sections.filter((s) => s.name !== 'General');
-            if (nonGeneralSections.length > 0) {
-              // Get the section with the highest ID (newest)
-              const lastSection = nonGeneralSections.reduce((latest, current) =>
-                current.id > latest.id ? current : latest
+            // Find the last non-default section (newest section)
+            const nonDefaultSections = sections.filter((s) => !s.isDefault);
+            if (nonDefaultSections.length > 0) {
+              // Get the section with the highest sortOrder (newest)
+              const lastSection = nonDefaultSections.reduce((latest, current) =>
+                (current.sortOrder || 0) > (latest.sortOrder || 0) ? current : latest
               );
               targetSectionId = lastSection.id;
             } else {
-              // If no non-General section exists, create a default one
-              const newSectionId = Math.max(...sections.map((s) => s.id), 0) + 1;
-              const defaultSection = {
-                id: newSectionId,
-                name: 'Default Section',
-                isSelected: false,
-                isRepeatable: false,
-                showInSummary: false,
-                fields: [],
-              };
-              setSections((prev) => [...prev, defaultSection]);
-              targetSectionId = newSectionId;
+              // If no non-default section exists, use the default section
+              const defaultSection = sections.find((s) => s.isDefault);
+              targetSectionId = defaultSection?.id || null;
             }
 
-            return {
-              ...field,
-              showInForm: true,
-              sectionId: targetSectionId,
-              // Set order for the field in the target section
-              order:
-                Math.max(
-                  ...prevFields
-                    .filter((f) => f.sectionId === targetSectionId && f.showInForm)
-                    .map((f) => f.order || 0),
-                  -1
-                ) + 1,
-            };
+            if (targetSectionId) {
+              const targetSectionFields = prevFields.filter((f) => f.sectionId === targetSectionId);
+              const maxSortOrder = targetSectionFields.length > 0
+                ? Math.max(...targetSectionFields.map((f) => f.sortOrder || 0))
+                : -1;
+
+              return {
+                ...field,
+                sectionId: targetSectionId,
+                sortOrder: maxSortOrder + 1,
+              };
+            }
           }
         }
         return field;
       })
     );
-    handleCancelEdit();
   };
 
-  const handleMandatoryToggle = (fieldId: number) => {
-    setFields((prevFields) =>
-      prevFields.map((field) =>
-        field.id === fieldId ? { ...field, mandatory: !field.mandatory } : field
-      )
+
+  if (isLoading) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '400px',
+        }}
+      >
+        <Stack
+          spacing={2}
+          alignItems="center"
+        >
+          <CircularProgress />
+          <Typography variant="body1">Loading configuration...</Typography>
+        </Stack>
+      </Box>
     );
-  };
-
-  const handleEditField = (fieldId: number) => {
-    const field = fields.find((f) => f.id === fieldId);
-    if (field) {
-      setEditingFieldId(fieldId);
-      setTempAlias(field.alias || '');
-    }
-  };
-
-  const handleSaveAlias = (fieldId: number) => {
-    setFields((prevFields) =>
-      prevFields.map((field) => (field.id === fieldId ? { ...field, alias: tempAlias } : field))
-    );
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
-  const handleCancelEditField = () => {
-    setEditingFieldId(null);
-    setTempAlias('');
-  };
-
-  const handleChipViewChange = useCallback((value: string): void => {
-    setSelectedChipView(value);
-  }, []);
-
-  const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, chip: any): void => {
-    setAnchorEl(event.currentTarget);
-    setEditingChip(chip);
-  }, []);
-
-  const handleMenuClose = useCallback((): void => {
-    setAnchorEl(null);
-    // Only reset states if we're not in edit mode
-    if (!editingChipName && editingChipId === null) {
-      setEditingChip(null);
-    }
-  }, [editingChipName, editingChipId]);
-
-  const handleEditChip = useCallback((): void => {
-    if (editingChip) {
-      console.log('Editing chip:', editingChip);
-      setEditingChipName(editingChip.label);
-      setEditingChipId(editingChip.id);
-      setAnchorEl(null);
-    }
-  }, [editingChip]);
-
-  const handleDeleteChip = useCallback((): void => {
-    if (editingChip) {
-      setChipViews((prev) => prev.filter((chip) => chip.id !== editingChip.id));
-      if (selectedChipView === editingChip.value) {
-        setSelectedChipView(chipViews[0]?.value || '');
-      }
-    }
-    handleMenuClose();
-  }, [editingChip, selectedChipView, chipViews]);
-
-  const handleSaveEdit = useCallback((): void => {
-    if (editingChipId !== null) {
-      setChipViews((prev) =>
-        prev.map((chip) =>
-          chip.id === editingChipId
-            ? {
-                ...chip,
-                label: editingChipName,
-                value: editingChipName.toLowerCase().replace(/\s+/g, '-'),
-              }
-            : chip
-        )
-      );
-      setEditingChipId(null);
-      setEditingChipName('');
-      setEditingChip(null);
-      setAnchorEl(null);
-    }
-  }, [editingChipId, editingChipName]);
-
-  const handleSaveNew = useCallback((): void => {
-    if (newChipName.trim()) {
-      const newChip = {
-        id: nextChipId,
-        label: newChipName,
-        value: newChipName.toLowerCase().replace(/\s+/g, '-'),
-        isNotSaved: false,
-        isDefault: false,
-      };
-      setChipViews((prev) => [...prev, newChip]);
-      setNextChipId((prev) => prev + 1);
-      setNewChipName('');
-      setIsAddingNew(false);
-    }
-  }, [newChipName, nextChipId]);
-
-  const handleCancelEdit = useCallback((): void => {
-    setEditingChipId(null);
-    setEditingChipName('');
-    setEditingChip(null);
-    setAnchorEl(null);
-  }, []);
-
-  const handleCancelNew = useCallback((): void => {
-    setNewChipName('');
-    setIsAddingNew(false);
-  }, []);
-
-  // Menu state for add new chip options
-  const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const isMenuOpen = Boolean(menuAnchorEl);
-
-  const handleAddNewChip = useCallback((event: React.MouseEvent<HTMLElement>): void => {
-    setMenuAnchorEl(event.currentTarget);
-  }, []);
-
-  const handleAddNewMenuClose = useCallback((): void => {
-    setMenuAnchorEl(null);
-  }, []);
-
-  const handleCreateNew = useCallback((): void => {
-    setNewChipName('');
-    setIsAddingNew(true);
-    handleAddNewMenuClose();
-  }, [handleAddNewMenuClose]);
-
-  const handleCloneFromOther = useCallback((): void => {
-    console.log('Clone from Other clicked');
-    setOpenCloneForm(true);
-    handleAddNewMenuClose();
-  }, [handleAddNewMenuClose]);
+  }
 
   return (
     <>
@@ -1872,7 +1892,7 @@ export const FormJiraStyle = () => {
                         </Stack>
                       </Card>
                     )}
-                    {sections.map((section) => (
+                    {sections.map((section, sectionIndex) => (
                       <div key={section.id}>
                         {editingSectionId === section.id ? (
                           <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
@@ -1894,7 +1914,7 @@ export const FormJiraStyle = () => {
                               {/* <FormControlLabel
                                 control={
                                   <Checkbox
-                                    disabled={section.id === 1}
+                                    disabled={section.isDefault}
                                     checked={editSectionRepeatable}
                                     onChange={(e) => setEditSectionRepeatable(e.target.checked)}
                                   />
@@ -1957,7 +1977,7 @@ export const FormJiraStyle = () => {
                                 handleCrossDrop(e, 'section', section.id);
                               }
                             }}
-                            {...(section.id !== 1 && {
+                            {...(!section.isDefault && {
                               draggable: true,
                               onDragStart: (e) => handleCrossDragStart(e, 'section', section.id),
                             })}
@@ -1965,13 +1985,13 @@ export const FormJiraStyle = () => {
                               px: 2,
                               py: 1.25,
                               opacity:
-                                section.id !== 1 &&
+                                !section.isDefault &&
                                 draggedItem?.type === 'section' &&
                                 draggedItem?.id === section.id
                                   ? 0.5
                                   : 1,
                               transform:
-                                section.id !== 1 &&
+                                !section.isDefault &&
                                 dragOverItem?.type === 'section' &&
                                 dragOverItem?.id === section.id
                                   ? 'scale(1.02)'
@@ -1985,9 +2005,9 @@ export const FormJiraStyle = () => {
                                   ? 'primary.50'
                                   : 'background.paper',
                               transition: 'all 0.2s ease-in-out',
-                              cursor: section.id !== 1 ? 'grab' : draggedItem ? 'copy' : 'default',
+                              cursor: !section.isDefault ? 'grab' : draggedItem ? 'copy' : 'default',
                               '&:active':
-                                section.id !== 1
+                                !section.isDefault
                                   ? {
                                       cursor: 'grabbing',
                                     }
@@ -2039,7 +2059,7 @@ export const FormJiraStyle = () => {
                                       fontWeight: 600,
                                     }}
                                   >
-                                    {section.name}
+                                    {section.sectionName}
                                   </Typography>
                                   {/* {section.isRepeatable && (
                                     <Chip
@@ -2093,28 +2113,31 @@ export const FormJiraStyle = () => {
                         )}
 
                         {/* Show preview fields for each section */}
-                        {section.id !== 1 && expandedSections.has(section.id) && (
+                        {!section.isDefault && expandedSections.has(section.id) && (
                           <Stack
                             spacing={1}
                             sx={{ mt: 1, ml: 6.5 }}
                           >
                             {fields
                               .filter(
-                                (field: any) => field.showInForm && field.sectionId === section.id
+                                (field) => field.sectionId === section.id
                               )
-                              .sort((a: any, b: any) => {
-                                // Sort by order property, with fallback to id for fields without order
-                                const orderA = a.order !== undefined ? a.order : a.id;
-                                const orderB = b.order !== undefined ? b.order : b.id;
+                              .sort((a, b) => {
+                                // Sort by sortOrder property
+                                const orderA = a.sortOrder !== undefined ? a.sortOrder : 0;
+                                const orderB = b.sortOrder !== undefined ? b.sortOrder : 0;
                                 return orderA - orderB;
                               })
-                              .map((field) => {
+                              .map((field, index) => {
+                                const fieldTypeName = getFieldTypeName(field.dataTypeId);
                                 const getFieldIcon = (fieldType: string) => {
                                   switch (fieldType) {
+                                    case 'Text':
                                     case 'Alphanumeric':
                                       return faUser;
                                     case 'Date':
                                       return faCalendar;
+                                    case 'DateTime':
                                     case 'Time':
                                       return faClock;
                                     case 'Dropdown':
@@ -2125,10 +2148,13 @@ export const FormJiraStyle = () => {
                                       return faUser;
                                     case 'Location':
                                       return faMapMarkerAlt;
+                                    case 'Decimal':
+                                    case 'WholeNumber':
                                     case 'Number':
                                       return faInputNumeric;
                                     case 'Email':
                                       return faEnvelope;
+                                    case 'PhoneNumber':
                                     case 'Phone':
                                       return faMobileScreen;
                                     default:
@@ -2190,20 +2216,6 @@ export const FormJiraStyle = () => {
                                           gap={1}
                                           sx={{ width: '100%;' }}
                                         >
-                                          {/* <IconButton
-                                            size="small"
-                                            sx={{
-                                              color: 'text.secondary',
-                                              cursor: 'grab',
-                                              '&:active': {
-                                                cursor: 'grabbing',
-                                              },
-                                            }}
-                                            onMouseDown={(e) => e.stopPropagation()}
-                                            onClick={(e) => e.stopPropagation()}
-                                          >
-                                            <FontAwesomeIcon icon={faGripDotsVertical} />
-                                          </IconButton> */}
                                           <Typography
                                             variant="h6"
                                             sx={{
@@ -2214,27 +2226,15 @@ export const FormJiraStyle = () => {
                                               minHeight: '18px',
                                             }}
                                           >
-                                            {field.label}
+                                            {field.displayName}
                                           </Typography>
                                           <Chip
-                                            label={field.type}
+                                            label={fieldTypeName}
                                             size="small"
                                             color="primary"
                                             variant="outlined"
                                             sx={{ fontSize: '0.75rem', height: '20px' }}
                                           />
-                                          {/* {field.showInSummary && (
-                                            <Chip
-                                              label="Show in Summary"
-                                              size="small"
-                                              color="info"
-                                              variant="outlined"
-                                              sx={{
-                                                fontSize: '0.75rem',
-                                                height: '20px',
-                                              }}
-                                            />
-                                          )} */}
                                         </Stack>
                                       </Stack>
                                       <Stack
@@ -2243,20 +2243,29 @@ export const FormJiraStyle = () => {
                                         gap={1}
                                       >
                                         <FormControlLabel
-                                          control={<Checkbox />}
+                                          control={
+                                            <Checkbox
+                                              checked={field.isRequired}
+                                              onChange={(e) => {
+                                                e.stopPropagation();
+                                                setFields((prevFields) =>
+                                                  prevFields.map((f) =>
+                                                    f.id === field.id
+                                                      ? { ...f, isRequired: e.target.checked }
+                                                      : f
+                                                  )
+                                                );
+                                              }}
+                                            />
+                                          }
                                           label="Required"
                                           sx={{ marginRight: 0 }}
                                         />
-
-                                        {/* <FormControlLabel
-                                          control={<Switch />}
-                                          label="Show in Summary"
-                                        /> */}
                                         <IconButton
                                           size="small"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handlePreviewFieldMenuOpen(e, field.label);
+                                            handlePreviewFieldMenuOpen(e, field.displayName);
                                           }}
                                           className="hover-button"
                                           sx={{
@@ -2280,197 +2289,133 @@ export const FormJiraStyle = () => {
                         )}
 
                         {/* Show individual fields for Core Fields section */}
-                        {section.id === 1 && expandedSections.has(section.id) && (
+                        {section.isDefault && expandedSections.has(section.id) && (
                           <Stack
                             spacing={1}
                             sx={{ mt: 1, ml: 6.5 }}
                           >
                             {/* Show core fields (ID and Address) */}
-                            {coreFields.map((field) => (
-                              <Card
-                                key={field.id}
-                                onDragOver={(e) => handleCoreFieldDragOver(e, field.id)}
-                                onDragLeave={handleCoreFieldDragLeave}
-                                onDrop={(e) => handleCoreFieldDrop(e, field.id)}
-                                sx={{
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  backgroundColor: 'grey.50',
-                                  border:
-                                    dragOverCoreField?.id === field.id ? '2px dashed' : '1px solid',
-                                  borderColor:
-                                    dragOverCoreField?.id === field.id ? 'primary.main' : 'divider',
-                                  opacity:
-                                    draggedItem?.type === 'coreField' &&
-                                    draggedItem?.id === field.id
-                                      ? 0.5
-                                      : 1,
-                                  transform:
-                                    dragOverCoreField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
-                                  transition: 'all 0.2s ease-in-out',
-                                  '&:hover': {
-                                    '.hover-button': {
-                                      opacity: 1,
+                            {coreFields.map((field, index) => {
+                              const fieldTypeName = getFieldTypeName(field.dataTypeId);
+                              return (
+                                <Card
+                                  key={field.id}
+                                  onDragOver={(e) => handleCoreFieldDragOver(e, field.id)}
+                                  onDragLeave={handleCoreFieldDragLeave}
+                                  onDrop={(e) => handleCoreFieldDrop(e, field.id)}
+                                  sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    backgroundColor: 'grey.50',
+                                    border:
+                                      dragOverCoreField?.id === field.id ? '2px dashed' : '1px solid',
+                                    borderColor:
+                                      dragOverCoreField?.id === field.id ? 'primary.main' : 'divider',
+                                    opacity:
+                                      draggedItem?.type === 'coreField' &&
+                                      draggedItem?.id === field.id
+                                        ? 0.5
+                                        : 1,
+                                    transform:
+                                      dragOverCoreField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
+                                    transition: 'all 0.2s ease-in-out',
+                                    '&:hover': {
+                                      '.hover-button': {
+                                        opacity: 1,
+                                      },
                                     },
-                                  },
-                                }}
-                              >
-                                <Box
-                                  pr={1}
-                                  pl={2}
-                                  py={0}
-                                  display="flex"
-                                  alignItems="center"
-                                  flexDirection="row"
-                                  gap={1.5}
-                                  height="100%"
+                                  }}
                                 >
-                                  <Stack
-                                    direction="row"
-                                    gap={1}
+                                  <Box
+                                    pr={1}
+                                    pl={2}
+                                    py={0}
+                                    display="flex"
                                     alignItems="center"
-                                    justifyContent="space-between"
-                                    flex={1}
+                                    flexDirection="row"
+                                    gap={1.5}
+                                    height="100%"
                                   >
                                     <Stack
                                       direction="row"
+                                      gap={1}
                                       alignItems="center"
-                                      gap={0}
+                                      justifyContent="space-between"
+                                      flex={1}
                                     >
-                                      {/* <IconButton
-                                        className="hover-button"
-                                        size="small"
-                                        draggable
-                                        onDragStart={(e) =>
-                                          handleCrossDragStart(e, 'coreField', field.id)
-                                        }
-                                        sx={{
-                                          color: 'text.secondary',
-                                          cursor: 'grab',
-                                          opacity: 0,
-                                          transition: 'opacity 0.2s ease-in-out',
-                                          '&:active': {
-                                            cursor: 'grabbing',
-                                          },
-                                        }}
-                                        onMouseDown={(e) => e.stopPropagation()}
-                                        onClick={(e) => e.stopPropagation()}
+                                      <Stack
+                                        direction="row"
+                                        alignItems="center"
+                                        gap={0}
                                       >
-                                        <FontAwesomeIcon icon={faGripDotsVertical} />
-                                      </IconButton> */}
+                                        <Stack
+                                          direction="row"
+                                          alignItems="center"
+                                          gap={1}
+                                        >
+                                          <Typography
+                                            variant="h6"
+                                            sx={{ lineHeight: 1 }}
+                                          >
+                                            {field.displayName}
+                                          </Typography>
+                                          <Chip
+                                            label={fieldTypeName}
+                                            size="small"
+                                            color="primary"
+                                            variant="outlined"
+                                          />
+                                        </Stack>
+                                      </Stack>
+
                                       <Stack
                                         direction="row"
                                         alignItems="center"
                                         gap={1}
                                       >
-                                        <Typography
-                                          variant="h6"
-                                          sx={{ lineHeight: 1 }}
-                                        >
-                                          {field.label}
-                                        </Typography>
-                                        <Chip
-                                          label={field.type}
-                                          size="small"
-                                          color="primary"
-                                          variant="outlined"
+                                        <FormControlLabel
+                                          disabled={true}
+                                          control={<Checkbox checked={field.isRequired} />}
+                                          label="Required"
+                                          sx={{ marginRight: 0 }}
                                         />
-                                      </Stack>
-                                    </Stack>
-                                    {/* <Stack
-                                      direction="row"
-                                      alignItems="center"
-                                      gap={1}
-                                    >
-                                      <Chip
-                                        label={field.required ? 'Required' : 'Optional'}
-                                        size="small"
-                                        color={field.required ? 'error' : 'warning'}
-                                        variant="outlined"
-                                      />
-                                      <Stack>
-                                        <SvgIcon
+                                        <IconButton
+                                          size="small"
+                                          disabled={true}
+                                          onClick={(e) => handlePreviewFieldMenuOpen(e, field.displayName)}
+                                          className="hover-button"
                                           sx={{
-                                            fontSize: 16,
-                                            marginTop: '1px',
-                                            color: (theme) =>
-                                              theme.palette.mode === 'dark'
-                                                ? 'primary.white'
-                                                : 'text.secondary',
+                                            opacity: 0,
+                                            transition: 'opacity 0.3s ease-in-out',
+                                            color: 'text.secondary',
+                                            '&:hover': {
+                                              color: 'primary.main',
+                                              backgroundColor: 'primary.50',
+                                            },
                                           }}
                                         >
-                                          <FontAwesomeIcon icon={faLock} />
-                                        </SvgIcon>
+                                          <MoreVertIcon fontSize="small" />
+                                        </IconButton>
                                       </Stack>
-                                    </Stack> */}
-
-                                    <Stack
-                                      direction="row"
-                                      alignItems="center"
-                                      gap={1}
-                                    >
-                                      <FormControlLabel
-                                        disabled={true}
-                                        control={<Checkbox checked={true} />}
-                                        label="Required"
-                                        sx={{ marginRight: 0 }}
-                                      />
-                                      <IconButton
-                                        size="small"
-                                        disabled={true}
-                                        onClick={(e) => handlePreviewFieldMenuOpen(e, field.label)}
-                                        className="hover-button"
-                                        sx={{
-                                          opacity: 0,
-                                          transition: 'opacity 0.3s ease-in-out',
-                                          color: 'text.secondary',
-                                          '&:hover': {
-                                            color: 'primary.main',
-                                            backgroundColor: 'primary.50',
-                                          },
-                                        }}
-                                      >
-                                        <MoreVertIcon fontSize="small" />
-                                      </IconButton>
                                     </Stack>
-                                  </Stack>
-                                </Box>
-                              </Card>
-                            ))}
+                                  </Box>
+                                </Card>
+                              );
+                            })}
 
                             {/* Show fields that have been moved to General section */}
                             {fields
                               .filter(
-                                (field: any) => field.showInForm && field.sectionId === section.id
+                                (field) => field.sectionId === section.id && !field.isCore
                               )
-                              .sort((a: any, b: any) => {
-                                // Sort by order property, with fallback to id for fields without order
-                                const orderA = a.order !== undefined ? a.order : a.id;
-                                const orderB = b.order !== undefined ? b.order : b.id;
+                              .sort((a, b) => {
+                                // Sort by sortOrder property
+                                const orderA = a.sortOrder !== undefined ? a.sortOrder : 0;
+                                const orderB = b.sortOrder !== undefined ? b.sortOrder : 0;
                                 return orderA - orderB;
                               })
-                              .map((field) => {
-                                const getFieldIcon = (fieldType: string) => {
-                                  switch (fieldType) {
-                                    case 'Alphanumeric':
-                                      return faUser;
-                                    case 'Date':
-                                      return faCalendar;
-                                    case 'Time':
-                                      return faClock;
-                                    case 'Dropdown':
-                                      return faList;
-                                    case 'Image':
-                                      return faImage;
-                                    case 'User':
-                                      return faUser;
-                                    case 'Location':
-                                      return faMapMarkerAlt;
-                                    default:
-                                      return faUser;
-                                  }
-                                };
-
+                              .map((field, index) => {
+                                const fieldTypeName = getFieldTypeName(field.dataTypeId);
                                 return (
                                   <Card
                                     key={field.id}
@@ -2539,24 +2484,15 @@ export const FormJiraStyle = () => {
                                               minHeight: '18px',
                                             }}
                                           >
-                                            {field.label}
+                                            {field.displayName}
                                           </Typography>
                                           <Chip
-                                            label={field.type}
+                                            label={fieldTypeName}
                                             size="small"
                                             color="primary"
                                             variant="outlined"
                                             sx={{ fontSize: '0.75rem', height: '20px' }}
                                           />
-                                          {/* {field.showInSummary && (
-                                            <Chip
-                                              label="Show in Summary"
-                                              size="small"
-                                              color="info"
-                                              variant="outlined"
-                                              sx={{ fontSize: '0.75rem', height: '20px' }}
-                                            />
-                                          )} */}
                                         </Stack>
                                       </Stack>
                                       <Stack
@@ -2565,7 +2501,21 @@ export const FormJiraStyle = () => {
                                         gap={1}
                                       >
                                         <FormControlLabel
-                                          control={<Checkbox />}
+                                          control={
+                                            <Checkbox
+                                              checked={field.isRequired}
+                                              onChange={(e) => {
+                                                e.stopPropagation();
+                                                setFields((prevFields) =>
+                                                  prevFields.map((f) =>
+                                                    f.id === field.id
+                                                      ? { ...f, isRequired: e.target.checked }
+                                                      : f
+                                                  )
+                                                );
+                                              }}
+                                            />
+                                          }
                                           label="Required"
                                           sx={{ marginRight: 0 }}
                                         />
@@ -2573,7 +2523,7 @@ export const FormJiraStyle = () => {
                                           size="small"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handlePreviewFieldMenuOpen(e, field.label);
+                                            handlePreviewFieldMenuOpen(e, field.displayName);
                                           }}
                                           className="hover-button"
                                           sx={{
@@ -2706,8 +2656,8 @@ export const FormJiraStyle = () => {
                     >
                       {fields.filter(
                         (field) =>
-                          field.label.toLowerCase().includes(searchValue.toLowerCase()) &&
-                          !field.showInForm
+                          field.displayName.toLowerCase().includes(searchValue.toLowerCase()) &&
+                          (!field.sectionId || field.sectionId === '' || field.sectionId === null)
                       ).length === 0 ? (
                         <Box
                           sx={{
@@ -2745,10 +2695,12 @@ export const FormJiraStyle = () => {
                         fields
                           .filter(
                             (field) =>
-                              field.label.toLowerCase().includes(searchValue.toLowerCase()) &&
-                              !field.showInForm
+                              field.displayName.toLowerCase().includes(searchValue.toLowerCase()) &&
+                              (!field.sectionId || field.sectionId === '' || field.sectionId === null)
                           )
-                          .map((field) => (
+                          .map((field, index) => {
+                            const fieldTypeName = getFieldTypeName(field.dataTypeId);
+                            return (
                             <Card
                               sx={{
                                 display: 'flex',
@@ -2840,17 +2792,8 @@ export const FormJiraStyle = () => {
                                           minHeight: '18px',
                                         }}
                                       >
-                                        {field.label}
+                                        {field.displayName}
                                       </Typography>
-                                      {/* <SvgIcon sx={{ fontSize: 16, color: 'text.secondary' }}>
-                                          <FontAwesomeIcon icon={faArrowRight} />
-                                        </SvgIcon>
-                                        <Typography
-                                          variant="h6"
-                                          sx={{ lineHeight: 1 }}
-                                        >
-                                          {field.alias}
-                                        </Typography> */}
                                     </Stack>
 
                                     <Stack
@@ -2858,9 +2801,8 @@ export const FormJiraStyle = () => {
                                       alignItems="center"
                                       gap={1}
                                     >
-                                      {/* <SeverityPill color={'primary'}>{field.type}</SeverityPill> */}
                                       <Chip
-                                        label={field.type}
+                                        label={fieldTypeName}
                                         size="small"
                                         color="primary"
                                         variant="outlined"
@@ -2872,7 +2814,7 @@ export const FormJiraStyle = () => {
                                     gap={1}
                                     alignItems="center"
                                   >
-                                    {field.isSystemField ? (
+                                    {field.isSystemDefined ? (
                                       <Chip
                                         label="System"
                                         size="small"
@@ -2912,7 +2854,8 @@ export const FormJiraStyle = () => {
                                 </Stack>
                               </Box>
                             </Card>
-                          ))
+                            );
+                          })
                       )}
                     </Grid>
                   </Grid>
@@ -2945,66 +2888,21 @@ export const FormJiraStyle = () => {
             <Button
               variant="text"
               color="inherit"
-              onClick={() => {
-                router.push(paths.dashboard.templates.location.index);
-              }}
+              onClick={handleCancel}
             >
               Cancel
             </Button>
             <Button
               variant="contained"
               color="primary"
-              onClick={() => {
-                showSnackbar('success', 'Configuration saved successfully.');
-              }}
+              onClick={handleSave}
+              disabled={isSaving || isLoading || !hasChanges()}
             >
-              Save
+              {isSaving ? 'Saving...' : 'Save'}
             </Button>
           </Stack>
         </Grid>
       </Grid>
-
-      {/* Three-dots menu */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'left',
-        }}
-        slotProps={{
-          paper: {
-            sx: {
-              mt: 1,
-            },
-          },
-        }}
-      >
-        <MenuItem onClick={handleEditChip}>
-          <FontAwesomeIcon
-            icon={faEdit}
-            style={{ marginRight: '8px' }}
-          />
-          Rename
-        </MenuItem>
-        {chipViews.length > 1 && (
-          <MenuItem
-            onClick={handleDeleteChip}
-            sx={{ color: 'error.main' }}
-          >
-            <FontAwesomeIcon
-              icon={faTrash}
-              style={{ marginRight: '8px' }}
-            />
-            Delete
-          </MenuItem>
-        )}
-      </Menu>
 
       <CustomDrawer
         isOpen={openEditField}
@@ -3739,26 +3637,26 @@ export const FormJiraStyle = () => {
           />
           Edit Field
         </MenuItem>
-        {!selectedField?.isSystemField && (
-          <>
-            <MenuItem onClick={handleCloneFieldFromMenu}>
-              <FontAwesomeIcon
-                icon={faClone}
-                style={{ marginRight: '8px' }}
-              />
-              Clone Field
-            </MenuItem>
-            <MenuItem
-              onClick={handleDeleteFieldFromMenu}
-              sx={{ color: 'error.main' }}
-            >
-              <FontAwesomeIcon
-                icon={faTrash}
-                style={{ marginRight: '8px' }}
-              />
-              Delete Field
-            </MenuItem>
-          </>
+        {!selectedField?.isSystemDefined && (
+          <MenuItem onClick={handleCloneFieldFromMenu}>
+            <FontAwesomeIcon
+              icon={faClone}
+              style={{ marginRight: '8px' }}
+            />
+            Clone Field
+          </MenuItem>
+        )}
+        {!selectedField?.isSystemDefined && (
+          <MenuItem
+            onClick={handleDeleteFieldFromMenu}
+            sx={{ color: 'error.main' }}
+          >
+            <FontAwesomeIcon
+              icon={faTrash}
+              style={{ marginRight: '8px' }}
+            />
+            Delete Field
+          </MenuItem>
         )}
       </Menu>
 
@@ -3783,6 +3681,24 @@ export const FormJiraStyle = () => {
           },
         }}
       >
+        <MenuItem
+          onClick={() => {
+            if (selectedPreviewField) {
+              const field = fields.find((f) => f.displayName === selectedPreviewField);
+              if (field) {
+                setIsEditFromPreviewFields(true);
+                handleDDOptionsOpen(field);
+              }
+            }
+            handlePreviewFieldMenuClose();
+          }}
+        >
+          <FontAwesomeIcon
+            icon={faEdit}
+            style={{ marginRight: '8px' }}
+          />
+          Edit Field
+        </MenuItem>
         {/* <MenuItem onClick={handleToggleShowInSummary}>
           <FontAwesomeIcon
             icon={faSquareList}
@@ -3827,7 +3743,7 @@ export const FormJiraStyle = () => {
           Edit Section
         </MenuItem>
         {selectedSectionForMenu &&
-          sections.find((s) => s.id === selectedSectionForMenu)?.name !== 'General' && (
+          !sections.find((s) => s.id === selectedSectionForMenu)?.isDefault && (
             <MenuItem onClick={handleSectionMenuClone}>
               <FontAwesomeIcon
                 icon={faClone}
@@ -3837,7 +3753,7 @@ export const FormJiraStyle = () => {
             </MenuItem>
           )}
         {selectedSectionForMenu &&
-          sections.find((s) => s.id === selectedSectionForMenu)?.name !== 'General' && (
+          !sections.find((s) => s.id === selectedSectionForMenu)?.isDefault && (
             <MenuItem
               onClick={handleSectionMenuDelete}
               sx={{ color: 'error.main' }}
