@@ -13,6 +13,8 @@ import {
   DataConfigurationDraftResponse,
   ConfigurationPublishResponseDTO,
   LocationCategoryCreationResponseDTO,
+  PublishDraftRequest,
+  PublishDraftResponse,
 } from '@/types/location-types';
 import { StringValueToken } from 'html2canvas/dist/types/css/syntax/tokenizer';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
@@ -194,6 +196,39 @@ class LocationTypeApi {
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/publish`, apiVersion);
 
         const data = await handleApiCall<ConfigurationPublishResponseDTO>(() =>
+          axios.post(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
+   * Publish draft with comprehensive configuration
+   * POST /api/v1/location-categories/{categoryId}/drafts/{draftId}/publish
+   * @param {string} categoryId - The location category ID
+   * @param {string} draftId - The draft ID to publish
+   * @param {PublishDraftRequest} request - The draft configuration with sections and standalone fields
+   * @returns {Promise<PublishDraftResponse>}
+   */
+  async publishDraftWithConfiguration(categoryId: string, draftId: string, request: PublishDraftRequest): Promise<PublishDraftResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Publishing draft with configuration...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'location-categories', `${categoryId}/drafts/${draftId}/publish`, apiVersion);
+
+        const data = await handleApiCall<PublishDraftResponse>(() =>
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),
