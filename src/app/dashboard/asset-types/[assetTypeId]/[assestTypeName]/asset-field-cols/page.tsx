@@ -278,7 +278,7 @@ const Page = () => {
       </Box>
 
       <Stack sx={{ marginTop: '0 !important' }}>
-        {currentTab === 'form' && <FormJiraStyle />}
+        {currentTab === 'form' && <FormJiraStyle assetTypeId={currentAssetTypeId} />}
         {currentTab === 'partdefination' && <PartDefination />}
       </Stack>
     </Stack>

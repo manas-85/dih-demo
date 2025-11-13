@@ -140,7 +140,7 @@ const Page = () => {
       setAvatarBackgroundColors(initialColors);
     } catch (error) {
       console.error('Error fetching asset types:', error);
-      showSnackbar('error', 'Failed to fetch asset types');
+      showSnackbar('error', error?.error || 'Failed to fetch asset types. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -218,7 +218,7 @@ const Page = () => {
       router.push(`/dashboard/asset-types/${createResponse.id}/${createResponse.typeName}/asset-field-cols`);
     } catch (error) {
       console.error('Error creating asset type:', error);
-      showSnackbar('error', 'Unable to create the asset type. Please try again.');
+      showSnackbar('error', error?.error || 'Failed to create asset type. Please try again.');
     } finally {
       setIsCreating(false);
     }
@@ -264,7 +264,7 @@ const Page = () => {
       await fetchAssetTypes();
     } catch (error) {
       console.error('Error updating asset type:', error);
-      showSnackbar('error', 'Failed to update asset type');
+      showSnackbar('error', error?.error || 'Failed to update asset type. Please try again.');
     } finally {
       setIsUpdating(false);
     }
@@ -279,7 +279,7 @@ const Page = () => {
       await fetchAssetTypes();
     } catch (error) {
       console.error('Error deleting asset type:', error);
-      showSnackbar('error', 'Failed to delete asset type');
+      showSnackbar('error', error?.error || 'Failed to delete asset type. Please try again.');
     }
   };
 
@@ -297,7 +297,7 @@ const Page = () => {
       await fetchAssetTypes();
     } catch (error) {
       console.error('Error deleting asset types:', error);
-      showSnackbar('error', 'Failed to delete asset types');
+      showSnackbar('error', error?.error || 'Failed to delete asset types. Please try again.');
     }
   };
 
