@@ -864,4 +864,6 @@ export interface Path {
   folderId?: string;
   folderName?: string;
   level?: number;
+  allowUpload?: boolean;
+  allowDelete?: boolean;
 }

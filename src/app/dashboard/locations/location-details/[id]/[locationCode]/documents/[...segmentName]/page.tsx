@@ -168,7 +168,8 @@ const Page = () => {
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
 
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
-  const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  // const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
+  const [density, setDensity] = React.useState<GridDensity>('standard' as GridDensity);
 
   const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = React.useState(true);
@@ -787,6 +788,8 @@ const Page = () => {
   const [isFolderDialogOpen, setFolderDialogOpen] = React.useState(false);
   const [switchView, setSwitchView] = useState(false);
   const [folderName, setFolderName] = useState<string>('');
+  const [allowUpload, setAllowUpload] = useState(false);
+  const [allowDelete, setAllowDelete] = useState(false);
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
 
   const handleClickOpen = () => {
@@ -1513,6 +1516,8 @@ const Page = () => {
         console.log('Hierarchy Path Response:', response);
         const folderName = response?.path[response?.path?.length - 1]?.folderName;
         setFolderName(folderName);
+        setAllowUpload(response?.path[response?.path?.length - 1]?.allowUpload || false);
+        setAllowDelete(response?.path[response?.path?.length - 1]?.allowDelete || false);
       } catch (error) {
         console.error('❌ Error fetching hierarchy path:', error);
       }
@@ -1773,8 +1778,11 @@ const Page = () => {
                   showCustomFilterButton: false,
                   appliedFilterCount, // Use memoized filter count here
                   resetFilters,
-                  buttonText: 'Create Folder',
+
+                  buttonText: allowUpload ? 'Create Folder' : 'Upload',
                   onCreateButtonClick: createFolderDrawerOpen,
+                  createButtonDisabled: allowUpload == false,
+
                   showCustomMenuButton: true,
                   RowSelectionModel: rowSelectionModel.length > 0,
                   showEllipsisMenuButton: false,
@@ -1864,6 +1872,7 @@ const Page = () => {
                     buttonText: 'Upload',
                     startIcon: faArrowUpFromBracket,
                     buttonVariant: 'outlined',
+                    disabledButton: !allowUpload,
                     menuItems: [
                       {
                         icon: faFiles,
@@ -2067,6 +2076,7 @@ const Page = () => {
                     variant='contained'
                     sx={{ ml: '1px' }}
                     startIcon={<FontAwesomeIcon icon={faPlus} />}
+                    disabled={!allowUpload}
                     onClick={() => {
                       createFolderDrawerOpen();
                     }}
@@ -2081,6 +2091,7 @@ const Page = () => {
                     buttonVariant='outlined'
                     buttonText={'Upload'}
                     startIcon={faArrowUpFromBracket}
+                    disabledButton={!allowUpload}
                     menuItems={[
                       {
                         icon: faFiles,

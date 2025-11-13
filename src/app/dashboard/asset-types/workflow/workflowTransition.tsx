@@ -50,8 +50,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
-import { assetWorkflowTransitionsApi } from '@/app/api/assets/transitions';
-import { assetStatusesApi } from '@/app/api/assets/statuses';
+import { assetWorkflowTransitionsApi } from '@/app/api/assets/asset-types/transitions';
+import { assetStatusesApi } from '@/app/api/assets/asset-types/statuses';
 import { AssetWorkflowTransitionsResponse, AssetStatusesResponse, BulkUpdateAssetWorkflowTransitionsRequest, AssetTransitionChange } from '@/types/asset-statuses-transitions';
 import CustomDrawer from '@/custom-components/custom-drawer/custom-drawer';
 

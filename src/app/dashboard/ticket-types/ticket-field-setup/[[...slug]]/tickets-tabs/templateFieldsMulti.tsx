@@ -801,6 +801,22 @@ const FieldForm = ({
                               <Stack key={index} direction="row" alignItems="center" spacing={1}>
                                 <TextField
                                   fullWidth
+                                  sx={{
+                                    flexGrow: 1,
+                                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                      borderColor: 'neutral.200',
+                                    },
+                                    '& .MuiFormLabel-asterisk': {
+                                      color: 'error.main',
+                                    },
+                                    '& .MuiInputBase-root': {
+                                      overflow: 'hidden',
+                                    },
+                                    '& .MuiFilledInput-input': {
+                                      paddingTop: '16px !important',
+                                      paddingBottom: '14px !important',
+                                    },
+                                  }}
                                   value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option}
                                   disabled={editingDropdownOptionIndex !== index}
                                   onChange={(e) => {
@@ -1003,6 +1019,22 @@ const FieldForm = ({
                             <Stack key={index} direction="row" alignItems="center" spacing={1}>
                               <TextField
                                 fullWidth
+                                sx={{
+                                  flexGrow: 1,
+                                  '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                    borderColor: 'neutral.200',
+                                  },
+                                  '& .MuiFormLabel-asterisk': {
+                                    color: 'error.main',
+                                  },
+                                  '& .MuiInputBase-root': {
+                                    overflow: 'hidden',
+                                  },
+                                  '& .MuiFilledInput-input': {
+                                    paddingTop: '16px !important',
+                                    paddingBottom: '14px !important',
+                                  },
+                                }}
                                 value={editingOptionChoiceOptionIndex === index ? editingOptionChoiceOptionValue : option}
                                 disabled={editingOptionChoiceOptionIndex !== index}
                                 onChange={(e) => {
