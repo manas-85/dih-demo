@@ -210,6 +210,39 @@ class LocationTypeApi {
   }
 
   /**
+   * Update draft with comprehensive configuration
+   * PUT /api/v1/location-categories/{categoryId}/drafts/{draftId}
+   * @param {string} categoryId - The location category ID
+   * @param {string} draftId - The draft ID to update
+   * @param {PublishDraftRequest} request - The draft configuration with sections and standalone fields
+   * @returns {Promise<DataConfigurationDraftResponse>}
+   */
+  async updateDraftWithConfiguration(categoryId: string, draftId: string, request: PublishDraftRequest): Promise<DataConfigurationDraftResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        console.log('🔄 Updating draft with configuration...');
+
+        const environmentPassing = env.api().baseUrl;
+        const environmentTimeout = env.config().timeout;
+        const apiVersion = env.config().apiVersion;
+
+        const apiURL = createMultiOptionAPIString(environmentPassing, 'location-categories', `${categoryId}/drafts/${draftId}`, apiVersion);
+
+        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
+          axios.put(apiURL, request, {
+            timeout: parseInt(environmentTimeout),
+            headers: getHeaders(),
+          })
+        );
+
+        resolve(data);
+      } catch (error) {
+        reject(handleApiError(error));
+      }
+    });
+  }
+
+  /**
    * Publish draft with comprehensive configuration
    * POST /api/v1/location-categories/{categoryId}/drafts/{draftId}/publish
    * @param {string} categoryId - The location category ID
