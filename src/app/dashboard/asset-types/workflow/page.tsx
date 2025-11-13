@@ -68,6 +68,7 @@ const Page = () => {
           borderBottom: '1px solid',
           borderBottomColor: theme.palette.mode === 'dark' ? '#2D3748' : '#EFF0F2',
           mb: 2,
+          marginLeft: 2,
         })}
       >
         <Tabs
@@ -101,6 +102,8 @@ const Page = () => {
         container
         spacing={0}
         mt={'0 !important'}
+        marginLeft={2}
+        marginRight={2}
       >
         <Grid
           xl={12}

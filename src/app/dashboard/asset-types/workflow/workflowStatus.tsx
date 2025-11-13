@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Formik, Form, Field } from 'formik';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -36,50 +37,47 @@ import {
   Checkbox,
   FormControlLabel,
   Alert,
+  CircularProgress,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from 'src/lib/hooks/use-ui';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import { assetStatusesApi } from '@/app/api/assets/statuses';
+import { AssetStatus, AssetStatusCategoryWithStatuses, BulkUpdateAssetStatusesRequest, AssetStatusChange } from '@/types/asset-statuses-transitions';
 
-interface Status {
-  id: string;
-  name: string;
-  isDefault: boolean;
-  color?: string;
-}
-
-interface StatusCategory {
-  id: string;
-  name: string;
-  description: string;
-  statuses: Status[];
+interface WorkflowStatusFormValues {
+  statusCategories: AssetStatusCategoryWithStatuses[];
+  durationTracking: {
+    selectedStatuses: string[];
+  };
 }
 
 export const WorkflowStatus = () => {
   const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
-  const [addingStatusCategory, setAddingStatusCategory] = useState<string | null>(null);
+  const [addingStatusCategory, setAddingStatusCategory] = useState<number | null>(null);
   const [newStatusName, setNewStatusName] = useState('');
   const [selectedColor, setSelectedColor] = useState('#00BCD4'); // Default cyan color
   const [durationTrackingOpen, setDurationTrackingOpen] = useState(false);
-  const [selectedStatusesForTracking, setSelectedStatusesForTracking] = useState<string[]>([]);
   const [contextMenu, setContextMenu] = useState<{
     mouseX: number;
     mouseY: number;
     statusId: string;
-    categoryId: string;
+    categoryId: number;
   } | null>(null);
   const [editingStatus, setEditingStatus] = useState<{
     statusId: string;
-    categoryId: string;
+    categoryId: number;
     name: string;
     color: string;
   } | null>(null);
   const [draggedStatus, setDraggedStatus] = useState<{
     statusId: string;
-    categoryId: string;
+    categoryId: number;
   } | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
+  const [addStatusError, setAddStatusError] = useState<string>('');
+  const [editStatusError, setEditStatusError] = useState<string>('');
   const { showSnackbar } = useUI();
   const router = useRouter();
 
@@ -95,82 +93,135 @@ export const WorkflowStatus = () => {
     '#F44336', // Red
   ];
 
-  const [statusCategories, setStatusCategories] = useState<StatusCategory[]>([
-    {
-      id: 'not-started',
-      name: 'Healthy',
-      description:
-        'Statuses represent stages within this category. You can add, edit, or reorder them.',
-      statuses: [
-        { id: 'todo', name: 'Inventory', isDefault: true, color: '#9E9E9E' },
-        /* { id: 'assigned', name: 'Assigned', isDefault: false, color: '#2196F3' }, */
-      ],
-    },
-    {
-      id: 'active',
-      name: 'Faulty',
-      description:
-        'Statuses represent stages within this category. You can add, edit, or reorder them.',
-      statuses: [{ id: 'in-progress', name: 'Faulty', isDefault: false, color: '#F44336' }],
-    },
-    {
-      id: 'done',
-      name: 'Repair',
-      description:
-        'Statuses represent stages within this category. You can add, edit, or reorder them.',
-      statuses: [{ id: 'completed', name: 'Repaired', isDefault: false, color: '#4CAF50' }],
-    },
-    /* {
-      id: 'closed',
-      name: 'Closed',
-      description:
-        'Statuses represent stages within this category. You can add, edit, or reorder them.',
-      statuses: [{ id: 'approved', name: 'Approved', isDefault: false, color: '#4CAF50' }],
-    },
-   {
-      id: 'hold',
-      name: 'Hold',
-      description:
-        'Statuses represent stages within this category. You can add, edit, or reorder them.',
-      statuses: [{ id: 'deffered', name: 'Deffered', isDefault: false, color: '#F44336' }],
-    }, */
-  ]);
+  const [loading, setLoading] = useState(true);
+  const [initialFormValues, setInitialFormValues] = useState<WorkflowStatusFormValues>({
+    statusCategories: [],
+    durationTracking: {
+      selectedStatuses: []
+    }
+  });
 
-  const handleAddStatus = (categoryId: string) => {
+  // Load data on component mount
+  useEffect(() => {
+    const loadData = async () => {
+      const data = await fetchStatusData();
+      setInitialFormValues({
+        statusCategories: data,
+        durationTracking: {
+          selectedStatuses: []
+        }
+      });
+    };
+    loadData();
+  }, []);
+
+  // Fetch statuses - global asset statuses
+  const fetchStatusData = async () => {
+    try {
+      setLoading(true);
+      
+      // Fetch global asset statuses - this already includes categories
+      const statusesResponse = await assetStatusesApi.getGlobalAssetStatuses();
+
+      // Transform the response to include colors for statuses
+      const categoriesWithStatuses: AssetStatusCategoryWithStatuses[] = statusesResponse.categories.map(category => ({
+        ...category,
+        statuses: category.statuses?.map(status => ({
+          ...status,
+          color: status.color || '#00BCD4', // Use existing color or default
+        })) || []
+      }));
+
+      return categoriesWithStatuses;
+    } catch (error) {
+      console.error('Failed to fetch status data:', error);
+      showSnackbar('error', 'Failed to load status data. Please try again.');
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddStatus = (categoryId: number) => {
     setAddingStatusCategory(categoryId);
     setNewStatusName('');
     setSelectedColor('#00BCD4');
+    setAddStatusError('');
   };
 
   const handleCancelAddStatus = () => {
     setAddingStatusCategory(null);
     setNewStatusName('');
     setSelectedColor('#00BCD4');
+    setAddStatusError('');
   };
 
-  const handleSaveStatus = () => {
-    if (!newStatusName.trim() || !addingStatusCategory) return;
+  const validateStatusName = (name: string, values: WorkflowStatusFormValues, excludeStatusId?: string): string => {
+    const trimmedName = name.trim();
 
-    const newStatus: Status = {
-      id: `status-${Date.now()}`,
-      name: newStatusName.trim(),
-      isDefault: false,
-      color: selectedColor,
-    };
+    if (!trimmedName) {
+      return '';
+    }
 
-    setStatusCategories((prev) =>
-      prev.map((category) =>
-        category.id === addingStatusCategory
-          ? { ...category, statuses: [...category.statuses, newStatus] }
-          : category
+    // Validate max length
+    if (trimmedName.length > 50) {
+      return 'Status name must be 50 characters or less.';
+    }
+
+    // Validate uniqueness - check all categories for existing status names (excluding deleted and current status if editing)
+    const allStatuses = values.statusCategories.flatMap(category =>
+      (category.statuses || []).filter(
+        status => !(status as any).isDeleted && (!excludeStatusId || status.id !== excludeStatusId)
       )
     );
+    const isDuplicate = allStatuses.some(
+      status => status.statusName.toLowerCase() === trimmedName.toLowerCase()
+    );
 
-    handleCancelAddStatus();
-    showSnackbar('success', 'Status added successfully.');
+    if (isDuplicate) {
+      return 'A status with this name already exists. Please use a unique name.';
+    }
+
+    return '';
   };
 
-  const handleContextMenu = (event: React.MouseEvent, statusId: string, categoryId: string) => {
+  const handleSaveStatus = (setFieldValue: any, values: WorkflowStatusFormValues) => {
+    if (!newStatusName.trim() || !addingStatusCategory) return;
+
+    const trimmedName = newStatusName.trim();
+    const error = validateStatusName(trimmedName, values);
+
+    if (error) {
+      setAddStatusError(error);
+      return;
+    }
+
+    setAddStatusError('');
+
+    const newStatus: AssetStatus & { isDeleted?: boolean } = {
+      id: '' as any, // New status, no ID yet
+      statusName: trimmedName,
+      statusCategoryId: addingStatusCategory,
+      categoryName: '',
+      isDefault: false,
+      isDeletable: true,
+      sortOrder: 0,
+      configurationVersion: 1,
+      color: selectedColor,
+      isDeleted: false
+    };
+
+    const updatedCategories = values.statusCategories.map(category => 
+      category.categoryId === addingStatusCategory 
+        ? { ...category, statuses: [...(category.statuses || []), newStatus] }
+        : category
+    );
+
+    setFieldValue('statusCategories', updatedCategories);
+    handleCancelAddStatus();
+  };
+
+  const handleContextMenu = (event: React.MouseEvent, statusId: string, categoryId: number) => {
     event.preventDefault();
     setContextMenu({
       mouseX: event.clientX + 2,
@@ -184,62 +235,81 @@ export const WorkflowStatus = () => {
     setContextMenu(null);
   };
 
-  const handleEditStatus = (statusId: string, categoryId: string) => {
-    const category = statusCategories.find((cat) => cat.id === categoryId);
-    const status = category?.statuses.find((s) => s.id === statusId);
+  const handleEditStatus = (statusId: string, categoryId: number, values: WorkflowStatusFormValues) => {
+    const category = values.statusCategories.find(cat => cat.categoryId === categoryId);
+    const status = category?.statuses.find(s => s.id === statusId);
 
     if (status) {
       setEditingStatus({
         statusId,
         categoryId,
-        name: status.name,
+        name: status.statusName,
         color: status.color || '#00BCD4',
       });
+      setEditStatusError('');
     }
 
     handleCloseContextMenu();
   };
 
-  const handleDeleteStatus = (statusId: string, categoryId: string) => {
-    setStatusCategories((prev) =>
-      prev.map((category) =>
-        category.id === categoryId
-          ? { ...category, statuses: category.statuses.filter((s) => s.id !== statusId) }
-          : category
-      )
+  const handleDeleteStatus = (statusId: string, categoryId: number, setFieldValue: any, values: WorkflowStatusFormValues) => {
+    const updatedCategories = values.statusCategories.map(category => 
+      category.categoryId === categoryId 
+        ? { 
+            ...category, 
+            statuses: (category.statuses || []).map(status => 
+              status.id === statusId 
+                ? { ...status, isDeleted: true }
+                : status
+            )
+          }
+        : category
     );
 
+    setFieldValue('statusCategories', updatedCategories);
     handleCloseContextMenu();
-    showSnackbar('success', 'Status deleted successfully.');
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = (setFieldValue: any, values: WorkflowStatusFormValues) => {
     if (!editingStatus || !editingStatus.name.trim()) return;
 
-    setStatusCategories((prev) =>
-      prev.map((category) =>
-        category.id === editingStatus.categoryId
-          ? {
-              ...category,
-              statuses: category.statuses.map((status) =>
-                status.id === editingStatus.statusId
-                  ? { ...status, name: editingStatus.name.trim(), color: editingStatus.color }
-                  : status
-              ),
-            }
-          : category
-      )
+    const trimmedName = editingStatus.name.trim();
+    const error = validateStatusName(trimmedName, values, editingStatus.statusId);
+
+    if (error) {
+      setEditStatusError(error);
+      return;
+    }
+
+    setEditStatusError('');
+
+    const updatedCategories = values.statusCategories.map(category =>
+      category.categoryId === editingStatus.categoryId
+        ? {
+            ...category,
+            statuses: (category.statuses || []).map(status =>
+              status.id === editingStatus.statusId 
+                ? { 
+                    ...status, 
+                    statusName: trimmedName, 
+                    color: editingStatus.color 
+                  } 
+                : status
+            ),
+          }
+        : category
     );
 
+    setFieldValue('statusCategories', updatedCategories);
     setEditingStatus(null);
-    showSnackbar('success', 'Status updated successfully.');
   };
 
   const handleCancelEdit = () => {
     setEditingStatus(null);
+    setEditStatusError('');
   };
 
-  const handleDragStart = (e: React.DragEvent, statusId: string, categoryId: string) => {
+  const handleDragStart = (e: React.DragEvent, statusId: string, categoryId: number) => {
     setDraggedStatus({ statusId, categoryId });
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/html', '');
@@ -255,42 +325,47 @@ export const WorkflowStatus = () => {
     setDragOverStatus(null);
   };
 
-  const handleDrop = (e: React.DragEvent, targetStatusId: string, categoryId: string) => {
+  const handleDrop = (e: React.DragEvent, targetStatusId: string, categoryId: number, setFieldValue: any, values: WorkflowStatusFormValues) => {
     e.preventDefault();
 
-    if (
-      !draggedStatus ||
-      draggedStatus.categoryId !== categoryId ||
-      draggedStatus.statusId === targetStatusId
-    ) {
+    if (!draggedStatus || draggedStatus.categoryId !== categoryId || draggedStatus.statusId === targetStatusId) {
       setDragOverStatus(null);
       setDraggedStatus(null);
       return;
     }
 
-    setStatusCategories((prev) =>
-      prev.map((category) => {
-        if (category.id === categoryId) {
-          const statuses = [...category.statuses];
-          const draggedIndex = statuses.findIndex((s) => s.id === draggedStatus.statusId);
-          const targetIndex = statuses.findIndex((s) => s.id === targetStatusId);
+    const updatedCategories = values.statusCategories.map(category => {
+      if (category.categoryId === categoryId) {
+        const statuses = [...(category.statuses || [])];
+        const activeStatuses = statuses.filter(s => !(s as any).isDeleted);
+        const draggedIndex = activeStatuses.findIndex(s => s.id === draggedStatus.statusId);
+        const targetIndex = activeStatuses.findIndex(s => s.id === targetStatusId);
 
-          if (draggedIndex !== -1 && targetIndex !== -1) {
-            // Remove the dragged item
-            const [draggedItem] = statuses.splice(draggedIndex, 1);
-            // Insert it at the target position
-            statuses.splice(targetIndex, 0, draggedItem);
-          }
-
-          return { ...category, statuses };
+        if (draggedIndex !== -1 && targetIndex !== -1) {
+          // Remove the dragged item from active statuses
+          const [draggedItem] = activeStatuses.splice(draggedIndex, 1);
+          // Insert it at the target position
+          activeStatuses.splice(targetIndex, 0, draggedItem);
+          
+          // Update sortOrder for all active statuses
+          const updatedActiveStatuses = activeStatuses.map((status, index) => ({
+            ...status,
+            sortOrder: index,
+          }));
+          
+          // Merge back with deleted statuses
+          const deletedStatuses = statuses.filter(s => (s as any).isDeleted);
+          return { ...category, statuses: [...updatedActiveStatuses, ...deletedStatuses] };
         }
-        return category;
-      })
-    );
 
+        return { ...category, statuses };
+      }
+      return category;
+    });
+
+    setFieldValue('statusCategories', updatedCategories);
     setDragOverStatus(null);
     setDraggedStatus(null);
-    showSnackbar('success', 'Status order updated successfully.');
   };
 
   const handleDragEnd = () => {
@@ -306,8 +381,8 @@ export const WorkflowStatus = () => {
     setDurationTrackingOpen(false);
   };
 
-  const handleSaveDurationTracking = () => {
-    if (selectedStatusesForTracking.length === 0) {
+  const handleSaveDurationTracking = (values: WorkflowStatusFormValues, setFieldValue: any) => {
+    if (values.durationTracking.selectedStatuses.length === 0) {
       showSnackbar('error', 'Please select at least one status for duration tracking.');
       return;
     }
@@ -315,40 +390,125 @@ export const WorkflowStatus = () => {
     // Here you would typically save the configuration
     showSnackbar(
       'success',
-      `Duration tracking configured for ${selectedStatusesForTracking.length} status${
-        selectedStatusesForTracking.length > 1 ? 'es.' : '.'
-      }`
+      `Duration tracking configured for ${values.durationTracking.selectedStatuses.length} status${values.durationTracking.selectedStatuses.length > 1 ? 'es.' : '.'}`
     );
     handleDurationTrackingClose();
   };
 
-  const handleStatusSelectionChange = (statusId: string, checked: boolean) => {
-    setSelectedStatusesForTracking((prev) =>
-      checked ? [...prev, statusId] : prev.filter((id) => id !== statusId)
+  const handleStatusSelectionChange = (statusId: string, checked: boolean, setFieldValue: any, values: WorkflowStatusFormValues) => {
+    const updatedStatuses = checked 
+      ? [...values.durationTracking.selectedStatuses, statusId]
+      : values.durationTracking.selectedStatuses.filter(id => id !== statusId);
+    
+    setFieldValue('durationTracking.selectedStatuses', updatedStatuses);
+  };
+
+  // Get all available statuses from all categories (excluding deleted ones)
+  const getAllAvailableStatuses = (values: WorkflowStatusFormValues) => {
+    return values.statusCategories.flatMap(category =>
+      category.statuses?.filter(status => !(status as any).isDeleted).map(status => ({
+        ...status,
+        categoryName: category.categoryName,
+      })) || []
     );
   };
 
-  // Get all available statuses from all categories
-  const getAllAvailableStatuses = () => {
-    return statusCategories.flatMap((category) =>
-      category.statuses.map((status) => ({
-        ...status,
-        categoryName: category.name,
-      }))
+  // Show loading state
+  if (loading) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '200px', gap: 2 }}>
+        <CircularProgress size={40} />
+        <Typography variant="h6" color="text.secondary">
+          Loading status categories...
+        </Typography>
+      </Box>
     );
-  };
+  }
 
   return (
+    <Formik
+      initialValues={initialFormValues}
+      enableReinitialize={true}
+      onSubmit={async (values, { setSubmitting }) => {
+        try {
+          setSubmitting(true);
+          
+          // Prepare bulk update request
+          const changes: AssetStatusChange[] = [];
+          
+          // Process status categories and their statuses
+          values.statusCategories.forEach(category => {
+            const activeStatuses = category.statuses?.filter(status => !(status as any).isDeleted) || [];
+            const deletedStatuses = category.statuses?.filter(status => (status as any).isDeleted) || [];
+            
+            // Process active statuses
+            activeStatuses.forEach((status, index) => {
+              // If status has no ID or empty ID, it's a new status
+              if (!status.id || status.id === '') {
+                changes.push({
+                  statusCategoryId: category.categoryId,
+                  statusName: status.statusName,
+                  sortOrder: index,
+                  action: 'create',
+                  color: status.color
+                });
+              } else {
+                // Check if status was modified (you might want to add more sophisticated change detection)
+                changes.push({
+                  statusId: status.id,
+                  statusCategoryId: category.categoryId,
+                  statusName: status.statusName,
+                  sortOrder: index,
+                  action: 'update',
+                  color: status.color
+                });
+              }
+            });
+            
+            // Process deleted statuses
+            deletedStatuses.forEach(status => {
+              if (status.id) {
+                changes.push({
+                  statusId: status.id,
+                  statusCategoryId: category.categoryId,
+                  statusName: status.statusName,
+                  sortOrder: status.sortOrder,
+                  action: 'delete',
+                  isDeleted: true
+                });
+              }
+            });
+          });
+
+          // Call bulk update API (no ID needed, it's global)
+          const request: BulkUpdateAssetStatusesRequest = { changes };
+          const response = await assetStatusesApi.bulkUpdateAssetStatuses(request);
+
+          console.log('Bulk update response:', response);
+          showSnackbar('success', 'Configuration saved successfully.');
+          
+          // Re-fetch statuses after successful save
+          const updatedData = await fetchStatusData();
+          setInitialFormValues({
+            statusCategories: updatedData,
+            durationTracking: {
+              selectedStatuses: values.durationTracking.selectedStatuses
+            }
+          });
+          
+        } catch (error) {
+          console.error('Error saving configuration:', error);
+          showSnackbar('error', 'Failed to save configuration. Please try again.');
+        } finally {
+          setSubmitting(false);
+        }
+      }}
+    >
+      {({ values, setFieldValue, isSubmitting, dirty, isValid }) => (
+        <Form>
     <>
-      <Scrollbar
-        sx={{ height: 'calc(100vh - 246px)', marginTop: '0 !important', overflowX: 'hidden' }}
-        autoHide={true}
-      >
-        <Grid
-          container
-          spacing={2}
-          rowSpacing={2}
-        >
+      <Scrollbar sx={{ height: 'calc(100vh - 240px)', marginTop: '0 !important', overflowX: 'hidden' }} autoHide={true}>
+        <Grid container spacing={2} rowSpacing={2}>
           <Grid
             xl={10}
             lg={10}
@@ -365,17 +525,19 @@ export const WorkflowStatus = () => {
                     margin: 0,
                     alignSelf: 'center',
                   },
+                  '& .MuiCardHeader-content': {
+                    '& .MuiCardHeader-title': {
+                      marginBottom: '8px',
+                    },
+                  },
                 }}
-                /* action={
-                  <Button
-                    variant="contained"
-                    onClick={handleDurationTrackingOpen}
-                  >
+                action={
+                  <Button disabled={true} variant='contained' onClick={handleDurationTrackingOpen}>
                     Duration Tracking
                   </Button>
-                } */
-                title="Asset Lifecycle Stages"
-                subheader="Configure, organize, and customize statuses within system-defined categories to align with operational workflows."
+                }
+                title='Asset Lifecycle Stages'
+                subheader='Configure, organize, and customize statuses within system-defined categories to align with operational workflows.'
                 titleTypographyProps={{
                   color: 'text.primary',
                   fontWeight: '600',
@@ -392,13 +554,13 @@ export const WorkflowStatus = () => {
               {isCustomFieldsExpanded && (
                 <CardContent sx={{ padding: '24px !important' }}>
                   <Stack spacing={3}>
-                    {statusCategories.map((category) => (
-                      <Box key={category.id}>
+                    {values.statusCategories.map(category => (
+                      <Box key={category.categoryId}>
                         <Stack
-                          direction="row"
-                          alignItems="center"
+                          direction='row'
+                          alignItems='center'
                           spacing={1}
-                          justifyContent="space-between"
+                          justifyContent='space-between'
                           sx={{
                             mb: 2,
                             padding: '12px',
@@ -406,31 +568,16 @@ export const WorkflowStatus = () => {
                             borderRadius: '8px',
                           }}
                         >
-                          <Stack
-                            direction="row"
-                            alignItems="center"
-                            spacing={1}
-                          >
-                            <Typography
-                              variant="h6"
-                              fontWeight={600}
-                              fontSize="1.125rem"
-                              color="text.primary"
-                            >
-                              {category.name}
+                          <Stack direction='row' alignItems='center' spacing={1}>
+                            <Typography variant='h6' fontWeight={600} fontSize='1.125rem' color='text.primary'>
+                              {category.categoryName}
                             </Typography>
-                            <Tooltip title={category.description}>
+                            <Tooltip title="Statuses represent stages within this category. You can add, edit, or reorder them.">
                               <SvgIcon sx={{ fontSize: '16px', color: 'text.secondary' }}>
                                 <FontAwesomeIcon icon={faInfoCircle} />
                               </SvgIcon>
                             </Tooltip>
                           </Stack>
-                          {/* <Button
-                            variant="contained"
-                            onClick={() => handleAddStatus(category.id)}
-                          >
-                            Add Status
-                          </Button> */}
                           <Tooltip title="Add Status">
                             <IconButton
                               sx={{
@@ -446,7 +593,7 @@ export const WorkflowStatus = () => {
                                   backgroundColor: 'primary.50',
                                 },
                               }}
-                              onClick={() => handleAddStatus(category.id)}
+                              onClick={() => handleAddStatus(category.categoryId)}
                             >
                               <AddIcon />
                             </IconButton>
@@ -454,23 +601,18 @@ export const WorkflowStatus = () => {
                         </Stack>
 
                         <Stack spacing={1}>
-                          {category.statuses.map((status) => (
+                          {category.statuses?.filter(status => !(status as any).isDeleted).map(status => (
                             <Card
                               key={status.id}
-                              onDragOver={(e) => handleDragOver(e, status.id)}
+                              onDragOver={e => handleDragOver(e, status.id)}
                               onDragLeave={handleDragLeave}
-                              onDrop={(e) => handleDrop(e, status.id, category.id)}
+                              onDrop={e => handleDrop(e, status.id, category.categoryId, setFieldValue, values)}
                               sx={{
                                 p: 2,
                                 borderRadius: 2,
                                 border: '1px solid',
-                                /* borderColor:
-                                  dragOverStatus === status.id ? 'primary.main' : 'divider', */
                                 borderColor: 'divider',
-                                backgroundColor:
-                                  draggedStatus?.statusId === status.id
-                                    ? 'action.hover'
-                                    : 'background.paper',
+                                backgroundColor: draggedStatus?.statusId === status.id ? 'action.hover' : 'background.paper',
                                 opacity: draggedStatus?.statusId === status.id ? 0.5 : 1,
                                 transition: 'all 0.2s ease-in-out',
                                 '& .actions-container': {
@@ -478,31 +620,20 @@ export const WorkflowStatus = () => {
                                   transition: 'opacity 0.2s ease-in-out',
                                 },
                                 '&:hover': {
-                                  /* borderColor: 'primary.main',
-                                  boxShadow: 1, */
                                   '& .actions-container': {
                                     opacity: 1,
                                   },
-                                } /* 
-                                '&:active': {
-                                  cursor: 'grabbing',
-                                }, */,
+                                },
                               }}
                             >
                               {editingStatus && editingStatus.statusId === status.id ? (
                                 <Stack spacing={2}>
-                                  <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    spacing={2}
-                                  >
-                                    {category.statuses.length > 1 && (
+                                  <Stack direction='row' alignItems='flex-start' spacing={2}>
+                                    {(category.statuses?.length || 0) > 1 && (
                                       <IconButton
-                                        size="small"
+                                        size='small'
                                         draggable
-                                        onDragStart={(e) =>
-                                          handleDragStart(e, status.id, category.id)
-                                        }
+                                        onDragStart={e => handleDragStart(e, status.id, category.categoryId)}
                                         onDragEnd={handleDragEnd}
                                         sx={{
                                           color: 'text.secondary',
@@ -515,9 +646,10 @@ export const WorkflowStatus = () => {
                                           '&:active': {
                                             cursor: 'grabbing',
                                           },
+                                          mt: 0.5,
                                         }}
-                                        onMouseDown={(e) => e.stopPropagation()}
-                                        onClick={(e) => e.stopPropagation()}
+                                        onMouseDown={e => e.stopPropagation()}
+                                        onClick={e => e.stopPropagation()}
                                       >
                                         <FontAwesomeIcon icon={faGripDotsVertical} />
                                       </IconButton>
@@ -531,56 +663,60 @@ export const WorkflowStatus = () => {
                                         backgroundColor: editingStatus.color,
                                         border: '2px solid',
                                         borderColor: 'divider',
+                                        mt: 0.75,
                                       }}
                                     />
 
                                     <TextField
                                       value={editingStatus.name}
-                                      onChange={(e) =>
-                                        setEditingStatus({
-                                          ...editingStatus,
-                                          name: e.target.value,
-                                        })
-                                      }
-                                      variant="outlined"
-                                      size="small"
+                                      onChange={e => {
+                                        const newName = e.target.value;
+                                        if (newName.length <= 50) {
+                                          setEditingStatus({
+                                            ...editingStatus,
+                                            name: newName,
+                                          });
+                                          // Clear error when user starts typing
+                                          if (editStatusError) {
+                                            setEditStatusError('');
+                                          }
+                                        }
+                                      }}
+                                      onBlur={() => {
+                                        // Validate on blur
+                                        const error = validateStatusName(editingStatus.name, values, editingStatus.statusId);
+                                        setEditStatusError(error);
+                                      }}
+                                      variant='outlined'
+                                      size='small'
                                       sx={{ flexGrow: 1 }}
                                       autoFocus
+                                      error={!!editStatusError}
+                                      helperText={editStatusError || `${editingStatus.name.length}/50 characters`}
+                                      inputProps={{ maxLength: 50 }}
                                     />
 
-                                    <Stack
-                                      direction="row"
-                                      spacing={1}
-                                    >
-                                      <Button
-                                        variant="text"
-                                        size="small"
-                                        onClick={handleCancelEdit}
-                                        sx={{ color: 'text.secondary' }}
-                                      >
+                                    <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
+                                      <Button variant='text' size='small' onClick={handleCancelEdit} sx={{ color: 'text.secondary' }}>
                                         Cancel
                                       </Button>
                                       <Button
-                                        variant="contained"
-                                        size="small"
-                                        onClick={handleSaveEdit}
-                                        disabled={!editingStatus.name.trim()}
+                                        variant='contained'
+                                        size='small'
+                                        onClick={() => handleSaveEdit(setFieldValue, values)}
+                                        disabled={!editingStatus.name.trim() || !!editStatusError}
                                         sx={{
                                           backgroundColor: 'primary.main',
                                           '&:hover': { backgroundColor: 'primary.dark' },
                                         }}
                                       >
-                                        Save
+                                        update
                                       </Button>
                                     </Stack>
                                   </Stack>
 
-                                  <Stack
-                                    direction="row"
-                                    spacing={1}
-                                    alignItems="center"
-                                  >
-                                    {colorOptions.map((color) => (
+                                  <Stack direction='row' spacing={1} alignItems='center'>
+                                    {colorOptions.map(color => (
                                       <Box
                                         key={color}
                                         onClick={() =>
@@ -596,10 +732,7 @@ export const WorkflowStatus = () => {
                                           backgroundColor: color,
                                           cursor: 'pointer',
                                           border: '2px solid',
-                                          borderColor:
-                                            editingStatus.color === color
-                                              ? 'primary.main'
-                                              : 'transparent',
+                                          borderColor: editingStatus.color === color ? 'primary.main' : 'transparent',
                                           '&:hover': {
                                             transform: 'scale(1.1)',
                                           },
@@ -609,24 +742,13 @@ export const WorkflowStatus = () => {
                                   </Stack>
                                 </Stack>
                               ) : (
-                                <Stack
-                                  direction="row"
-                                  alignItems="center"
-                                  spacing={2}
-                                >
-                                  <Stack
-                                    direction="row"
-                                    alignItems="center"
-                                    spacing={2}
-                                    sx={{ flexGrow: 1 }}
-                                  >
-                                    {category.statuses.length > 1 && (
+                                <Stack direction='row' alignItems='center' spacing={2}>
+                                  <Stack direction='row' alignItems='center' spacing={2} sx={{ flexGrow: 1 }}>
+                                    {(category.statuses?.length || 0) > 1 && (
                                       <IconButton
-                                        size="small"
+                                        size='small'
                                         draggable
-                                        onDragStart={(e) =>
-                                          handleDragStart(e, status.id, category.id)
-                                        }
+                                        onDragStart={e => handleDragStart(e, status.id, category.categoryId)}
                                         onDragEnd={handleDragEnd}
                                         sx={{
                                           color: 'text.secondary',
@@ -634,14 +756,13 @@ export const WorkflowStatus = () => {
                                           opacity: 0.7,
                                           '&:hover': {
                                             opacity: 1,
-                                            /* color: 'primary.main', */
                                           },
                                           '&:active': {
                                             cursor: 'grabbing',
                                           },
                                         }}
-                                        onMouseDown={(e) => e.stopPropagation()}
-                                        onClick={(e) => e.stopPropagation()}
+                                        onMouseDown={e => e.stopPropagation()}
+                                        onClick={e => e.stopPropagation()}
                                       >
                                         <FontAwesomeIcon icon={faGripDotsVertical} />
                                       </IconButton>
@@ -661,28 +782,18 @@ export const WorkflowStatus = () => {
                                       }}
                                     />
 
-                                    <Typography
-                                      variant="body1"
-                                      color="text.primary"
-                                    >
-                                      {status.name}
+                                    <Typography variant='body1' color='text.primary'>
+                                      {status.statusName}
                                     </Typography>
 
-                                    {status.isDefault && (
-                                      <Chip
-                                        label="Default"
-                                        size="small"
-                                        color="primary"
-                                        variant="outlined"
-                                      />
-                                    )}
+                                    {status.isDefault && <Chip label='Default' size='small' color='error' variant='outlined' />}
                                   </Stack>
 
                                   <IconButton
-                                    size="small"
-                                    className="actions-container"
+                                    size='small'
+                                    className='actions-container'
                                     sx={{ color: 'text.secondary' }}
-                                    onClick={(e) => handleContextMenu(e, status.id, category.id)}
+                                    onClick={e => handleContextMenu(e, status.id, category.categoryId)}
                                   >
                                     <FontAwesomeIcon icon={faEllipsisVertical} />
                                   </IconButton>
@@ -691,7 +802,7 @@ export const WorkflowStatus = () => {
                             </Card>
                           ))}
 
-                          {addingStatusCategory === category.id && (
+                          {addingStatusCategory === category.categoryId && (
                             <Card
                               sx={{
                                 p: 2,
@@ -702,11 +813,7 @@ export const WorkflowStatus = () => {
                               }}
                             >
                               <Stack spacing={2}>
-                                <Stack
-                                  direction="row"
-                                  alignItems="center"
-                                  spacing={2}
-                                >
+                                <Stack direction='row' alignItems='flex-start' spacing={2}>
                                   <Box
                                     sx={{
                                       width: 24,
@@ -715,52 +822,58 @@ export const WorkflowStatus = () => {
                                       backgroundColor: selectedColor,
                                       border: '2px solid',
                                       borderColor: 'divider',
+                                      mt: 0.75,
                                     }}
                                   />
 
                                   <TextField
-                                    placeholder="Status name"
+                                    placeholder='Status name'
                                     value={newStatusName}
-                                    onChange={(e) => setNewStatusName(e.target.value)}
-                                    variant="outlined"
-                                    size="small"
+                                    onChange={e => {
+                                      const newName = e.target.value;
+                                      if (newName.length <= 50) {
+                                        setNewStatusName(newName);
+                                        // Clear error when user starts typing
+                                        if (addStatusError) {
+                                          setAddStatusError('');
+                                        }
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      // Validate on blur
+                                      const error = validateStatusName(newStatusName, values);
+                                      setAddStatusError(error);
+                                    }}
+                                    variant='outlined'
+                                    size='small'
                                     sx={{ flexGrow: 1 }}
                                     autoFocus
+                                    error={!!addStatusError}
+                                    helperText={addStatusError || `${newStatusName.length}/50 characters`}
+                                    inputProps={{ maxLength: 50 }}
                                   />
 
-                                  <Stack
-                                    direction="row"
-                                    spacing={1}
-                                  >
-                                    <Button
-                                      variant="text"
-                                      size="small"
-                                      onClick={handleCancelAddStatus}
-                                      sx={{ color: 'text.secondary' }}
-                                    >
+                                  <Stack direction='row' spacing={1} sx={{ pt: 0.5 }}>
+                                    <Button variant='text' size='small' onClick={handleCancelAddStatus} sx={{ color: 'text.secondary' }}>
                                       Cancel
                                     </Button>
                                     <Button
-                                      variant="contained"
-                                      size="small"
-                                      onClick={handleSaveStatus}
-                                      disabled={!newStatusName.trim()}
+                                      variant='contained'
+                                      size='small'
+                                      onClick={() => handleSaveStatus(setFieldValue, values)}
+                                      disabled={!newStatusName.trim() || !!addStatusError}
                                       sx={{
                                         backgroundColor: 'primary.main',
                                         '&:hover': { backgroundColor: 'primary.dark' },
                                       }}
                                     >
-                                      Save
+                                      Add
                                     </Button>
                                   </Stack>
                                 </Stack>
 
-                                <Stack
-                                  direction="row"
-                                  spacing={1}
-                                  alignItems="center"
-                                >
-                                  {colorOptions.map((color) => (
+                                <Stack direction='row' spacing={1} alignItems='center'>
+                                  {colorOptions.map(color => (
                                     <Box
                                       key={color}
                                       onClick={() => setSelectedColor(color)}
@@ -771,8 +884,7 @@ export const WorkflowStatus = () => {
                                         backgroundColor: color,
                                         cursor: 'pointer',
                                         border: '2px solid',
-                                        borderColor:
-                                          selectedColor === color ? 'primary.main' : 'transparent',
+                                        borderColor: selectedColor === color ? 'primary.main' : 'transparent',
                                         '&:hover': {
                                           transform: 'scale(1.1)',
                                         },
@@ -793,11 +905,7 @@ export const WorkflowStatus = () => {
           </Grid>
         </Grid>
       </Scrollbar>
-      <Grid
-        container
-        spacing={0}
-        mt={'16px !important'}
-      >
+      <Grid container spacing={0} mt={'16px !important'} marginRight={2}>
         <Grid
           xl={12}
           md={12}
@@ -805,29 +913,23 @@ export const WorkflowStatus = () => {
             margin: '0 auto',
           }}
         >
-          <Stack
-            display={'flex'}
-            flexDirection={'row'}
-            justifyContent={'flex-end'}
-            gap={2}
-          >
+          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
             <Button
-              variant="text"
-              color="inherit"
+              variant='text'
+              color='inherit'
               onClick={() => {
-                router.push(paths.dashboard.ticketTypes.index);
+                router.push(paths.dashboard.assetTypes.index);
               }}
             >
               Cancel
             </Button>
             <Button
-              variant="contained"
-              color="primary"
-              onClick={() => {
-                showSnackbar('success', 'Configuration saved successfully.');
-              }}
+              variant='contained'
+              color='primary'
+              type='submit'
+              disabled={isSubmitting || !dirty}
             >
-              Save
+              {isSubmitting ? 'Saving...' : 'Save'}
             </Button>
           </Stack>
         </Grid>
@@ -836,11 +938,11 @@ export const WorkflowStatus = () => {
       <CustomDrawer
         isOpen={durationTrackingOpen}
         onClose={handleDurationTrackingClose}
-        title="Duration Tracking"
-        subTitle="Track time spent across selected workflow statuses"
-        titleColor="text.primary"
-        subTitleVariant="subtitle1"
-        subTitleColor="text.secondary"
+        title='Duration Tracking'
+        subTitle='Track time spent across selected workflow statuses'
+        titleColor='text.primary'
+        subTitleVariant='subtitle1'
+        subTitleColor='text.secondary'
         hideBackDrop={true}
         commentStyle={true}
         selectableBackground={true}
@@ -854,12 +956,9 @@ export const WorkflowStatus = () => {
               }}
               autoHide={true}
             >
-              <Stack
-                spacing={2}
-                sx={{ mt: '5px', px: '2px' }}
-              >
+              <Stack spacing={2} sx={{ mt: '5px', px: '2px' }}>
                 <Typography
-                  variant="h6"
+                  variant='h6'
                   sx={{
                     fontWeight: 600,
                     color: 'text.primary',
@@ -870,7 +969,7 @@ export const WorkflowStatus = () => {
                 </Typography>
 
                 <Stack spacing={2}>
-                  {getAllAvailableStatuses().map((status) => (
+                  {getAllAvailableStatuses(values).map(status => (
                     <Box
                       key={status.id}
                       sx={{
@@ -887,8 +986,8 @@ export const WorkflowStatus = () => {
                       }}
                     >
                       <Checkbox
-                        checked={selectedStatusesForTracking.includes(status.id)}
-                        onChange={(e) => handleStatusSelectionChange(status.id, e.target.checked)}
+                        checked={values.durationTracking.selectedStatuses.includes(status.id)}
+                        onChange={e => handleStatusSelectionChange(status.id, e.target.checked, setFieldValue, values)}
                         sx={{
                           mr: 2,
                           '&.Mui-checked': {
@@ -913,18 +1012,18 @@ export const WorkflowStatus = () => {
                       />
 
                       <Typography
-                        variant="body1"
+                        variant='body1'
                         sx={{
                           fontWeight: 600,
                           color: 'text.primary',
                           flexGrow: 1,
                         }}
                       >
-                        {status.name}
+                        {status.statusName}
                       </Typography>
 
                       <Typography
-                        variant="body2"
+                        variant='body2'
                         sx={{
                           color: 'text.secondary',
                           fontSize: '0.875rem',
@@ -936,9 +1035,9 @@ export const WorkflowStatus = () => {
                   ))}
                 </Stack>
 
-                {selectedStatusesForTracking.length === 0 && (
+                {values.durationTracking.selectedStatuses.length === 0 && (
                   <Alert
-                    severity="warning"
+                    severity='warning'
                     sx={{
                       mt: 2,
                       '& .MuiAlert-icon': {
@@ -951,23 +1050,11 @@ export const WorkflowStatus = () => {
                 )}
               </Stack>
             </Scrollbar>
-            <Stack
-              flexDirection="row"
-              gap={1}
-              alignItems="center"
-              justifyContent="flex-end"
-            >
-              <Button
-                onClick={handleDurationTrackingClose}
-                variant="outlined"
-              >
+            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+              <Button onClick={handleDurationTrackingClose} variant='outlined'>
                 Cancel
               </Button>
-              <Button
-                variant="contained"
-                onClick={handleSaveDurationTracking}
-                disabled={selectedStatusesForTracking.length === 0}
-              >
+              <Button variant='contained' onClick={() => handleSaveDurationTracking(values, setFieldValue)} disabled={values.durationTracking.selectedStatuses.length === 0}>
                 Add
               </Button>
             </Stack>
@@ -979,10 +1066,8 @@ export const WorkflowStatus = () => {
       <Menu
         open={contextMenu !== null}
         onClose={handleCloseContextMenu}
-        anchorReference="anchorPosition"
-        anchorPosition={
-          contextMenu !== null ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined
-        }
+        anchorReference='anchorPosition'
+        anchorPosition={contextMenu !== null ? { top: contextMenu.mouseY, left: contextMenu.mouseX } : undefined}
         PaperProps={{
           sx: {
             borderRadius: 2,
@@ -991,38 +1076,24 @@ export const WorkflowStatus = () => {
           },
         }}
       >
-        <MenuItem
-          onClick={() =>
-            contextMenu && handleEditStatus(contextMenu.statusId, contextMenu.categoryId)
-          }
-        >
-          <FontAwesomeIcon
-            icon={faEdit}
-            style={{ marginRight: '8px' }}
-          />
-          Edit
+        <MenuItem onClick={() => contextMenu && handleEditStatus(contextMenu.statusId, contextMenu.categoryId, values)}>
+          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+          Edit Status
         </MenuItem>
         {(() => {
-          const category = contextMenu
-            ? statusCategories.find((cat) => cat.id === contextMenu.categoryId)
-            : null;
-          const status = category?.statuses.find((s) => s.id === contextMenu?.statusId);
-          return contextMenu && status && !status.isDefault;
+          const category = contextMenu ? values.statusCategories.find(cat => cat.categoryId === contextMenu.categoryId) : null;
+          const status = category?.statuses.find(s => s.id === contextMenu?.statusId);
+          return contextMenu && status && !status.isDefault && status.isDeletable;
         })() && (
-          <MenuItem
-            onClick={() =>
-              contextMenu && handleDeleteStatus(contextMenu.statusId, contextMenu.categoryId)
-            }
-            sx={{ color: 'error.main' }}
-          >
-            <FontAwesomeIcon
-              icon={faTrash}
-              style={{ marginRight: '8px' }}
-            />
-            Delete
+          <MenuItem onClick={() => contextMenu && handleDeleteStatus(contextMenu.statusId, contextMenu.categoryId, setFieldValue, values)} sx={{ color: 'error.main' }}>
+            <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+            Delete Status
           </MenuItem>
         )}
       </Menu>
     </>
+        </Form>
+      )}
+    </Formik>
   );
 };

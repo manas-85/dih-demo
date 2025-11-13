@@ -1742,12 +1742,14 @@ export const FormJiraStyle = () => {
 
   return (
     <>
-      {/* Chip-style switch buttons */}
-      <FormPills />
+      {/* <FormPills /> */}
 
       <Grid
         container
         spacing={2}
+        pt={2}
+        marginLeft={1}
+        marginRight={1}
       >
         <Grid
           xs={8}
@@ -1798,7 +1800,7 @@ export const FormJiraStyle = () => {
                 </Stack>
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 344px)',
+                    height: 'calc(100vh - 284px)',
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2683,7 +2685,7 @@ export const FormJiraStyle = () => {
 
                 <Scrollbar
                   sx={{
-                    height: 'calc(100vh - 400px)',
+                    height: 'calc(100vh - 340px)',
                     padding: '16px',
                     marginLeft: '-16px',
                     marginTop: '0 !important',
@@ -2925,6 +2927,7 @@ export const FormJiraStyle = () => {
         container
         spacing={0}
         mt={'16px !important'}
+        marginRight={2}
       >
         <Grid
           xl={12}

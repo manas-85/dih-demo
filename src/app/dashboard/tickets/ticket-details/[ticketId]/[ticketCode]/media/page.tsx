@@ -128,7 +128,7 @@ const Page = () => {
   console.log('formatDate', formatDate);
   console.log('formatTime', formatTime);
 
-  const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode as string);
+  const [currentTicketCode, setCurrentTicketCode] = useState<string>(params?.ticketCode ? decodeURIComponent(params.ticketCode as string) : '');
   const [currentTicketId, setCurrentTicketId] = useState<string>(params?.ticketId as string);
 
   // API state management
