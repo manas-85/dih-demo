@@ -6,17 +6,13 @@ import MuiDrawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
 import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faPenToSquare,
-  faBars,
-  faMagnifyingGlass,
-  faPlus,
-} from '@fortawesome/pro-regular-svg-icons';
+import { faPenToSquare, faBars, faMagnifyingGlass, faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
-import { IconButton, InputAdornment, OutlinedInput, Typography, Link, Avatar } from '@mui/material';
+import { IconButton, InputAdornment, OutlinedInput, Typography, Link, Avatar, SvgIcon } from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
+import { LiMessageCircleDashed } from 'src/icons/li-icons';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
@@ -46,14 +42,8 @@ interface AugmentAiSideNavProps {
 }
 
 const Drawer = styled(MuiDrawer, {
-  shouldForwardProp: (prop) =>
-    prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered',
-})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean }>(({
-  theme,
-  open,
-  systemNavOpen,
-  systemNavHovered,
-}) => {
+  shouldForwardProp: prop => prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered',
+})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean }>(({ theme, open, systemNavOpen, systemNavHovered }) => {
   // System nav is effectively open if openDrawer is true OR hovered is true
   const systemNavEffectiveOpen = systemNavOpen || systemNavHovered;
 
@@ -91,11 +81,7 @@ const recentItems = [
   'Dolor in reprehenderit',
 ];
 
-export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
-  open,
-  systemNavHovered,
-  onToggle,
-}) => {
+export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHovered, onToggle }) => {
   const theme = useTheme();
   const router = useRouter();
   const { openDrawer } = useUI(); // System side-nav state
@@ -106,7 +92,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     // Navigate to the augment-ai page to reset to default view
     // Using replace to avoid adding to history, and adding a timestamp to force navigation
     router.replace(`${paths.dashboard.augmentAi.index}?new=${Date.now()}`);
-    
+
     // Dispatch custom event to reset state immediately (in case we're already on the page)
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('augmentAiNewChat'));
@@ -114,25 +100,21 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   };
 
   // Filter recent items based on search query
-  const filteredRecentItems = recentItems.filter((item) =>
-    item.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredRecentItems = recentItems.filter(item => item.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (
     <Drawer
       open={open}
       systemNavOpen={openDrawer}
       systemNavHovered={systemNavHovered}
-      variant="permanent"
+      variant='permanent'
       PaperProps={{
         sx: {
           left: systemNavEffectiveOpen ? '280px' : '64px',
           top: 0,
           transition: 'left 0.3s ease-in-out',
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-          borderRight: `1px solid ${
-            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
-          }`,
+          borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'}`,
           overflow: 'hidden',
           margin: 0,
           padding: 0,
@@ -149,8 +131,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       >
         {/* Logo */}
         <Stack
-          direction="row"
-          alignItems="center"
+          direction='row'
+          alignItems='center'
           sx={{
             pl: 3,
             pt: 2,
@@ -161,23 +143,20 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             overflow: 'hidden',
           }}
         >
-          <img
-            src="/assets/augment-logo/Vector.svg"
-            alt="Augment Hub"
-            style={{ maxWidth: '100%', height: '20px' }}
-          />
+          <img src='/assets/augment-logo/Vector.svg' alt='Augment Hub' style={{ maxWidth: '100%', height: '20px' }} />
         </Stack>
 
         {/* New Chat Button */}
         {open && (
           <Button
-            variant="contained"
+            variant='text'
+            color='inherit'
             onClick={handleNewChatClick}
             startIcon={<FontAwesomeIcon icon={faPenToSquare} />}
             endIcon={
               <IconButton
-                aria-label="add new chat"
-                onClick={(e) => {
+                aria-label='add new chat'
+                onClick={e => {
                   e.stopPropagation();
                   handleNewChatClick();
                 }}
@@ -185,24 +164,27 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                   width: 36,
                   height: 36,
                   borderRadius: '10px',
-                  backgroundColor:
-                    theme.palette.mode === 'dark'
-                      ? 'rgba(255, 255, 255, 0.2)'
-                      : 'rgba(255, 255, 255, 0.3)',
-                  color: theme.palette.common.white,
+                  color: theme.palette.grey[500],
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   '&:hover': {
-                    backgroundColor: 'rgb(0, 0, 0)',
+                    /* backgroundColor: 'rgb(0, 0, 0)', */
+                    backgroundColor: 'transparent',
+                    '& svg path': {
+                      fill: theme.palette.grey[800],
+                    },
                   },
                 }}
               >
-                <FontAwesomeIcon icon={faMessageLines} fontSize="20px" />
+                <LiMessageCircleDashed color={theme.palette.grey[500]} width={24} height={24} />
               </IconButton>
             }
             sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'primary.main' : '#E91E63',
+              /* backgroundColor: theme.palette.mode === 'dark' ? 'primary.main' : '#E91E63',
               color: 'common.white',
-              borderRadius: '8px',
-              mb: 2,
+              borderRadius: '8px', */
+              mb: 1,
               textTransform: 'none',
               width: '100%',
               justifyContent: 'flex-start',
@@ -212,7 +194,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 marginRight: 0,
               },
               '&:hover': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'primary.dark' : '#C2185B',
+                /* backgroundColor: theme.palette.mode === 'dark' ? 'primary.dark' : '#C2185B', */
               },
             }}
           >
@@ -222,7 +204,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
 
         {/* Search Bar */}
         {open && (
-          <OutlinedInput
+          <>
+            {/* <OutlinedInput
             placeholder="Search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -259,20 +242,38 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                     : 'rgba(163, 163, 163, 1)',
               },
               '& input': {
-                color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.text.secondary,
+                color:
+                  theme.palette.mode === 'dark' ? 'common.white' : theme.palette.text.secondary,
                 '&::placeholder': {
                   color: theme.palette.mode === 'dark' ? theme.palette.text.secondary : '#999',
                   opacity: 1,
                 },
               },
             }}
-          />
+          /> */}
+            <Button
+              variant='text'
+              color='inherit'
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
+                }
+              }}
+              sx={{
+                justifyContent: 'flex-start',
+                mb: 3,
+              }}
+              startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
+            >
+              Search Chats
+            </Button>
+          </>
         )}
 
         {/* Recent Section */}
         {open && (
           <Typography
-            variant="subtitle2"
+            variant='subtitle2'
             sx={{
               color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
               mb: 1.5,
@@ -288,48 +289,46 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         {open && (
           <Scrollbar sx={{ flex: 1 }}>
             <Stack gap={1}>
-              {filteredRecentItems.length > 0 ? (
-                filteredRecentItems.map((item, index) => (
-                  <Link
-                    key={index}
-                    sx={{
-                      marginBottom: '8px',
-                      cursor: 'pointer',
-                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                      textDecoration: 'none',
-                      '&:hover': {
-                        textDecoration: 'underline',
-                      },
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
+              {filteredRecentItems.length > 0
+                ? filteredRecentItems.map((item, index) => (
+                    <Link
+                      key={index}
                       sx={{
+                        marginBottom: '8px',
+                        cursor: 'pointer',
                         color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        fontSize: '14px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
+                        textDecoration: 'none',
+                        '&:hover': {
+                          textDecoration: 'underline',
+                        },
                       }}
                     >
-                      {item}
+                      <Typography
+                        variant='body2'
+                        sx={{
+                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                          fontSize: '14px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {item}
+                      </Typography>
+                    </Link>
+                  ))
+                : searchQuery && (
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                        fontSize: '14px',
+                        textAlign: 'center',
+                        py: 2,
+                      }}
+                    >
+                      No results found
                     </Typography>
-                  </Link>
-                ))
-              ) : (
-                searchQuery && (
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-                      fontSize: '14px',
-                      textAlign: 'center',
-                      py: 2,
-                    }}
-                  >
-                    No results found
-                  </Typography>
-                )
-              )}
+                  )}
             </Stack>
           </Scrollbar>
         )}

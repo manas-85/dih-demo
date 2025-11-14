@@ -1,22 +1,29 @@
 'use client';
 
-import { Typography, Box, Stack, IconButton, Avatar, Link, Divider } from '@mui/material';
+import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip } from '@mui/material';
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faThumbsUp, faThumbsDown } from '@fortawesome/pro-light-svg-icons';
-import { faArrowUpFromBracket } from '@fortawesome/pro-light-svg-icons';
 import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
 import { useTheme } from '@mui/material/styles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import Source from './source';
+import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 
 interface ResponseProps {
   fullResponse: string;
   shouldStart?: boolean;
   title?: string;
+  onRelatedClick?: (query: string) => void;
+  onStreamingComplete?: () => void;
 }
 
-const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, title = '' }) => {
+const Response: React.FC<ResponseProps> = ({
+  fullResponse,
+  shouldStart = false,
+  title = '',
+  onRelatedClick,
+  onStreamingComplete,
+}) => {
   const [streamedResponse, setStreamedResponse] = useState<string>('');
   const hasStartedRef = useRef(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -28,10 +35,10 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
 
   // Sample sources data
   const sources = [
-    { id: 1, name: 'Source 1' },
-    { id: 2, name: 'Source 2' },
-    { id: 3, name: 'Source 3' },
-    { id: 4, name: 'Source 4' },
+    { id: 1, name: 'Source 1', image: '/assets/ai-images/avatar1.png' },
+    { id: 2, name: 'Source 2', image: '/assets/ai-images/avatar2.png' },
+    { id: 3, name: 'Source 3', image: '/assets/ai-images/avatar3.png' },
+    { id: 4, name: 'Source 4', image: '/assets/ai-images/avatar4.png' },
   ];
 
   // Related suggestions
@@ -68,6 +75,10 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
           if (intervalRef.current) {
             clearInterval(intervalRef.current);
             intervalRef.current = null;
+          }
+          // Call callback when streaming completes
+          if (onStreamingComplete) {
+            onStreamingComplete();
           }
         }
       }, 12);
@@ -317,65 +328,83 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
           alignItems="center"
           sx={{ mb: 2, mt: 1 }}
         >
-          <IconButton
-            onClick={() => {
-              // Handle share
-            }}
-            size="small"
-            sx={{
-              color: theme.palette.text.secondary,
-              width: 32,
-              height: 32,
-              '&:hover': {
-                backgroundColor: theme.palette.action.hover,
-              },
-            }}
+          <Tooltip
+            title="Share"
+            arrow
           >
-            <FontAwesomeIcon
-              icon={faArrowUpFromBracket}
-              style={{ fontSize: '16px' }}
-            />
-          </IconButton>
-          <IconButton
-            onClick={() => {
-              setIsLiked(!isLiked);
-              if (isDisliked) setIsDisliked(false);
-            }}
-            size="small"
-            sx={{
-              color: isLiked ? theme.palette.primary.main : theme.palette.text.secondary,
-              width: 32,
-              height: 32,
-              '&:hover': {
-                backgroundColor: theme.palette.action.hover,
-              },
-            }}
+            <IconButton
+              onClick={() => {
+                // Handle share
+              }}
+              size="small"
+              sx={{
+                color: theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <LiShare
+                color={theme.palette.text.secondary}
+                width={18}
+                height={18}
+              />
+            </IconButton>
+          </Tooltip>
+          <Tooltip
+            title="Like"
+            arrow
           >
-            <FontAwesomeIcon
-              icon={faThumbsUp}
-              style={{ fontSize: '16px' }}
-            />
-          </IconButton>
-          <IconButton
-            onClick={() => {
-              setIsDisliked(!isDisliked);
-              if (isLiked) setIsLiked(false);
-            }}
-            size="small"
-            sx={{
-              color: isDisliked ? theme.palette.error.main : theme.palette.text.secondary,
-              width: 32,
-              height: 32,
-              '&:hover': {
-                backgroundColor: theme.palette.action.hover,
-              },
-            }}
+            <IconButton
+              onClick={() => {
+                setIsLiked(!isLiked);
+                if (isDisliked) setIsDisliked(false);
+              }}
+              size="small"
+              sx={{
+                color: isLiked ? theme.palette.primary.main : theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <LiThumbsUp
+                color={isLiked ? theme.palette.primary.main : theme.palette.text.secondary}
+                width={18}
+                height={18}
+              />
+            </IconButton>
+          </Tooltip>
+          <Tooltip
+            title="Dislike"
+            arrow
           >
-            <FontAwesomeIcon
-              icon={faThumbsDown}
-              style={{ fontSize: '16px' }}
-            />
-          </IconButton>
+            <IconButton
+              onClick={() => {
+                setIsDisliked(!isDisliked);
+                if (isLiked) setIsLiked(false);
+              }}
+              size="small"
+              sx={{
+                color: isDisliked ? theme.palette.error.main : theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <LiThumbsDown
+                color={isDisliked ? theme.palette.error.main : theme.palette.text.secondary}
+                width={18}
+                height={18}
+              />
+            </IconButton>
+          </Tooltip>
 
           {/* Sources */}
           <Stack
@@ -401,7 +430,12 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
                     color: theme.palette.text.secondary,
                   }}
                 >
-                  S
+                  <img
+                    src={source.image}
+                    alt="avatar"
+                    width={20}
+                    height={20}
+                  />
                 </Avatar>
               ))}
             </Stack>
@@ -431,7 +465,15 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
 
       {/* Related Section - only show when response is complete */}
       {isComplete && (
-        <Box>
+        <Box
+          sx={{
+            // border: '1px solid rgba(83, 83, 83, 0.34)',
+            // borderRadius: '24px',
+            py: 3,
+            width: '50%',
+            // backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+          }}
+        >
           <Typography
             variant="h6"
             sx={{
@@ -445,21 +487,28 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
           </Typography>
           <Stack spacing={0.5}>
             {relatedSuggestions.map((suggestion, index) => (
-              <>
+              <React.Fragment key={index}>
                 <Box
-                  key={index}
                   onClick={() => {
-                    // Handle suggestion click
+                    if (onRelatedClick) {
+                      onRelatedClick(suggestion);
+                    }
                   }}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
-                    width: '40%',
+                    width: '100%',
                     p: 1,
                     cursor: 'pointer',
                     '&:hover': {
                       backgroundColor:
-                        theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.200',
+                        theme.palette.mode === 'dark'
+                          ? 'neutral.900'
+                          : theme.palette.grey[300],
+                      color:
+                        theme.palette.mode === 'dark'
+                          ? theme.palette.common.black
+                          : theme.palette.common.black,
                     },
                   }}
                 >
@@ -481,8 +530,10 @@ const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, 
                     }}
                   />
                 </Box>
-                <Divider sx={{ width: '40%', mb: 1, borderColor: 'neutral.300' }} />
-              </>
+                {index < relatedSuggestions.length - 1 && (
+                  <Divider sx={{ width: '100%', mb: 1, borderColor: 'neutral.300' }} />
+                )}
+              </React.Fragment>
             ))}
           </Stack>
         </Box>

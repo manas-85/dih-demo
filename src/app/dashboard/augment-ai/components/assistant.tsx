@@ -15,13 +15,26 @@ const fullTexts = [
 const finalText =
   'Of course. Here is a comprehensive presentation deck structured around the themes of "Asset Fault Forecast and Environmental Impact Analysis," positioning a unified tech stack as the critical enabler.';
 
-const Assistant = () => {
+interface AssistantProps {
+  onTypingComplete?: () => void;
+  skipAnimation?: boolean; // If true, show final content immediately without typing animation
+}
+
+const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation = false }) => {
   const [displayedTexts, setDisplayedTexts] = useState<string[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const componentRef = useRef<HTMLDivElement>(null);
   const hasStartedRef = useRef(false);
 
   useEffect(() => {
+    // If skipAnimation is true, show all content immediately
+    if (skipAnimation) {
+      hasStartedRef.current = true;
+      setDisplayedTexts([...fullTexts, finalText]);
+      setIsTyping(false);
+      return;
+    }
+
     if (hasStartedRef.current) return;
 
     const startTyping = () => {
@@ -73,6 +86,10 @@ const Assistant = () => {
             setTimeout(typeChar, typingSpeed);
           } else {
             setIsTyping(false);
+            // Call callback when typing is complete
+            if (onTypingComplete) {
+              onTypingComplete();
+            }
           }
         };
         setTimeout(typeChar, typingSpeed * 20); // Pause before final text
@@ -102,7 +119,7 @@ const Assistant = () => {
         observer.unobserve(currentRef);
       }
     };
-  }, []);
+  }, [skipAnimation, onTypingComplete]);
 
   return (
     <Stack
