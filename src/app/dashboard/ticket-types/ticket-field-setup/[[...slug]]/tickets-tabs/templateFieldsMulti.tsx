@@ -12,38 +12,24 @@ import InputLabel from '@mui/material/InputLabel';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import Checkbox from '@mui/material/Checkbox';
-import ListSubheader from '@mui/material/ListSubheader';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import InputAdornment from '@mui/material/InputAdornment';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
 import { HomeOutlined } from '@mui/icons-material';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import Grid from '@mui/material/Unstable_Grid2';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
-import { Formik, Form, Field, FieldArray, useFormikContext, useFormik } from 'formik';
+import { Formik, Form, useFormik } from 'formik';
 import * as Yup from 'yup';
 import {
   faPlus,
   faTrash,
   faEdit,
-  faCalendar,
-  faList,
-  faImage,
-  faSave,
-  faUser,
-  faMapMarkerAlt,
-  faCalendarClock,
-  faInputNumeric,
-  faMobileScreen,
   faGripDotsVertical,
-  faEnvelope,
   faAsterisk,
   faEllipsisVertical,
   faClone,
@@ -51,20 +37,14 @@ import {
   faCheck,
   faMemoCircleInfo,
   faServer,
-  faArrowRight,
-  faLock,
-  faMagnifyingGlass,
   faText,
-  faVideo,
-  faFile,
-  faTag,
   faBallotCheck,
   faNoteSticky,
   faPhotoFilmMusic,
   faTableList,
 } from '@fortawesome/pro-regular-svg-icons';
 import { faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
-import { SvgIcon, Switch, Tooltip, Menu, CardContent, useTheme, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, CircularProgress } from '@mui/material';
+import { SvgIcon, Tooltip, Menu, CardContent, useTheme, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, CircularProgress } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
@@ -77,9 +57,7 @@ import {
   FormField, 
   InputConfig,
   DropdownGroup,
-  DropdownValue,
   OptionGroup,
-  OptionValue
 } from '@/types/ticket-type-form-configurations';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
@@ -114,14 +92,6 @@ const fieldTypes = [
 
 // Group the field types
 const otherFieldTypes = fieldTypes;
-
-// Additional data structures from additionalFields.tsx
-const coreFields = [
-  { id: 0, label: 'ID', type: 'Text', required: true },
-  { id: 1, label: 'Address', type: 'Text', required: false },
-  { id: 2, label: 'Latitude', type: 'Decimal', required: true },
-  { id: 3, label: 'Longitude', type: 'Decimal', required: true },
-];
 
 // Chip view interface
 interface ChipView {
@@ -168,46 +138,57 @@ const createSectionValidationSchema = (existingNames: string[], currentName?: st
     showInSummary: Yup.boolean(),
   });
 
-const fieldValidationSchema = Yup.object({
-  label: Yup.string()
-    .required('Field label is required')
-    .max(100, 'Field label must be 100 characters or less')
-    .min(1, 'Field label must be at least 1 character'),
-  type: Yup.array()
-    .of(Yup.mixed<'VALUE' | 'MEDIA' | 'OPTION_CHOICE' | 'NOTES'>()
-      .oneOf(['VALUE', 'MEDIA', 'OPTION_CHOICE', 'NOTES']))
-    .min(1, 'At least one attribute must be selected')
-    .required('Attributes are required'),
-  // VALUE (Data Type) validations
-  dropdownSource: Yup.string().oneOf(['text', 'number', 'date', 'datetime', 'dropdown']).optional(),
-  datatypesSource: Yup.string().oneOf(['custom', 'system']).optional(),
-  dropdownOptions: Yup.array()
-    .of(Yup.string().trim().min(1))
-    .when(['type', 'dropdownSource'] as const, {
-      is: (type: unknown, dropdownSource: unknown) =>
-        Array.isArray(type) && type.includes('VALUE') && dropdownSource === 'dropdown',
-      then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-  // OPTION_CHOICE validations (allow dynamic group IDs or 'custom')
-  optionChoiceSource: Yup.string().optional(),
-  optionChoiceOptions: Yup.array()
-    .of(Yup.string().trim().min(1))
-    .when(['type', 'optionChoiceSource'] as const, {
-      is: (type: unknown, optionChoiceSource: unknown) =>
-        Array.isArray(type) && (type as string[]).includes('OPTION_CHOICE') && optionChoiceSource === 'custom',
-      then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
-      otherwise: (schema) => schema.notRequired(),
-    }),
-  // MEDIA/NOTES flags (kept for completeness)
-  mediaSource: Yup.string().oneOf(['gallery', 'camera', 'both']).optional(),
-  datatypesRequired: Yup.boolean(),
-  mediaRequired: Yup.boolean(),
-  optionChoiceRequired: Yup.boolean(),
-  notesRequired: Yup.boolean(),
-  required: Yup.boolean(),
-  showInSummary: Yup.boolean(),
-});
+const createFieldValidationSchema = (existingFieldNames: string[], currentFieldName?: string) =>
+  Yup.object({
+    label: Yup.string()
+      .required('Field label is required')
+      .max(100, 'Field label must be 100 characters or less')
+      .min(1, 'Field label must be at least 1 character')
+      .test('unique-field-name', 'Field name already exists in this section', (value) => {
+        if (!value) return false;
+        const normalizedInput = value.trim().toLowerCase();
+        const normalizedCurrent = currentFieldName ? currentFieldName.trim().toLowerCase() : undefined;
+        return !existingFieldNames.some((name) => {
+          const normalizedExisting = (name || '').trim().toLowerCase();
+          if (normalizedCurrent && normalizedExisting === normalizedCurrent) return false;
+          return normalizedExisting === normalizedInput;
+        });
+      }),
+    type: Yup.array()
+      .of(Yup.mixed<'VALUE' | 'MEDIA' | 'OPTION_CHOICE' | 'NOTES'>()
+        .oneOf(['VALUE', 'MEDIA', 'OPTION_CHOICE', 'NOTES']))
+      .min(1, 'At least one attribute must be selected')
+      .required('Attributes are required'),
+    // VALUE (Data Type) validations
+    dropdownSource: Yup.string().oneOf(['text', 'number', 'date', 'datetime', 'dropdown']).optional(),
+    datatypesSource: Yup.string().oneOf(['custom', 'system']).optional(),
+    dropdownOptions: Yup.array()
+      .of(Yup.string().trim().min(1))
+      .when(['type', 'dropdownSource'] as const, {
+        is: (type: unknown, dropdownSource: unknown) =>
+          Array.isArray(type) && type.includes('VALUE') && dropdownSource === 'dropdown',
+        then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
+        otherwise: (schema) => schema.notRequired(),
+      }),
+    // OPTION_CHOICE validations (allow dynamic group IDs or 'custom')
+    optionChoiceSource: Yup.string().optional(),
+    optionChoiceOptions: Yup.array()
+      .of(Yup.string().trim().min(1))
+      .when(['type', 'optionChoiceSource'] as const, {
+        is: (type: unknown, optionChoiceSource: unknown) =>
+          Array.isArray(type) && (type as string[]).includes('OPTION_CHOICE') && optionChoiceSource === 'custom',
+        then: (schema: any) => (schema as Yup.ArraySchema<any, any, any, any>).min(1, 'Add at least one option'),
+        otherwise: (schema) => schema.notRequired(),
+      }),
+    // MEDIA/NOTES flags (kept for completeness)
+    mediaSource: Yup.string().oneOf(['gallery', 'camera', 'both']).optional(),
+    datatypesRequired: Yup.boolean(),
+    mediaRequired: Yup.boolean(),
+    optionChoiceRequired: Yup.boolean(),
+    notesRequired: Yup.boolean(),
+    required: Yup.boolean(),
+    showInSummary: Yup.boolean(),
+  });
 
 const createChipViewValidationSchema = (existingLabels: string[], currentLabel?: string) =>
   Yup.object({
@@ -536,13 +517,15 @@ const FieldForm = ({
   initialValues, 
   onSubmit, 
   onCancel,
-  selectedFormConfiguration
+  selectedFormConfiguration,
+  existingFieldNames,
 }: {
   isEdit: boolean;
   initialValues: any;
   onSubmit: (field: FormField) => void;
   onCancel: () => void;
   selectedFormConfiguration?: FormConfiguration;
+  existingFieldNames: string[];
 }) => {
   const [isDataTypesExpanded, setIsDataTypesExpanded] = useState(true);
   const [isMediaExpanded, setIsMediaExpanded] = useState(true);
@@ -557,7 +540,7 @@ const FieldForm = ({
   return (
     <Formik
       initialValues={initialValues}
-      validationSchema={fieldValidationSchema}
+      validationSchema={createFieldValidationSchema(existingFieldNames, isEdit ? initialValues?.label : undefined)}
       validateOnMount
       enableReinitialize={true}
       onSubmit={(values) => {
@@ -1184,18 +1167,7 @@ export const TemplateFieldsMulti = ({
     setAllFormConfigurations(formConfigurations || []);
   }, [formConfigurations]);
   
-  const [isEditDataTypesExpanded, setIsEditDataTypesExpanded] = useState(true);
-  const [isDataTypesExpanded, setIsDataTypesExpanded] = useState(true);
-  const [isEditMediaExpanded, setIsEditMediaExpanded] = useState(true);
-  const [isMediaExpanded, setIsMediaExpanded] = useState(true);
-  const [isEditOptionChoiceExpanded, setIsEditOptionChoiceExpanded] = useState(true);
-  const [isOptionChoiceExpanded, setIsOptionChoiceExpanded] = useState(true);
   const { showSnackbar } = useUI();
-
-  // Helper function to check if a field is required based on its type
-  const isFieldRequired = (field: FormField, fieldType: string) => {
-    return field.inputConfigs.some(config => config.requirementLevel === 'REQUIRED');
-  };
 
   // Helper function to get the display label for Data Type field
   const getDataTypeLabel = (field: FormField) => {
@@ -1266,19 +1238,6 @@ export const TemplateFieldsMulti = ({
     optionChoiceRequired: false,
     notesRequired: false,
   });
-  const [newDropdownOption, setNewDropdownOption] = useState('');
-  const [editDropdownOption, setEditDropdownOption] = useState('');
-  const [newOptionChoiceOption, setNewOptionChoiceOption] = useState('');
-  const [editOptionChoiceOption, setEditOptionChoiceOption] = useState('');
-  const [editingOptionChoiceOptionIndex, setEditingOptionChoiceOptionIndex] = useState<number | null>(null);
-  const [editingOptionChoiceOptionValue, setEditingOptionChoiceOptionValue] = useState('');
-  const [selectedOptionChoiceOptionForMenu, setSelectedOptionChoiceOptionForMenu] = useState<{
-    index: number;
-    isEdit: boolean;
-  } | null>(null);
-  const [optionChoiceOptionMenuAnchor, setOptionChoiceOptionMenuAnchor] = useState<null | HTMLElement>(null);
-  const [draggedOptionChoiceOptionIndex, setDraggedOptionChoiceOptionIndex] = useState<number | null>(null);
-  const [dragOverOptionChoiceOptionIndex, setDragOverOptionChoiceOptionIndex] = useState<number | null>(null);
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editSectionName, setEditSectionName] = useState('');
   const [editSectionRepeatable, setEditSectionRepeatable] = useState(false);
@@ -1287,15 +1246,6 @@ export const TemplateFieldsMulti = ({
   const [selectedSectionForMenu, setSelectedSectionForMenu] = useState<string | null>(null);
   const [fieldMenuAnchor, setFieldMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedFieldForMenu, setSelectedFieldForMenu] = useState<string | null>(null);
-  const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
-  const [selectedDropdownOptionForMenu, setSelectedDropdownOptionForMenu] = useState<{
-    index: number;
-    isEdit: boolean;
-  } | null>(null);
-  const [editingDropdownOptionIndex, setEditingDropdownOptionIndex] = useState<number | null>(null);
-  const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState('');
-  const [draggedDropdownOptionIndex, setDraggedDropdownOptionIndex] = useState<number | null>(null);
-  const [dragOverDropdownOptionIndex, setDragOverDropdownOptionIndex] = useState<number | null>(null);
   const [openTooltipSectionId, setOpenTooltipSectionId] = useState<string | null>(null);
   const [openTooltipRightPanelId, setOpenTooltipRightPanelId] = useState<string | null>(null);
   const [openTooltipFieldId, setOpenTooltipFieldId] = useState<string | null>(null);
@@ -1305,7 +1255,6 @@ export const TemplateFieldsMulti = ({
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [editingChip, setEditingChip] = useState<any>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [nextChipId, setNextChipId] = useState(4);
   const [editingChipId, setEditingChipId] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [sectionDeleteConfirmOpen, setSectionDeleteConfirmOpen] = useState(false);
@@ -1319,12 +1268,7 @@ export const TemplateFieldsMulti = ({
   const [formConfigFetchError, setFormConfigFetchError] = useState<string | null>(null);
   const [hasEmptySections, setHasEmptySections] = useState<boolean>(false);
 
-  // Additional state variables from additionalFields.tsx
-  const [searchValue, setSearchValue] = useState<string>('');
-  const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(false);
-  const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(false);
   const [selectedChipView, setSelectedChipView] = useState<string>('default');
-  const [editingFieldIdForDrawer, setEditingFieldIdForDrawer] = useState<number | null>(null);
 
   // Check sections length on mount and when sections change
   useEffect(() => {
@@ -1356,162 +1300,6 @@ export const TemplateFieldsMulti = ({
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
   const [dragOverFieldId, setDragOverFieldId] = useState<string | null>(null);
 
-  const handleAddDropdownOption = (isEdit: boolean = false) => {
-    const option = isEdit ? editDropdownOption : newDropdownOption;
-    if (option.trim()) {
-      if (isEdit) {
-        setEditCustomField({
-          ...editCustomField,
-          dropdownOptions: [...editCustomField.dropdownOptions, option.trim()],
-        });
-        setEditDropdownOption('');
-      } else {
-        setNewField({
-          ...newField,
-          dropdownOptions: [...newField.dropdownOptions, option.trim()],
-        });
-        setNewDropdownOption('');
-      }
-    }
-  };
-
-  const handleAddOptionChoiceOption = (isEdit: boolean = false) => {
-    const option = isEdit ? editOptionChoiceOption : newOptionChoiceOption;
-    if (option.trim()) {
-      if (isEdit) {
-        setEditCustomField({
-          ...editCustomField,
-          optionChoiceOptions: [...editCustomField.optionChoiceOptions, option.trim()],
-        });
-        setEditOptionChoiceOption('');
-      } else {
-        setNewField({
-          ...newField,
-          optionChoiceOptions: [...newField.optionChoiceOptions, option.trim()],
-        });
-        setNewOptionChoiceOption('');
-      }
-    }
-  };
-
-  const handleRemoveDropdownOption = (index: number, isEdit: boolean = false) => {
-    if (isEdit) {
-      setEditCustomField({
-        ...editCustomField,
-        dropdownOptions: editCustomField.dropdownOptions.filter((_, i) => i !== index),
-      });
-    } else {
-      setNewField({
-        ...newField,
-        dropdownOptions: newField.dropdownOptions.filter((_, i) => i !== index),
-      });
-    }
-  };
-
-  const handleRemoveOptionChoiceOption = (index: number, isEdit: boolean = false) => {
-    if (isEdit) {
-      setEditCustomField({
-        ...editCustomField,
-        optionChoiceOptions: editCustomField.optionChoiceOptions.filter((_, i) => i !== index),
-      });
-    } else {
-      setNewField({
-        ...newField,
-        optionChoiceOptions: newField.optionChoiceOptions.filter((_, i) => i !== index),
-      });
-    }
-  };
-
-  const handleOptionChoiceOptionMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number, isEdit: boolean) => {
-    setSelectedOptionChoiceOptionForMenu({ index, isEdit });
-    setOptionChoiceOptionMenuAnchor(event.currentTarget);
-  };
-
-  const handleOptionChoiceOptionMenuClose = () => {
-    setOptionChoiceOptionMenuAnchor(null);
-    setSelectedOptionChoiceOptionForMenu(null);
-  };
-
-  const handleEditOptionChoiceOption = () => {
-    if (selectedOptionChoiceOptionForMenu) {
-      const { index, isEdit } = selectedOptionChoiceOptionForMenu;
-      const currentOptions = isEdit ? editCustomField.optionChoiceOptions : newField.optionChoiceOptions;
-      setEditingOptionChoiceOptionIndex(index);
-      setEditingOptionChoiceOptionValue(currentOptions[index]);
-    }
-    handleOptionChoiceOptionMenuClose();
-  };
-
-  const handleUpdateOptionChoiceOption = () => {
-    if (editingOptionChoiceOptionIndex !== null) {
-      const isEdit = openEditField;
-      const index = editingOptionChoiceOptionIndex;
-
-      if (isEdit) {
-        const updatedOptions = [...editCustomField.optionChoiceOptions];
-        updatedOptions[index] = editingOptionChoiceOptionValue;
-        setEditCustomField({ ...editCustomField, optionChoiceOptions: updatedOptions });
-      } else {
-        const updatedOptions = [...newField.optionChoiceOptions];
-        updatedOptions[index] = editingOptionChoiceOptionValue;
-        setNewField({ ...newField, optionChoiceOptions: updatedOptions });
-      }
-      setEditingOptionChoiceOptionIndex(null);
-      setEditingOptionChoiceOptionValue('');
-    }
-  };
-
-  const handleCancelEditOptionChoiceOption = () => {
-    setEditingOptionChoiceOptionIndex(null);
-    setEditingOptionChoiceOptionValue('');
-  };
-
-  const handleOptionChoiceOptionDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedOptionChoiceOptionIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const handleOptionChoiceOptionDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    setDragOverOptionChoiceOptionIndex(index);
-  };
-
-  const handleOptionChoiceOptionDragLeave = () => {
-    setDragOverOptionChoiceOptionIndex(null);
-  };
-
-  const handleOptionChoiceOptionDrop = (e: React.DragEvent, targetIndex: number) => {
-    e.preventDefault();
-    const draggedIndex = draggedOptionChoiceOptionIndex;
-
-    if (draggedIndex !== null && draggedIndex !== targetIndex) {
-      const isEdit = openEditField;
-      const currentOptions = isEdit ? editCustomField.optionChoiceOptions : newField.optionChoiceOptions;
-
-      if (draggedIndex < currentOptions.length && targetIndex < currentOptions.length) {
-        const newOptions = [...currentOptions];
-        const [draggedOption] = newOptions.splice(draggedIndex, 1);
-        newOptions.splice(targetIndex, 0, draggedOption);
-
-        if (isEdit) {
-          setEditCustomField({ ...editCustomField, optionChoiceOptions: newOptions });
-        } else {
-          setNewField({ ...newField, optionChoiceOptions: newOptions });
-        }
-      }
-    }
-
-    setDraggedOptionChoiceOptionIndex(null);
-    setDragOverOptionChoiceOptionIndex(null);
-  };
-
-  const handleDeleteOptionChoiceOptionFromMenu = () => {
-    if (selectedOptionChoiceOptionForMenu) {
-      const { index, isEdit } = selectedOptionChoiceOptionForMenu;
-      handleRemoveOptionChoiceOption(index, isEdit);
-    }
-    handleOptionChoiceOptionMenuClose();
-  };
 
   const handleAddSection = (values: any) => {
       const newSectionId = uuidv7();
@@ -1624,10 +1412,6 @@ export const TemplateFieldsMulti = ({
         mediaSource: 'gallery',
         optionChoiceSource: 'custom',
       });
-      setNewDropdownOption('');
-      setNewOptionChoiceOption('');
-      setEditingOptionChoiceOptionIndex(null);
-      setEditingOptionChoiceOptionValue('');
       setOpenAddField(false);
   };
 
@@ -1706,10 +1490,6 @@ export const TemplateFieldsMulti = ({
         optionChoiceRequired: false,
         notesRequired: false,
       });
-      setEditDropdownOption('');
-      setEditOptionChoiceOption('');
-      setEditingOptionChoiceOptionIndex(null);
-      setEditingOptionChoiceOptionValue('');
     }
   };
 
@@ -1863,101 +1643,6 @@ export const TemplateFieldsMulti = ({
     handleFieldMenuClose();
   };
 
-  const handleDropdownOptionMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number, isEdit: boolean) => {
-    event.stopPropagation();
-    setDropdownOptionMenuAnchor(event.currentTarget);
-    setSelectedDropdownOptionForMenu({ index, isEdit });
-  };
-
-  const handleDropdownOptionMenuClose = () => {
-    setDropdownOptionMenuAnchor(null);
-    setSelectedDropdownOptionForMenu(null);
-  };
-
-  const handleEditDropdownOption = () => {
-    if (selectedDropdownOptionForMenu) {
-      const { index, isEdit } = selectedDropdownOptionForMenu;
-      const currentOptions = isEdit ? editCustomField.dropdownOptions : newField.dropdownOptions;
-      setEditingDropdownOptionIndex(index);
-      setEditingDropdownOptionValue(currentOptions[index]);
-    }
-    handleDropdownOptionMenuClose();
-  };
-
-  const handleUpdateDropdownOption = () => {
-    if (editingDropdownOptionIndex !== null) {
-      const index = editingDropdownOptionIndex;
-      // Determine if we're in edit mode by checking if we're in the edit field drawer
-      const isEdit = openEditField;
-
-      if (isEdit) {
-        const updatedOptions = [...editCustomField.dropdownOptions];
-        updatedOptions[index] = editingDropdownOptionValue;
-        setEditCustomField({ ...editCustomField, dropdownOptions: updatedOptions });
-      } else {
-        const updatedOptions = [...newField.dropdownOptions];
-        updatedOptions[index] = editingDropdownOptionValue;
-        setNewField({ ...newField, dropdownOptions: updatedOptions });
-      }
-      setEditingDropdownOptionIndex(null);
-      setEditingDropdownOptionValue('');
-    }
-  };
-
-  const handleCancelEditDropdownOption = () => {
-    setEditingDropdownOptionIndex(null);
-    setEditingDropdownOptionValue('');
-  };
-
-  const handleDeleteDropdownOptionFromMenu = () => {
-    if (selectedDropdownOptionForMenu) {
-      const { index, isEdit } = selectedDropdownOptionForMenu;
-      handleRemoveDropdownOption(index, isEdit);
-    }
-    handleDropdownOptionMenuClose();
-  };
-
-  // Drag and drop handlers for dropdown options
-  const handleDropdownOptionDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedDropdownOptionIndex(index);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `dropdown-option-${index}`);
-  };
-
-  const handleDropdownOptionDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverDropdownOptionIndex(index);
-  };
-
-  const handleDropdownOptionDragLeave = () => {
-    setDragOverDropdownOptionIndex(null);
-  };
-
-  const handleDropdownOptionDrop = (e: React.DragEvent, targetIndex: number) => {
-    e.preventDefault();
-    const draggedIndex = draggedDropdownOptionIndex;
-
-    if (draggedIndex !== null && draggedIndex !== targetIndex) {
-      const isEdit = openEditField;
-      const currentOptions = isEdit ? editCustomField.dropdownOptions : newField.dropdownOptions;
-
-      if (draggedIndex < currentOptions.length && targetIndex < currentOptions.length) {
-        const newOptions = [...currentOptions];
-        const [draggedOption] = newOptions.splice(draggedIndex, 1);
-        newOptions.splice(targetIndex, 0, draggedOption);
-
-        if (isEdit) {
-          setEditCustomField({ ...editCustomField, dropdownOptions: newOptions });
-        } else {
-          setNewField({ ...newField, dropdownOptions: newOptions });
-        }
-      }
-    }
-
-    setDraggedDropdownOptionIndex(null);
-    setDragOverDropdownOptionIndex(null);
-  };
 
   // Drag and drop handlers for sections
   const handleSectionDragStart = (e: React.DragEvent, sectionId: string) => {
@@ -2591,55 +2276,6 @@ export const TemplateFieldsMulti = ({
       <Grid container spacing={0} mt={'0 !important'}>
         <Grid xl={12} md={12}>
           <Stack direction='row' spacing={2} alignItems='center'>
-            {/* <Box
-              component="form"
-              sx={{ py: 2 }}
-            >
-              <TextField
-                placeholder="Search"
-                variant="outlined"
-                size="small"
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                sx={{
-                  width: '100%',
-                  borderRadius: '8px',
-                  maxWidth: '300px',
-                  backgroundColor: 'common.white',
-                  '& .MuiInputBase-input': {
-                    py: 1.375,
-                  },
-                  '&.MuiFormControl-root': {
-                    pb: 0,
-                  },
-                }}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <FontAwesomeIcon
-                        icon={faMagnifyingGlass}
-                        color="palette.neutral[500]"
-                      />
-                    </InputAdornment>
-                  ),
-                  endAdornment: searchValue && (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setSearchValue('')}
-                        size="small"
-                        sx={{ p: 0.5 }}
-                      >
-                        <FontAwesomeIcon
-                          icon={faTimes}
-                          color="palette.neutral[500]"
-                          size="sm"
-                        />
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-              />
-            </Box> */}
             <Box
               sx={{
                 mt: '0 !important',
@@ -3459,6 +3095,7 @@ export const TemplateFieldsMulti = ({
                   onSubmit={handleAddField}
                   onCancel={() => setOpenAddField(false)}
                   selectedFormConfiguration={selectedFormConfiguration}
+                  existingFieldNames={currentSection?.fields.filter(f => !f.isDeleted).map(f => f.fieldName) || []}
                 />
 
               </Stack>
@@ -3496,6 +3133,7 @@ export const TemplateFieldsMulti = ({
                   onSubmit={handleUpdateCustomField}
                   onCancel={() => setOpenEditField(false)}
                   selectedFormConfiguration={selectedFormConfiguration}
+                  existingFieldNames={currentSection?.fields.filter(f => !f.isDeleted && f.id !== editingCustomFieldId).map(f => f.fieldName) || []}
                 />
 
               </Stack>
@@ -3559,51 +3197,6 @@ export const TemplateFieldsMulti = ({
         </MenuItem>
       </Menu>
 
-      <Menu
-        anchorEl={dropdownOptionMenuAnchor}
-        open={Boolean(dropdownOptionMenuAnchor)}
-        onClose={handleDropdownOptionMenuClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right',
-        }}
-      >
-        <MenuItem onClick={handleEditDropdownOption}>
-          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
-          Edit Option
-        </MenuItem>
-        <MenuItem onClick={handleDeleteDropdownOptionFromMenu} sx={{ color: 'error.main' }}>
-          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-          Delete Option
-        </MenuItem>
-      </Menu>
-
-      <Menu
-        anchorEl={optionChoiceOptionMenuAnchor}
-        open={Boolean(optionChoiceOptionMenuAnchor)}
-        onClose={handleOptionChoiceOptionMenuClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right',
-        }}
-      >
-        <MenuItem onClick={handleEditOptionChoiceOption}>
-          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
-          Edit Option
-        </MenuItem>
-        <MenuItem onClick={handleDeleteOptionChoiceOptionFromMenu} sx={{ color: 'error.main' }}>
-          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-          Delete Option
-        </MenuItem>
-      </Menu>
 
       {/* Three-dots menu */}
       <Menu
