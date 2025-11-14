@@ -114,15 +114,16 @@ class LocationTypeApi {
    * @param categoryId
    * @param request
    */
-  async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+  async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[] | any): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
+        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
         const dataRequest = {
-          jsonData: { sections: request },
+          jsonData: request,
         };
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/drafts`, apiVersion);
@@ -147,15 +148,16 @@ class LocationTypeApi {
    * @param categoryId
    * @param request
    */
-  async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+  async updateConfigurationDraft(draftId: string, categoryId?: string, request?: PublishDraftRequest): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
+        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
         const dataRequest = {
-          jsonData: { sections: request },
+          jsonData: request,
         };
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}`, apiVersion);
@@ -192,76 +194,11 @@ class LocationTypeApi {
         const request = {
           draftId: draftId,
         };
+        debugger;
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/publish`, apiVersion);
 
         const data = await handleApiCall<ConfigurationPublishResponseDTO>(() =>
-          axios.post(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
-  }
-
-  /**
-   * Update draft with comprehensive configuration
-   * PUT /api/v1/location-categories/{categoryId}/drafts/{draftId}
-   * @param {string} categoryId - The location category ID
-   * @param {string} draftId - The draft ID to update
-   * @param {PublishDraftRequest} request - The draft configuration with sections and standalone fields
-   * @returns {Promise<DataConfigurationDraftResponse>}
-   */
-  async updateDraftWithConfiguration(categoryId: string, draftId: string, request: PublishDraftRequest): Promise<DataConfigurationDraftResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Updating draft with configuration...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'location-categories', `${categoryId}/drafts/${draftId}`, apiVersion);
-
-        const data = await handleApiCall<DataConfigurationDraftResponse>(() =>
-          axios.put(apiURL, request, {
-            timeout: parseInt(environmentTimeout),
-            headers: getHeaders(),
-          })
-        );
-
-        resolve(data);
-      } catch (error) {
-        reject(handleApiError(error));
-      }
-    });
-  }
-
-  /**
-   * Publish draft with comprehensive configuration
-   * POST /api/v1/location-categories/{categoryId}/drafts/{draftId}/publish
-   * @param {string} categoryId - The location category ID
-   * @param {string} draftId - The draft ID to publish
-   * @param {PublishDraftRequest} request - The draft configuration with sections and standalone fields
-   * @returns {Promise<PublishDraftResponse>}
-   */
-  async publishDraftWithConfiguration(categoryId: string, draftId: string, request: PublishDraftRequest): Promise<PublishDraftResponse> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        console.log('🔄 Publishing draft with configuration...');
-
-        const environmentPassing = env.api().baseUrl;
-        const environmentTimeout = env.config().timeout;
-        const apiVersion = env.config().apiVersion;
-
-        const apiURL = createMultiOptionAPIString(environmentPassing, 'location-categories', `${categoryId}/drafts/${draftId}/publish`, apiVersion);
-
-        const data = await handleApiCall<PublishDraftResponse>(() =>
           axios.post(apiURL, request, {
             timeout: parseInt(environmentTimeout),
             headers: getHeaders(),

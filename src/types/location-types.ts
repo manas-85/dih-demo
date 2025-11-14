@@ -75,6 +75,7 @@ export class CategoryConfigurationDTO {
   version?: number;
   isDefault?: boolean;
   sections?: Section[];
+  standaloneFields?: Field[];
   draft?: DraftConfiguration;
 }
 
@@ -190,6 +191,8 @@ export class Field {
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
   isSearchable?: boolean;
+  sectionId?: string;
+  isStandalone: boolean;
 }
 
 export class DataType {
@@ -204,6 +207,10 @@ export class DataType {
   minValue?: number;
   maxValue?: number;
   allowedMediaTypes?: string;
+  icon?: string;
+  label?: string;
+  value?: string;
+  description?: string;
   maxFileSizeMB?: number;
 }
 
