@@ -66,15 +66,13 @@ import { uuidv7 } from 'uuidv7';
 
 const fieldTypes = [
   { value: 'alphanumeric', label: 'Alphanumeric', icon: faEdit },
+  { value: 'number', label: 'Whole Number', icon: faInputNumeric },
+  { value: 'dropdown', label: 'Dropdown', icon: faList },
   { value: 'date', label: 'Date', icon: faCalendar },
   { value: 'time', label: 'Time', icon: faClock },
-  { value: 'dropdown', label: 'Dropdown', icon: faList },
-  { value: 'image', label: 'Image', icon: faImage },
-  { value: 'user', label: 'User picker', icon: faUser },
-  { value: 'location', label: 'Location', icon: faMapMarkerAlt },
-  { value: 'number', label: 'Whole Number', icon: faInputNumeric },
-  { value: 'email', label: 'Email', icon: faEnvelope },
-  { value: 'phone', label: 'Phone Number', icon: faMobileScreen },
+  { value: 'document', label: 'Document', icon: faImage },
+  { value: 'media', label: 'Media', icon: faImage },
+  { value: 'notes', label: 'Notes', icon:  faEdit}
 ];
 
 interface FormJiraStyleProps {
@@ -129,6 +127,10 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         return 'PhoneNumber';
       case DataTypeEnum.WholeNumber:
         return 'WholeNumber';
+      case DataTypeEnum.Media:
+        return 'Media';
+      case DataTypeEnum.Notes:
+        return 'Notes';
       default:
         return 'Text';
     }
@@ -159,6 +161,10 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         return DataTypeEnum.PhoneNumber;
       case 'wholenumber':
         return DataTypeEnum.WholeNumber;
+      case 'media':
+        return DataTypeEnum.Media;
+      case 'notes':
+        return DataTypeEnum.Notes;
       default:
         return DataTypeEnum.Text;
     }
@@ -172,8 +178,9 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
     sections: AssetTypeConfigurationSection[],
     fields: AssetTypeConfigurationField[]
   ) => {
-    // Normalize sections: sort by sortOrder
+    // Normalize sections: filter out deleted sections, sort by sortOrder
     const normalizedSections = sections
+      .filter((section) => !section.isDeleted) // Filter out deleted sections
       .map((section) => ({
         ...section,
         id: section.id, // Keep UUID as-is
@@ -181,8 +188,9 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       }))
       .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
 
-    // Normalize fields: normalize sectionId
+    // Normalize fields: filter out deleted fields, normalize sectionId
     const normalizedFields = fields
+      .filter((field) => !field.isDeleted) // Filter out deleted fields
       .map((field) => ({
         ...field,
         id: field.id, // Keep UUID as-is
@@ -193,6 +201,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
               ...field.dropdownGroup,
               id: field.dropdownGroup.id || null,
               values: (field.dropdownGroup.values || [])
+                .filter((val) => !val.isDeleted) // Filter out deleted dropdown values
                 .map((val) => ({
                   ...val,
                   id: val.id || null,
@@ -463,7 +472,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
           isActive: field.isActive,
           showInSummary: field.showInSummary,
           sortOrder: fieldIndex, // Normalize to sequential whole numbers
-          isDeleted: false,
+          isDeleted: field.isDeleted || false,
         }));
 
         return {
@@ -474,7 +483,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
           description: section.description || null,
           sortOrder: section.sortOrder !== undefined ? section.sortOrder : index,
           isActive: section.isActive,
-          isDeleted: false,
+          isDeleted: section.isDeleted || false,
           fields: apiFields,
         };
       });
@@ -503,8 +512,10 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                 id: val.id || null, // Preserve existing ID or null for new values
                 value: val.value,
                 displayText: val.displayText,
-                sortOrder: val.sortOrder,
-              })) || [],
+                sortOrder: val.sortOrder, 
+                isDeleted: val.isDeleted || false,
+                })) || [],
+              isDeleted: field.dropdownGroup?.isDeleted || false,
             }
           : null,
         isRequired: field.isRequired,
@@ -516,6 +527,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         maxDropdownSelections: field.maxDropdownSelections || null,
         defaultFieldId: field.defaultFieldId || null,
         sectionId: null, // Unassigned fields should have null sectionId
+        isDeleted: field.isDeleted || false,
       }));
 
       const request: UpdateAssetTypeConfigurationRequest = {
@@ -524,14 +536,22 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       };
 
       await assetTypeConfigurationApi.updateAssetTypeConfiguration(assetTypeId, request);
-      
+
       // Re-fetch configuration after successful save
       // This will also update the initial state refs inside fetchConfiguration
       await fetchConfiguration(false); // Don't show loading spinner on refetch
       showSnackbar('success', 'Configuration saved successfully.');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving asset type configuration:', error);
-      showSnackbar('error', 'Failed to save configuration');
+
+      // Check if it's a 409 conflict error and display the backend message
+      if (error?.status === 409) {
+        // Extract error message from nested error object or use fallback
+        const errorMessage = error?.error?.error || error?.error || error?.message || 'Configuration conflict occurred';
+        showSnackbar('error', errorMessage);
+      } else {
+        showSnackbar('error', 'Failed to save configuration');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -779,6 +799,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         displayName: newField.label,
         fieldAlias: newField.label,
         dataTypeId: dataTypeId,
+        isDeleted: false,
         dropdownGroup: newField.type === 'dropdown' && newField.dropdownOptions.length > 0
           ? {
               id: null,
@@ -789,7 +810,9 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                 value: opt,
                 displayText: opt,
                 sortOrder: idx,
+                isDeleted: false,
               })),
+              isDeleted: false,
             }
           : null,
         isRequired: newField.required,
@@ -1133,6 +1156,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         isDefault: false,
         isSystemDefined: false,
         fields: [],
+        isDeleted: false,
         isNew: true, // Mark as new
       };
 
@@ -1189,26 +1213,59 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
   };
 
   const handleDeleteSection = (sectionId: string) => {
-    // Move all fields from the deleted section back to unassigned (null sectionId)
-    setFields((prevFields) =>
-      prevFields.map((field) => {
-        if (field.sectionId === sectionId) {
-          return {
-            ...field,
-            sectionId: null, // Unassign from section
-          };
-        }
-        return field;
-      })
-    );
+    // Check if this is a new section (not yet saved to backend)
+    const sectionToDelete = sections.find((s) => s.id === sectionId);
+    const isNewSection = (sectionToDelete as any)?.isNew;
 
-    // Remove the section
-    setSections(sections.filter((s) => s.id !== sectionId));
+    if (isNewSection) {
+      // If it's a new section (never saved), remove it completely
+      setSections(sections.filter((s) => s.id !== sectionId));
 
-    // Update itemOrder to remove the deleted section
-    setItemOrder((prevOrder) =>
-      prevOrder.filter((item) => !(item.type === 'section' && item.id === sectionId))
-    );
+      // Move all fields from the deleted section back to unassigned (null sectionId)
+      setFields((prevFields) =>
+        prevFields.map((field) => {
+          if (field.sectionId === sectionId) {
+            return {
+              ...field,
+              sectionId: null, // Unassign from section
+            };
+          }
+          return field;
+        })
+      );
+
+      // Update itemOrder to remove the deleted section
+      setItemOrder((prevOrder) =>
+        prevOrder.filter((item) => !(item.type === 'section' && item.id === sectionId))
+      );
+    } else {
+      // If it's an existing section, mark it as deleted
+      setSections((prevSections) =>
+        prevSections.map((section) =>
+          section.id === sectionId
+            ? { ...section, isDeleted: true }
+            : section
+        )
+      );
+
+      // Mark all fields in this section as deleted too
+      setFields((prevFields) =>
+        prevFields.map((field) => {
+          if (field.sectionId === sectionId) {
+            return {
+              ...field,
+              isDeleted: true,
+            };
+          }
+          return field;
+        })
+      );
+
+      // Update itemOrder to remove the deleted section from UI
+      setItemOrder((prevOrder) =>
+        prevOrder.filter((item) => !(item.type === 'section' && item.id === sectionId))
+      );
+    }
 
     if (selectedSection === sectionId) {
       setSelectedSection(sections.length > 1 ? sections[0]?.id || null : null);
@@ -1430,7 +1487,8 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
               fieldName: editCustomField.label,
               displayName: editCustomField.label,
               fieldAlias: editCustomField.label,
-              isRequired: !!editCustomField.required,
+              isRequired: !!editCustomField.required, 
+              isDeleted: false,
               showInSummary: !!editCustomField.showInSummary,
               dataTypeId: getDataTypeId(editCustomField.type),
               dropdownGroup: editCustomField.type === 'dropdown' && editCustomField.dropdownOptions.length > 0
@@ -1449,8 +1507,10 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                         value: opt,
                         displayText: opt,
                         sortOrder: idx,
+                        isDeleted: false,
                       };
                     }),
+                    isDeleted: false,
                   }
                 : f.dropdownGroup,
             }
@@ -1504,7 +1564,22 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
   const handleDeleteFieldFromMenu = () => {
     if (selectedField) {
-      setFields(fields.filter((f) => f.id !== selectedField.id));
+      // Check if this is a new field (not yet saved to backend)
+      const isNewField = (selectedField as any)?.isNew;
+
+      if (isNewField) {
+        // If it's a new field (never saved), remove it completely
+        setFields(fields.filter((f) => f.id !== selectedField.id));
+      } else {
+        // If it's an existing field, mark it as deleted
+        setFields((prevFields) =>
+          prevFields.map((field) =>
+            field.id === selectedField.id
+              ? { ...field, isDeleted: true }
+              : field
+          )
+        );
+      }
       // showSnackbar('success', 'Field deleted successfully');
     }
     handleFieldMenuClose();
@@ -1892,7 +1967,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                         </Stack>
                       </Card>
                     )}
-                    {sections.map((section, sectionIndex) => (
+                    {sections.filter((section) => !section.isDeleted).map((section, sectionIndex) => (
                       <div key={section.id}>
                         {editingSectionId === section.id ? (
                           <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
@@ -2120,7 +2195,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                           >
                             {fields
                               .filter(
-                                (field) => field.sectionId === section.id
+                                (field) => field.sectionId === section.id && !field.isDeleted
                               )
                               .sort((a, b) => {
                                 // Sort by sortOrder property
@@ -2696,7 +2771,8 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                           .filter(
                             (field) =>
                               field.displayName.toLowerCase().includes(searchValue.toLowerCase()) &&
-                              (!field.sectionId || field.sectionId === '' || field.sectionId === null)
+                              (!field.sectionId || field.sectionId === '' || field.sectionId === null) &&
+                              !field.isDeleted
                           )
                           .map((field, index) => {
                             const fieldTypeName = getFieldTypeName(field.dataTypeId);

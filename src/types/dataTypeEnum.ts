@@ -92,7 +92,18 @@ export enum DataTypeEnum
  
     /// </summary>
  
-    WholeNumber = 9
+    WholeNumber = 9,
+
+    /// <summary>
+    /// Media upload (image/video/audio) with configurable allowed types
+    /// </summary>
+    Media = 10,
+    
+
+    /// <summary>
+    /// Multi-line text input (max 500 chars)
+    /// </summary>
+    Notes = 11
  
 }
  
