@@ -122,7 +122,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         position: 'sticky',
         top: enableNotification ? 60 : 0,
         left: {
-          lg: isAipage ? 0 : isAugmentAi ? `${systemSidebarWidth + augmentAiSidebarWidth}px` : open ? `${systemSidebarWidth}px` : 60,
+          lg: isAipage ? 0 : isAugmentAi ? `${systemSidebarWidth + augmentAiSidebarWidth}px` : open ? `${systemSidebarWidth}px` : 64,
         },
         width: {
           lg: isAipage
