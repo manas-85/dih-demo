@@ -26,6 +26,8 @@ import {
   ListItemText,
   SvgIcon,
   Collapse,
+  Menu,
+  MenuItem,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -41,8 +43,21 @@ import {
   faComment,
   faXmark,
   faPenToSquare,
+  faGear,
+  faStar,
+  faMessage,
 } from '@fortawesome/pro-regular-svg-icons';
-import { faListCheck, faLocationDot, faFile, faFilter, faArrowRightToBracket, faWaveformLines, faChevronDown } from '@fortawesome/pro-light-svg-icons';
+import {
+  faListCheck,
+  faLocationDot,
+  faFile,
+  faFilter,
+  faArrowRightToBracket,
+  faWaveformLines,
+  faChevronDown,
+  faCircleNodes,
+  faAnglesUpDown,
+} from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
 import { useTheme } from '@mui/material/styles';
@@ -72,6 +87,35 @@ const Page = () => {
     { key: 'overdue', label: 'Overdue', icon: faFile },
     { key: 'tickets', label: 'Tickets Status', icon: faFilter },
   ] as const;
+
+  const carouselTexts = ['Your Intelligence', 'Your Advantage', 'Your Enterprise'];
+
+  const aiAgents = [
+    {
+      name: 'Outage Intelligence',
+      icon: faGear,
+      iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
+    },
+    {
+      name: 'Lease Intelligence',
+      icon: faCircleNodes,
+      iconColor: '#3b82f6',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+    },
+    {
+      name: 'SOP Assistant',
+      icon: faStar,
+      iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
+    },
+    {
+      name: 'Bot GPT 5.0',
+      icon: faMessage,
+      iconColor: '#3b82f6',
+      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+    },
+  ];
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
   const [submittedQuery, setSubmittedQuery] = useState<string>('');
@@ -109,33 +153,147 @@ const Page = () => {
   const [showQuestionMore, setShowQuestionMore] = useState<boolean>(false);
   const [questionHasMultipleLines, setQuestionHasMultipleLines] = useState<boolean>(false);
   const questionTextRef = useRef<HTMLDivElement | null>(null);
+  const carouselTrackRef = useRef<HTMLDivElement | null>(null);
+  const [carouselIndex, setCarouselIndex] = useState<number>(0);
+  const [toggleOption, setToggleOption] = useState<string>('Insight');
+  const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const menuOpen = Boolean(menuAnchorEl);
+  const [augmentMenuAnchorEl, setAugmentMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const augmentMenuOpen = Boolean(augmentMenuAnchorEl);
+  const [selectedAugmentOption, setSelectedAugmentOption] = useState<string>('Augment: Insight');
 
   /* Start Search Dialog */
   const [searchQuery, setSearchQuery] = useState('');
-  const chatHistory = [
+
+  type ChatItem = {
+    title: string;
+    description: string;
+    date: Date;
+  };
+
+  type ChatHistorySection = {
+    period: string;
+    chats: ChatItem[];
+  };
+
+  const chatHistory: ChatHistorySection[] = [
     {
       period: 'Previous 30 Days',
-      chats: ['Profile'],
+      chats: [
+        {
+          title: 'Profile',
+          description: "Here's a shorter, conversational version — perfect for saying during your meeting with Mike...",
+          date: new Date('2024-10-30'),
+        },
+      ],
     },
     {
       period: 'August',
-      chats: ['Fieldforce', 'Business proposals', '@&A', 'Message and Email Style', 'Social Media'],
+      chats: [
+        {
+          title: 'Fieldforce',
+          description: "Excellent — you're in a classic migration scenario, moving Angular frontend to React while retainin...",
+          date: new Date('2024-08-15'),
+        },
+        {
+          title: 'Business proposals',
+          description: 'Got it ✅ Thanks for sharing the structure. Below is a full draft proposal for Energia Oils Solution...',
+          date: new Date('2024-08-20'),
+        },
+        {
+          title: '@&A',
+          description: '...pull UI/UX design inspiration and references from multiple sources (Dribbble, Behance, Mobbin, et...',
+          date: new Date('2024-08-10'),
+        },
+        {
+          title: 'Message and Email Style',
+          description: 'appriciate irfan shan on his career and look forward to see him grow, here is the caption of his video p...',
+          date: new Date('2024-08-05'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-08-01'),
+        },
+      ],
     },
     {
       period: 'July',
-      chats: ['Social Media', 'Social Media', 'Social Media', 'Social Media', 'Social Media'],
+      chats: [
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-07-25'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-07-20'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-07-15'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-07-10'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-07-05'),
+        },
+      ],
     },
     {
       period: 'June',
-      chats: ['Social Media', 'Social Media', 'Social Media', 'Social Media', 'Social Media'],
+      chats: [
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-06-25'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-06-20'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-06-15'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-06-10'),
+        },
+        {
+          title: 'Social Media',
+          description: 'Social media content and strategy discussions...',
+          date: new Date('2024-06-05'),
+        },
+      ],
     },
   ];
+
+  // Format date to "DD MMM" format (e.g., "30 Oct")
+  const formatDate = (date: Date): string => {
+    const day = date.getDate();
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = monthNames[date.getMonth()];
+    return `${day} ${month}`;
+  };
 
   // Filter chat history based on search query
   const filteredChatHistory = searchQuery.trim()
     ? chatHistory
         .map(section => {
-          const filteredChats = section.chats.filter(chat => chat.toLowerCase().includes(searchQuery.toLowerCase()));
+          const filteredChats = section.chats.filter(
+            chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()) || chat.description.toLowerCase().includes(searchQuery.toLowerCase())
+          );
           return {
             ...section,
             chats: filteredChats,
@@ -247,6 +405,57 @@ const Page = () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [showSuggestions]);
+
+  // Text carousel animation
+  useEffect(() => {
+    const holdTime = 3000; // 3 seconds
+    const animationDuration = 800; // 0.8 seconds
+
+    const moveCarousel = () => {
+      if (!carouselTrackRef.current) return;
+
+      setCarouselIndex(prevIndex => {
+        const nextIndex = prevIndex + 1;
+
+        // Reset to start after showing all items
+        if (nextIndex >= carouselTexts.length) {
+          setTimeout(() => {
+            if (carouselTrackRef.current) {
+              carouselTrackRef.current.style.transition = 'none';
+              carouselTrackRef.current.style.transform = 'translateY(0)';
+
+              // Re-enable transition after reset
+              setTimeout(() => {
+                if (carouselTrackRef.current) {
+                  carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+                }
+              }, 50);
+            }
+          }, animationDuration);
+          return 0;
+        }
+
+        return nextIndex;
+      });
+    };
+
+    const interval = setInterval(moveCarousel, holdTime);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Update carousel transform when index changes
+  useEffect(() => {
+    if (!carouselTrackRef.current) return;
+    const itemHeight = 60; // Height of each text item (matches Box height)
+    const animationDuration = 600; // 0.6 seconds
+
+    // Ensure transition is set
+    if (!carouselTrackRef.current.style.transition || carouselTrackRef.current.style.transition === 'none') {
+      carouselTrackRef.current.style.transition = `transform ${animationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+    }
+
+    carouselTrackRef.current.style.transform = `translateY(-${carouselIndex * itemHeight}px)`;
+  }, [carouselIndex]);
 
   // Measure bottom input box height
   useEffect(() => {
@@ -549,6 +758,41 @@ const Page = () => {
     }
   };
 
+  // Menu handlers
+  const handleMenuClick = (event: React.MouseEvent<HTMLElement>) => {
+    setMenuAnchorEl(event.currentTarget);
+  };
+
+  const handleMenuClose = () => {
+    setMenuAnchorEl(null);
+  };
+
+  const handleMenuItemClick = (option: string) => {
+    handleMenuClose();
+    // Handle menu item selection here
+    console.log('Selected:', option);
+  };
+
+  // Augment menu handlers
+  const handleAugmentMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    console.log('Augment menu button clicked', event.currentTarget);
+    setAugmentMenuAnchorEl(event.currentTarget);
+  };
+
+  const handleAugmentMenuClose = () => {
+    console.log('Closing augment menu');
+    setAugmentMenuAnchorEl(null);
+  };
+
+  const handleAugmentMenuItemClick = (option: string) => {
+    setSelectedAugmentOption(option);
+    handleAugmentMenuClose();
+    // Handle menu item selection here
+    console.log('Selected:', option);
+  };
+
   const { getRootProps, getInputProps } = useDropzone({
     onDrop: acceptedFiles => {
       setFiles(acceptedFiles);
@@ -562,22 +806,115 @@ const Page = () => {
       setComponent(
         <NavInfo
           title={
-            <IconButton
-              onClick={handleSidebarToggle}
-              sx={{
-                color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
-                // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
-              }}
-              size='small'
-            >
-              <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
-            </IconButton>
+            <Stack direction='row' alignItems='center' gap={1} justifyContent='space-between'>
+              <IconButton
+                onClick={handleSidebarToggle}
+                sx={{
+                  color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
+                  // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
+                }}
+                size='small'
+              >
+                <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
+              </IconButton>
+              {viewMode === 'results' && (
+                <>
+                  <Button
+                    type='button'
+                    onClick={handleAugmentMenuClick}
+                    endIcon={
+                      <SvgIcon sx={{ fontSize: '14px !important', color: 'text.secondary' }}>
+                        <FontAwesomeIcon icon={faAnglesUpDown} />
+                      </SvgIcon>
+                    }
+                    variant='text'
+                    color='inherit'
+                    sx={{
+                      fontSize: '16px',
+                      fontWeight: 400,
+                      padding: '4px 8px',
+                      color: theme.palette.mode === 'dark' ? 'common.white' : 'grey.800',
+                    }}
+                  >
+                    {selectedAugmentOption}
+                  </Button>
+                  <Menu
+                    anchorEl={augmentMenuAnchorEl}
+                    open={augmentMenuOpen}
+                    onClose={handleAugmentMenuClose}
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'left',
+                    }}
+                    transformOrigin={{
+                      vertical: 'top',
+                      horizontal: 'left',
+                    }}
+                  >
+                    <MenuItem onClick={() => handleAugmentMenuItemClick('Augment: Hub')}>Augment Hub</MenuItem>
+                    <MenuItem onClick={() => handleAugmentMenuItemClick('Assets Detection')}>Assets Detection</MenuItem>
+                    <MenuItem onClick={() => handleAugmentMenuItemClick('Safety Detection')}>Safety Detection</MenuItem>
+                  </Menu>
+                </>
+              )}
+              {viewMode !== 'results' && bannerVisible && (
+                <Paper
+                  sx={{
+                    position: 'absolute',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                    borderRadius: '8px',
+                    px: 2,
+                    py: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    maxWidth: '600px',
+                  }}
+                >
+                  <Stack direction='row' alignItems='center' spacing={2}>
+                    <Chip
+                      label='NEW'
+                      size='small'
+                      sx={{
+                        height: '22px',
+                        fontSize: '14px',
+                        fontWeight: 400,
+                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'transparent',
+                        color: theme.palette.mode === 'dark' ? 'common.white' : '#3490DC',
+                        border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#3490DC'}`,
+                        borderRadius: '6px',
+                      }}
+                    />
+                    <Typography
+                      variant='body2'
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? 'info.light' : '#4664F0',
+                        fontSize: '16px',
+                      }}
+                    >
+                      Generate Video Explanations. Click to learn more.
+                    </Typography>
+                  </Stack>
+                  <IconButton size='small' onClick={() => setBannerVisible(false)} sx={{ ml: 'auto' }}>
+                    <FontAwesomeIcon
+                      icon={faXmark}
+                      style={{
+                        fontSize: '14px',
+                        color: theme.palette.mode === 'dark' ? theme.palette.info.light : theme.palette.grey[600],
+                      }}
+                    />
+                  </IconButton>
+                </Paper>
+              )}
+            </Stack>
           }
           showProjectInfo={false}
         />
       );
     }
-  }, [isMounted, setComponent, sidebarExpanded, theme]);
+  }, [isMounted, setComponent, sidebarExpanded, theme, bannerVisible, viewMode, augmentMenuAnchorEl, selectedAugmentOption]);
 
   return (
     <>
@@ -603,9 +940,9 @@ const Page = () => {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: viewMode === 'results' ? 'flex-start' : 'center',
-            gap: 4,
-            px: 3,
-            py: 2,
+            gap: 3,
+            px: 0,
+            py: 0,
           }}
           {...getRootProps()}
         >
@@ -614,16 +951,150 @@ const Page = () => {
           {viewMode === 'prompt' ? (
             <>
               {/* Main Prompt */}
-              <Typography
-                variant='h4'
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'text.primary' : '#333',
-                  fontWeight: 500,
-                  mb: 2,
-                }}
+              <Stack direction='row' justifyContent='space-between' alignItems='center' gap={1}>
+                <Box>
+                  <img
+                    src='/assets/augment-logo/Vector-black.svg'
+                    alt='Augment Logo'
+                    style={{
+                      height: '36px',
+                      width: 'auto',
+                      filter: theme.palette.mode === 'dark' ? 'brightness(0) invert(1)' : 'none',
+                    }}
+                  />
+                </Box>
+                <Box
+                  sx={{
+                    height: '60px',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    mb: 1.5,
+                  }}
+                >
+                  <Box
+                    ref={carouselTrackRef}
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
+                    }}
+                  >
+                    {carouselTexts.map((text, index) => (
+                      <Box
+                        key={index}
+                        sx={{
+                          height: '60px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Typography
+                          variant='h4'
+                          sx={{
+                            color: theme.palette.mode === 'dark' ? 'text.primary' : '#333',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {text}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              </Stack>
+
+              {/* Toggle Buttons */}
+              <Stack
+                direction='row'
+                justifyContent='flex-start'
+                alignItems='center'
+                // sx={{ mb: 2 }}
               >
-                What are you working on?
-              </Typography>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    gap: 3,
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <Button
+                    onClick={() => setToggleOption('Insight')}
+                    aria-label='insight'
+                    sx={{
+                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                      border: '1px solid',
+                      borderColor: toggleOption === 'Insight' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
+                      borderRadius: '12px',
+                      borderRight: 'none',
+                      px: 3,
+                      textTransform: 'none',
+                      fontWeight: 500,
+                      fontSize: '0.875rem',
+                      backgroundColor: toggleOption === 'Insight' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                      color: toggleOption === 'Insight' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
+                      '&:hover': {
+                        backgroundColor:
+                          toggleOption === 'Insight' ? '#db2777' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                        borderColor: toggleOption === 'Insight' ? '#db2777' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
+                      },
+                    }}
+                  >
+                    Insight
+                  </Button>
+                  <Button
+                    onClick={() => setToggleOption('Hub')}
+                    aria-label='hub'
+                    sx={{
+                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                      border: '1px solid',
+                      borderRadius: '12px',
+                      borderColor: toggleOption === 'Hub' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
+                      borderLeft: 'none',
+                      borderRight: 'none',
+                      px: 3,
+                      textTransform: 'none',
+                      fontWeight: 500,
+                      fontSize: '0.875rem',
+                      backgroundColor: toggleOption === 'Hub' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                      color: toggleOption === 'Hub' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
+                      '&:hover': {
+                        backgroundColor:
+                          toggleOption === 'Hub' ? '#db2777' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                        borderColor: toggleOption === 'Hub' ? '#db2777' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
+                      },
+                    }}
+                  >
+                    Hub
+                  </Button>
+                  <Button
+                    onClick={() => setToggleOption('Vision')}
+                    aria-label='vision'
+                    sx={{
+                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+                      border: '1px solid',
+                      borderColor: toggleOption === 'Vision' ? '#ec4899' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
+                      borderRadius: '12px',
+                      borderLeft: 'none',
+                      px: 3,
+                      py: 1,
+                      textTransform: 'none',
+                      fontWeight: 500,
+                      fontSize: '0.875rem',
+                      backgroundColor: toggleOption === 'Vision' ? 'primary.main' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                      color: toggleOption === 'Vision' ? '#ffffff' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#666666',
+                      '&:hover': {
+                        backgroundColor:
+                          toggleOption === 'Vision' ? '#db2777' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.04)',
+                        borderColor: toggleOption === 'Vision' ? '#db2777' : theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.23)' : '#e0e0e0',
+                      },
+                    }}
+                  >
+                    Vision
+                  </Button>
+                </Box>
+              </Stack>
 
               {/* Large Input Box */}
               <Box
@@ -637,8 +1108,8 @@ const Page = () => {
                 <Box
                   sx={{
                     width: '100%',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
-                    borderRadius: '36px',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.100',
+                    borderRadius: '18px',
                     border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
                     overflow: 'hidden',
                     position: 'relative',
@@ -741,7 +1212,8 @@ const Page = () => {
                       minRows={1}
                       maxRows={9}
                       sx={{
-                        borderRadius: '0 0 36px 36px',
+                        backgroundColor: 'common.white',
+                        borderRadius: '18px 18px 0 0',
                         py: 2,
                         pb: 8,
                         px: 3,
@@ -753,6 +1225,12 @@ const Page = () => {
                         },
                         '& .MuiOutlinedInput-notchedOutline': {
                           border: 'none',
+                        },
+                        '&:hover': {
+                          backgroundColor: 'common.white',
+                        },
+                        '&.Mui-focused': {
+                          backgroundColor: 'common.white',
                         },
                         '&:hover .MuiOutlinedInput-notchedOutline': {
                           border: 'none',
@@ -829,7 +1307,7 @@ const Page = () => {
 
                   {/* Suggestions - show when typing with expanding animation */}
                   <Collapse in={showSuggestions} timeout={300}>
-                    <Box sx={{ overflow: 'hidden' }}>
+                    <Box sx={{ overflow: 'hidden', backgroundColor: 'common.white' }}>
                       {/* Divider */}
                       <Divider
                         sx={{
@@ -838,7 +1316,7 @@ const Page = () => {
                       />
 
                       {/* Suggestions */}
-                      <Box sx={{ px: 3, py: 2 }}>
+                      <Box sx={{ px: 3, py: 2, backgroundColor: 'common.white' }}>
                         <Stack spacing={1}>
                           {suggestions.map((suggestion, index) => (
                             <Box
@@ -853,8 +1331,9 @@ const Page = () => {
                                 gap: 1,
                                 p: 1,
                                 cursor: 'pointer',
+                                backgroundColor: 'common.white',
                                 '&:hover': {
-                                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'grey.200',
+                                  backgroundColor: 'grey.200',
                                 },
                               }}
                             >
@@ -886,32 +1365,113 @@ const Page = () => {
                 </Box>
               </Box>
 
-              {/* Action Buttons */}
-              <Stack direction='row' gap={2} flexWrap='wrap' justifyContent='center'>
-                {quickActions.map(action => (
-                  <Button
-                    key={action.key}
-                    variant='outlined'
-                    startIcon={<FontAwesomeIcon icon={action.icon} />}
+              {/* AI Agents Section */}
+              <Stack
+                direction='column'
+                gap={3}
+                sx={{
+                  mt: 6,
+                  mb: 4,
+                  width: '100%',
+                  maxWidth: '1200px',
+                  mx: 'auto',
+                }}
+              >
+                {/* Heading */}
+                <Stack direction='column' alignItems='center' gap={1}>
+                  <Typography
+                    variant='body2'
                     sx={{
-                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 92, 61, 0.08)' : 'common.white',
-                      boxShadow: theme.shadows[1],
-                      borderColor: theme.palette.success.main,
-                      color: theme.palette.success.main,
-                      borderRadius: '12px',
-                      px: 2,
-                      py: 1,
-                      textTransform: 'none',
-                      '&:hover': {
-                        boxShadow: theme.shadows[2],
-                        borderColor: theme.palette.success.main,
-                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
-                      },
+                      fontWeight: 600,
+                      fontSize: '16px',
+                      color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                      textAlign: 'center',
                     }}
                   >
-                    {action.label}
-                  </Button>
-                ))}
+                    AI Agents: Purpose-Built for Performance
+                  </Typography>
+                  <Typography
+                    variant='body1'
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : '#666666',
+                      textAlign: 'center',
+                      fontSize: '14px',
+                      maxWidth: '600px',
+                    }}
+                  >
+                    Meet a suite of specialized AI Agents built to simplify complex operations.
+                  </Typography>
+                </Stack>
+
+                {/* AI Agent Cards */}
+                <Stack
+                  direction='row'
+                  gap={2}
+                  flexWrap='wrap'
+                  justifyContent='center'
+                  sx={{
+                    mt: 2,
+                  }}
+                >
+                  {aiAgents.map((agent, index) => (
+                    <Paper
+                      key={agent.name}
+                      elevation={0}
+                      sx={{
+                        px: 2,
+                        py: 1.5,
+                        borderRadius: '20px',
+                        border: '1px solid',
+                        borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#e0e0e0',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                        flex: '1 1 200px',
+                        minWidth: '180px',
+                        maxWidth: '200px',
+                        display: 'flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 2,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        '&:hover': {
+                          boxShadow: theme.shadows[4],
+                          transform: 'translateY(-2px)',
+                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : '#d0d0d0',
+                        },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '12px',
+                          backgroundColor: agent.iconBgColor,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <FontAwesomeIcon
+                          icon={agent.icon}
+                          style={{
+                            fontSize: '20px',
+                            color: agent.iconColor,
+                          }}
+                        />
+                      </Box>
+                      <Typography
+                        variant='body1'
+                        sx={{
+                          fontWeight: 500,
+                          color: theme.palette.mode === 'dark' ? 'text.primary' : '#1a1a1a',
+                        }}
+                      >
+                        {agent.name}
+                      </Typography>
+                    </Paper>
+                  ))}
+                </Stack>
               </Stack>
             </>
           ) : (
@@ -1155,13 +1715,13 @@ const Page = () => {
 
                   <Scrollbar
                     sx={{
-                      maxHeight: `calc(100vh - (116px + ${bottomInputBoxHeight}px))`,
+                      maxHeight: `calc(100vh - (74px + ${bottomInputBoxHeight}px))`,
                       overflowY: 'auto',
                       overflowX: 'hidden',
                     }}
                   >
                     {/* Tab Content */}
-                    <Box>
+                    <Box px={4}>
                       {/* Show history above new question when not hidden */}
                       {!hideHistory &&
                         conversationHistory.map(item => (
@@ -1366,7 +1926,7 @@ const Page = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 cursor: 'pointer',
-                                my: 3,
+                                my: 1,
                                 '&:hover': {
                                   opacity: 0.8,
                                 },
@@ -1391,6 +1951,7 @@ const Page = () => {
                                 }}
                               />
                             </Box>
+                            <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
                             {(item.assistantStepsExpanded ?? false) && (
                               <Box sx={{ mb: 2 }}>
                                 <Assistant skipAnimation={true} />
@@ -1667,7 +2228,7 @@ const Page = () => {
                                         display: 'flex',
                                         alignItems: 'center',
                                         cursor: 'pointer',
-                                        my: 3,
+                                        my: 1,
                                         '&:hover': {
                                           opacity: 0.8,
                                         },
@@ -1692,6 +2253,7 @@ const Page = () => {
                                         }}
                                       />
                                     </Box>
+                                    <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
                                     {assistantStepsExpanded && (
                                       <Box sx={{ mb: 2 }}>
                                         <Assistant skipAnimation={true} />
@@ -1763,13 +2325,12 @@ const Page = () => {
                 <Box
                   ref={bottomInputBoxRef}
                   sx={{
-                    px: 2,
+                    px: 5,
                     position: 'sticky',
                     bottom: 0,
                     width: '100%',
                     display: 'flex',
                     justifyContent: 'center',
-                    pt: 1,
                     pb: 0,
                     zIndex: 10,
                   }}
@@ -1778,6 +2339,7 @@ const Page = () => {
                     sx={{
                       width: '100%',
                       position: 'relative',
+                      bottom: -116,
                     }}
                   >
                     <OutlinedInput
@@ -1883,6 +2445,12 @@ const Page = () => {
                         '& .MuiOutlinedInput-notchedOutline': {
                           border: 'none',
                         },
+                        '&:hover': {
+                          backgroundColor: 'common.white',
+                        },
+                        '&.Mui-focused': {
+                          backgroundColor: 'common.white',
+                        },
                       }}
                       endAdornment={
                         <InputAdornment position='end'>
@@ -1984,6 +2552,7 @@ const Page = () => {
                       <Typography
                         variant='caption'
                         sx={{
+                          fontSize: '12px',
                           mt: 1,
                           textAlign: 'center',
                           color: theme.palette.text.secondary,
@@ -1996,45 +2565,6 @@ const Page = () => {
                 </Box>
               </Stack>
             </>
-          )}
-
-          {/* Bottom Banner */}
-          {viewMode !== 'results' && bannerVisible && (
-            <Paper
-              sx={{
-                position: 'absolute',
-                bottom: 20,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                backgroundColor: theme.palette.mode === 'dark' ? 'info.dark' : '#E3F2FD',
-                borderRadius: '8px',
-                px: 2,
-                py: 1,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                maxWidth: '600px',
-              }}
-            >
-              <Typography
-                variant='body2'
-                sx={{
-                  color: theme.palette.mode === 'dark' ? 'info.light' : '#1976D2',
-                  fontSize: '12px',
-                }}
-              >
-                NEW Generate Video Explanations. Click to learn more.
-              </Typography>
-              <IconButton size='small' onClick={() => setBannerVisible(false)} sx={{ ml: 'auto' }}>
-                <FontAwesomeIcon
-                  icon={faXmark}
-                  style={{
-                    fontSize: '14px',
-                    color: theme.palette.mode === 'dark' ? theme.palette.info.light : '#1976D2',
-                  }}
-                />
-              </IconButton>
-            </Paper>
           )}
         </Stack>
       </Box>
@@ -2089,7 +2619,15 @@ const Page = () => {
                   },
                 }}
               />
-              <IconButton onClick={() => setSearchQuery('')}>
+              <IconButton
+                onClick={() => {
+                  if (searchQuery.trim()) {
+                    setSearchQuery('');
+                  } else {
+                    setSearchDialogOpen(false);
+                  }
+                }}
+              >
                 <SvgIcon sx={{ fontSize: '18px', color: 'text.secondary' }}>
                   <FontAwesomeIcon icon={faXmark} />
                 </SvgIcon>
@@ -2166,34 +2704,80 @@ const Page = () => {
                         >
                           {section.period}
                         </Typography>
-                        {section.chats.map((chat, chatIndex) => (
+                        {section.chats.map((chat: ChatItem, chatIndex: number) => (
                           <ListItem
                             key={chatIndex}
                             button
                             sx={{
                               px: 1,
-                              py: 0.5,
+                              py: searchQuery.trim() ? 1.5 : 0.5,
                               borderRadius: 1,
+                              mb: 0.5,
                               '&:hover': {
                                 backgroundColor: 'action.hover',
                               },
                             }}
                           >
-                            <ListItemIcon sx={{ mr: 1 }}>
+                            <ListItemIcon sx={{ mr: 1, minWidth: 'auto' }}>
                               <SvgIcon sx={{ fontSize: '18px' }}>
                                 <FontAwesomeIcon icon={faComment} />
                               </SvgIcon>
                             </ListItemIcon>
-                            <ListItemText
-                              primary={chat}
-                              primaryTypographyProps={{
-                                variant: 'body1',
-                                sx: {
-                                  color: 'text.primary',
-                                  fontWeight: 400,
-                                },
-                              }}
-                            />
+                            {searchQuery.trim() ? (
+                              <>
+                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                  <Typography
+                                    variant='body1'
+                                    sx={{
+                                      color: 'text.primary',
+                                      fontWeight: 600,
+                                      mb: 0.5,
+                                      fontSize: '14px',
+                                    }}
+                                  >
+                                    {chat.title}
+                                  </Typography>
+                                  <Typography
+                                    variant='body2'
+                                    sx={{
+                                      color: 'text.secondary',
+                                      fontSize: '13px',
+                                      lineHeight: 1.4,
+                                      display: '-webkit-box',
+                                      WebkitLineClamp: 1,
+                                      WebkitBoxOrient: 'vertical',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                    }}
+                                  >
+                                    {chat.description}
+                                  </Typography>
+                                </Box>
+                                <Typography
+                                  variant='caption'
+                                  sx={{
+                                    color: 'text.secondary',
+                                    fontSize: '14px',
+                                    ml: 1,
+                                    whiteSpace: 'nowrap',
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {formatDate(chat.date)}
+                                </Typography>
+                              </>
+                            ) : (
+                              <ListItemText
+                                primary={chat.title}
+                                primaryTypographyProps={{
+                                  variant: 'body1',
+                                  sx: {
+                                    color: 'text.primary',
+                                    fontWeight: 400,
+                                  },
+                                }}
+                              />
+                            )}
                           </ListItem>
                         ))}
                       </Box>

@@ -6,11 +6,28 @@ import MuiDrawer from '@mui/material/Drawer';
 import Stack from '@mui/material/Stack';
 import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPenToSquare, faBars, faMagnifyingGlass, faPlus } from '@fortawesome/pro-regular-svg-icons';
+import {
+  faPenToSquare,
+  faBars,
+  faMagnifyingGlass,
+  faPlus,
+  faEllipsisVertical,
+  faGrid2,
+} from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
-import { IconButton, InputAdornment, OutlinedInput, Typography, Link, Avatar, SvgIcon, MenuItem, Menu } from '@mui/material';
+import {
+  IconButton,
+  InputAdornment,
+  OutlinedInput,
+  Typography,
+  Link,
+  Avatar,
+  SvgIcon,
+  Menu,
+  MenuItem,
+} from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { faEllipsisVertical, faGrid2, faMessageLines } from '@fortawesome/pro-light-svg-icons';
+import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
 
@@ -42,8 +59,14 @@ interface AugmentAiSideNavProps {
 }
 
 const Drawer = styled(MuiDrawer, {
-  shouldForwardProp: prop => prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered',
-})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean }>(({ theme, open, systemNavOpen, systemNavHovered }) => {
+  shouldForwardProp: (prop) =>
+    prop !== 'open' && prop !== 'systemNavOpen' && prop !== 'systemNavHovered',
+})<{ open: boolean; systemNavOpen?: boolean; systemNavHovered?: boolean }>(({
+  theme,
+  open,
+  systemNavOpen,
+  systemNavHovered,
+}) => {
   // System nav is effectively open if openDrawer is true OR hovered is true
   const systemNavEffectiveOpen = systemNavOpen || systemNavHovered;
 
@@ -81,7 +104,11 @@ const recentItems = [
   'Dolor in reprehenderit',
 ];
 
-export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHovered, onToggle }) => {
+export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
+  open,
+  systemNavHovered,
+  onToggle,
+}) => {
   const theme = useTheme();
   const router = useRouter();
   const { openDrawer } = useUI(); // System side-nav state
@@ -102,7 +129,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
   };
 
   // Filter recent items based on search query
-  const filteredRecentItems = recentItems.filter(item => item.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredRecentItems = recentItems.filter((item) =>
+    item.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number) => {
     event.stopPropagation();
@@ -126,14 +155,16 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
       open={open}
       systemNavOpen={openDrawer}
       systemNavHovered={systemNavHovered}
-      variant='permanent'
+      variant="permanent"
       PaperProps={{
         sx: {
           left: systemNavEffectiveOpen ? '280px' : '64px',
           top: 0,
           transition: 'left 0.3s ease-in-out',
           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'common.white',
-          borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'}`,
+          borderRight: `1px solid ${
+            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
+          }`,
           overflow: 'hidden',
           margin: 0,
           padding: 0,
@@ -172,14 +203,14 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
         {/* New Chat Button */}
         {open && (
           <Button
-            variant='text'
-            color='inherit'
+            variant="text"
+            color="inherit"
             onClick={handleNewChatClick}
             startIcon={<FontAwesomeIcon icon={faPenToSquare} />}
             endIcon={
               <IconButton
-                aria-label='add new chat'
-                onClick={e => {
+                aria-label="add new chat"
+                onClick={(e) => {
                   e.stopPropagation();
                   handleNewChatClick();
                 }}
@@ -200,7 +231,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
                   },
                 }}
               >
-                <LiMessageCircleDashed color={theme.palette.grey[500]} width={24} height={24} />
+                <LiMessageCircleDashed
+                  color={theme.palette.grey[500]}
+                  width={24}
+                  height={24}
+                />
               </IconButton>
             }
             sx={{
@@ -275,8 +310,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
             }}
           /> */}
             <Button
-              variant='text'
-              color='inherit'
+              variant="text"
+              color="inherit"
               sx={{
                 justifyContent: 'flex-start',
                 mb: 1,
@@ -286,8 +321,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
               Agents
             </Button>
             <Button
-              variant='text'
-              color='inherit'
+              variant="text"
+              color="inherit"
               onClick={() => {
                 if (typeof window !== 'undefined') {
                   window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
@@ -307,7 +342,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
         {/* Recent Section */}
         {open && (
           <Typography
-            variant='subtitle2'
+            variant="subtitle2"
             sx={{
               color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
               mb: 1.5,
@@ -352,7 +387,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
                       }}
                     >
                       <Typography
-                        variant='body2'
+                        variant="body2"
                         sx={{
                           color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
                           fontSize: '14px',
@@ -364,7 +399,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
                       >
                         {item}
                       </Typography>
-                      <IconButton onClick={e => handleMenuOpen(e, index)} aria-label='more options'>
+                      <IconButton
+                        onClick={(e) => handleMenuOpen(e, index)}
+                        aria-label="more options"
+                      >
                         <SvgIcon sx={{ fontSize: '16px' }}>
                           <FontAwesomeIcon icon={faEllipsisVertical} />
                         </SvgIcon>
@@ -373,7 +411,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
                   ))
                 : searchQuery && (
                     <Typography
-                      variant='body2'
+                      variant="body2"
                       sx={{
                         color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
                         fontSize: '14px',

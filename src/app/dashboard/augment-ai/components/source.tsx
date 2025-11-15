@@ -38,38 +38,6 @@ const sources = [
     module: 'Lease Document',
     project: 'ABC Project',
   },
-  {
-    id: 5,
-    name: 'Moderate fault rate.pdf',
-    description: 'Tag a user, reference a specific question, or add a custom label to your comment',
-    location: 'LT0331',
-    module: 'Lease Document',
-    project: 'ABC Project',
-  },
-  {
-    id: 6,
-    name: 'Moderate fault rate.pdf',
-    description: 'Tag a user, reference a specific question, or add a custom label to your comment',
-    location: 'LT0331',
-    module: 'Lease Document',
-    project: 'ABC Project',
-  },
-  {
-    id: 7,
-    name: 'Moderate fault rate.pdf',
-    description: 'Tag a user, reference a specific question, or add a custom label to your comment',
-    location: 'LT0331',
-    module: 'Lease Document',
-    project: 'ABC Project',
-  },
-  {
-    id: 8,
-    name: 'Moderate fault rate.pdf',
-    description: 'Tag a user, reference a specific question, or add a custom label to your comment',
-    location: 'LT0331',
-    module: 'Lease Document',
-    project: 'ABC Project',
-  },
 ];
 
 const Source = () => {
@@ -92,13 +60,17 @@ const Source = () => {
                 borderRadius: 0,
                 transition: 'background 0.3s ease',
                 borderBottom: '1px solid',
-                borderBottomColor: theme.palette.mode === 'dark' ? theme.palette.grey[800] : theme.palette.grey[200],
+                borderBottomColor:
+                  theme.palette.mode === 'dark' ? theme.palette.grey[800] : theme.palette.grey[200],
                 '&:last-child': {
                   borderBottom: 'none',
                 },
                 '&:hover': {
                   borderRadius: 1,
-                  backgroundColor: theme.palette.mode === 'dark' ? theme.palette.grey[800] : theme.palette.grey[200],
+                  backgroundColor:
+                    theme.palette.mode === 'dark'
+                      ? theme.palette.grey[800]
+                      : theme.palette.grey[200],
                   borderBottomColor: 'transparent',
                   '& .MuiTypography-subtitle1': {
                     textDecoration: 'underline',
@@ -107,7 +79,7 @@ const Source = () => {
               }}
             >
               <Typography
-                variant='subtitle1'
+                variant="subtitle1"
                 sx={{
                   fontWeight: 600,
                   lineHeight: '1',
@@ -121,7 +93,7 @@ const Source = () => {
                 {source.name}
               </Typography>
               <Typography
-                variant='body2'
+                variant="body2"
                 sx={{
                   color: theme.palette.text.secondary,
                   mb: 1,
@@ -129,56 +101,102 @@ const Source = () => {
               >
                 {source.description}
               </Typography>
-              <Stack direction='row' spacing={1} flexWrap='wrap'>
+              <Stack
+                direction="row"
+                spacing={1}
+                flexWrap="wrap"
+              >
                 <Chip
-                  icon={<FontAwesomeIcon icon={faLocationDot} style={{ fontSize: '14px' }} />}
+                  icon={
+                    <FontAwesomeIcon
+                      icon={faLocationDot}
+                      style={{ fontSize: '14px' }}
+                    />
+                  }
                   label={source.location}
-                  size='small'
+                  size="small"
                   sx={{
-                    backgroundColor: theme.palette.mode === 'dark' ? theme.palette.info.light : theme.palette.info.main,
-                    color: theme.palette.mode === 'dark' ? theme.palette.info.dark : theme.palette.common.white,
+                    backgroundColor:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.info.light
+                        : theme.palette.info.main,
+                    color:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.info.dark
+                        : theme.palette.common.white,
                     fontSize: '14px',
                     fontWeight: 500,
                     height: '24px',
                     padding: '2px 10px',
                     '& .MuiChip-icon': {
-                      color: theme.palette.mode === 'dark' ? theme.palette.info.dark : theme.palette.common.white,
+                      color:
+                        theme.palette.mode === 'dark'
+                          ? theme.palette.info.dark
+                          : theme.palette.common.white,
                       fontSize: '14px',
                     },
                     borderRadius: '12px',
                   }}
                 />
                 <Chip
-                  icon={<FontAwesomeIcon icon={faBars} style={{ fontSize: '14px' }} />}
+                  icon={
+                    <FontAwesomeIcon
+                      icon={faBars}
+                      style={{ fontSize: '14px' }}
+                    />
+                  }
                   label={source.module}
-                  size='small'
+                  size="small"
                   sx={{
-                    backgroundColor: theme.palette.mode === 'dark' ? theme.palette.success.light : theme.palette.success.light,
-                    color: theme.palette.mode === 'dark' ? theme.palette.success.darkest : theme.palette.common.white,
+                    backgroundColor:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.success.light
+                        : theme.palette.success.light,
+                    color:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.success.darkest
+                        : theme.palette.common.white,
                     fontSize: '14px',
                     fontWeight: 500,
                     padding: '2px 10px',
                     height: '24px',
                     '& .MuiChip-icon': {
-                      color: theme.palette.mode === 'dark' ? theme.palette.success.darkest : theme.palette.common.white,
+                      color:
+                        theme.palette.mode === 'dark'
+                          ? theme.palette.success.darkest
+                          : theme.palette.common.white,
                       fontSize: '14px',
                     },
                     borderRadius: '12px',
                   }}
                 />
                 <Chip
-                  icon={<FontAwesomeIcon icon={faCheckCircle} style={{ fontSize: '14px' }} />}
+                  icon={
+                    <FontAwesomeIcon
+                      icon={faCheckCircle}
+                      style={{ fontSize: '14px' }}
+                    />
+                  }
                   label={source.project}
-                  size='small'
+                  size="small"
                   sx={{
-                    backgroundColor: theme.palette.mode === 'dark' ? theme.palette.warning.light : theme.palette.warning.light,
-                    color: theme.palette.mode === 'dark' ? theme.palette.warning.darkest : theme.palette.grey[500],
+                    backgroundColor:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.warning.light
+                        : theme.palette.warning.light,
+                    color:
+                      theme.palette.mode === 'dark'
+                        ? theme.palette.warning.darkest
+                        : theme.palette.grey[500],
                     fontSize: '14px',
                     fontWeight: 500,
                     height: '24px',
                     padding: '2px 10px',
                     '& .MuiChip-icon': {
-                      color: theme.palette.mode === 'dark' ? theme.palette.warning.darkest : theme.palette.grey[500],
+                      color:
+                        theme.palette.mode === 'dark'
+                          ? theme.palette.warning.darkest
+                          : theme.palette.grey[500],
                       fontSize: '14px',
                     },
                     borderRadius: '12px',
@@ -192,31 +210,43 @@ const Source = () => {
       <CustomDrawer
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        drawerWidth='calc(100% - 60px)'
-        title='Insight Agent'
-        titleVariant='h6'
-        titleColor='text.primary'
-        subTitle='Moderate fault rate.pdf'
-        subTitleVariant='subtitle1'
-        subTitleColor='text.secondary'
+        drawerWidth="calc(100% - 60px)"
+        title="Insight Agent"
+        titleVariant="h6"
+        titleColor="text.primary"
+        subTitle="Moderate fault rate.pdf"
+        subTitleVariant="subtitle1"
+        subTitleColor="text.secondary"
         contentPadding={0}
         content={
-          <Stack direction='row' spacing={2} height='100%'>
-            <Stack width='65%' height='100%'>
+          <Stack
+            direction="row"
+            spacing={2}
+            height="100%"
+          >
+            <Stack
+              width="65%"
+              height="100%"
+            >
               <iframe
                 src={'/assets/PDF/file-sample.pdf'}
-                title='PDF Viewer'
-                width='100%'
-                height='100%'
+                title="PDF Viewer"
+                width="100%"
+                height="100%"
                 style={{ border: 'none' }}
-                loading='eager'
-                frameBorder='0'
+                loading="eager"
+                frameBorder="0"
               />
             </Stack>
-            <Stack width='35%' height='100%' pr={2} pt={2}>
+            <Stack
+              width="35%"
+              height="100%"
+              pr={2}
+              pt={2}
+            >
               <Box>
                 <Typography
-                  variant='h6'
+                  variant="h6"
                   sx={{
                     fontWeight: 600,
                     mb: 2,
@@ -226,24 +256,45 @@ const Source = () => {
                 >
                   Fault Forecast by Asset Category
                 </Typography>
-                <Typography variant='body1' mb={2}>
-                  Based on the provided data, we can forecast the following trends for asset faults in the upcoming months:
+                <Typography
+                  variant="body1"
+                  mb={2}
+                >
+                  Based on the provided data, we can forecast the following trends for asset faults
+                  in the upcoming months:
                 </Typography>
-                <List component='ul' sx={{ listStyleType: 'disc', pl: 2 }}>
-                  <ListItem component='li' sx={{ display: 'list-item', pl: 0 }}>
-                    <Typography variant='body1'>
-                      Rectifiers are likely to experience the highest number of faults, with a significant lead of 1,122 recorded faults.
+                <List
+                  component="ul"
+                  sx={{ listStyleType: 'disc', pl: 2 }}
+                >
+                  <ListItem
+                    component="li"
+                    sx={{ display: 'list-item', pl: 0 }}
+                  >
+                    <Typography variant="body1">
+                      Rectifiers are likely to experience the highest number of faults, with a
+                      significant lead of 1,122 recorded faults.
                     </Typography>
                   </ListItem>
-                  <ListItem component='li' sx={{ display: 'list-item', pl: 0 }}>
-                    <Typography variant='body1'>Remote Radio Heads (RRH) are the second most prone to faults, with 127 incidents.</Typography>
+                  <ListItem
+                    component="li"
+                    sx={{ display: 'list-item', pl: 0 }}
+                  >
+                    <Typography variant="body1">
+                      Remote Radio Heads (RRH) are the second most prone to faults, with 127
+                      incidents.
+                    </Typography>
                   </ListItem>
-                  <ListItem component='li' sx={{ display: 'list-item', pl: 0 }}>
-                    <Typography variant='body1'>
+                  <ListItem
+                    component="li"
+                    sx={{ display: 'list-item', pl: 0 }}
+                  >
+                    <Typography variant="body1">
                       <Link
-                        href='#'
+                        href="#"
                         sx={{
-                          color: theme.palette.mode === 'dark' ? theme.palette.info.light : '#1976D2',
+                          color:
+                            theme.palette.mode === 'dark' ? theme.palette.info.light : '#1976D2',
                           textDecoration: 'underline',
                           fontWeight: 500,
                         }}
@@ -253,12 +304,16 @@ const Source = () => {
                       show a moderate fault rate with 34 occurrences.
                     </Typography>
                   </ListItem>
-                  <ListItem component='li' sx={{ display: 'list-item', pl: 0 }}>
-                    <Typography variant='body1'>
-                      Routers and NCUs tie for the lowest fault rate among the top 5, each with 11 faults{' '}
+                  <ListItem
+                    component="li"
+                    sx={{ display: 'list-item', pl: 0 }}
+                  >
+                    <Typography variant="body1">
+                      Routers and NCUs tie for the lowest fault rate among the top 5, each with 11
+                      faults{' '}
                       <Chip
-                        label='Sp1'
-                        size='small'
+                        label="Sp1"
+                        size="small"
                         sx={{
                           fontSize: '11px',
                           fontWeight: 500,
@@ -275,12 +330,16 @@ const Source = () => {
                     </Typography>
                   </ListItem>
                 </List>
-                <Typography variant='body1' mb={2}>
-                  Given the substantial difference in fault counts, we can predict with high confidence that Rectifiers will continue to be the asset category
-                  most likely to experience faults in the upcoming months.
+                <Typography
+                  variant="body1"
+                  mb={2}
+                >
+                  Given the substantial difference in fault counts, we can predict with high
+                  confidence that Rectifiers will continue to be the asset category most likely to
+                  experience faults in the upcoming months.
                 </Typography>
                 <Typography
-                  variant='h6'
+                  variant="h6"
                   sx={{
                     fontWeight: 600,
                     mb: 2,
@@ -290,15 +349,21 @@ const Source = () => {
                 >
                   Predictive Equation
                 </Typography>
-                <Typography variant='body1' mb={2}>
-                  While a more complex predictive model would require additional data points over time, we can provide a simple ranking equation based on the
-                  current data:
+                <Typography
+                  variant="body1"
+                  mb={2}
+                >
+                  While a more complex predictive model would require additional data points over
+                  time, we can provide a simple ranking equation based on the current data:
                 </Typography>
-                <Typography variant='body1' mb={2}>
+                <Typography
+                  variant="body1"
+                  mb={2}
+                >
                   Fault Likelihood Score = (Fault Count / Total Faults) * 100{' '}
                   <Chip
-                    label='p1'
-                    size='small'
+                    label="p1"
+                    size="small"
                     sx={{
                       fontSize: '11px',
                       fontWeight: 500,
@@ -312,8 +377,8 @@ const Source = () => {
                     }}
                   />{' '}
                   <Chip
-                    label='p1'
-                    size='small'
+                    label="p1"
+                    size="small"
                     sx={{
                       fontSize: '11px',
                       fontWeight: 500,
@@ -327,9 +392,10 @@ const Source = () => {
                     }}
                   />
                 </Typography>
-                <Typography variant='body1'>
-                  Using this equation, Rectifiers have a Fault Likelihood Score of approximately 86%, indicating they are significantly more likely to
-                  experience faults compared to other asset categories.
+                <Typography variant="body1">
+                  Using this equation, Rectifiers have a Fault Likelihood Score of approximately
+                  86%, indicating they are significantly more likely to experience faults compared
+                  to other asset categories.
                 </Typography>
               </Box>
             </Stack>
