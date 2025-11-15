@@ -51,7 +51,7 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
 
           if (currentCharIndex < currentText.length) {
             const textToShow = currentText.substring(0, currentCharIndex + 1);
-            setDisplayedTexts((prev) => {
+            setDisplayedTexts(prev => {
               const newTexts = [...prev];
               newTexts[currentTextIndex] = textToShow;
               return newTexts;
@@ -77,7 +77,7 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
         const typeChar = () => {
           if (charIndex < finalText.length) {
             const textToShow = finalText.substring(0, charIndex + 1);
-            setDisplayedTexts((prev) => {
+            setDisplayedTexts(prev => {
               const newTexts = [...prev];
               newTexts[fullTexts.length] = textToShow;
               return newTexts;
@@ -99,8 +99,8 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
     };
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
+      entries => {
+        entries.forEach(entry => {
           if (entry.isIntersecting && !hasStartedRef.current) {
             startTyping();
           }
@@ -122,33 +122,23 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
   }, [skipAnimation, onTypingComplete]);
 
   return (
-    <Stack
-      ref={componentRef}
-      direction="column"
-      spacing={2}
-    >
-      <Typography variant="body2">Thought for 13 seconds</Typography>
+    <Stack ref={componentRef} direction='column' spacing={2}>
+      <Typography variant='body2'>Thought for 13 seconds</Typography>
 
-      <Stack
-        sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
-        spacing={2}
-      >
+      {isTyping && (
+        <Typography variant='body2' color='primary.main'>
+          Reading Location Assets...
+        </Typography>
+      )}
+
+      <Stack sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }} spacing={2}>
         {fullTexts.map((fullText, index) => {
           const displayedText = displayedTexts[index] || '';
-          const isCurrentlyTyping =
-            isTyping && displayedText && displayedText.length < fullText.length;
-          const isLastTypingText =
-            isTyping &&
-            displayedText &&
-            index === displayedTexts.length - 1 &&
-            displayedTexts.length <= fullTexts.length;
+          const isCurrentlyTyping = isTyping && displayedText && displayedText.length < fullText.length;
+          const isLastTypingText = isTyping && displayedText && index === displayedTexts.length - 1 && displayedTexts.length <= fullTexts.length;
 
           return (
-            <Typography
-              key={index}
-              variant={index === 0 ? 'body1' : 'body2'}
-              color="text.secondary"
-            >
+            <Typography key={index} variant={index === 0 ? 'body1' : 'body2'} color='text.secondary'>
               {displayedText}
               {(isCurrentlyTyping || isLastTypingText) && (
                 <span
@@ -165,20 +155,18 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
         })}
       </Stack>
       {displayedTexts.length > fullTexts.length && (
-        <Typography variant="body1">
+        <Typography variant='body1'>
           {displayedTexts[fullTexts.length]}
-          {isTyping &&
-            displayedTexts[fullTexts.length] &&
-            displayedTexts[fullTexts.length].length < finalText.length && (
-              <span
-                style={{
-                  display: 'inline-block',
-                  animation: 'blink 1s infinite',
-                }}
-              >
-                |
-              </span>
-            )}
+          {isTyping && displayedTexts[fullTexts.length] && displayedTexts[fullTexts.length].length < finalText.length && (
+            <span
+              style={{
+                display: 'inline-block',
+                animation: 'blink 1s infinite',
+              }}
+            >
+              |
+            </span>
+          )}
         </Typography>
       )}
       <style>

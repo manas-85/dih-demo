@@ -8,9 +8,9 @@ import { Theme, useTheme, CSSObject, styled } from '@mui/material/styles';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare, faBars, faMagnifyingGlass, faPlus } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
-import { IconButton, InputAdornment, OutlinedInput, Typography, Link, Avatar, SvgIcon } from '@mui/material';
+import { IconButton, InputAdornment, OutlinedInput, Typography, Link, Avatar, SvgIcon, MenuItem, Menu } from '@mui/material';
 import { useUI } from 'src/lib/hooks/use-ui';
-import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
+import { faEllipsisVertical, faGrid2, faMessageLines } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
 
@@ -87,6 +87,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
   const { openDrawer } = useUI(); // System side-nav state
   const systemNavEffectiveOpen = openDrawer || systemNavHovered;
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
+  const [menuItemIndex, setMenuItemIndex] = useState<number | null>(null);
 
   const handleNewChatClick = () => {
     // Navigate to the augment-ai page to reset to default view
@@ -101,6 +103,23 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
 
   // Filter recent items based on search query
   const filteredRecentItems = recentItems.filter(item => item.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number) => {
+    event.stopPropagation();
+    setMenuAnchorEl(event.currentTarget);
+    setMenuItemIndex(index);
+  };
+
+  const handleMenuClose = () => {
+    setMenuAnchorEl(null);
+    setMenuItemIndex(null);
+  };
+
+  const handleDelete = (index: number) => {
+    // TODO: Implement delete functionality
+    console.log('Delete item at index:', index);
+    handleMenuClose();
+  };
 
   return (
     <Drawer
@@ -130,11 +149,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
         }}
       >
         {/* Logo */}
-        <Stack
-          direction='row'
-          alignItems='center'
+        {/* <Stack
+          direction="row"
+          alignItems="center"
           sx={{
-            pl: 3,
+            pl: '14px',
             pt: 2,
             mb: 3,
             opacity: open ? 1 : 0,
@@ -143,8 +162,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
             overflow: 'hidden',
           }}
         >
-          <img src='/assets/augment-logo/Vector.svg' alt='Augment Hub' style={{ maxWidth: '100%', height: '20px' }} />
-        </Stack>
+          <img
+            src="/assets/augment-logo/Vector.svg"
+            alt="Augment Hub"
+            style={{ maxWidth: '100%', height: '20px' }}
+          />
+        </Stack> */}
 
         {/* New Chat Button */}
         {open && (
@@ -254,6 +277,17 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
             <Button
               variant='text'
               color='inherit'
+              sx={{
+                justifyContent: 'flex-start',
+                mb: 1,
+              }}
+              startIcon={<FontAwesomeIcon icon={faGrid2} />}
+            >
+              Agents
+            </Button>
+            <Button
+              variant='text'
+              color='inherit'
               onClick={() => {
                 if (typeof window !== 'undefined') {
                   window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
@@ -280,6 +314,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
               textTransform: 'uppercase',
               fontSize: '12px',
               fontWeight: 600,
+              ml: '12px',
             }}
           >
             RECENT
@@ -288,18 +323,31 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
 
         {open && (
           <Scrollbar sx={{ flex: 1 }}>
-            <Stack gap={1}>
+            <Stack gap={0}>
               {filteredRecentItems.length > 0
                 ? filteredRecentItems.map((item, index) => (
                     <Link
                       key={index}
                       sx={{
-                        marginBottom: '8px',
                         cursor: 'pointer',
+                        display: 'inline-flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
                         color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
                         textDecoration: 'none',
+                        padding: '4px 12px',
+                        borderRadius: '12px',
+                        transition: 'background-color 0.3s ease',
+                        '& .MuiIconButton-root': {
+                          opacity: 0,
+                          transition: 'all 0.3s ease',
+                        },
                         '&:hover': {
-                          textDecoration: 'underline',
+                          backgroundColor: 'grey.200',
+                          textDecoration: 'none',
+                          '& .MuiIconButton-root': {
+                            opacity: 1,
+                          },
                         },
                       }}
                     >
@@ -310,10 +358,17 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
                           fontSize: '14px',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          width: '100%',
                         }}
                       >
                         {item}
                       </Typography>
+                      <IconButton onClick={e => handleMenuOpen(e, index)} aria-label='more options'>
+                        <SvgIcon sx={{ fontSize: '16px' }}>
+                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                        </SvgIcon>
+                      </IconButton>
                     </Link>
                   ))
                 : searchQuery && (
@@ -333,6 +388,30 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({ open, systemNavHov
           </Scrollbar>
         )}
       </Stack>
+      <Menu
+        anchorEl={menuAnchorEl}
+        open={Boolean(menuAnchorEl)}
+        onClose={handleMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            if (menuItemIndex !== null) {
+              handleDelete(menuItemIndex);
+            }
+          }}
+          sx={{ color: 'error.main' }}
+        >
+          Delete
+        </MenuItem>
+      </Menu>
     </Drawer>
   );
 };

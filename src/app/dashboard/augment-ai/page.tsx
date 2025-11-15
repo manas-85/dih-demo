@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -25,6 +25,7 @@ import {
   ListItemIcon,
   ListItemText,
   SvgIcon,
+  Collapse,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -41,15 +42,7 @@ import {
   faXmark,
   faPenToSquare,
 } from '@fortawesome/pro-regular-svg-icons';
-import {
-  faListCheck,
-  faLocationDot,
-  faFile,
-  faFilter,
-  faArrowRightToBracket,
-  faWaveformLines,
-  faChevronDown,
-} from '@fortawesome/pro-light-svg-icons';
+import { faListCheck, faLocationDot, faFile, faFilter, faArrowRightToBracket, faWaveformLines, faChevronDown } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useDropzone } from 'react-dropzone';
 import { useTheme } from '@mui/material/styles';
@@ -70,6 +63,7 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const theme = useTheme();
   const [searchInput, setSearchInput] = useState<string>('');
+  const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
   const [bannerVisible, setBannerVisible] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
   const quickActions = [
@@ -90,6 +84,7 @@ const Page = () => {
       response: string;
       activeTab: 'response' | 'sources' | 'steps';
       shouldStart: boolean;
+      assistantStepsExpanded?: boolean;
     }>
   >([]);
   const [hideHistory, setHideHistory] = useState<boolean>(false);
@@ -102,9 +97,10 @@ const Page = () => {
   const questionHeadingRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const [searchDialogOpen, setSearchDialogOpen] = useState<boolean>(false);
   const bottomInputBoxRef = useRef<HTMLDivElement | null>(null);
-  const [bottomInputBoxHeight, setBottomInputBoxHeight] = useState<number>(80);
+  const [bottomInputBoxHeight, setBottomInputBoxHeight] = useState<number>(88);
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
   const bottomInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const inputContainerRef = useRef<HTMLDivElement | null>(null);
   const [assistantStepsDone, setAssistantStepsDone] = useState<boolean>(false);
   const [assistantStepsExpanded, setAssistantStepsExpanded] = useState<boolean>(false);
   const [assistantStepsDelayComplete, setAssistantStepsDelayComplete] = useState<boolean>(false);
@@ -138,16 +134,14 @@ const Page = () => {
   // Filter chat history based on search query
   const filteredChatHistory = searchQuery.trim()
     ? chatHistory
-        .map((section) => {
-          const filteredChats = section.chats.filter((chat) =>
-            chat.toLowerCase().includes(searchQuery.toLowerCase())
-          );
+        .map(section => {
+          const filteredChats = section.chats.filter(chat => chat.toLowerCase().includes(searchQuery.toLowerCase()));
           return {
             ...section,
             chats: filteredChats,
           };
         })
-        .filter((section) => section.chats.length > 0)
+        .filter(section => section.chats.length > 0)
     : chatHistory;
 
   const handleNewChatClick = () => {
@@ -175,7 +169,7 @@ const Page = () => {
     if (questionId === 'first') {
       return submittedQuery || '';
     }
-    const activeItem = conversationHistory.find((item) => item.id === questionId);
+    const activeItem = conversationHistory.find(item => item.id === questionId);
     return activeItem?.query || submittedQuery || '';
   };
 
@@ -183,9 +177,7 @@ const Page = () => {
   const getScrollableElement = (): HTMLElement | null => {
     // Try to find the scrollable container from the first response element
     if (firstResponseRef.current) {
-      const scrollElement = firstResponseRef.current.closest(
-        '.simplebar-content-wrapper'
-      ) as HTMLElement;
+      const scrollElement = firstResponseRef.current.closest('.simplebar-content-wrapper') as HTMLElement;
       if (scrollElement) return scrollElement;
     }
     // Fallback: find any scrollable container in the results view
@@ -242,11 +234,25 @@ const Page = () => {
     shouldStartStreamingRef.current = shouldStartStreaming;
   }, [shouldStartStreaming]);
 
+  // Handle clicks outside input container to close suggestions
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (inputContainerRef.current && !inputContainerRef.current.contains(event.target as Node) && showSuggestions) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showSuggestions]);
+
   // Measure bottom input box height
   useEffect(() => {
     if (!bottomInputBoxRef.current) return;
 
-    const resizeObserver = new ResizeObserver((entries) => {
+    const resizeObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
         setBottomInputBoxHeight(entry.contentRect.height);
       }
@@ -260,6 +266,15 @@ const Page = () => {
   }, [bottomInput]);
 
   // Auto-scroll to new conversation items - continuously while typing
+  // Track only typing state, not UI state changes like assistantStepsExpanded
+  const typingItemsString = useMemo(
+    () => JSON.stringify(conversationHistory.filter(item => item.shouldStart).map(item => ({ id: item.id, shouldStart: item.shouldStart }))),
+    [
+      // Only recalculate when conversationHistory length or typing state changes
+      conversationHistory.map(item => `${item.id}:${item.shouldStart}`).join(','),
+    ]
+  );
+
   useEffect(() => {
     let scrollInterval: NodeJS.Timeout | null = null;
     let targetRef: HTMLDivElement | null = null;
@@ -268,7 +283,8 @@ const Page = () => {
     let targetId: string | null = null;
 
     // Priority: Check conversation history items first (most recent), then first response
-    const typingItems = conversationHistory.filter((item) => item.shouldStart);
+    // Use ref to get current value to avoid dependency on full conversationHistory
+    const typingItems = conversationHistoryRef.current.filter(item => item.shouldStart);
 
     if (typingItems.length > 0) {
       // Scroll to the last (most recent) typing item
@@ -312,7 +328,7 @@ const Page = () => {
 
           // Check if item is still in conversation history and shouldStart is still true
           // Use ref to get current value
-          const currentItem = conversationHistoryRef.current.find((item) => item.id === targetId);
+          const currentItem = conversationHistoryRef.current.find(item => item.id === targetId);
           if (!currentItem || !currentItem.shouldStart || !targetRef) {
             if (scrollInterval) {
               clearInterval(scrollInterval);
@@ -404,7 +420,7 @@ const Page = () => {
         clearInterval(scrollInterval);
       }
     };
-  }, [conversationHistory, submittedQuery, shouldStartStreaming, fullResponse]);
+  }, [typingItemsString, submittedQuery, shouldStartStreaming, fullResponse]);
 
   // Check if question text exceeds 3 lines and has multiple lines
   useEffect(() => {
@@ -456,9 +472,9 @@ const Page = () => {
     }
   }, [submittedQuery, questionExpanded]);
 
-  // Start loading bar when first question is submitted
+  // Start loading bar when any question is submitted
   useEffect(() => {
-    if (isFirstQuestion && !assistantStepsDelayComplete && submittedQuery) {
+    if (!assistantStepsDelayComplete && submittedQuery) {
       // Start 10-second delay with loading bar
       const delayDuration = 10000; // 10 seconds
       const intervalDuration = 50; // Update every 50ms for smooth animation
@@ -484,7 +500,7 @@ const Page = () => {
         clearInterval(progressInterval);
       };
     }
-  }, [isFirstQuestion, submittedQuery, assistantStepsDelayComplete]);
+  }, [submittedQuery, assistantStepsDelayComplete]);
 
   // Listen for new chat event to reset to default prompt view
   useEffect(() => {
@@ -534,7 +550,7 @@ const Page = () => {
   };
 
   const { getRootProps, getInputProps } = useDropzone({
-    onDrop: (acceptedFiles) => {
+    onDrop: acceptedFiles => {
       setFiles(acceptedFiles);
     },
     noClick: true,
@@ -552,13 +568,9 @@ const Page = () => {
                 color: theme.palette.mode === 'dark' ? 'common.white' : theme.palette.grey[400],
                 // transform: sidebarExpanded ? 'rotate(0deg)' : 'rotate(180deg)',
               }}
-              size="small"
+              size='small'
             >
-              <LiPanelLeft
-                color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]}
-                width={24}
-                height={24}
-              />
+              <LiPanelLeft color={theme.palette.mode === 'dark' ? '#FFFFFF' : theme.palette.grey[400]} width={24} height={24} />
             </IconButton>
           }
           showProjectInfo={false}
@@ -570,7 +582,7 @@ const Page = () => {
   return (
     <>
       <Box
-        component="main"
+        component='main'
         sx={{
           flexGrow: 1,
           height: 'calc(100vh - 180px)',
@@ -603,7 +615,7 @@ const Page = () => {
             <>
               {/* Main Prompt */}
               <Typography
-                variant="h4"
+                variant='h4'
                 sx={{
                   color: theme.palette.mode === 'dark' ? 'text.primary' : '#333',
                   fontWeight: 500,
@@ -615,6 +627,7 @@ const Page = () => {
 
               {/* Large Input Box */}
               <Box
+                ref={inputContainerRef}
                 sx={{
                   width: '100%',
                   maxWidth: '800px',
@@ -626,9 +639,7 @@ const Page = () => {
                     width: '100%',
                     backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                     borderRadius: '36px',
-                    border: `1px solid ${
-                      theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'
-                    }`,
+                    border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
                     overflow: 'hidden',
                     position: 'relative',
                     minHeight: searchInput.trim() ? 'auto' : 'auto',
@@ -638,20 +649,18 @@ const Page = () => {
                     boxShadow: theme.shadows[2],
                   }}
                 >
-                  {/* FileDropzone - only show when not typing */}
-                  {!searchInput.trim() && (
-                    <FileDropzone
-                      files={files}
-                      onDrop={(accepted: File[]) => setFiles(accepted)}
-                      maxFiles={10}
-                      width="100%"
-                      uploaderText="Drag Image or PDF here"
-                      accept={{
-                        'image/*': [],
-                        'application/pdf': ['.pdf'],
-                      }}
-                    />
-                  )}
+                  {/* FileDropzone - always visible */}
+                  <FileDropzone
+                    files={files}
+                    onDrop={(accepted: File[]) => setFiles(accepted)}
+                    maxFiles={10}
+                    width='100%'
+                    uploaderText='Drag Image or PDF here'
+                    accept={{
+                      'image/*': [],
+                      'application/pdf': ['.pdf'],
+                    }}
+                  />
 
                   {/* Ask Anything Input */}
                   <Box
@@ -664,10 +673,19 @@ const Page = () => {
                     }}
                   >
                     <OutlinedInput
-                      placeholder="Ask anything"
+                      placeholder='Ask anything'
                       value={searchInput}
-                      onChange={(e) => setSearchInput(e.target.value)}
-                      onKeyDown={(e) => {
+                      onChange={e => {
+                        const value = e.target.value;
+                        setSearchInput(value);
+                        setShowSuggestions(!!value.trim());
+                      }}
+                      onFocus={() => {
+                        if (searchInput.trim()) {
+                          setShowSuggestions(true);
+                        }
+                      }}
+                      onKeyDown={e => {
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault();
                           const q = searchInput.trim();
@@ -675,13 +693,14 @@ const Page = () => {
                           // Move current question to history if it exists
                           if (submittedQuery && fullResponse) {
                             const newId = `conv-${Date.now()}-${Math.random()}`;
-                            setConversationHistory((prev) => [
+                            setConversationHistory(prev => [
                               {
                                 id: newId,
                                 query: submittedQuery,
                                 response: fullResponse,
                                 activeTab: activeTab,
                                 shouldStart: false,
+                                assistantStepsExpanded: false,
                               },
                               ...prev,
                             ]);
@@ -744,14 +763,14 @@ const Page = () => {
                       }}
                     />
                     <IconButton
-                      size="small"
+                      size='small'
                       onClick={() => {
                         const q = searchInput.trim();
                         if (!q) return;
                         // Move current question to history if it exists
                         if (submittedQuery && fullResponse) {
                           const newId = `conv-${Date.now()}-${Math.random()}`;
-                          setConversationHistory((prev) => [
+                          setConversationHistory(prev => [
                             {
                               id: newId,
                               query: submittedQuery,
@@ -789,19 +808,13 @@ const Page = () => {
                         position: 'absolute',
                         bottom: 16,
                         right: 16,
-                        backgroundColor: searchInput.trim()
-                          ? theme.palette.primary.main
-                          : 'transparent',
-                        color: searchInput.trim()
-                          ? theme.palette.common.white
-                          : theme.palette.primary.main,
+                        backgroundColor: searchInput.trim() ? theme.palette.primary.main : 'transparent',
+                        color: searchInput.trim() ? theme.palette.common.white : theme.palette.primary.main,
                         borderRadius: '8px',
                         width: 36,
                         height: 36,
                         '&:hover': {
-                          backgroundColor: searchInput.trim()
-                            ? theme.palette.primary.dark
-                            : 'transparent',
+                          backgroundColor: searchInput.trim() ? theme.palette.primary.dark : 'transparent',
                         },
                       }}
                     >
@@ -814,70 +827,52 @@ const Page = () => {
                     </IconButton>
                   </Box>
 
-                  {/* Suggestions - show when typing */}
-                  {searchInput.trim() && (
-                    <>
+                  {/* Suggestions - show when typing with expanding animation */}
+                  <Collapse in={showSuggestions} timeout={300}>
+                    <Box sx={{ overflow: 'hidden' }}>
                       {/* Divider */}
                       <Divider
                         sx={{
-                          borderColor:
-                            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0',
+                          borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0',
                         }}
                       />
 
                       {/* Suggestions */}
                       <Box sx={{ px: 3, py: 2 }}>
-                        <Stack spacing={2}>
+                        <Stack spacing={1}>
                           {suggestions.map((suggestion, index) => (
                             <Box
                               key={index}
                               onClick={() => {
                                 setSearchInput(suggestion);
+                                setShowSuggestions(false);
                               }}
                               sx={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: 2,
-                                py: 1,
+                                gap: 1,
+                                p: 1,
                                 cursor: 'pointer',
                                 '&:hover': {
-                                  opacity: 0.7,
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'grey.200',
                                 },
                               }}
                             >
-                              <Box
-                                sx={{
-                                  width: 32,
-                                  height: 32,
-                                  borderRadius: '50%',
-                                  backgroundColor:
-                                    theme.palette.mode === 'dark'
-                                      ? 'rgba(255, 255, 255, 0.1)'
-                                      : '#F5F5F5',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  flexShrink: 0,
+                              <FontAwesomeIcon
+                                icon={faMagnifyingGlass}
+                                style={{
+                                  fontSize: '18px',
+                                  color: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.7)' : '#9E9E9E',
                                 }}
-                              >
-                                <FontAwesomeIcon
-                                  icon={faMagnifyingGlass}
-                                  style={{
-                                    fontSize: '14px',
-                                    color:
-                                      theme.palette.mode === 'dark'
-                                        ? 'rgba(255, 255, 255, 0.7)'
-                                        : '#9E9E9E',
-                                  }}
-                                />
-                              </Box>
+                              />
+
                               <Typography
-                                variant="body2"
+                                variant='body2'
                                 sx={{
                                   color: theme.palette.mode === 'dark' ? 'text.primary' : '#333',
                                   fontSize: '14px',
                                   flex: 1,
-                                  lineHeight: 1.5,
+                                  lineHeight: 1,
                                 }}
                               >
                                 {suggestion}
@@ -886,26 +881,20 @@ const Page = () => {
                           ))}
                         </Stack>
                       </Box>
-                    </>
-                  )}
+                    </Box>
+                  </Collapse>
                 </Box>
               </Box>
 
               {/* Action Buttons */}
-              <Stack
-                direction="row"
-                gap={2}
-                flexWrap="wrap"
-                justifyContent="center"
-              >
-                {quickActions.map((action) => (
+              <Stack direction='row' gap={2} flexWrap='wrap' justifyContent='center'>
+                {quickActions.map(action => (
                   <Button
                     key={action.key}
-                    variant="outlined"
+                    variant='outlined'
                     startIcon={<FontAwesomeIcon icon={action.icon} />}
                     sx={{
-                      backgroundColor:
-                        theme.palette.mode === 'dark' ? 'rgba(0, 92, 61, 0.08)' : 'common.white',
+                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 92, 61, 0.08)' : 'common.white',
                       boxShadow: theme.shadows[1],
                       borderColor: theme.palette.success.main,
                       color: theme.palette.success.main,
@@ -916,10 +905,7 @@ const Page = () => {
                       '&:hover': {
                         boxShadow: theme.shadows[2],
                         borderColor: theme.palette.success.main,
-                        backgroundColor:
-                          theme.palette.mode === 'dark'
-                            ? 'rgba(16, 185, 129, 0.15)'
-                            : 'rgba(16, 185, 129, 0.08)',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.08)',
                       },
                     }}
                   >
@@ -930,13 +916,7 @@ const Page = () => {
             </>
           ) : (
             <>
-              <Stack
-                direction="column"
-                justifyContent="space-between"
-                flexGrow={1}
-                height="100%"
-                width="100%"
-              >
+              <Stack direction='column' justifyContent='space-between' flexGrow={1} height='100%' width='100%'>
                 <Box
                   sx={{
                     width: '100%',
@@ -1184,10 +1164,10 @@ const Page = () => {
                     <Box>
                       {/* Show history above new question when not hidden */}
                       {!hideHistory &&
-                        conversationHistory.map((item) => (
+                        conversationHistory.map(item => (
                           <Box
                             key={item.id}
-                            ref={(el) => {
+                            ref={el => {
                               conversationRefs.current[item.id] = el as HTMLDivElement | null;
                             }}
                             sx={{ mb: 4 }}
@@ -1203,44 +1183,31 @@ const Page = () => {
                                 },
                               }}
                             >
-                              <Stack
-                                direction="row"
-                                display="flex"
-                                alignItems="center"
-                                gap={2}
-                              >
-                                <Typography
-                                  variant="h5"
-                                  sx={{
-                                    fontWeight: 600,
-                                    color: theme.palette.text.primary,
-                                  }}
-                                >
-                                  {item.query}
-                                </Typography>
+                              <Stack direction='row' display='flex' alignItems='center' gap={2}>
+                                <Box sx={{ width: '93%' }}>
+                                  <Typography
+                                    variant='h5'
+                                    sx={{
+                                      fontWeight: 600,
+                                      color: theme.palette.text.primary,
+                                    }}
+                                  >
+                                    {item.query}
+                                  </Typography>
+                                </Box>
                                 <Box
-                                  className="action-buttons"
+                                  className='action-buttons'
                                   sx={{
                                     display: 'flex',
                                     borderRadius: '8px',
-                                    border: `1px solid ${
-                                      theme.palette.mode === 'dark'
-                                        ? 'rgba(255, 255, 255, 0.1)'
-                                        : 'rgba(0, 0, 0, 0.1)'
-                                    }`,
-                                    backgroundColor:
-                                      theme.palette.mode === 'dark'
-                                        ? 'neutral.800'
-                                        : 'common.white',
+                                    border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                                     overflow: 'hidden',
                                     opacity: 0,
                                     transition: 'opacity 0.2s ease',
                                   }}
                                 >
-                                  <Tooltip
-                                    title="Edit"
-                                    arrow
-                                  >
+                                  <Tooltip title='Edit' arrow>
                                     <IconButton
                                       onClick={() => {
                                         setEditingQuestionId(item.id);
@@ -1252,67 +1219,48 @@ const Page = () => {
                                           }
                                         }, 100);
                                       }}
-                                      size="small"
+                                      size='small'
                                       sx={{
                                         borderRadius: 0,
                                         backgroundColor: 'transparent',
                                         color: theme.palette.text.secondary,
                                         '&:hover': {
-                                          backgroundColor:
-                                            theme.palette.mode === 'dark'
-                                              ? 'neutral.700'
-                                              : 'grey.200',
+                                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
                                         },
                                         px: 1.5,
                                         py: 1,
                                       }}
                                     >
-                                      <FontAwesomeIcon
-                                        icon={faPencil}
-                                        style={{ fontSize: '14px' }}
-                                      />
+                                      <FontAwesomeIcon icon={faPencil} style={{ fontSize: '14px' }} />
                                     </IconButton>
                                   </Tooltip>
-                                  <Tooltip
-                                    title="Copy"
-                                    arrow
-                                  >
+                                  <Tooltip title='Copy' arrow>
                                     <IconButton
                                       onClick={() => {
                                         navigator.clipboard.writeText(item.query);
                                       }}
-                                      size="small"
+                                      size='small'
                                       sx={{
                                         borderRadius: 0,
-                                        borderRight: `1px solid ${
-                                          theme.palette.mode === 'dark'
-                                            ? 'rgba(255, 255, 255, 0.1)'
-                                            : 'rgba(0, 0, 0, 0.1)'
-                                        }`,
+                                        borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                                         backgroundColor: 'transparent',
                                         color: theme.palette.text.secondary,
                                         '&:hover': {
-                                          backgroundColor:
-                                            theme.palette.mode === 'dark'
-                                              ? 'neutral.700'
-                                              : 'grey.200',
+                                          backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
                                         },
                                         px: 1.5,
                                         py: 1,
                                       }}
                                     >
-                                      <FontAwesomeIcon
-                                        icon={faCopy}
-                                        style={{ fontSize: '14px' }}
-                                      />
+                                      <FontAwesomeIcon icon={faCopy} style={{ fontSize: '14px' }} />
                                     </IconButton>
                                   </Tooltip>
                                 </Box>
                               </Stack>
                             </Box>
 
-                            {/* Tabs */}
-                            <Tabs
+                            {/* Tabs - Commented out to render all questions the same way */}
+                            {/* <Tabs
                               value={item.activeTab}
                               onChange={(_, newValue) => {
                                 setConversationHistory((prev) =>
@@ -1395,10 +1343,112 @@ const Page = () => {
                                   minWidth: 'auto',
                                 }}
                               />
-                            </Tabs>
+                            </Tabs> */}
 
-                            {/* Tab Content */}
-                            {item.activeTab === 'response' && (
+                            {/* Render response directly like first question */}
+                            <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
+                            {/* Show Assistant Steps button for history items */}
+                            <Box
+                              onClick={() => {
+                                // Toggle assistant steps for this history item
+                                setConversationHistory(prev =>
+                                  prev.map(prevItem =>
+                                    prevItem.id === item.id
+                                      ? {
+                                          ...prevItem,
+                                          assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
+                                        }
+                                      : prevItem
+                                  )
+                                );
+                              }}
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                cursor: 'pointer',
+                                my: 3,
+                                '&:hover': {
+                                  opacity: 0.8,
+                                },
+                              }}
+                            >
+                              <Typography
+                                variant='body1'
+                                sx={{
+                                  fontWeight: 500,
+                                  color: theme.palette.text.secondary,
+                                  mr: 1,
+                                }}
+                              >
+                                Assistant steps
+                              </Typography>
+                              <FontAwesomeIcon
+                                icon={faChevronDown}
+                                style={{
+                                  fontSize: '14px',
+                                  transform: (item.assistantStepsExpanded ?? false) ? 'rotate(180deg)' : 'rotate(0deg)',
+                                  transition: 'transform 0.2s ease',
+                                }}
+                              />
+                            </Box>
+                            {(item.assistantStepsExpanded ?? false) && (
+                              <Box sx={{ mb: 2 }}>
+                                <Assistant skipAnimation={true} />
+                              </Box>
+                            )}
+                            <Response
+                              fullResponse={item.response}
+                              shouldStart={item.shouldStart}
+                              title={item.query}
+                              onRelatedClick={query => {
+                                // Move current question to history if it exists
+                                if (submittedQuery && fullResponse) {
+                                  const newId = `conv-${Date.now()}-${Math.random()}`;
+                                  setConversationHistory(prev => [
+                                    {
+                                      id: newId,
+                                      query: submittedQuery,
+                                      response: fullResponse,
+                                      activeTab: activeTab,
+                                      shouldStart: false,
+                                    },
+                                    ...prev,
+                                  ]);
+                                }
+                                // Hide history and reset streaming state
+                                setHideHistory(true);
+                                setShouldStartStreaming(false);
+                                setFullResponse('');
+                                setAssistantStepsDone(false);
+                                setAssistantStepsExpanded(true);
+                                setAssistantStepsDelayComplete(false);
+                                setLoadingProgress(0);
+                                setQuestionExpanded(false);
+                                // Reset state first, then set new question
+                                setTimeout(() => {
+                                  setSubmittedQuery(query);
+                                  setFullResponse(fullDemoResponse);
+                                  // Don't start streaming yet - wait for assistant steps to complete
+                                  setActiveTab('response');
+                                  // Scroll to top
+                                  setTimeout(() => {
+                                    const scrollElement = getScrollableElement();
+                                    if (scrollElement) {
+                                      scrollElement.scrollTo({
+                                        top: 0,
+                                        behavior: 'smooth',
+                                      });
+                                    }
+                                  }, 50);
+                                }, 50);
+                              }}
+                              onStreamingComplete={() => {
+                                // Show history when streaming completes
+                                setHideHistory(false);
+                              }}
+                            />
+                            {/* Tab Content - Commented out */}
+                            {/* {item.activeTab === 'response' && (
                               <Response
                                 fullResponse={item.response}
                                 shouldStart={item.shouldStart}
@@ -1443,14 +1493,14 @@ const Page = () => {
                               />
                             )}
                             {item.activeTab === 'sources' && <Source />}
-                            {item.activeTab === 'steps' && <Assistant />}
+                            {item.activeTab === 'steps' && <Assistant />} */}
                           </Box>
                         ))}
 
                       {/* First response - has its own heading and tabs */}
                       {submittedQuery && (
                         <Box
-                          ref={(el) => {
+                          ref={el => {
                             firstResponseRef.current = el as HTMLDivElement | null;
                           }}
                         >
@@ -1464,16 +1514,11 @@ const Page = () => {
                               },
                             }}
                           >
-                            <Stack
-                              direction="row"
-                              display="flex"
-                              alignItems="center"
-                              gap={2}
-                            >
+                            <Stack direction='row' display='flex' alignItems='center' gap={2}>
                               <Box sx={{ width: '93%' }}>
                                 <Typography
                                   ref={questionTextRef}
-                                  variant="h5"
+                                  variant='h5'
                                   sx={{
                                     fontWeight: 600,
                                     color: theme.palette.text.primary,
@@ -1486,8 +1531,7 @@ const Page = () => {
                                 >
                                   {submittedQuery}
                                 </Typography>
-                                {(showQuestionMore ||
-                                  (submittedQuery && submittedQuery.length > 150)) && (
+                                {(showQuestionMore || (submittedQuery && submittedQuery.length > 150)) && (
                                   <Typography
                                     onClick={() => setQuestionExpanded(!questionExpanded)}
                                     sx={{
@@ -1506,7 +1550,7 @@ const Page = () => {
                                 )}
                               </Box>
                               <Box
-                                className="action-buttons"
+                                className='action-buttons'
                                 sx={{
                                   ...(questionHasMultipleLines && {
                                     position: 'absolute',
@@ -1515,22 +1559,14 @@ const Page = () => {
                                   }),
                                   display: 'flex',
                                   borderRadius: '8px',
-                                  border: `1px solid ${
-                                    theme.palette.mode === 'dark'
-                                      ? 'rgba(255, 255, 255, 0.1)'
-                                      : 'rgba(0, 0, 0, 0.1)'
-                                  }`,
-                                  backgroundColor:
-                                    theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                                  border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                                   overflow: 'hidden',
                                   opacity: 0,
                                   transition: 'opacity 0.2s ease',
                                 }}
                               >
-                                <Tooltip
-                                  title="Edit"
-                                  arrow
-                                >
+                                <Tooltip title='Edit' arrow>
                                   <IconButton
                                     onClick={() => {
                                       setEditingQuestionId('first');
@@ -1542,340 +1578,181 @@ const Page = () => {
                                         }
                                       }, 100);
                                     }}
-                                    size="small"
+                                    size='small'
                                     sx={{
                                       borderRadius: 0,
                                       backgroundColor: 'transparent',
                                       color: theme.palette.text.secondary,
                                       '&:hover': {
-                                        backgroundColor:
-                                          theme.palette.mode === 'dark'
-                                            ? 'neutral.700'
-                                            : 'grey.200',
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
                                       },
                                       px: 1.5,
                                       py: 1,
                                     }}
                                   >
-                                    <FontAwesomeIcon
-                                      icon={faPencil}
-                                      style={{ fontSize: '14px' }}
-                                    />
+                                    <FontAwesomeIcon icon={faPencil} style={{ fontSize: '14px' }} />
                                   </IconButton>
                                 </Tooltip>
-                                <Tooltip
-                                  title="Copy"
-                                  arrow
-                                >
+                                <Tooltip title='Copy' arrow>
                                   <IconButton
                                     onClick={() => {
                                       navigator.clipboard.writeText(submittedQuery);
                                     }}
-                                    size="small"
+                                    size='small'
                                     sx={{
                                       borderRadius: 0,
-                                      borderRight: `1px solid ${
-                                        theme.palette.mode === 'dark'
-                                          ? 'rgba(255, 255, 255, 0.1)'
-                                          : 'rgba(0, 0, 0, 0.1)'
-                                      }`,
+                                      borderRight: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                                       backgroundColor: 'transparent',
                                       color: theme.palette.text.secondary,
                                       '&:hover': {
-                                        backgroundColor:
-                                          theme.palette.mode === 'dark'
-                                            ? 'neutral.700'
-                                            : 'grey.200',
+                                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'grey.200',
                                       },
                                       px: 1.5,
                                       py: 1,
                                     }}
                                   >
-                                    <FontAwesomeIcon
-                                      icon={faCopy}
-                                      style={{ fontSize: '14px' }}
-                                    />
+                                    <FontAwesomeIcon icon={faCopy} style={{ fontSize: '14px' }} />
                                   </IconButton>
                                 </Tooltip>
                               </Box>
                             </Stack>
                           </Box>
 
-                          {/* For first question: show divider and assistant steps, for subsequent: show tabs */}
-                          {isFirstQuestion ? (
-                            <>
-                              <Divider
-                                sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }}
-                              />
-                              {!assistantStepsDelayComplete ? (
-                                // Show loading bar during 10-second delay
-                                <Box sx={{ mb: 2, position: 'relative', mt: -1 }}>
+                          {/* Show divider and assistant steps for all questions */}
+                          <>
+                            <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
+                            {!assistantStepsDelayComplete ? (
+                              // Show loading bar during 10-second delay
+                              <Box sx={{ mb: 2, position: 'relative', mt: -1 }}>
+                                <Box
+                                  sx={{
+                                    height: '2px',
+                                    width: '100%',
+                                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                                    borderRadius: '2px',
+                                    overflow: 'hidden',
+                                  }}
+                                >
                                   <Box
                                     sx={{
-                                      height: '2px',
-                                      width: '100%',
-                                      backgroundColor:
-                                        theme.palette.mode === 'dark'
-                                          ? 'rgba(255, 255, 255, 0.1)'
-                                          : 'rgba(0, 0, 0, 0.1)',
-                                      borderRadius: '2px',
-                                      overflow: 'hidden',
+                                      height: '100%',
+                                      width: `${loadingProgress}%`,
+                                      backgroundColor: theme.palette.primary.main,
+                                      transition: 'width 0.05s linear',
+                                      minWidth: loadingProgress > 0 ? '2px' : '0px',
                                     }}
-                                  >
-                                    <Box
-                                      sx={{
-                                        height: '100%',
-                                        width: `${loadingProgress}%`,
-                                        backgroundColor: theme.palette.primary.main,
-                                        transition: 'width 0.05s linear',
-                                        minWidth: loadingProgress > 0 ? '2px' : '0px',
+                                  />
+                                </Box>
+                              </Box>
+                            ) : (
+                              <>
+                                {!assistantStepsDone ? (
+                                  // Show assistant steps directly while typing (no button)
+                                  <Box sx={{ mb: 2 }}>
+                                    <Assistant
+                                      onTypingComplete={() => {
+                                        setAssistantStepsDone(true);
+                                        setAssistantStepsExpanded(false); // Collapse by default when response starts
+                                        // Start streaming response after assistant steps are done
+                                        setShouldStartStreaming(true);
                                       }}
                                     />
                                   </Box>
-                                </Box>
-                              ) : (
-                                <>
-                                  {!assistantStepsDone ? (
-                                    // Show assistant steps directly while typing (no button)
-                                    <Box sx={{ mb: 2 }}>
-                                      <Assistant
-                                        onTypingComplete={() => {
-                                          setAssistantStepsDone(true);
-                                          setAssistantStepsExpanded(false); // Collapse by default when response starts
-                                          // Start streaming response after assistant steps are done
-                                          setShouldStartStreaming(true);
+                                ) : (
+                                  // After assistant steps are done, show button before response
+                                  <>
+                                    <Box
+                                      onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        cursor: 'pointer',
+                                        my: 3,
+                                        '&:hover': {
+                                          opacity: 0.8,
+                                        },
+                                      }}
+                                    >
+                                      <Typography
+                                        variant='body1'
+                                        sx={{
+                                          fontWeight: 500,
+                                          color: theme.palette.text.secondary,
+                                          mr: 1,
+                                        }}
+                                      >
+                                        Assistant steps
+                                      </Typography>
+                                      <FontAwesomeIcon
+                                        icon={faChevronDown}
+                                        style={{
+                                          fontSize: '14px',
+                                          transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                                          transition: 'transform 0.2s ease',
                                         }}
                                       />
                                     </Box>
-                                  ) : (
-                                    // After assistant steps are done, show button before response
-                                    <>
-                                      <Box
-                                        onClick={() =>
-                                          setAssistantStepsExpanded(!assistantStepsExpanded)
-                                        }
-                                        sx={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          cursor: 'pointer',
-                                          my: 3,
-                                          '&:hover': {
-                                            opacity: 0.8,
-                                          },
-                                        }}
-                                      >
-                                        <Typography
-                                          variant="body1"
-                                          sx={{
-                                            fontWeight: 500,
-                                            color: theme.palette.text.secondary,
-                                            mr: 1,
-                                          }}
-                                        >
-                                          Assistant steps
-                                        </Typography>
-                                        <FontAwesomeIcon
-                                          icon={faChevronDown}
-                                          style={{
-                                            fontSize: '14px',
-                                            transform: assistantStepsExpanded
-                                              ? 'rotate(180deg)'
-                                              : 'rotate(0deg)',
-                                            transition: 'transform 0.2s ease',
-                                          }}
-                                        />
+                                    {assistantStepsExpanded && (
+                                      <Box sx={{ mb: 2 }}>
+                                        <Assistant skipAnimation={true} />
                                       </Box>
-                                      {assistantStepsExpanded && (
-                                        <Box sx={{ mb: 2 }}>
-                                          <Assistant skipAnimation={true} />
-                                        </Box>
-                                      )}
-                                      <Response
-                                        fullResponse={fullResponse}
-                                        shouldStart={shouldStartStreaming}
-                                        title={submittedQuery}
-                                        onRelatedClick={(query) => {
-                                          // Move current question to history if it exists
-                                          if (submittedQuery && fullResponse) {
-                                            const newId = `conv-${Date.now()}-${Math.random()}`;
-                                            setConversationHistory((prev) => [
-                                              {
-                                                id: newId,
-                                                query: submittedQuery,
-                                                response: fullResponse,
-                                                activeTab: activeTab,
-                                                shouldStart: false,
-                                              },
-                                              ...prev,
-                                            ]);
-                                          }
-                                          // Hide history and reset streaming state
-                                          setHideHistory(true);
-                                          setShouldStartStreaming(false);
-                                          setFullResponse('');
-                                          setAssistantStepsDone(false);
-                                          setAssistantStepsExpanded(false);
-                                          // Reset state first, then set new question
-                                          setTimeout(() => {
-                                            setSubmittedQuery(query);
-                                            setFullResponse(fullDemoResponse);
-                                            setShouldStartStreaming(true);
-                                            setActiveTab('response');
-                                            // Scroll to top
-                                            setTimeout(() => {
-                                              const scrollElement = getScrollableElement();
-                                              if (scrollElement) {
-                                                scrollElement.scrollTo({
-                                                  top: 0,
-                                                  behavior: 'smooth',
-                                                });
-                                              }
-                                            }, 50);
-                                          }, 50);
-                                        }}
-                                        onStreamingComplete={() => {
-                                          // Show history when streaming completes
-                                          setHideHistory(false);
-                                        }}
-                                      />
-                                    </>
-                                  )}
-                                </>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <Tabs
-                                value={activeTab}
-                                onChange={(_, newValue) => {
-                                  setActiveTab(newValue as 'response' | 'sources' | 'steps');
-                                }}
-                                sx={{
-                                  mb: 2,
-                                  borderBottom: '1px solid #e6e6e6',
-                                  '& .MuiTabs-indicator': {
-                                    backgroundColor: theme.palette.primary.main,
-                                    height: 2,
-                                  },
-                                }}
-                              >
-                                <Tab
-                                  label="Response"
-                                  value="response"
-                                  sx={{
-                                    textTransform: 'none',
-                                    fontWeight: activeTab === 'response' ? 600 : 400,
-                                    color:
-                                      activeTab === 'response'
-                                        ? theme.palette.text.primary
-                                        : theme.palette.text.secondary,
-                                    minWidth: 'auto',
-                                  }}
-                                />
-                                <Tab
-                                  label={
-                                    <Stack
-                                      direction="row"
-                                      alignItems="center"
-                                      spacing={1}
-                                    >
-                                      <Typography component="span">Sources</Typography>
-                                      <Chip
-                                        label="10"
-                                        size="small"
-                                        sx={{
-                                          height: '20px',
-                                          fontSize: '11px',
-                                          fontWeight: 500,
-                                          backgroundColor: theme.palette.info.main,
-                                          color: theme.palette.common.white,
-                                        }}
-                                      />
-                                    </Stack>
-                                  }
-                                  value="sources"
-                                  sx={{
-                                    mx: 3,
-                                    px: 1,
-                                    textTransform: 'none',
-                                    fontWeight: activeTab === 'sources' ? 600 : 400,
-                                    color:
-                                      activeTab === 'sources'
-                                        ? theme.palette.text.primary
-                                        : theme.palette.text.secondary,
-                                    minWidth: 'auto',
-                                  }}
-                                />
-                                <Tab
-                                  label="Assistant steps"
-                                  value="steps"
-                                  sx={{
-                                    textTransform: 'none',
-                                    fontWeight: activeTab === 'steps' ? 600 : 400,
-                                    color:
-                                      activeTab === 'steps'
-                                        ? theme.palette.text.primary
-                                        : theme.palette.text.secondary,
-                                    minWidth: 'auto',
-                                  }}
-                                />
-                              </Tabs>
-
-                              {/* Tab Content */}
-                              {activeTab === 'response' && (
-                                <Response
-                                  fullResponse={fullResponse}
-                                  shouldStart={shouldStartStreaming}
-                                  title={submittedQuery}
-                                  onRelatedClick={(query) => {
-                                    // Move current question to history if it exists
-                                    if (submittedQuery && fullResponse) {
-                                      const newId = `conv-${Date.now()}-${Math.random()}`;
-                                      setConversationHistory((prev) => [
-                                        {
-                                          id: newId,
-                                          query: submittedQuery,
-                                          response: fullResponse,
-                                          activeTab: activeTab,
-                                          shouldStart: false,
-                                        },
-                                        ...prev,
-                                      ]);
-                                    }
-                                    // Hide history and reset streaming state
-                                    setHideHistory(true);
-                                    setShouldStartStreaming(false);
-                                    setFullResponse('');
-                                    setAssistantStepsDone(false);
-                                    setAssistantStepsExpanded(false);
-                                    // Reset state first, then set new question
-                                    setTimeout(() => {
-                                      setSubmittedQuery(query);
-                                      setFullResponse(fullDemoResponse);
-                                      setShouldStartStreaming(true);
-                                      setActiveTab('response');
-                                      // Scroll to top
-                                      setTimeout(() => {
-                                        const scrollElement = getScrollableElement();
-                                        if (scrollElement) {
-                                          scrollElement.scrollTo({
-                                            top: 0,
-                                            behavior: 'smooth',
-                                          });
+                                    )}
+                                    <Response
+                                      fullResponse={fullResponse}
+                                      shouldStart={shouldStartStreaming}
+                                      title={submittedQuery}
+                                      onRelatedClick={query => {
+                                        // Move current question to history if it exists
+                                        if (submittedQuery && fullResponse) {
+                                          const newId = `conv-${Date.now()}-${Math.random()}`;
+                                          setConversationHistory(prev => [
+                                            {
+                                              id: newId,
+                                              query: submittedQuery,
+                                              response: fullResponse,
+                                              activeTab: activeTab,
+                                              shouldStart: false,
+                                            },
+                                            ...prev,
+                                          ]);
                                         }
-                                      }, 50);
-                                    }, 50);
-                                  }}
-                                  onStreamingComplete={() => {
-                                    // Show history when streaming completes
-                                    setHideHistory(false);
-                                  }}
-                                />
-                              )}
-                              {activeTab === 'sources' && <Source />}
-                              {activeTab === 'steps' && <Assistant />}
-                            </>
-                          )}
+                                        // Hide history and reset streaming state
+                                        setHideHistory(true);
+                                        setShouldStartStreaming(false);
+                                        setFullResponse('');
+                                        setAssistantStepsDone(false);
+                                        setAssistantStepsExpanded(true);
+                                        setAssistantStepsDelayComplete(false);
+                                        setLoadingProgress(0);
+                                        setQuestionExpanded(false);
+                                        // Reset state first, then set new question
+                                        setTimeout(() => {
+                                          setSubmittedQuery(query);
+                                          setFullResponse(fullDemoResponse);
+                                          // Don't start streaming yet - wait for assistant steps to complete
+                                          setActiveTab('response');
+                                          // Scroll to top
+                                          setTimeout(() => {
+                                            const scrollElement = getScrollableElement();
+                                            if (scrollElement) {
+                                              scrollElement.scrollTo({
+                                                top: 0,
+                                                behavior: 'smooth',
+                                              });
+                                            }
+                                          }, 50);
+                                        }, 50);
+                                      }}
+                                      onStreamingComplete={() => {
+                                        // Show history when streaming completes
+                                        setHideHistory(false);
+                                      }}
+                                    />
+                                  </>
+                                )}
+                              </>
+                            )}
+                          </>
                         </Box>
                       )}
                     </Box>
@@ -1905,13 +1782,13 @@ const Page = () => {
                   >
                     <OutlinedInput
                       inputRef={bottomInputRef}
-                      placeholder="Ask anything"
+                      placeholder='Ask anything'
                       value={bottomInput}
                       multiline
                       minRows={1}
                       maxRows={7}
-                      onChange={(e) => setBottomInput(e.target.value)}
-                      onKeyDown={(e) => {
+                      onChange={e => setBottomInput(e.target.value)}
+                      onKeyDown={e => {
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault();
                           const q = bottomInput.trim();
@@ -1932,8 +1809,8 @@ const Page = () => {
                               }, 50);
                             } else {
                               // Update conversation history item
-                              setConversationHistory((prev) =>
-                                prev.map((prevItem) =>
+                              setConversationHistory(prev =>
+                                prev.map(prevItem =>
                                   prevItem.id === editingQuestionId
                                     ? {
                                         ...prevItem,
@@ -1953,13 +1830,14 @@ const Page = () => {
                           // New question - move current question to history if it exists
                           if (submittedQuery && fullResponse) {
                             const newId = `conv-${Date.now()}-${Math.random()}`;
-                            setConversationHistory((prev) => [
+                            setConversationHistory(prev => [
                               {
                                 id: newId,
                                 query: submittedQuery,
                                 response: fullResponse,
                                 activeTab: activeTab,
                                 shouldStart: false,
+                                assistantStepsExpanded: false,
                               },
                               ...prev,
                             ]);
@@ -1999,20 +1877,17 @@ const Page = () => {
                       fullWidth
                       sx={{
                         pl: 2,
-                        backgroundColor:
-                          theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                        backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                         borderRadius: '16px',
-                        border: `1px solid ${
-                          theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'
-                        }`,
+                        border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
                         '& .MuiOutlinedInput-notchedOutline': {
                           border: 'none',
                         },
                       }}
                       endAdornment={
-                        <InputAdornment position="end">
+                        <InputAdornment position='end'>
                           <IconButton
-                            size="medium"
+                            size='medium'
                             onClick={() => {
                               const q = bottomInput.trim();
                               if (!q) return;
@@ -2032,8 +1907,8 @@ const Page = () => {
                                   }, 50);
                                 } else {
                                   // Update conversation history item
-                                  setConversationHistory((prev) =>
-                                    prev.map((prevItem) =>
+                                  setConversationHistory(prev =>
+                                    prev.map(prevItem =>
                                       prevItem.id === editingQuestionId
                                         ? {
                                             ...prevItem,
@@ -2053,7 +1928,7 @@ const Page = () => {
                               // New question - move current question to history if it exists
                               if (submittedQuery && fullResponse) {
                                 const newId = `conv-${Date.now()}-${Math.random()}`;
-                                setConversationHistory((prev) => [
+                                setConversationHistory(prev => [
                                   {
                                     id: newId,
                                     query: submittedQuery,
@@ -2097,25 +1972,17 @@ const Page = () => {
                                 height: bottomInput.trim() ? '18px' : '28px',
                                 borderRadius: '10px',
                                 padding: '8px',
-                                color: bottomInput.trim()
-                                  ? theme.palette.common.white
-                                  : theme.palette.primary.main,
-                                backgroundColor: bottomInput.trim()
-                                  ? theme.palette.primary.main
-                                  : 'transparent',
+                                color: bottomInput.trim() ? theme.palette.common.white : theme.palette.primary.main,
+                                backgroundColor: bottomInput.trim() ? theme.palette.primary.main : 'transparent',
                               }}
                             />
                           </IconButton>
                         </InputAdornment>
                       }
                     />
-                    <Stack
-                      direction="row"
-                      justifyContent="center"
-                      alignItems="center"
-                    >
+                    <Stack direction='row' justifyContent='center' alignItems='center'>
                       <Typography
-                        variant="caption"
+                        variant='caption'
                         sx={{
                           mt: 1,
                           textAlign: 'center',
@@ -2150,7 +2017,7 @@ const Page = () => {
               }}
             >
               <Typography
-                variant="body2"
+                variant='body2'
                 sx={{
                   color: theme.palette.mode === 'dark' ? 'info.light' : '#1976D2',
                   fontSize: '12px',
@@ -2158,11 +2025,7 @@ const Page = () => {
               >
                 NEW Generate Video Explanations. Click to learn more.
               </Typography>
-              <IconButton
-                size="small"
-                onClick={() => setBannerVisible(false)}
-                sx={{ ml: 'auto' }}
-              >
+              <IconButton size='small' onClick={() => setBannerVisible(false)} sx={{ ml: 'auto' }}>
                 <FontAwesomeIcon
                   icon={faXmark}
                   style={{
@@ -2180,14 +2043,14 @@ const Page = () => {
         isOpen={searchDialogOpen}
         onClose={() => setSearchDialogOpen(false)}
         isAISearchDialog={true}
-        title="Search Chats"
+        title='Search Chats'
         content={
           <>
             <Stack
               spacing={1}
-              direction="row"
-              justifyContent="center"
-              alignItems="center"
+              direction='row'
+              justifyContent='center'
+              alignItems='center'
               gap={2}
               sx={{
                 borderBottom: `1px solid ${theme.palette.grey[300]}`,
@@ -2196,8 +2059,8 @@ const Page = () => {
             >
               <TextField
                 fullWidth
-                placeholder="Search Chats..."
-                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder='Search Chats...'
+                onChange={e => setSearchQuery(e.target.value)}
                 value={searchQuery}
                 sx={{
                   width: 'calc(100% - 90px)',
@@ -2241,13 +2104,7 @@ const Page = () => {
                 overflow: 'auto',
               }}
             >
-              <Stack
-                direction="column"
-                justifyContent="center"
-                alignItems="center"
-                gap={2}
-                sx={{ p: 2, pb: 0 }}
-              >
+              <Stack direction='column' justifyContent='center' alignItems='center' gap={2} sx={{ p: 2, pb: 0 }}>
                 <ListItem
                   button
                   sx={{
@@ -2265,7 +2122,7 @@ const Page = () => {
                     </SvgIcon>
                   </ListItemIcon>
                   <ListItemText
-                    primary="New chat"
+                    primary='New chat'
                     onClick={handleNewChatClick}
                     primaryTypographyProps={{
                       variant: 'body1',
@@ -2278,18 +2135,11 @@ const Page = () => {
                 </ListItem>
               </Stack>
               <Scrollbar>
-                <Stack
-                  spacing={1}
-                  sx={{ p: 2 }}
-                >
+                <Stack spacing={1} sx={{ p: 2 }}>
                   {filteredChatHistory.length === 0 ? (
-                    <Stack
-                      justifyContent="center"
-                      alignItems="center"
-                      sx={{ height: 'calc(60vh - 150px)' }}
-                    >
+                    <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
                       <Typography
-                        variant="h6"
+                        variant='h6'
                         sx={{
                           color: 'text.secondary',
                           textAlign: 'center',
@@ -2303,12 +2153,9 @@ const Page = () => {
                     </Stack>
                   ) : (
                     filteredChatHistory.map((section, sectionIndex) => (
-                      <Box
-                        key={sectionIndex}
-                        sx={{ mb: '16px !important', mt: '0 !important' }}
-                      >
+                      <Box key={sectionIndex} sx={{ mb: '16px !important', mt: '0 !important' }}>
                         <Typography
-                          variant="caption"
+                          variant='caption'
                           sx={{
                             color: 'text.secondary',
                             fontSize: '14px',
@@ -2357,8 +2204,8 @@ const Page = () => {
             </Box>
           </>
         }
-        button1Text="Close"
-        button2Text="Search"
+        button1Text='Close'
+        button2Text='Search'
         Button1={() => setSearchDialogOpen(false)}
         Button2={() => console.log('Search')}
       />

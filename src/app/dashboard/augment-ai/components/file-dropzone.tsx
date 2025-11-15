@@ -19,7 +19,7 @@ import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { FileIcon } from 'src/components/file-icon';
-import { bytesToSize } from 'src/utils/bytes-to-size';
+import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { common } from '@mui/material/colors';
 import { alpha } from '@mui/system/colorManipulator';
 import { useTheme } from '@mui/material/styles';
@@ -41,7 +41,7 @@ interface FileDropzoneProps extends DropzoneOptions {
   uploaderText?: string;
 }
 
-export const FileDropzone: FC<FileDropzoneProps> = (props) => {
+export const FileDropzone: FC<FileDropzoneProps> = props => {
   const {
     caption,
     files = [],
@@ -64,7 +64,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
   const [isErrorFile, setErrorFile] = React.useState<boolean>(false);
 
   useEffect(() => {
-    const isError = files.some((item) => item.name.includes('error'));
+    const isError = files.some(item => item.name.includes('error'));
     setErrorFile(isError);
   }, [files]);
 
@@ -102,11 +102,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
         className={files.length === maxFiles ? 'exceed-file-limit' : ''}
       >
         <input {...getInputProps()} />
-        <Stack
-          alignItems="center"
-          direction="row"
-          spacing={2}
-        >
+        <Stack alignItems='center' direction='row' spacing={2}>
           <SvgIcon>
             <Upload01Icon />
           </SvgIcon>
@@ -118,7 +114,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                   textDecoration: 'underline',
                 },
               }}
-              variant="body1"
+              variant='body1'
             >
               {uploaderText === '' ? (
                 <>
@@ -130,10 +126,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               )}
             </Typography>
             {caption && (
-              <Typography
-                color="text.secondary"
-                variant="caption"
-              >
+              <Typography color='text.secondary' variant='caption'>
                 {caption}
               </Typography>
             )}
@@ -151,7 +144,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               padding: 0,
             }}
           >
-            {files.map((file) => {
+            {files.map(file => {
               const extension = file.name.split('.').pop();
               const fileURL = URL.createObjectURL(file);
 
@@ -167,10 +160,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                         // height: '75px',
                       }}
                     >
-                      {extension !== 'jpg' &&
-                      extension !== 'png' &&
-                      extension !== 'gif' &&
-                      extension !== 'svg' ? (
+                      {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
                         <Box sx={{ p: 1 }}>
                           <FileIcon extension={extension} />
                         </Box>
@@ -186,9 +176,9 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                               // border: '1px solid #E5E7EB',
                             }}
                           />
-                          <Tooltip title="Remove">
+                          <Tooltip title='Remove'>
                             <IconButton
-                              size="small"
+                              size='small'
                               onClick={() => onRemove?.(file)}
                               sx={{
                                 position: 'absolute',
@@ -205,7 +195,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                             >
                               {uploadDone ? (
                                 <SvgIcon
-                                  color="error"
+                                  color='error'
                                   sx={{
                                     fontSize: '18px',
                                     color: '#EF4444', // or your error color
@@ -214,7 +204,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                                   <FontAwesomeIcon icon={faTrash} />
                                 </SvgIcon>
                               ) : (
-                                <SvgIcon fontSize="small">
+                                <SvgIcon fontSize='small'>
                                   <XIcon />
                                 </SvgIcon>
                               )}
@@ -225,10 +215,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                     </ListItem>
                   ) : (
                     <>
-                      <Alert
-                        severity="error"
-                        sx={{ flexGrow: 1 }}
-                      >
+                      <Alert severity='error' sx={{ flexGrow: 1 }}>
                         File upload failed. Ensure the file is in the correct format and try again
                       </Alert>
                     </>
@@ -303,28 +290,12 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               );
             })}
           </List>
-          <Stack
-            alignItems="center"
-            direction="row"
-            justifyContent="flex-end"
-            spacing={2}
-            sx={{ mt: 2 }}
-          >
-            <Button
-              color="inherit"
-              onClick={onRemoveAll}
-              size="small"
-              type="button"
-            >
+          <Stack alignItems='center' direction='row' justifyContent='flex-end' spacing={2} sx={{ mt: 2 }}>
+            <Button color='inherit' onClick={onRemoveAll} size='small' type='button'>
               {removeAllText}
             </Button>
             {!isErrorFile && (
-              <Button
-                onClick={onUpload}
-                size="small"
-                type="button"
-                variant="contained"
-              >
+              <Button onClick={onUpload} size='small' type='button' variant='contained'>
                 Upload
               </Button>
             )}

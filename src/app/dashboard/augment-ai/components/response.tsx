@@ -8,6 +8,7 @@ import { useTheme } from '@mui/material/styles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import Source from './source';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
+import AICharts from './charts';
 
 interface ResponseProps {
   fullResponse: string;
@@ -17,13 +18,7 @@ interface ResponseProps {
   onStreamingComplete?: () => void;
 }
 
-const Response: React.FC<ResponseProps> = ({
-  fullResponse,
-  shouldStart = false,
-  title = '',
-  onRelatedClick,
-  onStreamingComplete,
-}) => {
+const Response: React.FC<ResponseProps> = ({ fullResponse, shouldStart = false, title = '', onRelatedClick, onStreamingComplete }) => {
   const [streamedResponse, setStreamedResponse] = useState<string>('');
   const hasStartedRef = useRef(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -66,10 +61,7 @@ const Response: React.FC<ResponseProps> = ({
 
       intervalRef.current = setInterval(() => {
         idxRef.current += 2;
-        setStreamedResponse(
-          (prev) =>
-            prev + fullResponse.slice(prev.length, Math.min(idxRef.current, fullResponse.length))
-        );
+        setStreamedResponse(prev => prev + fullResponse.slice(prev.length, Math.min(idxRef.current, fullResponse.length)));
 
         if (idxRef.current >= fullResponse.length) {
           if (intervalRef.current) {
@@ -105,7 +97,7 @@ const Response: React.FC<ResponseProps> = ({
     // Known headings
     const knownHeadings = ['Predictive Equation', 'Fault Forecast by Asset Category'];
 
-    lines.forEach((line) => {
+    lines.forEach(line => {
       const trimmed = line.trim();
       if (!trimmed) {
         if (currentParagraph) {
@@ -161,7 +153,7 @@ const Response: React.FC<ResponseProps> = ({
     // Only "Baseband Unit Processors" should be a hyperlink
     const hyperlinkName = 'Baseband Unit Processors';
     const regex = new RegExp(`(${hyperlinkName})`, 'gi');
-    return text.replace(regex, (match) => {
+    return text.replace(regex, match => {
       return `[[HYPERLINK:${match}]]`;
     });
   };
@@ -176,7 +168,7 @@ const Response: React.FC<ResponseProps> = ({
       return match;
     });
     // Check for "100" in equation and add p1 tag
-    result = result.replace(/\*\s*100\b/gi, (match) => {
+    result = result.replace(/\*\s*100\b/gi, match => {
       return `${match} [[TAG:p1]]`;
     });
     return result;
@@ -196,8 +188,8 @@ const Response: React.FC<ResponseProps> = ({
         return (
           <Link
             key={index}
-            href="#"
-            onClick={(e) => {
+            href='#'
+            onClick={e => {
               e.preventDefault();
               // Handle hyperlink click
             }}
@@ -218,7 +210,7 @@ const Response: React.FC<ResponseProps> = ({
         return (
           <Box
             key={index}
-            component="span"
+            component='span'
             sx={{
               display: 'inline-block',
               ml: 0.5,
@@ -243,35 +235,40 @@ const Response: React.FC<ResponseProps> = ({
   const parsedContent = parseResponse(streamedResponse || fullResponse);
   const isComplete = streamedResponse.length >= fullResponse.length || !shouldStart;
 
+  // Count headings to determine when to show AICharts (before 2nd heading)
+  let headingCount = 0;
+
   return (
     <Box>
       {/* Main Content */}
       <Box sx={{ mb: 2 }}>
         {parsedContent.map((item, index) => {
           if (item.type === 'heading') {
+            headingCount++;
+            const isSecondHeading = headingCount === 2;
             return (
-              <Typography
-                key={index}
-                variant="h6"
-                sx={{
-                  fontWeight: 600,
-                  mb: 2,
-                  mt: index > 0 ? 3 : 0,
-                  color: theme.palette.text.primary,
-                  fontSize: '18px',
-                }}
-              >
-                {item.content}
-              </Typography>
+              <>
+                {isSecondHeading && <AICharts />}
+                <Typography
+                  key={index}
+                  variant='h6'
+                  sx={{
+                    fontWeight: 600,
+                    mb: 2,
+                    mt: index > 0 ? 3 : 0,
+                    color: theme.palette.text.primary,
+                    fontSize: '18px',
+                  }}
+                >
+                  {item.content}
+                </Typography>
+              </>
             );
           } else if (item.type === 'bullet') {
             return (
-              <Box
-                key={index}
-                sx={{ mb: 1, pl: 1 }}
-              >
+              <Box key={index} sx={{ mb: 1, pl: 1 }}>
                 <Typography
-                  variant="body1"
+                  variant='body1'
                   sx={{
                     whiteSpace: 'pre-wrap',
                     lineHeight: 1.5,
@@ -288,7 +285,7 @@ const Response: React.FC<ResponseProps> = ({
             return (
               <Typography
                 key={index}
-                variant="body1"
+                variant='body1'
                 sx={{
                   whiteSpace: 'pre-wrap',
                   lineHeight: 1.5,
@@ -302,19 +299,21 @@ const Response: React.FC<ResponseProps> = ({
             );
           } else {
             return (
-              <Typography
-                key={index}
-                variant="body1"
-                sx={{
-                  whiteSpace: 'pre-wrap',
-                  lineHeight: 1.7,
-                  mb: 2,
-                  color: theme.palette.text.primary,
-                  fontSize: '16px',
-                }}
-              >
-                {renderTextWithHyperlinks(item.content)}
-              </Typography>
+              <Stack>
+                <Typography
+                  key={index}
+                  variant='body1'
+                  sx={{
+                    whiteSpace: 'pre-wrap',
+                    lineHeight: 1.7,
+                    mb: 2,
+                    color: theme.palette.text.primary,
+                    fontSize: '16px',
+                  }}
+                >
+                  {renderTextWithHyperlinks(item.content)}
+                </Typography>
+              </Stack>
             );
           }
         })}
@@ -322,21 +321,13 @@ const Response: React.FC<ResponseProps> = ({
 
       {/* Action Buttons - only show when response is complete */}
       {isComplete && (
-        <Stack
-          direction="row"
-          spacing={1.5}
-          alignItems="center"
-          sx={{ mb: 2, mt: 1 }}
-        >
-          <Tooltip
-            title="Share"
-            arrow
-          >
+        <Stack direction='row' spacing={1.5} alignItems='center' sx={{ mb: 2, mt: 1 }}>
+          <Tooltip title='Share' arrow>
             <IconButton
               onClick={() => {
                 // Handle share
               }}
-              size="small"
+              size='small'
               sx={{
                 color: theme.palette.text.secondary,
                 width: 32,
@@ -346,23 +337,16 @@ const Response: React.FC<ResponseProps> = ({
                 },
               }}
             >
-              <LiShare
-                color={theme.palette.text.secondary}
-                width={18}
-                height={18}
-              />
+              <LiShare color={theme.palette.text.secondary} width={18} height={18} />
             </IconButton>
           </Tooltip>
-          <Tooltip
-            title="Like"
-            arrow
-          >
+          <Tooltip title='Like' arrow>
             <IconButton
               onClick={() => {
                 setIsLiked(!isLiked);
                 if (isDisliked) setIsDisliked(false);
               }}
-              size="small"
+              size='small'
               sx={{
                 color: isLiked ? theme.palette.primary.main : theme.palette.text.secondary,
                 width: 32,
@@ -372,23 +356,16 @@ const Response: React.FC<ResponseProps> = ({
                 },
               }}
             >
-              <LiThumbsUp
-                color={isLiked ? theme.palette.primary.main : theme.palette.text.secondary}
-                width={18}
-                height={18}
-              />
+              <LiThumbsUp color={isLiked ? theme.palette.primary.main : theme.palette.text.secondary} width={18} height={18} />
             </IconButton>
           </Tooltip>
-          <Tooltip
-            title="Dislike"
-            arrow
-          >
+          <Tooltip title='Dislike' arrow>
             <IconButton
               onClick={() => {
                 setIsDisliked(!isDisliked);
                 if (isLiked) setIsLiked(false);
               }}
-              size="small"
+              size='small'
               sx={{
                 color: isDisliked ? theme.palette.error.main : theme.palette.text.secondary,
                 width: 32,
@@ -398,24 +375,13 @@ const Response: React.FC<ResponseProps> = ({
                 },
               }}
             >
-              <LiThumbsDown
-                color={isDisliked ? theme.palette.error.main : theme.palette.text.secondary}
-                width={18}
-                height={18}
-              />
+              <LiThumbsDown color={isDisliked ? theme.palette.error.main : theme.palette.text.secondary} width={18} height={18} />
             </IconButton>
           </Tooltip>
 
           {/* Sources */}
-          <Stack
-            direction="row"
-            spacing={1}
-            alignItems="center"
-          >
-            <Stack
-              direction="row"
-              spacing={-1.25}
-            >
+          <Stack direction='row' spacing={1} alignItems='center'>
+            <Stack direction='row' spacing={-1.25}>
               {sources.slice(0, 4).map((source, idx) => (
                 <Avatar
                   key={source.id}
@@ -430,19 +396,14 @@ const Response: React.FC<ResponseProps> = ({
                     color: theme.palette.text.secondary,
                   }}
                 >
-                  <img
-                    src={source.image}
-                    alt="avatar"
-                    width={20}
-                    height={20}
-                  />
+                  <img src={source.image} alt='avatar' width={20} height={20} />
                 </Avatar>
               ))}
             </Stack>
             <Link
-              component="button"
-              variant="body2"
-              onClick={(e) => {
+              component='button'
+              variant='body2'
+              onClick={e => {
                 e.preventDefault();
                 setSourcesDrawerOpen(true);
               }}
@@ -475,7 +436,7 @@ const Response: React.FC<ResponseProps> = ({
           }}
         >
           <Typography
-            variant="h6"
+            variant='h6'
             sx={{
               fontWeight: 600,
               mb: 1,
@@ -501,19 +462,13 @@ const Response: React.FC<ResponseProps> = ({
                     p: 1,
                     cursor: 'pointer',
                     '&:hover': {
-                      backgroundColor:
-                        theme.palette.mode === 'dark'
-                          ? 'neutral.900'
-                          : theme.palette.grey[300],
-                      color:
-                        theme.palette.mode === 'dark'
-                          ? theme.palette.common.black
-                          : theme.palette.common.black,
+                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : theme.palette.grey[300],
+                      color: theme.palette.mode === 'dark' ? theme.palette.common.black : theme.palette.common.black,
                     },
                   }}
                 >
                   <Typography
-                    variant="body2"
+                    variant='body2'
                     sx={{
                       color: theme.palette.text.primary,
                       fontSize: '14px',
@@ -530,9 +485,7 @@ const Response: React.FC<ResponseProps> = ({
                     }}
                   />
                 </Box>
-                {index < relatedSuggestions.length - 1 && (
-                  <Divider sx={{ width: '100%', mb: 1, borderColor: 'neutral.300' }} />
-                )}
+                {index < relatedSuggestions.length - 1 && <Divider sx={{ width: '100%', mb: 1, borderColor: 'neutral.300' }} />}
               </React.Fragment>
             ))}
           </Stack>
@@ -543,14 +496,14 @@ const Response: React.FC<ResponseProps> = ({
       <CustomDrawer
         isOpen={sourcesDrawerOpen}
         onClose={() => setSourcesDrawerOpen(false)}
-        title="Sources"
-        titleVariant="h6"
-        titleColor="text.primary"
+        title='Sources'
+        titleVariant='h6'
+        titleColor='text.primary'
         subTitle={title || 'Response'}
-        subTitleVariant="subtitle1"
-        subTitleColor="text.secondary"
+        subTitleVariant='subtitle1'
+        subTitleColor='text.secondary'
         content={<Source />}
-        drawerWidth="40%"
+        drawerWidth='40%'
         contentPadding={2}
       />
     </Box>
