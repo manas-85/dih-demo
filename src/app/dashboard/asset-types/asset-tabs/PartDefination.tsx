@@ -493,13 +493,19 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
       };
 
       await partDefinitionsApi.createPartDefinition(assetTypeId, request);
-      showSnackbar('success', 'Part definition created successfully');
-      await fetchPartDefinitions();
+
+      // Close the drawer first before showing success message
       createDrawerClose();
+
+      // Fetch the updated list
+      await fetchPartDefinitions();
+
+      // Show success message after list is updated
+      showSnackbar('success', 'Part definition created successfully');
     } catch (error: any) {
       console.error('Error creating part definition:', error);
       const errorMessage = error?.response?.data?.message || error?.message || 'Failed to create part definition';
-      
+
       // Handle specific error cases
       if (errorMessage.toLowerCase().includes('duplicate') || errorMessage.toLowerCase().includes('already exists')) {
         setFieldErrors({ partNumber: 'Part number already exists' });
@@ -548,14 +554,20 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
       };
 
       await partDefinitionsApi.updatePartDefinition(assetTypeId, selectedPartDefinition.id, request);
-      showSnackbar('success', 'Part definition updated successfully');
-      await fetchPartDefinitions();
+
+      // Close the drawer and reset state first
       createDrawerClose();
       setSelectedPartDefinition(null);
+
+      // Fetch the updated list
+      await fetchPartDefinitions();
+
+      // Show success message after list is updated
+      showSnackbar('success', 'Part definition updated successfully');
     } catch (error: any) {
       console.error('Error updating part definition:', error);
       const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update part definition';
-      
+
       // Handle specific error cases
       if (errorMessage.toLowerCase().includes('duplicate') || errorMessage.toLowerCase().includes('already exists')) {
         setFieldErrors({ partNumber: 'Part number already exists' });

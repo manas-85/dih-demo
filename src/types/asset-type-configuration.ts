@@ -17,6 +17,7 @@ export interface DropdownGroup {
   isGlobal?: boolean;
   allowMultiSelect: boolean;
   values: DropdownGroupValue[];
+  isDeleted: boolean;
 }
 
 // Field (for GET response)
@@ -36,6 +37,7 @@ export interface AssetTypeConfigurationField {
   maxDropdownSelections: number | null;
   defaultFieldId: number | null;
   sectionId: string | null; // null for unassigned fields
+  isDeleted: boolean;
 }
 
 // Section (for GET response)
@@ -48,6 +50,7 @@ export interface AssetTypeConfigurationSection {
   isDefault: boolean;
   isSystemDefined: boolean;
   fields: AssetTypeConfigurationField[]; // initialFields
+  isDeleted: boolean;
 }
 
 // GET Asset Type Configuration Response
