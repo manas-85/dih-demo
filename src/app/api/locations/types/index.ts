@@ -13,6 +13,8 @@ import {
   DataConfigurationDraftResponse,
   ConfigurationPublishResponseDTO,
   LocationCategoryCreationResponseDTO,
+  PublishDraftRequest,
+  PublishDraftResponse,
 } from '@/types/location-types';
 import { StringValueToken } from 'html2canvas/dist/types/css/syntax/tokenizer';
 import { DropdownSelection, MediaFile, FilterOperator, FilterOption } from '@/types/common';
@@ -112,15 +114,16 @@ class LocationTypeApi {
    * @param categoryId
    * @param request
    */
-  async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+  async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[] | any): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
+        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
         const dataRequest = {
-          jsonData: { sections: request },
+          jsonData: request,
         };
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/categories/${categoryId}/drafts`, apiVersion);
@@ -145,15 +148,16 @@ class LocationTypeApi {
    * @param categoryId
    * @param request
    */
-  async updateConfigurationDraft(draftId: string, categoryId?: string, request?: Section[]): Promise<DataConfigurationDraftResponse> {
+  async updateConfigurationDraft(draftId: string, categoryId?: string, request?: PublishDraftRequest): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
+        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
 
         const dataRequest = {
-          jsonData: { sections: request },
+          jsonData: request,
         };
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/${draftId}`, apiVersion);
@@ -190,6 +194,7 @@ class LocationTypeApi {
         const request = {
           draftId: draftId,
         };
+        debugger;
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/publish`, apiVersion);
 

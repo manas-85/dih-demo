@@ -66,10 +66,10 @@ class WebSocketService {
   private async handleForceLogout() {
     // Import auth store actions dynamically to avoid circular dependencies
     const { useAuthStore } = await import('src/lib/stores/auth-store');
-    
+
     // Clear authentication
     await useAuthStore.getState().clearAuth();
-    
+
     // Redirect to login page
     if (typeof window !== 'undefined') {
       window.location.href = '/auth/login';
@@ -105,16 +105,16 @@ class WebSocketService {
         .configureLogging(LogLevel.Information)
         .build();
 
-      this.setupEventHandlers();
+      // this.setupEventHandlers();
 
-      await this.connection.start();
+      // await this.connection.start();
       this.isConnected = true;
       this.reconnectAttempts = 0;
       console.log('WebSocket connected successfully');
     } catch (error) {
       console.error('Failed to connect to WebSocket:', error);
       this.isConnected = false;
-      
+
       // Attempt to reconnect
       if (this.reconnectAttempts < this.maxReconnectAttempts) {
         this.reconnectAttempts++;

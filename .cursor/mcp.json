@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "linear-server": {
+      "type": "sse",
+      "url": "https://mcp.linear.app/sse",
+      "headers": {
+        "Authorization": "Bearer lin_api_qfRQRYLOV1nrWsRIHvZ7U9HC4aozmpb1wBoAHVju"
+      }
+    }
+  }
+}

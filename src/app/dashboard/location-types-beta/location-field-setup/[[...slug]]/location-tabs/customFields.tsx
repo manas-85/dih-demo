@@ -1,0 +1,2342 @@
+import React, { useState, useEffect, useRef } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
+import TextField from '@mui/material/TextField';
+import FormControl from '@mui/material/FormControl';
+import InputLabel from '@mui/material/InputLabel';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
+import { Scrollbar } from 'src/components/scrollbar';
+import {
+  faPlus,
+  faTrash,
+  faEdit,
+  faCalendar,
+  faList,
+  faImage,
+  faUser,
+  faMapMarkerAlt,
+  faGripDotsVertical,
+  faEllipsisVertical,
+  faClone,
+  faTimes,
+  faCheck,
+  faMemoCircleInfo,
+  faServer,
+  faClock,
+  faInputNumeric,
+  faFile,
+  faEnvelope,
+  faPhone,
+  faGlobe,
+  faText,
+} from '@fortawesome/pro-regular-svg-icons';
+import { SvgIcon, Switch, Tooltip, Menu } from '@mui/material';
+import { Field, Section, DataTypesConfigurationDTO } from '@/types/location-types';
+import { useUI } from 'src/lib/hooks/use-ui';
+import { LocationTypeAPI } from 'src/app/api/locations/types';
+import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
+import { ulid } from 'ulid';
+import { FieldType } from '@/types/field-types';
+
+// Extended interfaces for UI state management
+interface UIField extends Field {
+  isSelected?: boolean;
+}
+
+interface UISection extends Section {
+  isSelected?: boolean;
+}
+
+const initialSections: UISection[] = [];
+
+interface EntityCustomFieldsProps {
+  userDefinedOpenFields?: Section[];
+  onSectionsChange?: (sections: Section[], isDirty: boolean, hasEmptySections: boolean) => void;
+}
+
+export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: EntityCustomFieldsProps) => {
+  const { showSnackbar } = useUI();
+  const [fieldTypes, setFieldTypes] = useState<DataTypesConfigurationDTO[]>([]);
+  const [sections, setSections] = useState<UISection[]>(initialSections);
+  const [selectedSection, setSelectedSection] = useState<string>('1');
+  const [showAddSectionForm, setShowAddSectionForm] = useState(false);
+  const [openAddField, setOpenAddField] = useState(false);
+  const [openEditField, setOpenEditField] = useState(false);
+  const [editingCustomFieldId, setEditingCustomFieldId] = useState<string | null>(null);
+  const [newSectionName, setNewSectionName] = useState('');
+  const [newSectionRepeatable, setNewSectionRepeatable] = useState(false);
+  const [newSectionShowInSummary, setNewSectionShowInSummary] = useState(false);
+  const [hideEmptyState, setHideEmptyState] = useState(true);
+  const [newField, setNewField] = useState<Partial<UIField>>({
+    displayName: '',
+    dataType: { typeName: 'alphanumeric', displayName: 'Alphanumeric Text' },
+    isRequired: false,
+    showOnSummaryPage: false,
+    dropdownGroup: { values: [] },
+  });
+  const [editCustomField, setEditCustomField] = useState<Partial<UIField>>({
+    displayName: '',
+    dataType: { typeName: 'alphanumeric', displayName: 'Alphanumeric Text' },
+    isRequired: false,
+    showOnSummaryPage: false,
+    dropdownGroup: { values: [] },
+  });
+  const [newDropdownOption, setNewDropdownOption] = useState('');
+  const [editDropdownOption, setEditDropdownOption] = useState('');
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
+  const [editSectionName, setEditSectionName] = useState('');
+  const [editSectionRepeatable, setEditSectionRepeatable] = useState(false);
+  const [editSectionShowInSummary, setEditSectionShowInSummary] = useState(false);
+  const [sectionMenuAnchor, setSectionMenuAnchor] = useState<null | HTMLElement>(null);
+  const [selectedSectionForMenu, setSelectedSectionForMenu] = useState<string | null>(null);
+  const [fieldMenuAnchor, setFieldMenuAnchor] = useState<null | HTMLElement>(null);
+  const [selectedFieldForMenu, setSelectedFieldForMenu] = useState<string | null>(null);
+  const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
+  const [selectedDropdownOptionForMenu, setSelectedDropdownOptionForMenu] = useState<{
+    index: number;
+    isEdit: boolean;
+  } | null>(null);
+  const [editingDropdownOptionIndex, setEditingDropdownOptionIndex] = useState<number | null>(null);
+  const [editingDropdownOptionValue, setEditingDropdownOptionValue] = useState('');
+  const [draggedDropdownOptionIndex, setDraggedDropdownOptionIndex] = useState<number | null>(null);
+  const [dragOverDropdownOptionIndex, setDragOverDropdownOptionIndex] = useState<number | null>(null);
+  const [openTooltipSectionId, setOpenTooltipSectionId] = useState<string | null>(null);
+  const [openTooltipRightPanelId, setOpenTooltipRightPanelId] = useState<string | null>(null);
+  const [openTooltipFieldId, setOpenTooltipFieldId] = useState<string | null>(null);
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState<boolean>(false);
+  const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
+
+  // State to track original data and dirty state
+  const [originalSections, setOriginalSections] = useState<Section[]>([]);
+  const [isSectionsDirty, setIsSectionsDirty] = useState<boolean>(false);
+
+  // Ref to track if fetchAllDataTypes has been called to prevent duplicate calls
+  const hasFetchedDataTypes = useRef(false);
+
+  // Fetch data types on component mount
+  useEffect(() => {
+    // Prevent duplicate calls if already fetched
+    if (hasFetchedDataTypes.current) return;
+
+    const fetchDataTypes = async () => {
+      try {
+        hasFetchedDataTypes.current = true;
+        const dataTypes = await LocationTypeAPI.fetchAllDataTypes();
+        const fieldTypes2 = [
+          { value: 'alphanumeric', label: 'Alphanumeric Text', icon: faText },
+          { value: 'date', label: 'Date', icon: faCalendar },
+          { value: 'datetime', label: 'Date & Time', icon: faClock },
+          { value: 'time', label: 'Time', icon: faClock },
+          { value: 'dropdown', label: 'Dropdown', icon: faList },
+          { value: 'image', label: 'Image', icon: faImage },
+          { value: 'picture', label: 'Picture', icon: faImage },
+          { value: 'user', label: 'User picker', icon: faUser },
+          { value: 'location', label: 'Location', icon: faMapMarkerAlt },
+          { value: 'latitude', label: 'Latitude', icon: faGlobe },
+          { value: 'longitude', label: 'Longitude', icon: faGlobe },
+          { value: 'number', label: 'Number', icon: faInputNumeric },
+          { value: 'email', label: 'Email', icon: faEnvelope },
+          { value: 'phone', label: 'Phone Number', icon: faPhone },
+          { value: 'document', label: 'Document', icon: faFile },
+          { value: 'text', label: 'Text', icon: faText },
+        ];
+        dataTypes.map(type => {
+          const fieldType = fieldTypes2.find(ft => ft.value === type.typeName);
+          if (fieldType) {
+            type.icon = fieldType.icon;
+          } else {
+            // Fallback icon for any field types not in our list
+            type.icon = faEdit;
+          }
+        });
+        setFieldTypes(dataTypes);
+      } catch (error) {
+        // Reset the flag on error so it can be retried
+        hasFetchedDataTypes.current = false;
+        console.error('Error fetching data types:', error);
+        showSnackbar('error', 'Failed to fetch data types');
+      }
+    };
+
+    fetchDataTypes();
+  }, []);
+
+  // Set sections from parent component data
+  useEffect(() => {
+    if (userDefinedOpenFields && userDefinedOpenFields.length > 0) {
+      // Create a deep copy and set the first section as selected
+      const sectionsWithSelection = userDefinedOpenFields.map((section, index) => ({
+        ...section,
+        id: section.id || generateId(), // Ensure each section has a unique ID
+        isSelected: index === 0,
+        // Ensure fields array exists and each field has a unique ID
+        fields: (section.fields || []).map(field => ({
+          ...field,
+          id: field.id || generateId(), // Ensure each field has a unique ID
+        })),
+      }));
+
+      setSections(sectionsWithSelection);
+
+      // Store original data for comparison (deep copy)
+      setOriginalSections(JSON.parse(JSON.stringify(userDefinedOpenFields)));
+
+      // Set selectedSection to the first section's ID from the processed sections
+      setSelectedSection(sectionsWithSelection[0].id);
+    }
+  }, [userDefinedOpenFields]);
+
+  // Check sections length on mount and when sections change
+  useEffect(() => {
+    handleCheckSectionsLength();
+  }, [sections]);
+
+  /**
+   * Track changes in sections to determine if data is dirty
+   * Notify parent component of changes
+   */
+  useEffect(() => {
+    // Skip comparison if original data is not yet loaded
+    if (originalSections.length === 0 && sections.length === 0) {
+      setIsSectionsDirty(false);
+      return;
+    }
+
+    // Compare current state with original state
+    const isDirty = JSON.stringify(sections) !== JSON.stringify(originalSections);
+    setIsSectionsDirty(isDirty);
+
+    // Notify parent component of changes
+    if (onSectionsChange) {
+      onSectionsChange(sections, isDirty, hasEmptySections());
+    }
+  }, [sections, originalSections, onSectionsChange]);
+
+  // Drag and drop state
+  const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
+  const [draggedFieldId, setDraggedFieldId] = useState<string | null>(null);
+  const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
+  const [dragOverFieldId, setDragOverFieldId] = useState<string | null>(null);
+
+  // Generate unique string IDs with timestamp and random component to ensure uniqueness
+  const generateId = (): string => {
+    // const baseId = idGeneratorRef.current.next().value;
+    // const timestamp = Date.now();
+    // const random = Math.random().toString(36).substr(2, 9);
+    // return `${baseId}_${timestamp}_${random}`;
+
+    return ulid();
+  };
+
+  // Summary constraints helpers
+  const getSelectedSummaryFieldsCount = (): number => {
+    return sections
+      .filter(s => s.isRepeatable !== true && s.isDeleted !== true)
+      .reduce((sum, s) => {
+        const count = (s.fields || []).filter(f => f.isDeleted !== true && f.showOnSummaryPage === true).length;
+        return sum + count;
+      }, 0);
+  };
+
+  const isAnotherRepeatableSectionSelectedForSummary = (currentSectionId?: string | null): boolean => {
+    return sections.some(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true && s.id !== currentSectionId);
+  };
+
+  const getRepeatableSectionsCountForSummary = (): number => {
+    return sections.filter(s => s.isRepeatable === true && s.isDeleted !== true && s.showOnSummaryPage === true).length;
+  };
+
+  const hasEmptySections = (): boolean => {
+    return sections.some(s => s.isDeleted !== true && (s.fields?.filter(f => f.isDeleted !== true).length || 0) === 0);
+  };
+
+  const isSectionEmpty = (sectionId: string): boolean => {
+    const section = sections.find(s => s.id === sectionId);
+    if (!section) return false;
+
+    const activeFields = section.fields?.filter(f => f.isDeleted !== true) || [];
+    return activeFields.length === 0;
+  };
+
+  const handleAddDropdownOption = (isEdit: boolean = false) => {
+    const option = isEdit ? editDropdownOption : newDropdownOption;
+    if (option.trim()) {
+      const trimmedOption = option.trim();
+
+      // Check for duplicates
+      const existingValues = isEdit ? editCustomField.dropdownGroup?.values || [] : newField.dropdownGroup?.values || [];
+
+      const isDuplicate = existingValues.some(
+        val => val.value?.toLowerCase() === trimmedOption.toLowerCase() || val.displayText?.toLowerCase() === trimmedOption.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'This value already exists in the list.');
+        return;
+      }
+
+      if (isEdit) {
+        const newValue = {
+          id: generateId(),
+          value: trimmedOption,
+          displayText: trimmedOption,
+          isActive: true,
+          sortOrder: editCustomField.dropdownGroup?.values?.length || 0,
+        };
+        setEditCustomField({
+          ...editCustomField,
+          dropdownGroup: {
+            ...editCustomField.dropdownGroup,
+            values: [...(editCustomField.dropdownGroup?.values || []), newValue],
+          },
+        });
+        setEditDropdownOption('');
+      } else {
+        const newValue = {
+          id: generateId(),
+          value: trimmedOption,
+          displayText: trimmedOption,
+          isActive: true,
+          sortOrder: newField.dropdownGroup?.values?.length || 0,
+        };
+        setNewField({
+          ...newField,
+          dropdownGroup: {
+            ...newField.dropdownGroup,
+            id: generateId(),
+            values: [...(newField.dropdownGroup?.values || []), newValue],
+          },
+        });
+        setNewDropdownOption('');
+      }
+    }
+  };
+
+  const handleRemoveDropdownOption = (index: number, isEdit: boolean = false) => {
+    if (isEdit) {
+      setEditCustomField({
+        ...editCustomField,
+        dropdownGroup: {
+          ...editCustomField.dropdownGroup,
+          values: editCustomField.dropdownGroup?.values?.filter((_, i) => i !== index) || [],
+        },
+      });
+    } else {
+      setNewField({
+        ...newField,
+        dropdownGroup: {
+          ...newField.dropdownGroup,
+          values: newField.dropdownGroup?.values?.filter((_, i) => i !== index) || [],
+        },
+      });
+    }
+  };
+
+  const handleAddSection = () => {
+    const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+    if (activeSectionsCount >= 10) {
+      showSnackbar('error', 'Maximum sections are reached.');
+      return;
+    }
+    if (newSectionName.trim()) {
+      // Check for duplicate section names (case-insensitive)
+      const trimmedName = newSectionName.trim();
+      const isDuplicate = sections.some(
+        s => s.isDeleted !== true && (s.displayName?.toLowerCase() === trimmedName.toLowerCase() || s.sectionName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A section with this name already exists.');
+        return;
+      }
+      const newSectionId = generateId();
+      const newSection: UISection = {
+        id: newSectionId,
+        sectionName: newSectionName.toLowerCase().replace(/\s+/g, '_'),
+        displayName: newSectionName,
+        isSelected: true,
+        isRepeatable: newSectionRepeatable,
+        showOnSummaryPage: newSectionShowInSummary,
+        isActive: true,
+        isSystemDefined: false,
+        sortOrder: sections.length,
+        fields: [],
+      };
+
+      console.log('Adding new section:', newSection);
+
+      // Update all existing sections to be unselected and add the new section
+      const updatedSections = sections.map(section => ({ ...section, isSelected: false }));
+      setSections([...updatedSections, newSection]);
+      setSelectedSection(newSectionId);
+
+      setNewSectionName('');
+      setNewSectionRepeatable(false);
+      setNewSectionShowInSummary(false);
+      setShowAddSectionForm(false);
+    }
+  };
+
+  /**
+   *
+   * @param sectionId
+   */
+  const handleDeleteSection = (sectionId: string) => {
+    setSections(
+      sections.map(s => {
+        if (s.id === sectionId) {
+          return {
+            ...s,
+            isDeleted: true,
+            fields: s.fields?.map(f => ({ ...f, isDeleted: true })) || [],
+          };
+        }
+        return s;
+      })
+    );
+    if (selectedSection === sectionId) {
+      const remainingSections = sections.filter(s => s.id !== sectionId && !s.isDeleted);
+      setSelectedSection(remainingSections.length > 0 ? remainingSections[0].id || '' : '');
+    }
+  };
+
+  const handleCheckSectionsLength = () => {
+    if (sections.length === 0) {
+      setHideEmptyState(false);
+    } else {
+      setHideEmptyState(true);
+    }
+  };
+
+  const handleSelectSection = (sectionId: string) => {
+    setSections(sections.map(s => ({ ...s, isSelected: s.id === sectionId })));
+    setSelectedSection(sectionId);
+  };
+
+  const handleAddField = () => {
+    const targetSection = sections.find(section => section.id === selectedSection);
+    const activeFieldsCount = (targetSection?.fields || []).filter(f => f.isDeleted !== true).length;
+    if (activeFieldsCount >= 20) {
+      showSnackbar('error', 'Maximum fields are reached.');
+      return;
+    }
+    if (newField.displayName?.trim()) {
+      // Check for duplicate field names within the current section (case-insensitive)
+      const trimmedName = newField.displayName.trim();
+      const isDuplicate = targetSection?.fields?.some(
+        f => f.isDeleted !== true && (f.displayName?.toLowerCase() === trimmedName.toLowerCase() || f.fieldName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A field with this name already exists in this section.');
+        return;
+      }
+      const updatedSections = sections.map(section => {
+        if (section.id === selectedSection) {
+          const newFieldObj: UIField = {
+            id: generateId(),
+            fieldName: newField.displayName.toLowerCase().replace(/\s+/g, '_'),
+            displayName: newField.displayName,
+            dataType: newField.dataType,
+            isRequired: newField.isRequired,
+            showOnSummaryPage: newField.showOnSummaryPage,
+            isActive: true,
+            isSystemDefined: false,
+            sortOrder: section.fields?.length || 0,
+            dropdownGroup: newField.dropdownGroup,
+          };
+
+          console.log('Adding new field:', newFieldObj);
+
+          return { ...section, fields: [...(section.fields || []), newFieldObj] };
+        }
+        return section;
+      });
+      setSections(updatedSections);
+      setNewField({
+        displayName: '',
+        dataType: { typeName: 'alphanumeric', displayName: 'Alphanumeric Text' },
+        isRequired: false,
+        showOnSummaryPage: false,
+        dropdownGroup: { values: [] },
+      });
+      setNewDropdownOption('');
+      setOpenAddField(false);
+    }
+  };
+
+  const handleDeleteField = (fieldId: string) => {
+    const updatedSections = sections.map(section => {
+      if (section.id === selectedSection) {
+        return {
+          ...section,
+          fields:
+            section.fields?.map(f => {
+              if (f.id === fieldId) {
+                return { ...f, isDeleted: true };
+              }
+              return f;
+            }) || [],
+        };
+      }
+      return section;
+    });
+    setSections(updatedSections);
+  };
+
+  /**
+   *
+   * @param fieldId
+   */
+  const handleEditCustomField = (fieldId: string) => {
+    const currentSection = sections.find(s => s.id === selectedSection);
+    const field = currentSection?.fields?.find(f => f.id === fieldId);
+    if (field) {
+      setEditCustomField({
+        displayName: field.displayName,
+        dataType: field.dataType,
+        isRequired: field.isRequired,
+        showOnSummaryPage: field.showOnSummaryPage,
+        dropdownGroup: field.dropdownGroup || { values: [] },
+      });
+      setEditingCustomFieldId(fieldId);
+      setOpenEditField(true);
+    }
+  };
+
+  /**
+   *
+   */
+  const handleUpdateCustomField = () => {
+    if (editCustomField.displayName?.trim() && editingCustomFieldId) {
+      // Check for duplicate field names within the current section (case-insensitive, excluding current field)
+      const targetSection = sections.find(section => section.id === selectedSection);
+      const trimmedName = editCustomField.displayName.trim();
+      const isDuplicate = targetSection?.fields?.some(
+        f =>
+          f.isDeleted !== true &&
+          f.id !== editingCustomFieldId &&
+          (f.displayName?.toLowerCase() === trimmedName.toLowerCase() || f.fieldName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A field with this name already exists in this section.');
+        return;
+      }
+      const updatedSections = sections.map(section => {
+        if (section.id === selectedSection) {
+          return {
+            ...section,
+            fields: section.fields?.map(f => (f.id === editingCustomFieldId ? { ...f, ...editCustomField } : f)) || [],
+          };
+        }
+        return section;
+      });
+      setSections(updatedSections);
+      setOpenEditField(false);
+      setEditingCustomFieldId(null);
+      setEditCustomField({
+        displayName: '',
+        dataType: {},
+        isRequired: false,
+        showOnSummaryPage: false,
+        dropdownGroup: { values: [] },
+      });
+      setEditDropdownOption('');
+    }
+  };
+
+  const handleEditSection = (sectionId: string) => {
+    const section = sections.find(s => s.id === sectionId);
+    if (section) {
+      setEditSectionName(section.displayName || section.sectionName || '');
+      setEditSectionRepeatable(section.isRepeatable || false);
+      setEditSectionShowInSummary(section.showOnSummaryPage || false);
+      setEditingSectionId(sectionId);
+    }
+  };
+
+  const handleUpdateSection = () => {
+    if (editSectionName.trim() && editingSectionId) {
+      // Check for duplicate section names (case-insensitive, excluding current section)
+      const trimmedName = editSectionName.trim();
+      const isDuplicate = sections.some(
+        s =>
+          s.isDeleted !== true &&
+          s.id !== editingSectionId &&
+          (s.displayName?.toLowerCase() === trimmedName.toLowerCase() || s.sectionName?.toLowerCase() === trimmedName.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'A section with this name already exists.');
+        return;
+      }
+      const updatedSections = sections.map(section =>
+        section.id === editingSectionId
+          ? {
+              ...section,
+              sectionName: editSectionName.toLowerCase().replace(/\s+/g, '_'),
+              displayName: editSectionName,
+              isRepeatable: editSectionRepeatable,
+              showOnSummaryPage: editSectionShowInSummary,
+            }
+          : section
+      );
+      setSections(updatedSections);
+      setEditingSectionId(null);
+      setEditSectionName('');
+      setEditSectionRepeatable(false);
+      setEditSectionShowInSummary(false);
+    }
+  };
+
+  const handleCancelEditSection = () => {
+    setEditingSectionId(null);
+    setEditSectionName('');
+    setEditSectionRepeatable(false);
+    setEditSectionShowInSummary(false);
+  };
+
+  const handleSectionMenuOpen = (event: React.MouseEvent<HTMLElement>, sectionId: string) => {
+    event.stopPropagation();
+    setSectionMenuAnchor(event.currentTarget);
+    setSelectedSectionForMenu(sectionId);
+  };
+
+  const handleSectionMenuClose = () => {
+    setSectionMenuAnchor(null);
+    setSelectedSectionForMenu(null);
+  };
+
+  const handleSectionMenuEdit = () => {
+    if (selectedSectionForMenu) {
+      handleEditSection(selectedSectionForMenu);
+    }
+    handleSectionMenuClose();
+  };
+
+  const handleSectionMenuDelete = () => {
+    if (selectedSectionForMenu) {
+      setSectionToDelete(selectedSectionForMenu);
+      setDeleteConfirmationOpen(true);
+    }
+    handleSectionMenuClose();
+  };
+
+  const handleFieldMenuOpen = (event: React.MouseEvent<HTMLElement>, fieldId: string) => {
+    event.stopPropagation();
+    setFieldMenuAnchor(event.currentTarget);
+    setSelectedFieldForMenu(fieldId);
+  };
+
+  const handleFieldMenuClose = () => {
+    setFieldMenuAnchor(null);
+    setSelectedFieldForMenu(null);
+  };
+
+  const handleFieldMenuEdit = () => {
+    if (selectedFieldForMenu) {
+      handleEditCustomField(selectedFieldForMenu);
+    }
+    handleFieldMenuClose();
+  };
+
+  const handleFieldMenuDelete = () => {
+    if (selectedFieldForMenu) {
+      handleDeleteField(selectedFieldForMenu);
+    }
+    handleFieldMenuClose();
+  };
+
+  const handleCloneSection = () => {
+    if (selectedSectionForMenu) {
+      const sectionToClone = sections.find(s => s.id === selectedSectionForMenu);
+      if (sectionToClone) {
+        const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+        if (activeSectionsCount >= 10) {
+          showSnackbar('error', 'Maximum sections are reached.');
+          handleSectionMenuClose();
+          return;
+        }
+        const newSectionId = generateId();
+        const sectionDisplayName = sectionToClone.displayName || sectionToClone.sectionName || 'Section';
+        const clonedDisplayName = `${sectionDisplayName} (Copy)`;
+
+        // Check for duplicate section names (case-insensitive)
+        const isDuplicate = sections.some(
+          s =>
+            s.isDeleted !== true &&
+            (s.displayName?.toLowerCase() === clonedDisplayName.toLowerCase() || s.sectionName?.toLowerCase() === clonedDisplayName.toLowerCase())
+        );
+
+        if (isDuplicate) {
+          showSnackbar('error', 'A section with this name already exists.');
+          handleSectionMenuClose();
+          return;
+        }
+
+        const clonedSection: UISection = {
+          ...sectionToClone,
+          id: newSectionId,
+          sectionName: `${sectionToClone.sectionName}_copy`,
+          displayName: clonedDisplayName,
+          isSelected: true,
+          sortOrder: sections.length,
+          fields:
+            sectionToClone.fields?.map(field => {
+              // Clone dropdown options with new IDs if the field is a dropdown
+              let clonedDropdownGroup = field.dropdownGroup;
+
+              if ((field.dataType?.displayName == 'Dropdown' || field.dataType?.id == FieldType.Dropdown) && field.dropdownGroup?.values) {
+                clonedDropdownGroup = {
+                  ...field.dropdownGroup,
+                  id: generateId(),
+                  values: field.dropdownGroup.values.map(value => ({
+                    ...value,
+                    id: generateId(),
+                  })),
+                };
+              }
+
+              return {
+                ...field,
+                id: generateId(),
+                dropdownGroup: clonedDropdownGroup,
+              };
+            }) || [],
+        };
+
+        // Update all existing sections to be unselected and add the cloned section
+        const updatedSections = sections.map(section => ({ ...section, isSelected: false }));
+        setSections([...updatedSections, clonedSection]);
+        setSelectedSection(newSectionId);
+      }
+    }
+    handleSectionMenuClose();
+  };
+
+  const handleCloneField = () => {
+    if (selectedFieldForMenu) {
+      const currentSection = sections.find(s => s.id === selectedSection);
+      const fieldToClone = currentSection?.fields?.find(f => f.id === selectedFieldForMenu);
+
+      if (currentSection && fieldToClone) {
+        const activeFieldsCount = (currentSection.fields || []).filter(f => f.isDeleted !== true).length;
+        if (activeFieldsCount >= 20) {
+          showSnackbar('error', 'Maximum fields are reached.');
+          handleFieldMenuClose();
+          return;
+        }
+        const newFieldId = generateId();
+        const fieldDisplayName = fieldToClone.displayName || fieldToClone.fieldName || 'Field';
+        const clonedFieldDisplayName = `${fieldDisplayName} (Copy)`;
+
+        // Check for duplicate field names within the current section (case-insensitive)
+        const isDuplicate = currentSection.fields?.some(
+          f =>
+            f.isDeleted !== true &&
+            (f.displayName?.toLowerCase() === clonedFieldDisplayName.toLowerCase() || f.fieldName?.toLowerCase() === clonedFieldDisplayName.toLowerCase())
+        );
+
+        if (isDuplicate) {
+          showSnackbar('error', 'A field with this name already exists in this section.');
+          handleFieldMenuClose();
+          return;
+        }
+
+        // Clone dropdown options with new IDs and "(Copy)" appended to names
+        let clonedDropdownGroup = fieldToClone.dropdownGroup;
+        if ((fieldToClone.dataType?.displayName == 'Dropdown' || fieldToClone.dataType.id == FieldType.Dropdown) && fieldToClone.dropdownGroup?.values) {
+          clonedDropdownGroup = {
+            ...fieldToClone.dropdownGroup,
+            id: generateId(),
+            values: fieldToClone.dropdownGroup.values.map(value => ({
+              ...value,
+              id: generateId(),
+              value: `${value.value} (Copy)`,
+              displayText: `${value.displayText || value.value} (Copy)`,
+            })),
+          };
+        }
+
+        const clonedField: UIField = {
+          ...fieldToClone,
+          id: newFieldId,
+          fieldName: `${fieldToClone.fieldName}_copy`,
+          displayName: clonedFieldDisplayName,
+          sortOrder: currentSection.fields?.length || 0,
+          dropdownGroup: clonedDropdownGroup,
+        };
+
+        console.log('Cloning field:', clonedField);
+
+        const updatedSections = sections.map(section => {
+          if (section.id === selectedSection) {
+            return { ...section, fields: [...(section.fields || []), clonedField] };
+          }
+          return section;
+        });
+        setSections(updatedSections);
+      }
+    }
+    handleFieldMenuClose();
+    showSnackbar('success', 'Field cloned successfully.');
+  };
+
+  const handleDropdownOptionMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number, isEdit: boolean) => {
+    event.stopPropagation();
+    setDropdownOptionMenuAnchor(event.currentTarget);
+    setSelectedDropdownOptionForMenu({ index, isEdit });
+  };
+
+  const handleDropdownOptionMenuClose = () => {
+    setDropdownOptionMenuAnchor(null);
+    setSelectedDropdownOptionForMenu(null);
+  };
+
+  const handleEditDropdownOption = () => {
+    if (selectedDropdownOptionForMenu) {
+      const { index, isEdit } = selectedDropdownOptionForMenu;
+      const currentOptions = isEdit ? editCustomField.dropdownGroup?.values : newField.dropdownGroup?.values;
+      setEditingDropdownOptionIndex(index);
+      setEditingDropdownOptionValue(currentOptions?.[index]?.displayText || currentOptions?.[index]?.value || '');
+    }
+    handleDropdownOptionMenuClose();
+  };
+
+  const handleUpdateDropdownOption = () => {
+    if (editingDropdownOptionIndex !== null) {
+      const index = editingDropdownOptionIndex;
+      const trimmedValue = editingDropdownOptionValue.trim();
+
+      // Determine if we're in edit mode by checking if we're in the edit field drawer
+      const isEdit = openEditField;
+
+      // Check for duplicates (excluding the current index being edited)
+      const existingValues = isEdit ? editCustomField.dropdownGroup?.values || [] : newField.dropdownGroup?.values || [];
+
+      const isDuplicate = existingValues.some(
+        (val, idx) =>
+          idx !== index && (val.value?.toLowerCase() === trimmedValue.toLowerCase() || val.displayText?.toLowerCase() === trimmedValue.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        showSnackbar('error', 'Dropdown option with same name already exists. Try changing the option name.');
+        return;
+      }
+
+      if (isEdit) {
+        const updatedValues = [...(editCustomField.dropdownGroup?.values || [])];
+        updatedValues[index] = {
+          ...updatedValues[index],
+          value: trimmedValue,
+          displayText: trimmedValue,
+        };
+        setEditCustomField({
+          ...editCustomField,
+          dropdownGroup: { ...editCustomField.dropdownGroup, values: updatedValues },
+        });
+      } else {
+        const updatedValues = [...(newField.dropdownGroup?.values || [])];
+        updatedValues[index] = {
+          ...updatedValues[index],
+          value: trimmedValue,
+          displayText: trimmedValue,
+        };
+        setNewField({
+          ...newField,
+          dropdownGroup: { ...newField.dropdownGroup, values: updatedValues },
+        });
+      }
+      setEditingDropdownOptionIndex(null);
+      setEditingDropdownOptionValue('');
+    }
+  };
+
+  const handleCancelEditDropdownOption = () => {
+    setEditingDropdownOptionIndex(null);
+    setEditingDropdownOptionValue('');
+  };
+
+  const handleDeleteDropdownOptionFromMenu = () => {
+    if (selectedDropdownOptionForMenu) {
+      const { index, isEdit } = selectedDropdownOptionForMenu;
+      handleRemoveDropdownOption(index, isEdit);
+    }
+    handleDropdownOptionMenuClose();
+  };
+
+  // Drag and drop handlers for dropdown options
+  const handleDropdownOptionDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedDropdownOptionIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', `dropdown-option-${index}`);
+  };
+
+  const handleDropdownOptionDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverDropdownOptionIndex(index);
+  };
+
+  const handleDropdownOptionDragLeave = () => {
+    setDragOverDropdownOptionIndex(null);
+  };
+
+  const handleDropdownOptionDrop = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    const draggedIndex = draggedDropdownOptionIndex;
+
+    if (draggedIndex !== null && draggedIndex !== targetIndex) {
+      const isEdit = openEditField;
+      const currentValues = isEdit ? editCustomField.dropdownGroup?.values : newField.dropdownGroup?.values;
+
+      if (currentValues && draggedIndex < currentValues.length && targetIndex < currentValues.length) {
+        const newValues = [...currentValues];
+        const [draggedValue] = newValues.splice(draggedIndex, 1);
+        newValues.splice(targetIndex, 0, draggedValue);
+
+        // Update sort orders
+        const reorderedValues = newValues.map((val, idx) => ({ ...val, sortOrder: idx }));
+
+        if (isEdit) {
+          setEditCustomField({
+            ...editCustomField,
+            dropdownGroup: { ...editCustomField.dropdownGroup, values: reorderedValues },
+          });
+        } else {
+          setNewField({
+            ...newField,
+            dropdownGroup: { ...newField.dropdownGroup, values: reorderedValues },
+          });
+        }
+      }
+    }
+
+    setDraggedDropdownOptionIndex(null);
+    setDragOverDropdownOptionIndex(null);
+  };
+
+  // Drag and drop handlers for sections
+  const handleSectionDragStart = (e: React.DragEvent, sectionId: string) => {
+    setDraggedSectionId(sectionId);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', `section-${sectionId}`);
+  };
+
+  const handleSectionDragOver = (e: React.DragEvent, sectionId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverSectionId(sectionId);
+  };
+
+  const handleSectionDragLeave = () => {
+    setDragOverSectionId(null);
+  };
+
+  const handleSectionDrop = (e: React.DragEvent, targetSectionId: string) => {
+    e.preventDefault();
+    const draggedId = draggedSectionId;
+
+    if (draggedId && draggedId !== targetSectionId) {
+      const draggedIndex = sections.findIndex(s => s.id === draggedId);
+      const targetIndex = sections.findIndex(s => s.id === targetSectionId);
+
+      if (draggedIndex !== -1 && targetIndex !== -1) {
+        const newSections = [...sections];
+        const [draggedSection] = newSections.splice(draggedIndex, 1);
+        newSections.splice(targetIndex, 0, draggedSection);
+        // Update sort orders
+        const reorderedSections = newSections.map((section, idx) => ({ ...section, sortOrder: idx }));
+        setSections(reorderedSections);
+      }
+    }
+
+    setDraggedSectionId(null);
+    setDragOverSectionId(null);
+  };
+
+  // Drag and drop handlers for fields
+  const handleFieldDragStart = (e: React.DragEvent, fieldId: string) => {
+    setDraggedFieldId(fieldId);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', `field-${fieldId}`);
+  };
+
+  const handleFieldDragOver = (e: React.DragEvent, fieldId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverFieldId(fieldId);
+  };
+
+  const handleFieldDragLeave = () => {
+    setDragOverFieldId(null);
+  };
+
+  const handleFieldDrop = (e: React.DragEvent, targetFieldId: string) => {
+    e.preventDefault();
+    const draggedId = draggedFieldId;
+
+    if (draggedId && draggedId !== targetFieldId) {
+      const currentSection = sections.find(s => s.id === selectedSection);
+      if (currentSection && currentSection.fields) {
+        const draggedIndex = currentSection.fields.findIndex(f => f.id === draggedId);
+        const targetIndex = currentSection.fields.findIndex(f => f.id === targetFieldId);
+
+        if (draggedIndex !== -1 && targetIndex !== -1) {
+          const updatedSections = sections.map(section => {
+            if (section.id === selectedSection) {
+              const newFields = [...(section.fields || [])];
+              const [draggedField] = newFields.splice(draggedIndex, 1);
+              newFields.splice(targetIndex, 0, draggedField);
+              // Update sort orders
+              const reorderedFields = newFields.map((field, idx) => ({ ...field, sortOrder: idx }));
+              return { ...section, fields: reorderedFields };
+            }
+            return section;
+          });
+          setSections(updatedSections);
+        }
+      }
+    }
+
+    setDraggedFieldId(null);
+    setDragOverFieldId(null);
+  };
+
+  const handleOpenTooltip = (sectionId: string, text: string, maxLength: number) => {
+    if (text.length > maxLength) {
+      setOpenTooltipSectionId(sectionId);
+    }
+  };
+
+  const handleCloseTooltip = () => {
+    setOpenTooltipSectionId(null);
+  };
+
+  const handleOpenTooltipRightPanel = (sectionId: string, text: string, maxLength: number) => {
+    if (text.length > maxLength) {
+      setOpenTooltipRightPanelId(sectionId);
+    }
+  };
+
+  const handleCloseTooltipRightPanel = () => {
+    setOpenTooltipRightPanelId(null);
+  };
+
+  const handleOpenTooltipField = (fieldId: string, text: string, maxLength: number) => {
+    if (text.length > maxLength) {
+      setOpenTooltipFieldId(fieldId);
+    }
+  };
+
+  const handleCloseTooltipField = () => {
+    setOpenTooltipFieldId(null);
+  };
+
+  const handleConfirmDelete = () => {
+    if (sectionToDelete) {
+      try {
+        handleDeleteSection(sectionToDelete);
+        showSnackbar('success', 'Section deleted successfully.');
+      } catch (error) {
+        console.error('Error deleting section:', error);
+        showSnackbar('error', 'Unable to delete section. Please try again.');
+      }
+    }
+    setDeleteConfirmationOpen(false);
+    setSectionToDelete(null);
+  };
+
+  const handleCancelDelete = () => {
+    setDeleteConfirmationOpen(false);
+    setSectionToDelete(null);
+  };
+
+  const currentSection = sections.find(s => s.id === selectedSection);
+
+  return (
+    <>
+      <Stack direction='row' gap={2}>
+        {sections.length > 0 || hideEmptyState ? (
+          <>
+            <Stack width={'30%'}>
+              <Card sx={{ p: 2, height: 'fit-content' }}>
+                <Stack spacing={2}>
+                  <Stack direction='row' spacing={1} alignItems='center' justifyContent='space-between'>
+                    <Typography variant='subtitle1' sx={{ fontWeight: '600' }}>
+                      Sections
+                    </Typography>
+                    <Button
+                      variant='contained'
+                      startIcon={<FontAwesomeIcon icon={faPlus} />}
+                      onClick={() => {
+                        const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+                        if (activeSectionsCount >= 10) {
+                          showSnackbar('error', 'Maximum sections are reached.');
+                          return;
+                        }
+                        setShowAddSectionForm(true);
+                      }}
+                      sx={{ alignSelf: 'flex-start' }}
+                    >
+                      Add Section
+                    </Button>
+                  </Stack>
+                  {showAddSectionForm && (
+                    <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
+                      <Stack spacing={2}>
+                        <TextField
+                          placeholder='Enter section name'
+                          label='Section Name'
+                          required
+                          value={newSectionName}
+                          onChange={e => setNewSectionName(e.target.value)}
+                          inputProps={{ maxLength: 70 }}
+                        />
+                        <Typography variant='caption' color='text.secondary'>
+                          {newSectionName.length}/70 characters
+                        </Typography>
+                        <Tooltip
+                          title={
+                            newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1
+                              ? 'You can only have one repeatable section for the Location Summary display.'
+                              : 'Enables adding more than one instance of this section when filling the form.'
+                          }
+                        >
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                checked={newSectionRepeatable}
+                                onChange={e => {
+                                  const next = e.target.checked;
+                                  if (next && newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1) {
+                                    showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                    return;
+                                  }
+                                  setNewSectionRepeatable(next);
+                                }}
+                                disabled={newSectionShowInSummary && getRepeatableSectionsCountForSummary() >= 1}
+                              />
+                            }
+                            label='Repeatable section'
+                          />
+                        </Tooltip>
+                        <Tooltip
+                          title={
+                            newSectionRepeatable && getRepeatableSectionsCountForSummary() >= 1
+                              ? 'You can only have one repeatable section for the Location Summary display.'
+                              : 'Enable this to display the section on the Location Summary view.'
+                          }
+                        >
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={newSectionShowInSummary}
+                                onChange={e => {
+                                  const next = e.target.checked;
+                                  if (next && newSectionRepeatable) {
+                                    if (isAnotherRepeatableSectionSelectedForSummary(null)) {
+                                      showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                      return;
+                                    }
+                                  }
+                                  setNewSectionShowInSummary(next);
+                                }}
+                                disabled={newSectionRepeatable && getRepeatableSectionsCountForSummary() >= 1}
+                              />
+                            }
+                            label='Show in Summary'
+                          />
+                        </Tooltip>
+                        <Stack direction='row' spacing={1}>
+                          <Button
+                            variant='outlined'
+                            onClick={() => {
+                              setShowAddSectionForm(false);
+                              setNewSectionName('');
+                              setNewSectionRepeatable(false);
+                              setNewSectionShowInSummary(false);
+                              // Check if we should show empty state after canceling
+                              handleCheckSectionsLength();
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                          <Button variant='contained' onClick={handleAddSection} disabled={!newSectionName.trim()}>
+                            Add
+                          </Button>
+                        </Stack>
+                      </Stack>
+                    </Card>
+                  )}
+                  <Stack spacing={1}>
+                    {sections
+                      .filter(section => !section.isDeleted)
+                      .map(section => (
+                        <div key={section.id}>
+                          {editingSectionId === section.id ? (
+                            <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
+                              <Stack spacing={2}>
+                                <TextField
+                                  placeholder='Enter section name'
+                                  label='Section Name'
+                                  required
+                                  value={editSectionName}
+                                  onChange={e => setEditSectionName(e.target.value)}
+                                  inputProps={{ maxLength: 70 }}
+                                />
+                                <Typography variant='caption' color='text.secondary'>
+                                  {editSectionName.length}/70 characters
+                                </Typography>
+                                <Tooltip
+                                  title={
+                                    editSectionShowInSummary &&
+                                    (() => {
+                                      const current = sections.find(s => s.id === editingSectionId);
+                                      const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                      return !isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1;
+                                    })()
+                                      ? 'You can only have one repeatable section for the Location Summary display.'
+                                      : 'Enables adding more than one instance of this section when filling the form.'
+                                  }
+                                >
+                                  <FormControlLabel
+                                    control={
+                                      <Checkbox
+                                        checked={editSectionRepeatable}
+                                        onChange={e => {
+                                          const next = e.target.checked;
+                                          if (next && editSectionShowInSummary) {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                            if (!isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1) {
+                                              showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                              return;
+                                            }
+                                          }
+                                          setEditSectionRepeatable(next);
+                                        }}
+                                        disabled={
+                                          editSectionShowInSummary &&
+                                          (() => {
+                                            const current = sections.find(s => s.id === editingSectionId);
+                                            const isCurrentAlreadyRepeatable = current?.isRepeatable === true;
+                                            return !isCurrentAlreadyRepeatable && getRepeatableSectionsCountForSummary() >= 1;
+                                          })()
+                                        }
+                                      />
+                                    }
+                                    label='Repeatable section'
+                                  />
+                                </Tooltip>
+                                <Tooltip
+                                  title={(() => {
+                                    const current = sections.find(s => s.id === editingSectionId);
+                                    const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                    if (!isCurrentRepeatable) return 'Enable this to display the section on the Location Summary view.';
+
+                                    // If current section is already selected for summary, allow toggling off
+                                    if (editSectionShowInSummary) return 'Enable this to display the section on the Location Summary view.';
+
+                                    // If current section is not selected and there's already a repeatable section selected, show error
+                                    if (getRepeatableSectionsCountForSummary() >= 1) {
+                                      return 'You can only have one repeatable section for the Location Summary display.';
+                                    }
+
+                                    return 'Enable this to display the section on the Location Summary view.';
+                                  })()}
+                                >
+                                  <FormControlLabel
+                                    control={
+                                      <Switch
+                                        checked={editSectionShowInSummary}
+                                        onChange={e => {
+                                          const next = e.target.checked;
+                                          const current = sections.find(s => s.id === editingSectionId);
+                                          const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                          if (next && isCurrentRepeatable) {
+                                            if (isAnotherRepeatableSectionSelectedForSummary(editingSectionId)) {
+                                              showSnackbar('error', 'You can only have one repeatable section for the Location Summary display.');
+                                              return;
+                                            }
+                                          }
+                                          setEditSectionShowInSummary(next);
+                                        }}
+                                        disabled={(() => {
+                                          const current = sections.find(s => s.id === editingSectionId);
+                                          const isCurrentRepeatable = current?.isRepeatable === true || editSectionRepeatable === true;
+                                          if (!isCurrentRepeatable) return false;
+
+                                          // If current section is already selected for summary, allow toggling off
+                                          if (editSectionShowInSummary) return false;
+
+                                          // If current section is not selected and there's already a repeatable section selected, disable
+                                          return getRepeatableSectionsCountForSummary() >= 1;
+                                        })()}
+                                      />
+                                    }
+                                    label='Show in Summary'
+                                  />
+                                </Tooltip>
+                                <Stack direction='row' spacing={1}>
+                                  <Button variant='outlined' onClick={handleCancelEditSection}>
+                                    Cancel
+                                  </Button>
+                                  <Button variant='contained' onClick={handleUpdateSection} disabled={!editSectionName.trim()}>
+                                    Update
+                                  </Button>
+                                </Stack>
+                              </Stack>
+                            </Card>
+                          ) : (
+                            <Tooltip
+                              title={isSectionEmpty(section.id) ? 'Each section should have at least one field.' : ''}
+                              open={isSectionEmpty(section.id) ? openTooltipSectionId === section.id : false}
+                              onOpen={() => isSectionEmpty(section.id) && handleOpenTooltip(section.id || '', '', 0)}
+                              onClose={handleCloseTooltip}
+                            >
+                              <Card
+                                onDragOver={e => handleSectionDragOver(e, section.id)}
+                                onDragLeave={handleSectionDragLeave}
+                                onDrop={e => handleSectionDrop(e, section.id)}
+                                sx={{
+                                  p: 2,
+                                  border: section.isSelected ? '2px solid' : '1px solid',
+                                  borderColor: isSectionEmpty(section.id) ? 'error.main' : section.isSelected ? 'primary.main' : 'divider',
+                                  backgroundColor: isSectionEmpty(section.id) ? 'error.50' : section.isSelected ? 'primary.50' : 'background.paper',
+                                  opacity: draggedSectionId === section.id ? 0.5 : 1,
+                                  transform: dragOverSectionId === section.id ? 'scale(1.02)' : 'scale(1)',
+                                  transition: 'all 0.2s ease-in-out',
+                                  '& .actions-container': {
+                                    opacity: 0,
+                                    transition: 'opacity 0.2s ease-in-out',
+                                  },
+                                  '&:hover': {
+                                    backgroundColor: isSectionEmpty(section.id) ? 'error.100' : 'action.hover',
+                                    '& .actions-container': {
+                                      opacity: 1,
+                                    },
+                                  },
+                                }}
+                                onClick={() => handleSelectSection(section.id)}
+                              >
+                                <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                  <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
+                                    {sections.length > 1 && (
+                                      <IconButton
+                                        className='actions-container'
+                                        size='small'
+                                        draggable
+                                        onDragStart={e => handleSectionDragStart(e, section.id)}
+                                        sx={{
+                                          color: 'text.secondary',
+                                          cursor: 'grab',
+                                          '&:active': {
+                                            cursor: 'grabbing',
+                                          },
+                                        }}
+                                        onMouseDown={e => e.stopPropagation()}
+                                        onClick={e => e.stopPropagation()}
+                                      >
+                                        <FontAwesomeIcon icon={faGripDotsVertical} />
+                                      </IconButton>
+                                    )}
+                                    <Stack sx={{ width: '90%' }} spacing={1}>
+                                      <Tooltip
+                                        title={section.displayName || section.sectionName}
+                                        open={openTooltipSectionId === section.id}
+                                        onOpen={() => handleOpenTooltip(section.id || '', section.displayName || section.sectionName || '', 42)}
+                                        onClose={handleCloseTooltip}
+                                      >
+                                        <Typography
+                                          variant='h6'
+                                          sx={{
+                                            maxWidth: '100%',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap',
+                                          }}
+                                        >
+                                          {section.displayName || section.sectionName}
+                                        </Typography>
+                                      </Tooltip>
+                                      <Stack direction='row' spacing={1} alignItems='center'>
+                                        <Typography variant='body2' color={isSectionEmpty(section.id) ? 'error.main' : 'text.secondary'}>
+                                          {section.fields?.filter(x => x.isDeleted != true).length || 0} fields
+                                        </Typography>
+                                        {isSectionEmpty(section.id) && (
+                                          <Tooltip title='Each section should have at least one field.'>
+                                            <FontAwesomeIcon icon={faMemoCircleInfo} style={{ color: '#d32f2f', fontSize: '14px' }} />
+                                          </Tooltip>
+                                        )}
+                                        {section.isRepeatable && (
+                                          <Chip
+                                            label='Repeatable'
+                                            size='small'
+                                            color='info'
+                                            variant='outlined'
+                                            sx={{
+                                              fontSize: '0.75rem',
+                                              height: '20px',
+                                            }}
+                                          />
+                                        )}
+                                        {section.showOnSummaryPage && (
+                                          <Chip
+                                            label='Show in Summary'
+                                            size='small'
+                                            color='success'
+                                            variant='outlined'
+                                            sx={{
+                                              fontSize: '0.75rem',
+                                              height: '20px',
+                                            }}
+                                          />
+                                        )}
+                                      </Stack>
+                                    </Stack>
+                                  </Stack>
+                                  <IconButton
+                                    size='small'
+                                    className='actions-container'
+                                    onClick={e => handleSectionMenuOpen(e, section.id)}
+                                    sx={{ color: 'text.secondary' }}
+                                  >
+                                    <FontAwesomeIcon icon={faEllipsisVertical} />
+                                  </IconButton>
+                                </Stack>
+                              </Card>
+                            </Tooltip>
+                          )}
+                        </div>
+                      ))}
+                  </Stack>
+                </Stack>
+              </Card>
+            </Stack>
+            <Stack width={'70%'}>
+              {currentSection ? (
+                <Card sx={{ p: 3 }}>
+                  <Stack spacing={3}>
+                    <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                      <Stack sx={{ width: 'calc(100% - 140px)' }}>
+                        <Tooltip
+                          title={currentSection.displayName || currentSection.sectionName}
+                          open={openTooltipRightPanelId === currentSection.id}
+                          onOpen={() =>
+                            handleOpenTooltipRightPanel(currentSection.id || '', currentSection.displayName || currentSection.sectionName || '', 100)
+                          }
+                          onClose={handleCloseTooltipRightPanel}
+                        >
+                          <Typography
+                            variant='h6'
+                            sx={{
+                              fontWeight: 600,
+                              fontSize: '1.125rem',
+                              width: '100%',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {currentSection.displayName || currentSection.sectionName}
+                          </Typography>
+                        </Tooltip>
+                      </Stack>
+                      <Button
+                        variant='contained'
+                        startIcon={<FontAwesomeIcon icon={faPlus} />}
+                        onClick={() => {
+                          const count = (currentSection?.fields || []).filter(f => f.isDeleted !== true).length;
+                          if (count >= 20) {
+                            showSnackbar('error', 'Maximum fields are reached.');
+                            return;
+                          }
+                          setOpenAddField(true);
+                        }}
+                      >
+                        Add Field
+                      </Button>
+                    </Stack>
+
+                    <Stack spacing={2}>
+                      {currentSection?.fields
+                        ?.filter(field => !field.isDeleted)
+                        .map(field => (
+                          <Card
+                            key={field.id}
+                            onDragOver={(currentSection.fields?.length || 0) > 1 ? e => handleFieldDragOver(e, field.id || '') : undefined}
+                            onDragLeave={(currentSection.fields?.length || 0) > 1 ? handleFieldDragLeave : undefined}
+                            onDrop={(currentSection.fields?.length || 0) > 1 ? e => handleFieldDrop(e, field.id || '') : undefined}
+                            sx={{
+                              p: 2,
+                              border: '1px solid',
+                              borderColor: 'divider',
+                              opacity: (currentSection.fields?.length || 0) > 1 && draggedFieldId === field.id ? 0.5 : 1,
+                              transform: (currentSection.fields?.length || 0) > 1 && dragOverFieldId === field.id ? 'scale(1.02)' : 'scale(1)',
+                              transition: (currentSection.fields?.length || 0) > 1 ? 'all 0.2s ease-in-out' : 'none',
+                              '& .actions-container': {
+                                opacity: 0,
+                                transition: 'opacity 0.2s ease-in-out',
+                              },
+                              '&:hover': {
+                                '& .actions-container': {
+                                  opacity: 1,
+                                },
+                              },
+                            }}
+                          >
+                            <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                              <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
+                                {(currentSection.fields?.length || 0) > 1 && (
+                                  <IconButton
+                                    className='actions-container'
+                                    size='small'
+                                    draggable
+                                    onDragStart={e => handleFieldDragStart(e, field.id || '')}
+                                    sx={{
+                                      color: 'text.secondary',
+                                      cursor: 'grab',
+                                      '&:active': {
+                                        cursor: 'grabbing',
+                                      },
+                                    }}
+                                    onMouseDown={e => e.stopPropagation()}
+                                    onClick={e => e.stopPropagation()}
+                                  >
+                                    <FontAwesomeIcon icon={faGripDotsVertical} />
+                                  </IconButton>
+                                )}
+                                <Stack mt={'0 !important'} sx={{ width: '100%' }} spacing={1}>
+                                  <Stack direction='row' alignItems='center' spacing={1}>
+                                    <Tooltip
+                                      title={field.displayName || field.fieldName}
+                                      open={openTooltipFieldId === field.id}
+                                      onOpen={() => handleOpenTooltipField(field.id || '', field.displayName || field.fieldName || '', 120)}
+                                      onClose={handleCloseTooltipField}
+                                    >
+                                      <Typography
+                                        variant='h6'
+                                        sx={{
+                                          maxWidth: '96%',
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {field.displayName || field.fieldName}
+                                      </Typography>
+                                    </Tooltip>
+                                  </Stack>
+
+                                  <Stack direction='row' alignItems='center' spacing={1}>
+                                    <Chip
+                                      label={
+                                        fieldTypes.find(t => t.id === field.dataType?.typeName)?.displayName ||
+                                        field.dataType?.displayName ||
+                                        field.dataType?.typeName
+                                      }
+                                      size='small'
+                                      color='primary'
+                                      variant='outlined'
+                                    />
+                                    {field.isRequired && <Chip label='Required' size='small' color='error' variant='outlined' />}
+                                    {field.showOnSummaryPage && <Chip label='Show in Summary' size='small' color='success' variant='outlined' />}
+                                    {/* <FormControlLabel
+                                      control={
+                                        <Switch
+                                          size='small'
+                                          checked={field.showOnSummaryPage === true}
+                                          onChange={e => {
+                                            const next = e.target.checked;
+                                            if (next) {
+                                              // Only enforce the 8-field limit for non-repeatable sections
+                                              if (currentSection?.isRepeatable !== true) {
+                                                const currentCount = getSelectedSummaryFieldsCount();
+                                                // If this field already counted, allow; otherwise enforce limit
+                                                const wasSelected = field.showOnSummaryPage === true;
+                                                const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                                                if (effectiveCount >= 8) {
+                                                  showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                                  return;
+                                                }
+                                              }
+                                            }
+                                            // Update this field within current section
+                                            setSections(prev =>
+                                              prev.map(s => {
+                                                if (s.id !== currentSection?.id) return s;
+                                                return {
+                                                  ...s,
+                                                  fields: (s.fields || []).map(f =>
+                                                    f.id === field.id
+                                                      ? {
+                                                          ...f,
+                                                          showOnSummaryPage: next,
+                                                        }
+                                                      : f
+                                                  ),
+                                                };
+                                              })
+                                            );
+                                          }}
+                                        />
+                                      }
+                                      label='Show in Summary'
+                                      sx={{ ml: 1 }}
+                                    /> */}
+                                  </Stack>
+                                </Stack>
+                              </Stack>
+
+                              <IconButton
+                                size='small'
+                                className='actions-container'
+                                onClick={e => handleFieldMenuOpen(e, field.id || '')}
+                                sx={{ color: 'text.secondary' }}
+                              >
+                                <FontAwesomeIcon icon={faEllipsisVertical} />
+                              </IconButton>
+                            </Stack>
+                          </Card>
+                        ))}
+                      {(currentSection.fields.length === 0 || currentSection?.fields?.filter(field => !field.isDeleted).length == 0) && (
+                        <Stack direction='column' alignItems='center' gap={2}>
+                          <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                            <FontAwesomeIcon icon={faMemoCircleInfo} />
+                          </SvgIcon>
+                          <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                            No fields have been added to this section yet. Add fields to get started.
+                          </Typography>
+                        </Stack>
+                      )}
+                    </Stack>
+                  </Stack>
+                </Card>
+              ) : (
+                <Stack direction='column' alignItems='center' gap={2} justifyContent='center' height='100%'>
+                  <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                    <FontAwesomeIcon icon={faServer} />
+                  </SvgIcon>
+                  <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                    No sections have been created yet. Add a section to get started.
+                  </Typography>
+                </Stack>
+              )}
+            </Stack>
+          </>
+        ) : (
+          <Stack justifyContent='center' gap={2} width={'100%'}>
+            <Box display='flex' alignItems='center' flexDirection='column' gap={2}>
+              <SvgIcon sx={{ fontSize: '4rem', color: 'text.secondary' }}>
+                <FontAwesomeIcon icon={faServer} />
+              </SvgIcon>
+              <Box display='flex' flexDirection='column' alignItems='center' gap={0.5}>
+                <Typography variant='h6' sx={{ color: 'text.primary', fontWeight: '600', fontSize: '1.25rem' }}>
+                  No custom sections created yet.
+                </Typography>
+                <Typography variant='h6' sx={{ color: 'text.secondary' }}>
+                  Use the + Add Section button to create your first section.
+                </Typography>
+              </Box>
+            </Box>
+            <Button
+              variant='contained'
+              startIcon={<FontAwesomeIcon icon={faPlus} />}
+              onClick={() => {
+                const activeSectionsCount = sections.filter(s => s.isDeleted !== true).length;
+                if (activeSectionsCount >= 10) {
+                  showSnackbar('error', 'Maximum sections are reached.');
+                  return;
+                }
+                setShowAddSectionForm(true);
+                setHideEmptyState(true);
+              }}
+              sx={{ alignSelf: 'center' }}
+            >
+              Add Section
+            </Button>
+          </Stack>
+        )}
+      </Stack>
+
+      {/*{JSON.stringify(currentSection)}*/}
+      <CustomDrawer
+        isOpen={openAddField}
+        onClose={() => setOpenAddField(false)}
+        title={currentSection?.displayName || ''}
+        subTitle='Add Field'
+        titleColor='text.primary'
+        subTitleVariant='subtitle1'
+        subTitleColor='text.secondary'
+        hideBackDrop={true}
+        commentStyle={true}
+        selectableBackground={true}
+        drawerWidth={'450px'}
+        content={
+          <Stack gap={2} sx={{marginRight: '-12px'}}>
+            <Scrollbar
+              sx={{
+                paddingRight: '12px',
+                height: 'calc(100vh - 206px)',
+                overflowX: 'hidden',
+              }}
+              autoHide={true}
+            >
+              <Stack spacing={2} sx={{ mt: '2px', px: '2px' }}>
+                <Box>
+                  <TextField
+                    placeholder='Enter Field Name'
+                    label='Field Name'
+                    required
+                    fullWidth
+                    value={newField.displayName}
+                    onChange={e => setNewField({ ...newField, displayName: e.target.value })}
+                    inputProps={{ maxLength: 100 }}
+                  />
+                  <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+                    {newField.displayName?.length || 0}/100 characters
+                  </Typography>
+                </Box>
+
+                <Box>
+                  <FormControl fullWidth variant='filled'>
+                    <InputLabel id='select-label'>Field Type</InputLabel>
+                    <Select
+                      labelId='select-label'
+                      value={newField.dataType?.id}
+                      onChange={e =>
+                        setNewField({
+                          ...newField,
+                          dataType: {
+                            id: e.target.value,
+                            displayName: fieldTypes.find(t => t.id === e.target.value)?.displayName || e.target.value,
+                          },
+                        })
+                      }
+                      displayEmpty
+                      required
+                    >
+                      {fieldTypes.map(type => (
+                        <MenuItem key={type.id} value={type.id}>
+                          <Stack direction='row' alignItems='center' spacing={1}>
+                            <FontAwesomeIcon icon={type.icon} />
+                            <Typography>{type.displayName}</Typography>
+                          </Stack>
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Box>
+
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={newField.isRequired}
+                      onChange={e =>
+                        setNewField({
+                          ...newField,
+                          isRequired: e.target.checked,
+                        })
+                      }
+                    />
+                  }
+                  label='Required field'
+                />
+
+                <Tooltip title='Enable this to display the field on the Location Summary view.'>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={newField.showOnSummaryPage}
+                        disabled={!newField.showOnSummaryPage && currentSection?.isRepeatable !== true && getSelectedSummaryFieldsCount() >= 8}
+                        onChange={e => {
+                          const next = e.target.checked;
+                          if (next) {
+                            // Only enforce the 8-field limit for non-repeatable sections
+                            if (currentSection?.isRepeatable !== true) {
+                              const currentCount = getSelectedSummaryFieldsCount();
+                              if (currentCount >= 8) {
+                                showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                return; // do not enable
+                              }
+                            }
+                          }
+                          setNewField({
+                            ...newField,
+                            showOnSummaryPage: next,
+                          });
+                        }}
+                      />
+                    }
+                    label='Show in Summary'
+                  />
+                </Tooltip>
+
+                {(newField.dataType?.id == FieldType.Dropdown || newField.dataType?.displayName == 'Dropdown') && (
+                  <Box>
+                    <Typography variant='subtitle2' sx={{ mb: 1 }}>
+                      Dropdown Options
+                    </Typography>
+                    <Stack spacing={2}>
+                      <Stack direction='row' alignItems='flex-start' spacing={1}>
+                        <Stack flex={1}>
+                          <TextField
+                            fullWidth
+                            label='Add new option'
+                            required
+                            placeholder='Add new option'
+                            inputProps={{ maxLength: 50 }}
+                            value={newDropdownOption}
+                            onChange={e => setNewDropdownOption(e.target.value)}
+                            onKeyUp={e => {
+                              if (e.key === 'Enter') {
+                                handleAddDropdownOption(false);
+                              }
+                            }}
+                          />
+                          <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+                            {newDropdownOption.length}/50 characters
+                          </Typography>
+                        </Stack>
+                        <Button
+                          sx={{ mt: '8px !important' }}
+                          variant='contained'
+                          onClick={() => handleAddDropdownOption(false)}
+                          disabled={!newDropdownOption.trim()}
+                        >
+                          Add
+                        </Button>
+                      </Stack>
+                      {newField.dropdownGroup?.values?.map((option, index) => (
+                        <Stack
+                          key={index}
+                          direction='row'
+                          alignItems='center'
+                          spacing={1}
+                          onDragOver={(newField.dropdownGroup?.values?.length || 0) > 1 ? e => handleDropdownOptionDragOver(e, index) : undefined}
+                          onDragLeave={(newField.dropdownGroup?.values?.length || 0) > 1 ? handleDropdownOptionDragLeave : undefined}
+                          onDrop={(newField.dropdownGroup?.values?.length || 0) > 1 ? e => handleDropdownOptionDrop(e, index) : undefined}
+                          sx={{
+                            opacity: (newField.dropdownGroup?.values?.length || 0) > 1 && draggedDropdownOptionIndex === index ? 0.5 : 1,
+                            transform: (newField.dropdownGroup?.values?.length || 0) > 1 && dragOverDropdownOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
+                            transition: (newField.dropdownGroup?.values?.length || 0) > 1 ? 'all 0.2s ease-in-out' : 'none',
+                            cursor: (newField.dropdownGroup?.values?.length || 0) > 1 ? 'grab' : 'default',
+                            '&:active': {
+                              cursor: (newField.dropdownGroup?.values?.length || 0) > 1 ? 'grabbing' : 'default',
+                            },
+                          }}
+                        >
+                          {(newField.dropdownGroup?.values?.length || 0) > 1 && (
+                            <IconButton
+                              size='small'
+                              draggable
+                              onDragStart={e => handleDropdownOptionDragStart(e, index)}
+                              sx={{
+                                color: 'text.secondary',
+                                cursor: 'grab',
+                                '&:active': {
+                                  cursor: 'grabbing',
+                                },
+                              }}
+                              onMouseDown={e => e.stopPropagation()}
+                              onClick={e => e.stopPropagation()}
+                            >
+                              <FontAwesomeIcon icon={faGripDotsVertical} />
+                            </IconButton>
+                          )}
+                          <TextField
+                            fullWidth
+                            value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option.displayText || option.value}
+                            disabled={editingDropdownOptionIndex !== index}
+                            onChange={e => {
+                              if (editingDropdownOptionIndex === index) {
+                                setEditingDropdownOptionValue(e.target.value);
+                              } else {
+                                const updatedValues = [...(newField.dropdownGroup?.values || [])];
+                                updatedValues[index] = {
+                                  ...updatedValues[index],
+                                  value: e.target.value,
+                                  displayText: e.target.value,
+                                };
+                                setNewField({
+                                  ...newField,
+                                  dropdownGroup: {
+                                    ...newField.dropdownGroup,
+                                    values: updatedValues,
+                                  },
+                                });
+                              }
+                            }}
+                            placeholder='Enter option'
+                            sx={{
+                              flexGrow: 1,
+                              '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                borderColor: 'neutral.200',
+                              },
+                              '& .MuiFormLabel-asterisk': {
+                                color: 'error.main',
+                              },
+                              '& .MuiInputBase-root': {
+                                overflow: 'hidden', // Prevent scrollbar from appearing
+                              },
+                              '& .MuiFilledInput-input': {
+                                paddingTop: '16px !important',
+                                paddingBottom: '14px !important',
+                              },
+                            }}
+                          />
+                          {editingDropdownOptionIndex === index ? (
+                            <Stack direction='row' spacing={0.5}>
+                              <IconButton
+                                size='small'
+                                onClick={handleUpdateDropdownOption}
+                                disabled={!editingDropdownOptionValue.trim()}
+                                sx={{ color: 'success.main' }}
+                              >
+                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                              </IconButton>
+                              <IconButton size='small' onClick={handleCancelEditDropdownOption} sx={{ color: 'error.main' }}>
+                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                              </IconButton>
+                            </Stack>
+                          ) : (
+                            <IconButton size='small' onClick={e => handleDropdownOptionMenuOpen(e, index, false)} sx={{ color: 'text.secondary' }}>
+                              <FontAwesomeIcon icon={faEllipsisVertical} />
+                            </IconButton>
+                          )}
+                        </Stack>
+                      ))}
+                    </Stack>
+                  </Box>
+                )}
+              </Stack>
+            </Scrollbar>
+            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+              <Button onClick={() => setOpenAddField(false)} variant='outlined'>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleAddField}
+                variant='contained'
+                disabled={
+                  !newField.displayName?.trim() ||
+                  !newField.dataType?.id ||
+                  (newField.dataType?.displayName == 'Dropdown' && (newField.dropdownGroup?.values?.length || 0) === 0)
+                }
+              >
+                Add Field
+              </Button>
+            </Stack>
+          </Stack>
+        }
+      />
+
+      <CustomDrawer
+        isOpen={openEditField}
+        onClose={() => setOpenEditField(false)}
+        title={currentSection?.displayName || ''}
+        subTitle='Edit Field'
+        titleColor='text.primary'
+        subTitleVariant='subtitle1'
+        subTitleColor='text.secondary'
+        hideBackDrop={true}
+        commentStyle={true}
+        selectableBackground={true}
+        drawerWidth={'450px'}
+        content={
+          <Stack gap={2} sx={{marginRight: '-12px'}}>
+            <Scrollbar
+              sx={{
+                paddingRight: '12px',
+                height: 'calc(100vh - 206px)',
+                overflowX: 'hidden',
+              }}
+              autoHide={true}
+            >
+              <Stack spacing={2} sx={{ mt: '2px', px: '2px' }}>
+                <Box>
+                  <TextField
+                    placeholder='Enter field label'
+                    label='Field Label'
+                    fullWidth
+                    value={editCustomField.displayName}
+                    onChange={e =>
+                      setEditCustomField({
+                        ...editCustomField,
+                        displayName: e.target.value,
+                      })
+                    }
+                    inputProps={{ maxLength: 40 }}
+                  />
+                  <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+                    {editCustomField.displayName?.length || 0}/40 characters
+                  </Typography>
+                </Box>
+
+                <Box>
+                  <FormControl fullWidth variant='filled'>
+                    <InputLabel id='select-label'>Field Type</InputLabel>
+                    <Select
+                      labelId='select-label'
+                      placeholder='Select field type'
+                      value={editCustomField.dataType?.id}
+                      onChange={e =>
+                        setEditCustomField({
+                          ...editCustomField,
+                          dataType: {
+                            id: e.target.value,
+                            displayName: fieldTypes.find(t => t.id === e.target.value)?.displayName || e.target.value,
+                          },
+                        })
+                      }
+                      displayEmpty
+                    >
+                      {fieldTypes.map(type => (
+                        <MenuItem key={type.id} value={type.id}>
+                          <Stack direction='row' alignItems='center' spacing={1}>
+                            {/* {iconMapping[type.typeName || ''] ? (
+                              <>
+                                <FontAwesomeIcon icon={iconMapping[type.typeName || '']} />
+                              </>
+                            ) : (
+                              <></>
+                            )} */}
+
+                            <Typography>{type.displayName}</Typography>
+                          </Stack>
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Box>
+
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={editCustomField.isRequired}
+                      onChange={e =>
+                        setEditCustomField({
+                          ...editCustomField,
+                          isRequired: e.target.checked,
+                        })
+                      }
+                    />
+                  }
+                  label='Required field'
+                />
+                <Tooltip title='Enable this to display the field on the Location Summary view.'>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={editCustomField.showOnSummaryPage}
+                        disabled={
+                          !editCustomField.showOnSummaryPage &&
+                          (() => {
+                            const currentSectionRef = sections.find(s => s.id === selectedSection);
+                            // Only enforce the 8-field limit for non-repeatable sections
+                            if (currentSectionRef?.isRepeatable === true) {
+                              return false;
+                            }
+                            const currentCount = getSelectedSummaryFieldsCount();
+                            const wasSelected = currentSectionRef?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
+                            const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                            return effectiveCount >= 8;
+                          })()
+                        }
+                        onChange={e => {
+                          const next = e.target.checked;
+                          if (next) {
+                            const currentSection = sections.find(s => s.id === selectedSection);
+                            // Only enforce the 8-field limit for non-repeatable sections
+                            if (currentSection?.isRepeatable !== true) {
+                              const currentCount = getSelectedSummaryFieldsCount();
+                              // If the field is currently not counted, adding would exceed if >=8
+                              // When editing, we should also ignore this field if it was already selected.
+                              const wasSelected = currentSection?.fields?.some(f => f.id === editingCustomFieldId && f.showOnSummaryPage === true);
+                              const effectiveCount = wasSelected ? currentCount - 1 : currentCount;
+                              if (effectiveCount >= 8) {
+                                showSnackbar('error', 'You can select up to 8 fields for the Location Summary display.');
+                                return;
+                              }
+                            }
+                          }
+                          setEditCustomField({
+                            ...editCustomField,
+                            showOnSummaryPage: next,
+                          });
+                        }}
+                      />
+                    }
+                    label='Show in Summary'
+                  />
+                </Tooltip>
+
+                {/*{JSON.stringify(editCustomField.dataType)}*/}
+
+                {(editCustomField.dataType?.id == FieldType.Dropdown || editCustomField.dataType?.displayName == 'Dropdown') && (
+                  <Box sx={{ mb: 1.5 }}>
+                    <Typography variant='subtitle2' sx={{ mb: 1 }}>
+                      Dropdown Options
+                    </Typography>
+                    <Stack spacing={2}>
+                      <Stack direction='row' alignItems='flex-start' spacing={1}>
+                        <Stack flex={1}>
+                          <TextField
+                            fullWidth
+                            label='Add new option'
+                            required
+                            placeholder='Add new option'
+                            inputProps={{ maxLength: 50 }}
+                            value={editDropdownOption}
+                            onChange={e => setEditDropdownOption(e.target.value)}
+                            onKeyUp={e => {
+                              if (e.key === 'Enter') {
+                                handleAddDropdownOption(true);
+                              }
+                            }}
+                          />
+                          <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
+                            {editDropdownOption.length}/50 characters
+                          </Typography>
+                        </Stack>
+
+                        <Button
+                          sx={{ mt: '8px !important' }}
+                          variant='contained'
+                          onClick={() => handleAddDropdownOption(true)}
+                          disabled={!editDropdownOption.trim()}
+                        >
+                          Add
+                        </Button>
+                      </Stack>
+                      {editCustomField.dropdownGroup?.values.map((option, index) => (
+                        <Stack
+                          key={index}
+                          direction='row'
+                          alignItems='center'
+                          spacing={1}
+                          onDragOver={editCustomField.dropdownGroup?.values.length > 1 ? e => handleDropdownOptionDragOver(e, index) : undefined}
+                          onDragLeave={editCustomField.dropdownGroup?.values.length > 1 ? handleDropdownOptionDragLeave : undefined}
+                          onDrop={editCustomField.dropdownGroup?.values.length > 1 ? e => handleDropdownOptionDrop(e, index) : undefined}
+                          sx={{
+                            opacity: editCustomField.dropdownGroup?.values.length > 1 && draggedDropdownOptionIndex === index ? 0.5 : 1,
+                            transform: editCustomField.dropdownGroup?.values.length > 1 && dragOverDropdownOptionIndex === index ? 'scale(1.02)' : 'scale(1)',
+                            transition: editCustomField.dropdownGroup?.values.length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                            cursor: editCustomField.dropdownGroup?.values.length > 1 ? 'grab' : 'default',
+                            '&:active': {
+                              cursor: editCustomField.dropdownGroup?.values.length > 1 ? 'grabbing' : 'default',
+                            },
+                          }}
+                        >
+                          {editCustomField.dropdownGroup?.values.length > 1 && (
+                            <IconButton
+                              size='small'
+                              draggable
+                              onDragStart={e => handleDropdownOptionDragStart(e, index)}
+                              sx={{
+                                color: 'text.secondary',
+                                cursor: 'grab',
+                                '&:active': {
+                                  cursor: 'grabbing',
+                                },
+                              }}
+                              onMouseDown={e => e.stopPropagation()}
+                              onClick={e => e.stopPropagation()}
+                            >
+                              <FontAwesomeIcon icon={faGripDotsVertical} />
+                            </IconButton>
+                          )}
+                          <TextField
+                            fullWidth
+                            value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option.displayText || option.value}
+                            disabled={editingDropdownOptionIndex !== index}
+                            onChange={e => {
+                              if (editingDropdownOptionIndex === index) {
+                                setEditingDropdownOptionValue(e.target.value);
+                              } else {
+                                const updatedValues = [...(editCustomField.dropdownGroup?.values || [])];
+                                updatedValues[index] = {
+                                  ...updatedValues[index],
+                                  value: e.target.value,
+                                  displayText: e.target.value,
+                                };
+                                setEditCustomField({
+                                  ...editCustomField,
+                                  dropdownGroup: {
+                                    ...editCustomField.dropdownGroup,
+                                    values: updatedValues,
+                                  },
+                                });
+                              }
+                            }}
+                            placeholder='Enter option'
+                            sx={{
+                              flexGrow: 1,
+                              '&.MuiTextField-root .MuiInputBase-root:hover': {
+                                borderColor: 'neutral.200',
+                              },
+                              '& .MuiFormLabel-asterisk': {
+                                color: 'error.main',
+                              },
+                              '& .MuiInputBase-root': {
+                                overflow: 'hidden', // Prevent scrollbar from appearing
+                              },
+                              '& .MuiFilledInput-input': {
+                                paddingTop: '16px !important',
+                                paddingBottom: '14px !important',
+                              },
+                            }}
+                          />
+                          {editingDropdownOptionIndex === index ? (
+                            <Stack direction='row' spacing={0.5}>
+                              <IconButton
+                                size='small'
+                                onClick={handleUpdateDropdownOption}
+                                disabled={!editingDropdownOptionValue.trim()}
+                                sx={{ color: 'success.main' }}
+                              >
+                                <FontAwesomeIcon icon={faCheck} fontSize={16} />
+                              </IconButton>
+                              <IconButton size='small' onClick={handleCancelEditDropdownOption} sx={{ color: 'error.main' }}>
+                                <FontAwesomeIcon icon={faTimes} fontSize={16} />
+                              </IconButton>
+                            </Stack>
+                          ) : (
+                            <IconButton size='small' onClick={e => handleDropdownOptionMenuOpen(e, index, true)} sx={{ color: 'text.secondary' }}>
+                              <FontAwesomeIcon icon={faEllipsisVertical} />
+                            </IconButton>
+                          )}
+                        </Stack>
+                      ))}
+                    </Stack>
+                  </Box>
+                )}
+              </Stack>
+            </Scrollbar>
+            <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
+              <Button onClick={() => setOpenEditField(false)} variant='outlined'>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleUpdateCustomField}
+                variant='contained'
+                disabled={
+                  !editCustomField.displayName?.trim() ||
+                  (editCustomField.dataType?.displayName == 'Dropdown' && (editCustomField.dropdownGroup?.values?.length || 0) === 0)
+                }
+              >
+                Update Field
+              </Button>
+            </Stack>
+          </Stack>
+        }
+      />
+
+      <Menu
+        anchorEl={sectionMenuAnchor}
+        open={Boolean(sectionMenuAnchor)}
+        onClose={handleSectionMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem onClick={handleSectionMenuEdit}>
+          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+          Edit Section
+        </MenuItem>
+        <MenuItem onClick={handleCloneSection}>
+          <FontAwesomeIcon icon={faClone} style={{ marginRight: '8px' }} />
+          Clone Section
+        </MenuItem>
+        <MenuItem onClick={handleSectionMenuDelete} sx={{ color: 'error.main' }}>
+          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+          Delete Section
+        </MenuItem>
+      </Menu>
+
+      <Menu
+        anchorEl={fieldMenuAnchor}
+        open={Boolean(fieldMenuAnchor)}
+        onClose={handleFieldMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem onClick={handleFieldMenuEdit}>
+          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+          Edit Field
+        </MenuItem>
+        <MenuItem onClick={handleCloneField}>
+          <FontAwesomeIcon icon={faClone} style={{ marginRight: '8px' }} />
+          Clone Field
+        </MenuItem>
+        <MenuItem onClick={handleFieldMenuDelete} sx={{ color: 'error.main' }}>
+          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+          Delete Field
+        </MenuItem>
+      </Menu>
+
+      <Menu
+        anchorEl={dropdownOptionMenuAnchor}
+        open={Boolean(dropdownOptionMenuAnchor)}
+        onClose={handleDropdownOptionMenuClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right',
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right',
+        }}
+      >
+        <MenuItem onClick={handleEditDropdownOption}>
+          <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
+          Edit Option
+        </MenuItem>
+        <MenuItem onClick={handleDeleteDropdownOptionFromMenu} sx={{ color: 'error.main' }}>
+          <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+          Delete Option
+        </MenuItem>
+      </Menu>
+
+      {/* Delete Confirmation Dialog */}
+      <CustomDialog
+        aria-labelledby='delete-dialog-title'
+        aria-describedby='delete-dialog-description'
+        id='delete-dialog-title'
+        isOpen={deleteConfirmationOpen}
+        onClose={handleCancelDelete}
+        icon={faTrash}
+        iconBackgroundColor='error.main'
+        title={'Delete Section'}
+        content={'Deleting this section will remove all its fields. Continue?'}
+        button1Text={'No'}
+        button2Text={'Yes'}
+        Button1={handleCancelDelete}
+        Button2={handleConfirmDelete}
+      />
+    </>
+  );
+};
