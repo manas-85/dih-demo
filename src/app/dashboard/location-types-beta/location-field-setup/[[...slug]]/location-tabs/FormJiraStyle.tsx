@@ -34,6 +34,8 @@ import {
   TableBody,
   TableRow,
   TableCell,
+  CircularProgress,
+  Skeleton,
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import { useCallback, useState, useEffect, useRef, useMemo } from 'react';
@@ -95,6 +97,17 @@ import { HttpStatusCode } from 'axios';
 import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import { ulid } from 'ulid';
+
+/**
+ * Dropdown option structure matching API format
+ */
+interface DropdownOption {
+  id?: string;
+  value: string;
+  displayText: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}
 
 /**
  * Helper function to get section name (prefer displayName over sectionName, fallback to name for internal use)
@@ -181,20 +194,20 @@ interface EntityAdditionalFieldsProps {
  * @param sectionId - The section ID this field belongs to, or null for standalone fields
  * @returns Transformed Field object for component consumption
  */
-const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number | string | null): Field => {
-  // Extract dropdown options if available
-  // Only include active dropdown values with displayText
-  const dropdownOptions: string[] = [];
+const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number | string | null): any => {
+  // Extract dropdown options if available - preserve full object structure
+  const dropdownOptions: DropdownOption[] = [];
   if (apiField.dropdownGroup?.values && Array.isArray(apiField.dropdownGroup.values)) {
-    apiField.dropdownGroup.values.forEach(value => {
+    apiField.dropdownGroup.values.forEach((value, index) => {
       // Only include active values
       if (value.isActive !== false) {
-        // Prefer displayText over value as per API convention
-        if (value.displayText) {
-          dropdownOptions.push(value.displayText);
-        } else if (value.value) {
-          dropdownOptions.push(value.value);
-        }
+        dropdownOptions.push({
+          id: value.id || '',
+          value: value.value || '',
+          displayText: value.displayText || value.value || '',
+          sortOrder: value.sortOrder ?? index,
+          isActive: value.isActive ?? true,
+        });
       }
     });
   }
@@ -275,7 +288,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
   return {
     id: apiField.id as string,
     displayName: apiField.displayName || apiField.fieldName || '',
-
+    label: apiField.displayName || apiField.fieldName || '', // Add label for component compatibility
     alias: apiField.fieldAlias || apiField.displayName || apiField.fieldName || '',
     mandatory: apiField.isRequired || false,
     isActive: apiField.isActive !== false, // Default to true if not specified
@@ -286,7 +299,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     isPreviewField: sectionId !== null, // Fields in sections are preview fields
     dropdownOptions: dropdownOptions.length > 0 ? dropdownOptions : undefined,
     order: apiField.sortOrder ?? 0, // Use API's sortOrder, fallback to 0 if not provided
-  };
+  } as any;
 };
 
 /**
@@ -457,7 +470,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [isSearchFromsOpen, setIsSearchFromsOpen] = useState(false);
   const isLeftPanelOpen: boolean = localStorage.getItem('openDrawer') === 'true';
 
-  const [selectedChipView, setSelectedChipView] = useState<string>('default');
+  const [selectedChipView, setSelectedChipView] = useState<string>('');
   //   const [chipViews, setChipViews] = useState(initialChipViews);
   const [chipViews, setChipViews] = useState<Array<LocationTypeCategory>>([]);
 
@@ -473,6 +486,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   // Category configuration data state
   const [categoryConfigurationData, setCategoryConfigurationData] = useState<CategoryConfigurationDTO>(null);
   const [isDataLoading, setIsDataLoading] = useState(false);
+
+  // Track original/loaded state to compare against for unsaved changes
+  const originalFieldsRef = useRef<any[]>([]);
+  const originalSectionsRef = useRef<Section[]>([]);
+  const isInitialLoadRef = useRef<boolean>(true);
 
   // Auto-save and draft management state
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
@@ -548,7 +566,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   }, [updateScrollButtons]);
 
   const filteredChipViews = useMemo(
-    () => chipViews.filter(view => (!searchValueFroms ? true : String(view.label).toLowerCase().includes(String(searchValueFroms).toLowerCase()))),
+    () =>
+      chipViews.filter(view =>
+        !searchValueFroms
+          ? true
+          : String(view.name || view.label || '')
+              .toLowerCase()
+              .includes(String(searchValueFroms).toLowerCase())
+      ),
     [chipViews, searchValueFroms]
   );
 
@@ -561,7 +586,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     type: '',
     required: false,
     showInSummary: false,
-    dropdownOptions: [] as string[],
+    dropdownOptions: [] as DropdownOption[],
   });
 
   const [newField, setNewField] = useState({
@@ -570,7 +595,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     id: '',
     required: false,
     showInSummary: false,
-    dropdownOptions: [] as string[],
+    dropdownOptions: [] as DropdownOption[],
   });
 
   // Add field modal state
@@ -740,8 +765,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
       if (categories && Array.isArray(categories)) {
         setChipViews(categories);
-        if (selectedCategoryId == '0' || selectedCategoryId == null) {
-          setSelectedCategoryId(categories[0].id);
+        if (categories.length > 0) {
+          if (selectedCategoryId == '0' || selectedCategoryId == null) {
+            // No category selected, use first one
+            setSelectedCategoryId(categories[0]?.id);
+            setSelectedChipView(categories[0]?.label || categories[0]?.name || '');
+          } else {
+            // Category ID exists, find and set the corresponding chip view name
+            const currentCategory = categories.find(cat => cat.id === selectedCategoryId);
+            if (currentCategory) {
+              setSelectedChipView(currentCategory.label || currentCategory.name || '');
+            }
+          }
         }
       }
     } catch (error: any) {
@@ -828,8 +863,18 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
           setExpandedSections(sectionsWithFields);
         }
 
+        // Store original state for comparison
+        originalFieldsRef.current = JSON.parse(JSON.stringify(mappedFields));
+        originalSectionsRef.current = JSON.parse(JSON.stringify(mappedSections));
+        isInitialLoadRef.current = true;
+
         // Reset unsaved changes flag after loading data
         setHasUnsavedChanges(false);
+
+        // Mark initial load as complete after a brief delay to ensure state is settled
+        setTimeout(() => {
+          isInitialLoadRef.current = false;
+        }, 200);
 
         console.log('Category configuration data loaded and mapped:', {
           configurationData,
@@ -850,7 +895,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
    * Handle chip view change with unsaved changes check
    */
   const handleChipViewChange = useCallback(
-    async (value: LocationTypeCategory): Promise<void> => {
+    (value: LocationTypeCategory): void => {
       // Check if there are unsaved changes
       if (hasUnsavedChanges) {
         // Store the pending category change
@@ -861,11 +906,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       // No unsaved changes, proceed with category change
+      // Just update the selected category ID - the useEffect will handle loading configuration
       setSelectedCategoryId(value.id);
       setSelectedChipView(value.label || value.name);
-      await FetchCategoryConfigurationData();
+      // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
     },
-    [hasUnsavedChanges, FetchCategoryConfigurationData]
+    [hasUnsavedChanges]
   );
 
   /**
@@ -881,6 +927,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         // Then we'll update it with the new API
         let draftId = currentDraftIdRef.current;
 
+        debugger;
         // Prepare the data in PublishDraftRequest format
         const draftRequest: PublishDraftRequest = {
           sections: sections.map((section, sectionIdx) => ({
@@ -891,7 +938,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             isActive: true,
             isSystemDefined: section.isSystemDefined || false,
             isRepeatable: section.isRepeatable || false,
-            repeatLimit: section.repeatLimit,
+            // If section is repeatable, set repeatLimit: use existing value if > 0, otherwise default to 1
+            repeatLimit: section.isRepeatable ? (section.repeatLimit && section.repeatLimit > 0 ? section.repeatLimit : 1) : undefined,
             sortOrder: sectionIdx,
             showOnSummaryPage: section.showOnSummaryPage || false,
             fields: fields
@@ -912,14 +960,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                         groupName: `${field.label}_options`,
                         isGlobal: false,
                         allowMultiSelect: false,
-                        id: '',
-                        values: field.dropdownOptions.map((opt, optIdx) => ({
-                          value: opt,
-                          id: '',
-                          displayText: opt,
-                          sortOrder: optIdx,
-                          isActive: true,
-                        })),
+                        id: field.id ? field.id.toString() : null,
+                        values: field.dropdownOptions || [],
                       }
                     : undefined,
               })),
@@ -944,15 +986,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   ? {
                       groupName: `${field.label}_options`,
                       isGlobal: false,
-                      id: '',
+                      id: field.id ? field.id.toString() : null,
+                      values: field.dropdownOptions || [],
                       allowMultiSelect: false,
-                      values: field.dropdownOptions.map((opt, optIdx) => ({
-                        value: opt,
-                        id: '',
-                        displayText: opt,
-                        sortOrder: optIdx,
-                        isActive: true,
-                      })),
                     }
                   : undefined,
             })),
@@ -978,6 +1014,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const updatedDraftId = response?.draftId || draftId;
         setCurrentDraftId(updatedDraftId);
         currentDraftIdRef.current = updatedDraftId;
+
+        // Update original refs to current state after successful save
+        originalFieldsRef.current = JSON.parse(JSON.stringify(fields));
+        originalSectionsRef.current = JSON.parse(JSON.stringify(sections));
         setHasUnsavedChanges(false);
         return updatedDraftId;
       } catch (error: any) {
@@ -1202,11 +1242,22 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   // Track changes in fields and sections to mark as dirty
   useEffect(() => {
-    // Skip on initial load
-    if (categoryConfigurationData && (fields.length > 0 || sections.length > 0)) {
-      setHasUnsavedChanges(true);
+    // Skip on initial load or while data is loading
+    if (isInitialLoadRef.current || isDataLoading || !categoryConfigurationData) {
+      return;
     }
-  }, [fields, sections]);
+
+    // Compare current state with original state to detect actual changes
+    const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(originalFieldsRef.current);
+    const sectionsChanged = JSON.stringify(sections) !== JSON.stringify(originalSectionsRef.current);
+
+    // Only set hasUnsavedChanges if there are actual differences
+    if (fieldsChanged || sectionsChanged) {
+      setHasUnsavedChanges(true);
+    } else {
+      setHasUnsavedChanges(false);
+    }
+  }, [fields, sections, categoryConfigurationData, isDataLoading]);
 
   // Auto-save functionality
   useEffect(() => {
@@ -1234,19 +1285,30 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     if (!isEdit) return;
-    const option = editDropdownOption.trim();
-    if (option) {
-      // Check for duplicate options (case-insensitive)
-      const isDuplicate = editCustomField.dropdownOptions.some(existingOption => existingOption.toLowerCase() === option.toLowerCase());
+    const optionText = editDropdownOption.trim();
+    if (optionText) {
+      // Check for duplicate options (case-insensitive) - compare displayText
+      const isDuplicate = (editCustomField.dropdownOptions || []).some(
+        existingOption => existingOption?.displayText?.toLowerCase() === optionText.toLowerCase()
+      );
 
       if (isDuplicate) {
         showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
         return;
       }
 
+      // Create new dropdown option object
+      const newOption: DropdownOption = {
+        id: '',
+        value: optionText,
+        displayText: optionText,
+        sortOrder: editCustomField.dropdownOptions.length,
+        isActive: true,
+      };
+
       setEditCustomField({
         ...editCustomField,
-        dropdownOptions: [...editCustomField.dropdownOptions, option],
+        dropdownOptions: [...editCustomField.dropdownOptions, newOption],
       });
       setEditDropdownOption('');
     }
@@ -1254,19 +1316,28 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   // Add field handlers
   const handleAddNewDropdownOption = () => {
-    const option = newDropdownOption.trim();
-    if (option) {
-      // Check for duplicate options (case-insensitive)
-      const isDuplicate = newField.dropdownOptions.some(existingOption => existingOption.toLowerCase() === option.toLowerCase());
+    const optionText = newDropdownOption.trim();
+    if (optionText) {
+      // Check for duplicate options (case-insensitive) - compare displayText
+      const isDuplicate = (newField.dropdownOptions || []).some(existingOption => existingOption?.displayText?.toLowerCase() === optionText.toLowerCase());
 
       if (isDuplicate) {
         showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
         return;
       }
 
+      // Create new dropdown option object
+      const newOption: DropdownOption = {
+        id: '',
+        value: optionText,
+        displayText: optionText,
+        sortOrder: newField.dropdownOptions.length,
+        isActive: true,
+      };
+
       setNewField({
         ...newField,
-        dropdownOptions: [...newField.dropdownOptions, option],
+        dropdownOptions: [...newField.dropdownOptions, newOption],
       });
       setNewDropdownOption('');
     }
@@ -1304,7 +1375,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const updatedOptions = [...currentOptions];
         const [moved] = updatedOptions.splice(draggedIndex, 1);
         updatedOptions.splice(targetIndex, 0, moved);
-        setNewField({ ...newField, dropdownOptions: updatedOptions });
+        // Update sortOrder for all options
+        const reorderedOptions = updatedOptions.map((opt, idx) => ({
+          ...opt,
+          sortOrder: idx,
+        }));
+        setNewField({ ...newField, dropdownOptions: reorderedOptions });
       }
     }
     setDraggedNewDropdownOptionIndex(null);
@@ -1324,9 +1400,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const handleEditNewDropdownOption = () => {
     const index = selectedNewDropdownOptionForMenu?.index ?? null;
-    if (index !== null) {
+    if (index !== null && newField.dropdownOptions[index]) {
       setEditingNewDropdownOptionIndex(index);
-      setEditingNewDropdownOptionValue(newField.dropdownOptions[index]);
+      setEditingNewDropdownOptionValue(newField.dropdownOptions[index].displayText || '');
     }
     handleNewDropdownOptionMenuClose();
   };
@@ -1342,10 +1418,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleUpdateNewDropdownOption = () => {
     const index = editingNewDropdownOptionIndex;
     if (index !== null && editingNewDropdownOptionValue.trim()) {
-      const newValue = editingNewDropdownOptionValue.trim();
+      const newDisplayText = editingNewDropdownOptionValue.trim();
 
       // Check for duplicate options (case-insensitive), excluding the current index
-      const isDuplicate = newField.dropdownOptions.some((existingOption, idx) => idx !== index && existingOption.toLowerCase() === newValue.toLowerCase());
+      const isDuplicate = (newField.dropdownOptions || []).some(
+        (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newDisplayText.toLowerCase()
+      );
 
       if (isDuplicate) {
         showSnackbar('error', 'This option already exists. Duplicate options are not allowed.');
@@ -1353,7 +1431,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       const updatedOptions = [...newField.dropdownOptions];
-      updatedOptions[index] = newValue;
+      if (updatedOptions[index]) {
+        updatedOptions[index] = {
+          ...updatedOptions[index],
+          displayText: newDisplayText,
+          value: newDisplayText, // Update value as well
+        };
+      }
       setNewField({ ...newField, dropdownOptions: updatedOptions });
       setEditingNewDropdownOptionIndex(null);
       setEditingNewDropdownOptionValue('');
@@ -1451,9 +1535,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const handleEditDropdownOption = () => {
     const index = selectedDropdownOptionForMenu?.index ?? null;
-    if (index !== null) {
+    if (index !== null && editCustomField.dropdownOptions[index]) {
       setEditingDropdownOptionIndex(index);
-      setEditingDropdownOptionValue(editCustomField.dropdownOptions[index]);
+      setEditingDropdownOptionValue(editCustomField.dropdownOptions[index].displayText || '');
     }
     handleDropdownOptionMenuClose();
   };
@@ -1469,11 +1553,11 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const handleUpdateDropdownOption = () => {
     const index = editingDropdownOptionIndex;
     if (index !== null && editingDropdownOptionValue.trim()) {
-      const newValue = editingDropdownOptionValue.trim();
+      const newDisplayText = editingDropdownOptionValue.trim();
 
       // Check for duplicate options (case-insensitive), excluding the current index
-      const isDuplicate = editCustomField.dropdownOptions.some(
-        (existingOption, idx) => idx !== index && existingOption.toLowerCase() === newValue.toLowerCase()
+      const isDuplicate = (editCustomField.dropdownOptions || []).some(
+        (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newDisplayText.toLowerCase()
       );
 
       if (isDuplicate) {
@@ -1482,7 +1566,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       const updatedOptions = [...editCustomField.dropdownOptions];
-      updatedOptions[index] = newValue;
+      if (updatedOptions[index]) {
+        updatedOptions[index] = {
+          ...updatedOptions[index],
+          displayText: newDisplayText,
+          value: newDisplayText, // Update value as well
+        };
+      }
       setEditCustomField({ ...editCustomField, dropdownOptions: updatedOptions });
       setEditingDropdownOptionIndex(null);
       setEditingDropdownOptionValue('');
@@ -1518,7 +1608,12 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const updatedOptions = [...currentOptions];
         const [moved] = updatedOptions.splice(draggedIndex, 1);
         updatedOptions.splice(targetIndex, 0, moved);
-        setEditCustomField({ ...editCustomField, dropdownOptions: updatedOptions });
+        // Update sortOrder for all options
+        const reorderedOptions = updatedOptions.map((opt, idx) => ({
+          ...opt,
+          sortOrder: idx,
+        }));
+        setEditCustomField({ ...editCustomField, dropdownOptions: reorderedOptions });
       }
     }
     setDraggedDropdownOptionIndex(null);
@@ -1763,6 +1858,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         sectionName: newSectionName, // API property fallback
         isSelected: true,
         isRepeatable: newSectionRepeatable,
+        repeatLimit: newSectionRepeatable ? 1 : undefined, // Set repeatLimit to 1 if repeatable, otherwise undefined
         showOnSummaryPage: newSectionShowInSummary,
         fields: [],
       };
@@ -1810,6 +1906,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               displayName: editSectionName, // API property
               sectionName: editSectionName, // API property fallback
               isRepeatable: editSectionRepeatable,
+              // If making section repeatable, set repeatLimit to 1 if not already set or use existing value
+              repeatLimit: editSectionRepeatable ? (section.repeatLimit && section.repeatLimit > 0 ? section.repeatLimit : 1) : undefined,
               showInSummary: editSectionShowInSummary,
             }
           : section
@@ -1830,6 +1928,15 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   };
 
   const handleDeleteSection = (sectionId: number | string) => {
+    // Find the section to check if it's system-defined
+    const sectionToDelete = sections.find(s => s.id === sectionId);
+
+    // Prevent deletion of system-defined sections (e.g., General section)
+    if (sectionToDelete?.isSystemDefined === true) {
+      showSnackbar('error', 'Cannot delete system-defined section. The General section cannot be removed.');
+      return;
+    }
+
     // Move all fields from the deleted section back to standalone (right side)
     setFields(prevFields =>
       prevFields.map(field => {
@@ -1867,22 +1974,54 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       // Generate ULID for cloned section
       const newSectionId = ulid();
       const sectionName = getSectionName(sectionToClone);
+
+      // Find all fields that belong to the original section
+      const fieldsToClone = fields.filter(field => field.sectionId === sectionId);
+
+      // Clone the fields with new IDs and link them to the new section
+      const clonedFields = fieldsToClone.map(field => {
+        // Deep clone dropdown options if they exist, with new ULIDs for each option
+        const clonedDropdownOptions = field.dropdownOptions
+          ? field.dropdownOptions.map(option => ({
+              ...option,
+              id: ulid(), // Generate new ULID for each cloned dropdown option
+              // Keep value, displayText, sortOrder, and isActive as they are
+            }))
+          : undefined;
+
+        return {
+          ...field,
+          id: ulid(), // Generate new ULID for each cloned field
+          sectionId: newSectionId, // Link cloned field to new section
+          label: `${field.label} (Copy)`, // Append "(Copy)" to field label
+          alias: `${field.alias || field.label} (Copy)`, // Append "(Copy)" to field alias
+          dropdownOptions: clonedDropdownOptions, // Use cloned dropdown options with new IDs
+        };
+      });
+
+      // Add cloned fields to the fields state array
+      setFields(prevFields => [...prevFields, ...clonedFields]);
+
+      // Clone the section
       const clonedSection: Section = {
         ...sectionToClone,
         id: newSectionId,
         displayName: `${sectionName} (Copy)`, // API property
         sectionName: `${sectionName} (Copy)`, // API property fallback
         isSelected: true,
-        fields: sectionToClone.fields.map(field => ({
-          ...field,
-          id: ulid(), // Generate ULID for each cloned field
-        })),
+        isSystemDefined: false, // Cloned sections should never be system-defined
+        fields: clonedFields, // Reference to cloned fields
       };
 
       // Update all existing sections to be unselected and add the cloned section
       const updatedSections = sections.map(section => ({ ...section, isSelected: false }));
       setSections([...updatedSections, clonedSection]);
       setSelectedSection(newSectionId);
+
+      // Expand the cloned section to show its fields
+      setExpandedSections(prev => new Set([...prev, newSectionId]));
+
+      showSnackbar('success', 'Section cloned successfully');
     }
   };
 
@@ -2049,11 +2188,40 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
 
   const handleUpdateCustomField = () => {
     if (editingFieldIdForDrawer !== null) {
+      // Find the field type object by ID to get the display name
+      const selectedFieldType = fieldTypes.find(x => x.id === editCustomField.type);
+      const isDropdown = selectedFieldType?.typeName?.toLowerCase() === 'dropdown' || selectedFieldType?.value?.toLowerCase() === 'dropdown';
+
       // Validate dropdown fields must have at least one option
-      if (editCustomField.type === 'dropdown' && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0)) {
+      if (isDropdown && (!editCustomField.dropdownOptions || editCustomField.dropdownOptions.length === 0)) {
         showSnackbar('error', 'Dropdown fields must have at least one option.');
         return;
       }
+
+      // Map field type ID to display name (same mapping as in handleAddField)
+      const fieldTypeMap: { [key: string]: string } = {
+        dropdown: 'Dropdown',
+        alphanumeric: 'Alphanumeric',
+        text: 'Alphanumeric',
+        image: 'Image',
+        picture: 'Image',
+        date: 'Date',
+        datetime: 'Date',
+        time: 'Time',
+        user: 'User',
+        location: 'Location',
+        number: 'Number',
+        email: 'Email',
+        phone: 'Phone',
+      };
+
+      const fieldTypeDisplayName = selectedFieldType
+        ? fieldTypeMap[selectedFieldType.typeName?.toLowerCase() || ''] ||
+          fieldTypeMap[selectedFieldType.value?.toLowerCase() || ''] ||
+          selectedFieldType.label ||
+          selectedFieldType.displayName ||
+          'Alphanumeric'
+        : 'Alphanumeric';
 
       setFields(prevFields =>
         prevFields.map(f =>
@@ -2062,9 +2230,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 ...f,
                 label: editCustomField.label,
                 alias: editCustomField.label,
+                type: fieldTypeDisplayName, // Update field type display name
                 showInSummary: !!editCustomField.showInSummary,
                 mandatory: !!editCustomField.required,
-                dropdownOptions: editCustomField.type === 'dropdown' ? editCustomField.dropdownOptions : [],
+                dropdownOptions: isDropdown ? editCustomField.dropdownOptions : [],
               }
             : f
         )
@@ -2188,41 +2357,54 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   };
 
   const handleDDOptionsOpen = (field: Field) => {
-    // Map field type to the correct dropdown value
-    const getFieldTypeValue = (fieldType: string) => {
-      switch (fieldType) {
-        case 'Dropdown':
-          return 'dropdown';
-        case 'Image':
-          return 'image';
-        case 'Date':
-          return 'date';
-        case 'Time':
-          return 'time';
-        case 'User':
-          return 'user';
-        case 'Location':
-          return 'location';
-        case 'Number':
-          return 'number';
-        case 'Email':
-          return 'email';
-        case 'Phone':
-          return 'phone';
-        default:
-          return 'alphanumeric';
-      }
+    // Map field type display name (e.g., 'Dropdown', 'Alphanumeric') to fieldTypes array
+    // field.type contains display names like 'Dropdown', 'Alphanumeric', etc.
+    const fieldTypeDisplayName = (field as any)?.type || '';
+
+    // Find the matching field type in fieldTypes array by comparing:
+    // 1. field.type (display name like 'Dropdown') with fieldTypes.label or fieldTypes.value
+    // 2. Or map display name to typeName and find by typeName
+    const getFieldTypeNameFromDisplay = (displayName: string) => {
+      const typeMap: { [key: string]: string } = {
+        Dropdown: 'dropdown',
+        Alphanumeric: 'alphanumeric',
+        Image: 'image',
+        Date: 'date',
+        Time: 'time',
+        User: 'user',
+        Location: 'location',
+        Number: 'number',
+        Email: 'email',
+        Phone: 'phone',
+      };
+      return typeMap[displayName] || displayName.toLowerCase();
     };
 
-    // Set up the edit field data
+    // Try to find field type by matching label/value first, then by typeName
+    const foundFieldType = fieldTypes.find(
+      x =>
+        x.label?.toLowerCase() === fieldTypeDisplayName.toLowerCase() ||
+        x.value?.toLowerCase() === fieldTypeDisplayName.toLowerCase() ||
+        x.typeName?.toLowerCase() === getFieldTypeNameFromDisplay(fieldTypeDisplayName).toLowerCase() ||
+        x.displayName?.toLowerCase() === fieldTypeDisplayName.toLowerCase()
+    );
+
+    const fieldType = (field as any)?.type;
+    const isDropdown = fieldType === 'Dropdown' || foundFieldType?.typeName?.toLowerCase() === 'dropdown';
+    const dropdownOptions = isDropdown && (field as any)?.dropdownOptions ? (field as any).dropdownOptions : [];
+
+    // Use foundFieldType.id if found, otherwise try to find a default alphanumeric type
+    const defaultAlphanumericType = fieldTypes.find(x => x.typeName?.toLowerCase() === 'alphanumeric' || x.value?.toLowerCase() === 'alphanumeric');
+    const fieldTypeId = foundFieldType?.id || defaultAlphanumericType?.id || '';
+
     setEditCustomField({
-      id: (field?.id as unknown as string) || '',
-      label: field?.label || '',
-      alias: field?.alias || '',
-      type: fieldTypes.find(x => x.id == field.type).typeName,
-      required: !!field?.isRequired,
-      showInSummary: !!field?.showOnSummaryPage,
-      dropdownOptions: field?.dataType.typeName == 'Dropdown' ? field?.dropdownGroup || ['Option 1', 'Option 2', 'Option 3'] : [],
+      id: ((field as any)?.id as unknown as string) || '',
+      label: (field as any)?.label || (field as any)?.displayName || '',
+      alias: (field as any)?.alias || '',
+      type: fieldTypeId, // Use the field type ID instead of typeName
+      required: !!(field as any)?.mandatory,
+      showInSummary: !!(field as any)?.showInSummary,
+      dropdownOptions: dropdownOptions,
     });
     setEditingFieldIdForDrawer(field?.id ?? null);
     setOpenEditField(true);
@@ -2478,8 +2660,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const isMenuOpen = Boolean(menuAnchorEl);
 
-  const handleAddNewChip = useCallback((event: React.MouseEvent<HTMLElement>): void => {
-    setMenuAnchorEl(event.currentTarget);
+  // const handleAddNewChip = useCallback((event: React.MouseEvent<HTMLElement>): void => {
+  //   setMenuAnchorEl(event.currentTarget);
+  // }, []);
+
+  const handleAddNewChip = useCallback((): void => {
+    setNewChipName('');
+    setIsAddingNew(true);
   }, []);
 
   const handleAddNewMenuClose = useCallback((): void => {
@@ -2782,7 +2969,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                               color: 'primary.main',
                             },
                           }}
-                          onClick={() => setOpenCloneForm(true)}
+                          onClick={handleAddNewChip}
                         >
                           <AddIcon />
                         </IconButton>
@@ -2838,7 +3025,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   </Stack>
 
                   <Stack direction='row' spacing={1}>
-                    {hasUnsavedChanges && (
+                    {
                       <Button
                         variant='outlined'
                         color='info'
@@ -2853,7 +3040,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                       >
                         {isSavingDraft ? 'Saving...' : 'Save Draft'}
                       </Button>
-                    )}
+                    }
                     {currentDraftId && (
                       <Button variant='contained' color='success' onClick={handlePublishDraft} disabled={isPublishing}>
                         {isPublishing ? 'Publishing...' : 'Publish'}
@@ -2874,280 +3061,294 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   }}
                   autoHide={true}
                 >
-                  <Stack spacing={2}>
-                    {/* Add Section Form */}
-                    {showAddSectionForm && (
-                      <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider', mt: 2 }}>
-                        <Stack spacing={2}>
-                          <TextField
-                            placeholder='Enter section name'
-                            label='Section Name'
-                            required
-                            value={newSectionName}
-                            onChange={e => setNewSectionName(e.target.value)}
-                            inputProps={{ maxLength: 50 }}
-                          />
-                          <Typography variant='caption' color='text.secondary'>
-                            {newSectionName.length}/50 characters
-                          </Typography>
-                          <FormControlLabel
-                            control={<Checkbox checked={newSectionRepeatable} onChange={e => setNewSectionRepeatable(e.target.checked)} />}
-                            label='Repeatable section'
-                          />
-                          <FormControlLabel
-                            disabled={!newSectionRepeatable}
-                            control={<Switch checked={newSectionShowInSummary} onChange={e => setNewSectionShowInSummary(e.target.checked)} />}
-                            label='Show in Summary'
-                          />
-                          <Stack direction='row' spacing={1}>
-                            <Button
-                              variant='outlined'
-                              onClick={() => {
-                                setShowAddSectionForm(false);
-                                setNewSectionName('');
-                                setNewSectionRepeatable(false);
-                                setNewSectionShowInSummary(false);
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                            <Button variant='contained' onClick={handleAddSection} disabled={!newSectionName.trim()}>
-                              Add
-                            </Button>
+                  {isDataLoading ? (
+                    <Stack spacing={2} mt={2}>
+                      {[...Array(3)].map((_, index) => (
+                        <Card key={index} sx={{ p: 2 }}>
+                          <Stack spacing={2}>
+                            <Skeleton variant='text' width='40%' height={32} />
+                            <Skeleton variant='rectangular' width='100%' height={120} />
+                            <Skeleton variant='text' width='60%' height={24} />
+                            <Skeleton variant='text' width='80%' height={24} />
                           </Stack>
-                        </Stack>
-                      </Card>
-                    )}
-                    {sections.map(section => (
-                      <div key={section.id}>
-                        {editingSectionId === section.id ? (
-                          <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
-                            <Stack spacing={2}>
-                              <TextField
-                                placeholder='Enter section name'
-                                label='Section Name'
-                                required
-                                value={editSectionName}
-                                onChange={e => setEditSectionName(e.target.value)}
-                                inputProps={{ maxLength: 50 }}
-                              />
-                              <Typography variant='caption' color='text.secondary'>
-                                {editSectionName.length}/50 characters
-                              </Typography>
-                              <FormControlLabel
-                                control={
-                                  <Checkbox
-                                    disabled={section.isSystemDefined === true}
-                                    checked={editSectionRepeatable}
-                                    onChange={e => setEditSectionRepeatable(e.target.checked)}
-                                  />
-                                }
-                                label='Repeatable section'
-                              />
-                              <FormControlLabel
-                                disabled={!editSectionRepeatable}
-                                control={<Switch checked={editSectionShowInSummary} onChange={e => setEditSectionShowInSummary(e.target.checked)} />}
-                                label='Show in Summary'
-                              />
-                              <Stack direction='row' spacing={1}>
-                                <Button variant='outlined' onClick={handleCancelEditSection}>
-                                  Cancel
-                                </Button>
-                                <Button variant='contained' onClick={handleUpdateSection} disabled={!editSectionName.trim()}>
-                                  Update
-                                </Button>
-                              </Stack>
+                        </Card>
+                      ))}
+                    </Stack>
+                  ) : (
+                    <Stack spacing={2}>
+                      {/* Add Section Form */}
+                      {showAddSectionForm && (
+                        <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider', mt: 2 }}>
+                          <Stack spacing={2}>
+                            <TextField
+                              placeholder='Enter section name'
+                              label='Section Name'
+                              required
+                              value={newSectionName}
+                              onChange={e => setNewSectionName(e.target.value)}
+                              inputProps={{ maxLength: 50 }}
+                            />
+                            <Typography variant='caption' color='text.secondary'>
+                              {newSectionName.length}/50 characters
+                            </Typography>
+                            <FormControlLabel
+                              control={<Checkbox checked={newSectionRepeatable} onChange={e => setNewSectionRepeatable(e.target.checked)} />}
+                              label='Repeatable section'
+                            />
+                            <FormControlLabel
+                              disabled={!newSectionRepeatable}
+                              control={<Switch checked={newSectionShowInSummary} onChange={e => setNewSectionShowInSummary(e.target.checked)} />}
+                              label='Show in Summary'
+                            />
+                            <Stack direction='row' spacing={1}>
+                              <Button
+                                variant='outlined'
+                                onClick={() => {
+                                  setShowAddSectionForm(false);
+                                  setNewSectionName('');
+                                  setNewSectionRepeatable(false);
+                                  setNewSectionShowInSummary(false);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button variant='contained' onClick={handleAddSection} disabled={!newSectionName.trim()}>
+                                Add
+                              </Button>
                             </Stack>
-                          </Card>
-                        ) : (
-                          <Card
-                            onDragOver={e => {
-                              handleCrossDragOver(e, 'section', section.id);
-                              handleSectionDragOver(e, section.id);
-                            }}
-                            onDragLeave={e => {
-                              handleCrossDragLeave();
-                              handleSectionDragLeave();
-                            }}
-                            onDrop={e => {
-                              // Prefer handling field drops directly (supports multiple MIME types)
-                              let handled = false;
-                              try {
-                                let data = e.dataTransfer.getData('application/json');
-                                if (!data) data = e.dataTransfer.getData('text/plain');
-                                const draggedFieldData = JSON.parse(data || '{}');
-                                if (draggedFieldData && draggedFieldData.id) {
-                                  handleSectionDrop(e, section.id);
-                                  handled = true;
-                                }
-                              } catch (_) {}
-                              if (!handled) {
-                                handleCrossDrop(e, 'section', section.id);
-                              }
-                            }}
-                            {...(section.isSystemDefined !== true && {
-                              draggable: true,
-                              onDragStart: e => handleCrossDragStart(e, 'section', section.id),
-                            })}
-                            sx={{
-                              px: 2,
-                              py: 1.25,
-                              opacity: section.isSystemDefined !== true && draggedItem?.type === 'section' && draggedItem?.id === section.id ? 0.5 : 1,
-                              transform:
-                                section.isSystemDefined !== true && dragOverItem?.type === 'section' && dragOverItem?.id === section.id
-                                  ? 'scale(1.02)'
-                                  : 'scale(1)',
-                              border: dragOverSection?.id === section.id ? '2px dashed' : '1px solid',
-                              borderColor: dragOverSection?.id === section.id ? 'primary.main' : 'divider',
-                              backgroundColor: dragOverSection?.id === section.id ? 'primary.50' : 'background.paper',
-                              transition: 'all 0.2s ease-in-out',
-                              cursor: section.isSystemDefined !== true ? 'grab' : draggedItem ? 'copy' : 'default',
-                              '&:active':
-                                section.isSystemDefined !== true
-                                  ? {
-                                      cursor: 'grabbing',
-                                    }
-                                  : {},
-                              '& .actions-container': {
-                                opacity: 0,
-                                transition: 'opacity 0.2s ease-in-out',
-                              },
-                              '&:hover': {
-                                '& .actions-container': {
-                                  opacity: 1,
-                                },
-                              },
-                            }}
-                            onClick={() => handleSelectSection(section.id)}
-                          >
-                            <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                              <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
-                                <Stack sx={{ width: '90%' }} spacing={1} direction='row' alignItems='center'>
-                                  <IconButton size='small' onClick={() => handleToggleSection(section.id)}>
-                                    <FontAwesomeIcon icon={!expandedSections.has(section.id) ? faChevronRight : faChevronDown} />
-                                  </IconButton>
-                                  <Typography
-                                    variant='h6'
-                                    sx={{
-                                      fontWeight: 600,
-                                    }}
-                                  >
-                                    {getSectionName(section)}
-                                  </Typography>
-                                  {section.isRepeatable && (
-                                    <Chip
-                                      label='Repeatable'
-                                      size='small'
-                                      color='info'
-                                      variant='outlined'
-                                      sx={{
-                                        fontSize: '0.75rem',
-                                        height: '20px',
-                                        /* color: '#6e0028', */
-                                      }}
+                          </Stack>
+                        </Card>
+                      )}
+                      {sections.map(section => (
+                        <div key={section.id}>
+                          {editingSectionId === section.id ? (
+                            <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider' }}>
+                              <Stack spacing={2}>
+                                <TextField
+                                  placeholder='Enter section name'
+                                  label='Section Name'
+                                  required
+                                  value={editSectionName}
+                                  onChange={e => setEditSectionName(e.target.value)}
+                                  inputProps={{ maxLength: 50 }}
+                                />
+                                <Typography variant='caption' color='text.secondary'>
+                                  {editSectionName.length}/50 characters
+                                </Typography>
+                                <FormControlLabel
+                                  control={
+                                    <Checkbox
+                                      disabled={section.isSystemDefined === true}
+                                      checked={editSectionRepeatable}
+                                      onChange={e => setEditSectionRepeatable(e.target.checked)}
                                     />
-                                  )}
-                                  {section.showOnSummaryPage && (
-                                    <Chip
-                                      label='Show in Summary'
-                                      size='small'
-                                      color='info'
-                                      variant='outlined'
-                                      sx={{
-                                        fontSize: '0.75rem',
-                                        height: '20px',
-                                        /* color: '#6e0028', */
-                                      }}
-                                    />
-                                  )}
+                                  }
+                                  label='Repeatable section'
+                                />
+                                <FormControlLabel
+                                  disabled={!editSectionRepeatable}
+                                  control={<Switch checked={editSectionShowInSummary} onChange={e => setEditSectionShowInSummary(e.target.checked)} />}
+                                  label='Show in Summary'
+                                />
+                                <Stack direction='row' spacing={1}>
+                                  <Button variant='outlined' onClick={handleCancelEditSection}>
+                                    Cancel
+                                  </Button>
+                                  <Button variant='contained' onClick={handleUpdateSection} disabled={!editSectionName.trim()}>
+                                    Update
+                                  </Button>
                                 </Stack>
                               </Stack>
-                              <Stack direction='row' alignItems='center' gap={1}>
-                                <Chip label='Section' size='small' color='warning' variant='outlined' sx={{ fontSize: '0.75rem', height: '20px' }} />
-                                <IconButton
-                                  size='small'
-                                  className='actions-container'
-                                  onClick={e => handleSectionMenuOpen(e, section.id)}
-                                  sx={{ color: 'text.secondary' }}
-                                >
-                                  <FontAwesomeIcon icon={faEllipsisVertical} />
-                                </IconButton>
-                              </Stack>
-                            </Stack>
-                          </Card>
-                        )}
-
-                        {/* Show preview fields for each section */}
-                        {section.isSystemDefined !== true && expandedSections.has(section.id) && (
-                          <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
-                            {fields
-                              .filter((field: any) => field.sectionId === section.id)
-                              .sort((a: any, b: any) => {
-                                // Sort by order property, with fallback to id for fields without order
-                                const orderA = a.order !== undefined ? a.order : a.id;
-                                const orderB = b.order !== undefined ? b.order : b.id;
-                                return orderA - orderB;
-                              })
-                              .map(field => {
-                                const getFieldIcon = (fieldType: string) => {
-                                  switch (fieldType) {
-                                    case 'Alphanumeric':
-                                      return faUser;
-                                    case 'Date':
-                                      return faCalendar;
-                                    case 'Time':
-                                      return faClock;
-                                    case 'Dropdown':
-                                      return faList;
-                                    case 'Image':
-                                      return faImage;
-                                    case 'User':
-                                      return faUser;
-                                    case 'Location':
-                                      return faMapMarkerAlt;
-                                    case 'Number':
-                                      return faInputNumeric;
-                                    case 'Email':
-                                      return faEnvelope;
-                                    case 'Phone':
-                                      return faMobileScreen;
-                                    default:
-                                      return faUser;
+                            </Card>
+                          ) : (
+                            <Card
+                              onDragOver={e => {
+                                handleCrossDragOver(e, 'section', section.id);
+                                handleSectionDragOver(e, section.id);
+                              }}
+                              onDragLeave={e => {
+                                handleCrossDragLeave();
+                                handleSectionDragLeave();
+                              }}
+                              onDrop={e => {
+                                // Prefer handling field drops directly (supports multiple MIME types)
+                                let handled = false;
+                                try {
+                                  let data = e.dataTransfer.getData('application/json');
+                                  if (!data) data = e.dataTransfer.getData('text/plain');
+                                  const draggedFieldData = JSON.parse(data || '{}');
+                                  if (draggedFieldData && draggedFieldData.id) {
+                                    handleSectionDrop(e, section.id);
+                                    handled = true;
                                   }
-                                };
-
-                                return (
-                                  <Card
-                                    key={field.id}
-                                    draggable
-                                    onDragStart={e => handlePreviewFieldDragStart(e, field)}
-                                    onDragEnd={handlePreviewFieldDragEnd}
-                                    onDragOver={e => handlePreviewFieldDragOver(e, field)}
-                                    onDragLeave={handlePreviewFieldDragLeave}
-                                    onDrop={e => handlePreviewFieldDrop(e, field)}
-                                    sx={{
-                                      display: 'flex',
-                                      flexDirection: 'column',
-                                      border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
-                                      borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
-                                      opacity: 1,
-                                      transition: 'all 0.2s ease-in-out',
-                                      cursor: 'grab',
-                                      transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
-                                      '&:active': {
+                                } catch (_) {}
+                                if (!handled) {
+                                  handleCrossDrop(e, 'section', section.id);
+                                }
+                              }}
+                              {...(section.isSystemDefined !== true && {
+                                draggable: true,
+                                onDragStart: e => handleCrossDragStart(e, 'section', section.id),
+                              })}
+                              sx={{
+                                px: 2,
+                                py: 1.25,
+                                opacity: section.isSystemDefined !== true && draggedItem?.type === 'section' && draggedItem?.id === section.id ? 0.5 : 1,
+                                transform:
+                                  section.isSystemDefined !== true && dragOverItem?.type === 'section' && dragOverItem?.id === section.id
+                                    ? 'scale(1.02)'
+                                    : 'scale(1)',
+                                border: dragOverSection?.id === section.id ? '2px dashed' : '1px solid',
+                                borderColor: dragOverSection?.id === section.id ? 'primary.main' : 'divider',
+                                backgroundColor: dragOverSection?.id === section.id ? 'primary.50' : 'background.paper',
+                                transition: 'all 0.2s ease-in-out',
+                                cursor: section.isSystemDefined !== true ? 'grab' : draggedItem ? 'copy' : 'default',
+                                '&:active':
+                                  section.isSystemDefined !== true
+                                    ? {
                                         cursor: 'grabbing',
-                                      },
-                                      '&:hover': {
-                                        '.hover-button': {
-                                          opacity: 1,
-                                        },
-                                      },
-                                    }}
+                                      }
+                                    : {},
+                                '& .actions-container': {
+                                  opacity: 0,
+                                  transition: 'opacity 0.2s ease-in-out',
+                                },
+                                '&:hover': {
+                                  '& .actions-container': {
+                                    opacity: 1,
+                                  },
+                                },
+                              }}
+                              onClick={() => handleSelectSection(section.id)}
+                            >
+                              <Stack direction='row' justifyContent='space-between' alignItems='center'>
+                                <Stack direction='row' alignItems='center' spacing={1} sx={{ width: '96%' }}>
+                                  <Stack sx={{ width: '90%' }} spacing={1} direction='row' alignItems='center'>
+                                    <IconButton size='small' onClick={() => handleToggleSection(section.id)}>
+                                      <FontAwesomeIcon icon={!expandedSections.has(section.id) ? faChevronRight : faChevronDown} />
+                                    </IconButton>
+                                    <Typography
+                                      variant='h6'
+                                      sx={{
+                                        fontWeight: 600,
+                                      }}
+                                    >
+                                      {getSectionName(section)}
+                                    </Typography>
+                                    {section.isRepeatable && (
+                                      <Chip
+                                        label='Repeatable'
+                                        size='small'
+                                        color='info'
+                                        variant='outlined'
+                                        sx={{
+                                          fontSize: '0.75rem',
+                                          height: '20px',
+                                          /* color: '#6e0028', */
+                                        }}
+                                      />
+                                    )}
+                                    {section.showOnSummaryPage && (
+                                      <Chip
+                                        label='Show in Summary'
+                                        size='small'
+                                        color='info'
+                                        variant='outlined'
+                                        sx={{
+                                          fontSize: '0.75rem',
+                                          height: '20px',
+                                          /* color: '#6e0028', */
+                                        }}
+                                      />
+                                    )}
+                                  </Stack>
+                                </Stack>
+                                <Stack direction='row' alignItems='center' gap={1}>
+                                  <Chip label='Section' size='small' color='warning' variant='outlined' sx={{ fontSize: '0.75rem', height: '20px' }} />
+                                  <IconButton
+                                    size='small'
+                                    className='actions-container'
+                                    onClick={e => handleSectionMenuOpen(e, section.id)}
+                                    sx={{ color: 'text.secondary' }}
                                   >
-                                    <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
-                                      <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
-                                        <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
-                                          {/* <IconButton
+                                    <FontAwesomeIcon icon={faEllipsisVertical} />
+                                  </IconButton>
+                                </Stack>
+                              </Stack>
+                            </Card>
+                          )}
+
+                          {/* Show preview fields for each section */}
+                          {section.isSystemDefined !== true && expandedSections.has(section.id) && (
+                            <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
+                              {fields
+                                .filter((field: any) => field.sectionId === section.id)
+                                .sort((a: any, b: any) => {
+                                  // Sort by order property, with fallback to id for fields without order
+                                  const orderA = a.order !== undefined ? a.order : a.id;
+                                  const orderB = b.order !== undefined ? b.order : b.id;
+                                  return orderA - orderB;
+                                })
+                                .map(field => {
+                                  const getFieldIcon = (fieldType: string) => {
+                                    switch (fieldType) {
+                                      case 'Alphanumeric':
+                                        return faUser;
+                                      case 'Date':
+                                        return faCalendar;
+                                      case 'Time':
+                                        return faClock;
+                                      case 'Dropdown':
+                                        return faList;
+                                      case 'Image':
+                                        return faImage;
+                                      case 'User':
+                                        return faUser;
+                                      case 'Location':
+                                        return faMapMarkerAlt;
+                                      case 'Number':
+                                        return faInputNumeric;
+                                      case 'Email':
+                                        return faEnvelope;
+                                      case 'Phone':
+                                        return faMobileScreen;
+                                      default:
+                                        return faUser;
+                                    }
+                                  };
+
+                                  return (
+                                    <Card
+                                      key={field.id}
+                                      draggable
+                                      onDragStart={e => handlePreviewFieldDragStart(e, field)}
+                                      onDragEnd={handlePreviewFieldDragEnd}
+                                      onDragOver={e => handlePreviewFieldDragOver(e, field)}
+                                      onDragLeave={handlePreviewFieldDragLeave}
+                                      onDrop={e => handlePreviewFieldDrop(e, field)}
+                                      sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
+                                        borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
+                                        opacity: 1,
+                                        transition: 'all 0.2s ease-in-out',
+                                        cursor: 'grab',
+                                        transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
+                                        '&:active': {
+                                          cursor: 'grabbing',
+                                        },
+                                        '&:hover': {
+                                          '.hover-button': {
+                                            opacity: 1,
+                                          },
+                                        },
+                                      }}
+                                    >
+                                      <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
+                                        <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
+                                          <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
+                                            {/* <IconButton
                                             size="small"
                                             sx={{
                                               color: 'text.secondary',
@@ -3161,211 +3362,212 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                           >
                                             <FontAwesomeIcon icon={faGripDotsVertical} />
                                           </IconButton> */}
-                                          <Typography
-                                            variant='h6'
-                                            sx={{
-                                              lineHeight: 1,
-                                              whiteSpace: 'nowrap',
-                                              overflow: 'hidden',
-                                              textOverflow: 'ellipsis',
-                                              minHeight: '18px',
-                                            }}
-                                          >
-                                            {field.label}
-                                          </Typography>
-                                          <Chip
-                                            label={field.type}
-                                            size='small'
-                                            color='primary'
-                                            variant='outlined'
-                                            sx={{
-                                              fontSize: '0.75rem',
-                                              height: '20px',
-                                            }}
-                                          />
-                                          {field.showInSummary && (
+                                            <Typography
+                                              variant='h6'
+                                              sx={{
+                                                lineHeight: 1,
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                minHeight: '18px',
+                                              }}
+                                            >
+                                              {field.label}
+                                            </Typography>
                                             <Chip
-                                              label='Show in Summary'
+                                              label={field.type}
                                               size='small'
-                                              color='info'
+                                              color='primary'
                                               variant='outlined'
                                               sx={{
                                                 fontSize: '0.75rem',
                                                 height: '20px',
-                                                /* color: '#6e0028', */
                                               }}
                                             />
-                                          )}
+                                            {field.showInSummary && (
+                                              <Chip
+                                                label='Show in Summary'
+                                                size='small'
+                                                color='info'
+                                                variant='outlined'
+                                                sx={{
+                                                  fontSize: '0.75rem',
+                                                  height: '20px',
+                                                  /* color: '#6e0028', */
+                                                }}
+                                              />
+                                            )}
+                                          </Stack>
                                         </Stack>
-                                      </Stack>
-                                      <Stack direction='row' alignItems='center' gap={1}>
-                                        <FormControlLabel control={<Checkbox />} label='Required' sx={{ marginRight: 0 }} />
+                                        <Stack direction='row' alignItems='center' gap={1}>
+                                          <FormControlLabel control={<Checkbox />} label='Required' sx={{ marginRight: 0 }} />
 
-                                        {/* <FormControlLabel
+                                          {/* <FormControlLabel
                                           control={<Switch />}
                                           label="Show in Summary"
                                         /> */}
-                                        <IconButton
-                                          size='small'
-                                          onClick={e => {
-                                            e.stopPropagation();
-                                            handlePreviewFieldMenuOpen(e, field.label);
-                                          }}
-                                          className='hover-button'
-                                          sx={{
-                                            opacity: 0,
-                                            transition: 'opacity 0.3s ease-in-out',
-                                            color: 'text.secondary',
-                                            '&:hover': {
-                                              color: 'primary.main',
-                                              backgroundColor: 'primary.50',
-                                            },
-                                          }}
-                                        >
-                                          <MoreVertIcon fontSize='small' />
-                                        </IconButton>
-                                      </Stack>
-                                    </Box>
-                                  </Card>
-                                );
-                              })}
-                          </Stack>
-                        )}
-
-                        {/* Show individual fields for Core Fields section (system-defined section) */}
-                        {section.isSystemDefined === true && expandedSections.has(section.id) && (
-                          <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
-                            {/* Show core fields (ID and Address) */}
-
-                            {/* Show fields that have been moved to General section */}
-                            {fields
-                              .filter((field: any) => field.sectionId === section.id)
-                              .sort((a: any, b: any) => {
-                                // Sort by order property, with fallback to id for fields without order
-                                const orderA = a.order !== undefined ? a.order : a.id;
-                                const orderB = b.order !== undefined ? b.order : b.id;
-                                return orderA - orderB;
-                              })
-                              .map(field => {
-                                const getFieldIcon = (fieldType: string) => {
-                                  switch (fieldType) {
-                                    case 'Alphanumeric':
-                                      return faUser;
-                                    case 'Date':
-                                      return faCalendar;
-                                    case 'Time':
-                                      return faClock;
-                                    case 'Dropdown':
-                                      return faList;
-                                    case 'Image':
-                                      return faImage;
-                                    case 'User':
-                                      return faUser;
-                                    case 'Location':
-                                      return faMapMarkerAlt;
-                                    default:
-                                      return faUser;
-                                  }
-                                };
-
-                                return (
-                                  <Card
-                                    key={field.id}
-                                    draggable
-                                    onDragStart={e => handlePreviewFieldDragStart(e, field)}
-                                    onDragOver={e => handlePreviewFieldDragOver(e, field)}
-                                    onDragLeave={handlePreviewFieldDragLeave}
-                                    onDrop={e => handlePreviewFieldDrop(e, field)}
-                                    sx={{
-                                      display: 'flex',
-                                      flexDirection: 'column',
-                                      backgroundColor: 'background.paper',
-                                      border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
-                                      borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
-                                      opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
-                                      transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
-                                      transition: 'all 0.2s ease-in-out',
-                                      cursor: 'grab',
-                                      '&:active': {
-                                        cursor: 'grabbing',
-                                      },
-                                      '&:hover': {
-                                        '.hover-button': {
-                                          opacity: 1,
-                                        },
-                                      },
-                                    }}
-                                  >
-                                    <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
-                                      <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
-                                        <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
-                                          <Typography
-                                            variant='h6'
+                                          <IconButton
+                                            size='small'
+                                            onClick={e => {
+                                              e.stopPropagation();
+                                              handlePreviewFieldMenuOpen(e, field.label);
+                                            }}
+                                            className='hover-button'
                                             sx={{
-                                              lineHeight: 1,
-                                              whiteSpace: 'nowrap',
-                                              overflow: 'hidden',
-                                              textOverflow: 'ellipsis',
-                                              minHeight: '18px',
+                                              opacity: 0,
+                                              transition: 'opacity 0.3s ease-in-out',
+                                              color: 'text.secondary',
+                                              '&:hover': {
+                                                color: 'primary.main',
+                                                backgroundColor: 'primary.50',
+                                              },
                                             }}
                                           >
-                                            {field.label}
-                                          </Typography>
-                                          <Chip
-                                            label={field.type}
-                                            size='small'
-                                            color='primary'
-                                            variant='outlined'
-                                            sx={{
-                                              fontSize: '0.75rem',
-                                              height: '20px',
-                                            }}
-                                          />
-                                          {field.showInSummary && (
+                                            <MoreVertIcon fontSize='small' />
+                                          </IconButton>
+                                        </Stack>
+                                      </Box>
+                                    </Card>
+                                  );
+                                })}
+                            </Stack>
+                          )}
+
+                          {/* Show individual fields for Core Fields section (system-defined section) */}
+                          {section.isSystemDefined === true && expandedSections.has(section.id) && (
+                            <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
+                              {/* Show core fields (ID and Address) */}
+
+                              {/* Show fields that have been moved to General section */}
+                              {fields
+                                .filter((field: any) => field.sectionId === section.id)
+                                .sort((a: any, b: any) => {
+                                  // Sort by order property, with fallback to id for fields without order
+                                  const orderA = a.order !== undefined ? a.order : a.id;
+                                  const orderB = b.order !== undefined ? b.order : b.id;
+                                  return orderA - orderB;
+                                })
+                                .map(field => {
+                                  const getFieldIcon = (fieldType: string) => {
+                                    switch (fieldType) {
+                                      case 'Alphanumeric':
+                                        return faUser;
+                                      case 'Date':
+                                        return faCalendar;
+                                      case 'Time':
+                                        return faClock;
+                                      case 'Dropdown':
+                                        return faList;
+                                      case 'Image':
+                                        return faImage;
+                                      case 'User':
+                                        return faUser;
+                                      case 'Location':
+                                        return faMapMarkerAlt;
+                                      default:
+                                        return faUser;
+                                    }
+                                  };
+
+                                  return (
+                                    <Card
+                                      key={field.id}
+                                      draggable
+                                      onDragStart={e => handlePreviewFieldDragStart(e, field)}
+                                      onDragOver={e => handlePreviewFieldDragOver(e, field)}
+                                      onDragLeave={handlePreviewFieldDragLeave}
+                                      onDrop={e => handlePreviewFieldDrop(e, field)}
+                                      sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        backgroundColor: 'background.paper',
+                                        border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
+                                        borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
+                                        opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
+                                        transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
+                                        transition: 'all 0.2s ease-in-out',
+                                        cursor: 'grab',
+                                        '&:active': {
+                                          cursor: 'grabbing',
+                                        },
+                                        '&:hover': {
+                                          '.hover-button': {
+                                            opacity: 1,
+                                          },
+                                        },
+                                      }}
+                                    >
+                                      <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
+                                        <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
+                                          <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
+                                            <Typography
+                                              variant='h6'
+                                              sx={{
+                                                lineHeight: 1,
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                minHeight: '18px',
+                                              }}
+                                            >
+                                              {field.label}
+                                            </Typography>
                                             <Chip
-                                              label='Show in Summary'
+                                              label={field.type}
                                               size='small'
-                                              color='info'
+                                              color='primary'
                                               variant='outlined'
                                               sx={{
                                                 fontSize: '0.75rem',
                                                 height: '20px',
                                               }}
                                             />
-                                          )}
+                                            {field.showInSummary && (
+                                              <Chip
+                                                label='Show in Summary'
+                                                size='small'
+                                                color='info'
+                                                variant='outlined'
+                                                sx={{
+                                                  fontSize: '0.75rem',
+                                                  height: '20px',
+                                                }}
+                                              />
+                                            )}
+                                          </Stack>
                                         </Stack>
-                                      </Stack>
-                                      <Stack direction='row' alignItems='center' gap={1}>
-                                        <FormControlLabel control={<Checkbox />} label='Required' sx={{ marginRight: 0 }} />
-                                        <IconButton
-                                          size='small'
-                                          onClick={e => {
-                                            e.stopPropagation();
-                                            handlePreviewFieldMenuOpen(e, field.label);
-                                          }}
-                                          className='hover-button'
-                                          sx={{
-                                            opacity: 0,
-                                            transition: 'opacity 0.3s ease-in-out',
-                                            color: 'text.secondary',
-                                            '&:hover': {
-                                              color: 'primary.main',
-                                              backgroundColor: 'primary.50',
-                                            },
-                                          }}
-                                        >
-                                          <MoreVertIcon fontSize='small' />
-                                        </IconButton>
-                                      </Stack>
-                                    </Box>
-                                  </Card>
-                                );
-                              })}
-                          </Stack>
-                        )}
-                      </div>
-                    ))}
-                  </Stack>
+                                        <Stack direction='row' alignItems='center' gap={1}>
+                                          <FormControlLabel control={<Checkbox />} label='Required' sx={{ marginRight: 0 }} />
+                                          <IconButton
+                                            size='small'
+                                            onClick={e => {
+                                              e.stopPropagation();
+                                              handlePreviewFieldMenuOpen(e, field.label);
+                                            }}
+                                            className='hover-button'
+                                            sx={{
+                                              opacity: 0,
+                                              transition: 'opacity 0.3s ease-in-out',
+                                              color: 'text.secondary',
+                                              '&:hover': {
+                                                color: 'primary.main',
+                                                backgroundColor: 'primary.50',
+                                              },
+                                            }}
+                                          >
+                                            <MoreVertIcon fontSize='small' />
+                                          </IconButton>
+                                        </Stack>
+                                      </Box>
+                                    </Card>
+                                  );
+                                })}
+                            </Stack>
+                          )}
+                        </div>
+                      ))}
+                    </Stack>
+                  )}
                 </Scrollbar>
               </Stack>
             </CardContent>
@@ -3437,127 +3639,142 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   }}
                   autoHide={true}
                 >
-                  <Grid container spacing={2} flex={1}>
-                    <Grid xs={12} display='grid' gridTemplateColumns='repeat(1, 1fr)' gap={2}>
-                      {(() => {
-                        // Standalone fields: sectionId === null AND isActive === false
-                        const availableFields = fields.filter(field => {
-                          const matchesSearch = field.label.toLowerCase().includes(searchValue.toLowerCase());
-                          // Field is standalone if: not in any section AND isActive is false
-                          const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
-                          return matchesSearch && isStandalone;
-                        });
-                        console.log(
-                          '🔍 Available fields to display (standalone: sectionId=null AND isActive=false):',
-                          availableFields.length,
-                          availableFields.map(f => ({ label: f.label, sectionId: f.sectionId, isActive: f.isActive, isStandalone: f.isStandalone }))
-                        );
-                        return availableFields.length === 0;
-                      })() ? (
-                        <Box
-                          sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            height: 'calc(100vh - 432px)',
-                            py: 4,
-                            px: 2,
-                            textAlign: 'center',
-                          }}
-                        >
-                          <Typography
-                            variant='h6'
-                            sx={{
-                              mb: 1,
-                              fontWeight: '600',
-                            }}
-                          >
-                            {searchValue ? 'No matching fields' : 'No fields left'}
-                          </Typography>
-                          <Typography
-                            variant='body2'
-                            sx={{
-                              color: 'text.disabled',
-                            }}
-                          >
-                            {searchValue ? 'Try a different search term.' : 'Create new fields to add in the form'}
-                          </Typography>
-                        </Box>
-                      ) : (
-                        fields
-                          .filter(field => {
-                            const matchesSearch = field.label.toLowerCase().includes(searchValue.toLowerCase());
+                  {isDataLoading ? (
+                    <Stack spacing={2} mt={2}>
+                      {[...Array(6)].map((_, index) => (
+                        <Card key={index} sx={{ p: 2 }}>
+                          <Stack direction='row' spacing={2} alignItems='center'>
+                            <Skeleton variant='circular' width={40} height={40} />
+                            <Stack flex={1} spacing={1}>
+                              <Skeleton variant='text' width='70%' height={20} />
+                              <Skeleton variant='text' width='50%' height={16} />
+                            </Stack>
+                          </Stack>
+                        </Card>
+                      ))}
+                    </Stack>
+                  ) : (
+                    <Grid container spacing={2} flex={1}>
+                      <Grid xs={12} display='grid' gridTemplateColumns='repeat(1, 1fr)' gap={2}>
+                        {(() => {
+                          // Standalone fields: sectionId === null AND isActive === false
+                          const availableFields = fields.filter(field => {
+                            const matchesSearch = field.label && searchValue ? field.label.toLowerCase().includes(searchValue.toLowerCase()) : true;
                             // Field is standalone if: not in any section AND isActive is false
                             const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
                             return matchesSearch && isStandalone;
-                          })
-                          .map(field => (
-                            <Card
+                          });
+                          console.log(
+                            '🔍 Available fields to display (standalone: sectionId=null AND isActive=false):',
+                            availableFields.length,
+                            availableFields.map(f => ({ label: f.label, sectionId: f.sectionId, isActive: f.isActive, isStandalone: f.isStandalone }))
+                          );
+                          return availableFields.length === 0;
+                        })() ? (
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              height: 'calc(100vh - 432px)',
+                              py: 4,
+                              px: 2,
+                              textAlign: 'center',
+                            }}
+                          >
+                            <Typography
+                              variant='h6'
                               sx={{
-                                display: 'flex',
-                                minHeight: '44px',
-                                justifyContent: 'center',
-                                flexDirection: 'column',
-                                cursor: 'grab',
-                                transition: 'all 0.2s ease-in-out',
-                                '&:hover': {
-                                  '.hover-button': {
-                                    opacity: 1,
-                                  },
-                                  backgroundColor: 'action.selected',
-                                  /* transform: 'scale(1.02)', */
-                                },
-                                '&:active': {
-                                  cursor: 'grabbing',
-                                  transform: 'scale(0.98)',
-                                },
-                              }}
-                              key={field.id}
-                              draggable
-                              onMouseDown={e => {
-                                setDragStartTime(Date.now());
-                              }}
-                              onDragStart={e => {
-                                setIsDraggingRightField(true);
-                                e.dataTransfer.effectAllowed = 'move';
-                                // Write drag payload under multiple MIME types for broader browser support
-                                const payload = JSON.stringify(field);
-                                e.dataTransfer.setData('text/plain', payload);
-                                try {
-                                  e.dataTransfer.setData('application/json', payload);
-                                } catch (_) {}
-                              }}
-                              onDragEnd={e => {
-                                setIsDraggingRightField(false);
-                                setDragStartTime(null);
-                              }}
-                              onClick={e => {
-                                // Only handle click if it's a quick click (not a drag)
-                                const now = Date.now();
-                                if (!isDraggingRightField && (!dragStartTime || now - dragStartTime < 200)) {
-                                  handleShowInFormToggle(field.id);
-                                }
-                                setDragStartTime(null);
+                                mb: 1,
+                                fontWeight: '600',
                               }}
                             >
-                              <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
-                                <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1} sx={{ width: '100%' }}>
-                                  <Stack gap={1} direction='row' alignItems='center' sx={{ width: 'calc(100% - 174px)' }}>
-                                    <Stack direction='row' alignItems='center' gap={0} minHeight={'32px'} sx={{ maxWidth: 'calc(100% - 44px)' }}>
-                                      <Typography
-                                        variant='h6'
-                                        sx={{
-                                          lineHeight: 1,
-                                          whiteSpace: 'nowrap',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          minHeight: '18px',
-                                        }}
-                                      >
-                                        {field.label}
-                                      </Typography>
-                                      {/* <SvgIcon sx={{ fontSize: 16, color: 'text.secondary' }}>
+                              {searchValue ? 'No matching fields' : 'No fields left'}
+                            </Typography>
+                            <Typography
+                              variant='body2'
+                              sx={{
+                                color: 'text.disabled',
+                              }}
+                            >
+                              {searchValue ? 'Try a different search term.' : 'Create new fields to add in the form'}
+                            </Typography>
+                          </Box>
+                        ) : (
+                          fields
+                            .filter(field => {
+                              const matchesSearch = field.label && searchValue ? field.label.toLowerCase().includes(searchValue.toLowerCase()) : true;
+                              // Field is standalone if: not in any section AND isActive is false
+                              const isStandalone = (field.sectionId === null || field.sectionId === undefined) && field.isActive === false;
+                              return matchesSearch && isStandalone;
+                            })
+                            .map(field => (
+                              <Card
+                                sx={{
+                                  display: 'flex',
+                                  minHeight: '44px',
+                                  justifyContent: 'center',
+                                  flexDirection: 'column',
+                                  cursor: 'grab',
+                                  transition: 'all 0.2s ease-in-out',
+                                  '&:hover': {
+                                    '.hover-button': {
+                                      opacity: 1,
+                                    },
+                                    backgroundColor: 'action.selected',
+                                    /* transform: 'scale(1.02)', */
+                                  },
+                                  '&:active': {
+                                    cursor: 'grabbing',
+                                    transform: 'scale(0.98)',
+                                  },
+                                }}
+                                key={field.id}
+                                draggable
+                                onMouseDown={e => {
+                                  setDragStartTime(Date.now());
+                                }}
+                                onDragStart={e => {
+                                  setIsDraggingRightField(true);
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  // Write drag payload under multiple MIME types for broader browser support
+                                  const payload = JSON.stringify(field);
+                                  e.dataTransfer.setData('text/plain', payload);
+                                  try {
+                                    e.dataTransfer.setData('application/json', payload);
+                                  } catch (_) {}
+                                }}
+                                onDragEnd={e => {
+                                  setIsDraggingRightField(false);
+                                  setDragStartTime(null);
+                                }}
+                                onClick={e => {
+                                  // Only handle click if it's a quick click (not a drag)
+                                  const now = Date.now();
+                                  if (!isDraggingRightField && (!dragStartTime || now - dragStartTime < 200)) {
+                                    handleShowInFormToggle(field.id);
+                                  }
+                                  setDragStartTime(null);
+                                }}
+                              >
+                                <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
+                                  <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1} sx={{ width: '100%' }}>
+                                    <Stack gap={1} direction='row' alignItems='center' sx={{ width: 'calc(100% - 174px)' }}>
+                                      <Stack direction='row' alignItems='center' gap={0} minHeight={'32px'} sx={{ maxWidth: 'calc(100% - 44px)' }}>
+                                        <Typography
+                                          variant='h6'
+                                          sx={{
+                                            lineHeight: 1,
+                                            whiteSpace: 'nowrap',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            minHeight: '18px',
+                                          }}
+                                        >
+                                          {field.label}
+                                        </Typography>
+                                        {/* <SvgIcon sx={{ fontSize: 16, color: 'text.secondary' }}>
                                           <FontAwesomeIcon icon={faArrowRight} />
                                         </SvgIcon>
                                         <Typography
@@ -3566,64 +3783,65 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                         >
                                           {field.alias}
                                         </Typography> */}
-                                    </Stack>
+                                      </Stack>
 
-                                    <Stack direction='row' alignItems='center' gap={1}>
-                                      {/* <SeverityPill color={'primary'}>{field.type}</SeverityPill> */}
-                                      <Chip label={field.type} size='small' color='primary' variant='outlined' />
+                                      <Stack direction='row' alignItems='center' gap={1}>
+                                        {/* <SeverityPill color={'primary'}>{field.type}</SeverityPill> */}
+                                        <Chip label={field.type} size='small' color='primary' variant='outlined' />
+                                      </Stack>
+                                    </Stack>
+                                    <Stack direction='row' gap={1} alignItems='center'>
+                                      {field.isSystemField ? (
+                                        <Chip
+                                          label='System'
+                                          size='small'
+                                          color='primary'
+                                          variant='outlined'
+                                          sx={{
+                                            fontSize: '0.75rem',
+                                            height: '20px',
+                                          }}
+                                        />
+                                      ) : (
+                                        <Chip
+                                          label='Custom'
+                                          size='small'
+                                          color='info'
+                                          variant='outlined'
+                                          sx={{
+                                            fontSize: '0.75rem',
+                                            height: '20px',
+                                          }}
+                                        />
+                                      )}
+                                      <IconButton
+                                        size='small'
+                                        onClick={e => {
+                                          e.stopPropagation();
+                                          handleFieldMenuOpen(e, field);
+                                        }}
+                                        className='hover-button'
+                                        sx={{
+                                          opacity: 0,
+                                          transition: 'opacity 0.3s ease-in-out',
+                                          color: 'text.secondary',
+                                          '&:hover': {
+                                            color: 'primary.main',
+                                            backgroundColor: 'primary.50',
+                                          },
+                                        }}
+                                      >
+                                        <MoreVertIcon fontSize='small' />
+                                      </IconButton>
                                     </Stack>
                                   </Stack>
-                                  <Stack direction='row' gap={1} alignItems='center'>
-                                    {field.isSystemField ? (
-                                      <Chip
-                                        label='System'
-                                        size='small'
-                                        color='primary'
-                                        variant='outlined'
-                                        sx={{
-                                          fontSize: '0.75rem',
-                                          height: '20px',
-                                        }}
-                                      />
-                                    ) : (
-                                      <Chip
-                                        label='Custom'
-                                        size='small'
-                                        color='info'
-                                        variant='outlined'
-                                        sx={{
-                                          fontSize: '0.75rem',
-                                          height: '20px',
-                                        }}
-                                      />
-                                    )}
-                                    <IconButton
-                                      size='small'
-                                      onClick={e => {
-                                        e.stopPropagation();
-                                        handleFieldMenuOpen(e, field);
-                                      }}
-                                      className='hover-button'
-                                      sx={{
-                                        opacity: 0,
-                                        transition: 'opacity 0.3s ease-in-out',
-                                        color: 'text.secondary',
-                                        '&:hover': {
-                                          color: 'primary.main',
-                                          backgroundColor: 'primary.50',
-                                        },
-                                      }}
-                                    >
-                                      <MoreVertIcon fontSize='small' />
-                                    </IconButton>
-                                  </Stack>
-                                </Stack>
-                              </Box>
-                            </Card>
-                          ))
-                      )}
+                                </Box>
+                              </Card>
+                            ))
+                        )}
+                      </Grid>
                     </Grid>
-                  </Grid>
+                  )}
                 </Scrollbar>
               </Stack>
             </CardContent>
@@ -3631,7 +3849,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         </Grid>
       </Grid>
 
-      <Grid container spacing={0} mt={'16px !important'}>
+      {/* <Grid container spacing={0} mt={'16px !important'}>
         <Grid
           xl={12}
           md={12}
@@ -3660,7 +3878,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             </Button>
           </Stack>
         </Grid>
-      </Grid>
+      </Grid> */}
 
       {/* Three-dots menu */}
       <Menu
@@ -3847,7 +4065,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           )}
                           <TextField
                             fullWidth
-                            value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option}
+                            value={editingDropdownOptionIndex === index ? editingDropdownOptionValue : option.displayText || ''}
                             disabled={editingDropdownOptionIndex !== index}
                             onChange={e => {
                               if (editingDropdownOptionIndex === index) {
@@ -3856,8 +4074,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 const newValue = e.target.value.trim();
                                 // Check for duplicate options (case-insensitive), excluding the current index
                                 if (newValue) {
-                                  const isDuplicate = editCustomField.dropdownOptions.some(
-                                    (existingOption, idx) => idx !== index && existingOption.toLowerCase() === newValue.toLowerCase()
+                                  const isDuplicate = (editCustomField.dropdownOptions || []).some(
+                                    (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
                                   );
 
                                   if (isDuplicate) {
@@ -3867,7 +4085,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 }
 
                                 const updatedOptions = [...editCustomField.dropdownOptions];
-                                updatedOptions[index] = e.target.value;
+                                if (updatedOptions[index]) {
+                                  updatedOptions[index] = {
+                                    ...updatedOptions[index],
+                                    displayText: e.target.value,
+                                    value: e.target.value,
+                                  };
+                                }
                                 setEditCustomField({
                                   ...editCustomField,
                                   dropdownOptions: updatedOptions,
@@ -4089,7 +4313,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           )}
                           <TextField
                             fullWidth
-                            value={editingNewDropdownOptionIndex === index ? editingNewDropdownOptionValue : option}
+                            value={editingNewDropdownOptionIndex === index ? editingNewDropdownOptionValue : option.displayText || ''}
                             disabled={editingNewDropdownOptionIndex !== index}
                             onChange={e => {
                               if (editingNewDropdownOptionIndex === index) {
@@ -4098,8 +4322,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 const newValue = e.target.value.trim();
                                 // Check for duplicate options (case-insensitive), excluding the current index
                                 if (newValue) {
-                                  const isDuplicate = newField.dropdownOptions.some(
-                                    (existingOption, idx) => idx !== index && existingOption.toLowerCase() === newValue.toLowerCase()
+                                  const isDuplicate = (newField.dropdownOptions || []).some(
+                                    (existingOption, idx) => idx !== index && existingOption?.displayText?.toLowerCase() === newValue.toLowerCase()
                                   );
 
                                   if (isDuplicate) {
@@ -4109,7 +4333,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 }
 
                                 const updatedOptions = [...newField.dropdownOptions];
-                                updatedOptions[index] = e.target.value;
+                                if (updatedOptions[index]) {
+                                  updatedOptions[index] = {
+                                    ...updatedOptions[index],
+                                    displayText: e.target.value,
+                                    value: e.target.value,
+                                  };
+                                }
                                 setNewField({
                                   ...newField,
                                   dropdownOptions: updatedOptions,
@@ -4503,14 +4733,14 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         title='Unsaved Changes'
         content='You have unsaved changes. Do you want to save them before switching categories?'
         button1Text='Discard Changes'
-        Button1={async () => {
+        Button1={() => {
           setIsUnsavedChangesDialogOpen(false);
           if (pendingCategoryChange) {
             setSelectedCategoryId(pendingCategoryChange.id);
             setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name);
             setPendingCategoryChange(null);
             setHasUnsavedChanges(false);
-            await FetchCategoryConfigurationData();
+            // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
           }
         }}
         button2Text='Save & Continue'
@@ -4521,7 +4751,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             setSelectedCategoryId(pendingCategoryChange.id);
             setSelectedChipView(pendingCategoryChange.label || pendingCategoryChange.name);
             setPendingCategoryChange(null);
-            await FetchCategoryConfigurationData();
+            // FetchCategoryConfigurationData will be called automatically by useEffect when selectedCategoryId changes
           }
         }}
       />
