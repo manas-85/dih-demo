@@ -102,13 +102,119 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
   // Drag and drop state
   const [draggedFieldId, setDraggedFieldId] = useState<number | string | null>(null);
   const [dragOverFieldId, setDragOverFieldId] = useState<number | string | null>(null);
+  const [fieldNameError, setFieldNameError] = useState<string>('');
+  const [editFieldNameError, setEditFieldNameError] = useState<string>('');
+  const [dropdownOptionError, setDropdownOptionError] = useState<string>('');
+  const [editDropdownOptionError, setEditDropdownOptionError] = useState<string>('');
 
   // Update fields when customFieldsData changes
   useEffect(() => {
     setFields(customFieldsData);
   }, [customFieldsData]);
 
+  // Helper function to check if field name is unique
+  const isFieldNameUnique = (name: string, currentFieldId?: number | string): boolean => {
+    if (!name.trim()) return true; // Empty names are handled by required validation
+    
+    const trimmedName = name.trim().toLowerCase();
+    const optionalFields = formikProps?.values?.optionalFields || [];
+    const customFields = formikProps?.values?.customFields || [];
+    
+    // Check against optional fields
+    const optionalFieldMatch = optionalFields.some((field: TicketField) => {
+      if (currentFieldId && field.id === currentFieldId) return false; // Exclude current field when editing
+      const fieldAlias = field.fieldAlias?.toLowerCase() || '';
+      const displayName = field.displayName?.toLowerCase() || '';
+      const fieldName = field.fieldName?.toLowerCase() || '';
+      return fieldAlias === trimmedName || displayName === trimmedName || fieldName === trimmedName;
+    });
+    
+    if (optionalFieldMatch) return false;
+    
+    // Check against custom fields
+    const customFieldMatch = customFields.some((field: TicketField) => {
+      if (currentFieldId && field.id === currentFieldId) return false; // Exclude current field when editing
+      const fieldAlias = field.fieldAlias?.toLowerCase() || '';
+      const displayName = field.displayName?.toLowerCase() || '';
+      const fieldName = field.fieldName?.toLowerCase() || '';
+      return fieldAlias === trimmedName || displayName === trimmedName || fieldName === trimmedName;
+    });
+    
+    return !customFieldMatch;
+  };
 
+
+
+  // Handle field name change with validation (for create)
+  const handleFieldNameChange = (value: string) => {
+    setNewField({ ...newField, label: value });
+    
+    // Validate uniqueness in real-time (only if name is not empty)
+    if (value.trim()) {
+      if (!isFieldNameUnique(value)) {
+        setFieldNameError('Field name already exists. Please choose a different name.');
+      } else {
+        setFieldNameError('');
+      }
+    } else {
+      setFieldNameError('');
+    }
+  };
+
+  // Handle field name change with validation (for edit)
+  const handleEditFieldNameChange = (value: string) => {
+    setEditCustomField({ ...editCustomField, label: value });
+    
+    // Validate uniqueness in real-time (only if name is not empty)
+    if (value.trim()) {
+      if (!isFieldNameUnique(value, editingCustomFieldId || undefined)) {
+        setEditFieldNameError('Field name already exists. Please choose a different name.');
+      } else {
+        setEditFieldNameError('');
+      }
+    } else {
+      setEditFieldNameError('');
+    }
+  };
+
+  // Helper function to check if dropdown option is duplicate
+  const isDropdownOptionDuplicate = (option: string, existingOptions: string[]): boolean => {
+    if (!option.trim()) return false;
+    const trimmedOption = option.trim().toLowerCase();
+    return existingOptions.some(existing => existing.trim().toLowerCase() === trimmedOption);
+  };
+
+  // Handle dropdown option change with validation (for create)
+  const handleDropdownOptionChange = (value: string) => {
+    setNewDropdownOption(value);
+    
+    // Validate for duplicates in real-time
+    if (value.trim()) {
+      if (isDropdownOptionDuplicate(value, newField.dropdownOptions)) {
+        setDropdownOptionError('This option already exists. Please enter a different value.');
+      } else {
+        setDropdownOptionError('');
+      }
+    } else {
+      setDropdownOptionError('');
+    }
+  };
+
+  // Handle dropdown option change with validation (for edit)
+  const handleEditDropdownOptionChange = (value: string) => {
+    setEditDropdownOption(value);
+    
+    // Validate for duplicates in real-time
+    if (value.trim()) {
+      if (isDropdownOptionDuplicate(value, editCustomField.dropdownOptions)) {
+        setEditDropdownOptionError('This option already exists. Please enter a different value.');
+      } else {
+        setEditDropdownOptionError('');
+      }
+    } else {
+      setEditDropdownOptionError('');
+    }
+  };
 
   // Helper function to update formik and mark field as touched
   const updateFormikField = (updatedFields: TicketField[]) => {
@@ -127,18 +233,31 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     const option = isEdit ? editDropdownOption : newDropdownOption;
     if (option.trim()) {
+      // Check for duplicates before adding
+      const existingOptions = isEdit ? editCustomField.dropdownOptions : newField.dropdownOptions;
+      if (isDropdownOptionDuplicate(option, existingOptions)) {
+        if (isEdit) {
+          setEditDropdownOptionError('This option already exists. Please enter a different value.');
+        } else {
+          setDropdownOptionError('This option already exists. Please enter a different value.');
+        }
+        return;
+      }
+
       if (isEdit) {
         setEditCustomField({
           ...editCustomField,
           dropdownOptions: [...editCustomField.dropdownOptions, option.trim()],
         });
         setEditDropdownOption('');
+        setEditDropdownOptionError('');
       } else {
         setNewField({
           ...newField,
           dropdownOptions: [...newField.dropdownOptions, option.trim()],
         });
         setNewDropdownOption('');
+        setDropdownOptionError('');
       }
     }
   };
@@ -161,6 +280,12 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
 
   const handleAddField = () => {
     if (newField.label.trim()) {
+      // Validate uniqueness before adding
+      if (!isFieldNameUnique(newField.label)) {
+        setFieldNameError('Field name already exists. Please choose a different name.');
+        return;
+      }
+
       const newFieldObj: TicketField = {
         id: uuidv7(),
         fieldName: newField.label,
@@ -203,6 +328,8 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
         dropdownOptions: [],
       });
       setNewDropdownOption('');
+      setFieldNameError('');
+      setDropdownOptionError('');
       setOpenAddField(false);
     }
   };
@@ -226,12 +353,20 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
         dropdownOptions: activeOptions.map(v => v.displayText || v.value),
       });
       setEditingCustomFieldId(fieldId);
+      setEditFieldNameError(''); // Reset error when opening
+      setEditDropdownOptionError(''); // Reset dropdown error when opening
       setOpenEditField(true);
     }
   };
 
   const handleUpdateCustomField = () => {
     if (editCustomField.label.trim() && editingCustomFieldId) {
+      // Validate uniqueness before updating
+      if (!isFieldNameUnique(editCustomField.label, editingCustomFieldId)) {
+        setEditFieldNameError('Field name already exists. Please choose a different name.');
+        return;
+      }
+
       const updatedFields = fields.map(f => {
         if (f.id === editingCustomFieldId) {
           return {
@@ -296,6 +431,8 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
         dropdownOptions: [],
       });
       setEditDropdownOption('');
+      setEditFieldNameError('');
+      setEditDropdownOptionError('');
     }
   };
 
@@ -617,7 +754,11 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
 
       <CustomDrawer
         isOpen={openAddField}
-        onClose={() => setOpenAddField(false)}
+        onClose={() => {
+          setOpenAddField(false);
+          setFieldNameError('');
+          setDropdownOptionError('');
+        }}
         title='Custom Fields'
         subTitle='Add Field'
         titleColor='text.primary'
@@ -644,7 +785,9 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                     required
                     fullWidth
                     value={newField.label}
-                    onChange={e => setNewField({ ...newField, label: e.target.value })}
+                    onChange={e => handleFieldNameChange(e.target.value)}
+                    error={!!fieldNameError}
+                    helperText={fieldNameError}
                     inputProps={{ maxLength: 100, fontSize: '1rem' }}
                   />
                   <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
@@ -701,9 +844,11 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                             placeholder='Add new option'
                             inputProps={{ maxLength: 50 }}
                             value={newDropdownOption}
-                            onChange={e => setNewDropdownOption(e.target.value)}
+                            onChange={e => handleDropdownOptionChange(e.target.value)}
+                            error={!!dropdownOptionError}
+                            helperText={dropdownOptionError}
                             onKeyPress={e => {
-                              if (e.key === 'Enter') {
+                              if (e.key === 'Enter' && !dropdownOptionError) {
                                 handleAddDropdownOption(false);
                               }
                             }}
@@ -716,7 +861,7 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                           sx={{ mt: '8px !important' }}
                           variant='contained'
                           onClick={() => handleAddDropdownOption(false)}
-                          disabled={!newDropdownOption.trim()}
+                          disabled={!newDropdownOption.trim() || !!dropdownOptionError}
                         >
                           Add
                         </Button>
@@ -816,13 +961,17 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
               </Stack>
             </Scrollbar>
             <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button onClick={() => setOpenAddField(false)} variant='outlined'>
+              <Button onClick={() => {
+                setOpenAddField(false);
+                setFieldNameError('');
+                setDropdownOptionError('');
+              }} variant='outlined'>
                 Cancel
               </Button>
               <Button
                 onClick={handleAddField}
                 variant='contained'
-                disabled={!newField.label.trim() || (newField.type === DataTypeEnum.Dropdown && newField.dropdownOptions.length === 0)}
+                disabled={!newField.label.trim() || !!fieldNameError || (newField.type === DataTypeEnum.Dropdown && newField.dropdownOptions.length === 0)}
               >
                 Add Field
               </Button>
@@ -833,7 +982,11 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
 
       <CustomDrawer
         isOpen={openEditField}
-        onClose={() => setOpenEditField(false)}
+        onClose={() => {
+          setOpenEditField(false);
+          setEditFieldNameError('');
+          setEditDropdownOptionError('');
+        }}
         title='Custom Fields'
         subTitle='Edit Field'
         titleColor='text.primary'
@@ -859,7 +1012,9 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                     label='Field Label'
                     fullWidth
                     value={editCustomField.label}
-                    onChange={e => setEditCustomField({ ...editCustomField, label: e.target.value })}
+                    onChange={e => handleEditFieldNameChange(e.target.value)}
+                    error={!!editFieldNameError}
+                    helperText={editFieldNameError}
                     inputProps={{ maxLength: 40 }}
                   />
                   <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
@@ -927,9 +1082,11 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                             placeholder='Add new option'
                             inputProps={{ maxLength: 50 }}
                             value={editDropdownOption}
-                            onChange={e => setEditDropdownOption(e.target.value)}
+                            onChange={e => handleEditDropdownOptionChange(e.target.value)}
+                            error={!!editDropdownOptionError}
+                            helperText={editDropdownOptionError}
                             onKeyPress={e => {
-                              if (e.key === 'Enter') {
+                              if (e.key === 'Enter' && !editDropdownOptionError) {
                                 handleAddDropdownOption(true);
                               }
                             }}
@@ -943,7 +1100,7 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                           sx={{ mt: '8px !important' }}
                           variant='contained'
                           onClick={() => handleAddDropdownOption(true)}
-                          disabled={!editDropdownOption.trim()}
+                          disabled={!editDropdownOption.trim() || !!editDropdownOptionError}
                         >
                           Add
                         </Button>
@@ -1046,13 +1203,17 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
               </Stack>
             </Scrollbar>
             <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button onClick={() => setOpenEditField(false)} variant='outlined'>
+              <Button onClick={() => {
+                setOpenEditField(false);
+                setEditFieldNameError('');
+                setEditDropdownOptionError('');
+              }} variant='outlined'>
                 Cancel
               </Button>
               <Button
                 onClick={handleUpdateCustomField}
                 variant='contained'
-                disabled={!editCustomField.label.trim() || (editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length === 0)}
+                disabled={!editCustomField.label.trim() || !!editFieldNameError || (editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length === 0)}
               >
                 Update Field
               </Button>

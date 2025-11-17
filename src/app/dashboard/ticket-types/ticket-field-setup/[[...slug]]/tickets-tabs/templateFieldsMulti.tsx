@@ -537,6 +537,22 @@ const FieldForm = ({
   const [newOptionChoiceOption, setNewOptionChoiceOption] = useState('');
   const [editingOptionChoiceOptionIndex, setEditingOptionChoiceOptionIndex] = useState<number | null>(null);
   const [editingOptionChoiceOptionValue, setEditingOptionChoiceOptionValue] = useState('');
+  const [dropdownOptionError, setDropdownOptionError] = useState<string>('');
+  const [optionChoiceOptionError, setOptionChoiceOptionError] = useState<string>('');
+
+  // Helper function to check if dropdown option is duplicate
+  const isDropdownOptionDuplicate = (option: string, existingOptions: string[]): boolean => {
+    if (!option.trim()) return false;
+    const trimmedOption = option.trim().toLowerCase();
+    return existingOptions.some(existing => existing.trim().toLowerCase() === trimmedOption);
+  };
+
+  // Helper function to check if option choice option is duplicate
+  const isOptionChoiceOptionDuplicate = (option: string, existingOptions: string[]): boolean => {
+    if (!option.trim()) return false;
+    const trimmedOption = option.trim().toLowerCase();
+    return existingOptions.some(existing => existing.trim().toLowerCase() === trimmedOption);
+  };
   return (
     <Formik
       initialValues={initialValues}
@@ -750,14 +766,32 @@ const FieldForm = ({
                                   placeholder="Add new option"
                                   inputProps={{ maxLength: 50 }}
                                   value={newDropdownOption}
-                                  onChange={(e) => setNewDropdownOption(e.target.value)}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    setNewDropdownOption(value);
+                                    // Validate for duplicates in real-time
+                                    if (value.trim()) {
+                                      if (isDropdownOptionDuplicate(value, values.dropdownOptions || [])) {
+                                        setDropdownOptionError('This option already exists. Please enter a different value.');
+                                      } else {
+                                        setDropdownOptionError('');
+                                      }
+                                    } else {
+                                      setDropdownOptionError('');
+                                    }
+                                  }}
+                                  error={!!dropdownOptionError}
+                                  helperText={dropdownOptionError}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
                                       e.stopPropagation();
-                                      if (newDropdownOption.trim()) {
-                                        setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
-                                        setNewDropdownOption('');
+                                      if (newDropdownOption.trim() && !dropdownOptionError) {
+                                        if (!isDropdownOptionDuplicate(newDropdownOption, values.dropdownOptions || [])) {
+                                          setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
+                                          setNewDropdownOption('');
+                                          setDropdownOptionError('');
+                                        }
                                       }
                                     }
                                   }}
@@ -770,11 +804,16 @@ const FieldForm = ({
                                 sx={{ mt: '8px !important' }}
                                 variant="contained"
                                 onClick={() => {
-                                  if (!newDropdownOption.trim()) return;
+                                  if (!newDropdownOption.trim() || dropdownOptionError) return;
+                                  if (isDropdownOptionDuplicate(newDropdownOption, values.dropdownOptions || [])) {
+                                    setDropdownOptionError('This option already exists. Please enter a different value.');
+                                    return;
+                                  }
                                   setFieldValue('dropdownOptions', [...(values.dropdownOptions || []), newDropdownOption.trim()]);
                                   setNewDropdownOption('');
+                                  setDropdownOptionError('');
                                 }}
-                                disabled={!newDropdownOption.trim()}
+                                disabled={!newDropdownOption.trim() || !!dropdownOptionError}
                               >
                                 Add
                               </Button>
@@ -968,14 +1007,32 @@ const FieldForm = ({
                                 placeholder="Add new option"
                                 inputProps={{ maxLength: 50 }}
                                 value={newOptionChoiceOption}
-                                onChange={(e) => setNewOptionChoiceOption(e.target.value)}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  setNewOptionChoiceOption(value);
+                                  // Validate for duplicates in real-time
+                                  if (value.trim()) {
+                                    if (isOptionChoiceOptionDuplicate(value, values.optionChoiceOptions || [])) {
+                                      setOptionChoiceOptionError('This option already exists. Please enter a different value.');
+                                    } else {
+                                      setOptionChoiceOptionError('');
+                                    }
+                                  } else {
+                                    setOptionChoiceOptionError('');
+                                  }
+                                }}
+                                error={!!optionChoiceOptionError}
+                                helperText={optionChoiceOptionError}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    if (newOptionChoiceOption.trim()) {
-                                      setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
-                                      setNewOptionChoiceOption('');
+                                    if (newOptionChoiceOption.trim() && !optionChoiceOptionError) {
+                                      if (!isOptionChoiceOptionDuplicate(newOptionChoiceOption, values.optionChoiceOptions || [])) {
+                                        setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
+                                        setNewOptionChoiceOption('');
+                                        setOptionChoiceOptionError('');
+                                      }
                                     }
                                   }
                                 }}
@@ -988,11 +1045,16 @@ const FieldForm = ({
                               sx={{ mt: '8px !important' }}
                               variant="contained"
                               onClick={() => {
-                                if (!newOptionChoiceOption.trim()) return;
+                                if (!newOptionChoiceOption.trim() || optionChoiceOptionError) return;
+                                if (isOptionChoiceOptionDuplicate(newOptionChoiceOption, values.optionChoiceOptions || [])) {
+                                  setOptionChoiceOptionError('This option already exists. Please enter a different value.');
+                                  return;
+                                }
                                 setFieldValue('optionChoiceOptions', [...(values.optionChoiceOptions || []), newOptionChoiceOption.trim()]);
                                 setNewOptionChoiceOption('');
+                                setOptionChoiceOptionError('');
                               }}
-                              disabled={!newOptionChoiceOption.trim()}
+                              disabled={!newOptionChoiceOption.trim() || !!optionChoiceOptionError}
                             >
                               Add
                             </Button>
