@@ -454,6 +454,7 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
             isSystemDefined: false,
             sortOrder: section.fields?.length || 0,
             dropdownGroup: newField.dropdownGroup,
+            isStandalone: false,
           };
 
           console.log('Adding new field:', newFieldObj);
