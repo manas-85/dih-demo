@@ -29,9 +29,13 @@ import {
   InputLabel,
   Select,
   InputAdornment,
+  Skeleton,
 } from '@mui/material';
 import { SeverityPill } from 'src/components/severity-pill';
 import { useCallback, useState, useEffect, useRef } from 'react';
+import { TicketField, TicketTypeFieldBankResponse, UpdateTicketTypeFieldBankRequest, DropdownGroup } from '@/types/ticket-types';
+import { ticketTypesApi } from '@/app/api/ticket-types';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 import {
   faArrowRight,
   faEdit,
@@ -58,6 +62,8 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { Scrollbar } from 'src/components/scrollbar';
 import { EntityCustomFields } from './customFields';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { uuidv7 } from 'uuidv7';
+import { ulid } from 'ulid';
 
 interface Section {
   id: number;
@@ -69,7 +75,7 @@ interface Section {
 }
 
 interface Field {
-  id: number;
+  id: string | number; // Support both ULID (string) and legacy numeric IDs
   label: string;
   alias: string;
   mandatory: boolean;
@@ -81,119 +87,145 @@ interface Field {
   sectionId?: number | null;
   isPreviewField?: boolean;
   dropdownOptions?: string[];
+  originalDropdownGroupId?: string; // Store original dropdownGroup.id for API updates
+  defaultFieldId?: string; // Store original defaultFieldId
 }
 
 const initialCoreFields: any[] = [];
 
-const initialFields = [
-  {
-    id: 0,
-    label: 'Move Request Form',
-    alias: 'Summary',
-    mandatory: true,
-    enabled: true,
-    showInForm: true,
-    showInSummary: false,
-    type: 'Dropdown',
-    isSystemField: true,
-    sectionId: 1, // General section
-    isPreviewField: true,
-    order: -1000, // Give it a low order to appear first
-    isSummaryField: true, // Flag to identify it as the special Summary field
-  },
-  {
-    id: 1,
-    label: 'Estimated Arrival',
-    alias: 'Alias',
-    mandatory: false,
-    enabled: true,
-    showInForm: false,
-    showInSummary: false,
-    type: 'Date',
-    isSystemField: true,
-    sectionId: null,
-  },
-  {
-    id: 2,
-    label: 'Logistics Provider',
-    alias: 'Alias',
-    mandatory: false,
-    enabled: false,
-    showInForm: false,
-    showInSummary: false,
-    type: 'Dropdown',
-    isSystemField: true,
-    sectionId: null,
-  },
-  {
-    id: 3,
-    label: 'Assignee(s)',
-    alias: 'Province',
-    mandatory: true,
-    enabled: true,
-    showInForm: true,
-    showInSummary: false,
-    type: 'Dropdown',
-    isPreviewField: true,
-    isSystemField: true,
-    sectionId: null,
-    isSummaryField: true,
-  },
-  {
-    id: 4,
-    label: 'Origin Location',
-    alias: 'Owner',
-    mandatory: true,
-    enabled: true,
-    showInForm: true,
-    showInSummary: false,
-    type: 'Dropdown',
-    isPreviewField: true,
-    isSystemField: true,
-    sectionId: null,
-    isSummaryField: true,
-  },
-  {
-    id: 5,
-    label: 'Attachment',
-    alias: 'Alias',
-    mandatory: false,
-    enabled: true,
-    showInForm: false,
-    showInSummary: false,
-    type: 'Image',
-    isSystemField: true,
-    sectionId: null,
-  },
-  {
-    id: 6,
-    label: 'Destination Location',
-    alias: 'Field 1',
-    mandatory: true,
-    enabled: true,
-    showInForm: true,
-    showInSummary: true,
-    type: 'Dropdown',
-    isPreviewField: true,
-    isSystemField: false,
-    sectionId: 1,
-    isSummaryField: true,
-  },
-  {
-    id: 7,
-    label: 'Reason for Movement',
-    alias: 'Field 2',
-    mandatory: true,
-    enabled: true,
-    showInForm: true,
-    showInSummary: true,
-    type: 'Alphanumeric',
-    isPreviewField: true,
-    isSystemField: false,
-    sectionId: 1,
-    isSummaryField: true,
-  },
-];
+// Helper function to map dataTypeId to type string
+const mapDataTypeIdToType = (dataTypeId: number): string => {
+  switch (dataTypeId) {
+    case DataTypeEnum.Text:
+      return 'Alphanumeric';
+    case DataTypeEnum.Date:
+      return 'Date';
+    case DataTypeEnum.DateTime:
+      return 'Time';
+    case DataTypeEnum.Dropdown:
+      return 'Dropdown';
+    case DataTypeEnum.Image:
+      return 'Image';
+    case DataTypeEnum.Document:
+      return 'Image'; // Document/Attachment is treated as Image in the UI
+    case DataTypeEnum.WholeNumber:
+      return 'Number';
+    case DataTypeEnum.PhoneNumber:
+      return 'Phone';
+    default:
+      return 'Alphanumeric';
+  }
+};
+
+// Transform field bank data to component field structure
+const transformFieldBankDataToFields = (data: TicketTypeFieldBankResponse | null): any[] => {
+  if (!data) {
+    return [];
+  }
+
+  const fields: any[] = [];
+
+  // Helper to create a field object
+  const createField = (fieldData: TicketField, isActive: boolean): any => {
+    // Use ULID for new field IDs
+    const isCore = fieldData.isCore || false;
+
+    // Get dataTypeId - handle both number and string types
+    let dataTypeId = fieldData.dataTypeId;
+    if (!dataTypeId && fieldData.dataType?.id) {
+      const idValue = fieldData.dataType.id;
+      dataTypeId = typeof idValue === 'string' ? parseInt(idValue, 10) : idValue;
+    }
+    dataTypeId = dataTypeId || DataTypeEnum.Text;
+
+    // Extract dropdown options from dropdownGroup if available
+    const dropdownOptions = fieldData.dropdownGroup?.values?.map(v => v.displayText || v.value || '') || [];
+    const originalDropdownGroupId = fieldData.dropdownGroup?.id;
+
+    return {
+      id: uuidv7(),
+      originalId: fieldData.id, // Keep original UUID for reference
+      label: fieldData.displayName || fieldData.fieldName,
+      alias: fieldData.fieldAlias || fieldData.displayName || fieldData.fieldName,
+      mandatory: fieldData.isRequired || false,
+      enabled: fieldData.isActive !== undefined ? fieldData.isActive : isActive,
+      showInForm: isActive, // isActive determines if field is shown in preview
+      showInSummary: fieldData.showInSummary || false,
+      type: mapDataTypeIdToType(dataTypeId),
+      isSystemField: fieldData.isSystemDefined || false,
+      sectionId: isActive ? 1 : null, // Active fields go to section 1 (General)
+      isPreviewField: isActive,
+      order: fieldData.sortOrder || 0,
+      isSummaryField: isCore, // Mark core fields (like Summary) as summary fields
+      dropdownOptions: dropdownOptions,
+      originalDropdownGroupId: originalDropdownGroupId, // Preserve original dropdownGroup.id
+      defaultFieldId: fieldData.defaultFieldId || '', // Preserve original defaultFieldId
+    };
+  };
+
+  // Combine all fields from different sources
+  // Handle both API structure (coreFields, optionalFields, customFields) and dummy data structure (previewFields, fields)
+  let allFields: TicketField[] = [];
+  const previewFieldIds = new Set<string>();
+
+  // Check if we have fields in the API structure (coreFields, optionalFields, customFields)
+  const hasApiFields =
+    (Array.isArray(data.coreFields) && data.coreFields.length > 0) ||
+    (Array.isArray(data.optionalFields) && data.optionalFields.length > 0) ||
+    (Array.isArray(data.customFields) && data.customFields.length > 0);
+
+  // Check if we have fields in the dummy data structure (previewFields, fields)
+  const hasDummyDataFields = (Array.isArray(data.previewFields) && data.previewFields.length > 0) || (Array.isArray(data.fields) && data.fields.length > 0);
+
+  if (hasApiFields) {
+    // API structure: combine coreFields, optionalFields, and customFields
+    allFields = [...(data.coreFields || []), ...(data.optionalFields || []), ...(data.customFields || [])];
+
+    // Determine preview fields from API structure
+    if (data.previewFields && Array.isArray(data.previewFields) && data.previewFields.length > 0) {
+      // If previewFields is provided, use those
+      data.previewFields.forEach(field => {
+        previewFieldIds.add(field.id);
+      });
+    } else {
+      // Otherwise, use isActive property to determine preview fields
+      allFields.forEach(field => {
+        if (field.isActive) {
+          previewFieldIds.add(field.id);
+        }
+      });
+    }
+  } else if (hasDummyDataFields) {
+    // Dummy data structure: combine previewFields and fields
+    // First, add all previewFields (these are active/showInForm)
+    if (data.previewFields && Array.isArray(data.previewFields) && data.previewFields.length > 0) {
+      data.previewFields.forEach(field => {
+        previewFieldIds.add(field.id);
+        allFields.push(field);
+      });
+    }
+
+    // Then, add fields that are not already in previewFields (these are inactive/not showInForm)
+    if (data.fields && Array.isArray(data.fields) && data.fields.length > 0) {
+      data.fields.forEach(field => {
+        if (!previewFieldIds.has(field.id)) {
+          allFields.push(field);
+        }
+      });
+    }
+  }
+
+  // Transform all fields
+  allFields.forEach(field => {
+    const isActive = previewFieldIds.has(field.id);
+    fields.push(createField(field, isActive));
+  });
+
+  // Sort by order
+  return fields.sort((a, b) => (a.order || 0) - (b.order || 0));
+};
+
+const initialFields: any[] = [];
 
 const initialSections: Section[] = [
   {
@@ -221,6 +253,9 @@ interface EntityAdditionalFieldsProps {
 //   export const EntityAdditionalFields = (/{ ticketTypeId }: EntityAdditionalFieldsProps) => {
 
 export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProps) => {
+  const [fieldBankData, setFieldBankData] = useState<TicketTypeFieldBankResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
   const [fields, setFields] = useState<any[]>(initialFields);
   const [coreFields, setCoreFields] = useState(initialCoreFields);
   const [sections, setSections] = useState<Section[]>(initialSections);
@@ -234,12 +269,10 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const [selectedSectionForMenu, setSelectedSectionForMenu] = useState<number | null>(null);
   const [draggedSectionId, setDraggedSectionId] = useState<number | null>(null);
   const [dragOverSectionId, setDragOverSectionId] = useState<number | null>(null);
-  const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
+  const [editingFieldId, setEditingFieldId] = useState<string | number | null>(null);
   const [tempAlias, setTempAlias] = useState<string>('');
   const [searchValue, setSearchValue] = useState<string>('');
-  const [isCoreFieldsExpanded, setIsCoreFieldsExpanded] = useState(true);
-  const [isAdditionalFieldsExpanded, setIsAdditionalFieldsExpanded] = useState(false);
-  const [isCustomFieldsExpanded, setIsCustomFieldsExpanded] = useState(true);
+
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([1])); // Section 1 is expanded by default
   const { showSnackbar } = useUI();
   const router = useRouter();
@@ -249,7 +282,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const [editCustomField, setEditCustomField] = useState({
     label: '',
     alias: '',
-    type: 'alphanumeric',
+    type: DataTypeEnum.Text,
     required: false,
     showInSummary: false,
     dropdownOptions: [] as string[],
@@ -290,17 +323,17 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   // Core field state removed - Summary field is now in regular fields array
 
   // Drag and drop state for optional fields
-  const [draggedFieldId, setDraggedFieldId] = useState<number | null>(null);
-  const [dragOverFieldId, setDragOverFieldId] = useState<number | null>(null);
+  const [draggedFieldId, setDraggedFieldId] = useState<string | number | null>(null);
+  const [dragOverFieldId, setDragOverFieldId] = useState<string | number | null>(null);
 
   // Cross-type drag and drop state
   const [draggedItem, setDraggedItem] = useState<{
     type: 'section' | 'coreField' | 'field';
-    id: number;
+    id: string | number;
   } | null>(null);
   const [dragOverItem, setDragOverItem] = useState<{
     type: 'section' | 'coreField' | 'field';
-    id: number;
+    id: string | number;
   } | null>(null);
 
   // Create a unified order array that tracks the position of all items
@@ -332,7 +365,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const [fieldMenuAnchor, setFieldMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedField, setSelectedField] = useState<any>(null);
   // Track which field is being edited in the drawer
-  const [editingFieldIdForDrawer, setEditingFieldIdForDrawer] = useState<number | null>(null);
+  const [editingFieldIdForDrawer, setEditingFieldIdForDrawer] = useState<string | number | null>(null);
   // Track if edit field is opened from preview fields (true) or fields panel (false)
   const [isEditFromPreviewFields, setIsEditFromPreviewFields] = useState<boolean>(false);
 
@@ -349,17 +382,165 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const [dragStartTime, setDragStartTime] = useState<number | null>(null);
 
   const fieldTypes = [
-    { value: 'alphanumeric', label: 'Alphanumeric', icon: faEdit },
-    { value: 'date', label: 'Date', icon: faCalendar },
-    { value: 'time', label: 'Time', icon: faClock },
-    { value: 'dropdown', label: 'Dropdown', icon: faList },
-    { value: 'image', label: 'Image', icon: faImage },
-    { value: 'user', label: 'User picker', icon: faUser },
-    { value: 'location', label: 'Location', icon: faMapMarkerAlt },
-    { value: 'number', label: 'Whole Number', icon: faInputNumeric },
-    { value: 'email', label: 'Email', icon: faEnvelope },
-    { value: 'phone', label: 'Phone Number', icon: faMobileScreen },
+    { value: DataTypeEnum.Text, label: 'Alphanumeric Text', icon: faEdit },
+    { value: DataTypeEnum.Date, label: 'Date', icon: faCalendar },
+    { value: DataTypeEnum.DateTime, label: 'Time', icon: faClock },
+    { value: DataTypeEnum.Dropdown, label: 'Dropdown', icon: faList },
+    { value: DataTypeEnum.Image, label: 'Image', icon: faImage },
+    { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
+    { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
   ];
+
+  // Helper function to map field type string back to dataTypeId
+  const mapTypeToDataTypeId = (type: string): number => {
+    switch (type) {
+      case 'Alphanumeric':
+        return DataTypeEnum.Text;
+      case 'Date':
+        return DataTypeEnum.Date;
+      case 'Time':
+        return DataTypeEnum.DateTime;
+      case 'Dropdown':
+        return DataTypeEnum.Dropdown;
+      case 'Image':
+        return DataTypeEnum.Image;
+      case 'Number':
+        return DataTypeEnum.WholeNumber;
+      case 'Phone':
+        return DataTypeEnum.PhoneNumber;
+      default:
+        return DataTypeEnum.Text;
+    }
+  };
+
+  // Transform component fields back to TicketField format
+  const transformFieldsToTicketFields = (componentFields: any[]): TicketField[] => {
+    return componentFields.map(field => {
+      const dataTypeId = mapTypeToDataTypeId(field.type);
+
+      // Create dropdownGroup if dropdown options exist
+      // Preserve original dropdownGroup.id if it exists, otherwise use null (API expects GUID or null, not empty string)
+      const dropdownGroup: DropdownGroup =
+        field.dropdownOptions && field.dropdownOptions.length > 0
+          ? {
+              id: field.originalDropdownGroupId || uuidv7(), // Use original ID if available, otherwise generate new one
+              groupName: `${field.label} Options`,
+              isGlobal: false,
+              allowMultiSelect: false,
+              values: field.dropdownOptions.map((option: string, index: number) => ({
+                id: uuidv7(),
+                value: option,
+                displayText: option,
+                sortOrder: index,
+                isActive: true,
+              })),
+            }
+          : {
+              id: (field.originalDropdownGroupId || null) as any, // Use null instead of empty string for API compatibility (cast to any since TS interface expects string)
+              groupName: '',
+              isGlobal: false,
+              allowMultiSelect: false,
+              values: [],
+            };
+
+      return {
+        id: field.originalId || field.id, // Use originalId if available, otherwise use current id
+        fieldName: field.label,
+        displayName: field.label,
+        fieldAlias: field.alias || field.label,
+        dataTypeId: dataTypeId,
+        dropdownGroup: dropdownGroup,
+        isRequired: field.mandatory || false,
+        isActive: field.showInForm || false,
+        isCore: field.isSummaryField || false,
+        isSystemDefined: field.isSystemField || false,
+        sortOrder: field.order || 0,
+        showInSummary: field.showInSummary || false,
+        maxDropdownSelections: dataTypeId === DataTypeEnum.Dropdown ? 1 : 0,
+        defaultFieldId: field.defaultFieldId || '',
+      };
+    });
+  };
+
+  // Function to update ticket type field bank
+  const handleSave = async () => {
+    try {
+      setLoading(true);
+
+      // Transform component fields back to TicketField format
+      const ticketFields = transformFieldsToTicketFields(fields);
+
+      // Separate fields into previewFields (showInForm: true) and all fields
+      const previewFields = ticketFields.filter(field => field.isActive);
+      const allFields = ticketFields;
+
+      // Separate into optionalFields and customFields based on isSystemDefined
+      const optionalFields = ticketFields.filter(field => field.isSystemDefined && !field.isCore);
+      const customFields = ticketFields.filter(field => !field.isSystemDefined && !field.isCore);
+
+      // Prepare the request payload with previewFields and fields
+      // Note: The API may accept previewFields and fields as additional properties
+      const requestPayload: UpdateTicketTypeFieldBankRequest & { previewFields?: TicketField[]; fields?: TicketField[] } = {
+        optionalFields,
+        customFields,
+        previewFields, // Fields that should be shown in preview (isActive: true)
+        fields: allFields, // All fields
+      };
+
+      console.log('Saving field bank data:', {
+        previewFields,
+        fields: allFields,
+        optionalFields,
+        customFields,
+      });
+
+      // Call the API to update the ticket type field bank
+      const response = await ticketTypesApi.updateTicketTypeFieldBank(ticketTypeId, requestPayload);
+
+      showSnackbar('success', 'Configuration saved successfully.');
+
+      // Optionally refresh the data
+      await fetchFieldBankData();
+
+      return { success: true, response };
+    } catch (error) {
+      console.error('Failed to update ticket type field bank:', error);
+      showSnackbar('error', 'Failed to save configuration. Please try again.');
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch field bank data function
+  const fetchFieldBankData = async () => {
+    try {
+      setLoading(true);
+      const data = await ticketTypesApi.getTicketTypeFieldBank(ticketTypeId);
+      setFieldBankData(data);
+    } catch (error) {
+      console.error('Failed to fetch ticket type field bank:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch field bank data on component mount
+  useEffect(() => {
+    if (ticketTypeId) {
+      fetchFieldBankData();
+    }
+  }, [ticketTypeId]);
+
+  // Transform and set fields when fieldBankData is loaded
+  useEffect(() => {
+    if (fieldBankData) {
+      const transformedFields = transformFieldBankDataToFields(fieldBankData);
+      console.log('Transformed fields:', transformedFields);
+      console.log('Field bank data:', fieldBankData);
+      setFields(transformedFields);
+    }
+  }, [fieldBankData]);
 
   const handleAddDropdownOption = (isEdit: boolean = false) => {
     if (!isEdit) return;
@@ -470,7 +651,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
   const handleAddField = () => {
     if (newField.label.trim()) {
-      const newFieldId = Math.max(...fields.map(f => f.id), 0) + 1;
+      const newFieldId = uuidv7();
       const fieldTypeMap: { [key: string]: string } = {
         alphanumeric: 'Alphanumeric',
         date: 'Date',
@@ -610,13 +791,13 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   // Core field handlers removed - Summary field is now in regular fields array
 
   // Drag and drop handlers for optional fields
-  const handleFieldDragStart = (e: React.DragEvent, fieldId: number) => {
+  const handleFieldDragStart = (e: React.DragEvent, fieldId: string | number) => {
     setDraggedFieldId(fieldId);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', `field-${fieldId}`);
   };
 
-  const handleFieldDragOver = (e: React.DragEvent, fieldId: number) => {
+  const handleFieldDragOver = (e: React.DragEvent, fieldId: string | number) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     setDragOverFieldId(fieldId);
@@ -626,7 +807,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     setDragOverFieldId(null);
   };
 
-  const handleFieldDrop = (e: React.DragEvent, targetFieldId: number) => {
+  const handleFieldDrop = (e: React.DragEvent, targetFieldId: string | number) => {
     e.preventDefault();
     const draggedId = draggedFieldId;
     if (draggedId && draggedId !== targetFieldId) {
@@ -644,14 +825,14 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   };
 
   // Cross-type drag and drop handlers
-  const handleCrossDragStart = (e: React.DragEvent, type: 'section' | 'coreField' | 'field', id: number) => {
+  const handleCrossDragStart = (e: React.DragEvent, type: 'section' | 'coreField' | 'field', id: string | number) => {
     console.log('Drag start:', { type, id });
     setDraggedItem({ type, id });
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', `${type}-${id}`);
   };
 
-  const handleCrossDragOver = (e: React.DragEvent, type: 'section' | 'coreField' | 'field', id: number) => {
+  const handleCrossDragOver = (e: React.DragEvent, type: 'section' | 'coreField' | 'field', id: string | number) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     console.log('Drag over:', { type, id, draggedItem });
@@ -662,7 +843,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     setDragOverItem(null);
   };
 
-  const handleCrossDrop = (e: React.DragEvent, targetType: 'section' | 'coreField' | 'field', targetId: number) => {
+  const handleCrossDrop = (e: React.DragEvent, targetType: 'section' | 'coreField' | 'field', targetId: string | number) => {
     e.preventDefault();
     const dragged = draggedItem;
 
@@ -817,7 +998,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
         isSelected: true,
         fields: sectionToClone.fields.map(field => ({
           ...field,
-          id: Math.max(...sectionToClone.fields.map(f => f.id), 0) + field.id,
+          id: uuidv7(), // Generate new ULID for each cloned field
         })),
       };
 
@@ -1006,10 +1187,11 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 ...f,
                 label: editCustomField.label,
                 alias: editCustomField.label,
+                type: mapDataTypeIdToType(editCustomField.type as number),
                 showInForm: f.showInForm,
                 showInSummary: !!editCustomField.showInSummary,
                 mandatory: !!editCustomField.required,
-                dropdownOptions: editCustomField.type === 'dropdown' ? editCustomField.dropdownOptions : [],
+                dropdownOptions: editCustomField.type === DataTypeEnum.Dropdown ? editCustomField.dropdownOptions : [],
               }
             : f
         )
@@ -1041,7 +1223,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
   const handleCloneFieldFromMenu = () => {
     if (selectedField) {
-      const newFieldId = Math.max(...fields.map(f => f.id), 0) + 1;
+      const newFieldId = uuidv7();
       const clonedField = {
         ...selectedField,
         id: newFieldId,
@@ -1101,7 +1283,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     if (selectedPreviewField) {
       const field = fields.find(f => f.label === selectedPreviewField);
       if (field) {
-        const newFieldId = Math.max(...fields.map(f => f.id), 0) + 1;
+        const newFieldId = uuidv7();
         const clonedField = {
           ...field,
           id: newFieldId,
@@ -1129,35 +1311,31 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     handlePreviewFieldMenuClose();
   };
 
-  const handleDeletePreviewFieldById = (fieldId: number) => {
+  const handleDeletePreviewFieldById = (fieldId: string | number) => {
     setFields(prev => prev.map(f => (f.id === fieldId ? { ...f, showInForm: false } : f)));
     showSnackbar('success', 'Field removed from preview panel');
   };
 
   const handleDDOptionsOpen = (field: any) => {
-    // Map field type to the correct dropdown value
-    const getFieldTypeValue = (fieldType: string) => {
+    // Map field type string to DataTypeEnum value for the dropdown
+    const getFieldTypeValue = (fieldType: string): number => {
       switch (fieldType) {
-        case 'Dropdown':
-          return 'dropdown';
-        case 'Image':
-          return 'image';
+        case 'Alphanumeric':
+          return DataTypeEnum.Text;
         case 'Date':
-          return 'date';
+          return DataTypeEnum.Date;
         case 'Time':
-          return 'time';
-        case 'User':
-          return 'user';
-        case 'Location':
-          return 'location';
+          return DataTypeEnum.DateTime;
+        case 'Dropdown':
+          return DataTypeEnum.Dropdown;
+        case 'Image':
+          return DataTypeEnum.Image;
         case 'Number':
-          return 'number';
-        case 'Email':
-          return 'email';
+          return DataTypeEnum.WholeNumber;
         case 'Phone':
-          return 'phone';
+          return DataTypeEnum.PhoneNumber;
         default:
-          return 'alphanumeric';
+          return DataTypeEnum.Text;
       }
     };
 
@@ -1168,7 +1346,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       type: getFieldTypeValue(field?.type),
       required: !!field?.mandatory,
       showInSummary: !!field?.showInSummary,
-      dropdownOptions: field?.type === 'Dropdown' ? field?.dropdownOptions || ['Option 1', 'Option 2', 'Option 3'] : [],
+      dropdownOptions: field?.type === 'Dropdown' ? field?.dropdownOptions || [] : [],
     });
     setEditingFieldIdForDrawer(field?.id ?? null);
     setOpenEditField(true);
@@ -1313,12 +1491,12 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     setIsDragging(false);
   };
 
-  const handleFieldToggle = (fieldId: number) => {
+  const handleFieldToggle = (fieldId: string | number) => {
     setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, enabled: !field.enabled } : field)));
     handleCancelEditField();
   };
 
-  const handleShowInFormToggle = (fieldId: number) => {
+  const handleShowInFormToggle = (fieldId: string | number) => {
     setFields((prevFields: any[]) =>
       prevFields.map((field: any) => {
         if (field.id === fieldId) {
@@ -1358,11 +1536,11 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     handleCancelEditField();
   };
 
-  const handleMandatoryToggle = (fieldId: number) => {
+  const handleMandatoryToggle = (fieldId: string | number) => {
     setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, mandatory: !field.mandatory } : field)));
   };
 
-  const handleEditField = (fieldId: number) => {
+  const handleEditField = (fieldId: string | number) => {
     const field = fields.find(f => f.id === fieldId);
     if (field) {
       setEditingFieldId(fieldId);
@@ -1370,7 +1548,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     }
   };
 
-  const handleSaveAlias = (fieldId: number) => {
+  const handleSaveAlias = (fieldId: string | number) => {
     setFields(prevFields => prevFields.map(field => (field.id === fieldId ? { ...field, alias: tempAlias } : field)));
     setEditingFieldId(null);
     setTempAlias('');
@@ -1435,76 +1613,92 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                       handleSectionDrop(e, 1);
                     }}
                   >
-                    {fields
-                      .filter((field: any) => field.showInForm)
-                      .sort((a: any, b: any) => {
-                        const orderA = a.order !== undefined ? a.order : a.id;
-                        const orderB = b.order !== undefined ? b.order : b.id;
-                        return orderA - orderB;
-                      })
-                      .map(field => (
-                        <Card
-                          key={field.id}
-                          draggable
-                          onDragStart={e => handlePreviewFieldDragStart(e, field)}
-                          onDragEnd={handlePreviewFieldDragEnd}
-                          onDragOver={e => handlePreviewFieldDragOver(e, field)}
-                          onDragLeave={handlePreviewFieldDragLeave}
-                          onDrop={e => handlePreviewFieldDrop(e, field)}
-                          sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
-                            borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
-                            opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
-                            transition: 'all 0.2s ease-in-out',
-                            backgroundColor: field.isSummaryField ? 'grey.50' : 'background.paper',
-                            cursor: 'grab',
-                            transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
-                            '&:active': {
-                              cursor: 'grabbing',
-                            },
-                            '&:hover': {
-                              '.hover-button': {
-                                opacity: 1,
-                              },
-                            },
-                          }}
-                        >
-                          <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
-                            <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
-                              <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
-                                <Typography
-                                  variant='h6'
-                                  sx={{
-                                    lineHeight: 1,
-                                    whiteSpace: 'nowrap',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    minHeight: '18px',
-                                  }}
-                                >
-                                  {field.label}
-                                </Typography>
-                                <Chip label={field.type} size='small' color='primary' variant='outlined' sx={{ fontSize: '0.75rem', height: '20px' }} />
+                    {loading
+                      ? // Skeleton loaders for preview fields
+                        Array.from({ length: 3 }).map((_, index) => (
+                          <Card key={`skeleton-preview-${index}`} sx={{ border: '1px solid', borderColor: 'divider' }}>
+                            <Box pr={1} pl={2} py={1.5} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
+                              <Stack direction='row' gap={1} alignItems='center' flex={1}>
+                                <Skeleton variant='text' width='40%' height={24} />
+                                <Skeleton variant='rectangular' width={60} height={20} sx={{ borderRadius: '4px' }} />
                               </Stack>
-                            </Stack>
-                            <Stack direction='row' alignItems='center' gap={1}>
-                              <FormControlLabel
-                                control={
-                                  <Checkbox
-                                    checked={field.mandatory}
-                                    disabled={field.isSummaryField}
-                                    onChange={e => {
-                                      e.stopPropagation();
-                                      handleMandatoryToggle(field.id);
-                                    }}
+                              <Stack direction='row' alignItems='center' gap={1}>
+                                <Skeleton variant='rectangular' width={100} height={24} />
+                                <Skeleton variant='circular' width={32} height={32} />
+                              </Stack>
+                            </Box>
+                          </Card>
+                        ))
+                      : fields
+                          .filter((field: any) => field.showInForm)
+                          .sort((a: any, b: any) => {
+                            const orderA = a.order !== undefined ? a.order : a.id;
+                            const orderB = b.order !== undefined ? b.order : b.id;
+                            return orderA - orderB;
+                          })
+                          .map(field => (
+                            <Card
+                              key={field.id}
+                              draggable
+                              onDragStart={e => handlePreviewFieldDragStart(e, field)}
+                              onDragEnd={handlePreviewFieldDragEnd}
+                              onDragOver={e => handlePreviewFieldDragOver(e, field)}
+                              onDragLeave={handlePreviewFieldDragLeave}
+                              onDrop={e => handlePreviewFieldDrop(e, field)}
+                              sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
+                                borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
+                                opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
+                                transition: 'all 0.2s ease-in-out',
+                                backgroundColor: field.isSummaryField ? 'grey.50' : 'background.paper',
+                                cursor: 'grab',
+                                transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
+                                '&:active': {
+                                  cursor: 'grabbing',
+                                },
+                                '&:hover': {
+                                  '.hover-button': {
+                                    opacity: 1,
+                                  },
+                                },
+                              }}
+                            >
+                              <Box pr={1} pl={2} py={0} display='flex' alignItems='center' flexDirection='row' gap={1.5} height='100%'>
+                                <Stack direction='row' gap={1} alignItems='center' flex={1} sx={{ maxWidth: 'calc(100% - 146px)' }}>
+                                  <Stack direction='row' alignItems='center' gap={1} sx={{ width: '100%;' }}>
+                                    <Typography
+                                      variant='h6'
+                                      sx={{
+                                        lineHeight: 1,
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        minHeight: '18px',
+                                      }}
+                                    >
+                                      {field.label}
+                                    </Typography>
+                                    <Chip label={field.type} size='small' color='primary' variant='outlined' sx={{ fontSize: '0.75rem', height: '20px' }} />
+                                  </Stack>
+                                </Stack>
+                                <Stack direction='row' alignItems='center' gap={1}>
+                                  <FormControlLabel
+                                    control={
+                                      <Checkbox
+                                        checked={field.mandatory}
+                                        disabled={field.isSummaryField}
+                                        onChange={e => {
+                                          e.stopPropagation();
+                                          handleMandatoryToggle(field.id);
+                                        }}
+                                      />
+                                    }
+                                    label='Required'
+                                    sx={{ marginRight: 0 }}
                                   />
-                                }
-                                label='Required'
-                                sx={{ marginRight: 0 }}
-                              />
-                              {/* <IconButton
+                                  {/* <IconButton
                                 size="small"
                                 disabled={field.isSummaryField}
                                 onClick={(e) => {
@@ -1525,31 +1719,31 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                                 <MoreVertIcon fontSize="small" />
                               </IconButton> */}
 
-                              <IconButton
-                                size='small'
-                                disabled={field.isSummaryField}
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  handleDeletePreviewFieldById(field.id);
-                                }}
-                                className='hover-button'
-                                sx={{
-                                  opacity: 0,
-                                  transition: 'opacity 0.3s ease-in-out',
-                                  color: 'text.secondary',
-                                  '&:hover': {
-                                    color: 'primary.main',
-                                  },
-                                }}
-                              >
-                                <SvgIcon sx={{ fontSize: '16px' }}>
-                                  <FontAwesomeIcon icon={faTrash} />
-                                </SvgIcon>
-                              </IconButton>
-                            </Stack>
-                          </Box>
-                        </Card>
-                      ))}
+                                  <IconButton
+                                    size='small'
+                                    disabled={field.isSummaryField}
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      handleDeletePreviewFieldById(field.id);
+                                    }}
+                                    className='hover-button'
+                                    sx={{
+                                      opacity: 0,
+                                      transition: 'opacity 0.3s ease-in-out',
+                                      color: 'text.secondary',
+                                      '&:hover': {
+                                        color: 'primary.main',
+                                      },
+                                    }}
+                                  >
+                                    <SvgIcon sx={{ fontSize: '16px' }}>
+                                      <FontAwesomeIcon icon={faTrash} />
+                                    </SvgIcon>
+                                  </IconButton>
+                                </Stack>
+                              </Box>
+                            </Card>
+                          ))}
                   </Stack>
                 </Scrollbar>
               </Stack>
@@ -1582,7 +1776,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                       Select fields to display
                     </Typography>
                   </Stack>
-                  <Button variant='contained' color='primary' onClick={() => setOpenAddField(true)}>
+                  <Button variant='contained' color='primary' onClick={() => setOpenAddField(true)} disabled={loading}>
                     Add Field
                   </Button>
                 </Stack>
@@ -1594,6 +1788,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                     value={searchValue}
                     size='small'
                     variant='outlined'
+                    disabled={loading}
                     onChange={e => setSearchValue(e.target.value)}
                     InputProps={{
                       startAdornment: (
@@ -1624,7 +1819,35 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 >
                   <Grid container spacing={2} flex={1}>
                     <Grid xs={12} display='grid' gridTemplateColumns='repeat(1, 1fr)' gap={2}>
-                      {fields.filter(field => field.label.toLowerCase().includes(searchValue.toLowerCase()) && !field.showInForm).length === 0 ? (
+                      {loading ? (
+                        // Skeleton loaders for fields list
+                        Array.from({ length: 5 }).map((_, index) => (
+                          <Card
+                            key={`skeleton-field-${index}`}
+                            sx={{
+                              display: 'flex',
+                              minHeight: '44px',
+                              justifyContent: 'center',
+                              flexDirection: 'column',
+                              border: '1px solid',
+                              borderColor: 'divider',
+                            }}
+                          >
+                            <Box pr={1} pl={2} py={1.5} display='flex' alignItems='center' flexDirection='row' gap={1.5}>
+                              <Stack direction='row' gap={2} justifyContent='space-between' alignItems='center' flex={1}>
+                                <Stack gap={1} direction='row' alignItems='center' sx={{ width: 'calc(100% - 174px)' }}>
+                                  <Skeleton variant='text' width='50%' height={24} />
+                                  <Skeleton variant='rectangular' width={60} height={20} sx={{ borderRadius: '4px' }} />
+                                </Stack>
+                                <Stack direction='row' gap={1} alignItems='center'>
+                                  <Skeleton variant='rectangular' width={50} height={20} sx={{ borderRadius: '4px' }} />
+                                  <Skeleton variant='circular' width={32} height={32} />
+                                </Stack>
+                              </Stack>
+                            </Box>
+                          </Card>
+                        ))
+                      ) : fields.filter(field => field.label.toLowerCase().includes(searchValue.toLowerCase()) && !field.showInForm).length === 0 ? (
                         <Box
                           sx={{
                             display: 'flex',
@@ -1796,13 +2019,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
             >
               Cancel
             </Button>
-            <Button
-              variant='contained'
-              color='primary'
-              onClick={() => {
-                showSnackbar('success', 'Configuration saved successfully.');
-              }}
-            >
+            <Button variant='contained' color='primary' onClick={handleSave} disabled={loading}>
               Save
             </Button>
           </Stack>
@@ -1853,7 +2070,10 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                       labelId='select-label'
                       placeholder='Select field type'
                       value={editCustomField.type}
-                      onChange={e => setEditCustomField({ ...editCustomField, type: e.target.value as string })}
+                      onChange={e => {
+                        const value = typeof e.target.value === 'string' ? parseInt(e.target.value, 10) : e.target.value;
+                        setEditCustomField({ ...editCustomField, type: value as DataTypeEnum });
+                      }}
                       displayEmpty
                     >
                       {fieldTypes.map(type => (
@@ -1885,7 +2105,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                   />
                 )} */}
 
-                {editCustomField.type === 'dropdown' && (
+                {editCustomField.type === DataTypeEnum.Dropdown && (
                   <Box sx={{ mb: 1.5 }}>
                     <Typography variant='subtitle1' sx={{ mb: 1 }}>
                       Dropdown Options
@@ -2025,7 +2245,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
               <Button
                 onClick={handleUpdateCustomField}
                 variant='contained'
-                disabled={!editCustomField.label.trim() || (editCustomField.type === 'dropdown' && editCustomField.dropdownOptions.length === 0)}
+                disabled={!editCustomField.label.trim() || (editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length === 0)}
                 sx={{
                   '&:disabled': {
                     backgroundColor: 'grey.300',
@@ -2346,18 +2566,16 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
           <FontAwesomeIcon icon={faEdit} style={{ marginRight: '8px' }} />
           Edit Field
         </MenuItem>
-        {!selectedField?.isSystemField && (
-          <>
-            <MenuItem onClick={handleCloneFieldFromMenu}>
-              <FontAwesomeIcon icon={faClone} style={{ marginRight: '8px' }} />
-              Clone Field
-            </MenuItem>
-            <MenuItem onClick={handleDeleteFieldFromMenu} sx={{ color: 'error.main' }}>
-              <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
-              Delete Field
-            </MenuItem>
-          </>
-        )}
+        {!selectedField?.isSystemField && [
+          <MenuItem key='clone' onClick={handleCloneFieldFromMenu}>
+            <FontAwesomeIcon icon={faClone} style={{ marginRight: '8px' }} />
+            Clone Field
+          </MenuItem>,
+          <MenuItem key='delete' onClick={handleDeleteFieldFromMenu} sx={{ color: 'error.main' }}>
+            <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
+            Delete Field
+          </MenuItem>,
+        ]}
       </Menu>
 
       {/* Preview Field menu */}

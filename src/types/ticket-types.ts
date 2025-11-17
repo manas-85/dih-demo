@@ -89,6 +89,9 @@ export interface TicketTypeFieldBankResponse {
   optionalFields: TicketField[];
   customFields: TicketField[];
   totalFieldsInSummary: number;
+
+  previewFields?: TicketField[];
+  fields?: TicketField[];
 }
 
 // Update Field Bank Request/Response Types
