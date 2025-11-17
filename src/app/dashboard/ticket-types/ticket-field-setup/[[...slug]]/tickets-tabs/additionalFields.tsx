@@ -446,9 +446,11 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
     try {
       
       // Prepare the request payload
+      // Note: customFields includes all fields, including deleted ones with isDeleted: true
+      // This ensures soft deletion is properly handled on the backend
       const requestPayload = {
         optionalFields,
-        customFields,
+        customFields, // Includes all fields (active and deleted with isDeleted: true)
       };
 
       // Call the API to update the ticket type field bank

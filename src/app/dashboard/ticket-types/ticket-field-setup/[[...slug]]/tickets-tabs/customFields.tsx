@@ -308,9 +308,10 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
         } : null,
         isRequired: newField.required,
         isActive: true,
+        isDeleted: false,
         isCore: false,
         isSystemDefined: false,
-        sortOrder: fields.length,
+        sortOrder: fields.filter(f => !f.isDeleted).length,
         showInSummary: newField.showInSummary,
         maxDropdownSelections: 1,
         defaultFieldId: '',
@@ -335,7 +336,12 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
   };
 
   const handleDeleteField = (fieldId: number | string) => {
-    const updatedFields = fields.filter(f => f.id !== fieldId);
+    // Mark field as deleted instead of removing it
+    const updatedFields = fields.map(f => 
+      f.id === fieldId 
+        ? { ...f, isDeleted: true, isActive: false }
+        : f
+    );
     setFields(updatedFields);
     updateFormikField(updatedFields);
   };
@@ -601,19 +607,26 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
     const draggedId = draggedFieldId;
 
     if (draggedId && draggedId !== targetFieldId) {
-      const draggedIndex = fields.findIndex(f => f.id === draggedId);
-      const targetIndex = fields.findIndex(f => f.id === targetFieldId);
+      // Only work with non-deleted fields
+      const activeFields = fields.filter(f => !f.isDeleted);
+      const draggedIndex = activeFields.findIndex(f => f.id === draggedId);
+      const targetIndex = activeFields.findIndex(f => f.id === targetFieldId);
 
       if (draggedIndex !== -1 && targetIndex !== -1) {
-        const newFields = [...fields];
-        const [draggedField] = newFields.splice(draggedIndex, 1);
-        newFields.splice(targetIndex, 0, draggedField);
+        // Get all fields (including deleted ones) to maintain them
+        const deletedFields = fields.filter(f => f.isDeleted);
+        const newActiveFields = [...activeFields];
+        const [draggedField] = newActiveFields.splice(draggedIndex, 1);
+        newActiveFields.splice(targetIndex, 0, draggedField);
         
-        // Update sortOrder for all fields based on their new positions
-        const updatedFields = newFields.map((field, index) => ({
+        // Update sortOrder for all active fields based on their new positions
+        const updatedActiveFields = newActiveFields.map((field, index) => ({
           ...field,
           sortOrder: index,
         }));
+        
+        // Combine active and deleted fields
+        const updatedFields = [...updatedActiveFields, ...deletedFields];
         
         setFields(updatedFields);
         updateFormikField(updatedFields);
@@ -654,21 +667,23 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
           </Stack>
 
           <Stack spacing={2}>
-            {fields.length > 0 ? (
+            {fields.filter(f => !f.isDeleted).length > 0 ? (
               <Stack sx={{ gap: 2, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)' }}>
-                {fields.map(field => (
+                {fields.filter(f => !f.isDeleted).map(field => {
+                  const activeFields = fields.filter(f => !f.isDeleted);
+                  return (
                   <Card
                     key={field.id}
-                    onDragOver={fields.length > 1 ? e => handleFieldDragOver(e, field.id) : undefined}
-                    onDragLeave={fields.length > 1 ? handleFieldDragLeave : undefined}
-                    onDrop={fields.length > 1 ? e => handleFieldDrop(e, field.id) : undefined}
+                    onDragOver={activeFields.length > 1 ? e => handleFieldDragOver(e, field.id) : undefined}
+                    onDragLeave={activeFields.length > 1 ? handleFieldDragLeave : undefined}
+                    onDrop={activeFields.length > 1 ? e => handleFieldDrop(e, field.id) : undefined}
                     sx={{
                       p: 2,
                       border: '1px solid',
                       borderColor: 'divider',
-                      opacity: fields.length > 1 && draggedFieldId === field.id ? 0.5 : 1,
-                      transform: fields.length > 1 && dragOverFieldId === field.id ? 'scale(1.02)' : 'scale(1)',
-                      transition: fields.length > 1 ? 'all 0.2s ease-in-out' : 'none',
+                      opacity: activeFields.length > 1 && draggedFieldId === field.id ? 0.5 : 1,
+                      transform: activeFields.length > 1 && dragOverFieldId === field.id ? 'scale(1.02)' : 'scale(1)',
+                      transition: activeFields.length > 1 ? 'all 0.2s ease-in-out' : 'none',
                       '& .actions-container': {
                         opacity: 0,
                         transition: 'opacity 0.2s ease-in-out',
@@ -682,7 +697,7 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                   >
                     <Stack direction='row' justifyContent='space-between' alignItems='center'>
                       <Stack spacing={1} direction='row' alignItems='center' sx={{ flex: 1, maxWidth: '98%' }}>
-                        {fields.length > 1 && (
+                        {activeFields.length > 1 && (
                           <IconButton
                             className='actions-container'
                             size='small'
@@ -736,7 +751,8 @@ export const EntityCustomFields = ({ customFieldsData = [], formikProps }: Entit
                       </IconButton>
                     </Stack>
                   </Card>
-                ))}
+                  );
+                })}
               </Stack>
             ) : (
               <Stack direction='column' alignItems='center' gap={2}>
