@@ -79,6 +79,7 @@ export interface TicketField {
   showInSummary: boolean;
   maxDropdownSelections: number;
   defaultFieldId: string;
+  isDeleted?: boolean;
 }
 
 export interface TicketTypeFieldBankResponse {
