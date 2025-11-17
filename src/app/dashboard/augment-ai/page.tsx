@@ -168,135 +168,98 @@ const Page = () => {
 
   /* Start Search Dialog */
   const [searchQuery, setSearchQuery] = useState('');
+  const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
+  const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(false);
 
-  type ChatItem = {
-    title: string;
-    description: string;
-    date: Date;
-  };
+  // Fetch chat history when search dialog opens
+  useEffect(() => {
+    if (searchDialogOpen) {
+      const fetchChatHistory = async () => {
+        try {
+          setIsLoadingChatHistory(true);
+          const response = await augmentAiApi.getChatHistory({
+            model: 'Athenahub',
+            limit: 20,
+            summary: true,
+          });
+          setChatHistory(response.chats || []);
+        } catch (error) {
+          console.error('Error fetching chat history:', error);
+          setChatHistory([]);
+        } finally {
+          setIsLoadingChatHistory(false);
+        }
+      };
 
-  type ChatHistorySection = {
-    period: string;
-    chats: ChatItem[];
-  };
-
-  const chatHistory: ChatHistorySection[] = [
-    {
-      period: 'Previous 30 Days',
-      chats: [
-        {
-          title: 'Profile',
-          description: "Here's a shorter, conversational version — perfect for saying during your meeting with Mike...",
-          date: new Date('2024-10-30'),
-        },
-      ],
-    },
-    {
-      period: 'August',
-      chats: [
-        {
-          title: 'Fieldforce',
-          description: "Excellent — you're in a classic migration scenario, moving Angular frontend to React while retainin...",
-          date: new Date('2024-08-15'),
-        },
-        {
-          title: 'Business proposals',
-          description: 'Got it ✅ Thanks for sharing the structure. Below is a full draft proposal for Energia Oils Solution...',
-          date: new Date('2024-08-20'),
-        },
-        {
-          title: '@&A',
-          description: '...pull UI/UX design inspiration and references from multiple sources (Dribbble, Behance, Mobbin, et...',
-          date: new Date('2024-08-10'),
-        },
-        {
-          title: 'Message and Email Style',
-          description: 'appriciate irfan shan on his career and look forward to see him grow, here is the caption of his video p...',
-          date: new Date('2024-08-05'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-08-01'),
-        },
-      ],
-    },
-    {
-      period: 'July',
-      chats: [
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-07-25'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-07-20'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-07-15'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-07-10'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-07-05'),
-        },
-      ],
-    },
-    {
-      period: 'June',
-      chats: [
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-06-25'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-06-20'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-06-15'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-06-10'),
-        },
-        {
-          title: 'Social Media',
-          description: 'Social media content and strategy discussions...',
-          date: new Date('2024-06-05'),
-        },
-      ],
-    },
-  ];
+      fetchChatHistory();
+    }
+  }, [searchDialogOpen]);
 
   // Format date to "DD MMM" format (e.g., "30 Oct")
-  const formatDate = (date: Date): string => {
+  const formatDate = (timestamp: string): string => {
+    const date = new Date(timestamp);
     const day = date.getDate();
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const month = monthNames[date.getMonth()];
     return `${day} ${month}`;
   };
 
-  // Filter chat history based on search query
+  // Group chats by date periods (matching original design structure)
+  const groupChatsByPeriod = (chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>) => {
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    
+    const sections: Array<{ period: string; chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }> }> = [];
+    
+    const previous30Days: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }> = [];
+    const byMonth: { [key: string]: { monthName: string; chats: Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }> } } = {};
+    
+    chats.forEach(chat => {
+      const chatDate = new Date(chat.timestamp);
+      
+      if (chatDate >= thirtyDaysAgo) {
+        previous30Days.push(chat);
+      } else {
+        const monthKey = `${chatDate.getFullYear()}-${chatDate.getMonth()}`;
+        const monthName = chatDate.toLocaleString('default', { month: 'long' });
+        
+        if (!byMonth[monthKey]) {
+          byMonth[monthKey] = { monthName, chats: [] };
+        }
+        byMonth[monthKey].chats.push(chat);
+      }
+    });
+    
+    // Add Previous 30 Days section if there are chats
+    if (previous30Days.length > 0) {
+      sections.push({
+        period: 'Previous 30 Days',
+        chats: previous30Days,
+      });
+    }
+    
+    // Add monthly sections sorted by date (newest first)
+    const sortedMonths = Object.keys(byMonth).sort((a, b) => b.localeCompare(a));
+    sortedMonths.forEach(monthKey => {
+      const monthData = byMonth[monthKey];
+      if (monthData.chats.length > 0) {
+        sections.push({
+          period: monthData.monthName,
+          chats: monthData.chats,
+        });
+      }
+    });
+    
+    return sections;
+  };
+
+  // Group and filter chat history based on search query
+  const groupedChatHistory = groupChatsByPeriod(chatHistory);
   const filteredChatHistory = searchQuery.trim()
-    ? chatHistory
+    ? groupedChatHistory
         .map(section => {
           const filteredChats = section.chats.filter(
-            chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase()) || chat.description.toLowerCase().includes(searchQuery.toLowerCase())
+            chat => chat.title.toLowerCase().includes(searchQuery.toLowerCase())
           );
           return {
             ...section,
@@ -304,7 +267,7 @@ const Page = () => {
           };
         })
         .filter(section => section.chats.length > 0)
-    : chatHistory;
+    : groupedChatHistory;
 
   const handleNewChatClick = () => {
     // Navigate to the augment-ai page to reset to default view
@@ -2801,7 +2764,20 @@ const Page = () => {
               </Stack>
               <Scrollbar>
                 <Stack spacing={1} sx={{ p: 2 }}>
-                  {filteredChatHistory.length === 0 ? (
+                  {isLoadingChatHistory ? (
+                    <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
+                      <Typography
+                        variant='body2'
+                        sx={{
+                          color: 'text.secondary',
+                          textAlign: 'center',
+                          py: 4,
+                        }}
+                      >
+                        Loading...
+                      </Typography>
+                    </Stack>
+                  ) : filteredChatHistory.length === 0 ? (
                     <Stack justifyContent='center' alignItems='center' sx={{ height: 'calc(60vh - 150px)' }}>
                       <Typography
                         variant='h6'
@@ -2813,7 +2789,7 @@ const Page = () => {
                           fontSize: '22px',
                         }}
                       >
-                        No result found
+                        {searchQuery ? 'No result found' : 'No chat history'}
                       </Typography>
                     </Stack>
                   ) : (
@@ -2831,9 +2807,9 @@ const Page = () => {
                         >
                           {section.period}
                         </Typography>
-                        {section.chats.map((chat: ChatItem, chatIndex: number) => (
+                        {section.chats.map((chat, chatIndex) => (
                           <ListItem
-                            key={chatIndex}
+                            key={chat.chat_id}
                             button
                             sx={{
                               px: 1,
@@ -2864,21 +2840,6 @@ const Page = () => {
                                   >
                                     {chat.title}
                                   </Typography>
-                                  <Typography
-                                    variant='body2'
-                                    sx={{
-                                      color: 'text.secondary',
-                                      fontSize: '13px',
-                                      lineHeight: 1.4,
-                                      display: '-webkit-box',
-                                      WebkitLineClamp: 1,
-                                      WebkitBoxOrient: 'vertical',
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                    }}
-                                  >
-                                    {chat.description}
-                                  </Typography>
                                 </Box>
                                 <Typography
                                   variant='caption'
@@ -2890,7 +2851,7 @@ const Page = () => {
                                     flexShrink: 0,
                                   }}
                                 >
-                                  {formatDate(chat.date)}
+                                  {formatDate(chat.timestamp)}
                                 </Typography>
                               </>
                             ) : (

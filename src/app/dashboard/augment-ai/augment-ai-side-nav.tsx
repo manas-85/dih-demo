@@ -1,5 +1,6 @@
-import { FC, useState } from 'react';
+import { FC, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import MuiDrawer from '@mui/material/Drawer';
@@ -91,19 +92,6 @@ const Drawer = styled(MuiDrawer, {
   };
 });
 
-const recentItems = [
-  'Lorem ipsum dolor sit amet',
-  'Consectetur adipiscing elit, sed...',
-  'Eiusmod tempor incididunt',
-  'Ut labore et dolore magna',
-  'Aliqua enim ad minim veniam',
-  'Quis nostrud exercitation',
-  'Ullamco laboris nisi ut',
-  'Aliquip ex ea commodo',
-  'Consequat duis aute irure',
-  'Dolor in reprehenderit',
-];
-
 export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   open,
   systemNavHovered,
@@ -116,6 +104,30 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [menuItemIndex, setMenuItemIndex] = useState<number | null>(null);
+  const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
+  const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(true);
+
+  // Fetch chat history on component mount
+  useEffect(() => {
+    const fetchChatHistory = async () => {
+      try {
+        setIsLoadingChatHistory(true);
+        const response = await augmentAiApi.getChatHistory({
+          model: 'Athenahub',
+          limit: 20,
+          summary: true,
+        });
+        setChatHistory(response.chats || []);
+      } catch (error) {
+        console.error('Error fetching chat history:', error);
+        setChatHistory([]);
+      } finally {
+        setIsLoadingChatHistory(false);
+      }
+    };
+
+    fetchChatHistory();
+  }, []);
 
   const handleNewChatClick = () => {
     // Navigate to the augment-ai page to reset to default view
@@ -129,8 +141,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   };
 
   // Filter recent items based on search query
-  const filteredRecentItems = recentItems.filter((item) =>
-    item.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredRecentItems = chatHistory.filter((item) =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, index: number) => {
@@ -359,69 +371,81 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         {open && (
           <Scrollbar sx={{ flex: 1 }}>
             <Stack gap={0}>
-              {filteredRecentItems.length > 0
-                ? filteredRecentItems.map((item, index) => (
-                    <Link
-                      key={index}
-                      sx={{
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+              {isLoadingChatHistory ? (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                    fontSize: '14px',
+                    textAlign: 'center',
+                    py: 2,
+                  }}
+                >
+                  Loading...
+                </Typography>
+              ) : filteredRecentItems.length > 0 ? (
+                filteredRecentItems.map((item, index) => (
+                  <Link
+                    key={item.chat_id}
+                    sx={{
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                      textDecoration: 'none',
+                      padding: '4px 12px',
+                      borderRadius: '12px',
+                      transition: 'background-color 0.3s ease',
+                      '& .MuiIconButton-root': {
+                        opacity: 0,
+                        transition: 'all 0.3s ease',
+                      },
+                      '&:hover': {
+                        backgroundColor: 'grey.200',
                         textDecoration: 'none',
-                        padding: '4px 12px',
-                        borderRadius: '12px',
-                        transition: 'background-color 0.3s ease',
                         '& .MuiIconButton-root': {
-                          opacity: 0,
-                          transition: 'all 0.3s ease',
+                          opacity: 1,
                         },
-                        '&:hover': {
-                          backgroundColor: 'grey.200',
-                          textDecoration: 'none',
-                          '& .MuiIconButton-root': {
-                            opacity: 1,
-                          },
-                        },
-                      }}
-                    >
-                      <Typography
-                        variant="body2"
-                        sx={{
-                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                          fontSize: '14px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          width: '100%',
-                        }}
-                      >
-                        {item}
-                      </Typography>
-                      <IconButton
-                        onClick={(e) => handleMenuOpen(e, index)}
-                        aria-label="more options"
-                      >
-                        <SvgIcon sx={{ fontSize: '16px' }}>
-                          <FontAwesomeIcon icon={faEllipsisVertical} />
-                        </SvgIcon>
-                      </IconButton>
-                    </Link>
-                  ))
-                : searchQuery && (
+                      },
+                    }}
+                  >
                     <Typography
                       variant="body2"
                       sx={{
-                        color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                        color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
                         fontSize: '14px',
-                        textAlign: 'center',
-                        py: 2,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        width: '100%',
                       }}
                     >
-                      No results found
+                      {item.title}
                     </Typography>
-                  )}
+                    <IconButton
+                      onClick={(e) => handleMenuOpen(e, index)}
+                      aria-label="more options"
+                    >
+                      <SvgIcon sx={{ fontSize: '16px' }}>
+                        <FontAwesomeIcon icon={faEllipsisVertical} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Link>
+                ))
+              ) : (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                    fontSize: '14px',
+                    textAlign: 'center',
+                    py: 2,
+                  }}
+                >
+                  {searchQuery ? 'No results found' : 'No chat history'}
+                </Typography>
+              )}
             </Stack>
           </Scrollbar>
         )}

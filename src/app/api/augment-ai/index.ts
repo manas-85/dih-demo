@@ -16,6 +16,23 @@ interface AuthTokenLoginResponse {
   [key: string]: any;
 }
 
+interface ChatHistoryRequest {
+  model: string;
+  limit?: number;
+  summary?: boolean;
+}
+
+interface ChatItem {
+  chat_id: string;
+  title: string;
+  timestamp: string;
+  pinned: string | null;
+}
+
+interface ChatHistoryResponse {
+  chats: ChatItem[];
+}
+
 class AugmentAiApi {
   private getBaseUrl(): string {
     const baseUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
@@ -97,6 +114,55 @@ class AugmentAiApi {
       } catch (error) {
         console.error('Error authenticating with token:', error);
         reject(error instanceof Error ? error : new Error('Authentication failed'));
+      }
+    });
+  }
+
+  /**
+   * Get chat history
+   * POST /chat-history
+   * @param {ChatHistoryRequest} request - The request payload containing model, limit, and summary
+   * @returns {Promise<ChatHistoryResponse>}
+   */
+  async getChatHistory(request: ChatHistoryRequest): Promise<ChatHistoryResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.model) {
+          reject(new Error('Model is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/chat-history`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: request.model,
+            limit: request.limit || 20,
+            summary: request.summary !== undefined ? request.summary : true,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to fetch chat history (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error fetching chat history:', error);
+        reject(error instanceof Error ? error : new Error('Failed to fetch chat history'));
       }
     });
   }
