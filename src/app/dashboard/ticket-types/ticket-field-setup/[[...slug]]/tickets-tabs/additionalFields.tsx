@@ -102,6 +102,8 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
   const [selectedField, setSelectedField] = useState<TicketField | null>(null);
   // Track which field is being edited in the drawer
   const [editingFieldIdForDrawer, setEditingFieldIdForDrawer] = useState<string | null>(null);
+  const [aliasError, setAliasError] = useState<string>('');
+  const [editDropdownOptionError, setEditDropdownOptionError] = useState<string>('');
 
   const fieldTypes = [
     { value: DataTypeEnum.Text, label: 'Alphanumeric Text', icon: faEdit },
@@ -112,6 +114,35 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
     { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
     { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
   ];
+
+  // Helper function to check if field name/alias is unique
+  const isFieldNameUnique = (name: string, allOptionalFields: TicketField[], allCustomFields: TicketField[], currentFieldId?: string): boolean => {
+    if (!name.trim()) return true; // Empty names are handled by required validation
+    
+    const trimmedName = name.trim().toLowerCase();
+    
+    // Check against optional fields
+    const optionalFieldMatch = allOptionalFields.some(field => {
+      if (currentFieldId && field.id === currentFieldId) return false; // Exclude current field when editing
+      const fieldAlias = field.fieldAlias?.toLowerCase() || '';
+      const displayName = field.displayName?.toLowerCase() || '';
+      const fieldName = field.fieldName?.toLowerCase() || '';
+      return fieldAlias === trimmedName || displayName === trimmedName || fieldName === trimmedName;
+    });
+    
+    if (optionalFieldMatch) return false;
+    
+    // Check against custom fields
+    const customFieldMatch = allCustomFields.some(field => {
+      if (currentFieldId && field.id === currentFieldId) return false; // Exclude current field when editing
+      const fieldAlias = field.fieldAlias?.toLowerCase() || '';
+      const displayName = field.displayName?.toLowerCase() || '';
+      const fieldName = field.fieldName?.toLowerCase() || '';
+      return fieldAlias === trimmedName || displayName === trimmedName || fieldName === trimmedName;
+    });
+    
+    return !customFieldMatch;
+  };
 
   // Fetch field bank data function
   const fetchFieldBankData = async () => {
@@ -160,11 +191,18 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
     if (!isEdit) return;
     const option = editDropdownOption;
     if (option.trim()) {
+      // Check for duplicates before adding
+      if (isDropdownOptionDuplicate(option, editCustomField.dropdownOptions)) {
+        setEditDropdownOptionError('This option already exists. Please enter a different value.');
+        return;
+      }
+
       setEditCustomField({
         ...editCustomField,
         dropdownOptions: [...editCustomField.dropdownOptions, option.trim()],
       });
       setEditDropdownOption('');
+      setEditDropdownOptionError('');
     }
   };
 
@@ -290,8 +328,14 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
     setDragOverFieldId(null);
   };
 
-  const handleUpdateCustomField = (setFieldValue: any, currentFields: TicketField[]) => {
+  const handleUpdateCustomField = (setFieldValue: any, currentFields: TicketField[], allCustomFields: TicketField[]) => {
     if (editingFieldIdForDrawer !== null) {
+      // Validate uniqueness before updating
+      if (!isFieldNameUnique(editCustomField.alias, currentFields, allCustomFields, editingFieldIdForDrawer)) {
+        showSnackbar('error', 'Field name already exists. Please choose a different name.');
+        return;
+      }
+
       const updatedFields = currentFields.map(f =>
         f.id === editingFieldIdForDrawer
           ? {
@@ -303,10 +347,11 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
           : f
       );
       setFieldValue('optionalFields', updatedFields);
+      showSnackbar('success', 'Field updated');
+      setOpenEditField(false);
+      setEditingFieldIdForDrawer(null);
+      setAliasError('');
     }
-    showSnackbar('success', 'Field updated');
-    setOpenEditField(false);
-    setEditingFieldIdForDrawer(null);
   };
 
   // Field menu handlers
@@ -338,7 +383,48 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
       dropdownOptions: field?.dropdownGroup?.values?.map(v => v.displayText || v.value) || [],
     });
     setEditingFieldIdForDrawer(field?.id ?? null);
+    setAliasError(''); // Reset error when opening
+    setEditDropdownOptionError(''); // Reset dropdown error when opening
     setOpenEditField(true);
+  };
+
+  // Handle alias change with validation
+  const handleAliasChange = (value: string, optionalFields: TicketField[], customFields: TicketField[]) => {
+    setEditCustomField({ ...editCustomField, alias: value });
+    
+    // Validate uniqueness in real-time (only if alias is not empty)
+    if (value.trim()) {
+      if (!isFieldNameUnique(value, optionalFields, customFields, editingFieldIdForDrawer || undefined)) {
+        setAliasError('Field name already exists. Please choose a different name.');
+      } else {
+        setAliasError('');
+      }
+    } else {
+      setAliasError('');
+    }
+  };
+
+  // Helper function to check if dropdown option is duplicate
+  const isDropdownOptionDuplicate = (option: string, existingOptions: string[]): boolean => {
+    if (!option.trim()) return false;
+    const trimmedOption = option.trim().toLowerCase();
+    return existingOptions.some(existing => existing.trim().toLowerCase() === trimmedOption);
+  };
+
+  // Handle dropdown option change with validation
+  const handleEditDropdownOptionChange = (value: string) => {
+    setEditDropdownOption(value);
+    
+    // Validate for duplicates in real-time
+    if (value.trim()) {
+      if (isDropdownOptionDuplicate(value, editCustomField.dropdownOptions)) {
+        setEditDropdownOptionError('This option already exists. Please enter a different value.');
+      } else {
+        setEditDropdownOptionError('');
+      }
+    } else {
+      setEditDropdownOptionError('');
+    }
   };
 
   const handleFieldToggle = (fieldId: string, setFieldValue: any, currentFields: TicketField[]) => {
@@ -360,9 +446,11 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
     try {
       
       // Prepare the request payload
+      // Note: customFields includes all fields, including deleted ones with isDeleted: true
+      // This ensures soft deletion is properly handled on the backend
       const requestPayload = {
         optionalFields,
-        customFields,
+        customFields, // Includes all fields (active and deleted with isDeleted: true)
       };
 
       // Call the API to update the ticket type field bank
@@ -762,7 +850,11 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
 
       <CustomDrawer
         isOpen={openEditField}
-        onClose={() => setOpenEditField(false)}
+        onClose={() => {
+          setOpenEditField(false);
+          setAliasError('');
+          setEditDropdownOptionError('');
+        }}
         title={editCustomField.label || 'Field Label'}
         subTitle='Edit Field'
         titleColor='text.primary'
@@ -788,7 +880,9 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
                     label='Alias'
                     fullWidth
                     value={editCustomField.alias}
-                    onChange={e => setEditCustomField({ ...editCustomField, alias: e.target.value })}
+                    onChange={e => handleAliasChange(e.target.value, safeOptionalFields, safeCustomFields)}
+                    error={!!aliasError}
+                    helperText={aliasError}
                     inputProps={{ maxLength: 40 }}
                   />
                   <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>
@@ -863,9 +957,11 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
                             placeholder='Add new option'
                             inputProps={{ maxLength: 50 }}
                             value={editDropdownOption}
-                            onChange={e => setEditDropdownOption(e.target.value)}
+                            onChange={e => handleEditDropdownOptionChange(e.target.value)}
+                            error={!!editDropdownOptionError}
+                            helperText={editDropdownOptionError}
                             onKeyPress={e => {
-                              if (e.key === 'Enter') {
+                              if (e.key === 'Enter' && !editDropdownOptionError) {
                                 handleAddDropdownOption(true);
                               }
                             }}
@@ -879,7 +975,7 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
                           sx={{ mt: '8px !important' }}
                           variant='contained'
                           onClick={() => handleAddDropdownOption(true)}
-                          disabled={!editDropdownOption.trim()}
+                          disabled={!editDropdownOption.trim() || !!editDropdownOptionError}
                         >
                           Add
                         </Button>
@@ -982,13 +1078,17 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
               </Stack>
             </Scrollbar>
             <Stack flexDirection='row' gap={1} alignItems='center' justifyContent='flex-end'>
-              <Button onClick={() => setOpenEditField(false)} variant='outlined'>
+              <Button onClick={() => {
+                setOpenEditField(false);
+                setAliasError('');
+                setEditDropdownOptionError('');
+              }} variant='outlined'>
                 Cancel
               </Button>
               <Button
-                onClick={() => handleUpdateCustomField(setFieldValue, safeOptionalFields)}
+                onClick={() => handleUpdateCustomField(setFieldValue, safeOptionalFields, safeCustomFields)}
                 variant='contained'
-                disabled={!editCustomField.label.trim() || (editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length === 0)}
+                disabled={!editCustomField.label.trim() || !!aliasError || (editCustomField.type === DataTypeEnum.Dropdown && editCustomField.dropdownOptions.length === 0)}
               >
                 Update Field
               </Button>
