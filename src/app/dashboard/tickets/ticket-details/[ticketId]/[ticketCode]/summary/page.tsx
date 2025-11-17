@@ -2764,7 +2764,7 @@ const Page = () => {
                                     sx={{
                                       backgroundColor:
                                         theme.palette.mode === 'dark'
-                                          ? convertHexToRGBA(theme.palette[statusPillColor].main, 0.3)
+                                          ? convertHexToRGBA(theme.palette[statusPillColor].main, 0.2)
                                           : convertHexToRGBA(theme.palette[statusPillColor].main, 0.1),
                                     }}
                                   />
@@ -2778,7 +2778,7 @@ const Page = () => {
                                           <Typography
                                             variant='caption'
                                             sx={{
-                                              color: theme.palette.mode === 'dark' ? 'inherit' : '#EEE',
+                                              color: theme.palette.mode === 'dark' ? 'inherit' : ticketSummary?.currentStatus?.color,
                                             }}
                                           >
                                             {ticketSummary?.currentStatus?.statusName}
@@ -2788,8 +2788,8 @@ const Page = () => {
                                         sx={{
                                           backgroundColor:
                                             theme.palette.mode === 'dark'
-                                              ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 1)
-                                              : convertHexToRGBA(ticketSummary?.currentStatus?.color, 1),
+                                              ? convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.2)
+                                              : convertHexToRGBA(ticketSummary?.currentStatus?.color, 0.1),
                                         }}
                                       />
                                     </>
