@@ -1,0 +1,105 @@
+/**
+ * Augment AI API Service
+ * Handles session management and authentication for Augment AI platform
+ */
+
+interface SessionDataResponse {
+  authenticated: boolean;
+  [key: string]: any;
+}
+
+interface AuthTokenLoginRequest {
+  token: string;
+}
+
+interface AuthTokenLoginResponse {
+  [key: string]: any;
+}
+
+class AugmentAiApi {
+  private getBaseUrl(): string {
+    const baseUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
+    if (!baseUrl) {
+      throw new Error('NEXT_PUBLIC_AUGMENT_CHATBOT_URL is not configured');
+    }
+    return baseUrl;
+  }
+
+  /**
+   * Check if session exists and is authenticated
+   * GET /session-data
+   * @returns {Promise<SessionDataResponse>}
+   */
+  async checkSession(): Promise<SessionDataResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const baseUrl = this.getBaseUrl();
+        const sessionResponse = await fetch(`${baseUrl}/session-data`, {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (sessionResponse.ok) {
+          const sessionData = await sessionResponse.json();
+          resolve(sessionData);
+        } else {
+          // If session check fails, return unauthenticated
+          resolve({ authenticated: false });
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
+        // On error, assume no session exists
+        resolve({ authenticated: false });
+      }
+    });
+  }
+
+  /**
+   * Authenticate with token login
+   * POST /auth-token-login
+   * @param {AuthTokenLoginRequest} request - The request payload containing JWT token
+   * @returns {Promise<AuthTokenLoginResponse>}
+   */
+  async authTokenLogin(request: AuthTokenLoginRequest): Promise<AuthTokenLoginResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.token) {
+          reject(new Error('Token is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const oauthResponse = await fetch(`${baseUrl}/auth-token-login`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ token: request.token }),
+        });
+
+        if (!oauthResponse.ok) {
+          let errorData;
+          try {
+            errorData = await oauthResponse.json();
+          } catch (e) {
+            errorData = { detail: await oauthResponse.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to establish session (${oauthResponse.status})`));
+          return;
+        }
+
+        const oauthData = await oauthResponse.json();
+        resolve(oauthData);
+      } catch (error) {
+        console.error('Error authenticating with token:', error);
+        reject(error instanceof Error ? error : new Error('Authentication failed'));
+      }
+    });
+  }
+}
+
+export const augmentAiApi = new AugmentAiApi();

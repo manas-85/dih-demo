@@ -28,6 +28,7 @@ import {
   Collapse,
   Menu,
   MenuItem,
+  CircularProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -71,6 +72,7 @@ import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 
 const Page = () => {
   const router = useRouter();
@@ -81,6 +83,8 @@ const Page = () => {
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
   const [bannerVisible, setBannerVisible] = useState(true);
   const [files, setFiles] = useState<File[]>([]);
+  const [isAuthenticating, setIsAuthenticating] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const quickActions = [
     { key: 'tasks', label: 'My Tasks', icon: faListCheck },
     { key: 'locations', label: 'Open Locations', icon: faLocationDot },
@@ -370,6 +374,46 @@ const Page = () => {
     }
     return true;
   });
+
+  // Check and establish session on page load
+  useEffect(() => {
+    const checkAndEstablishSession = async () => {
+      try {
+        const authStore = localStorage.getItem('auth-store');
+        const jwtToken = JSON.parse(authStore || '{}').state?.token;
+        
+        if (jwtToken) {
+          console.log('🔑 JWT token preview:', jwtToken.substring(0, 50) + '...');
+        }
+
+        // Step 1: Check if session exists
+        let sessionData: any = { authenticated: false };
+        try {
+          sessionData = await augmentAiApi.checkSession();
+          console.log('📊 Session data received:', sessionData);
+        } catch (sessionError) {
+          
+        }
+        
+        // Step 2: If no session or not authenticated, establish one
+        if (!sessionData || !sessionData.authenticated) {
+          if (!jwtToken) {
+            throw new Error('No authentication token found. Please log in again.');
+          }
+          
+          const oauthResponse = await augmentAiApi.authTokenLogin({ token: jwtToken });
+        }
+
+        setIsAuthenticating(false);
+        setAuthError(null);
+      } catch (error) {
+        setAuthError(error instanceof Error ? error.message : 'Authentication failed');
+        setIsAuthenticating(false);
+      }
+    };
+
+    checkAndEstablishSession();
+  }, []); // Run once on mount
 
   // Listen for sidebar state changes from layout
   useEffect(() => {
@@ -915,6 +959,89 @@ const Page = () => {
       );
     }
   }, [isMounted, setComponent, sidebarExpanded, theme, bannerVisible, viewMode, augmentMenuAnchorEl, selectedAugmentOption]);
+
+  // Show loading state while authenticating
+  if (isAuthenticating) {
+    return (
+      <Box
+        component='main'
+        sx={{
+          flexGrow: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 'calc(100vh - 100px)',
+          background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
+        }}
+      >
+        <Stack spacing={3} alignItems='center'>
+          <Box
+            sx={{
+              width: 64,
+              height: 64,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #820263 0%, #a8035e 100%)',
+              boxShadow: '0 10px 40px rgba(130, 2, 99, 0.3)',
+            }}
+          >
+            <CircularProgress size={32} sx={{ color: 'white' }} />
+          </Box>
+          <Typography variant='h6' sx={{ color: '#820263', fontWeight: 600 }}>
+            🔐 Authenticating...
+          </Typography>
+          <Typography variant='body2' color='text.secondary'>
+            Establishing secure session
+          </Typography>
+        </Stack>
+      </Box>
+    );
+  }
+
+  // Show error state if authentication failed
+  if (authError) {
+    return (
+      <Box
+        component='main'
+        sx={{
+          flexGrow: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 'calc(100vh - 100px)',
+          background: 'linear-gradient(to bottom, rgba(130, 2, 99, 0.02) 0%, rgba(130, 2, 99, 0.05) 100%)',
+        }}
+      >
+        <Stack spacing={3} alignItems='center' sx={{ maxWidth: 500, textAlign: 'center', px: 3 }}>
+          <Box
+            sx={{
+              width: 64,
+              height: 64,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+              boxShadow: '0 10px 40px rgba(239, 68, 68, 0.3)',
+            }}
+          >
+            <Typography variant='h4'>❌</Typography>
+          </Box>
+          <Typography variant='h6' sx={{ color: '#ef4444', fontWeight: 600 }}>
+            Authentication Failed
+          </Typography>
+          <Typography variant='body2' color='text.secondary'>
+            {authError}
+          </Typography>
+          <Typography variant='body2' color='text.secondary' sx={{ mt: 2 }}>
+            Please try refreshing the page or contact support if the issue persists.
+          </Typography>
+        </Stack>
+      </Box>
+    );
+  }
 
   return (
     <>
