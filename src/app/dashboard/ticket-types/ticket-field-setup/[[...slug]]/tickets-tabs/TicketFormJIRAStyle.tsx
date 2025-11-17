@@ -2157,7 +2157,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
               variant='text'
               color='inherit'
               onClick={() => {
-                router.push(paths.dashboard.templates.location.index);
+                router.push(paths.dashboard.configuration.ticket.index);
               }}
             >
               Cancel

@@ -283,6 +283,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
   // - API: isActive -> Component: isActive (same name)
   // - API: showOnSummaryPage -> Component: showInSummar
   // - API: isSystemDefined/isCore -> Component: isSystemField
+  // - API: isConfigurable -> Component: isConfigurable (preserved for UI purposes)
   // - API: sortOrder -> Component: order
   // Note: Fields in sections (sectionId !== null) are shown in form, standalone fields (sectionId === null) are not
   return {
@@ -295,6 +296,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     showInSummary: apiField.showOnSummaryPage || false,
     type: fieldType,
     isSystemField: apiField.isSystemDefined || apiField.isCore || false,
+    isConfigurable: apiField.isConfigurable !== false, // Preserve isConfigurable, default to true if not specified
     sectionId: (sectionId as string) ?? null, // null = standalone field (not in form), non-null = in section (shown in form)
     isPreviewField: sectionId !== null, // Fields in sections are preview fields
     dropdownOptions: dropdownOptions.length > 0 ? dropdownOptions : undefined,
@@ -3415,10 +3417,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                           {/* Show individual fields for Core Fields section (system-defined section) */}
                           {section.isSystemDefined === true && expandedSections.has(section.id) && (
                             <Stack spacing={1} sx={{ mt: 1, ml: 6.5 }}>
-                              {/* Show core fields (ID and Address) */}
-
-                              {/* Show fields that have been moved to General section */}
-                              {fields
+                              {/* Show core fields (ID and Address) and other fields in General section */}
+                              {/* Combine coreFields and fields that belong to this section */}
+                              {[...coreFields, ...fields]
                                 .filter((field: any) => field.sectionId === section.id)
                                 .sort((a: any, b: any) => {
                                   // Sort by order property, with fallback to id for fields without order

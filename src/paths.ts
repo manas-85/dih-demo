@@ -387,6 +387,9 @@ export const paths = {
           index: '/dashboard/templates/project/project-details/template-details',
         },
       },
+      ticket: {
+        index: '/dashboard/templates/ticket',
+      },
       location: {
         index: '/dashboard/templates/location',
       },
@@ -398,6 +401,9 @@ export const paths = {
       index: '/dashboard/templates',
       location: {
         index: '/dashboard/location-types',
+      },
+      ticket: {
+        index: '/dashboard/ticket-types',
       },
     },
     eventLogs: {
