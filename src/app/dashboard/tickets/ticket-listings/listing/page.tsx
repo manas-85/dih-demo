@@ -1306,9 +1306,9 @@ const Page = () => {
             ) : (
               <SeverityPill
                 sx={theme => ({
-                  color: '#EEEEEE',
-                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : params.row.statusColor || '#1269BA',
-                  borderColor: params.row.statusColor || '#1269BA',
+                  color: params.row.statusColor,
+                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.statusColor || '#1269BA', 0.2),
+                  borderColor: convertHexToRGBA(params.row.statusColor || '#1269BA', 0.2),
                   borderStyle: 'solid',
                   borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
                 })}
@@ -1346,16 +1346,16 @@ const Page = () => {
         let color: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
         switch (params.row.ticketPriorityId) {
           case 1:
-            color = 'error';
+            color = 'info';
             break;
-          case 2:
-            color = 'warning';
-            break;
-          case 3:
+          case 2:            
             color = 'primary';
             break;
+          case 3:
+            color = 'warning';
+            break;
           case 4:
-            color = 'info';
+            color = 'error';
             break;
           default:
             color = 'secondary';
@@ -1426,6 +1426,7 @@ const Page = () => {
                       marginRight: '2px',
                       height: '25px',
                       fontSize: '12px',
+                      backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                     }}
                     {...stringAvatar(displayName)}
                   />
@@ -1444,6 +1445,7 @@ const Page = () => {
                       width: '25px',
                       height: '25px',
                       fontSize: '12px',
+                      backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                     }}
                     {...stringAvatar(displayName)}
                   />

@@ -73,6 +73,7 @@ export interface TicketField {
   dropdownGroup: DropdownGroup;
   isRequired: boolean;
   isActive: boolean;
+  isDeleted?: boolean; // Used for soft deletion of custom fields
   isCore: boolean;
   isSystemDefined: boolean;
   sortOrder: number;

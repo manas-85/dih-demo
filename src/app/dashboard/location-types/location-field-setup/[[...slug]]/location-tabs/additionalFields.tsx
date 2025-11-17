@@ -699,7 +699,6 @@ export const EntityAdditionalFields = ({ routeParams }: EntityAdditionalFieldsPr
     const response: DataConfigurationDraftResponse = (await APILocationTypeInstance.updateConfigurationDraft(
       currentDraftIdRef.current,
       selectedCategoryId,
-      combined
     )) as DataConfigurationDraftResponse;
 
     // Show success notification if enabled
