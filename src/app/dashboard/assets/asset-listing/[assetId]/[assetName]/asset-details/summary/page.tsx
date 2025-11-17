@@ -80,10 +80,10 @@ import { faChevronDown, faChevronUp } from '@fortawesome/pro-solid-svg-icons';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import CustomGroupButton from 'src/custom-components/custom-group-button/custom-group-button';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DonutProgress } from '../../asset-management/charts/donut-progress';
-import { OVProgress } from '../../asset-management/charts/ov-progress';
-import { AAProgress } from '../../asset-management/charts/aa-progress';
-import { PMProgress } from '../../asset-management/charts/pm-progress';
+import { DonutProgress } from '../../../../asset-management/charts/donut-progress';
+import { OVProgress } from '../../../../asset-management/charts/ov-progress';
+import { AAProgress } from '../../../../asset-management/charts/aa-progress';
+import { PMProgress } from '../../../../asset-management/charts/pm-progress';
 import {
   convertHexToRGBA,
   CustomNoRowsOverlay,

@@ -1,15 +1,13 @@
-import React, { ChangeEvent, FC, ReactNode, useCallback, useEffect, useState } from 'react';
+import React, { ChangeEvent, FC, ReactNode, useCallback, useEffect, useState, useMemo } from 'react';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 
 import { useRouter } from 'src/lib/hooks/use-router';
 import { paths } from 'src/paths';
 import { usePathname } from 'src/lib/hooks/use-pathname';
-import { useMounted } from 'src/lib/hooks/use-mounted';
-import { useUI } from 'src/lib/hooks/use-ui';
-import { UiContextType } from 'src/providers/ui';
-import { Avatar, Box, Card, Grid, Stack, SvgIcon, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { alpha } from '@mui/system/colorManipulator';
+import { useParams } from 'next/navigation';
 
 type UsersTabsValueType =
   | 'summary'
@@ -27,30 +25,66 @@ interface TabLayoutProps {
   children: ReactNode;
 }
 
-const tabs = [
-  { label: 'Summary', value: 'summary', href: paths.dashboard.assets.assetManagement.summary.index },
-  { label: 'Media', value: 'media', href: paths.dashboard.assets.assetManagement.media.index },
-  { label: 'Comments', value: 'comments', href: paths.dashboard.assets.assetManagement.comments.index },
-  { label: 'Activity Logs', value: 'activity', href: paths.dashboard.assets.assetManagement.activity.index },
-];
-
 export const TabLayout: FC<TabLayoutProps> = (props) => {
   const { children } = props;
   const pathname = usePathname();
-  let selectedTab = tabs.find((tab) => tab.href === pathname);
+  const params = useParams();
+  const assetId = params.assetId as string;
+  const assetName = params.assetName;
+  
+  // Build dynamic tabs with assetId and assetName
+  const tabs = useMemo(() => {
+    if (!assetId || !assetName) return [];
+    
+    const basePath = `/dashboard/assets/asset-listing/${assetId}/${assetName}/asset-details`;
+    return [
+      { label: 'Summary', value: 'summary', href: `${basePath}/summary` },
+      { label: 'Media', value: 'media', href: `${basePath}/media` },
+      { label: 'Comments', value: 'comments', href: `${basePath}/comments` },
+      { label: 'Activity Logs', value: 'activity', href: `${basePath}/activity` },
+    ];
+  }, [assetId, assetName]);
+
+  // Determine current tab from pathname
+  const getCurrentTab = useCallback(() => {
+    if (!pathname || !assetId) return 'summary';
+    
+    if (pathname.includes('/summary')) return 'summary';
+    if (pathname.includes('/media')) return 'media';
+    if (pathname.includes('/comments')) return 'comments';
+    if (pathname.includes('/activity')) return 'activity';
+    
+    return 'summary';
+  }, [pathname, assetId]);
+
   const [currentTab, setCurrentTab] = useState<UsersTabsValueType>(
-    (selectedTab?.value as UsersTabsValueType) ?? 'media'
+    getCurrentTab() as UsersTabsValueType
   );
   const router = useRouter();
-  const isMounted = useMounted();
-  const { setComponent } = useUI<UiContextType>();
+
+  // Update current tab when pathname changes
+  useEffect(() => {
+    const newTab = getCurrentTab();
+    setCurrentTab(newTab as UsersTabsValueType);
+  }, [pathname, getCurrentTab]);
 
   const handleTabsChange = useCallback(
     (event: ChangeEvent<any>, value: UsersTabsValueType): void => {
       setCurrentTab(value);
+      const selectedTab = tabs.find((tab) => tab.value === value);
+      if (selectedTab) {
+        router.push(selectedTab.href);
+        if (selectedTab.href !== paths.dashboard.tickets.details.index)
+          localStorage.setItem('mandatoryErrorRedirected', JSON.stringify(false));
+      }
     },
-    []
+    [tabs, router]
   );
+
+  if (!assetId || !assetName || tabs.length === 0) {
+    return <Box sx={{ pt: 2 }}>{children}</Box>;
+  }
+
   return (
     <>
       <Box
