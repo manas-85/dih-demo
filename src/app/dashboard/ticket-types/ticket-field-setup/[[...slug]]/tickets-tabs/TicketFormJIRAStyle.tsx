@@ -718,6 +718,16 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       return;
     }
 
+    // Check for duplicate label (case-insensitive, excluding deleted fields)
+    const trimmedLabel = newField.label.trim();
+    const existingFields = fields.filter(f => !f.isDeleted);
+    const isDuplicateLabel = existingFields.some(f => f.label.toLowerCase() === trimmedLabel.toLowerCase());
+
+    if (isDuplicateLabel) {
+      showSnackbar('error', 'A field with this label already exists. Please use a different label.');
+      return;
+    }
+
     // Validate dropdown options if type is Dropdown (only count non-deleted options)
     if (newField.type === DataTypeEnum.Dropdown) {
       const activeOptions = (newField.dropdownOptions || []).filter(opt => !opt.isDeleted);
@@ -1259,6 +1269,16 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const handleUpdateCustomField = () => {
     if (!editCustomField.label.trim()) {
       showSnackbar('error', 'Field label is required.');
+      return;
+    }
+
+    // Check for duplicate label (case-insensitive, excluding deleted fields and current field being edited)
+    const trimmedLabel = editCustomField.label.trim();
+    const existingFields = fields.filter(f => !f.isDeleted && f.id !== editingFieldIdForDrawer);
+    const isDuplicateLabel = existingFields.some(f => f.label.toLowerCase() === trimmedLabel.toLowerCase());
+
+    if (isDuplicateLabel) {
+      showSnackbar('error', 'A field with this label already exists. Please use a different label.');
       return;
     }
 
