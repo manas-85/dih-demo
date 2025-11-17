@@ -138,11 +138,11 @@ const createSectionValidationSchema = (existingNames: string[], currentName?: st
     showInSummary: Yup.boolean(),
   });
 
-const createFieldValidationSchema = (existingFieldNames: string[], currentFieldName?: string) =>
+const createFieldValidationSchema = (existingFieldNames: string[], currentFieldName?: string, maxLength: number = 100) =>
   Yup.object({
     label: Yup.string()
       .required('Field label is required')
-      .max(100, 'Field label must be 100 characters or less')
+      .max(maxLength, `Field label must be ${maxLength} characters or less`)
       .min(1, 'Field label must be at least 1 character')
       .test('unique-field-name', 'Field name already exists in this section', (value) => {
         if (!value) return false;
@@ -540,6 +540,9 @@ const FieldForm = ({
   const [dropdownOptionError, setDropdownOptionError] = useState<string>('');
   const [optionChoiceOptionError, setOptionChoiceOptionError] = useState<string>('');
 
+  // Determine max length: 100 for all fields
+  const maxFieldLabelLength = 100;
+
   // Helper function to check if dropdown option is duplicate
   const isDropdownOptionDuplicate = (option: string, existingOptions: string[]): boolean => {
     if (!option.trim()) return false;
@@ -556,7 +559,7 @@ const FieldForm = ({
   return (
     <Formik
       initialValues={initialValues}
-      validationSchema={createFieldValidationSchema(existingFieldNames, isEdit ? initialValues?.label : undefined)}
+      validationSchema={createFieldValidationSchema(existingFieldNames, isEdit ? initialValues?.label : undefined, maxFieldLabelLength)}
       validateOnMount
       enableReinitialize={true}
       onSubmit={(values) => {
@@ -588,12 +591,12 @@ const FieldForm = ({
               onBlur={handleBlur}
               error={touched.label && Boolean(errors.label)}
               helperText={touched.label && errors.label ? String(errors.label) : ''}
-              inputProps={{ maxLength: isEdit ? 40 : 100 }}
+              inputProps={{ maxLength: maxFieldLabelLength }}
               fullWidth
               required
             />
             <Typography variant="caption" color="text.secondary">
-              {values.label?.length || 0}/{isEdit ? 40 : 100} characters
+              {values.label?.length || 0}/{maxFieldLabelLength} characters
             </Typography>
 
             <FormControl fullWidth variant="filled" error={touched.type && Boolean(errors.type)}>
