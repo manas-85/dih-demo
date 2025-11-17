@@ -18,6 +18,7 @@ import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { FormConfiguration } from '@/types/ticket-type-form-configurations';
+import { TicketFormJiraStyle } from './tickets-tabs/TicketFormJIRAStyle';
 
 const tabs = [
   { label: 'Field Bank', value: 'form' },
@@ -153,7 +154,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
         {(() => {
           switch (currentTab) {
             case 'form': // Field Bank
-              return <EntityAdditionalFields key='form' ticketTypeId={ticketTypeId} />;
+              return <TicketFormJiraStyle key='form' ticketTypeId={ticketTypeId} />;
             case 'templates':
               return (
                 // Forms
@@ -168,7 +169,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
             case 'workflow': // Workflow
               return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
             default:
-              return <EntityAdditionalFields key='form' ticketTypeId={ticketTypeId} />;
+              return <TicketFormJiraStyle key='form' ticketTypeId={ticketTypeId} />;
           }
         })()}
       </Stack>
