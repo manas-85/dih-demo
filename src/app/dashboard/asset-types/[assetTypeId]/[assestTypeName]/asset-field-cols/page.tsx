@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import NavInfo from 'src/sections/dashboard/users/create-user/nav-info';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -34,7 +34,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import SearchMdIcon from '@untitled-ui/icons-react/build/esm/SearchMd';
 import { Scrollbar } from 'src/components/scrollbar';
-import { assetTypesApi } from 'src/app/api/assets/types';
+import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType } from 'src/types/asset-types';
 
 const tabs = [
@@ -42,16 +42,25 @@ const tabs = [
   { label: 'Part Definitions', value: 'partdefination' },
 ];
 
+// Module-level cache to persist asset types across route changes
+let cachedAssetTypes: AssetType[] = [];
+let isAssetTypesCacheValid = false;
+
 const Page = () => {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { showSnackbar } = useUI();
-  const [currentTab, setCurrentTab] = useState<string>('form');
+  
+  // Initialize tab from URL query parameter
+  const tabParam = searchParams.get('tab');
+  const initialTab = tabParam && tabs.some(tab => tab.value === tabParam) ? tabParam : 'form';
+  const [currentTab, setCurrentTab] = useState<string>(initialTab);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
+  // Initialize from cache if available
+  const [assetTypes, setAssetTypes] = useState<AssetType[]>(cachedAssetTypes);
   const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(false);
-  const [hasFetchedAssetTypes, setHasFetchedAssetTypes] = useState<boolean>(false);
   const open = Boolean(anchorEl);
 
   // Get current asset type from route params
@@ -60,37 +69,57 @@ const Page = () => {
 
   usePageView();
 
+  // Update tab when URL parameter changes (e.g., browser back/forward)
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab');
+    if (tabFromUrl && tabs.some(tab => tab.value === tabFromUrl)) {
+      setCurrentTab(tabFromUrl);
+    } else if (!tabFromUrl) {
+      // If no tab param, reset to default
+      setCurrentTab('form');
+    }
+  }, [searchParams]);
+
   // Fetch asset types function
   const fetchAssetTypes = useCallback(async () => {
-    // Only fetch if we haven't fetched before (cache the data)
-    if (hasFetchedAssetTypes) {
+    // Only fetch if cache is not valid
+    if (isAssetTypesCacheValid) {
+      // Update state from cache
+      setAssetTypes(cachedAssetTypes);
       return;
     }
 
     try {
       setIsLoadingAssetTypes(true);
       const data = await assetTypesApi.getAllAssetTypes();
+      // Update cache
+      cachedAssetTypes = data;
+      isAssetTypesCacheValid = true;
       setAssetTypes(data);
-      setHasFetchedAssetTypes(true);
     } catch (error) {
       console.error('Error fetching asset types:', error);
       showSnackbar('error', 'Failed to load asset types');
     } finally {
       setIsLoadingAssetTypes(false);
     }
-  }, [hasFetchedAssetTypes, showSnackbar]);
+  }, [showSnackbar]);
 
   const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
     setCurrentTab(value);
-  }, []);
+    
+    // Update URL with new tab parameter
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', value);
+    router.replace(url.pathname + url.search, { scroll: false });
+  }, [router]);
 
   const handleMenuClick = useCallback((event: React.MouseEvent<HTMLElement>): void => {
     setAnchorEl(event.currentTarget);
-    // Fetch asset types when menu opens (only if not already fetched)
-    if (!hasFetchedAssetTypes) {
+    // Fetch asset types when menu opens (only if not already cached)
+    if (!isAssetTypesCacheValid) {
       fetchAssetTypes();
     }
-  }, [hasFetchedAssetTypes, fetchAssetTypes]);
+  }, [fetchAssetTypes]);
 
   const handleMenuClose = useCallback((): void => {
     setAnchorEl(null);
@@ -102,9 +131,14 @@ const Page = () => {
   }, []);
 
   const handleMenuItemClick = useCallback((assetType: AssetType): void => {
-    router.push(`/dashboard/asset-types/${assetType.id}/${assetType.typeName}/asset-field-cols`);
+    // Preserve the current tab when navigating to a different asset type
+    const currentTabParam = searchParams.get('tab');
+    const tabQuery = currentTabParam && tabs.some(tab => tab.value === currentTabParam) 
+      ? `?tab=${currentTabParam}` 
+      : '';
+    router.push(`/dashboard/asset-types/${assetType.id}/${assetType.typeName}/asset-field-cols${tabQuery}`);
     handleMenuClose();
-  }, [router, handleMenuClose]);
+  }, [router, handleMenuClose, searchParams]);
 
   const filteredMenuItems = useMemo(() => {
     if (!searchQuery.trim()) {
@@ -239,7 +273,6 @@ const Page = () => {
     currentAssetTypeId,
     currentAssetTypeName,
     isLoadingAssetTypes,
-    hasFetchedAssetTypes,
     fetchAssetTypes,
   ]);
   return (
@@ -278,8 +311,8 @@ const Page = () => {
       </Box>
 
       <Stack sx={{ marginTop: '0 !important' }}>
-        {currentTab === 'form' && <FormJiraStyle />}
-        {currentTab === 'partdefination' && <PartDefination />}
+        {currentTab === 'form' && <FormJiraStyle assetTypeId={currentAssetTypeId} />}
+        {currentTab === 'partdefination' && <PartDefination assetTypeId={currentAssetTypeId} />}
       </Stack>
     </Stack>
   );
