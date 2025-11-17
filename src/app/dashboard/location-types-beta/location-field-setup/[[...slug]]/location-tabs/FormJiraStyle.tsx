@@ -3025,27 +3025,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                   </Stack>
 
                   <Stack direction='row' spacing={1}>
-                    {
-                      <Button
-                        variant='outlined'
-                        color='info'
-                        onClick={() => {
-                          if (!validationResult.isValid) {
-                            showSnackbar('error', validationResult.errorMessage || 'Validation failed');
-                            return;
-                          }
-                          triggerDraftChanges(true);
-                        }}
-                        disabled={isSavingDraft || !validationResult.isValid}
-                      >
-                        {isSavingDraft ? 'Saving...' : 'Save Draft'}
-                      </Button>
-                    }
-                    {currentDraftId && (
-                      <Button variant='contained' color='success' onClick={handlePublishDraft} disabled={isPublishing}>
-                        {isPublishing ? 'Publishing...' : 'Publish'}
-                      </Button>
-                    )}
                     <Button variant='contained' color='primary' onClick={() => setShowAddSectionForm(true)}>
                       Add Section
                     </Button>
@@ -3849,36 +3828,51 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         </Grid>
       </Grid>
 
-      {/* <Grid container spacing={0} mt={'16px !important'}>
-        <Grid
-          xl={12}
-          md={12}
-          sx={{
-            margin: '0 auto',
-          }}
-        >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-            <Button
-              variant='text'
-              color='inherit'
-              onClick={() => {
-                router.push(paths.dashboard.templates.location.index);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant='contained'
-              color='primary'
-              onClick={() => {
-                showSnackbar('success', 'Configuration saved successfully.');
-              }}
-            >
-              Save
-            </Button>
-          </Stack>
+      {
+        <Grid container spacing={0} mt={'16px !important'}>
+          <Grid
+            xl={12}
+            md={12}
+            sx={{
+              margin: '0 auto',
+            }}
+          >
+            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2} direction='row'>
+              <Button
+                variant='text'
+                color='inherit'
+                onClick={() => {
+                  router.push(paths.dashboard.templates.location.index);
+                }}
+              >
+                Cancel
+              </Button>
+
+              {
+                <Button
+                  variant='outlined'
+                  color='info'
+                  onClick={() => {
+                    if (!validationResult.isValid) {
+                      showSnackbar('error', validationResult.errorMessage || 'Validation failed');
+                      return;
+                    }
+                    triggerDraftChanges(true);
+                  }}
+                  disabled={isSavingDraft || !validationResult.isValid}
+                >
+                  {isSavingDraft ? 'Saving...' : 'Save Draft'}
+                </Button>
+              }
+              {currentDraftId && (
+                <Button variant='contained' color='primary' onClick={handlePublishDraft} disabled={isPublishing}>
+                  {isPublishing ? 'Publishing...' : 'Publish'}
+                </Button>
+              )}
+            </Stack>
+          </Grid>
         </Grid>
-      </Grid> */}
+      }
 
       {/* Three-dots menu */}
       <Menu
