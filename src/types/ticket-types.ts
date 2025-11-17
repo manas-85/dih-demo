@@ -73,13 +73,13 @@ export interface TicketField {
   dropdownGroup: DropdownGroup;
   isRequired: boolean;
   isActive: boolean;
-  isDeleted?: boolean; // Used for soft deletion of custom fields
   isCore: boolean;
   isSystemDefined: boolean;
   sortOrder: number;
   showInSummary: boolean;
   maxDropdownSelections: number;
   defaultFieldId: string;
+  isDeleted?: boolean; // Used for soft deletion of custom fields
 }
 
 export interface TicketTypeFieldBankResponse {
@@ -90,6 +90,9 @@ export interface TicketTypeFieldBankResponse {
   optionalFields: TicketField[];
   customFields: TicketField[];
   totalFieldsInSummary: number;
+
+  previewFields?: TicketField[];
+  fields?: TicketField[];
 }
 
 // Update Field Bank Request/Response Types

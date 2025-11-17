@@ -18,6 +18,7 @@ import { TemplateFieldsMulti } from './tickets-tabs/templateFieldsMulti';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formConfigurationsApi } from '@/app/api/ticket-types/forms';
 import { FormConfiguration } from '@/types/ticket-type-form-configurations';
+import { TicketFormJiraStyle } from './tickets-tabs/TicketFormJIRAStyle';
 
 const tabs = [
   { label: 'Field Bank', value: 'form' },
@@ -29,7 +30,6 @@ interface TicketFieldSetupProps {
   ticketTypeId: string;
   ticketTypeName: string;
 }
-
 
 const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProps) => {
   const router = useRouter();
@@ -55,7 +55,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
         console.log('🔄 Fetching form configurations for ticket type:', ticketTypeId);
         setIsLoadingFormConfigurations(true);
         setFormConfigurationsError(null);
-        
+
         try {
           const configurations = await formConfigurationsApi.getFormConfigurations(ticketTypeId);
           console.log('✅ Form configurations fetched:', configurations);
@@ -72,14 +72,17 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
     fetchFormConfigurations();
   }, [currentTab, ticketTypeId]);
 
-  const handleTabsChange = useCallback((event: ChangeEvent<any>, value: string): void => {
-    setCurrentTab(value);
-    
-    // Update URL with new tab parameter
-    const url = new URL(window.location.href);
-    url.searchParams.set('tab', value);
-    router.replace(url.pathname + url.search, { scroll: false });
-  }, [router]);
+  const handleTabsChange = useCallback(
+    (event: ChangeEvent<any>, value: string): void => {
+      setCurrentTab(value);
+
+      // Update URL with new tab parameter
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', value);
+      router.replace(url.pathname + url.search, { scroll: false });
+    },
+    [router]
+  );
 
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
@@ -151,11 +154,12 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
         {(() => {
           switch (currentTab) {
             case 'form': // Field Bank
-              return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
+              return <TicketFormJiraStyle key='form' ticketTypeId={ticketTypeId} />;
             case 'templates':
-              return ( // Forms
-                <TemplateFieldsMulti 
-                  key="templates" 
+              return (
+                // Forms
+                <TemplateFieldsMulti
+                  key='templates'
                   formConfigurations={formConfigurations}
                   isLoading={isLoadingFormConfigurations}
                   error={formConfigurationsError}
@@ -163,9 +167,9 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
                 />
               );
             case 'workflow': // Workflow
-              return <WorkFlowTabs key="workflow" ticketTypeId={ticketTypeId} />;
+              return <WorkFlowTabs key='workflow' ticketTypeId={ticketTypeId} />;
             default:
-              return <EntityAdditionalFields key="form" ticketTypeId={ticketTypeId} />;
+              return <TicketFormJiraStyle key='form' ticketTypeId={ticketTypeId} />;
           }
         })()}
       </Stack>
