@@ -94,7 +94,7 @@ const TicketFieldSetup = ({ ticketTypeId, ticketTypeName }: TicketFieldSetupProp
             <>
               <Stack direction='row' gap={1}>
                 <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
-                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.ticketTypes.index} variant='h2'>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.configuration.index} variant='h2'>
                     Ticket Types
                   </Link>
                   <Link
