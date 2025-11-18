@@ -79,7 +79,7 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/assets/asset-listing/asset-details/media/ticket-documents/RowData/media-tickets-row-data';
+import { DocRows } from '@/app/dashboard/assets/asset-listing/[assetId]/[assetName]/asset-details/media/ticket-documents/RowData/media-tickets-row-data';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';

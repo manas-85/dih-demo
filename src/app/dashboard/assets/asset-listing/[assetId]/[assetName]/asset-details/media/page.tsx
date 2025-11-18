@@ -22,9 +22,10 @@ import {
   TextField,
   OutlinedInput,
   InputAdornment,
+  Badge,
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
-import React, { useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react';
 import { Scrollbar } from 'src/components/scrollbar';
 import { useRouter } from 'next/navigation';
 import Link from '@mui/material/Link';
@@ -42,6 +43,7 @@ import {
   faList,
   faPlus,
   faGrid,
+  faBarsFilter,
 } from '@fortawesome/pro-light-svg-icons';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -54,6 +56,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import LightGallery from 'lightgallery/react';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
+import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 
 // import styles
@@ -79,22 +82,36 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/assets/asset-listing/asset-details/media/ticket-plan-documents/RowData/media-row-data-v2';
+import { DocRows } from '@/app/dashboard/assets/asset-listing/[assetId]/[assetName]/asset-details/media/RowData/media-row-data';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
-import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-project';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
+import AdvancedFiltersPanel, {
+  AdvancedFiltersPanelRef,
+  FilterCategoryMapping,
+  QuickFilterType,
+  filterHeaderType,
+} from 'src/custom-components/custom-filter-view/custom-filter-view';
+
+type AppliedFilters = {
+  //title: string[];
+  uploadedBy: string[];
+  'uploadDate&Time': Date | null;
+};
 
 const Page = () => {
   const router = useRouter();
   const loading = useLoadingDelay(1000);
   const { showSnackbar } = useUI();
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
+  const theme = useTheme();
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
@@ -102,28 +119,113 @@ const Page = () => {
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
   const formatTime = formatCustomTime('04:48 PM', storedTimeFormat);
   console.log('formatDate', formatDate);
   console.log('formatTime', formatTime);
 
-  const theme = useTheme();
-  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
+  const [isFilterActive, setFilterActive] = React.useState(true);
+
+  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
+  const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
+  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
+  // const [title, setTitle] = useState<filterHeaderType[]>([]); // Specify the type here
+  const [uploadedBy, setUploadedBy] = useState<filterHeaderType[]>([]);
+  const [dateTime, setDateTime] = useState<Date | null>(null);
+  const [dateFilters, setDateFilters] = useState<{
+    [key: string]: Date | [Date | null, Date | null] | null;
+  }>({
+    'Upload Date & Time': null,
+  });
+
+  //const [initialTitle, setInitialTitle] = useState<filterHeaderType[]>([]);
+  const [initialUploadedBy, setInitialUploadedBy] = useState<filterHeaderType[]>([]);
+  const [appliedFilters, setAppliedFilters] = useState({
+    //title: [],
+    uploadedBy: [],
+    'uploadDate&Time': null,
+  });
+
+  const handleDateChange =
+    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+      setDateFilters((prevFilters) => ({
+        ...prevFilters,
+        [categoryName]: date, // Update the date or date range in the filters
+      }));
+    };
+
+  const categoryMapping: { [key: string]: FilterCategoryMapping } = {
+    // Title: {
+    //   name: 'Title',
+    //   items: title,
+    //   onChange: setTitle,
+    //   isExpanded: true,
+    //   fieldType: 'text', // Add field type
+    // },
+    'Uploaded By': {
+      name: 'Uploaded By',
+      items: uploadedBy,
+      onChange: setUploadedBy,
+      isExpanded: true,
+      fieldType: 'text',
+    },
+    'Upload Date & Time': {
+      name: 'Upload Date & Time',
+      value: dateFilters['Upload Date & Time'], // Use dateFilters for this field
+      onChange: handleDateChange('Upload Date & Time'),
+      fieldType: 'dateTime', // Use 'date' to mark it as a date field
+    }, // No isExpanded for date fields
+  };
+
+  const customFilteredRows = useMemo(() => {
+    console.log('appliedFilters', appliedFilters);
+    return DocRows.filter((row) => {
+      let matches = true;
+
+      // if (appliedFilters?.title?.length > 0) {
+      //   matches = matches && appliedFilters.title.some((title) => row.title === title);
+      // }
+      if (appliedFilters?.uploadedBy?.length > 0) {
+        matches =
+          matches && appliedFilters.uploadedBy?.some((uploadedBy) => row.uploaded === uploadedBy);
+      }
+      if (appliedFilters?.['uploadDate&Time']) {
+        // console.log('dateTime main', appliedFilters['date&Time']);
+        const rowDate = row?.date;
+        // Convert the row time to 24-hour format and create a combined DateTime object
+        const time24 = formatCustomTime(row.time, 'HH:MM'); // Convert row.time to 24-hour format
+        const [hours, minutes] = time24.split(':'); // Extract hours and minutes
+        const combinedRowDateTime = new Date(rowDate); // Use rowDate directly
+
+        // Set the hours and minutes for combinedRowDateTime
+        combinedRowDateTime.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0); // Set hours, minutes, and seconds
+
+        // Parse the selected date and time from the filters
+        const selectedDateTime = new Date(appliedFilters['uploadDate&Time']);
+
+        if (!isNaN(selectedDateTime.getTime())) {
+          // Compare the date and time parts
+          matches =
+            matches &&
+            combinedRowDateTime.getFullYear() === selectedDateTime.getFullYear() &&
+            combinedRowDateTime.getMonth() === selectedDateTime.getMonth() &&
+            combinedRowDateTime.getDate() === selectedDateTime.getDate() &&
+            combinedRowDateTime.getHours() === selectedDateTime.getHours() &&
+            combinedRowDateTime.getMinutes() === selectedDateTime.getMinutes();
+        } else {
+          console.error('Invalid selectedDateTime:', appliedFilters['uploadDate&Time']);
+        }
+      }
+      return matches;
+    });
+  }, [appliedFilters]);
 
   useEffect(() => {
     console.log('storedDateFormat', storedDateFormat);
     console.log('storedTimeFormat', storedTimeFormat);
   }, [storedDateFormat, storedTimeFormat]);
-
-  const onInit = () => {
-    //console.log('lightGallery has been initialized');
-  };
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -142,6 +244,85 @@ const Page = () => {
       row.classList.remove('Mui-hovered');
     });
   };
+
+  const resetFilters = () => {
+    console.log('reset filters');
+    setAppliedFilters({
+      // title: [],
+      uploadedBy: [],
+      'uploadDate&Time': null,
+    });
+    // setTitle(initialTitle);
+    setUploadedBy(initialUploadedBy);
+
+    if (advancedFiltersPanelRef.current) {
+      console.log('clear all clicked');
+      // Call handleClearAll from AdvancedFiltersPanel
+      advancedFiltersPanelRef.current.handleClearAll();
+    }
+  };
+
+  const appliedFilterCount = useMemo(() => {
+    let count = 0;
+
+    Object.keys(appliedFilters).forEach((key) => {
+      const filterValue = appliedFilters[key as keyof AppliedFilters];
+
+      if (Array.isArray(filterValue) && filterValue.length > 0) {
+        count += filterValue.length; // Count each individual filter in the array
+      } else if (filterValue && !Array.isArray(filterValue)) {
+        count += 1; // Count date or other non-array filters as 1
+      }
+    });
+    return count;
+  }, [appliedFilters]);
+
+  const onCustomFilterButtonClick = () => {
+    console.log('Custom button clicked');
+    // setOnFilterClick(true);
+    setOpenAdvanceFilters(true); // Open the advanced filters panel
+  };
+
+  const handleCloseAdvanceFilters = () => {
+    //setOnFilterClick(false);
+    setOpenAdvanceFilters(false);
+    if (advancedFiltersPanelRef.current) {
+      // Call resetTabValue from AdvancedFiltersPanel
+      advancedFiltersPanelRef.current.resetTabValue();
+    }
+  };
+
+  const handleDockChange = (isDockedToLeft: boolean) => {
+    setIsDocktToLeft(isDockedToLeft);
+    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
+  };
+
+  const handleApplyFilters = (filters: any) => {
+    console.log('Applied Filters:', filters);
+    setAppliedFilters(filters);
+  };
+
+  // Dynamic Light Gallery Start
+
+  const dynamicEl = DocRows.filter(
+    (item: any) => item.type === 'Image' || item.type === 'Video'
+  ).map((item: any) => ({
+    src: item.galleryImg,
+    thumb: item.galleryImg,
+    subHtml: `<span>${item.field} Date: ${item.date.toLocaleDateString('en-US')} - ${
+      item.time
+    } PKT`,
+    id: item.id,
+  }));
+
+  const lightGallery = useRef<any>(null);
+  const onInit = useCallback((detail: any) => {
+    if (detail) {
+      lightGallery.current = detail.instance;
+    }
+  }, []);
+
+  // Dynamic Light Gallery End
 
   const columns: GridColDef[] = [
     {
@@ -193,7 +374,7 @@ const Page = () => {
               }}
             >
               {params.row.type == 'Folder' && (
-                <NextLink href={paths.dashboard.myprojects.media.projectDocuments}>
+                <NextLink href={paths.dashboard.tickets.media.ticketDocuments}>
                   <Stack
                     alignItems="center"
                     direction="row"
@@ -264,69 +445,63 @@ const Page = () => {
               )}
 
               {(params.row.type == 'Image' || params.row.type == 'Video') && (
-                <LightGallery
-                  onInit={onInit}
-                  speed={500}
-                  plugins={[lgThumbnail, lgZoom]}
-                  addClass="lightGallery-Wrapper"
+                <a
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => {
+                    lightGallery.current.openGallery(params.row.GalleryCount);
+                  }}
                 >
-                  {' '}
-                  <a
-                    data-src={params.row.galleryImg}
-                    style={{ cursor: 'pointer' }}
+                  <Stack
+                    alignItems="center"
+                    direction="row"
+                    spacing={2}
                   >
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                      spacing={2}
+                    <Box
+                      sx={{
+                        minWidth: '40px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
-                      <Box
+                      <Stack
                         sx={{
-                          minWidth: '40px',
-                          display: 'flex',
-                          alignItems: 'center',
+                          backgroundColor: (theme) =>
+                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          padding: '5px',
+                          borderRadius: '5px',
+                          width: '45px',
+                          height: '30px',
                           justifyContent: 'center',
+                          justifyItems: 'center',
                         }}
                       >
-                        <Stack
-                          sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                            padding: '5px',
-                            borderRadius: '5px',
-                            width: '45px',
-                            height: '30px',
-                            justifyContent: 'center',
-                            justifyItems: 'center',
-                          }}
-                        >
-                          <img
-                            style={{ minHeight: '26px' }}
-                            src={params.row.galleryImg}
-                            alt="Centered Image"
-                          />
-                        </Stack>
-                      </Box>
-                      <div>
-                        <Tooltip title={params.value}>
-                          <Typography
-                            noWrap
-                            variant="subtitle2"
-                          >
-                            {params.value}
-                          </Typography>
-                        </Tooltip>
+                        <img
+                          style={{ minHeight: '26px' }}
+                          src={params.row.galleryImg}
+                          alt="Centered Image"
+                        />
+                      </Stack>
+                    </Box>
+                    <div>
+                      <Tooltip title={params.value}>
                         <Typography
-                          color="text.secondary"
                           noWrap
-                          variant="body2"
+                          variant="subtitle2"
                         >
-                          {params.row.size} KB
+                          {params.value}
                         </Typography>
-                      </div>
-                    </Stack>
-                  </a>
-                </LightGallery>
+                      </Tooltip>
+                      <Typography
+                        color="text.secondary"
+                        noWrap
+                        variant="body2"
+                      >
+                        {params.row.size} KB
+                      </Typography>
+                    </div>
+                  </Stack>
+                </a>
               )}
             </Box>
           )}
@@ -346,7 +521,7 @@ const Page = () => {
               <Skeleton
                 animation="wave"
                 variant="rounded"
-                width={100}
+                width={150}
               />
             ) : (
               <Typography
@@ -365,90 +540,12 @@ const Page = () => {
             <Skeleton
               animation="wave"
               variant="rounded"
-              width={100}
+              width={150}
             />
           ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'task',
-      headerName: 'Task',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Task
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'location',
-      headerName: 'Location ID',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Location ID
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
+            <Box>
+              <Tooltip title={params.value}>{params.value}</Tooltip>
+            </Box>
           )}
         </>
       ),
@@ -596,6 +693,29 @@ const Page = () => {
       ),
     },
   ];
+
+  //   ------------------------------------------------------ filterCategories Function ------------------------------------------------
+
+  // Function to create filterCategories based on columns order
+  const filterCategories: FilterCategoryMapping[] = columns
+    .map((column) => {
+      const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
+      if (category) {
+        return {
+          name: category.name,
+          items: category.items || [], // For checkbox-based categories
+          value: category.value || null, // For date-based categories
+          onChange: category.onChange,
+          isExpanded: category.isExpanded,
+          fieldType: category.fieldType,
+        };
+      }
+      return null; // Skip columns that don't have a matching category
+    })
+    .filter(Boolean) as FilterCategoryMapping[]; // Filter out null values
+
+  //   -----------------------------------------------------------------------------------------------------------------
+
   const [selectedChip, setSelectedChip] = useState('All'); // State to track the selected chip
   const [rowSelectionModel, setRowSelectionModel] = useState<boolean>(false);
 
@@ -621,8 +741,12 @@ const Page = () => {
     setCreateFolderDrawer(false);
   };
 
+  // const filteredData =
+  //   selectedChip === 'All' ? DocRows : DocRows.filter((item) => item.type === selectedChip);
   const filteredData =
-    selectedChip === 'All' ? DocRows : DocRows.filter((item) => item.type === selectedChip);
+    selectedChip === 'All'
+      ? customFilteredRows
+      : customFilteredRows.filter((item) => item.type === selectedChip);
 
   const showPagination = filteredData.length >= 100; // Determine if pagination should be shown
 
@@ -630,6 +754,10 @@ const Page = () => {
   const handleChipClick = (type: any) => {
     setSelectedChip(type);
   };
+
+  const imageDocs = DocRows.filter((doc) => doc.type === 'Image');
+  const documentDocs = DocRows.filter((doc) => doc.type === 'Document');
+  const videosDocs = DocRows.filter((doc) => doc.type === 'Videos');
 
   function stringAvatar(name: string) {
     return {
@@ -674,13 +802,39 @@ const Page = () => {
 
   const [galleryViewCheck, setGalleryViewCheck] = useState<boolean>(false);
   const [selectedGalleryItems, setSelectedGalleryItems] = useState<number[]>([]);
+  const [isAllSelected, setAllSelected] = useState<boolean>(false);
+
+  const handleSelectAll = () => {
+    const allIds = cardFilteredItems.map((item) => item.id);
+    setSelectedGalleryItems(allIds);
+    setAllSelected(true);
+    // console.log('Select All Activated: ', allIds);
+    console.log('Selected Items: ', selectedGalleryItems);
+  };
+
+  const handleUnselectAll = () => {
+    setSelectedGalleryItems([]);
+    setAllSelected(false);
+    // console.log('Unselect All Activated');
+    console.log('Selected Items: ', selectedGalleryItems);
+  };
 
   const handleCheckClick = (id: number) => {
+    setGalleryViewCheck(true);
     setSelectedGalleryItems((prev) => {
-      const newSelection = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
-      setGalleryViewCheck(newSelection.length > 0);
-      return newSelection;
+      const currentIndex = prev.indexOf(id);
+      const newChecked = [...prev];
+
+      if (currentIndex === -1) {
+        newChecked.push(id);
+      } else {
+        newChecked.splice(currentIndex, 1);
+      }
+
+      setAllSelected(newChecked.length === cardFilteredItems.length); // Check if all are selected
+      return newChecked;
     });
+    console.log('Selected Items: ', selectedGalleryItems);
   };
 
   const handleGridClick = () => {
@@ -701,16 +855,71 @@ const Page = () => {
     setSearchTerm(event.target.value);
   };
 
+  // const cardFilteredItems =
+  //   selectedChip === 'All'
+  //     ? DocRows.filter((item) => item.title.toLowerCase().includes(searchTerm.toLowerCase()))
+  //     : DocRows.filter(
+  //         (item) =>
+  //           item.type === selectedChip &&
+  //           item.title.toLowerCase().includes(searchTerm.toLowerCase())
+  //       );
   const cardFilteredItems =
     selectedChip === 'All'
-      ? DocRows.filter((item) => item.title.toLowerCase().includes(searchTerm.toLowerCase()))
-      : DocRows.filter(
+      ? customFilteredRows.filter((item) =>
+          item.title.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+      : customFilteredRows.filter(
           (item) =>
             item.type === selectedChip &&
             item.title.toLowerCase().includes(searchTerm.toLowerCase())
         );
 
   // Grid View Search Filter End
+
+  //   ------------------------------------------------------ useEffect ------------------------------------------------
+
+  useEffect(() => {
+    const titleCountMap: { [key: string]: number } = {};
+    const uploadedByCountMap: { [key: string]: number } = {};
+
+    // Iterate over the ticketRows to count occurrences of both projects and statuses
+    DocRows.forEach((media) => {
+      const { title, uploaded } = media;
+
+      if (titleCountMap[title]) {
+        titleCountMap[title]++;
+      } else {
+        titleCountMap[title] = 1;
+      }
+
+      if (uploadedByCountMap[uploaded]) {
+        uploadedByCountMap[uploaded]++;
+      } else {
+        uploadedByCountMap[uploaded] = 1;
+      }
+    });
+
+    // Helper function to convert count map to array of objects and sort alphabetically
+    const mapToArray = (countMap: { [key: string]: number }) =>
+      Object.keys(countMap)
+        .map((key, index) => ({
+          id: index + 1, // Assign a unique id based on the index
+          label: key,
+          count: countMap[key],
+          checked: false, // Default value for checked
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)); // Sort alphabetically by label
+
+    // Convert maps to arrays and update state
+    // const titleArray = mapToArray(titleCountMap);
+    const uploadedByArray = mapToArray(uploadedByCountMap);
+    // setTitle(titleArray);
+    setUploadedBy(uploadedByArray);
+
+    // Store initial states
+    // setInitialTitle(titleArray);
+    setInitialUploadedBy(uploadedByArray);
+  }, []);
 
   useEffect(() => {
     const initialColors = DocRows.map((row, index) => ({
@@ -726,6 +935,7 @@ const Page = () => {
             <>
               <Stack
                 direction="row"
+                alignItems="center"
                 gap={1}
               >
                 <Breadcrumbs
@@ -735,10 +945,10 @@ const Page = () => {
                   <Link
                     color="text.primary"
                     component={RouterLink}
-                    href={paths.dashboard.myprojects.index}
+                    href={paths.dashboard.assets.assetManagement.index}
                     variant="h2"
                   >
-                    Projects
+                    Assets
                   </Link>
                   <Link
                     color="text.primary"
@@ -748,7 +958,7 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    5G RAN Deployment
+                    Baseband Unit -48 VDC
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
@@ -781,76 +991,105 @@ const Page = () => {
               <Chip
                 label="All"
                 style={{
-                  backgroundColor: selectedChip === 'All' ? '#6366F1' : '',
-                  color: selectedChip === 'All' ? 'white' : '',
+                  backgroundColor: selectedChip === 'All' ? theme.palette.primary.main : '',
+                  color: selectedChip === 'All' ? theme.palette.primary.contrastText : '',
                 }}
                 onClick={(e) => {
                   handleChipClick('All');
                 }}
               />
             )}
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={95}
-                height={32}
-              />
-            ) : (
-              <Chip
-                label="Documents"
-                style={{
-                  backgroundColor: selectedChip === 'Document' ? '#6366F1' : '',
-                  color: selectedChip === 'Document' ? 'white' : '',
-                }}
-                onClick={(e) => {
-                  handleChipClick('Document');
-                }}
-              />
+            {documentDocs.length > 0 && (
+              <>
+                {loading ? (
+                  <Skeleton
+                    animation="wave"
+                    variant="rounded"
+                    width={95}
+                    height={32}
+                  />
+                ) : (
+                  <Badge
+                    badgeContent={documentDocs.length}
+                    color="primary"
+                  >
+                    <Chip
+                      label="Documents"
+                      style={{
+                        backgroundColor:
+                          selectedChip === 'Document' ? theme.palette.primary.main : '',
+                        color:
+                          selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
+                      }}
+                      onClick={(e) => {
+                        handleChipClick('Document');
+                      }}
+                    />
+                  </Badge>
+                )}
+              </>
             )}
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={85}
-                height={32}
-              />
-            ) : (
-              <Chip
-                label="Images"
-                style={{
-                  backgroundColor: selectedChip === 'Image' ? '#6366F1' : '',
-                  color: selectedChip === 'Image' ? 'white' : '',
-                }}
-                onClick={(e) => {
-                  handleChipClick('Image');
-                }}
-              />
+            {imageDocs.length > 0 && (
+              <>
+                {loading ? (
+                  <Skeleton
+                    animation="wave"
+                    variant="rounded"
+                    width={95}
+                    height={32}
+                  />
+                ) : (
+                  <Badge
+                    badgeContent={imageDocs.length}
+                    color="primary"
+                  >
+                    <Chip
+                      label="Images"
+                      style={{
+                        backgroundColor: selectedChip === 'Image' ? theme.palette.primary.main : '',
+                        color: selectedChip === 'Image' ? theme.palette.primary.contrastText : '',
+                      }}
+                      onClick={(e) => {
+                        handleChipClick('Image');
+                      }}
+                    />
+                  </Badge>
+                )}
+              </>
             )}
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={75}
-                height={32}
-              />
-            ) : (
-              <Chip
-                label="Videos"
-                style={{
-                  backgroundColor: selectedChip === 'Video' ? '#6366F1' : '',
-                  color: selectedChip === 'Video' ? 'white' : '',
-                }}
-                onClick={(e) => {
-                  handleChipClick('Video');
-                }}
-              />
+            {videosDocs.length > 0 && (
+              <>
+                {loading ? (
+                  <Skeleton
+                    animation="wave"
+                    variant="rounded"
+                    width={95}
+                    height={32}
+                  />
+                ) : (
+                  <Badge
+                    badgeContent={videosDocs.length}
+                    color="primary"
+                  >
+                    <Chip
+                      label="Videos"
+                      style={{
+                        backgroundColor: selectedChip === 'Video' ? theme.palette.primary.main : '',
+                        color: selectedChip === 'Video' ? theme.palette.primary.contrastText : '',
+                      }}
+                      onClick={(e) => {
+                        handleChipClick('Video');
+                      }}
+                    />
+                  </Badge>
+                )}
+              </>
             )}
           </Stack>
         </Grid>
       </Grid>
 
-      <Box pb={2}>
+      {/* <Box pb={2}>
         {loading ? (
           <Skeleton
             animation="wave"
@@ -863,7 +1102,7 @@ const Page = () => {
             <Link
               color="text.primary"
               component={RouterLink}
-              href={paths.dashboard.myprojects.media.index}
+              href={paths.dashboard.tickets.media.index}
               variant="body1"
             >
               Media
@@ -875,14 +1114,14 @@ const Page = () => {
                 textDecoration: 'none !important',
               }}
             >
-              Projects Plan
+              Preventive Maintenance - FL04A
             </Link>
           </Breadcrumbs>
         )}
-      </Box>
+      </Box> */}
       {!switchView ? (
         <Card>
-          <div style={{ height: 'calc(100vh - 216px)' }}>
+          <div style={{ height: 'calc(100vh - 176px)' }}>
             <StyledDataGrid
               rows={filteredData}
               columns={columns}
@@ -916,11 +1155,16 @@ const Page = () => {
                   placement: 'bottom-end',
                 },
                 toolbar: {
-                  setFilterButtonEl,
+                  //setFilterButtonEl,
                   setColumnsButtonEl,
                   setFilterActive,
                   loadingState: loading,
                   showCreateButton: false,
+                  showFilterButton: false,
+                  onCustomFilterButtonClick,
+                  showCustomFilterButton: true,
+                  appliedFilterCount, // Use memoized filter count here
+                  resetFilters,
                   buttonText: 'Create Folder',
                   onCreateButtonClick: createFolderDrawerOpen,
                   showCustomMenuButton: false,
@@ -975,6 +1219,7 @@ const Page = () => {
                       },
                     ],
                   },
+
                   toolbarSwitchView: (
                     <>
                       <Box sx={{ borderRadius: '8px', overflow: 'hidden', display: 'flex' }}>
@@ -984,19 +1229,21 @@ const Page = () => {
                             display: 'flex',
                           }}
                         >
-                          <IconButton
-                            sx={{
-                              color: switchView ? 'common.black' : 'common.white',
-                              width: '50px',
-                            }}
-                            onClick={() => {
-                              setSwitchView(false);
-                            }}
-                          >
-                            <SvgIcon fontSize="small">
-                              <FontAwesomeIcon icon={faList} />
-                            </SvgIcon>
-                          </IconButton>
+                          <Tooltip title="Grid View">
+                            <IconButton
+                              sx={{
+                                color: switchView ? 'common.black' : 'common.white',
+                                width: '50px',
+                              }}
+                              onClick={() => {
+                                setSwitchView(false);
+                              }}
+                            >
+                              <SvgIcon fontSize="small">
+                                <FontAwesomeIcon icon={faList} />
+                              </SvgIcon>
+                            </IconButton>
+                          </Tooltip>
                         </Box>
                         <Box
                           sx={{
@@ -1004,17 +1251,19 @@ const Page = () => {
                             display: 'flex',
                           }}
                         >
-                          <IconButton
-                            sx={{
-                              color: switchView ? 'common.white' : 'common.black',
-                              width: '50px',
-                            }}
-                            onClick={() => handleGridClick()}
-                          >
-                            <SvgIcon fontSize="small">
-                              <FontAwesomeIcon icon={faGrid} />
-                            </SvgIcon>
-                          </IconButton>
+                          <Tooltip title="Gallery View">
+                            <IconButton
+                              sx={{
+                                color: switchView ? 'common.white' : 'common.black',
+                                width: '50px',
+                              }}
+                              onClick={() => handleGridClick()}
+                            >
+                              <SvgIcon fontSize="small">
+                                <FontAwesomeIcon icon={faGrid} />
+                              </SvgIcon>
+                            </IconButton>
+                          </Tooltip>
                         </Box>
                       </Box>
                     </>
@@ -1044,7 +1293,12 @@ const Page = () => {
           <Grid
             container
             spacing={2}
-            sx={{ padding: '21px 26px 21px 24px' }}
+            mb={2}
+            sx={{
+              padding: '21px 26px 21px 24px',
+              paddingBottom: '16px !important',
+              borderBottom: `1px solid ${theme.palette.divider}`,
+            }}
           >
             <Grid
               xs={9}
@@ -1063,59 +1317,6 @@ const Page = () => {
                   <Skeleton
                     animation="wave"
                     variant="rounded"
-                    width={108}
-                    height={40}
-                  />
-                ) : (
-                  <Button
-                    variant="contained"
-                    sx={{ ml: '1px' }}
-                    startIcon={<FontAwesomeIcon icon={faPlus} />}
-                    onClick={() => {
-                      createFolderDrawerOpen();
-                    }}
-                  >
-                    Create Folder
-                  </Button>
-                )}
-                {loading ? (
-                  <Skeleton
-                    animation="wave"
-                    variant="rounded"
-                    width={108}
-                    height={40}
-                  />
-                ) : (
-                  <CustomMenuButton
-                    buttonVariant="outlined"
-                    buttonText={'Upload'}
-                    startIcon={faArrowUpFromBracket}
-                    menuItems={[
-                      {
-                        icon: faFiles,
-                        title: 'Upload Files',
-                        text: 'Add a new files',
-                        onClick: () => {
-                          uploadDrawerOpen();
-                          handleClose();
-                        },
-                      },
-                      {
-                        icon: faFolder,
-                        title: 'Upload Folder',
-                        text: 'Add a new folder',
-                        onClick: () => {
-                          uploadDrawerOpen();
-                          handleClose();
-                        },
-                      },
-                    ]}
-                  />
-                )}
-                {loading ? (
-                  <Skeleton
-                    animation="wave"
-                    variant="rounded"
                     width={285}
                     height={40}
                   />
@@ -1126,41 +1327,84 @@ const Page = () => {
                       borderRadius: '8px',
                     }}
                   >
-                    <OutlinedInput
-                      sx={{
-                        width: '100%',
-                        maxWidth: '300px',
-                        minWidth: '285px',
-                      }}
-                      defaultValue=""
-                      fullWidth
-                      inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
-                      onChange={handleSearchChange}
-                      placeholder="Search"
-                      startAdornment={
-                        <InputAdornment position="start">
-                          <FontAwesomeIcon
-                            icon={faMagnifyingGlass}
-                            color="palette.neutral[500]"
-                          />
-                        </InputAdornment>
-                      }
-                      endAdornment={
-                        <InputAdornment position="end">
-                          {searchTerm && (
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      gap={2}
+                    >
+                      <OutlinedInput
+                        sx={{
+                          width: '100%',
+                          maxWidth: '300px',
+                          minWidth: '285px',
+                        }}
+                        defaultValue=""
+                        fullWidth
+                        inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
+                        onChange={handleSearchChange}
+                        placeholder="Search"
+                        startAdornment={
+                          <InputAdornment position="start">
                             <FontAwesomeIcon
-                              icon={faXmark}
-                              style={{ cursor: 'pointer' }}
-                              onClick={() => setSearchTerm('')}
+                              icon={faMagnifyingGlass}
+                              color="palette.neutral[500]"
                             />
-                          )}
-                        </InputAdornment>
-                      }
-                      value={searchTerm}
-                    />
+                          </InputAdornment>
+                        }
+                        endAdornment={
+                          <InputAdornment position="end">
+                            {searchTerm && (
+                              <FontAwesomeIcon
+                                icon={faXmark}
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => setSearchTerm('')}
+                              />
+                            )}
+                          </InputAdornment>
+                        }
+                        value={searchTerm}
+                      />
+                      {/* <Button
+                        variant="text"
+                        color="inherit"
+                        startIcon={
+                          <SvgIcon
+                            fontSize="small"
+                            sx={{ width: '18px', height: '18px' }}
+                          >
+                            <FontAwesomeIcon icon={faBarsFilter} />
+                          </SvgIcon>
+                        }
+                      >
+                        Filter
+                      </Button> */}
+                      {selectedGalleryItems.length > 0 && (
+                        <>
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            gap={2}
+                            sx={{ width: '100%' }}
+                          >
+                            <Button
+                              variant="outlined"
+                              onClick={handleSelectAll}
+                            >
+                              Select All
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              onClick={handleUnselectAll}
+                            >
+                              Unselect All
+                            </Button>
+                          </Stack>
+                        </>
+                      )}
+                    </Stack>
                   </Box>
                 )}
-                {galleryViewCheck && (
+                {galleryViewCheck && selectedGalleryItems.length > 0 && (
                   <>
                     {loading ? (
                       <Skeleton
@@ -1252,19 +1496,21 @@ const Page = () => {
                     borderBottomLeftRadius: '8px',
                   }}
                 >
-                  <IconButton
-                    sx={{
-                      color: switchView ? 'common.black' : 'common.white',
-                      width: '50px',
-                    }}
-                    onClick={() => {
-                      setSwitchView(false);
-                    }}
-                  >
-                    <SvgIcon fontSize="small">
-                      <FontAwesomeIcon icon={faList} />
-                    </SvgIcon>
-                  </IconButton>
+                  <Tooltip title="Grid View">
+                    <IconButton
+                      sx={{
+                        color: switchView ? 'common.black' : 'common.white',
+                        width: '50px',
+                      }}
+                      onClick={() => {
+                        setSwitchView(false);
+                      }}
+                    >
+                      <SvgIcon fontSize="small">
+                        <FontAwesomeIcon icon={faList} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
                 </Box>
                 <Box
                   sx={{
@@ -1275,61 +1521,77 @@ const Page = () => {
                     borderBottomRightRadius: '8px',
                   }}
                 >
-                  <IconButton
-                    sx={{
-                      color: switchView ? 'common.white' : 'common.black',
-                      width: '50px',
-                    }}
-                    onClick={() => {
-                      setSwitchView(true);
-                    }}
-                  >
-                    <SvgIcon fontSize="small">
-                      <FontAwesomeIcon icon={faGrid} />
-                    </SvgIcon>
-                  </IconButton>
+                  <Tooltip title="Gallery View">
+                    <IconButton
+                      sx={{
+                        color: switchView ? 'common.white' : 'common.black',
+                        width: '50px',
+                      }}
+                      onClick={() => {
+                        setSwitchView(true);
+                      }}
+                    >
+                      <SvgIcon fontSize="small">
+                        <FontAwesomeIcon icon={faGrid} />
+                      </SvgIcon>
+                    </IconButton>
+                  </Tooltip>
                 </Box>
               </Box>
             </Grid>
           </Grid>
           {cardFilteredItems.length > 0 ? (
-            <Box
+            <Scrollbar
               sx={{
-                display: 'grid',
+                maxHeight: 'calc(100vh - 264px)',
+                minHeight: 'calc(100vh - 264px)',
+                overflowX: 'hidden',
+                pb: 2,
                 px: 2,
-                paddingBottom: 2,
-                gap: 2,
-                gridTemplateColumns: 'repeat(6, 1fr)',
               }}
+              autoHide={true}
             >
-              {cardFilteredItems.map((data) => (
-                <>
-                  {loading ? (
-                    <Skeleton
-                      animation="wave"
-                      variant="rounded"
-                      width={240}
-                      height={200}
-                    />
-                  ) : (
-                    <GalleryCard
-                      id={data.id}
-                      key={data.id}
-                      title={data.title}
-                      iconImg={data.img}
-                      type={data.type}
-                      galleryImg={data.galleryImg}
-                      date={data.date}
-                      time={data.time}
-                      size={data.size}
-                      onMenuClick={cardMenuClick}
-                      onLinkClick={data.galleryImg}
-                      onCheckClick={() => handleCheckClick(data.id)}
-                    />
-                  )}
-                </>
-              ))}
-            </Box>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gap: 2,
+                  gridTemplateColumns: 'repeat(6, 1fr)',
+                }}
+              >
+                {cardFilteredItems.map((data) => (
+                  <>
+                    {loading ? (
+                      <Skeleton
+                        animation="wave"
+                        variant="rounded"
+                        width={240}
+                        height={200}
+                      />
+                    ) : (
+                      <>
+                        <GalleryCard
+                          key={data.id}
+                          id={data.id}
+                          title={data.title}
+                          iconImg={data.img}
+                          type={data.type}
+                          galleryImg={data.galleryImg}
+                          date={data.date}
+                          time={data.time}
+                          size={data.size}
+                          tooltip={data.title + ' | ' + data.field}
+                          onMenuClick={cardMenuClick}
+                          onImageClick={() => lightGallery.current.openGallery(data.GalleryCount)}
+                          onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
+                          onCheckClick={() => handleCheckClick(data.id)}
+                          selected={selectedGalleryItems.includes(data.id)}
+                        />
+                      </>
+                    )}
+                  </>
+                ))}
+              </Box>
+            </Scrollbar>
           ) : (
             <Stack
               sx={{
@@ -1434,7 +1696,7 @@ const Page = () => {
       <CustomDrawer
         isOpen={openUploadDrawer}
         onClose={uploadDrawerClose}
-        title={'Projects'}
+        title={'Tickets'}
         subTitle={'Upload'}
         drawerWidth={600}
         actionButton={
@@ -1464,15 +1726,15 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.summary.index}
+                  href={paths.dashboard.tickets.details.index}
                   variant="body1"
                 >
-                  5G RAN Deployment
+                  T00585
                 </Link>
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.media.index}
+                  href={paths.dashboard.tickets.media.index}
                   variant="body1"
                 >
                   Media
@@ -1484,7 +1746,7 @@ const Page = () => {
                     textDecoration: 'none !important',
                   }}
                 >
-                  Projects Plan
+                  Preventive Maintenance - FL04A
                 </Link>
               </Breadcrumbs>
             </Box>
@@ -1503,7 +1765,7 @@ const Page = () => {
       <CustomDrawer
         isOpen={createFolderDrawer}
         onClose={createFolderDrawerClose}
-        title={'Projects'}
+        title={'Tickets'}
         subTitle={'Create Folder'}
         drawerWidth={600}
         actionButton={
@@ -1533,15 +1795,15 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.summary.index}
+                  href={paths.dashboard.tickets.details.index}
                   variant="body1"
                 >
-                  5G RAN Deployment
+                  T00585
                 </Link>
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.media.index}
+                  href={paths.dashboard.tickets.media.index}
                   variant="body1"
                 >
                   Media
@@ -1553,7 +1815,7 @@ const Page = () => {
                     textDecoration: 'none !important',
                   }}
                 >
-                  Projects Plan
+                  Preventive Maintenance - FL04A
                 </Link>
               </Breadcrumbs>
             </Box>
@@ -1573,6 +1835,25 @@ const Page = () => {
           </>
         }
       />
+      {/* Use the AdvancedFiltersPanel component */}
+      <AdvancedFiltersPanel
+        ref={advancedFiltersPanelRef}
+        open={openAdvanceFilters}
+        onClose={handleCloseAdvanceFilters}
+        onApplyFilters={handleApplyFilters}
+        filterCategories={filterCategories}
+        onDockChange={handleDockChange}
+        handleDateChange={handleDateChange}
+        appliedFilters={appliedFilters}
+      />
+
+      <LightGallery
+        onInit={onInit}
+        addClass="lightGallery-Wrapper"
+        dynamic={true}
+        plugins={[lgZoom, lgThumbnail]}
+        dynamicEl={dynamicEl}
+      ></LightGallery>
     </>
   );
 };
