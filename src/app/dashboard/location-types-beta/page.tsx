@@ -173,10 +173,10 @@ const Page = () => {
       const categoryId = createResponse.defaultCategoryId;
 
       if (categoryId) {
-        router.push(`/dashboard/location-types/location-field-setup/${createResponse.id}/${createResponse.name}/${categoryId}`);
+        router.push(`/dashboard/location-types-beta/location-field-setup/${createResponse.id}/${createResponse.name}/${categoryId}`);
       } else {
         // If no default category exists, route without category ID (let the target page handle it)
-        router.push(`/dashboard/location-types/location-field-setup/${createResponse.id}/${createResponse.name}`);
+        router.push(`/dashboard/location-types-beta/location-field-setup/${createResponse.id}/${createResponse.name}`);
       }
 
       showSnackbar('success', 'Location Type created successfully');
@@ -530,7 +530,7 @@ const Page = () => {
             >
               <Link
                 prefetch={false}
-                href={`/dashboard/location-types/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
+                href={`/dashboard/location-types-beta/location-field-setup/${params.row?.id}/${params.row?.name}/${params.row?.categories[0]?.id}`}
               >
                 {params.value}
               </Link>
