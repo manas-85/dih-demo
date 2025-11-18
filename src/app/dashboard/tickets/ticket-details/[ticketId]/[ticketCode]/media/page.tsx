@@ -353,7 +353,6 @@ const Page = () => {
       // Find the file in transformed data
       const item = transformedMediaData.find(item => String(item.apiId) === String(fileId));
 
-      debugger;
       if (!item) {
         showSnackbar('error', 'File not found');
         return;
