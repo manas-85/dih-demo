@@ -164,6 +164,36 @@ const Page = () => {
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
   const [toggleOption, setToggleOption] = useState<string>('Hub'); // Default to Hub (completed module)
+  
+  // Helper function to change toggle option and dispatch event immediately
+  const handleToggleOptionChange = (newOption: string) => {
+    console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
+    setToggleOption(newOption);
+    
+    // Dispatch event immediately
+    if (typeof window !== 'undefined') {
+      console.log(`📋 Page: Dispatching toggle option change event: ${newOption}`);
+      window.dispatchEvent(
+        new CustomEvent('augmentAiToggleOptionChanged', {
+          detail: { toggleOption: newOption },
+        })
+      );
+      console.log(`✅ Page: Event dispatched for: ${newOption}`);
+    }
+  };
+  
+  // Also dispatch on mount (for initial state)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      console.log(`📋 Page: Initial mount, dispatching toggle option: ${toggleOption}`);
+      window.dispatchEvent(
+        new CustomEvent('augmentAiToggleOptionChanged', {
+          detail: { toggleOption },
+        })
+      );
+    }
+  }, []); // Only on mount
+  
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const menuOpen = Boolean(menuAnchorEl);
   const [augmentMenuAnchorEl, setAugmentMenuAnchorEl] = useState<null | HTMLElement>(null);
@@ -175,18 +205,23 @@ const Page = () => {
   const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(false);
 
-  // Fetch chat history when search dialog opens
+  // Fetch chat history when search dialog opens or toggleOption changes
   useEffect(() => {
     if (searchDialogOpen) {
       const fetchChatHistory = async () => {
         try {
           setIsLoadingChatHistory(true);
+          // Determine model based on toggleOption
+          const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+          console.log(`📋 Search dialog: Fetching chat history for model: ${model}`);
+          
           const response = await augmentAiApi.getChatHistory({
-            model: 'Athenahub',
+            model: model,
             limit: 20,
             summary: true,
           });
           setChatHistory(response.chats || []);
+          console.log(`✅ Search dialog: Chat history loaded: ${response.chats?.length || 0} chats`);
         } catch (error) {
           console.error('Error fetching chat history:', error);
           setChatHistory([]);
@@ -197,7 +232,7 @@ const Page = () => {
 
       fetchChatHistory();
     }
-  }, [searchDialogOpen]);
+  }, [searchDialogOpen, toggleOption]); // Refetch when toggleOption changes
 
   // Format date to "DD MMM" format (e.g., "30 Oct")
   const formatDate = (timestamp: string): string => {
@@ -1121,7 +1156,7 @@ const Page = () => {
                   }}
                 >
                   <Button
-                    onClick={() => setToggleOption('Insight')}
+                    onClick={() => handleToggleOptionChange('Insight')}
                     aria-label='insight'
                     sx={{
                       boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
@@ -1145,7 +1180,7 @@ const Page = () => {
                     Insight
                   </Button>
                   <Button
-                    onClick={() => setToggleOption('Hub')}
+                    onClick={() => handleToggleOptionChange('Hub')}
                     aria-label='hub'
                     sx={{
                       boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
@@ -1170,7 +1205,7 @@ const Page = () => {
                     Hub
                   </Button>
                   <Button
-                    onClick={() => setToggleOption('Vision')}
+                    onClick={() => handleToggleOptionChange('Vision')}
                     aria-label='vision'
                     sx={{
                       boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',

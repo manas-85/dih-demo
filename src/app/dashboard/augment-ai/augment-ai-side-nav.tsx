@@ -106,28 +106,66 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [menuItemIndex, setMenuItemIndex] = useState<number | null>(null);
   const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(true);
+  const [currentToggleOption, setCurrentToggleOption] = useState<string>('Hub');
 
-  // Fetch chat history on component mount
+  // Fetch chat history function
+  const fetchChatHistory = async (modelName: string) => {
+    try {
+      setIsLoadingChatHistory(true);
+      console.log(`📋 Side nav: Fetching chat history for model: ${modelName}`);
+      
+      const response = await augmentAiApi.getChatHistory({
+        model: modelName,
+        limit: 20,
+        summary: true,
+      });
+      setChatHistory(response.chats || []);
+      console.log(`✅ Side nav: Chat history loaded: ${response.chats?.length || 0} chats`);
+    } catch (error) {
+      console.error('❌ Side nav: Error fetching chat history:', error);
+      setChatHistory([]);
+    } finally {
+      setIsLoadingChatHistory(false);
+    }
+  };
+
+  // Listen for toggleOption changes from the page
   useEffect(() => {
-    const fetchChatHistory = async () => {
-      try {
-        setIsLoadingChatHistory(true);
-        const response = await augmentAiApi.getChatHistory({
-          model: 'Athenahub',
-          limit: 20,
-          summary: true,
-        });
-        setChatHistory(response.chats || []);
-      } catch (error) {
-        console.error('Error fetching chat history:', error);
-        setChatHistory([]);
-      } finally {
-        setIsLoadingChatHistory(false);
+    const handleToggleOptionChange = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
+      console.log(`📋 Side nav: Received toggle option change event: ${newToggleOption}`);
+      
+      // Only fetch chat history for Hub and Insight (not Vision)
+      if (newToggleOption === 'Hub' || newToggleOption === 'Insight') {
+        if (newToggleOption !== currentToggleOption) {
+          setCurrentToggleOption(newToggleOption);
+          // Determine model based on toggleOption
+          const model = newToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+          console.log(`📋 Side nav: Fetching chat history for model: ${model}`);
+          fetchChatHistory(model);
+        }
+      } else {
+        console.log(`📋 Side nav: Skipping chat history fetch for: ${newToggleOption}`);
       }
     };
 
-    fetchChatHistory();
-  }, []);
+    if (typeof window !== 'undefined') {
+      console.log('📋 Side nav: Setting up event listener');
+      window.addEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
+      
+      return () => {
+        window.removeEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
+      };
+    }
+  }, [currentToggleOption]);
+
+  // Initial fetch on mount
+  useEffect(() => {
+    const initialModel = 'Athenahub'; // Default to Hub
+    console.log('📋 Side nav: Initial mount, fetching chat history for:', initialModel);
+    fetchChatHistory(initialModel);
+  }, []); // Only on mount
 
   const handleNewChatClick = () => {
     // Navigate to the augment-ai page to reset to default view
