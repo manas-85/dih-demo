@@ -1169,7 +1169,6 @@ class LocationsApi {
     return new Promise(async (resolve, reject) => {
       try {
         console.log('🔄 Downloading location media...');
-        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;

@@ -925,12 +925,10 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       setIsSavingDraft(true);
 
       try {
-        debugger;
         // If no draft ID exists, we need to create one first using the old API
         // Then we'll update it with the new API
         let draftId = currentDraftIdRef.current;
 
-        debugger;
         // Prepare the data in PublishDraftRequest format
         const draftRequest: PublishDraftRequest = {
           sections: sections.map((section, sectionIdx) => ({

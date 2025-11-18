@@ -117,7 +117,6 @@ class LocationTypeApi {
   async createConfigurationDraft(locationTypeId?: string, categoryId?: string, request?: Section[] | any): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -151,7 +150,6 @@ class LocationTypeApi {
   async updateConfigurationDraft(draftId: string, categoryId?: string, request?: PublishDraftRequest): Promise<DataConfigurationDraftResponse> {
     return new Promise(async (resolve, reject) => {
       try {
-        debugger;
         const environmentPassing = env.api().baseUrl;
         const environmentTimeout = env.config().timeout;
         const apiVersion = env.config().apiVersion;
@@ -194,7 +192,6 @@ class LocationTypeApi {
         const request = {
           draftId: draftId,
         };
-        debugger;
 
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `types/drafts/publish`, apiVersion);
 
