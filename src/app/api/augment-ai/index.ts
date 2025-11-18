@@ -166,6 +166,36 @@ class AugmentAiApi {
       }
     });
   }
+
+  /**
+   * Ask Hub (M1) - Stream response
+   * POST /m1/ask
+   * @param {Object} request - The request payload
+   * @returns {Promise<ReadableStream>}
+   */
+  async askHub(request: {
+    question: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+  }): Promise<Response> {
+    const baseUrl = this.getBaseUrl();
+    const response = await fetch(`${baseUrl}/m1/ask`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Hub API error: ${response.status}`);
+    }
+
+    return response;
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();

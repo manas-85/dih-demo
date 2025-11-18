@@ -154,6 +154,7 @@ const Page = () => {
   const [assistantStepsDelayComplete, setAssistantStepsDelayComplete] = useState<boolean>(false);
   const [loadingProgress, setLoadingProgress] = useState<number>(0);
   const [questionExpanded, setQuestionExpanded] = useState<boolean>(false);
+  const [pendingHubQuestion, setPendingHubQuestion] = useState<string | null>(null);
   const [showQuestionMore, setShowQuestionMore] = useState<boolean>(false);
   const [questionHasMultipleLines, setQuestionHasMultipleLines] = useState<boolean>(false);
   const questionTextRef = useRef<HTMLDivElement | null>(null);
@@ -337,6 +338,43 @@ const Page = () => {
     }
     return true;
   });
+
+  // Function to handle Hub API streaming
+  const handleHubQuery = async (question: string) => {
+    try {
+      setFullResponse('');
+
+      const response = await augmentAiApi.askHub({
+        question: question,
+        chat_id: undefined,
+        history_context: undefined,
+        is_follow_up: false,
+        is_regeneration: false,
+      });
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedText = '';
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          accumulatedText += chunk;
+          setFullResponse(accumulatedText); // This will stream to UI as it arrives
+        }
+      }
+
+      // Response streaming is complete
+      console.log('Hub API response complete');
+    } catch (error) {
+      console.error('Error calling Hub API:', error);
+      // Fallback to static response on error
+      setFullResponse(fullDemoResponse);
+    }
+  };
 
   // Check and establish session on page load
   useEffect(() => {
@@ -1280,9 +1318,14 @@ const Page = () => {
                             setSubmittedQuery(q);
                             setViewMode('results');
                             setActiveTab('response');
-                            setFullResponse(fullDemoResponse);
-                            // Don't start streaming yet - wait for assistant steps to complete
-                            // setShouldStartStreaming(true);
+                            
+                            // Store question for Hub API call after assistant steps, or use static for Insight
+                            if (toggleOption === 'Hub') {
+                              setPendingHubQuestion(q); // Will be called after assistant steps
+                            } else {
+                              setFullResponse(fullDemoResponse);
+                              // No setShouldStartStreaming here - let assistant steps trigger it
+                            }
 
                             // Scroll to top
                             setTimeout(() => {
@@ -1358,8 +1401,14 @@ const Page = () => {
                           setSubmittedQuery(q);
                           setViewMode('results');
                           setActiveTab('response');
-                          setFullResponse(fullDemoResponse);
-                          setShouldStartStreaming(true);
+                          
+                          // Store question for Hub API call after assistant steps, or use static for Insight
+                          if (toggleOption === 'Hub') {
+                            setPendingHubQuestion(q); // Will be called after assistant steps
+                          } else {
+                            setFullResponse(fullDemoResponse);
+                            // No setShouldStartStreaming here - let assistant steps trigger it
+                          }
                           // Scroll to top
                           setTimeout(() => {
                             const scrollElement = getScrollableElement();
@@ -2304,8 +2353,14 @@ const Page = () => {
                                       onTypingComplete={() => {
                                         setAssistantStepsDone(true);
                                         setAssistantStepsExpanded(false); // Collapse by default when response starts
-                                        // Start streaming response after assistant steps are done
-                                        setShouldStartStreaming(true);
+                                        
+                                        // Call Hub API if we have a pending question, otherwise start streaming
+                                        if (pendingHubQuestion) {
+                                          handleHubQuery(pendingHubQuestion);
+                                          setPendingHubQuestion(null); // Clear pending question
+                                        } else {
+                                          setShouldStartStreaming(true);
+                                        }
                                       }}
                                     />
                                   </Box>

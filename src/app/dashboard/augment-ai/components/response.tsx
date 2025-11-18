@@ -1,6 +1,6 @@
 'use client';
 
-import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip } from '@mui/material';
+import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton } from '@mui/material';
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
@@ -9,6 +9,11 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import Source from './source';
 import AICharts from './charts';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
+import './styles/data-table.css';
+import dynamic from 'next/dynamic';
+
+// Dynamically import DataTable to avoid SSR issues
+const DataTable = dynamic(() => import('./data-table'), { ssr: false });
 
 interface ResponseProps {
   fullResponse: string;
@@ -26,13 +31,12 @@ const Response: React.FC<ResponseProps> = ({
   onStreamingComplete,
 }) => {
   const [streamedResponse, setStreamedResponse] = useState<string>('');
-  const hasStartedRef = useRef(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const idxRef = useRef(0);
   const theme = useTheme();
   const [isLiked, setIsLiked] = useState(false);
   const [isDisliked, setIsDisliked] = useState(false);
   const [sourcesDrawerOpen, setSourcesDrawerOpen] = useState(false);
+  const completionCalledRef = useRef(false);
+  const prevResponseRef = useRef('');
 
   // Sample sources data
   const sources = [
@@ -49,53 +53,168 @@ const Response: React.FC<ResponseProps> = ({
     'Rectifiers are likely to experience the highest number of faults',
   ];
 
+  // Remove UI-side streaming - just display fullResponse directly
   useEffect(() => {
-    // Reset when fullResponse changes
-    if (fullResponse) {
-      hasStartedRef.current = false;
-      idxRef.current = 0;
-      setStreamedResponse('');
+    // Set streamedResponse to fullResponse directly (no animation)
+    setStreamedResponse(fullResponse);
+    
+    // Track previous response to detect actual changes
+    const hasChanged = prevResponseRef.current !== fullResponse;
+    prevResponseRef.current = fullResponse;
+    
+    // Call completion callback ONCE when response is complete and has content
+    if (fullResponse && hasChanged && onStreamingComplete && !completionCalledRef.current) {
+      // Set a small delay to ensure the response is truly complete
+      const timer = setTimeout(() => {
+        onStreamingComplete();
+        completionCalledRef.current = true;
+      }, 100);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [fullResponse]);
+  
+  // Reset completion flag when fullResponse is cleared (new query)
+  useEffect(() => {
+    if (!fullResponse) {
+      completionCalledRef.current = false;
+      prevResponseRef.current = '';
     }
   }, [fullResponse]);
 
-  useEffect(() => {
-    // Start typing when shouldStart becomes true and we have a response
-    if (shouldStart && fullResponse && !hasStartedRef.current) {
-      hasStartedRef.current = true;
-      idxRef.current = 0;
-      setStreamedResponse('');
+  // Parse response to extract headings, paragraphs, tables, and hyperlinks
+  const parseResponse = (text: string) => {
+    const parsed: Array<{
+      type: 'heading' | 'paragraph' | 'bullet' | 'equation' | 'table' | 'datagrid' | 'table-loading';
+      content: string;
+      data?: { columns: string[]; rows: string[][]; title?: string };
+    }> = [];
 
-      intervalRef.current = setInterval(() => {
-        idxRef.current += 2;
-        setStreamedResponse(
-          (prev) =>
-            prev + fullResponse.slice(prev.length, Math.min(idxRef.current, fullResponse.length))
-        );
-
-        if (idxRef.current >= fullResponse.length) {
-          if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
-          }
-          // Call callback when streaming completes
-          if (onStreamingComplete) {
-            onStreamingComplete();
-          }
-        }
-      }, 12);
+    // Check for incomplete table data (streaming in progress)
+    const incompleteTableMatch = text.match(/<TABLE_DATA>(?![\s\S]*<\/TABLE_DATA>)/);
+    
+    if (incompleteTableMatch) {
+      // Table is being streamed - split at the incomplete tag
+      const beforeTable = text.substring(0, incompleteTableMatch.index);
+      
+      // Parse text before the incomplete table
+      if (beforeTable.trim()) {
+        const textParsed = parseTextContent(beforeTable);
+        parsed.push(...textParsed);
+      }
+      
+      // Add loading placeholder for the streaming table
+      parsed.push({
+        type: 'table-loading',
+        content: '',
+      });
+      
+      return parsed;
     }
 
-    // Cleanup on unmount or when shouldStart changes
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+    // Check for complete JSON table data format: <TABLE_DATA>...</TABLE_DATA>
+    const tableDataRegex = /<TABLE_DATA>([\s\S]*?)<\/TABLE_DATA>/gi;
+    const hasTableData = tableDataRegex.test(text);
+    
+    if (hasTableData) {
+      // Split by TABLE_DATA tags
+      const parts = text.split(/(<TABLE_DATA>[\s\S]*?<\/TABLE_DATA>)/gi);
+      
+      parts.forEach((part) => {
+        const tableMatch = part.match(/<TABLE_DATA>([\s\S]*?)<\/TABLE_DATA>/i);
+        if (tableMatch) {
+          try {
+            const tableData = JSON.parse(tableMatch[1].trim());
+            parsed.push({
+              type: 'datagrid',
+              content: '',
+              data: tableData,
+            });
+          } catch (e) {
+            console.error('Error parsing table data:', e);
+          }
+        } else if (part.trim()) {
+          const textParsed = parseTextContent(part);
+          parsed.push(...textParsed);
+        }
+      });
+    }
+    // Check for HTML tables (for streaming support)
+    else if (text.includes('<table')) {
+      // Check for incomplete table (streaming in progress)
+      const incompleteHtmlTableMatch = text.match(/<table(?![\s\S]*<\/table>)/i);
+      
+      if (incompleteHtmlTableMatch) {
+        // Table is being streamed - render what we have so far
+        const beforeTable = text.substring(0, incompleteHtmlTableMatch.index);
+        const tableContent = text.substring(incompleteHtmlTableMatch.index!);
+        
+        // Parse text before the incomplete table
+        if (beforeTable.trim()) {
+          const textParsed = parseTextContent(beforeTable);
+          parsed.push(...textParsed);
+        }
+        
+        // Render the incomplete table as-is (will update as more data streams)
+        parsed.push({
+          type: 'table',
+          content: tableContent,
+        });
+      } else {
+        // Complete table(s) - split and render
+        const parts = text.split(/(<table[\s\S]*?<\/table>)/gi);
+        
+        parts.forEach((part) => {
+          if (part.trim().startsWith('<table')) {
+            // Render HTML table directly (no DataGrid conversion)
+            parsed.push({
+              type: 'table',
+              content: part.trim(),
+            });
+          } else if (part.trim()) {
+            const textParsed = parseTextContent(part);
+            parsed.push(...textParsed);
+          }
+        });
       }
-    };
-  }, [shouldStart, fullResponse]);
+    } else {
+      // No tables - parse as plain text
+      const textParsed = parseTextContent(text);
+      parsed.push(...textParsed);
+    }
 
-  // Parse response to extract headings, paragraphs, and hyperlinks
-  const parseResponse = (text: string) => {
+    return parsed;
+  };
+
+  // Helper function to parse HTML table into DataGrid format
+  const parseHTMLTable = (htmlTable: string): { columns: string[]; rows: string[][]; title?: string } | null => {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlTable, 'text/html');
+      const table = doc.querySelector('table');
+      
+      if (!table) return null;
+      
+      // Extract columns from thead
+      const headerCells = table.querySelectorAll('thead th');
+      const columns = Array.from(headerCells).map(th => th.textContent?.trim() || '');
+      
+      // Extract rows from tbody
+      const bodyRows = table.querySelectorAll('tbody tr');
+      const rows = Array.from(bodyRows).map(tr => {
+        const cells = tr.querySelectorAll('td');
+        return Array.from(cells).map(td => td.textContent?.trim() || '');
+      });
+      
+      return { columns, rows };
+    } catch (e) {
+      console.error('Error parsing HTML table:', e);
+      return null;
+    }
+  };
+
+  // Helper function to parse plain text content
+  const parseTextContent = (text: string) => {
     const lines = text.split('\n');
     const parsed: Array<{
       type: 'heading' | 'paragraph' | 'bullet' | 'equation';
@@ -242,10 +361,28 @@ const Response: React.FC<ResponseProps> = ({
   };
 
   const parsedContent = parseResponse(streamedResponse || fullResponse);
-  const isComplete = streamedResponse.length >= fullResponse.length || !shouldStart;
+  const isComplete = !!fullResponse; // Response is complete when fullResponse exists
 
   // Count headings to determine when to show AICharts (before 2nd heading)
   let headingCount = 0;
+
+  // Show loading skeleton while waiting for initial response
+  if (!fullResponse && !streamedResponse) {
+    return (
+      <Box sx={{ width: '100%', mt: 2 }}>
+        <Stack spacing={2}>
+          <Skeleton variant="text" width="60%" height={32} />
+          <Skeleton variant="text" width="100%" height={20} />
+          <Skeleton variant="text" width="95%" height={20} />
+          <Skeleton variant="text" width="90%" height={20} />
+          <Skeleton variant="rectangular" height={200} sx={{ borderRadius: 2, mt: 2 }} />
+          <Skeleton variant="text" width="40%" height={32} />
+          <Skeleton variant="text" width="100%" height={20} />
+          <Skeleton variant="text" width="85%" height={20} />
+        </Stack>
+      </Box>
+    );
+  }
 
   return (
     <Box>
@@ -308,6 +445,50 @@ const Response: React.FC<ResponseProps> = ({
               >
                 {renderTextWithHyperlinks(equationWithTags)}
               </Typography>
+            );
+          } else if (item.type === 'table-loading') {
+            // Show loading skeleton while table is being streamed
+            return (
+              <Box key={index} sx={{ width: '100%', mb: 3, mt: 2 }}>
+                <Stack spacing={1}>
+                  <Skeleton variant="rectangular" height={40} sx={{ borderRadius: 1 }} />
+                  <Skeleton variant="rectangular" height={52} />
+                  <Skeleton variant="rectangular" height={52} />
+                  <Skeleton variant="rectangular" height={52} />
+                  <Skeleton variant="rectangular" height={52} />
+                </Stack>
+              </Box>
+            );
+          } else if (item.type === 'datagrid' && item.data) {
+            // Render MUI DataGrid table
+            return (
+              <DataTable
+                key={index}
+                columns={item.data.columns}
+                rows={item.data.rows}
+                title={item.data.title}
+              />
+            );
+          } else if (item.type === 'table') {
+            // Render HTML table with MUI DataGrid-like wrapper
+            return (
+              <Box
+                key={index}
+                sx={{
+                  mb: 3,
+                  mt: 2,
+                  width: '100%',
+                  overflow: 'auto',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: '4px',
+                  '& table': {
+                    margin: 0,
+                    border: 'none',
+                  },
+                }}
+                dangerouslySetInnerHTML={{ __html: item.content }}
+              />
             );
           } else {
             return (
