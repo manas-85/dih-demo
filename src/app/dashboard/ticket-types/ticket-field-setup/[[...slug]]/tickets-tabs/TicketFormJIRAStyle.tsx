@@ -463,13 +463,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                 isDeleted: option.isDeleted || false,
               })),
             }
-          : {
-              id: (field.originalDropdownGroupId || null) as any, // Use null instead of empty string for API compatibility (cast to any since TS interface expects string)
-              groupName: '',
-              isGlobal: false,
-              allowMultiSelect: false,
-              values: [],
-            };
+          : null;
 
       return {
         id: field.originalId || field.id, // Use originalId if available, otherwise use current id
@@ -515,13 +509,6 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
         previewFields, // Fields that should be shown in preview (isActive: true)
         fields: allFields, // All fields
       };
-
-      console.log('Saving field bank data:', {
-        previewFields,
-        fields: allFields,
-        optionalFields,
-        customFields,
-      });
 
       // Call the API to update the ticket type field bank
       const response = await ticketTypesApi.updateTicketTypeFieldBank(ticketTypeId, requestPayload);
