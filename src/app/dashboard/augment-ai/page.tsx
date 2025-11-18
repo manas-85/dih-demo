@@ -67,6 +67,7 @@ import NavInfo from 'src/sections/dashboard/augment-ai/nav-info';
 import Source from './components/source';
 import Assistant from './components/assistant';
 import Response from './components/response';
+import { HubModule, InsightModule } from './components/modules';
 import { Scrollbar } from 'src/components/scrollbar';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -162,7 +163,7 @@ const Page = () => {
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
-  const [toggleOption, setToggleOption] = useState<string>('Insight');
+  const [toggleOption, setToggleOption] = useState<string>('Hub'); // Default to Hub (completed module)
   const [menuAnchorEl, setMenuAnchorEl] = useState<null | HTMLElement>(null);
   const menuOpen = Boolean(menuAnchorEl);
   const [augmentMenuAnchorEl, setAugmentMenuAnchorEl] = useState<null | HTMLElement>(null);
@@ -341,71 +342,7 @@ const Page = () => {
     return true;
   });
 
-  // Function to handle Hub API streaming with chat_id management
-  const handleHubQuery = async (question: string, isFollowUp: boolean = false) => {
-    try {
-      setFullResponse('');
-
-      // Determine if this is a follow-up question
-      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
-
-      console.log('🔵 Hub API Call:', {
-        question,
-        chat_id: currentChatId,
-        is_follow_up: isActualFollowUp,
-        history_length: conversationContext.length,
-      });
-
-      const response = await augmentAiApi.askHub({
-        question: question,
-        chat_id: isActualFollowUp ? currentChatId : undefined,
-        history_context: isActualFollowUp ? conversationContext : undefined,
-        is_follow_up: isActualFollowUp,
-        is_regeneration: false,
-      });
-
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let accumulatedText = '';
-      let extractedChatId: string | null = null;
-
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          accumulatedText += chunk;
-          
-          // Try to extract chat_id from the response if it's a new conversation
-          if (!isActualFollowUp && !extractedChatId) {
-            const chatIdMatch = accumulatedText.match(/"chat_id":\s*"([^"]+)"/);
-            if (chatIdMatch) {
-              extractedChatId = chatIdMatch[1];
-              setCurrentChatId(extractedChatId);
-              console.log('✅ New chat_id extracted:', extractedChatId);
-            }
-          }
-
-          setFullResponse(accumulatedText); // This will stream to UI as it arrives
-        }
-      }
-
-      // Update conversation context for future follow-ups
-      setConversationContext(prev => [
-        ...prev,
-        { role: 'user', content: question },
-        { role: 'assistant', content: accumulatedText },
-      ]);
-
-      console.log('✅ Hub API response complete');
-      console.log('📝 Conversation context updated:', conversationContext.length + 2, 'messages');
-    } catch (error) {
-      console.error('❌ Error calling Hub API:', error);
-      // Don't fallback to static response - show error or empty
-      setFullResponse('');
-    }
-  };
+  // Module handlers are now in separate components (HubModule, InsightModule)
 
   // Check and establish session on page load
   useEffect(() => {
@@ -1355,13 +1292,8 @@ const Page = () => {
                             setViewMode('results');
                             setActiveTab('response');
                             
-                            // Store question for Hub API call after assistant steps, or use static for Insight
-                            if (toggleOption === 'Hub') {
-                              setPendingHubQuestion(q); // Will be called after assistant steps
-                            } else {
-                              setFullResponse(fullDemoResponse);
-                              // No setShouldStartStreaming here - let assistant steps trigger it
-                            }
+                            // Store question for API call after assistant steps (both Hub and Insight)
+                            setPendingHubQuestion(q); // Will be called after assistant steps complete
 
                             // Scroll to top
                             setTimeout(() => {
@@ -1438,13 +1370,8 @@ const Page = () => {
                           setViewMode('results');
                           setActiveTab('response');
                           
-                          // Store question for Hub API call after assistant steps, or use static for Insight
-                          if (toggleOption === 'Hub') {
-                            setPendingHubQuestion(q); // Will be called after assistant steps
-                          } else {
-                            setFullResponse(fullDemoResponse);
-                            // No setShouldStartStreaming here - let assistant steps trigger it
-                          }
+                          // Store question for API call after assistant steps (both Hub and Insight)
+                          setPendingHubQuestion(q); // Will be called after assistant steps complete
                           // Scroll to top
                           setTimeout(() => {
                             const scrollElement = getScrollableElement();
@@ -2216,12 +2143,8 @@ const Page = () => {
                                   // Reset state first, then set new question
                                   setTimeout(() => {
                                     setSubmittedQuery(query);
-                                    // Store question for Hub API call after assistant steps
-                                    if (toggleOption === 'Hub') {
-                                      setPendingHubQuestion(query);
-                                    } else {
-                                      setFullResponse(''); // Clear for now
-                                    }
+                                  // Store question for API call after assistant steps
+                                  setPendingHubQuestion(query);
                                     setActiveTab('response');
                                     // Scroll to top
                                     setTimeout(() => {
@@ -2398,22 +2321,6 @@ const Page = () => {
                                       onTypingComplete={() => {
                                         setAssistantStepsDone(true);
                                         setAssistantStepsExpanded(false); // Collapse by default when response starts
-                                        
-                                        // Call Hub API if we have a pending question, otherwise start streaming
-                                        if (pendingHubQuestion) {
-                                          // Determine if this is a follow-up question
-                                          const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
-                                          console.log('📤 Calling Hub API:', { 
-                                            question: pendingHubQuestion, 
-                                            isFollowUp, 
-                                            chat_id: currentChatId,
-                                            history_length: conversationHistory.length 
-                                          });
-                                          handleHubQuery(pendingHubQuestion, isFollowUp);
-                                          setPendingHubQuestion(null); // Clear pending question
-                                        } else {
-                                          setShouldStartStreaming(true);
-                                        }
                                       }}
                                     />
                                   </Box>
@@ -2457,6 +2364,39 @@ const Page = () => {
                                         <Assistant skipAnimation={true} />
                                       </Box>
                                     )}
+                                    
+                                    {/* Render appropriate module based on toggleOption */}
+                                    {toggleOption === 'Hub' ? (
+                                      <HubModule
+                                        submittedQuery={submittedQuery}
+                                        currentChatId={currentChatId}
+                                        conversationHistory={conversationHistory}
+                                        conversationContext={conversationContext}
+                                        pendingQuestion={pendingHubQuestion}
+                                        assistantStepsDone={assistantStepsDone}
+                                        onChatIdUpdate={setCurrentChatId}
+                                        onContextUpdate={setConversationContext}
+                                        onAssistantComplete={() => console.log('Hub assistant complete')}
+                                        onPendingQuestionClear={() => setPendingHubQuestion(null)}
+                                      />
+                                    ) : toggleOption === 'Insight' ? (
+                                      <InsightModule
+                                        submittedQuery={submittedQuery}
+                                        pendingQuestion={pendingHubQuestion}
+                                        assistantStepsDone={assistantStepsDone}
+                                        onAssistantComplete={() => console.log('Insight assistant complete')}
+                                        onPendingQuestionClear={() => setPendingHubQuestion(null)}
+                                      />
+                                    ) : (
+                                      <Response
+                                        fullResponse={fullResponse}
+                                        shouldStart={shouldStartStreaming}
+                                        title={submittedQuery}
+                                      />
+                                    )}
+                                    
+                                    {/* Hidden original Response for backward compatibility */}
+                                    <Box sx={{ display: 'none' }}>
                                     <Response
                                       fullResponse={fullResponse}
                                       shouldStart={shouldStartStreaming}
@@ -2488,12 +2428,8 @@ const Page = () => {
                                         // Reset state first, then set new question
                                         setTimeout(() => {
                                           setSubmittedQuery(query);
-                                          // Store question for Hub API call after assistant steps
-                                          if (toggleOption === 'Hub') {
-                                            setPendingHubQuestion(query);
-                                          } else {
-                                            setFullResponse(''); // Clear for now
-                                          }
+                                  // Store question for API call after assistant steps
+                                  setPendingHubQuestion(query);
                                           setActiveTab('response');
                                           // Scroll to top
                                           setTimeout(() => {
@@ -2512,6 +2448,7 @@ const Page = () => {
                                         setHideHistory(false);
                                       }}
                                     />
+                                    </Box>
                                   </>
                                 )}
                               </>
@@ -2566,22 +2503,15 @@ const Page = () => {
                               setFullResponse('');
                               setTimeout(() => {
                                 setSubmittedQuery(q);
-                                // Store question for Hub API call after assistant steps
-                                if (toggleOption === 'Hub') {
-                                  setPendingHubQuestion(q);
-                                } else {
-                                  setFullResponse(''); // Clear for now
-                                }
+                                // Store question for API call after assistant steps
+                                setPendingHubQuestion(q);
                                 setEditingQuestionId(null);
                                 setBottomInput('');
                               }, 50);
                             } else {
                               // Update conversation history item
-                              // For editing conversation history, we need to store the question
-                              // and wait for API response before updating
-                              if (toggleOption === 'Hub') {
-                                setPendingHubQuestion(q);
-                              }
+                              // For editing conversation history, store the question
+                              setPendingHubQuestion(q);
                               setConversationHistory(prev =>
                                 prev.map(prevItem =>
                                   prevItem.id === editingQuestionId
@@ -2629,12 +2559,8 @@ const Page = () => {
                           // Reset state first, then set new question
                           setTimeout(() => {
                             setSubmittedQuery(q);
-                            // Store question for Hub API call after assistant steps
-                            if (toggleOption === 'Hub') {
-                              setPendingHubQuestion(q);
-                            } else {
-                              setFullResponse(''); // Clear for now
-                            }
+                          // Store question for API call after assistant steps
+                          setPendingHubQuestion(q);
                             setActiveTab('response');
 
                             // Scroll to top
@@ -2682,21 +2608,15 @@ const Page = () => {
                                   setFullResponse('');
                                   setTimeout(() => {
                                     setSubmittedQuery(q);
-                                    // Store question for Hub API call after assistant steps
-                                    if (toggleOption === 'Hub') {
-                                      setPendingHubQuestion(q);
-                                    } else {
-                                      setFullResponse(''); // Clear for now
-                                    }
+                          // Store question for API call after assistant steps
+                          setPendingHubQuestion(q);
                                     setEditingQuestionId(null);
                                     setBottomInput('');
                                   }, 50);
                                 } else {
                                   // Update conversation history item
                                   // For editing conversation history, store question for API call
-                                  if (toggleOption === 'Hub') {
-                                    setPendingHubQuestion(q);
-                                  }
+                                  setPendingHubQuestion(q);
                                   setConversationHistory(prev =>
                                     prev.map(prevItem =>
                                       prevItem.id === editingQuestionId
@@ -2738,12 +2658,8 @@ const Page = () => {
                               // Reset state first, then set new question
                               setTimeout(() => {
                                 setSubmittedQuery(q);
-                                // Store question for Hub API call after assistant steps
-                                if (toggleOption === 'Hub') {
-                                  setPendingHubQuestion(q);
-                                } else {
-                                  setFullResponse(''); // Clear for now
-                                }
+                                // Store question for API call after assistant steps
+                                setPendingHubQuestion(q);
                                 setActiveTab('response');
                                 // Scroll to top
                                 setTimeout(() => {
