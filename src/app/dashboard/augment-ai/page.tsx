@@ -157,6 +157,8 @@ const Page = () => {
   const [pendingHubQuestion, setPendingHubQuestion] = useState<string | null>(null);
   const [showQuestionMore, setShowQuestionMore] = useState<boolean>(false);
   const [questionHasMultipleLines, setQuestionHasMultipleLines] = useState<boolean>(false);
+  const [currentChatId, setCurrentChatId] = useState<string | null>(null);
+  const [conversationContext, setConversationContext] = useState<any[]>([]);
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -339,22 +341,33 @@ const Page = () => {
     return true;
   });
 
-  // Function to handle Hub API streaming
-  const handleHubQuery = async (question: string) => {
+  // Function to handle Hub API streaming with chat_id management
+  const handleHubQuery = async (question: string, isFollowUp: boolean = false) => {
     try {
       setFullResponse('');
 
+      // Determine if this is a follow-up question
+      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
+
+      console.log('🔵 Hub API Call:', {
+        question,
+        chat_id: currentChatId,
+        is_follow_up: isActualFollowUp,
+        history_length: conversationContext.length,
+      });
+
       const response = await augmentAiApi.askHub({
         question: question,
-        chat_id: undefined,
-        history_context: undefined,
-        is_follow_up: false,
+        chat_id: isActualFollowUp ? currentChatId : undefined,
+        history_context: isActualFollowUp ? conversationContext : undefined,
+        is_follow_up: isActualFollowUp,
         is_regeneration: false,
       });
 
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
       let accumulatedText = '';
+      let extractedChatId: string | null = null;
 
       if (reader) {
         while (true) {
@@ -363,16 +376,34 @@ const Page = () => {
 
           const chunk = decoder.decode(value, { stream: true });
           accumulatedText += chunk;
+          
+          // Try to extract chat_id from the response if it's a new conversation
+          if (!isActualFollowUp && !extractedChatId) {
+            const chatIdMatch = accumulatedText.match(/"chat_id":\s*"([^"]+)"/);
+            if (chatIdMatch) {
+              extractedChatId = chatIdMatch[1];
+              setCurrentChatId(extractedChatId);
+              console.log('✅ New chat_id extracted:', extractedChatId);
+            }
+          }
+
           setFullResponse(accumulatedText); // This will stream to UI as it arrives
         }
       }
 
-      // Response streaming is complete
-      console.log('Hub API response complete');
+      // Update conversation context for future follow-ups
+      setConversationContext(prev => [
+        ...prev,
+        { role: 'user', content: question },
+        { role: 'assistant', content: accumulatedText },
+      ]);
+
+      console.log('✅ Hub API response complete');
+      console.log('📝 Conversation context updated:', conversationContext.length + 2, 'messages');
     } catch (error) {
-      console.error('Error calling Hub API:', error);
-      // Fallback to static response on error
-      setFullResponse(fullDemoResponse);
+      console.error('❌ Error calling Hub API:', error);
+      // Don't fallback to static response - show error or empty
+      setFullResponse('');
     }
   };
 
@@ -759,7 +790,7 @@ const Page = () => {
   // Listen for new chat event to reset to default prompt view
   useEffect(() => {
     const handleNewChat = () => {
-      // Reset to default prompt view (lines 183-316)
+      // Reset to default prompt view
       setViewMode('prompt');
       setSearchInput('');
       setBottomInput('');
@@ -771,6 +802,11 @@ const Page = () => {
       setBannerVisible(true);
       setConversationHistory([]);
       setHideHistory(false);
+      
+      // Reset chat_id and conversation context for new conversation
+      setCurrentChatId(null);
+      setConversationContext([]);
+      console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
     return () => {
@@ -2127,8 +2163,13 @@ const Page = () => {
                                 // Reset state first, then set new question
                                 setTimeout(() => {
                                   setSubmittedQuery(query);
-                                  setFullResponse(fullDemoResponse);
-                                  // Don't start streaming yet - wait for assistant steps to complete
+                                  // Store question for Hub API call after assistant steps
+                                  if (toggleOption === 'Hub') {
+                                    setPendingHubQuestion(query);
+                                  } else {
+                                    // For Insight, you can add API call here or leave empty
+                                    setFullResponse(''); // Clear for now
+                                  }
                                   setActiveTab('response');
                                   // Scroll to top
                                   setTimeout(() => {
@@ -2175,8 +2216,12 @@ const Page = () => {
                                   // Reset state first, then set new question
                                   setTimeout(() => {
                                     setSubmittedQuery(query);
-                                    setFullResponse(fullDemoResponse);
-                                    setShouldStartStreaming(true);
+                                    // Store question for Hub API call after assistant steps
+                                    if (toggleOption === 'Hub') {
+                                      setPendingHubQuestion(query);
+                                    } else {
+                                      setFullResponse(''); // Clear for now
+                                    }
                                     setActiveTab('response');
                                     // Scroll to top
                                     setTimeout(() => {
@@ -2356,7 +2401,15 @@ const Page = () => {
                                         
                                         // Call Hub API if we have a pending question, otherwise start streaming
                                         if (pendingHubQuestion) {
-                                          handleHubQuery(pendingHubQuestion);
+                                          // Determine if this is a follow-up question
+                                          const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
+                                          console.log('📤 Calling Hub API:', { 
+                                            question: pendingHubQuestion, 
+                                            isFollowUp, 
+                                            chat_id: currentChatId,
+                                            history_length: conversationHistory.length 
+                                          });
+                                          handleHubQuery(pendingHubQuestion, isFollowUp);
                                           setPendingHubQuestion(null); // Clear pending question
                                         } else {
                                           setShouldStartStreaming(true);
@@ -2435,8 +2488,12 @@ const Page = () => {
                                         // Reset state first, then set new question
                                         setTimeout(() => {
                                           setSubmittedQuery(query);
-                                          setFullResponse(fullDemoResponse);
-                                          // Don't start streaming yet - wait for assistant steps to complete
+                                          // Store question for Hub API call after assistant steps
+                                          if (toggleOption === 'Hub') {
+                                            setPendingHubQuestion(query);
+                                          } else {
+                                            setFullResponse(''); // Clear for now
+                                          }
                                           setActiveTab('response');
                                           // Scroll to top
                                           setTimeout(() => {
@@ -2509,20 +2566,29 @@ const Page = () => {
                               setFullResponse('');
                               setTimeout(() => {
                                 setSubmittedQuery(q);
-                                setFullResponse(fullDemoResponse);
-                                setShouldStartStreaming(true);
+                                // Store question for Hub API call after assistant steps
+                                if (toggleOption === 'Hub') {
+                                  setPendingHubQuestion(q);
+                                } else {
+                                  setFullResponse(''); // Clear for now
+                                }
                                 setEditingQuestionId(null);
                                 setBottomInput('');
                               }, 50);
                             } else {
                               // Update conversation history item
+                              // For editing conversation history, we need to store the question
+                              // and wait for API response before updating
+                              if (toggleOption === 'Hub') {
+                                setPendingHubQuestion(q);
+                              }
                               setConversationHistory(prev =>
                                 prev.map(prevItem =>
                                   prevItem.id === editingQuestionId
                                     ? {
                                         ...prevItem,
                                         query: q,
-                                        response: fullDemoResponse,
+                                        response: '', // Will be filled by API
                                         shouldStart: true,
                                       }
                                     : prevItem
@@ -2563,9 +2629,12 @@ const Page = () => {
                           // Reset state first, then set new question
                           setTimeout(() => {
                             setSubmittedQuery(q);
-                            setFullResponse(fullDemoResponse);
-                            // Don't start streaming yet - wait for assistant steps to complete
-                            // setShouldStartStreaming(true);
+                            // Store question for Hub API call after assistant steps
+                            if (toggleOption === 'Hub') {
+                              setPendingHubQuestion(q);
+                            } else {
+                              setFullResponse(''); // Clear for now
+                            }
                             setActiveTab('response');
 
                             // Scroll to top
@@ -2613,20 +2682,28 @@ const Page = () => {
                                   setFullResponse('');
                                   setTimeout(() => {
                                     setSubmittedQuery(q);
-                                    setFullResponse(fullDemoResponse);
-                                    setShouldStartStreaming(true);
+                                    // Store question for Hub API call after assistant steps
+                                    if (toggleOption === 'Hub') {
+                                      setPendingHubQuestion(q);
+                                    } else {
+                                      setFullResponse(''); // Clear for now
+                                    }
                                     setEditingQuestionId(null);
                                     setBottomInput('');
                                   }, 50);
                                 } else {
                                   // Update conversation history item
+                                  // For editing conversation history, store question for API call
+                                  if (toggleOption === 'Hub') {
+                                    setPendingHubQuestion(q);
+                                  }
                                   setConversationHistory(prev =>
                                     prev.map(prevItem =>
                                       prevItem.id === editingQuestionId
                                         ? {
                                             ...prevItem,
                                             query: q,
-                                            response: fullDemoResponse,
+                                            response: '', // Will be filled by API
                                             shouldStart: true,
                                           }
                                         : prevItem
@@ -2661,8 +2738,12 @@ const Page = () => {
                               // Reset state first, then set new question
                               setTimeout(() => {
                                 setSubmittedQuery(q);
-                                setFullResponse(fullDemoResponse);
-                                setShouldStartStreaming(true);
+                                // Store question for Hub API call after assistant steps
+                                if (toggleOption === 'Hub') {
+                                  setPendingHubQuestion(q);
+                                } else {
+                                  setFullResponse(''); // Clear for now
+                                }
                                 setActiveTab('response');
                                 // Scroll to top
                                 setTimeout(() => {
