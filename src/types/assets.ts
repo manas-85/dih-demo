@@ -169,3 +169,77 @@ export interface AssetTypeFormConfiguration {
   defaultStatusName: string;
   configuredFields: ConfiguredField[];
 }
+
+/**
+ * Sort model for grid
+ */
+export interface SortModel {
+  field: string;
+  sort: string;
+}
+
+/**
+ * Filter item for grid
+ */
+export interface FilterItem {
+  field: string;
+  operator: string;
+  value?: any;
+}
+
+/**
+ * Filter model for grid
+ */
+export interface FilterModel {
+  items: FilterItem[];
+  linkOperator: 'And' | 'Or';
+}
+
+/**
+ * Request for fetching assets grid data
+ */
+export interface GetAssetsGridRequest {
+  sortModel: SortModel[];
+  filterModel: FilterModel;
+}
+
+/**
+ * Asset grid item
+ */
+export class AssetGridItem {
+  id: string;
+  partName: string | null;
+  partNumber: string | null;
+  locationCode: string | null;
+  locationId: string | null;
+  serialNumber: string | null;
+  assetTypeName: string | null;
+  assetTypeId: string | null;
+  assetId: string;
+  currentStatusName: string | null;
+  currentStatusId: string | null;
+  statusColor: string | null;
+  serializedTypeName: string | null;
+  serializedType: number | null;
+  quantity: number | null;
+  manufacturerName: string | null;
+  manufacturerId: number | null;
+  description: string | null;
+  createdByUserName: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdByUserId: string | null;
+}
+
+/**
+ * Response for assets grid data
+ */
+export class GetAssetsGridResponse {
+  data: AssetGridItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
