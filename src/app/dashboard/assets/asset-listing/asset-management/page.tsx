@@ -154,6 +154,7 @@ import CreationEditPage from '../asset-creation-edit/page';
 interface FileWithPath extends File {
   path?: string;
 }
+
 const Project = [
   {
     id: 0,
@@ -2601,7 +2602,11 @@ const Page = () => {
                   {/* Link Component */}
                   <Link
                     color='primary'
-                    sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} // Prevents the link text from wrapping
+                    sx={{
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      fontSize: '30px',
+                    }} // Prevents the link text from wrapping
                     onClick={manufacturerDrawerOpen}
                   >
                     <FontAwesomeIcon icon={faCirclePlus} />
@@ -3427,38 +3432,6 @@ const Page = () => {
                   ],
                 },
 
-                // showCustomChecklistButton: true,
-                // customMenuButtonProps2: {
-                //   endIcon: faAngleDown,
-                //   buttonColor: 'inherit',
-                //   buttonText: (
-                //     <>
-                //       <Stack direction="row">
-                //         <Typography variant="body2">View:&nbsp;</Typography>
-                //         <Typography
-                //           variant="body2"
-                //           sx={{ fontWeight: 600 }}
-                //         >
-                //           {isMenuButtonText}
-                //         </Typography>
-                //       </Stack>
-                //     </>
-                //   ),
-                //   buttonVariant: 'text',
-                //   menuItems: [
-                //     {
-                //       icon: faMemoCircleCheck,
-                //       title: isMenuButtonText === 'All' ? 'Completed' : 'All',
-                //       text:
-                //         isMenuButtonText === 'All'
-                //           ? 'View completed projects'
-                //           : 'View all projects',
-                //       onClick: () => {
-                //         ButtonText();
-                //       },
-                //     },
-                //   ],
-                // },
                 showEllipsisMenuButton: true,
                 showTrashButton: true,
                 onTrashButtonClick: () => {
@@ -4177,7 +4150,11 @@ const Page = () => {
                         {/* Link Component */}
                         <Link
                           color='primary'
-                          sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} // Prevents the link text from wrapping
+                          sx={{
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            fontSize: '30px',
+                          }} // Prevents the link text from wrapping
                           onClick={logisticsProviderDrawerOpen}
                         >
                           <FontAwesomeIcon icon={faCirclePlus} />

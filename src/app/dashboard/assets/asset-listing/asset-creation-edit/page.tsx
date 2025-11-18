@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Button,
   Table,
@@ -19,6 +19,7 @@ import {
   useTheme,
   Container,
   Typography,
+  CircularProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage, faCirclePlus } from '@fortawesome/pro-light-svg-icons';
@@ -28,36 +29,25 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import XIcon from '@untitled-ui/icons-react/build/esm/X';
 import { FileIcon } from 'src/components/file-icon';
 import { Scrollbar } from '@/components/scrollbar';
+import { locationsApi } from '@/app/api/locations/index';
+import { LocationDetailResponse } from '@/types/location-types';
+import { assetTypesApi } from '@/app/api/assets/asset-types/index';
+import { AssetType } from '@/types/asset-types';
+import { assetsCreationAPI } from '@/app/api/assets/creation-editing/index';
+import { AssetTypeFormConfiguration } from '@/types/assets';
 
 // Types
 interface FileWithPath extends File {
   path?: string;
 }
 
-// Mock data
-const Location = [
-  { id: 0, name: 'MD100A', label: 'Location' },
-  { id: 1, name: 'CT100A', label: 'Location' },
-  { id: 2, name: 'FL100B', label: 'Location' },
-  { id: 3, name: 'OH100B', label: 'Location' },
-  { id: 4, name: 'TX100C', label: 'Location' },
-  { id: 5, name: 'CA100D', label: 'Warehouse' },
-  { id: 6, name: 'NY100E', label: 'Warehouse' },
-  { id: 7, name: 'MI104G', label: 'Warehouse' },
-  { id: 8, name: 'IN04B', label: 'Warehouse' },
-];
+interface LocationOption {
+  id: string;
+  name: string;
+  address: string;
+}
 
-const Category = [
-  { id: 0, name: 'Base Band Unit' },
-  { id: 1, name: 'GSM' },
-  { id: 2, name: 'LTE' },
-  { id: 3, name: 'Generator' },
-  { id: 4, name: 'Battery Bank' },
-  { id: 5, name: 'Rectifier' },
-  { id: 6, name: 'UPS' },
-  { id: 7, name: 'Router' },
-  { id: 8, name: 'Pandhandle' },
-];
+// Mock data
 
 const Part = [
   { id: 0, name: 'BBU-4729' },
@@ -146,8 +136,16 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const drawerOpen = isDrawerOpen !== undefined ? isDrawerOpen : internalDrawerOpen;
 
   // Form state variables
-  const [selectedLocation, setSelectedLocation] = useState<string[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
+  const [selectedLocation, setSelectedLocation] = useState<LocationOption | null>(null);
+  const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationInputValue, setLocationInputValue] = useState('');
+  const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
+  const [assetTypesLoading, setAssetTypesLoading] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string | null>(null);
+  const [formConfiguration, setFormConfiguration] = useState<AssetTypeFormConfiguration | null>(null);
+  const [formConfigLoading, setFormConfigLoading] = useState(false);
   const [serializedValue, setSerializedValue] = useState<string | null>(null);
   const [partSelected, setPartSelected] = useState<string | null>(null);
   const [partNameSelected, setPartNameSelected] = useState<string | null>(null);
@@ -180,6 +178,47 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Fetch asset types on component mount
+  useEffect(() => {
+    const fetchAssetTypes = async () => {
+      setAssetTypesLoading(true);
+      try {
+        const types = await assetTypesApi.getAllAssetTypes();
+        setAssetTypes(types);
+      } catch (error) {
+        console.error('Error fetching asset types:', error);
+        setAssetTypes([]);
+      } finally {
+        setAssetTypesLoading(false);
+      }
+    };
+
+    fetchAssetTypes();
+  }, []);
+
+  // Fetch form configuration when both location and category are selected
+  useEffect(() => {
+    const fetchFormConfiguration = async () => {
+      if (selectedLocation && selectedAssetTypeId) {
+        setFormConfigLoading(true);
+        try {
+          const config = await assetsCreationAPI.getAssetTypeFormConfiguration(selectedAssetTypeId);
+          setFormConfiguration(config);
+          console.log('📋 Form configuration loaded:', config);
+        } catch (error) {
+          console.error('Error fetching form configuration:', error);
+          setFormConfiguration(null);
+        } finally {
+          setFormConfigLoading(false);
+        }
+      } else {
+        setFormConfiguration(null);
+      }
+    };
+
+    fetchFormConfiguration().then(r => console.table(r));
+  }, [selectedLocation, selectedAssetTypeId]);
+
   // Computed values
   const isManufacturerEnabled = partSelected && partNameSelected;
   const isAutoGenerated = serializedValue === 'Auto-generate';
@@ -189,10 +228,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
 
   // Validation for create button
   const isCreateDisabled = !(
-    selectedLocation.length > 0 &&
-    selectedLocation[0] !== '' &&
-    selectedCategory.length > 0 &&
-    selectedCategory[0] !== '' &&
+    selectedLocation !== null &&
+    selectedCategory !== null &&
     partSelected != null &&
     partNameSelected != null &&
     manufacturerValue !== '' &&
@@ -217,14 +254,47 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     }
   };
 
-  const handleLocationChange = (event: React.SyntheticEvent, newValue: string | null) => {
-    const newLocation = (newValue ?? '') as string;
-    setSelectedLocation([newLocation]);
+  // Location search handler with debouncing
+  const handleLocationInputChange = useCallback(async (event: React.SyntheticEvent, value: string, reason: string) => {
+    setLocationInputValue(value);
+
+    if (reason === 'input' && value.trim().length >= 2) {
+      setLocationLoading(true);
+      try {
+        const response = await locationsApi.FetchLocationBySearch(value.trim());
+        if (response && Array.isArray(response)) {
+          const mappedLocations: LocationOption[] = response
+            .filter((loc: any) => loc && loc.locationId)
+            .map((loc: any) => ({
+              id: loc.locationId || '',
+              name: loc.name || '',
+              address: loc.address || '',
+            }));
+          setLocationOptions(mappedLocations);
+        }
+      } catch (error) {
+        console.error('Error fetching locations:', error);
+        setLocationOptions([]);
+      } finally {
+        setLocationLoading(false);
+      }
+    } else if (value.trim().length < 2) {
+      setLocationOptions([]);
+    }
+  }, []);
+
+  const handleLocationChange = (event: React.SyntheticEvent, newValue: LocationOption | null) => {
+    setSelectedLocation(newValue);
   };
 
   const handleCategoryChange = (event: React.SyntheticEvent, newValue: string | null) => {
-    const newCategory = (newValue ?? '') as string;
-    setSelectedCategory([newCategory]);
+    setSelectedCategory(newValue);
+
+    // Find the asset type ID from the selected type name
+    const selectedType = assetTypes.find(type => type.typeName === newValue);
+    setSelectedAssetTypeId(selectedType?.id || null);
+
+    // Reset form fields when category changes
     setSerializedValue(null);
     setPartSelected(null);
     setPartNameSelected(null);
@@ -344,13 +414,17 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const resetTheForm = () => {
     setSerializedValue(null);
     setPartSelected(null);
-    setSelectedCategory([]);
-    setSelectedLocation([]);
+    setSelectedCategory(null);
+    setSelectedAssetTypeId(null);
+    setSelectedLocation(null);
+    setLocationOptions([]);
+    setLocationInputValue('');
     setPartNameSelected(null);
     setDomainNameSelected(null);
     setManufacturerValue('');
     setDescription('');
     setAssetLabel(null);
+    setFormConfiguration(null);
     setPartNameFiles([]);
     setPartNumberFiles([]);
     setSerialNumberFiles([]);
@@ -373,30 +447,23 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     setSuccessDialogOpen(true);
   };
 
-  // Location formatting
-  const getFormattedLocationValue = (locationValue: string): string | null => {
-    if (!locationValue || locationValue === '') return null;
-    if (locationValue.includes(' - <em>') || locationValue.includes(' - ')) return locationValue;
-    const location = Location.find(loc => loc.name === locationValue);
-    return location ? `${location.name} - <em>${location.label}</em>` : locationValue;
-  };
-
-  const renderLocationOption = (props: React.HTMLAttributes<HTMLLIElement>, option: string) => {
-    const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
-    if (match) {
-      const [, name, label] = match;
-      return (
-        <li {...props}>
-          {name} - <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>{label}</em>
-        </li>
-      );
-    }
-    return <li {...props}>{option}</li>;
+  const renderLocationOption = (props: React.HTMLAttributes<HTMLLIElement>, option: LocationOption) => {
+    return (
+      <li {...props}>
+        {option.name}
+        {option.address && (
+          <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>
+            {' - '}
+            {option.address}
+          </em>
+        )}
+      </li>
+    );
   };
 
   // Render dynamic fields based on category
   const renderDynamicFields = () => {
-    switch (selectedCategory[0]) {
+    switch (selectedCategory) {
       case 'Base Band Unit':
       case 'Generator':
         return (
@@ -939,15 +1006,18 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
                         id='Location'
                         className='no-label-autocomplete-field'
                         fullWidth
-                        options={Location.map(type => `${type.name} - <em>${type.label}</em>`).concat(selectedLocation)}
-                        getOptionLabel={option => {
-                          const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
-                          return match ? `${match[1]}` : option;
-                        }}
+                        options={locationOptions}
+                        getOptionLabel={option => (typeof option === 'object' && option?.name ? option.name : '')}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
                         renderOption={renderLocationOption}
                         onChange={handleLocationChange}
-                        value={selectedLocation.length > 0 && selectedLocation[0] !== '' ? getFormattedLocationValue(selectedLocation[0]) : null}
+                        onInputChange={handleLocationInputChange}
+                        inputValue={locationInputValue}
+                        value={selectedLocation}
+                        loading={locationLoading}
+                        disabled={selectedLocation !== null && selectedCategory !== null}
                         filterSelectedOptions
+                        noOptionsText={locationInputValue.length < 2 ? 'Type at least 2 characters to search' : 'No locations found'}
                         sx={{
                           '& .MuiFilledInput-root': {
                             pt: 1,
@@ -958,7 +1028,23 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Location' required />}
+                        renderInput={params => (
+                          <TextField
+                            {...params}
+                            fullWidth
+                            placeholder='Select Location'
+                            required
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  {locationLoading ? <CircularProgress color='inherit' size={20} /> : null}
+                                  {params.InputProps.endAdornment}
+                                </>
+                              ),
+                            }}
+                          />
+                        )}
                       />
                     </TableCell>
                   </TableRow>
@@ -971,9 +1057,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
                         id='category'
                         className='no-label-autocomplete-field'
                         fullWidth
-                        options={Category.map(type => type.name).concat(selectedCategory)}
+                        options={assetTypes.map(type => type.typeName)}
                         onChange={handleCategoryChange}
-                        value={selectedCategory.length > 0 && selectedCategory[0] !== '' ? selectedCategory[0] : null}
+                        value={selectedCategory}
+                        loading={assetTypesLoading}
+                        disabled={selectedLocation !== null && selectedCategory !== null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -985,11 +1073,27 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Category' required />}
+                        renderInput={params => (
+                          <TextField
+                            {...params}
+                            fullWidth
+                            placeholder='Select Category'
+                            required
+                            InputProps={{
+                              ...params.InputProps,
+                              endAdornment: (
+                                <>
+                                  {assetTypesLoading ? <CircularProgress color='inherit' size={20} /> : null}
+                                  {params.InputProps.endAdornment}
+                                </>
+                              ),
+                            }}
+                          />
+                        )}
                       />
                     </TableCell>
                   </TableRow>
-                  {selectedCategory.length > 0 && selectedCategory[0] !== '' && renderDynamicFields()}
+                  {selectedCategory && renderDynamicFields()}
                 </TableBody>
               </Table>
             </Stack>
