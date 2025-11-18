@@ -360,14 +360,10 @@ const Response: React.FC<ResponseProps> = ({
     });
   };
 
-  const parsedContent = parseResponse(streamedResponse || fullResponse);
-  const isComplete = !!fullResponse; // Response is complete when fullResponse exists
-
-  // Count headings to determine when to show AICharts (before 2nd heading)
-  let headingCount = 0;
+  const displayContent = streamedResponse || fullResponse;
 
   // Show loading skeleton while waiting for initial response
-  if (!fullResponse && !streamedResponse) {
+  if (!displayContent) {
     return (
       <Box sx={{ width: '100%', mt: 2 }}>
         <Stack spacing={2}>
@@ -386,134 +382,70 @@ const Response: React.FC<ResponseProps> = ({
 
   return (
     <Box>
-      {/* Main Content */}
-      <Box sx={{ mb: 2 }}>
-        {parsedContent.map((item, index) => {
-          if (item.type === 'heading') {
-            headingCount++;
-            const isSecondHeading = headingCount === 2;
-            return (
-              <>
-                {isSecondHeading && <AICharts />}
-                <Typography
-                  key={index}
-                  variant="h6"
-                  sx={{
-                    fontWeight: 600,
-                    mb: 2,
-                    mt: index > 0 ? 3 : 0,
-                    color: theme.palette.text.primary,
-                    fontSize: '18px',
-                  }}
-                >
-                  {item.content}
-                </Typography>
-              </>
-            );
-          } else if (item.type === 'bullet') {
-            return (
-              <Box
-                key={index}
-                sx={{ mb: 1, pl: 1 }}
-              >
-                <Typography
-                  variant="body1"
-                  sx={{
-                    whiteSpace: 'pre-wrap',
-                    lineHeight: 1.5,
-                    color: theme.palette.text.primary,
-                    fontSize: '16px',
-                  }}
-                >
-                  • {renderTextWithHyperlinks(item.content)}
-                </Typography>
-              </Box>
-            );
-          } else if (item.type === 'equation') {
-            const equationWithTags = extractTags(item.content);
-            return (
-              <Typography
-                key={index}
-                variant="body1"
-                sx={{
-                  whiteSpace: 'pre-wrap',
-                  lineHeight: 1.5,
-                  mb: 2,
-                  color: theme.palette.text.primary,
-                  fontSize: '16px',
-                }}
-              >
-                {renderTextWithHyperlinks(equationWithTags)}
-              </Typography>
-            );
-          } else if (item.type === 'table-loading') {
-            // Show loading skeleton while table is being streamed
-            return (
-              <Box key={index} sx={{ width: '100%', mb: 3, mt: 2 }}>
-                <Stack spacing={1}>
-                  <Skeleton variant="rectangular" height={40} sx={{ borderRadius: 1 }} />
-                  <Skeleton variant="rectangular" height={52} />
-                  <Skeleton variant="rectangular" height={52} />
-                  <Skeleton variant="rectangular" height={52} />
-                  <Skeleton variant="rectangular" height={52} />
-                </Stack>
-              </Box>
-            );
-          } else if (item.type === 'datagrid' && item.data) {
-            // Render MUI DataGrid table
-            return (
-              <DataTable
-                key={index}
-                columns={item.data.columns}
-                rows={item.data.rows}
-                title={item.data.title}
-              />
-            );
-          } else if (item.type === 'table') {
-            // Render HTML table with MUI DataGrid-like wrapper
-            return (
-              <Box
-                key={index}
-                sx={{
-                  mb: 3,
-                  mt: 2,
-                  width: '100%',
-                  overflow: 'auto',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: '4px',
-                  '& table': {
-                    margin: 0,
-                    border: 'none',
-                  },
-                }}
-                dangerouslySetInnerHTML={{ __html: item.content }}
-              />
-            );
-          } else {
-            return (
-              <Stack>
-                <Typography
-                  key={index}
-                  variant="body1"
-                  sx={{
-                    whiteSpace: 'pre-wrap',
-                    lineHeight: 1.7,
-                    mb: 2,
-                    color: theme.palette.text.primary,
-                    fontSize: '16px',
-                  }}
-                >
-                  {renderTextWithHyperlinks(item.content)}
-                </Typography>
-              </Stack>
-            );
-          }
-        })}
-      </Box>
+      {/* Main Content - Render HTML directly */}
+      <Box 
+        sx={{ 
+          mb: 2,
+          '& h2': {
+            fontWeight: 600,
+            fontSize: '18px',
+            mb: 2,
+            mt: 3,
+            color: theme.palette.text.primary,
+            '&:first-of-type': {
+              mt: 0,
+            },
+          },
+          '& h3': {
+            fontWeight: 600,
+            fontSize: '16px',
+            mb: 1.5,
+            mt: 2.5,
+            color: theme.palette.text.primary,
+          },
+          '& p': {
+            whiteSpace: 'pre-wrap',
+            lineHeight: 1.7,
+            mb: 2,
+            color: theme.palette.text.primary,
+            fontSize: '16px',
+          },
+          '& ul': {
+            listStyle: 'none',
+            pl: 0,
+            mb: 2,
+          },
+          '& li': {
+            display: 'flex',
+            alignItems: 'flex-start',
+            mb: 1.5,
+            lineHeight: 1.7,
+            fontSize: '16px',
+            color: theme.palette.text.primary,
+            '&:before': {
+              content: '"•"',
+              color: theme.palette.primary.main,
+              fontWeight: 'bold',
+              fontSize: '20px',
+              mr: 1.5,
+              mt: '-2px',
+            },
+          },
+          '& table': {
+            mb: 3,
+            mt: 2,
+            width: '100%',
+            overflow: 'auto',
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: '4px',
+          },
+        }}
+        dangerouslySetInnerHTML={{ __html: displayContent }}
+      />
 
-      {/* Action Buttons - only show when response is complete */}
-      {isComplete && (
+      {/* Action Buttons - show when response is available */}
+      {displayContent && (
         <Stack
           direction="row"
           spacing={1.5}
@@ -656,7 +588,7 @@ const Response: React.FC<ResponseProps> = ({
       )}
 
       {/* Related Section - only show when response is complete */}
-      {isComplete && (
+      {displayContent && (
         <Box
           sx={{
             // border: '1px solid rgba(83, 83, 83, 0.34)',
