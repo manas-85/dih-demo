@@ -296,6 +296,7 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     showInSummary: apiField.showOnSummaryPage || false,
     type: fieldType,
     isSystemField: apiField.isSystemDefined || apiField.isCore || false,
+    isCore: apiField.isCore || false, // Preserve isCore property
     isConfigurable: apiField.isConfigurable !== false, // Preserve isConfigurable, default to true if not specified
     sectionId: (sectionId as string) ?? null, // null = standalone field (not in form), non-null = in section (shown in form)
     isPreviewField: sectionId !== null, // Fields in sections are preview fields
@@ -3449,30 +3450,33 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                     }
                                   };
 
+                                  // Check if field should be disabled (isCore is true and isConfigurable is false)
+                                  const isDisabled = field.isCore === true && field.isConfigurable === false;
+
                                   return (
                                     <Card
                                       key={field.id}
-                                      draggable
-                                      onDragStart={e => handlePreviewFieldDragStart(e, field)}
-                                      onDragOver={e => handlePreviewFieldDragOver(e, field)}
-                                      onDragLeave={handlePreviewFieldDragLeave}
-                                      onDrop={e => handlePreviewFieldDrop(e, field)}
+                                      draggable={!isDisabled}
+                                      onDragStart={isDisabled ? undefined : e => handlePreviewFieldDragStart(e, field)}
+                                      onDragOver={isDisabled ? undefined : e => handlePreviewFieldDragOver(e, field)}
+                                      onDragLeave={isDisabled ? undefined : handlePreviewFieldDragLeave}
+                                      onDrop={isDisabled ? undefined : e => handlePreviewFieldDrop(e, field)}
                                       sx={{
                                         display: 'flex',
                                         flexDirection: 'column',
-                                        backgroundColor: 'background.paper',
+                                        backgroundColor: isDisabled ? 'grey.50' : 'background.paper',
                                         border: dragOverField?.id === field.id ? '2px dashed' : '1px solid',
-                                        borderColor: dragOverField?.id === field.id ? 'primary.main' : 'divider',
-                                        opacity: draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
+                                        borderColor: dragOverField?.id === field.id ? 'primary.main' : isDisabled ? 'grey.300' : 'divider',
+                                        opacity: isDisabled ? 0.6 : draggedItem?.type === 'field' && draggedItem?.id === field.id ? 0.5 : 1,
                                         transform: dragOverField?.id === field.id ? 'scale(1.02)' : 'scale(1)',
                                         transition: 'all 0.2s ease-in-out',
-                                        cursor: 'grab',
+                                        cursor: isDisabled ? 'not-allowed' : 'grab',
                                         '&:active': {
-                                          cursor: 'grabbing',
+                                          cursor: isDisabled ? 'not-allowed' : 'grabbing',
                                         },
                                         '&:hover': {
                                           '.hover-button': {
-                                            opacity: 1,
+                                            opacity: isDisabled ? 0 : 1,
                                           },
                                         },
                                       }}
@@ -3488,6 +3492,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                                 overflow: 'hidden',
                                                 textOverflow: 'ellipsis',
                                                 minHeight: '18px',
+                                                color: isDisabled ? 'text.disabled' : 'text.primary',
                                               }}
                                             >
                                               {field.label}
@@ -3500,6 +3505,9 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                               sx={{
                                                 fontSize: '0.75rem',
                                                 height: '20px',
+                                                opacity: isDisabled ? 0.6 : 1,
+                                                borderColor: isDisabled ? 'grey.400' : undefined,
+                                                color: isDisabled ? 'text.disabled' : undefined,
                                               }}
                                             />
                                             {field.showInSummary && (
@@ -3511,32 +3519,51 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                                 sx={{
                                                   fontSize: '0.75rem',
                                                   height: '20px',
+                                                  opacity: isDisabled ? 0.6 : 1,
                                                 }}
                                               />
                                             )}
                                           </Stack>
                                         </Stack>
                                         <Stack direction='row' alignItems='center' gap={1}>
-                                          <FormControlLabel control={<Checkbox />} label='Required' sx={{ marginRight: 0 }} />
-                                          <IconButton
-                                            size='small'
-                                            onClick={e => {
-                                              e.stopPropagation();
-                                              handlePreviewFieldMenuOpen(e, field.label);
-                                            }}
-                                            className='hover-button'
+                                          <FormControlLabel
+                                            control={<Checkbox disabled={isDisabled} checked={field.mandatory || false} />}
+                                            label='Required'
                                             sx={{
-                                              opacity: 0,
-                                              transition: 'opacity 0.3s ease-in-out',
-                                              color: 'text.secondary',
-                                              '&:hover': {
-                                                color: 'primary.main',
-                                                backgroundColor: 'primary.50',
+                                              marginRight: 0,
+                                              '& .MuiFormControlLabel-label': {
+                                                color: isDisabled ? 'text.disabled' : 'text.primary',
                                               },
                                             }}
-                                          >
-                                            <MoreVertIcon fontSize='small' />
-                                          </IconButton>
+                                          />
+                                          {/* Hide menu button if section is system-defined and field is not configurable */}
+                                          {!(section.isSystemDefined === true && field.isConfigurable === false) && (
+                                            <IconButton
+                                              size='small'
+                                              disabled={isDisabled}
+                                              onClick={e => {
+                                                e.stopPropagation();
+                                                if (!isDisabled) {
+                                                  handlePreviewFieldMenuOpen(e, field.label);
+                                                }
+                                              }}
+                                              className='hover-button'
+                                              sx={{
+                                                opacity: isDisabled ? 0 : 0,
+                                                transition: 'opacity 0.3s ease-in-out',
+                                                color: 'text.secondary',
+                                                '&:hover': {
+                                                  color: 'primary.main',
+                                                  backgroundColor: 'primary.50',
+                                                },
+                                                '&.Mui-disabled': {
+                                                  opacity: 0,
+                                                },
+                                              }}
+                                            >
+                                              <MoreVertIcon fontSize='small' />
+                                            </IconButton>
+                                          )}
                                         </Stack>
                                       </Box>
                                     </Card>
@@ -3843,7 +3870,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 variant='text'
                 color='inherit'
                 onClick={() => {
-                  router.push(paths.dashboard.templates.location.index);
+                  router.push(paths.dashboard.configuration.location.index);
                 }}
               >
                 Cancel
