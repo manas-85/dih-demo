@@ -3892,6 +3892,15 @@ const Page = () => {
             checkboxSelection
             isRowSelectable={(params) => params.row.inTransit === 'No'}
             disableRowSelectionOnClick
+            onRowClick={(params) => {
+              const assetId = params.row.assetId;
+              const assetName = params.row.partName;
+              if (assetId && assetName) {
+                router.push(
+                  `/dashboard/assets/asset-listing/${assetId}/${encodeURIComponent(assetName)}/asset-details/summary`
+                );
+              }
+            }}
             disableAggregation
             disableRowGrouping
             hideFooterRowCount
