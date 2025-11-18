@@ -2,6 +2,10 @@
  * Asset Activity History Types
  */
 
+import {createMultiOptionAPIString, getHeaders} from "@/utils/api-url-create";
+import {handleApiCall, handleApiError} from "@/utils/axios-error-handler";
+import axios from "axios";
+
 /**
  * Request parameters for getting asset activity history
  */
@@ -49,3 +53,119 @@ export interface ExportAssetHistoryRequest {
   timezoneOffsetMinutes?: number;
 }
 
+
+export interface BulkDeleteAssetsRequest {
+  assetIds: string[];
+}
+
+export interface DropdownSelection {
+  value: string;
+  label?: string;
+}
+
+export interface MediaFile {
+  id?: string;
+  fileName: string;
+  fileUrl: string;
+  mediaType: string;
+  fileSize: number;
+  objectName?: string;
+}
+
+export interface FieldResponse {
+  fieldTemplateId: string;
+  value?: any;
+  dropdownSelections?: DropdownSelection[];
+  mediaFiles?: MediaFile[];
+}
+
+export interface DetailedFieldResponse {
+  fieldTemplateId: string;
+  fieldName: string;
+  displayName: string;
+  dataTypeId: number;
+  dataTypeName: string;
+  isRequired: boolean;
+  isCore: boolean;
+  defaultFieldId?: number | null;
+  value?: string | null;
+  dropdownSelections?: DropdownSelection[];
+  mediaFiles?: MediaFile[];
+}
+
+export interface CreateAssetRequest {
+  assetTypeId: string;
+  locationId?: string | null;
+  fieldResponses: FieldResponse[];
+}
+
+export interface CreateAssetResponse {
+  assetId: string;
+  assetDisplayId: string;
+  currentStatusId: string;
+  currentStatusName: string;
+  createdAt: string;
+}
+
+export interface UpdateAssetRequest {
+  fieldResponses: FieldResponse[];
+}
+
+export interface UpdateAssetResponse {
+  assetId: string;
+  assetDisplayId: string;
+  updatedAt: string;
+}
+
+export interface GetAssetResponse {
+  assetId: string;
+  assetDisplayId: string;
+  assetTypeId: string;
+  assetTypeName: string;
+  locationId?: string | null;
+  locationCode: string;
+  currentStatusId: string;
+  currentStatusName: string;
+  statusColor?: string | null;
+  createdAt: string;
+  updatedAt?: string | null;
+  createdBy?: string | null;
+  updatedBy?: string | null;
+  fieldResponses: DetailedFieldResponse[];
+}
+
+export interface DropdownValue {
+  id: string;
+  value: string;
+  displayText: string;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
+export interface ConfiguredField {
+  id: string;
+  fieldName: string;
+  displayName: string;
+  fieldAlias?: string | null;
+  dataTypeId: number;
+  dataTypeName: string;
+  isRequired: boolean;
+  isCore: boolean;
+  isSystemDefined: boolean;
+  defaultFieldId?: number | null;
+  dropdownGroupId?: string | null;
+  maxDropdownSelections?: number | null;
+  sectionId?: string | null;
+  sortOrder: number;
+  initialOptions?: DropdownSelection[] | null;
+  hasMoreOptions?: boolean | null;
+}
+
+export interface AssetTypeFormConfiguration {
+  assetTypeId: string;
+  typeName: string;
+  assetIdPrefix: string;
+  defaultStatusId: string;
+  defaultStatusName: string;
+  configuredFields: ConfiguredField[];
+}
