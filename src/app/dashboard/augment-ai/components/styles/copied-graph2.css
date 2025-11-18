@@ -1,0 +1,489 @@
+* {
+  /* box-sizing: border-box; */
+}
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Nunito", Arial, sans-serif;
+  background-color: #f7f9fc;
+}
+.container1 {
+  max-width: 100%;
+  width: 100%;
+  margin: 0 auto;
+  padding: 25px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+.column,
+.columns {
+  margin-left: 1%;
+}
+.one.column,
+.one.columns {
+  width: 7.333%;
+}
+.two.columns {
+  width: 15.666%;
+}
+.three.columns {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+.four.columns {
+  width: 32.333%;
+}
+.five.columns {
+  width: 40.666%;
+}
+.six.columns {
+  width: 49%;
+  /* width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px; */
+}
+.seven.columns {
+  width: 57.333%;
+}
+.eight.columns {
+  width: 65.666%;
+}
+.nine.columns {
+  width: 74%;
+}
+.ten.columns {
+  width: 82.333%;
+}
+.eleven.columns {
+  width: 90.666%;
+}
+.twelve.columns {
+  width: 99%;
+  margin-left: 0;
+}
+
+/* Professional blue color scheme copied exactly from the Dash example */
+:root {
+  --primary: #1e4d78; /* Dark blue */
+  --secondary: #3a6ea5; /* Medium blue */
+  --tertiary: #6c9bcf; /* Light blue */
+  --highlight: #0d2e4d; /* Very dark blue for emphasis */
+  --light-bg: #ebf2fa; /* Very light blue background */
+  --dark-text: #2c3e50; /* Dark blue-gray text */
+  --light-text: #7d8b9a; /* Medium blue-gray text */
+  --card-shadow: 0 4px 8px rgba(30, 77, 120, 0.12);
+  --hover-shadow: 0 8px 16px rgba(30, 77, 120, 0.18);
+}
+
+/* Shared styles for reuse */
+.card {
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: var(--card-shadow);
+  transition: box-shadow 0.3s ease, transform 0.2s ease;
+  height: 100%;
+  border: 1px solid var(--light-bg);
+}
+
+.chart-title {
+  text-align: center;
+  color: var(--dark-text);
+  margin-bottom: 20px;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+/* .kpi-card {
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: var(--card-shadow);
+  height: 160px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 220px; 
+  max-width: calc(25% - 20px);
+  justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: default;
+  border: 1px solid var(--light-bg);
+  border-left: 4px solid var(--primary);
+} */
+
+.kpi-title {
+  margin-bottom: 10px;
+  /* color: var(--secondary); */
+  color: #820263 !important;
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.kpi-value {
+  margin-bottom: 10px;
+  color: #820263;
+  font-weight: 700;
+  font-size: 32px;
+}
+
+.kpi-desc {
+  color: var(--light-text);
+  font-size: 13px;
+}
+
+.footer-text {
+  color: var(--light-text);
+  text-align: right;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+/* Custom hover effects */
+.chart-card:hover {
+  box-shadow: var(--hover-shadow);
+  transform: translateY(-3px);
+}
+
+.kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--hover-shadow);
+}
+
+.chart-card,
+.kpi-card {
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+/* Make graphs more responsive */
+.chart-container {
+  width: 100%;
+  height: 550px; /* Increased height for better visualization */
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+  .six.columns {
+    width: 99%;
+    margin-left: 0;
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .row {
+    flex-direction: column;
+  }
+  .three.columns,
+  .four.columns {
+    width: 100%;
+    margin-left: 0;
+    margin-bottom: 20px;
+  }
+  .chart-container {
+    height: 300px;
+  }
+}
+
+/* Loading spinner */
+.loader {
+  border: 5px solid #f3f3f3;
+  border-radius: 50%;
+  border-top: 5px solid #820263;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 20px auto;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dashboard header */
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.dashboard-title {
+  color: var(--primary);
+  font-weight: 600;
+  margin: 0;
+}
+
+/* Custom tooltip */
+.tooltip {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip .tooltiptext {
+  visibility: hidden;
+  width: 200px;
+  background-color: white;
+  color: var(--dark-text);
+  text-align: center;
+  border-radius: 6px;
+  padding: 10px;
+  position: absolute;
+  z-index: 1;
+  bottom: 125%;
+  left: 50%;
+  margin-left: -100px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  box-shadow: var(--card-shadow);
+  font-size: 12px;
+}
+
+.tooltip:hover .tooltiptext {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Additional responsive styles */
+@media (max-width: 992px) {
+  .kpi-card {
+    height: 180px;
+    margin-bottom: 15px;
+  }
+
+  .chart-card {
+    margin-bottom: 20px;
+  }
+
+  .container {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .kpi-card {
+    height: 160px;
+  }
+
+  .kpi-value {
+    font-size: 20px;
+  }
+
+  .kpi-title {
+    font-size: 14px;
+  }
+
+  .chart-title {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 576px) {
+  .container {
+    padding: 10px;
+  }
+
+  .kpi-card {
+    padding: 15px;
+  }
+
+  .row {
+    margin-bottom: 15px;
+  }
+}
+
+/* Row for dynamic grid layout */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+  gap: 16px; /* Spacing between the KPI cards */
+  justify-content: flex-start; /* Align from the start */
+}
+
+/* Default style for all KPI cards */
+.kpi-card {
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: var(--card-shadow);
+  height: 200px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  /* min-width: 220px;  */
+  justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: default;
+  border: 1px solid var(--light-bg);
+  border-left: 4px solid #820263;
+}
+
+.row.single-kpi .kpi-card {
+  width: 100%;
+}
+
+.row.two-kpis .kpi-card {
+  width: 48%;
+}
+
+/* For three or more KPIs, the cards should fill the row, but no more than four per row */
+.row.three-kpis .kpi-card,
+.row.four-kpis .kpi-card {
+  width: 23%; /* 4 per row */
+}
+
+@media (max-width: 992px) {
+  .row.single-kpi .kpi-card {
+    width: 100%;
+  }
+
+  .row.two-kpis .kpi-card {
+    width: 48%;
+  }
+
+  .row.three-kpis .kpi-card {
+    width: 48%;
+  }
+
+  .row.four-kpis .kpi-card {
+    width: 48%;
+  }
+}
+
+/* For mobile screens, stack the KPIs */
+@media (max-width: 768px) {
+  .row.single-kpi .kpi-card {
+    width: 100%;
+  }
+
+  .row.two-kpis .kpi-card,
+  .row.three-kpis .kpi-card,
+  .row.four-kpis .kpi-card {
+    width: 100%;
+  }
+}
+
+/* Adjust the chart-container width and layout for charts */
+.chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px; /* Adjust space between charts */
+}
+
+.chart-card {
+  width: 48%; /* Ensure that two charts appear per row */
+}
+
+@media (max-width: 768px) {
+  .chart-card {
+    width: 100%; /* Make chart cards full width on smaller screens */
+  }
+}
+
+.chart-title {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* Ensure charts take full width if there is only one chart */
+.single-chart .chart-card {
+  width: 100%; /* Full width for a single chart */
+}
+
+.chart-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4%;
+}
+
+/* Two charts per row */
+.chart-card {
+  width: 48%; /* Two charts per row */
+}
+
+/* Adjust the chart-container width */
+.chart-container {
+  width: 100%;
+  height: 450px;
+}
+
+@media (max-width: 768px) {
+  .chart-card {
+    width: 100%; /* Full width for smaller screens */
+  }
+}
+
+/* Ensure that a single chart takes up the full width and centers it */
+.single-chart {
+  width: 100%;
+  display: flex;
+  justify-content: center; /* Center the chart */
+}
+
+/* Make sure the chart container has full width for a single chart */
+.single-chart .chart-card {
+  width: 100%;
+}
+
+/* For two charts, divide the row into two */
+.chart-card {
+  width: 49.5%;
+}
+
+.chart-container {
+  width: 100%;
+  height: 550px;
+}
+
+.custom-marker {
+  border: none;
+  background: none;
+}
+
+.custom-marker div {
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.custom-marker div:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(30, 77, 120, 0.15);
+}
+
+.leaflet-popup-content {
+  margin: 12px;
+  font-family: "Nunito", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.leaflet-popup-content strong {
+  color: #1e4d78;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.leaflet-container {
+  font-family: "Nunito", sans-serif;
+  border-radius: 8px;
+  overflow: hidden;
+}

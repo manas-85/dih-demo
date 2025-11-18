@@ -196,6 +196,38 @@ class AugmentAiApi {
 
     return response;
   }
+
+  /**
+   * Query Insight (M2) - Stream response with visualizations
+   * POST /m2/query
+   * @param {Object} request - The request payload
+   * @returns {Promise<Response>}
+   */
+  async queryInsight(request: {
+    message: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+    timestamp?: string;
+    description_enabled?: boolean;
+  }): Promise<Response> {
+    const baseUrl = this.getBaseUrl();
+    const response = await fetch(`${baseUrl}/m2/query`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Insight API error: ${response.status}`);
+    }
+
+    return response;
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();

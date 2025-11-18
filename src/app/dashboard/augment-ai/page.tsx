@@ -2382,8 +2382,13 @@ const Page = () => {
                                     ) : toggleOption === 'Insight' ? (
                                       <InsightModule
                                         submittedQuery={submittedQuery}
+                                        currentChatId={currentChatId}
+                                        conversationHistory={conversationHistory}
+                                        conversationContext={conversationContext}
                                         pendingQuestion={pendingHubQuestion}
                                         assistantStepsDone={assistantStepsDone}
+                                        onChatIdUpdate={setCurrentChatId}
+                                        onContextUpdate={setConversationContext}
                                         onAssistantComplete={() => console.log('Insight assistant complete')}
                                         onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                       />
