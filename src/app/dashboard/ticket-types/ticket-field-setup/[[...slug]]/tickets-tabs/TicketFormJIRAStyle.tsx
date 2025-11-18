@@ -503,11 +503,10 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
       // Prepare the request payload with previewFields and fields
       // Note: The API may accept previewFields and fields as additional properties
-      const requestPayload: UpdateTicketTypeFieldBankRequest & { previewFields?: TicketField[]; fields?: TicketField[] } = {
+      const requestPayload: UpdateTicketTypeFieldBankRequest & { previewFields?: TicketField[]; fields?: TicketField[],coreFields?: TicketField[] } = {
         optionalFields,
         customFields,
-        previewFields, // Fields that should be shown in preview (isActive: true)
-        fields: allFields, // All fields
+        coreFields: allFields.filter(x=>x.isCore==true), // All fields
       };
 
       // Call the API to update the ticket type field bank
