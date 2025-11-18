@@ -733,7 +733,7 @@ const Page = () => {
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
       // Start 10-second delay with loading bar
-      const delayDuration = 10000; // 10 seconds
+      const delayDuration = 2000; // 10 seconds
       const intervalDuration = 50; // Update every 50ms for smooth animation
       const totalSteps = delayDuration / intervalDuration;
       let currentStep = 0;
@@ -910,7 +910,7 @@ const Page = () => {
                   </Menu>
                 </>
               )}
-              {viewMode !== 'results' && bannerVisible && (
+              {/* {viewMode !== 'results' && bannerVisible && (
                 <Paper
                   sx={{
                     position: 'absolute',
@@ -960,7 +960,7 @@ const Page = () => {
                     />
                   </IconButton>
                 </Paper>
-              )}
+              )} */}
             </Stack>
           }
           showProjectInfo={false}
