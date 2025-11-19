@@ -1107,8 +1107,8 @@ const Response: React.FC<ResponseProps> = ({
       />
       )}
 
-      {/* Action Buttons - show when response is available */}
-      {displayContent && (
+      {/* Action Buttons - Commented out for now */}
+      {/* {displayContent && (
         <Stack
           direction="row"
           spacing={1.5}
@@ -1192,66 +1192,68 @@ const Response: React.FC<ResponseProps> = ({
               />
             </IconButton>
           </Tooltip>
+        </Stack>
+      )} */}
 
-          {/* Sources */}
+      {/* Sources - Commented out for now */}
+      {/* {displayContent && (
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+        >
           <Stack
             direction="row"
-            spacing={1}
-            alignItems="center"
+            spacing={-1.25}
           >
-            <Stack
-              direction="row"
-              spacing={-1.25}
-            >
-              {sources.slice(0, 4).map((source, idx) => (
-                <Avatar
-                  key={source.id}
-                  sx={{
-                    width: 20,
-                    height: 20,
-                    border: `2px solid ${theme.palette.background.paper}`,
-                    zIndex: sources.length - idx,
-                    ml: idx > 0 ? -0.75 : 0,
-                    fontSize: '10px',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : '#E0E0E0',
-                    color: theme.palette.text.secondary,
-                  }}
-                >
-                  <img
-                    src={source.image}
-                    alt="avatar"
-                    width={20}
-                    height={20}
-                  />
-                </Avatar>
-              ))}
-            </Stack>
-            <Link
-              component="button"
-              variant="body2"
-              onClick={(e) => {
-                e.preventDefault();
-                setSourcesDrawerOpen(true);
-              }}
-              sx={{
-                color: theme.palette.text.secondary,
-                fontSize: '14px',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                '&:hover': {
-                  textDecoration: 'underline',
-                  color: theme.palette.primary.main,
-                },
-              }}
-            >
-              Sources
-            </Link>
+            {sources.slice(0, 4).map((source, idx) => (
+              <Avatar
+                key={source.id}
+                sx={{
+                  width: 20,
+                  height: 20,
+                  border: `2px solid ${theme.palette.background.paper}`,
+                  zIndex: sources.length - idx,
+                  ml: idx > 0 ? -0.75 : 0,
+                  fontSize: '10px',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : '#E0E0E0',
+                  color: theme.palette.text.secondary,
+                }}
+              >
+                <img
+                  src={source.image}
+                  alt="avatar"
+                  width={20}
+                  height={20}
+                />
+              </Avatar>
+            ))}
           </Stack>
+          <Link
+            component="button"
+            variant="body2"
+            onClick={(e) => {
+              e.preventDefault();
+              setSourcesDrawerOpen(true);
+            }}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontSize: '14px',
+              textDecoration: 'none',
+              cursor: 'pointer',
+              '&:hover': {
+                textDecoration: 'underline',
+                color: theme.palette.primary.main,
+              },
+            }}
+          >
+            Sources
+          </Link>
         </Stack>
-      )}
+      )} */}
 
-      {/* Related Section - only show when response is complete */}
-      {displayContent && (
+      {/* Related Section - Commented out for now */}
+      {/* {displayContent && (
         <Box
           sx={{
             // border: '1px solid rgba(83, 83, 83, 0.34)',
@@ -1322,7 +1324,7 @@ const Response: React.FC<ResponseProps> = ({
             ))}
           </Stack>
         </Box>
-      )}
+      )} */}
 
       {/* Render visual data (charts/graphs) for Insight - after text response */}
       {moduleType === 'Insight' && visualData && (
@@ -1331,8 +1333,8 @@ const Response: React.FC<ResponseProps> = ({
         </Box>
       )}
 
-      {/* Sources Drawer */}
-      <CustomDrawer
+      {/* Sources Drawer - Commented out for now */}
+      {/* <CustomDrawer
         isOpen={sourcesDrawerOpen}
         onClose={() => setSourcesDrawerOpen(false)}
         title="Sources"
@@ -1344,7 +1346,7 @@ const Response: React.FC<ResponseProps> = ({
         content={<Source />}
         drawerWidth="40%"
         contentPadding={2}
-      />
+      /> */}
       
       {/* Blink animation style */}
       <style>
