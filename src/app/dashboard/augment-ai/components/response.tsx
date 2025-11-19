@@ -37,6 +37,8 @@ interface ResponseProps {
   onContextUpdate?: (context: any[]) => void;
   onAssistantComplete?: () => void;
   onPendingQuestionClear?: () => void;
+  onThinkingStart?: () => void; // Callback when thinking starts
+  assistantStepsExpanded?: boolean; // Control visibility of thinking section
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -58,9 +60,16 @@ const Response: React.FC<ResponseProps> = ({
   onContextUpdate,
   onAssistantComplete,
   onPendingQuestionClear,
+  onThinkingStart,
+  assistantStepsExpanded = true, // Default to expanded
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
+  const [thinkingContent, setThinkingContent] = useState<string>('');
+  const [isThinkingStreaming, setIsThinkingStreaming] = useState<boolean>(false);
+  const [thinkingComplete, setThinkingComplete] = useState<boolean>(false);
+  const [thinkingStartTime, setThinkingStartTime] = useState<number | null>(null);
+  const [thinkingTimeSeconds, setThinkingTimeSeconds] = useState<number>(0);
   const [visualData, setVisualData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const fetchControllerRef = useRef<AbortController | null>(null);
@@ -102,10 +111,13 @@ const Response: React.FC<ResponseProps> = ({
     });
   };
 
-  // Function to handle Hub API streaming with chat_id management
+  // Function to handle Hub API streaming with chat_id management (SSE format)
   const handleHubQuery = async (question: string, isFollowUp: boolean = false) => {
     try {
       setInternalFullResponse('');
+      setThinkingContent('');
+      setIsThinkingStreaming(false);
+      setThinkingComplete(false);
       setIsLoading(true);
 
       // Determine if this is a follow-up question
@@ -127,31 +139,130 @@ const Response: React.FC<ResponseProps> = ({
       });
 
       const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let accumulatedText = '';
+      const decoder = new TextDecoder('utf-8');
+      let completeResponse = '';
       let extractedChatId: string | null = null;
+      let buffer = '';
 
       if (reader) {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
-          const chunk = decoder.decode(value, { stream: true });
-          accumulatedText += chunk;
+          // Decode the chunk and add to buffer
+          buffer += decoder.decode(value, { stream: true });
           
-          // Try to extract chat_id from the response if it's a new conversation
-          if (!isActualFollowUp && !extractedChatId) {
-            const chatIdMatch = accumulatedText.match(/"chat_id":\s*"([^"]+)"/);
-            if (chatIdMatch) {
-              extractedChatId = chatIdMatch[1];
-              if (onChatIdUpdate) {
-                onChatIdUpdate(extractedChatId);
+          // Split by double newlines to get complete events
+          const events = buffer.split('\n\n');
+          
+          // Keep the last incomplete event in the buffer
+          buffer = events.pop() || '';
+          
+          // Process each complete event
+          for (const event of events) {
+            if (!event.trim()) continue;
+            
+            // Parse SSE format
+            const lines = event.split('\n');
+            let eventType = '';
+            let eventData = '';
+            
+            for (const line of lines) {
+              if (line.startsWith('event: ')) {
+                eventType = line.substring(7).trim();
+              } else if (line.startsWith('data: ')) {
+                eventData = line.substring(6).trim();
               }
-              console.log('✅ New chat_id extracted:', extractedChatId);
+            }
+            
+            // Handle different event types
+            if (eventType === 'message_start') {
+              // Message started - show thinking loading
+              setIsThinkingStreaming(true);
+              setThinkingContent('');
+              setThinkingComplete(false);
+              // Set thinking start time
+              if (!thinkingStartTime) {
+                setThinkingStartTime(Date.now());
+              }
+              // Notify parent that thinking started (stop loader)
+              if (onThinkingStart) {
+                onThinkingStart();
+              }
+            } else if (eventType === 'thinking_block_delta' && eventData) {
+              // Set thinking start time if not already set
+              if (!thinkingStartTime) {
+                setThinkingStartTime(Date.now());
+                // Notify parent that thinking started (stop loader)
+                if (onThinkingStart) {
+                  onThinkingStart();
+                }
+              }
+              // Handle thinking process
+              try {
+                const data = JSON.parse(eventData);
+                const text = data.delta?.text || '';
+                
+                if (text) {
+                  setThinkingContent(prev => {
+                    const updated = prev + text;
+                    
+                  // Check if thinking section is closing
+                  if (text.includes('</pre></div></div>')) {
+                    setIsThinkingStreaming(false);
+                    setThinkingComplete(true);
+                    // Notify parent that thinking is complete
+                    if (onAssistantComplete) {
+                      onAssistantComplete();
+                    }
+                  }
+                  
+                  return updated;
+                  });
+                }
+              } catch (error) {
+                console.error('Error parsing thinking event data:', error);
+              }
+            } else if (eventType === 'content_block_delta' && eventData) {
+              // Handle response content
+              try {
+                const data = JSON.parse(eventData);
+                const text = data.delta?.text || '';
+                
+                if (text && !text.includes('"__description__"')) {
+                  completeResponse += text;
+                  setInternalFullResponse(completeResponse);
+                  
+                  // Hide loader when first content arrives
+                  if (completeResponse && isLoading) {
+                    setIsLoading(false);
+                  }
+                }
+              } catch (error) {
+                console.error('Error parsing content event data:', error);
+              }
+            } else if (eventType === 'content_block_stop') {
+              // Content block stopped
+              setThinkingComplete(true);
+              setIsThinkingStreaming(false);
+            } else if (eventType === 'message_stop') {
+              // Message completed
+              setThinkingComplete(true);
+              setIsThinkingStreaming(false);
+            }
+            
+            // Try to extract chat_id from response if it's a new conversation
+            if (!isActualFollowUp && !extractedChatId && completeResponse) {
+              const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
+              if (chatIdMatch) {
+                extractedChatId = chatIdMatch[1];
+                if (onChatIdUpdate) {
+                  onChatIdUpdate(extractedChatId);
+                }
+                console.log('✅ New chat_id extracted:', extractedChatId);
+              }
             }
           }
-
-          setInternalFullResponse(accumulatedText);
         }
       }
 
@@ -159,7 +270,7 @@ const Response: React.FC<ResponseProps> = ({
       const updatedContext = [
         ...conversationContext,
         { role: 'user', content: question },
-        { role: 'assistant', content: accumulatedText },
+        { role: 'assistant', content: completeResponse },
       ];
       if (onContextUpdate) {
         onContextUpdate(updatedContext);
@@ -172,14 +283,18 @@ const Response: React.FC<ResponseProps> = ({
       setInternalFullResponse('Error loading response. Please try again.');
     } finally {
       setIsLoading(false);
+      setIsThinkingStreaming(false);
     }
   };
 
-  // Function to handle Insight API streaming with chat_id management
+  // Function to handle Insight API streaming with chat_id management (SSE format)
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
     try {
       setInternalFullResponse('');
+      setThinkingContent('');
       setVisualData(null);
+      setIsThinkingStreaming(false);
+      setThinkingComplete(false);
       setIsLoading(true);
 
       // Abort any ongoing fetch
@@ -231,6 +346,7 @@ const Response: React.FC<ResponseProps> = ({
       const decoder = new TextDecoder('utf-8');
       let completeResponse = '';
       let extractedChatId: string | null = null;
+      let buffer = '';
 
       if (!reader) throw new Error('No reader available');
 
@@ -243,50 +359,168 @@ const Response: React.FC<ResponseProps> = ({
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
+        // Decode the chunk and add to buffer
+        buffer += decoder.decode(value, { stream: true });
         
-        // Hide loader when first chunk arrives
-        if (chunk !== '') {
-          setIsLoading(false);
-        }
-
-        // Check for visual data in script tags (matching augment-insight exactly)
-        if (chunk.includes('<script')) {
-          try {
-            const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
-            let match;
-
-            while ((match = scriptRegex.exec(chunk)) !== null) {
-              const scriptContent = match[1].trim();
-              console.log('📊 Script content found, length:', scriptContent.length);
-              const parsedVisuals = JSON.parse(scriptContent);
-              console.log('📊 Parsed visuals:', parsedVisuals);
-              console.log('📊 KPIs count:', parsedVisuals.kpis?.length || 0);
-              console.log('📊 Charts count:', parsedVisuals.charts?.length || 0);
-              setVisualData(parsedVisuals);
-              console.log('✅ Visual data SET in state');
+        // Split by double newlines to get complete events
+        const events = buffer.split('\n\n');
+        
+        // Keep the last incomplete event in the buffer
+        buffer = events.pop() || '';
+        
+        // Process each complete event
+        for (const event of events) {
+          if (!event.trim()) continue;
+          
+          // Parse SSE format
+          const lines = event.split('\n');
+          let eventType = '';
+          let eventData = '';
+          
+          for (const line of lines) {
+            if (line.startsWith('event: ')) {
+              eventType = line.substring(7).trim();
+            } else if (line.startsWith('data: ')) {
+              eventData = line.substring(6).trim();
             }
-          } catch (error) {
-            console.error('❌ Error parsing visual data:', error);
-            console.error('Chunk that failed:', chunk.substring(0, 500));
           }
-        } else {
-          // Accumulate text response (excluding __description__ markers)
-          if (!chunk.includes('"__description__"')) {
-            completeResponse += chunk;
-            setInternalFullResponse(completeResponse);
-          }
-        }
-
-        // Try to extract chat_id from the response if it's a new conversation
-        if (!isActualFollowUp && !extractedChatId && completeResponse) {
-          const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
-          if (chatIdMatch) {
-            extractedChatId = chatIdMatch[1];
-            if (onChatIdUpdate) {
-              onChatIdUpdate(extractedChatId);
+          
+          // Handle different event types
+          if (eventType === 'message_start') {
+            // Message started - show thinking loading
+            setIsThinkingStreaming(true);
+            setThinkingContent('');
+            setThinkingComplete(false);
+            // Set thinking start time
+            if (!thinkingStartTime) {
+              setThinkingStartTime(Date.now());
             }
-            console.log('✅ New chat_id extracted:', extractedChatId);
+            // Notify parent that thinking started (stop loader)
+            if (onThinkingStart) {
+              onThinkingStart();
+            }
+          } else if (eventType === 'thinking_block_delta' && eventData) {
+            // Set thinking start time if not already set
+            if (!thinkingStartTime) {
+              setThinkingStartTime(Date.now());
+              // Notify parent that thinking started (stop loader)
+              if (onThinkingStart) {
+                onThinkingStart();
+              }
+            }
+            // Handle thinking process
+            try {
+              const data = JSON.parse(eventData);
+              const text = data.delta?.text || '';
+              
+              if (text) {
+                setThinkingContent(prev => {
+                  const updated = prev + text;
+                  
+                  // Check if thinking section is closing
+                  if (text.includes('</pre></div></div>')) {
+                    setIsThinkingStreaming(false);
+                    setThinkingComplete(true);
+                    
+                    // Validate thinking content
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = updated;
+                    const textContent = tempDiv.textContent || tempDiv.innerText || '';
+                    const cleanText = textContent.replace(/\s+/g, ' ').trim();
+                    const contentOnly = cleanText.replace('View Thinking Process', '').trim();
+                    
+                    // If thinking is empty or invalid, clear it
+                    if (!contentOnly || contentOnly.length < 5 || 
+                        contentOnly === 'Final' || 
+                        contentOnly.match(/^Final\s*$/i)) {
+                      setIsThinkingStreaming(false);
+                      setThinkingComplete(true);
+                      // Still notify parent even if thinking is empty
+                      if (onAssistantComplete) {
+                        onAssistantComplete();
+                      }
+                      return '';
+                    }
+                    // Notify parent that thinking is complete
+                    if (onAssistantComplete) {
+                      onAssistantComplete();
+                    }
+                  }
+                  
+                  return updated;
+                });
+              }
+            } catch (error) {
+              console.error('Error parsing thinking event data:', error);
+            }
+          } else if (eventType === 'content_block_delta' && eventData) {
+            // Handle response content
+            try {
+              const data = JSON.parse(eventData);
+              const text = data.delta?.text || '';
+              
+              if (text) {
+                // Check if text contains script tags for visuals
+                if (text.includes('<script')) {
+                  try {
+                    const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+                    let match;
+                    
+                    while ((match = scriptRegex.exec(text)) !== null) {
+                      const scriptContent = match[1].trim();
+                      console.log('📊 Script content found, length:', scriptContent.length);
+                      const parsedVisuals = JSON.parse(scriptContent);
+                      console.log('📊 Parsed visuals:', parsedVisuals);
+                      console.log('📊 KPIs count:', parsedVisuals.kpis?.length || 0);
+                      console.log('📊 Charts count:', parsedVisuals.charts?.length || 0);
+                      setVisualData(parsedVisuals);
+                      console.log('✅ Visual data SET in state');
+                    }
+                  } catch (error) {
+                    console.error('Error parsing visual data:', error);
+                  }
+                } else {
+                  // Accumulate text response (excluding __description__ markers)
+                  if (!text.includes('"__description__"')) {
+                    completeResponse += text;
+                    setInternalFullResponse(completeResponse);
+                    
+                    // Hide loader when first content arrives
+                    if (completeResponse && isLoading) {
+                      setIsLoading(false);
+                    }
+                  }
+                }
+              }
+            } catch (error) {
+              console.error('Error parsing content event data:', error);
+            }
+          } else if (eventType === 'content_block_stop') {
+            // Content block stopped
+            setThinkingComplete(true);
+            setIsThinkingStreaming(false);
+            if (onAssistantComplete) {
+              onAssistantComplete();
+            }
+          } else if (eventType === 'message_stop') {
+            // Message completed
+            setThinkingComplete(true);
+            setIsThinkingStreaming(false);
+            if (onAssistantComplete) {
+              onAssistantComplete();
+            }
+          }
+          
+          // Try to extract chat_id from response if it's a new conversation
+          if (!isActualFollowUp && !extractedChatId && completeResponse) {
+            const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
+            if (chatIdMatch) {
+              extractedChatId = chatIdMatch[1];
+              if (onChatIdUpdate) {
+                onChatIdUpdate(extractedChatId);
+              }
+              console.log('✅ New chat_id extracted:', extractedChatId);
+            }
           }
         }
       }
@@ -320,12 +554,36 @@ const Response: React.FC<ResponseProps> = ({
         setInternalFullResponse('Error loading response. Please try again.');
       }
       setIsLoading(false);
+      setIsThinkingStreaming(false);
     }
   };
 
-  // Handle pending question when assistant steps complete (Hub)
+  // Reset thinking state when new question starts
   useEffect(() => {
-    if (moduleType === 'Hub' && assistantStepsDone && pendingQuestion) {
+    if (pendingQuestion) {
+      setThinkingStartTime(null);
+      setThinkingTimeSeconds(0);
+      setThinkingContent('');
+      setIsThinkingStreaming(false);
+      setThinkingComplete(false);
+    }
+  }, [pendingQuestion]);
+
+  // Calculate thinking time dynamically
+  useEffect(() => {
+    if (!thinkingStartTime || thinkingComplete) return;
+
+    const interval = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - thinkingStartTime) / 1000);
+      setThinkingTimeSeconds(elapsed);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [thinkingStartTime, thinkingComplete]);
+
+  // Handle pending question - call API immediately (thinking comes from API now)
+  useEffect(() => {
+    if (moduleType === 'Hub' && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
       console.log('📤 Calling Hub API:', { 
         question: pendingQuestion, 
@@ -339,11 +597,11 @@ const Response: React.FC<ResponseProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moduleType, assistantStepsDone, pendingQuestion, currentChatId, conversationHistory.length]);
+  }, [moduleType, pendingQuestion, currentChatId, conversationHistory.length]);
 
-  // Handle pending question when assistant steps complete (Insight)
+  // Handle pending question - call API immediately (thinking comes from API now)
   useEffect(() => {
-    if (moduleType === 'Insight' && assistantStepsDone && pendingQuestion) {
+    if (moduleType === 'Insight' && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
       console.log('📊 Calling Insight API:', {
         question: pendingQuestion,
@@ -357,7 +615,7 @@ const Response: React.FC<ResponseProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moduleType, assistantStepsDone, pendingQuestion, currentChatId, conversationHistory.length]);
+  }, [moduleType, pendingQuestion, currentChatId, conversationHistory.length]);
 
   // Remove UI-side streaming - just display fullResponse directly
   useEffect(() => {
@@ -668,10 +926,10 @@ const Response: React.FC<ResponseProps> = ({
 
   const displayContent = streamedResponse || fullResponse;
 
-  // Show loading states for modules
-  if (moduleType) {
+  // Show loading states for modules (only if no thinking content yet)
+  if (moduleType && isLoading && !thinkingContent && !fullResponse) {
     // Show centered loader while waiting for first chunk (Insight style)
-    if (moduleType === 'Insight' && isLoading && !fullResponse) {
+    if (moduleType === 'Insight') {
       return (
         <Box sx={{ 
           display: 'flex', 
@@ -691,7 +949,7 @@ const Response: React.FC<ResponseProps> = ({
     }
     
     // Show loading indicator while fetching (Hub style)
-    if (moduleType === 'Hub' && isLoading && !fullResponse) {
+    if (moduleType === 'Hub') {
       return (
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
           <CircularProgress size={40} />
@@ -718,9 +976,75 @@ const Response: React.FC<ResponseProps> = ({
     );
   }
 
+  // Extract clean thinking text from HTML
+  const getCleanThinkingText = () => {
+    if (!thinkingContent) return '';
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = thinkingContent;
+    const textContent = tempDiv.textContent || tempDiv.innerText || '';
+    // Remove "View Thinking Process" and arrow symbols
+    return textContent.replace(/View Thinking Process/g, '').replace(/▶/g, '').replace(/►/g, '').trim();
+  };
+
+  const cleanThinkingText = getCleanThinkingText();
+  const hasValidThinking = cleanThinkingText.length >= 5;
+
   return (
     <Box>
-      {/* Main Content - Render HTML directly */}
+      {/* Dynamic Thinking Content - Show first (same design as assistant.tsx) - only when expanded */}
+      {moduleType && assistantStepsExpanded && (isThinkingStreaming || hasValidThinking) && (
+        <Stack
+          direction="column"
+          spacing={2}
+          sx={{ mb: 3 }}
+        >
+          {/* Dynamic "Thought for X seconds" */}
+          {thinkingTimeSeconds > 0 && (
+            <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+              Thought for {thinkingTimeSeconds} {thinkingTimeSeconds === 1 ? 'second' : 'seconds'}
+            </Typography>
+          )}
+
+          {/* "Reading Location Assets..." when thinking is streaming but no content yet */}
+          {isThinkingStreaming && !hasValidThinking && (
+            <Typography variant="body2" color="primary.main">
+              Reading Location Assets...
+            </Typography>
+          )}
+
+          {/* Thinking content - shown directly (like assistant.tsx) */}
+          {hasValidThinking && (
+            <Stack
+              sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
+              spacing={2}
+            >
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                  whiteSpace: 'pre-wrap',
+                  lineHeight: 1.7,
+                }}
+              >
+                {cleanThinkingText}
+                {isThinkingStreaming && (
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      animation: 'blink 1s infinite',
+                    }}
+                  >
+                    |
+                  </span>
+                )}
+              </Typography>
+            </Stack>
+          )}
+        </Stack>
+      )}
+
+      {/* Main Content - Render HTML directly (show as it streams, but thinking is shown first) */}
+      {displayContent && (
       <Box 
         sx={{ 
           mb: 2,
@@ -781,6 +1105,7 @@ const Response: React.FC<ResponseProps> = ({
         }}
         dangerouslySetInnerHTML={{ __html: displayContent }}
       />
+      )}
 
       {/* Action Buttons - show when response is available */}
       {displayContent && (
@@ -1020,6 +1345,16 @@ const Response: React.FC<ResponseProps> = ({
         drawerWidth="40%"
         contentPadding={2}
       />
+      
+      {/* Blink animation style */}
+      <style>
+        {`
+          @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+          }
+        `}
+      </style>
     </Box>
   );
 };

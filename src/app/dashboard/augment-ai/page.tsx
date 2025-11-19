@@ -2348,19 +2348,10 @@ const Page = () => {
                               </Box>
                             ) : (
                               <>
-                                {!assistantStepsDone ? (
-                                  // Show assistant steps directly while typing (no button)
-                                  <Box sx={{ mb: 2 }}>
-                                    <Assistant
-                                      onTypingComplete={() => {
-                                        setAssistantStepsDone(true);
-                                        setAssistantStepsExpanded(false); // Collapse by default when response starts
-                                      }}
-                                    />
-                                  </Box>
-                                ) : (
-                                  // After assistant steps are done, show button before response
+                                {/* For Hub and Insight: Thinking comes from API, no static Assistant needed */}
+                                {(toggleOption === 'Hub' || toggleOption === 'Insight') ? (
                                   <>
+                                    {/* Assistant steps with arrow - collapsible */}
                                     <Box
                                       onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
                                       sx={{
@@ -2393,103 +2384,94 @@ const Page = () => {
                                       />
                                     </Box>
                                     <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
-                                    {assistantStepsExpanded && (
-                                      <Box sx={{ mb: 2 }}>
-                                        <Assistant skipAnimation={true} />
-                                      </Box>
-                                    )}
-                                    
-                                    {/* Render appropriate module based on toggleOption */}
-                                    {toggleOption === 'Hub' ? (
-                                      <Response
-                                        moduleType="Hub"
-                                        submittedQuery={submittedQuery}
-                                        currentChatId={currentChatId}
-                                        conversationHistory={conversationHistory}
-                                        conversationContext={conversationContext}
-                                        pendingQuestion={pendingHubQuestion}
-                                        assistantStepsDone={assistantStepsDone}
-                                        onChatIdUpdate={setCurrentChatId}
-                                        onContextUpdate={setConversationContext}
-                                        onAssistantComplete={() => console.log('Hub assistant complete')}
-                                        onPendingQuestionClear={() => setPendingHubQuestion(null)}
-                                      />
-                                    ) : toggleOption === 'Insight' ? (
-                                      <Response
-                                        moduleType="Insight"
-                                        submittedQuery={submittedQuery}
-                                        currentChatId={currentChatId}
-                                        conversationHistory={conversationHistory}
-                                        conversationContext={conversationContext}
-                                        pendingQuestion={pendingHubQuestion}
-                                        assistantStepsDone={assistantStepsDone}
-                                        onChatIdUpdate={setCurrentChatId}
-                                        onContextUpdate={setConversationContext}
-                                        onAssistantComplete={() => console.log('Insight assistant complete')}
-                                        onPendingQuestionClear={() => setPendingHubQuestion(null)}
-                                      />
-                                    ) : (
-                                      <Response
-                                        fullResponse={fullResponse}
-                                        shouldStart={shouldStartStreaming}
-                                        title={submittedQuery}
-                                      />
-                                    )}
-                                    
-                                    {/* Hidden original Response for backward compatibility */}
-                                    <Box sx={{ display: 'none' }}>
                                     <Response
-                                      fullResponse={fullResponse}
-                                      shouldStart={shouldStartStreaming}
-                                      title={submittedQuery}
-                                      onRelatedClick={query => {
-                                        // Move current question to history if it exists
-                                        if (submittedQuery && fullResponse) {
-                                          const newId = `conv-${Date.now()}-${Math.random()}`;
-                                          setConversationHistory(prev => [
-                                            {
-                                              id: newId,
-                                              query: submittedQuery,
-                                              response: fullResponse,
-                                              activeTab: activeTab,
-                                              shouldStart: false,
-                                            },
-                                            ...prev,
-                                          ]);
-                                        }
-                                        // Hide history and reset streaming state
-                                        setHideHistory(true);
-                                        setShouldStartStreaming(false);
-                                        setFullResponse('');
-                                        setAssistantStepsDone(false);
+                                      moduleType={toggleOption}
+                                      submittedQuery={submittedQuery}
+                                      currentChatId={currentChatId}
+                                      conversationHistory={conversationHistory}
+                                      conversationContext={conversationContext}
+                                      pendingQuestion={pendingHubQuestion}
+                                      assistantStepsDone={assistantStepsDone}
+                                      assistantStepsExpanded={assistantStepsExpanded}
+                                      onChatIdUpdate={setCurrentChatId}
+                                      onContextUpdate={setConversationContext}
+                                      onThinkingStart={() => {
+                                        // Stop loader immediately when thinking starts
+                                        setAssistantStepsDelayComplete(true);
+                                        setLoadingProgress(100);
+                                        // Auto-expand when thinking starts
                                         setAssistantStepsExpanded(true);
-                                        setAssistantStepsDelayComplete(false);
-                                        setLoadingProgress(0);
-                                        setQuestionExpanded(false);
-                                        // Reset state first, then set new question
-                                        setTimeout(() => {
-                                          setSubmittedQuery(query);
-                                  // Store question for API call after assistant steps
-                                  setPendingHubQuestion(query);
-                                          setActiveTab('response');
-                                          // Scroll to top
-                                          setTimeout(() => {
-                                            const scrollElement = getScrollableElement();
-                                            if (scrollElement) {
-                                              scrollElement.scrollTo({
-                                                top: 0,
-                                                behavior: 'smooth',
-                                              });
-                                            }
-                                          }, 50);
-                                        }, 50);
                                       }}
-                                      onStreamingComplete={() => {
-                                        // Show history when streaming completes
-                                        setHideHistory(false);
+                                      onAssistantComplete={() => {
+                                        setAssistantStepsDone(true);
+                                        // Auto-collapse when thinking completes
+                                        setAssistantStepsExpanded(false);
+                                        console.log(`${toggleOption} assistant complete`);
                                       }}
+                                      onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                     />
-                                    </Box>
+                                  </>
+                                ) : (
+                                  <>
+                                    {/* For other modules: Keep static Assistant */}
+                                    {!assistantStepsDone ? (
+                                      // Show assistant steps directly while typing (no button)
+                                      <Box sx={{ mb: 2 }}>
+                                        <Assistant
+                                          onTypingComplete={() => {
+                                            setAssistantStepsDone(true);
+                                            setAssistantStepsExpanded(false); // Collapse by default when response starts
+                                          }}
+                                        />
+                                      </Box>
+                                    ) : (
+                                      // After assistant steps are done, show button before response
+                                      <>
+                                        <Box
+                                          onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                          sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            cursor: 'pointer',
+                                            my: 1,
+                                            '&:hover': {
+                                              opacity: 0.8,
+                                            },
+                                          }}
+                                        >
+                                          <Typography
+                                            variant='body1'
+                                            sx={{
+                                              fontWeight: 500,
+                                              color: theme.palette.text.secondary,
+                                              mr: 1,
+                                            }}
+                                          >
+                                            Assistant steps
+                                          </Typography>
+                                          <FontAwesomeIcon
+                                            icon={faChevronDown}
+                                            style={{
+                                              fontSize: '14px',
+                                              transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                                              transition: 'transform 0.2s ease',
+                                            }}
+                                          />
+                                        </Box>
+                                        <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                                        {assistantStepsExpanded && (
+                                          <Box sx={{ mb: 2 }}>
+                                            <Assistant skipAnimation={true} />
+                                          </Box>
+                                        )}
+                                        
+                                        <Response
+                                          fullResponse={fullResponse}
+                                          shouldStart={shouldStartStreaming}
+                                          title={submittedQuery}
+                                        />
+                                      </>
+                                    )}
                                   </>
                                 )}
                               </>
