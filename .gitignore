@@ -52,3 +52,4 @@ next-env.d.ts
 Thumbs.db
 pnpm-lock.yaml
 /.claude
+.claude/settings.local.json
