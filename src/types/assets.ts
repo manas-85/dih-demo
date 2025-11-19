@@ -69,6 +69,13 @@ export interface MediaFile {
   mediaType: string;
   fileSize: number;
   objectName?: string;
+
+  objectPath?: string;
+  extension?: string;
+  version?: number;
+  fileSizeBytes?: number;
+  contentType?: string;
+  uploadedAt?: Date;
 }
 
 export interface FieldResponse {
