@@ -231,6 +231,19 @@ export class AssetGridItem {
   createdBy: string | null;
   updatedBy: string | null;
   createdByUserId: string | null;
+  thumbnailUrl: string | null;
+  firstImageObjectName: string | null;
+
+  // Additional properties for compatibility with local AssetType interface
+  location?: string | null;
+  serialized?: string | null;
+  status?: string | null;
+  category?: string | null;
+  manufacturer?: string | null;
+  inTransit?: string | null;
+  creationSource?: string | null;
+  verificationStatus?: string | null;
+  serialNo?: string | null;
 }
 
 /**
@@ -242,4 +255,65 @@ export class GetAssetsGridResponse {
   page: number;
   pageSize: number;
   totalPages: number;
+}
+
+/**
+ * Filter operator for grid columns
+ */
+export interface FilterOperator {
+  value: string;
+  label: string;
+  requiresValue: boolean;
+  multiValue: boolean;
+}
+
+/**
+ * Filter option for grid columns
+ */
+export interface FilterOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * Grid column configuration
+ */
+export interface GridColumnConfig {
+  field: string;
+  headerName: string;
+  dataType: string;
+  filterable: boolean;
+  sortable: boolean;
+  filterOperators: FilterOperator[];
+  filterOptions: FilterOption[];
+  filterField: string;
+  optionsSource: string;
+  supportsSearch: boolean;
+  searchEndpoint: string;
+}
+
+/**
+ * Response for grid filter options
+ */
+export interface GetGridFilterOptionsResponse {
+  columns: GridColumnConfig[];
+  timestamp: string;
+}
+
+/**
+ * Filter value option
+ */
+export interface FilterValue {
+  value: string;
+  label: string;
+}
+
+/**
+ * Response for filter values for a specific field
+ */
+export interface GetFilterValuesResponse {
+  field: string;
+  values: FilterValue[];
+  totalCount: number;
+  hasMore: boolean;
 }
