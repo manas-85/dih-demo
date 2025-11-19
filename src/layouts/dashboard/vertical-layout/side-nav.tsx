@@ -518,7 +518,7 @@ export const SideNav: FC<SideNavProps> = props => {
                               '& .MuiListItem-root': { p: '4px' },
                               '& .MuiListItem-root a': {
                                 color: 'var(--nav-section-title-color)',
-                                fontSize: '13px',
+                                fontSize: '14px',
                                 textDecoration: 'none',
                                 fontWeight: '500',
                               },
@@ -537,7 +537,7 @@ export const SideNav: FC<SideNavProps> = props => {
                             sx={{
                               a: {
                                 color: '#6C737F',
-                                fontSize: '13px',
+                                fontSize: '14px',
                                 textDecoration: 'none',
                                 fontWeight: '500',
                                 padding: '0 4px',
@@ -556,7 +556,7 @@ export const SideNav: FC<SideNavProps> = props => {
                             '& .MuiListItem-root': { p: '4px' },
                             '& .MuiListItem-root a': {
                               color: 'var(--nav-section-title-color)',
-                              fontSize: '13px',
+                              fontSize: '14px',
                               textDecoration: 'none',
                               fontWeight: '500',
                             },

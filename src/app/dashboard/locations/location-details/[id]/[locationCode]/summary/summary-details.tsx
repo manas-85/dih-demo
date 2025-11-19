@@ -476,7 +476,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
         <CardContent sx={{ padding: 2, paddingBottom: '16px !important' }}>
           <Grid container columnSpacing={4} rowSpacing={0}>
             <Grid xs={12} md={2} item>
-              <Stack width='100%' height='100%' justifyContent='center' borderRadius='20px' overflow='hidden'>
+              <Stack width='100%' height='100%' maxHeight='224px' justifyContent='center' borderRadius='20px' overflow='hidden'>
                 {loading ? (
                   <Skeleton
                     animation='wave'
@@ -570,7 +570,7 @@ export const SummaryDetails: FC<SummaryDetailsProps> = ({ locationSummary, loadi
                   </Stack>
                 </Stack>
                 <Divider />
-                <Stack height='100%' direction='row' spacing={4} alignItems='flex-start' justifyContent='flex-start' sx={{ mt: 4 }}>
+                <Stack height='100%' direction='row' spacing={4} alignItems='flex-end' justifyContent='space-between'>
                   {/* Location Type - Keep as static since it's not in optionalFields */}
                   <Stack gap={0.5}>
                     {loading ? (

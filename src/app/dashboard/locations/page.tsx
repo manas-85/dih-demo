@@ -2361,7 +2361,7 @@ const Page = () => {
             sx={{
               overflow: 'hidden',
               position: 'relative',
-              height: 'calc(100vh - 188px)',
+              height: 'calc(100vh - 192px)',
               mt: 1,
             }}
           >
