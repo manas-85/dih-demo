@@ -74,9 +74,9 @@ const CustomChecklistButton: React.FC<CustomChecklistButtonProps> = ({
           setOpenMenu(false);
         }}
       >
-        {menuItems.map(item => (
+        {menuItems.map((item, index) => (
           <MenuItem
-            key={item.title}
+            key={item.value || item.title || index}
             onClick={() => {
               item.onClick();
               //setOpenMenu(false);
