@@ -444,18 +444,19 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
   // Function to update ticket type field bank
   const updateTicketTypeFieldBank = async (optionalFields: TicketField[], customFields: TicketField[]) => {
     try {
-      
+
       // Prepare the request payload
       // Note: customFields includes all fields, including deleted ones with isDeleted: true
       // This ensures soft deletion is properly handled on the backend
       const requestPayload = {
+        coreFields: coreFieldsData, // Include core fields as required by the API
         optionalFields,
         customFields, // Includes all fields (active and deleted with isDeleted: true)
       };
 
       // Call the API to update the ticket type field bank
       const response = await ticketTypesApi.updateTicketTypeFieldBank(ticketTypeId, requestPayload);
-      
+
       return { success: true, response };
     } catch (error) {
       console.error('Failed to update ticket type field bank:', error);

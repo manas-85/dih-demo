@@ -361,7 +361,7 @@ export const createComponents = (): Components => {
                     marginRight: '4px',
                   },
                   '& .MuiFormControlLabel-label': {
-                    fontSize: '14px',
+                    fontSize: '16px',
                     lineHeight: 1,
                   },
                 },
@@ -374,9 +374,9 @@ export const createComponents = (): Components => {
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          fontSize: '14px',
+          fontSize: '16px',
           '& .MuiTypography-body2': {
-            fontSize: '14px',
+            fontSize: '16px',
             fontWeight: 400,
           },
           '& .MuiTypography-caption': {
