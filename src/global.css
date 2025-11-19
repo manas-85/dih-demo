@@ -41,6 +41,20 @@
   z-index: 1350;
 }
 
+.lightGallery-Wrapper .lg-sub-html {
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+}
+.lightGallery-Wrapper .lg-sub-html h4 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+}
+.lightGallery-Wrapper .lg-sub-html p {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+}
+
 .editableDrawerAutocomplete.MuiAutocomplete-root .MuiFilledInput-root {
   padding-top: 6px;
   border-width: 0;
@@ -428,7 +442,7 @@
   padding-bottom: 6px;
   margin-bottom: 4px;
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
   min-height: 36px;
 }
@@ -477,7 +491,7 @@
   .MuiFormControlLabel-root
   .MuiTypography-root {
   line-height: 1;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .MuiDataGrid-panel .MuiPaper-root .MuiDataGrid-columnsManagement .MuiFormControlLabel-root {
@@ -488,7 +502,7 @@
   padding-top: 6px;
   padding-bottom: 6px;
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
   min-height: 36px;
   width: 100%;
@@ -514,7 +528,7 @@
   .MuiFormControlLabel-root
   .MuiTypography-root {
   line-height: 1;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .MuiDataGrid-panel

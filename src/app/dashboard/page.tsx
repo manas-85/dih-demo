@@ -127,7 +127,7 @@ const Page = () => {
           backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
           position: 'sticky',
           paddingTop: '0px',
-          top: enableNotification ? '118px' : '58px',
+          top: enableNotification ? '118px' : '56px',
           zIndex: (theme) => theme.zIndex.appBar,
         }}
       >

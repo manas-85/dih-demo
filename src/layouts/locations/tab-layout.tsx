@@ -83,7 +83,7 @@ export const TabLayout: FC<TabLayoutProps> = props => {
           backdropFilter: 'blur(6px)',
           backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
           position: 'sticky',
-          top: '58px',
+          top: '56px',
           zIndex: theme => theme.zIndex.appBar,
         })}
       >

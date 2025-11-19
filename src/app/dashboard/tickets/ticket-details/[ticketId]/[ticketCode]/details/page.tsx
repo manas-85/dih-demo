@@ -2483,7 +2483,7 @@ const Page = () => {
         <Grid container spacing={2}>
           <Grid lg={12} md={12} xl={12} sm={12}>
             <Card>
-              <div style={{ height: 'calc(100vh - 184px)' }}>
+              <div style={{ height: 'calc(100vh - 186px)' }}>
                 {isMilestoneView && (
                   <StyledDataGrid
                     treeData
