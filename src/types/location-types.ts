@@ -944,3 +944,10 @@ export interface PublishDraftResponse {
   error?: string;
   status?: number;
 }
+
+
+export class LocationLiteResponse {
+  locationId?: string;
+  name?:       string;
+  address?:    string;
+}

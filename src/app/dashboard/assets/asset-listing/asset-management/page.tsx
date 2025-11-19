@@ -94,11 +94,7 @@ import {
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import {
   CustomNoResultOverlay,
   CustomNoRowsOverlay,
@@ -206,7 +202,7 @@ type AppliedFilters = {
 const normalizeCategoryName: any = (categoryName: string) => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
-    .replace(/^./, (str) => str.toLowerCase()); // Make the first character lowercase
+    .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
 };
 
 // ==========================================
@@ -363,8 +359,7 @@ const Page = () => {
   const [newManufacturerName, setNewManufacturerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState(''); // State for phone number
 
-  const [isMoveRequestSuccessDialogOpen, setMoveRequestSuccessDialogOpen] =
-    useState<boolean>(false);
+  const [isMoveRequestSuccessDialogOpen, setMoveRequestSuccessDialogOpen] = useState<boolean>(false);
   const [isMoveRequestCancelDialogOpen, setMoveRequestCancelDialogOpen] = useState<boolean>(false);
 
   const [selectedMoveRequestForm, setSelectedMoveRequestForm] = useState<string[]>([]);
@@ -391,8 +386,7 @@ const Page = () => {
   const isNo = serializedValue === 'No';
   const maxLength = 500;
   const isAddButtonDisabled = !newManufacturerName.trim() || !phoneNumber.trim();
-  const isLogisticsProviderAddButtonDisabled =
-    !newLogisticsProviderName.trim() || !phoneNumberLogisticsProvider.trim();
+  const isLogisticsProviderAddButtonDisabled = !newLogisticsProviderName.trim() || !phoneNumberLogisticsProvider.trim();
   const [touchedFields, setTouchedFields] = useState({
     name: false,
     phoneNumber: false,
@@ -439,11 +433,7 @@ const Page = () => {
     }
   };
 
-  const getDrawerCloseWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 210;
     } else if (laptopSize && !laptopSmallSize) {
@@ -460,7 +450,7 @@ const Page = () => {
 
   // This function updates the specific date filter in the state
   const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue((prevValues) => ({
+    setSelectedDropdownValue(prevValues => ({
       ...prevValues,
       [categoryName]: newValue, // Update the selectedValue for the specific category
     }));
@@ -697,7 +687,7 @@ const Page = () => {
       }
 
       if (appliedFilters?.status?.length > 0) {
-        matches = matches && appliedFilters.status.some((status) => row.status === status);
+        matches = matches && appliedFilters.status.some(status => row.status === status);
       }
 
       // if (appliedFilters?.verificationStatus?.length > 0) {
@@ -706,19 +696,17 @@ const Page = () => {
       // }
 
       if (appliedFilters?.category?.length > 0) {
-        matches = matches && appliedFilters.category.some((category) => row.category === category);
+        matches = matches && appliedFilters.category.some(category => row.category === category);
       }
 
       if (appliedFilters?.manufacturer?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.manufacturer.some((manufacturer) => row.manufacturer === manufacturer);
+        matches = matches && appliedFilters.manufacturer.some(manufacturer => row.manufacturer === manufacturer);
       }
 
       if (appliedFilters?.inTransit?.length > 0) {
         matches =
           matches &&
-          appliedFilters.inTransit.some((inTransit) => {
+          appliedFilters.inTransit.some(inTransit => {
             if (inTransit === 'No') {
               return row.inTransit === 'No'; // Match 'No' when 'No' is selected
             } else if (inTransit === 'Yes') {
@@ -729,12 +717,11 @@ const Page = () => {
       }
 
       if (appliedFilters?.creationSource?.length > 0) {
-        matches =
-          matches && appliedFilters.creationSource.some((source) => row.creationSource === source);
+        matches = matches && appliedFilters.creationSource.some(source => row.creationSource === source);
       }
 
       if (appliedFilters?.location?.length > 0) {
-        matches = matches && appliedFilters.location.some((location) => row.location === location);
+        matches = matches && appliedFilters.location.some(location => row.location === location);
       }
 
       return matches;
@@ -777,7 +764,7 @@ const Page = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -853,7 +840,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -934,18 +921,8 @@ const Page = () => {
       disableExport: true, // Exclude from export
       renderCell: (params) =>
         params.row.inTransit !== 'No' ? (
-          <Tooltip
-            title={'In Transit'}
-            placement="bottom"
-            arrow
-          >
-            <Box
-              display="flex"
-              alignItems="center"
-              gap={1}
-              mt={3}
-              sx={{ cursor: 'pointer' }}
-            >
+          <Tooltip title={'In Transit'} placement='bottom' arrow>
+            <Box display='flex' alignItems='center' gap={1} mt={3} sx={{ cursor: 'pointer' }}>
               <Box
                 sx={{
                   width: 8,
@@ -984,25 +961,19 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={60}
-              height={30}
-            />
+            <Skeleton animation='wave' variant='rounded' width={60} height={30} />
           ) : (
             <Box
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
+              display='flex'
+              alignItems='center'
+              justifyContent='center'
               /* sx={{
                 padding: '10px',
               }} */
             >
               <Stack
                 sx={{
-                  backgroundColor: (theme) =>
-                    theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                  backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                   padding: '5px',
                   borderRadius: '5px',
                   width: '45px',
@@ -1049,16 +1020,9 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Part Name
             </Typography>
           )}
@@ -1067,11 +1031,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Box
               sx={{
@@ -1106,16 +1066,12 @@ const Page = () => {
               >
                 {params.value}
               </Link>
-              <Tooltip
-                title={params.row.description}
-                placement="right"
-              >
+              <Tooltip title={params.row.description} placement='right'>
                 <SvgIcon
-                  className="descriptionIcon"
+                  className='descriptionIcon'
                   sx={{
                     fontSize: 14,
-                    color: (theme) =>
-                      theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900',
+                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
                     ml: '4px',
                   }}
                 >
@@ -1137,34 +1093,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Part No.
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'location',
@@ -1176,34 +1113,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Location
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'serialNo',
@@ -1215,34 +1133,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Serial No.
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'category',
@@ -1254,34 +1153,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Category
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'manufacturer',
@@ -1293,34 +1173,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Manufacturer
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'serialized',
@@ -1332,34 +1193,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Serialized
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'assetId',
@@ -1371,34 +1213,15 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Asset ID
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'quantity',
@@ -1410,16 +1233,9 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Quantity
             </Typography>
           )}
@@ -1449,11 +1265,7 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography
               variant="subtitle2"
@@ -1488,11 +1300,7 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography
               variant="subtitle2"
@@ -1538,11 +1346,7 @@ const Page = () => {
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography
               variant="subtitle2"
@@ -1553,19 +1357,7 @@ const Page = () => {
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
@@ -1585,25 +1377,17 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              height={30}
-              width={30}
-            />
+            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
               disabled={mainGridSelectedRows.length > 1}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -1613,7 +1397,7 @@ const Page = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
 
       if (category) {
@@ -1643,9 +1427,7 @@ const Page = () => {
   const [singleLocationSelected, setSingleLocationSelected] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
 
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
@@ -1653,7 +1435,7 @@ const Page = () => {
     setCreateDrawer(true);
   };
 
-  const createDrawerCloseByMistake = () => {
+  const createDrawerClose = () => {
     setCancelDialogOpen(true);
   };
 
@@ -1673,9 +1455,7 @@ const Page = () => {
             return generateAvatarInitials(item); // Recursively call generateAvatarInitials
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts
-              .map((part: any) => (part.trim() ? part[0].toUpperCase() : ''))
-              .join('');
+            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
@@ -1693,13 +1473,13 @@ const Page = () => {
     // Ensure files is an array
     const files = Array.from(event.target.files || []);
     // Create enhanced files with paths
-    const filesWithPaths: FileWithPath[] = files.map((file) => {
+    const filesWithPaths: FileWithPath[] = files.map(file => {
       const enhancedFile = file as FileWithPath;
       // Create a fake path using filename - you can modify this format
       enhancedFile.path = `${file.name}`;
       return enhancedFile;
     });
-    setPartNameFiles((prevFiles) => [...prevFiles, ...filesWithPaths]);
+    setPartNameFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
   }, []);
 
   const handlePartNumberFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -1707,53 +1487,47 @@ const Page = () => {
     const files = Array.from(event.target.files || []);
 
     // Create enhanced files with paths
-    const filesWithPaths = files.map((file) => {
+    const filesWithPaths = files.map(file => {
       // Create a new object that combines File properties with our custom path
       return Object.assign(file, {
         path: file.name, // or whatever path format you want
       }) as FileWithPath;
     });
 
-    setPartNumberFiles((prevFiles) => [...prevFiles, ...filesWithPaths]);
+    setPartNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
   }, []);
 
   const handleSerialNumberFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     // Ensure files is an array
     const files = Array.from(event.target.files || []);
     // Create enhanced files with paths
-    const filesWithPaths: FileWithPath[] = files.map((file) => {
+    const filesWithPaths: FileWithPath[] = files.map(file => {
       const enhancedFile = file as FileWithPath;
       // Create a fake path using filename - you can modify this format
       enhancedFile.path = `${file.name}`;
       return enhancedFile;
     });
-    setSerialNumberFiles((prevFiles) => [...prevFiles, ...filesWithPaths]);
+    setSerialNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
   }, []);
 
   const handlePartNumberFileRemove = useCallback((file: FileWithPath): void => {
-    setPartNumberFiles((prevFiles) =>
-      prevFiles.filter((_file) => (_file as FileWithPath).path !== file.path)
-    );
+    setPartNumberFiles(prevFiles => prevFiles.filter(_file => (_file as FileWithPath).path !== file.path));
   }, []);
 
   const handlePartNameFileRemove = useCallback((file: File): void => {
-    setPartNameFiles((prevFiles) =>
-      prevFiles.filter((_file) => (_file as FileWithPath).path !== file.path)
-    );
+    setPartNameFiles(prevFiles => prevFiles.filter(_file => (_file as FileWithPath).path !== file.path));
   }, []);
 
   const handleSerialNumberFileRemove = useCallback((file: File): void => {
-    setSerialNumberFiles((prevFiles) =>
-      prevFiles.filter((_file) => (_file as FileWithPath).path !== file.path)
-    );
+    setSerialNumberFiles(prevFiles => prevFiles.filter(_file => (_file as FileWithPath).path !== file.path));
   }, []);
 
   const handleFilesDrop = useCallback((newFiles: File[]): void => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    setFiles(prevFiles => [...prevFiles, ...newFiles]);
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
-    setFiles((prevFiles) => prevFiles.filter((_file) => _file.path !== file.path));
+    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
@@ -1811,9 +1585,7 @@ const Page = () => {
   const [clearSelectionWarning, setClearSelectionWarning] = React.useState<boolean>(false);
   const [showAllRows, setShowAllRows] = React.useState(true);
   const [locationRowsAssign, setLocationRowsAssign] = React.useState(locationRows);
-  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(
-    `Select all ${locationRows.length} rows`
-  );
+  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${locationRows.length} rows`);
   const [editedCells, setEditedCells] = React.useState<EditedCells>({});
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [selectedLocations, setSelectedLocations] = useState(false);
@@ -1930,8 +1702,8 @@ const Page = () => {
   };
 
   const allRowSelectionButtonClick = () => {
-    setSelectedRows(locationRows.map((row) => row.id));
-    setSelectedLocationRows(locationRows.map((row) => row.locationId));
+    setSelectedRows(locationRows.map(row => row.id));
+    setSelectedLocationRows(locationRows.map(row => row.locationId));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
   };
@@ -1950,26 +1722,18 @@ const Page = () => {
     setClearAllRowSelection(false);
   };
   const renderOption = ({ key, ...props }: any, option: any) => (
-    <li
-      key={key}
-      {...props}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-      >
+    <li key={key} {...props}>
+      <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
           sx={{
             width: 24,
             height: 24,
-            backgroundColor:
-              avatarBackgroundColors.find((color) => color.id === option.id)?.color || '#FFFFFF',
+            backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
           }}
         >
           {generateAvatarInitials(option.name)}
         </Avatar>
-        <Typography variant="body2">{option.name}</Typography>
+        <Typography variant='body2'>{option.name}</Typography>
       </Stack>
     </li>
   );
@@ -1979,26 +1743,18 @@ const Page = () => {
     const intoNum: any = Number(lastChar);
 
     return (
-      <li
-        key={key}
-        {...props}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1}
-        >
+      <li key={key} {...props}>
+        <Stack direction='row' alignItems='center' spacing={1}>
           <Avatar
             sx={{
               width: 24,
               height: 24,
-              backgroundColor:
-                avatarBackgroundColors.find((color) => color.id === intoNum)?.color || '#FFFFFF',
+              backgroundColor: avatarBackgroundColors.find(color => color.id === intoNum)?.color || '#FFFFFF',
             }}
           >
             {generateAvatarInitials(key)}
           </Avatar>
-          <Typography variant="body2">{key}</Typography>
+          <Typography variant='body2'>{key}</Typography>
         </Stack>
       </li>
     );
@@ -2016,7 +1772,7 @@ const Page = () => {
 
       row[field] = updatedValue;
       console.log('row', row);
-      const updatedRowAssign = locationRowsAssign.map((item) => {
+      const updatedRowAssign = locationRowsAssign.map(item => {
         if (item.id === id) {
           return row; // Replace the object with the updated row where id matches
         } else {
@@ -2032,7 +1788,7 @@ const Page = () => {
         value: newValue ? newValue.map((item: any) => item) : '',
       });
 
-      setEditedCells((prev) => ({
+      setEditedCells(prev => ({
         ...prev,
         [id as string]: {
           ...prev[id as string],
@@ -2065,31 +1821,23 @@ const Page = () => {
     return (
       <>
         <Autocomplete
-          className="editableDrawerAutocomplete"
+          className='editableDrawerAutocomplete'
           multiple
           value={Array.isArray(value) ? value.map((item: any) => item) : []}
           onChange={handleValueChange}
           sx={{ width: '100%' }}
           options={flattenedOptions}
-          getOptionLabel={(option) => option}
+          getOptionLabel={option => option}
           isOptionEqualToValue={(option, value) => option === value}
-          renderOption={(option) => renderOptionForAutoComplete(option, id)}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              variant="standard"
-            />
-          )}
+          renderOption={option => renderOptionForAutoComplete(option, id)}
+          renderInput={params => <TextField {...params} variant='standard' />}
           renderTags={(value, getTagProps) => (
-            <div
-              style={{ display: 'flex', alignItems: 'center' }}
-              className="avatarContainer"
-            >
+            <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
               {selectedValues[field].length > 1 ? (
                 <Stack
-                  direction="row"
+                  direction='row'
                   gap={0.5}
-                  alignItems="center"
+                  alignItems='center'
                   sx={{
                     '& .MuiAvatar-circular.MuiAvatar-colorDefault': {
                       width: 24,
@@ -2106,9 +1854,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor:
-                            avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                            '#F9EBB2',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -2117,11 +1863,7 @@ const Page = () => {
                   </AvatarGroup>
                 </Stack>
               ) : (
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  gap={1}
-                >
+                <Stack direction='row' alignItems='center' gap={1}>
                   {selectedValues[field].map((item: any, index: number) => (
                     <>
                       <Avatar
@@ -2130,9 +1872,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor:
-                            avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                            '#F9EBB2',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -2149,7 +1889,7 @@ const Page = () => {
     );
   }
 
-  const renderEditInputCell: GridColDef['renderCell'] = (params) => {
+  const renderEditInputCell: GridColDef['renderCell'] = params => {
     return <CustomEditComponent {...params} />;
   };
 
@@ -2291,35 +2031,24 @@ const Page = () => {
           <>
             <TableRow>
               <TableCell>
-                Part No. <sup className="required-asterisk">*</sup>
+                Part No. <sup className='required-asterisk'>*</sup>
               </TableCell>
               <TableCell>
-                <Box
-                  display="flex"
-                  alignItems="center"
-                >
+                <Box display='flex' alignItems='center'>
                   <Autocomplete
                     options={partList.map((type) => type.name)}
                     className="no-label-autocomplete-field"
                     onChange={handlePartChange}
                     sx={{ flexGrow: 1 }}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        placeholder="Part No."
-                      />
-                    )}
+                    renderInput={params => <TextField {...params} placeholder='Part No.' />}
                   />
                   {/* Attachment Icon Button */}
-                  <IconButton
-                    onClick={handlePartNumberFileClick}
-                    sx={{ ml: 1 }}
-                  >
+                  <IconButton onClick={handlePartNumberFileClick} sx={{ ml: 1 }}>
                     <FontAwesomeIcon icon={faFileImage} />
                   </IconButton>
                   {/* Hidden file input */}
                   <input
-                    type="file"
+                    type='file'
                     ref={partNumberfileInputRef}
                     // style={{ display: 'none'}}
                     style={{
@@ -2331,17 +2060,14 @@ const Page = () => {
                       opacity: 0, // Completely transparent
                       cursor: 'pointer', // Match the cursor style
                     }}
-                    accept="image/*, .pdf, .docx, .xls, .csv, .png, .jpg"
+                    accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
                     onChange={handlePartNumberFilesDrop}
                     // multiple
                   />
                 </Box>
                 {partNumberFiles.length > 0 && (
                   <>
-                    <Box
-                      sx={{ mt: 1 }}
-                      display="flex"
-                    >
+                    <Box sx={{ mt: 1 }} display='flex'>
                       <List
                         sx={{
                           display: 'flex',
@@ -2351,7 +2077,7 @@ const Page = () => {
                           padding: 0,
                         }}
                       >
-                        {partNumberFiles.map((file) => {
+                        {partNumberFiles.map(file => {
                           const extension = file.name.split('.').pop();
                           const fileURL = URL.createObjectURL(file);
 
@@ -2365,10 +2091,7 @@ const Page = () => {
                                 // height: '75px',
                               }}
                             >
-                              {extension !== 'jpg' &&
-                              extension !== 'png' &&
-                              extension !== 'gif' &&
-                              extension !== 'svg' ? (
+                              {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
                                 <Box sx={{ p: 1 }}>
                                   <FileIcon extension={extension} />
                                 </Box>
@@ -2385,7 +2108,7 @@ const Page = () => {
                                     }}
                                   />
                                   <IconButton
-                                    size="small"
+                                    size='small'
                                     onClick={() => handlePartNumberFileRemove?.(file)}
                                     sx={{
                                       position: 'absolute',
@@ -2400,7 +2123,7 @@ const Page = () => {
                                       },
                                     }}
                                   >
-                                    <SvgIcon fontSize="small">
+                                    <SvgIcon fontSize='small'>
                                       <XIcon />
                                     </SvgIcon>
                                   </IconButton>
@@ -2417,34 +2140,23 @@ const Page = () => {
             </TableRow>
             <TableRow>
               <TableCell>
-                Part Name <sup className="required-asterisk">*</sup>
+                Part Name <sup className='required-asterisk'>*</sup>
               </TableCell>
               <TableCell>
-                <Box
-                  display="flex"
-                  alignItems="center"
-                >
+                <Box display='flex' alignItems='center'>
                   <Autocomplete
                     options={partNameList.map((type) => type.name)}
                     className="no-label-autocomplete-field"
                     onChange={handlePartNameChange}
                     sx={{ flexGrow: 1 }}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        placeholder="Part Name"
-                      />
-                    )}
+                    renderInput={params => <TextField {...params} placeholder='Part Name' />}
                   />
-                  <IconButton
-                    onClick={handlePartNameFileClick}
-                    sx={{ ml: 1 }}
-                  >
+                  <IconButton onClick={handlePartNameFileClick} sx={{ ml: 1 }}>
                     <FontAwesomeIcon icon={faFileImage} />
                   </IconButton>
                   {/* Hidden file input */}
                   <input
-                    type="file"
+                    type='file'
                     ref={partNamefileInputRef}
                     style={{
                       position: 'absolute',
@@ -2453,17 +2165,14 @@ const Page = () => {
                       opacity: 0, // Completely transparent
                       cursor: 'pointer',
                     }}
-                    accept="image/*, .pdf, .docx, .xls, .csv, .png, .jpg"
+                    accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
                     onChange={handlePartNameFilesDrop}
                     // multiple
                   />
                 </Box>
                 {partNameFiles.length > 0 && (
                   <>
-                    <Box
-                      sx={{ mt: 1 }}
-                      display="flex"
-                    >
+                    <Box sx={{ mt: 1 }} display='flex'>
                       <List
                         sx={{
                           display: 'flex',
@@ -2473,7 +2182,7 @@ const Page = () => {
                           padding: 0,
                         }}
                       >
-                        {partNameFiles.map((file) => {
+                        {partNameFiles.map(file => {
                           const extension = file.name.split('.').pop();
                           const fileURL = URL.createObjectURL(file);
 
@@ -2487,10 +2196,7 @@ const Page = () => {
                                 // height: '75px',
                               }}
                             >
-                              {extension !== 'jpg' &&
-                              extension !== 'png' &&
-                              extension !== 'gif' &&
-                              extension !== 'svg' ? (
+                              {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
                                 <Box sx={{ p: 1 }}>
                                   <FileIcon extension={extension} />
                                 </Box>
@@ -2507,7 +2213,7 @@ const Page = () => {
                                     }}
                                   />
                                   <IconButton
-                                    size="small"
+                                    size='small'
                                     onClick={() => handlePartNameFileRemove?.(file)}
                                     sx={{
                                       position: 'absolute',
@@ -2522,7 +2228,7 @@ const Page = () => {
                                       },
                                     }}
                                   >
-                                    <SvgIcon fontSize="small">
+                                    <SvgIcon fontSize='small'>
                                       <XIcon />
                                     </SvgIcon>
                                   </IconButton>
@@ -2539,7 +2245,7 @@ const Page = () => {
             </TableRow>
             <TableRow>
               <TableCell>
-                Serialized <sup className="required-asterisk">*</sup>
+                Serialized <sup className='required-asterisk'>*</sup>
               </TableCell>
               <TableCell>
                 <Autocomplete
@@ -2547,27 +2253,22 @@ const Page = () => {
                   className="no-label-autocomplete-field"
                   onChange={handleSerializedChange} // Update state on selection change
                   value={serializedValue}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Serialized"
-                    />
-                  )}
+                  renderInput={params => <TextField {...params} placeholder='Serialized' />}
                 />
               </TableCell>
             </TableRow>
             <TableRow>
               <TableCell>
-                Serial No. <sup className="required-asterisk">*</sup>
+                Serial No. <sup className='required-asterisk'>*</sup>
               </TableCell>
               <TableCell>
                 {isAutoGenerated && (
                   <>
                     <TextField
-                      placeholder="Serial No."
+                      placeholder='Serial No.'
                       fullWidth
                       disabled={isAutoGenerated} // Disable the field when auto-generated
-                      value="FFSN0000001163" // Static value when auto-generated
+                      value='FFSN0000001163' // Static value when auto-generated
                       sx={{
                         flexGrow: 1,
                         '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -2590,14 +2291,14 @@ const Page = () => {
                 )}{' '}
                 {isNo && (
                   <Box
-                    display="flex"
+                    display='flex'
                     gap={2} // Adjust the spacing between the fields
-                    alignItems="center" // Align items vertically in the center
+                    alignItems='center' // Align items vertically in the center
                   >
                     {/* Quantity Field */}
                     <TextField
-                      placeholder="Quantity"
-                      type="number" // Numeric input
+                      placeholder='Quantity'
+                      type='number' // Numeric input
                       fullWidth
                       disabled={false} // Enable the field when "No" is selected
                       sx={{
@@ -2623,11 +2324,11 @@ const Page = () => {
                       options={['Meters', 'Units']} // Replace with your desired options
                       fullWidth
                       disableClearable
-                      className="no-label-autocomplete-field"
-                      renderInput={(params) => (
+                      className='no-label-autocomplete-field'
+                      renderInput={params => (
                         <TextField
                           {...params}
-                          placeholder="Select Unit"
+                          placeholder='Select Unit'
                           sx={{
                             '&.MuiTextField-root .MuiInputBase-root': {
                               paddingBottom: '6px !important',
@@ -2641,12 +2342,12 @@ const Page = () => {
                 {!isAutoGenerated && !isNo && (
                   <>
                     <Box
-                      display="flex"
+                      display='flex'
                       gap={2} // Adjust the spacing between the fields
-                      alignItems="center" // Align items vertically in the center
+                      alignItems='center' // Align items vertically in the center
                     >
                       <TextField
-                        placeholder="Serial #"
+                        placeholder='Serial #'
                         fullWidth
                         disabled={!serializedValue} // Enable the field if nothing is selected
                         sx={{
@@ -2672,7 +2373,7 @@ const Page = () => {
                       </IconButton>
                       {/* Hidden file input */}
                       <input
-                        type="file"
+                        type='file'
                         ref={serialNumberfileInputRef}
                         style={{
                           position: 'absolute',
@@ -2683,17 +2384,14 @@ const Page = () => {
                           opacity: 0, // Completely transparent
                           cursor: 'pointer',
                         }}
-                        accept="image/*, .pdf, .docx, .xls, .csv, .png, .jpg"
+                        accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
                         onChange={handleSerialNumberFilesDrop}
                         //multiple
                       />
                     </Box>
                     {serialNumberFiles.length > 0 && (
                       <>
-                        <Box
-                          sx={{ mt: 1 }}
-                          display="flex"
-                        >
+                        <Box sx={{ mt: 1 }} display='flex'>
                           <List
                             sx={{
                               display: 'flex',
@@ -2703,7 +2401,7 @@ const Page = () => {
                               padding: 0,
                             }}
                           >
-                            {serialNumberFiles.map((file) => {
+                            {serialNumberFiles.map(file => {
                               const extension = file.name.split('.').pop();
                               const fileURL = URL.createObjectURL(file);
 
@@ -2717,10 +2415,7 @@ const Page = () => {
                                     // height: '75px',
                                   }}
                                 >
-                                  {extension !== 'jpg' &&
-                                  extension !== 'png' &&
-                                  extension !== 'gif' &&
-                                  extension !== 'svg' ? (
+                                  {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
                                     <Box sx={{ p: 1 }}>
                                       <FileIcon extension={extension} />
                                     </Box>
@@ -2737,7 +2432,7 @@ const Page = () => {
                                         }}
                                       />
                                       <IconButton
-                                        size="small"
+                                        size='small'
                                         onClick={() => handleSerialNumberFileRemove?.(file)}
                                         sx={{
                                           position: 'absolute',
@@ -2752,7 +2447,7 @@ const Page = () => {
                                           },
                                         }}
                                       >
-                                        <SvgIcon fontSize="small">
+                                        <SvgIcon fontSize='small'>
                                           <XIcon />
                                         </SvgIcon>
                                       </IconButton>
@@ -2771,29 +2466,29 @@ const Page = () => {
             </TableRow>
             <TableRow>
               <TableCell>
-                Manufacturer <sup className="required-asterisk">*</sup>
+                Manufacturer <sup className='required-asterisk'>*</sup>
               </TableCell>
               <TableCell>
                 <Stack
-                  direction="row"
+                  direction='row'
                   spacing={2} // Adjust spacing as needed
-                  alignItems="center"
+                  alignItems='center'
                   sx={{
                     width: '100%', // Adjust width to fit the content appropriately
                   }}
                 >
                   {/* Autocomplete Input */}
                   <Autocomplete
-                    options={manufacturerList.map((type) => type.name)}
-                    className="no-label-autocomplete-field"
+                    options={manufacturerList.map(type => type.name)}
+                    className='no-label-autocomplete-field'
                     value={manufacturerValue}
                     onChange={handleManufacturerChange}
                     disabled={!isManufacturerEnabled} // Disable until part & part name is selected
                     sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
-                    renderInput={(params) => (
+                    renderInput={params => (
                       <TextField
                         {...params}
-                        placeholder="Manufacturer"
+                        placeholder='Manufacturer'
                         sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
                       />
                     )}
@@ -2801,8 +2496,12 @@ const Page = () => {
 
                   {/* Link Component */}
                   <Link
-                    color="primary"
-                    sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} // Prevents the link text from wrapping
+                    color='primary'
+                    sx={{
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      fontSize: '30px',
+                    }} // Prevents the link text from wrapping
                     onClick={manufacturerDrawerOpen}
                   >
                     <FontAwesomeIcon icon={faCirclePlus} />
@@ -2817,12 +2516,7 @@ const Page = () => {
                   options={domainList.map((type) => type.name)}
                   className="no-label-autocomplete-field"
                   onChange={handleDomainChange}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Domain"
-                    />
-                  )}
+                  renderInput={params => <TextField {...params} placeholder='Domain' />}
                 />
               </TableCell>
             </TableRow>
@@ -2831,8 +2525,8 @@ const Page = () => {
               <TableCell>
                 <TextField
                   fullWidth
-                  placeholder="Description"
-                  className="no-label-textarea-field"
+                  placeholder='Description'
+                  className='no-label-textarea-field'
                   value={description}
                   onChange={handleDescriptionChange}
                   // inputProps={{
@@ -2875,12 +2569,7 @@ const Page = () => {
                   className="no-label-autocomplete-field"
                   value={assetLabel}
                   onChange={handleAssetLabelChange}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Asset Label(s)"
-                    />
-                  )}
+                  renderInput={params => <TextField {...params} placeholder='Asset Label(s)' />}
                 />
               </TableCell>
             </TableRow>
@@ -2897,7 +2586,7 @@ const Page = () => {
                   <TableCell>Power Consumption</TableCell>
                   <TableCell>
                     <TextField
-                      placeholder="Power Consumption"
+                      placeholder='Power Consumption'
                       fullWidth
                       sx={{
                         flexGrow: 1,
@@ -2923,7 +2612,7 @@ const Page = () => {
                   <TableCell>Capacity</TableCell>
                   <TableCell>
                     <TextField
-                      placeholder="Capacity"
+                      placeholder='Capacity'
                       fullWidth
                       sx={{
                         flexGrow: 1,
@@ -2949,7 +2638,7 @@ const Page = () => {
                   <TableCell>Current Temperature</TableCell>
                   <TableCell>
                     <TextField
-                      placeholder="Current Temperature"
+                      placeholder='Current Temperature'
                       fullWidth
                       sx={{
                         flexGrow: 1,
@@ -2979,7 +2668,7 @@ const Page = () => {
                   <TableCell>Condition of Generator</TableCell>
                   <TableCell>
                     <TextField
-                      placeholder="Condition of Generator"
+                      placeholder='Condition of Generator'
                       fullWidth
                       sx={{
                         flexGrow: 1,
@@ -3005,7 +2694,7 @@ const Page = () => {
                   <TableCell>Total Running Hours</TableCell>
                   <TableCell>
                     <TextField
-                      placeholder="Total Running Hours"
+                      placeholder='Total Running Hours'
                       fullWidth
                       sx={{
                         flexGrow: 1,
@@ -3031,7 +2720,7 @@ const Page = () => {
                   <TableCell>Generator Capacity</TableCell>
                   <TableCell>
                     <TextField
-                      placeholder="Generator Capacity"
+                      placeholder='Generator Capacity'
                       fullWidth
                       sx={{
                         flexGrow: 1,
@@ -3056,11 +2745,11 @@ const Page = () => {
               </>
             )}
             <TableRow>
-              <TableCell className="longHeight-Attachmentlabel">Pictures</TableCell>
+              <TableCell className='longHeight-Attachmentlabel'>Pictures</TableCell>
               <TableCell>
                 <FileDropzone
                   accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB"
+                  caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
                   files={files}
                   onDrop={handleFilesDrop}
                   onRemove={handleFileRemove}
@@ -3069,23 +2758,12 @@ const Page = () => {
                   uploadDone={isUploadDocumentComplete}
                 />
                 {showProgress && (
-                  <Stack
-                    mt={1}
-                    gap={0.5}
-                    flexDirection={'row'}
-                    alignItems={'center'}
-                  >
+                  <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
                     <Box sx={{ width: '100%', mr: 1 }}>
-                      <LinearProgress
-                        variant="determinate"
-                        value={progress}
-                      />
+                      <LinearProgress variant='determinate' value={progress} />
                     </Box>
                     <Box sx={{ minWidth: 35 }}>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                      >{`${Math.round(progress)}%`}</Typography>
+                      <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
                     </Box>
                   </Stack>
                 )}
@@ -3102,7 +2780,7 @@ const Page = () => {
               <TableCell>Link Tasks</TableCell>
               <TableCell>
                 <Switch
-                  size="medium"
+                  size='medium'
                   sx={{
                     '&.MuiSwitch-root': {
                       // height: '40px !important',
@@ -3169,13 +2847,7 @@ const Page = () => {
     }
 
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Assets"
-          showProjectInfo={false}
-          subTitle="Efficiently manage and monitor all asset data within a centralized system"
-        />
-      );
+      setComponent(<NavInfo title='Assets' showProjectInfo={false} subTitle='Efficiently manage and monitor all asset data within a centralized system' />);
     }
   }, [isMounted, setComponent, locationInputValue]);
 
@@ -3190,17 +2862,8 @@ const Page = () => {
     const creationSourceCountMap: { [key: string]: number } = {};
 
     // Iterate over the rows to count occurrences for each category
-    rows.forEach((row) => {
-      const {
-        location,
-        serialized,
-        status,
-        verificationStatus,
-        category,
-        manufacturer,
-        inTransit,
-        creationSource,
-      } = row;
+    rows.forEach(row => {
+      const { location, serialized, status, verificationStatus, category, manufacturer, inTransit, creationSource } = row;
 
       locationCountMap[location] = (locationCountMap[location] || 0) + 1;
       serializedCountMap[serialized] = (serializedCountMap[serialized] || 0) + 1;
@@ -3208,15 +2871,13 @@ const Page = () => {
         statusCountMap[status] = (statusCountMap[status] || 0) + 1;
       }
 
-      verificationStatusCountMap[verificationStatus] =
-        (verificationStatusCountMap[verificationStatus] || 0) + 1;
+      verificationStatusCountMap[verificationStatus] = (verificationStatusCountMap[verificationStatus] || 0) + 1;
       categoryCountMap[category] = (categoryCountMap[category] || 0) + 1;
       manufacturerCountMap[manufacturer] = (manufacturerCountMap[manufacturer] || 0) + 1;
       // inTransitCountMap[inTransit] = (inTransitCountMap[inTransit] || 0) + 1;
       const transformedInTransit = inTransit === 'No' ? 'No' : inTransit ? 'Yes' : null;
       if (transformedInTransit) {
-        inTransitCountMap[transformedInTransit] =
-          (inTransitCountMap[transformedInTransit] || 0) + 1;
+        inTransitCountMap[transformedInTransit] = (inTransitCountMap[transformedInTransit] || 0) + 1;
       }
       if (creationSource && creationSource !== '') {
         creationSourceCountMap[creationSource] = (creationSourceCountMap[creationSource] || 0) + 1;
@@ -3259,7 +2920,7 @@ const Page = () => {
   useEffect(() => {
     if (isRunning) {
       const uploadTimer = setInterval(() => {
-        setProgress((prevProgress) => {
+        setProgress(prevProgress => {
           if (prevProgress >= 100) {
             showSnackbar('success', 'File(s) uploaded successfully');
             setShowProgress(false);
@@ -3345,10 +3006,7 @@ const Page = () => {
       const [, name, label] = match;
       return (
         <li {...props}>
-          {name} -{' '}
-          <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>
-            {label}
-          </em>
+          {name} - <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>{label}</em>
         </li>
       );
     }
@@ -3453,104 +3111,76 @@ const Page = () => {
         pb={2}
         //  mt={2}
       >
-        <Grid
-          container
-          columnSpacing={2}
-          rowSpacing={0}
-        >
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+        <Grid container columnSpacing={2} rowSpacing={0}>
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              title="Warehouse"
-              amount="08"
+              title='Warehouse'
+              amount='08'
               avatarIcon={faWarehouseFull}
               showAvatarLeft={true}
-              cardHeight="88px"
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              cardHeight='88px'
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showCardContent={false}
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faWineGlassCrack}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Damaged"
+              title='Damaged'
               showAmount={true}
-              amount="11"
-              cardHeight="88px"
+              amount='11'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faTruckFast}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Assets in Transit"
+              title='Assets in Transit'
               showAmount={true}
-              amount="10"
-              cardHeight="88px"
+              amount='10'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faCheckToSlot}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Deployed"
+              title='Deployed'
               showAmount={true}
-              amount="12"
-              cardHeight="88px"
+              amount='12'
+              cardHeight='88px'
             />
           </Grid>
         </Grid>
@@ -3572,7 +3202,7 @@ const Page = () => {
             rows={customFilteredRows}
             columns={columns}
             density={density}
-            onDensityChange={(newDensity) => setDensity(newDensity)}
+            onDensityChange={newDensity => setDensity(newDensity)}
             disableVirtualization
             sx={{
               ...dataGridStylesListView,
@@ -3595,13 +3225,11 @@ const Page = () => {
               // Add these new styles for row hover effects
               '& .MuiDataGrid-row:hover': {
                 // backgroundColor: '#F5F7FF !important',
-                backgroundColor:
-                  theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
 
                 '& .MuiDataGrid-cell--pinnedRight': {
                   // backgroundColor: '#F5F7FF !important',
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
                 },
               },
               '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
@@ -3641,14 +3269,14 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params) => {
+            getRowClassName={params => {
               const statusClass = `super-app-theme--${params.row.status}`;
               const inTransitClass = params.row.inTransit !== 'No' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'No'
               return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
             }}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
-            isRowSelectable={(params) => params.row.inTransit === 'No'}
+            isRowSelectable={params => params.row.inTransit === 'No'}
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
@@ -3770,9 +3398,7 @@ const Page = () => {
             rowCount={totalCount}
             onRowSelectionModelChange={(newRowSelectionModel) => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
               }
             }}
@@ -3780,7 +3406,7 @@ const Page = () => {
         </div>
       </Card>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -4019,78 +3645,51 @@ const Page = () => {
         title={'Manufacturer'}
         subTitle={'Add Manufacturer'}
         contentPadding={0}
-        drawerWidth="50vw"
+        drawerWidth='50vw'
         actionButton={
           <>
-            <Button
-              onClick={manufacturerDrawerClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={handleAddManufacturer}
-              variant="contained"
-              disabled={isAddButtonDisabled}
-            >
+            <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>
               Add
             </Button>
           </>
         }
         content={
-          <Stack
-            spacing={2}
-            sx={{ p: 5 }}
-          >
+          <Stack spacing={2} sx={{ p: 5 }}>
             <TextField
-              label="Name"
+              label='Name'
               required
               fullWidth
               value={newManufacturerName} // Bind the input value to the state
-              onChange={(e) => {
+              onChange={e => {
                 setNewManufacturerName(e.target.value);
                 setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched
               }}
               error={touchedFields.name && !newManufacturerName.trim()}
             />
+            <TextField label='Identity #' fullWidth />
             <TextField
-              label="Identity #"
-              fullWidth
-            />
-            <TextField
-              label="Phone Number"
+              label='Phone Number'
               required
               fullWidth
               value={phoneNumber}
-              onChange={(e) => {
+              onChange={e => {
                 setPhoneNumber(e.target.value);
                 setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched
               }}
               error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty
               InputProps={{
                 startAdornment: (
-                  <InputAdornment position="start">
-                    <img
-                      src="https://flagcdn.com/us.svg"
-                      alt="US flag"
-                      style={{ width: 20, height: 14 }}
-                    />
+                  <InputAdornment position='start'>
+                    <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />
                   </InputAdornment>
                 ),
               }}
             />
-            <TextField
-              label="Email"
-              fullWidth
-            />
-            <TextField
-              label="Address"
-              multiline
-              rows={4}
-              fullWidth
-              helperText="0 / 500"
-            />
+            <TextField label='Email' fullWidth />
+            <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />
           </Stack>
         }
       />
@@ -4100,78 +3699,51 @@ const Page = () => {
         title={'Logistics Provider'}
         subTitle={'Add Logistics Provider'}
         contentPadding={0}
-        drawerWidth="50vw"
+        drawerWidth='50vw'
         actionButton={
           <>
-            <Button
-              onClick={logisticsProviderDrawerClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={logisticsProviderDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={handleAddLogisticsProvider}
-              variant="contained"
-              disabled={isLogisticsProviderAddButtonDisabled}
-            >
+            <Button onClick={handleAddLogisticsProvider} variant='contained' disabled={isLogisticsProviderAddButtonDisabled}>
               Add
             </Button>
           </>
         }
         content={
-          <Stack
-            spacing={2}
-            sx={{ p: 5 }}
-          >
+          <Stack spacing={2} sx={{ p: 5 }}>
             <TextField
-              label="Name"
+              label='Name'
               required
               fullWidth
               value={newLogisticsProviderName} // Bind the input value to the state
-              onChange={(e) => {
+              onChange={e => {
                 setNewLogisticsProviderName(e.target.value);
                 setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched
               }}
               error={touchedFields.name && !newLogisticsProviderName.trim()}
             />
+            <TextField label='Identity #' fullWidth />
             <TextField
-              label="Identity #"
-              fullWidth
-            />
-            <TextField
-              label="Phone Number"
+              label='Phone Number'
               required
               fullWidth
               value={phoneNumberLogisticsProvider}
-              onChange={(e) => {
+              onChange={e => {
                 setPhoneNumberLogisticsProvider(e.target.value);
                 setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched
               }}
               error={touchedFields.phoneNumber && !phoneNumberLogisticsProvider.trim()} // Red border if touched and empty
               InputProps={{
                 startAdornment: (
-                  <InputAdornment position="start">
-                    <img
-                      src="https://flagcdn.com/us.svg"
-                      alt="US flag"
-                      style={{ width: 20, height: 14 }}
-                    />
+                  <InputAdornment position='start'>
+                    <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />
                   </InputAdornment>
                 ),
               }}
             />
-            <TextField
-              label="Email"
-              fullWidth
-            />
-            <TextField
-              label="Address"
-              multiline
-              rows={4}
-              fullWidth
-              helperText="0 / 500"
-            />
+            <TextField label='Email' fullWidth />
+            <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />
           </Stack>
         }
       />
@@ -4183,7 +3755,7 @@ const Page = () => {
           showSnackbar('success', 'The asset has been updated successfully.');
         }}
         open={AssetAssignDialog.open}
-        title="Assets"
+        title='Assets'
       />
       {/* Use the AdvancedFiltersPanel component */}
       <AdvancedFiltersPanel
@@ -4199,7 +3771,7 @@ const Page = () => {
         isOpen={isSuccessDialogOpen}
         onClose={handleSuccessDialogClose}
         icon={faCircleCheck}
-        iconBackgroundColor="success.main"
+        iconBackgroundColor='success.main'
         title={'Success'}
         content={'The asset has been successfully created.'}
         button1Text={'Create Another Asset'}
@@ -4220,11 +3792,9 @@ const Page = () => {
         isOpen={isMoveRequestSuccessDialogOpen}
         onClose={handleMoveRequestSuccessDialogClose}
         icon={faCircleCheck}
-        iconBackgroundColor="success.main"
+        iconBackgroundColor='success.main'
         title={'Success'}
-        content={
-          'Move Request MR00072 created successfully. Click on the given ID to view the details or review them later'
-        }
+        content={'Move Request MR00072 created successfully. Click on the given ID to view the details or review them later'}
         button1Text={'Create Another Request'}
         button2Text={'OK'}
         Button1={() => {
@@ -4251,20 +3821,10 @@ const Page = () => {
         contentPadding={0}
         component={
           <>
-            <Stepper
-              sx={{ minWidth: '750px' }}
-              nonLinear
-              activeStep={activeStep}
-            >
+            <Stepper sx={{ minWidth: '750px' }} nonLinear activeStep={activeStep}>
               {steps1.map((label, index) => (
-                <Step
-                  key={label}
-                  completed={completed[index]}
-                >
-                  <StepButton
-                    color="inherit"
-                    onClick={handleStep(index)}
-                  >
+                <Step key={label} completed={completed[index]}>
+                  <StepButton color='inherit' onClick={handleStep(index)}>
                     {label}
                   </StepButton>
                 </Step>
@@ -4279,7 +3839,7 @@ const Page = () => {
                 onClick={() => {
                   setBulkDiscardDialogOpen(true);
                 }}
-                variant="text"
+                variant='text'
                 sx={{ color: 'inherit' }}
               >
                 Cancel
@@ -4292,7 +3852,7 @@ const Page = () => {
                   setErrorEditable(false); // Reset error editable state
                   setReviewDone(false);
                 }}
-                variant="text"
+                variant='text'
                 sx={{ color: 'inherit' }}
               >
                 Back
@@ -4300,7 +3860,7 @@ const Page = () => {
             )}
             {activeStep === 1 && isReviewDone && !isValidateDone && (
               <Button
-                variant="contained"
+                variant='contained'
                 onClick={() => {
                   if (rowWithErrors.length === 0) {
                     setValidateDone(true);
@@ -4320,7 +3880,7 @@ const Page = () => {
                 onClick={() => {
                   handleNext();
                 }}
-                variant="contained"
+                variant='contained'
               >
                 Next
               </Button>
@@ -4355,11 +3915,7 @@ const Page = () => {
             )} */}
 
             {activeStep === 1 && isImportSuccessful && (
-              <Button
-                onClick={BulkCreationDrawerClose}
-                variant="text"
-                sx={{ color: 'inherit' }}
-              >
+              <Button onClick={BulkCreationDrawerClose} variant='text' sx={{ color: 'inherit' }}>
                 Close
               </Button>
             )}
@@ -4391,24 +3947,22 @@ const Page = () => {
         isOpen={isOpen}
         onClose={handleDialogClose}
         icon={faCartFlatbedBoxes}
-        iconBackgroundColor="#10b981"
+        iconBackgroundColor='#10b981'
         title={'Move Asset'}
         content={
           <>
             <Stack>
-              <Typography variant="subtitle1">Instructions</Typography>
+              <Typography variant='subtitle1'>Instructions</Typography>
               <Stack pl={2.3}>
                 <List sx={{ listStyleType: 'disc', pt: 0 }}>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                    To move assets between locations, the assets selected should be from a single
-                    source location
+                    To move assets between locations, the assets selected should be from a single source location
                   </ListItem>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
                     A maximum of 100 assets can be moved per single move request
                   </ListItem>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                    Asset attributes, status and state cannot be edited if an asset is
-                    &quot;In-Transit&quot; between locations
+                    Asset attributes, status and state cannot be edited if an asset is &quot;In-Transit&quot; between locations
                   </ListItem>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
                     Move request cannot be created for assets already &quot;In-Transit&quot;
@@ -4419,13 +3973,9 @@ const Page = () => {
                 </List>
               </Stack>
             </Stack>
-            <Stack
-              direction="row"
-              alignItems="center"
-              px={0.5}
-            >
+            <Stack direction='row' alignItems='center' px={0.5}>
               <Checkbox sx={{ margin: '0px !important' }} />
-              <Typography variant="body2">Don&apos;t show this message again</Typography>
+              <Typography variant='body2'>Don&apos;t show this message again</Typography>
             </Stack>
           </>
         }
@@ -4452,7 +4002,7 @@ const Page = () => {
               onClick={() => {
                 setMoveRequestCancelDialogOpen(true);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -4471,8 +4021,8 @@ const Page = () => {
                   reasonForMovement.length > 0
                 )
               }
-              color="primary"
-              variant="contained"
+              color='primary'
+              variant='contained'
             >
               Create
             </Button>
@@ -4482,7 +4032,7 @@ const Page = () => {
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
             <Stack>
               <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
+                className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
                   minWidth: 700,
                   '& .MuiTableCell-body:first-child': {
@@ -4494,20 +4044,16 @@ const Page = () => {
                 <TableBody>
                   <TableRow>
                     <TableCell>
-                      Move Request Form <sup className="required-asterisk">*</sup>
+                      Move Request Form <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <Autocomplete
-                        id="Project"
-                        className="no-label-autocomplete-field"
+                        id='Project'
+                        className='no-label-autocomplete-field'
                         fullWidth
                         options={['Asset Movement Form']}
                         onChange={handleMoveRequestFormChange}
-                        value={
-                          selectedMoveRequestForm.length > 0 && selectedMoveRequestForm[0] !== ''
-                            ? selectedMoveRequestForm[0]
-                            : null
-                        }
+                        value={selectedMoveRequestForm.length > 0 && selectedMoveRequestForm[0] !== '' ? selectedMoveRequestForm[0] : null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -4519,36 +4065,21 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Move Request Form"
-                            required
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Move Request Form' required />}
                       />
                     </TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>Assignee(s)</TableCell>
                     <TableCell>
-                      <Stack
-                        direction="row"
-                        gap={2}
-                        className="autocompleteStack"
-                      >
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          gap={1}
-                        >
+                      <Stack direction='row' gap={2} className='autocompleteStack'>
+                        <Stack direction='row' alignItems='center' gap={1}>
                           <Autocomplete
-                            className="selectAssigneeAutocomplete"
+                            className='selectAssigneeAutocomplete'
                             multiple
                             options={usersList}
                             sx={{ width: '100%' }}
-                            getOptionLabel={(user) => user.name}
+                            getOptionLabel={user => user.name}
                             value={assigneeCount}
                             onChange={(event: any, newValue: any | null) => {
                               if (newValue.length <= 5) {
@@ -4557,35 +4088,26 @@ const Page = () => {
                             }}
                             isOptionEqualToValue={(option, value) => option.id === value.id}
                             renderOption={renderOption}
-                            renderInput={(params) => (
+                            renderInput={params => (
                               <TextField
                                 {...params}
                                 placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''}
-                                helperText="Persons responsible for moving asset(s) between locations. Max 5 Assignees"
+                                helperText='Persons responsible for moving asset(s) between locations. Max 5 Assignees'
                               />
                             )}
                             renderTags={(value, getTagProps) => (
-                              <div
-                                style={{ display: 'flex', alignItems: 'center' }}
-                                className="avatarContainer"
-                              >
+                              <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
                                 {assigneeCount.length > 3 ? (
                                   <AvatarGroup max={6}>
                                     {value.map((user, index) => (
-                                      <Tooltip
-                                        title={user.name}
-                                        key={index}
-                                      >
+                                      <Tooltip title={user.name} key={index}>
                                         <Avatar
                                           key={index}
                                           sx={{
                                             width: 24,
                                             height: 24,
                                             marginRight: '0 !important',
-                                            backgroundColor:
-                                              avatarBackgroundColors.find(
-                                                (color) => color.id === user.id
-                                              )?.color || '#FFFFFF',
+                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
                                           }}
                                         >
                                           {generateAvatarInitials(user.name)}
@@ -4596,21 +4118,14 @@ const Page = () => {
                                 ) : (
                                   value.map((user, index) => (
                                     <>
-                                      <Stack
-                                        mr={2}
-                                        flexDirection={'row'}
-                                        alignItems={'center'}
-                                      >
+                                      <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
                                         <Avatar
                                           key={index}
                                           sx={{
                                             width: 24,
                                             height: 24,
                                             marginRight: '6px !important',
-                                            backgroundColor:
-                                              avatarBackgroundColors.find(
-                                                (color) => color.id === user.id
-                                              )?.color || '#FFFFFF',
+                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
                                           }}
                                         >
                                           {generateAvatarInitials(user.name)}
@@ -4629,14 +4144,14 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Origin Location <sup className="required-asterisk">*</sup>
+                      Origin Location <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <TextField
-                        placeholder="Origin Location"
+                        placeholder='Origin Location'
                         fullWidth
                         disabled={true}
-                        value="FL04A"
+                        value='FL04A'
                         sx={{
                           flexGrow: 1,
                           '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -4659,12 +4174,12 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Destination Location <sup className="required-asterisk">*</sup>
+                      Destination Location <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <Autocomplete
-                        id="Location"
-                        className="no-label-autocomplete-field"
+                        id='Location'
+                        className='no-label-autocomplete-field'
                         fullWidth
                         options={locationList.map(
                           (type) => `${type.name} - <em>${type.label}</em>`
@@ -4677,11 +4192,7 @@ const Page = () => {
                         }}
                         renderOption={renderLocationOption}
                         onChange={handleLocationChange}
-                        value={
-                          selectedLocation.length > 0 && selectedLocation[0] !== ''
-                            ? getFormattedLocationValue(selectedLocation[0])
-                            : null
-                        }
+                        value={selectedLocation.length > 0 && selectedLocation[0] !== '' ? getFormattedLocationValue(selectedLocation[0]) : null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -4693,14 +4204,7 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Location"
-                            required
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Location' required />}
                       />
                     </TableCell>
                   </TableRow>
@@ -4709,11 +4213,11 @@ const Page = () => {
                     <TableCell>
                       <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DatePicker
-                          className="no-label-date-field"
+                          className='no-label-date-field'
                           sx={{ width: '100%' }}
                           slotProps={{ textField: { placeholder: 'Estimated Arrival' } }}
                           value={selectedDate}
-                          onChange={(newValue) => setSelectedDate(newValue)}
+                          onChange={newValue => setSelectedDate(newValue)}
                         />
                       </LocalizationProvider>
                     </TableCell>
@@ -4722,24 +4226,24 @@ const Page = () => {
                     <TableCell>Logistics Provider</TableCell>
                     <TableCell>
                       <Stack
-                        direction="row"
+                        direction='row'
                         spacing={2} // Adjust spacing as needed
-                        alignItems="center"
+                        alignItems='center'
                         sx={{
                           width: '100%', // Adjust width to fit the content appropriately
                         }}
                       >
                         {/* Autocomplete Input */}
                         <Autocomplete
-                          options={logisticsProviderList.map((type) => type.name)}
-                          className="no-label-autocomplete-field"
+                          options={logisticsProviderList.map(type => type.name)}
+                          className='no-label-autocomplete-field'
                           value={logisticsProviderValue}
                           onChange={handleLogisticsProviderChange}
                           sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
-                          renderInput={(params) => (
+                          renderInput={params => (
                             <TextField
                               {...params}
-                              placeholder="Logistics Provider"
+                              placeholder='Logistics Provider'
                               sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
                             />
                           )}
@@ -4747,8 +4251,12 @@ const Page = () => {
 
                         {/* Link Component */}
                         <Link
-                          color="primary"
-                          sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} // Prevents the link text from wrapping
+                          color='primary'
+                          sx={{
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            fontSize: '30px',
+                          }} // Prevents the link text from wrapping
                           onClick={logisticsProviderDrawerOpen}
                         >
                           <FontAwesomeIcon icon={faCirclePlus} />
@@ -4758,13 +4266,13 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Reason For Movement <sup className="required-asterisk">*</sup>
+                      Reason For Movement <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <TextField
                         fullWidth
-                        placeholder="Description"
-                        className="no-label-textarea-field"
+                        placeholder='Description'
+                        className='no-label-textarea-field'
                         value={reasonForMovement}
                         onChange={handleReasonForMovementChange}
                         multiline={true}
@@ -4796,11 +4304,11 @@ const Page = () => {
                     </TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell className="longHeight-Attachmentlabel">Pictures</TableCell>
+                    <TableCell className='longHeight-Attachmentlabel'>Pictures</TableCell>
                     <TableCell>
                       <FileDropzone
                         accept={{ 'image/*, document/*': [] }}
-                        caption="Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB"
+                        caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
                         files={files}
                         onDrop={handleFilesDrop}
                         onRemove={handleFileRemove}
@@ -4809,23 +4317,12 @@ const Page = () => {
                         uploadDone={isUploadDocumentComplete}
                       />
                       {showProgress && (
-                        <Stack
-                          mt={1}
-                          gap={0.5}
-                          flexDirection={'row'}
-                          alignItems={'center'}
-                        >
+                        <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
                           <Box sx={{ width: '100%', mr: 1 }}>
-                            <LinearProgress
-                              variant="determinate"
-                              value={progress}
-                            />
+                            <LinearProgress variant='determinate' value={progress} />
                           </Box>
                           <Box sx={{ minWidth: 35 }}>
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                            >{`${Math.round(progress)}%`}</Typography>
+                            <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
                           </Box>
                         </Stack>
                       )}
@@ -4841,7 +4338,7 @@ const Page = () => {
         isOpen={isDeleteAsset}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Asset(s)'}
         content={'Are you sure you want to delete the selected asset(s)?'}
         button1Text={'No'}
@@ -4856,11 +4353,9 @@ const Page = () => {
         isOpen={isCancelDialogOpen}
         onClose={handleCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this asset creation. All entered information will be lost.'
-        }
+        content={'Are you sure you want to discard this asset creation. All entered information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -4879,11 +4374,9 @@ const Page = () => {
         isOpen={isMoveRequestCancelDialogOpen}
         onClose={handleMoveRequestCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this move request creation. All entered information will be lost.'
-        }
+        content={'Are you sure you want to discard this move request creation. All entered information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -4900,11 +4393,9 @@ const Page = () => {
         isOpen={isBulkDiscardDialogOpen}
         onClose={handleCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this bulk creation. All the information will be lost.'
-        }
+        content={'Are you sure you want to discard this bulk creation. All the information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {

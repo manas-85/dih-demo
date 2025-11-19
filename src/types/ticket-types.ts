@@ -99,6 +99,7 @@ export interface TicketTypeFieldBankResponse {
 export interface UpdateTicketTypeFieldBankRequest {
   optionalFields: TicketField[];
   customFields: TicketField[];
+  coreFields:TicketField[];
 }
 
 export interface UpdateTicketTypeFieldBankResponse {
