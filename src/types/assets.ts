@@ -2,9 +2,9 @@
  * Asset Activity History Types
  */
 
-import {createMultiOptionAPIString, getHeaders} from "@/utils/api-url-create";
-import {handleApiCall, handleApiError} from "@/utils/axios-error-handler";
-import axios from "axios";
+import { createMultiOptionAPIString, getHeaders } from '@/utils/api-url-create';
+import { handleApiCall, handleApiError } from '@/utils/axios-error-handler';
+import axios from 'axios';
 
 /**
  * Request parameters for getting asset activity history
@@ -53,13 +53,12 @@ export interface ExportAssetHistoryRequest {
   timezoneOffsetMinutes?: number;
 }
 
-
 export interface BulkDeleteAssetsRequest {
   assetIds: string[];
 }
 
 export interface DropdownSelection {
-  value: string;
+  value?: string;
   label?: string;
 }
 
@@ -73,8 +72,15 @@ export interface MediaFile {
 }
 
 export interface FieldResponse {
+  id?: string;
+  fieldName?: string;
+  displayName?: string;
+  fieldAlias?: null | string;
+  dataTypeId?: number;
+  dataTypeName?: string;
   fieldTemplateId: string;
   value?: any;
+  initialOptions?: DropdownSelection[] | null;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
 }
@@ -93,10 +99,10 @@ export interface DetailedFieldResponse {
   mediaFiles?: MediaFile[];
 }
 
-export interface CreateAssetRequest {
-  assetTypeId: string;
+export class CreateAssetRequest {
+  assetTypeId?: string;
   locationId?: string | null;
-  fieldResponses: FieldResponse[];
+  fieldResponses?: FieldResponse[];
 }
 
 export interface CreateAssetResponse {
