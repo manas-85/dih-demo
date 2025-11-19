@@ -1,6 +1,6 @@
 'use client';
 
-import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton } from '@mui/material';
+import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton, CircularProgress } from '@mui/material';
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
@@ -8,28 +8,64 @@ import { useTheme } from '@mui/material/styles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import Source from './source';
 import AICharts from './charts';
+import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import './styles/data-table.css';
 import dynamic from 'next/dynamic';
+import { augmentAiApi } from 'src/app/api/augment-ai';
 
 // Dynamically import DataTable to avoid SSR issues
 const DataTable = dynamic(() => import('./data-table'), { ssr: false });
 
 interface ResponseProps {
-  fullResponse: string;
+  // Original props (for backward compatibility)
+  fullResponse?: string;
   shouldStart?: boolean;
   title?: string;
   onRelatedClick?: (query: string) => void;
   onStreamingComplete?: () => void;
+  
+  // Module-specific props (Hub and Insight)
+  moduleType?: 'Hub' | 'Insight';
+  submittedQuery?: string;
+  currentChatId?: string | null;
+  conversationHistory?: any[];
+  conversationContext?: any[];
+  pendingQuestion?: string | null;
+  assistantStepsDone?: boolean;
+  onChatIdUpdate?: (chatId: string) => void;
+  onContextUpdate?: (context: any[]) => void;
+  onAssistantComplete?: () => void;
+  onPendingQuestionClear?: () => void;
 }
 
 const Response: React.FC<ResponseProps> = ({
-  fullResponse,
+  // Original props
+  fullResponse: externalFullResponse,
   shouldStart = false,
-  title = '',
+  title: externalTitle = '',
   onRelatedClick,
   onStreamingComplete,
+  // Module-specific props
+  moduleType,
+  submittedQuery = '',
+  currentChatId = null,
+  conversationHistory = [],
+  conversationContext = [],
+  pendingQuestion = null,
+  assistantStepsDone = false,
+  onChatIdUpdate,
+  onContextUpdate,
+  onAssistantComplete,
+  onPendingQuestionClear,
 }) => {
+  // Internal state for module functionality
+  const [internalFullResponse, setInternalFullResponse] = useState<string>('');
+  const [visualData, setVisualData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const fetchControllerRef = useRef<AbortController | null>(null);
+  
+  // Original Response component state
   const [streamedResponse, setStreamedResponse] = useState<string>('');
   const theme = useTheme();
   const [isLiked, setIsLiked] = useState(false);
@@ -37,6 +73,10 @@ const Response: React.FC<ResponseProps> = ({
   const [sourcesDrawerOpen, setSourcesDrawerOpen] = useState(false);
   const completionCalledRef = useRef(false);
   const prevResponseRef = useRef('');
+  
+  // Determine which response to use
+  const fullResponse = moduleType ? internalFullResponse : (externalFullResponse || '');
+  const title = moduleType ? submittedQuery : externalTitle;
 
   // Sample sources data
   const sources = [
@@ -52,6 +92,272 @@ const Response: React.FC<ResponseProps> = ({
     'Rectifiers have a Fault Likelihood Score of approximately',
     'Rectifiers are likely to experience the highest number of faults',
   ];
+
+  // Generate UUID for new chats (Insight)
+  const generateUUID = () => {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  };
+
+  // Function to handle Hub API streaming with chat_id management
+  const handleHubQuery = async (question: string, isFollowUp: boolean = false) => {
+    try {
+      setInternalFullResponse('');
+      setIsLoading(true);
+
+      // Determine if this is a follow-up question
+      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
+
+      console.log('🔵 Hub API Call:', {
+        question,
+        chat_id: currentChatId,
+        is_follow_up: isActualFollowUp,
+        history_length: conversationContext.length,
+      });
+
+      const response = await augmentAiApi.askHub({
+        question: question,
+        chat_id: isActualFollowUp ? currentChatId : undefined,
+        history_context: isActualFollowUp ? conversationContext : undefined,
+        is_follow_up: isActualFollowUp,
+        is_regeneration: false,
+      });
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedText = '';
+      let extractedChatId: string | null = null;
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          accumulatedText += chunk;
+          
+          // Try to extract chat_id from the response if it's a new conversation
+          if (!isActualFollowUp && !extractedChatId) {
+            const chatIdMatch = accumulatedText.match(/"chat_id":\s*"([^"]+)"/);
+            if (chatIdMatch) {
+              extractedChatId = chatIdMatch[1];
+              if (onChatIdUpdate) {
+                onChatIdUpdate(extractedChatId);
+              }
+              console.log('✅ New chat_id extracted:', extractedChatId);
+            }
+          }
+
+          setInternalFullResponse(accumulatedText);
+        }
+      }
+
+      // Update conversation context for future follow-ups
+      const updatedContext = [
+        ...conversationContext,
+        { role: 'user', content: question },
+        { role: 'assistant', content: accumulatedText },
+      ];
+      if (onContextUpdate) {
+        onContextUpdate(updatedContext);
+      }
+
+      console.log('✅ Hub API response complete');
+      console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
+    } catch (error) {
+      console.error('❌ Error calling Hub API:', error);
+      setInternalFullResponse('Error loading response. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Function to handle Insight API streaming with chat_id management
+  const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
+    try {
+      setInternalFullResponse('');
+      setVisualData(null);
+      setIsLoading(true);
+
+      // Abort any ongoing fetch
+      if (fetchControllerRef.current) {
+        fetchControllerRef.current.abort();
+      }
+
+      const controller = new AbortController();
+      fetchControllerRef.current = controller;
+
+      // Determine if this is a follow-up question
+      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
+
+      // Generate chat_id if new conversation
+      const chat_id = currentChatId || generateUUID();
+      if (!currentChatId && onChatIdUpdate) {
+        onChatIdUpdate(chat_id);
+      }
+
+      // Prepare history context
+      const history_context = conversationContext.length > 0 ? {
+        title: conversationContext[0].content,
+        messages: conversationContext.map((item, idx) => ({
+          question: idx % 2 === 0 ? item.content : null,
+          response: idx % 2 === 1 ? item.content : null,
+          visuals: null,
+          timestamp: new Date().toISOString(),
+        })).filter(msg => msg.question || msg.response),
+      } : null;
+
+      console.log('📊 Insight API Call:', {
+        question,
+        chat_id,
+        is_follow_up: isActualFollowUp,
+        history_length: conversationContext.length,
+      });
+
+      const response = await augmentAiApi.queryInsight({
+        message: question,
+        chat_id: chat_id,
+        history_context,
+        is_follow_up: isActualFollowUp,
+        timestamp: new Date().toISOString(),
+        description_enabled: true, // Pro+ enabled by default
+        is_regeneration: false,
+      });
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let completeResponse = '';
+      let extractedChatId: string | null = null;
+
+      if (!reader) throw new Error('No reader available');
+
+      while (true) {
+        if (controller.signal.aborted) {
+          console.log('🚫 Fetch was aborted mid-stream');
+          break;
+        }
+
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        
+        // Hide loader when first chunk arrives
+        if (chunk !== '') {
+          setIsLoading(false);
+        }
+
+        // Check for visual data in script tags (matching augment-insight exactly)
+        if (chunk.includes('<script')) {
+          try {
+            const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+            let match;
+
+            while ((match = scriptRegex.exec(chunk)) !== null) {
+              const scriptContent = match[1].trim();
+              console.log('📊 Script content found, length:', scriptContent.length);
+              const parsedVisuals = JSON.parse(scriptContent);
+              console.log('📊 Parsed visuals:', parsedVisuals);
+              console.log('📊 KPIs count:', parsedVisuals.kpis?.length || 0);
+              console.log('📊 Charts count:', parsedVisuals.charts?.length || 0);
+              setVisualData(parsedVisuals);
+              console.log('✅ Visual data SET in state');
+            }
+          } catch (error) {
+            console.error('❌ Error parsing visual data:', error);
+            console.error('Chunk that failed:', chunk.substring(0, 500));
+          }
+        } else {
+          // Accumulate text response (excluding __description__ markers)
+          if (!chunk.includes('"__description__"')) {
+            completeResponse += chunk;
+            setInternalFullResponse(completeResponse);
+          }
+        }
+
+        // Try to extract chat_id from the response if it's a new conversation
+        if (!isActualFollowUp && !extractedChatId && completeResponse) {
+          const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
+          if (chatIdMatch) {
+            extractedChatId = chatIdMatch[1];
+            if (onChatIdUpdate) {
+              onChatIdUpdate(extractedChatId);
+            }
+            console.log('✅ New chat_id extracted:', extractedChatId);
+          }
+        }
+      }
+
+      // Parse and remove usage data if present
+      if (completeResponse.includes('<usage_data>')) {
+        const usageMatch = completeResponse.match(/<usage_data>([\s\S]*?)<\/usage_data>/);
+        if (usageMatch) {
+          completeResponse = completeResponse.replace(/<usage_data>[\s\S]*?<\/usage_data>/, '');
+          setInternalFullResponse(completeResponse);
+        }
+      }
+
+      // Update conversation context for future follow-ups
+      const updatedContext = [
+        ...conversationContext,
+        { role: 'user', content: question },
+        { role: 'assistant', content: completeResponse, visuals: visualData },
+      ];
+      if (onContextUpdate) {
+        onContextUpdate(updatedContext);
+      }
+
+      console.log('✅ Insight API response complete');
+      console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        console.log('Request was aborted');
+      } else {
+        console.error('❌ Error calling Insight API:', error);
+        setInternalFullResponse('Error loading response. Please try again.');
+      }
+      setIsLoading(false);
+    }
+  };
+
+  // Handle pending question when assistant steps complete (Hub)
+  useEffect(() => {
+    if (moduleType === 'Hub' && assistantStepsDone && pendingQuestion) {
+      const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
+      console.log('📤 Calling Hub API:', { 
+        question: pendingQuestion, 
+        isFollowUp, 
+        chat_id: currentChatId,
+        history_length: conversationHistory.length 
+      });
+      handleHubQuery(pendingQuestion, isFollowUp);
+      if (onPendingQuestionClear) {
+        onPendingQuestionClear();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moduleType, assistantStepsDone, pendingQuestion, currentChatId, conversationHistory.length]);
+
+  // Handle pending question when assistant steps complete (Insight)
+  useEffect(() => {
+    if (moduleType === 'Insight' && assistantStepsDone && pendingQuestion) {
+      const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
+      console.log('📊 Calling Insight API:', {
+        question: pendingQuestion,
+        isFollowUp,
+        chat_id: currentChatId,
+        history_length: conversationHistory.length,
+      });
+      handleInsightQuery(pendingQuestion, isFollowUp);
+      if (onPendingQuestionClear) {
+        onPendingQuestionClear();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moduleType, assistantStepsDone, pendingQuestion, currentChatId, conversationHistory.length]);
 
   // Remove UI-side streaming - just display fullResponse directly
   useEffect(() => {
@@ -362,8 +668,40 @@ const Response: React.FC<ResponseProps> = ({
 
   const displayContent = streamedResponse || fullResponse;
 
-  // Show loading skeleton while waiting for initial response
-  if (!displayContent) {
+  // Show loading states for modules
+  if (moduleType) {
+    // Show centered loader while waiting for first chunk (Insight style)
+    if (moduleType === 'Insight' && isLoading && !fullResponse) {
+      return (
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          alignItems: 'center', 
+          justifyContent: 'center',
+          minHeight: '400px',
+          py: 4, 
+          gap: 2 
+        }}>
+          <CircularProgress size={50} sx={{ color: '#820263' }} />
+          <Box sx={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#555', mt: 2 }}>
+            Loading response...
+          </Box>
+        </Box>
+      );
+    }
+    
+    // Show loading indicator while fetching (Hub style)
+    if (moduleType === 'Hub' && isLoading && !fullResponse) {
+      return (
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+          <CircularProgress size={40} />
+        </Box>
+      );
+    }
+  }
+
+  // Show loading skeleton while waiting for initial response (original behavior)
+  if (!displayContent && !moduleType) {
     return (
       <Box sx={{ width: '100%', mt: 2 }}>
         <Stack spacing={2}>
@@ -658,6 +996,13 @@ const Response: React.FC<ResponseProps> = ({
               </React.Fragment>
             ))}
           </Stack>
+        </Box>
+      )}
+
+      {/* Render visual data (charts/graphs) for Insight - after text response */}
+      {moduleType === 'Insight' && visualData && (
+        <Box sx={{ mt: 3, width: '100%' }}>
+          <DynamicGraphs visualData={visualData} />
         </Box>
       )}
 

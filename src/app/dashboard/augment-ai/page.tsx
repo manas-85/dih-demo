@@ -67,7 +67,6 @@ import NavInfo from 'src/sections/dashboard/augment-ai/nav-info';
 import Source from './components/source';
 import Assistant from './components/assistant';
 import Response from './components/response';
-import { HubModule, InsightModule } from './components/modules';
 import { Scrollbar } from 'src/components/scrollbar';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -377,7 +376,7 @@ const Page = () => {
     return true;
   });
 
-  // Module handlers are now in separate components (HubModule, InsightModule)
+  // Module handlers are now integrated into Response component (unified)
 
   // Check and establish session on page load
   useEffect(() => {
@@ -2402,7 +2401,8 @@ const Page = () => {
                                     
                                     {/* Render appropriate module based on toggleOption */}
                                     {toggleOption === 'Hub' ? (
-                                      <HubModule
+                                      <Response
+                                        moduleType="Hub"
                                         submittedQuery={submittedQuery}
                                         currentChatId={currentChatId}
                                         conversationHistory={conversationHistory}
@@ -2415,7 +2415,8 @@ const Page = () => {
                                         onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                       />
                                     ) : toggleOption === 'Insight' ? (
-                                      <InsightModule
+                                      <Response
+                                        moduleType="Insight"
                                         submittedQuery={submittedQuery}
                                         currentChatId={currentChatId}
                                         conversationHistory={conversationHistory}
