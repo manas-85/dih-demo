@@ -1439,6 +1439,10 @@ const Page = () => {
     setCancelDialogOpen(true);
   };
 
+  const createDrawerCloseByMistake = () => {
+    setCancelDialogOpen(true);
+  };
+
   const [files, setFiles] = useState<File[]>([]);
   const [partNameFiles, setPartNameFiles] = useState<File[]>([]);
   const [partNumberFiles, setPartNumberFiles] = useState<File[]>([]);
