@@ -3454,250 +3454,250 @@ const Page = () => {
           Delete
         </MenuItem>
       </Menu>
-      <CustomDrawer
-        isOpen={createDrawer}
-        onClose={createDrawerCloseByMistake}
-        title={'Assets'}
-        subTitle={'Create Asset'}
-        drawerWidth={'50vw'}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                setCancelDialogOpen(true);
-              }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                // createDrawerClose();
-                setSuccessDialogOpen(true);
-              }}
-              disabled={
-                !(
-                  selectedLocation.length > 0 &&
-                  selectedLocation[0] !== '' &&
-                  selectedCategory.length > 0 &&
-                  selectedCategory[0] !== '' &&
-                  partSelected != null &&
-                  partNameSelected != null &&
-                  manufacturerValue !== '' &&
-                  serializedValue != null
-                )
-              }
-              color="primary"
-              variant="contained"
-            >
-              Create
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack mt={1}>
-              <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
-                }}
-              >
-                <TableBody>
-                  {/* <TableRow>
-                    <TableCell>Project</TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="Project"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={Project.map((type) => type.name).concat(selectedProject)}
-                        onChange={handleProjectChange}
-                        value={
-                          selectedProject.length > 0 && selectedProject[0] !== ''
-                            ? selectedProject[0]
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Project"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow> */}
-                  <TableRow>
-                    <TableCell>
-                      Location <sup className="required-asterisk">*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="Location"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={locationList.map(
-                          (type) => `${type.name} - <em>${type.label}</em>`
-                        ).concat(selectedLocation)}
-                        getOptionLabel={(option) => {
-                          // Extract plain text for filtering and display
-                          const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
-                          //return match ? `${match[1]} - ${match[2]}` : option;
-                          return match ? `${match[1]}` : option;
-                        }}
-                        renderOption={renderLocationOption}
-                        // onChange={(_, newValue) => {
-                        //   setSelectedTicketType([(newValue ?? '') as string]);
-                        // }}
-                        // value={selectedTicketType[0]}
-                        onChange={handleLocationChange}
-                        value={
-                          selectedLocation.length > 0 && selectedLocation[0] !== ''
-                            ? getFormattedLocationValue(selectedLocation[0])
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Location"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      Category <sup className="required-asterisk">*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="category"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={categoryList.map((type) => type.name).concat(selectedCategory)}
-                        onChange={handleCategoryChange}
-                        value={
-                          selectedCategory.length > 0 && selectedCategory[0] !== ''
-                            ? selectedCategory[0]
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Category"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  {/* Render dynamic fields based on selected category */}
-                  {selectedCategory.length > 0 &&
-                    selectedCategory[0] !== '' &&
-                    renderDynamicFields()}
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
-      <CustomDrawer
-        isOpen={openDrawer}
-        onClose={manufacturerDrawerClose}
-        title={'Manufacturer'}
-        subTitle={'Add Manufacturer'}
-        contentPadding={0}
-        drawerWidth='50vw'
-        actionButton={
-          <>
-            <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>
-              Cancel
-            </Button>
-            <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>
-              Add
-            </Button>
-          </>
-        }
-        content={
-          <Stack spacing={2} sx={{ p: 5 }}>
-            <TextField
-              label='Name'
-              required
-              fullWidth
-              value={newManufacturerName} // Bind the input value to the state
-              onChange={e => {
-                setNewManufacturerName(e.target.value);
-                setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched
-              }}
-              error={touchedFields.name && !newManufacturerName.trim()}
-            />
-            <TextField label='Identity #' fullWidth />
-            <TextField
-              label='Phone Number'
-              required
-              fullWidth
-              value={phoneNumber}
-              onChange={e => {
-                setPhoneNumber(e.target.value);
-                setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched
-              }}
-              error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position='start'>
-                    <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />
-                  </InputAdornment>
-                ),
-              }}
-            />
-            <TextField label='Email' fullWidth />
-            <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />
-          </Stack>
-        }
-      />
+      {/*<CustomDrawer*/}
+      {/*  isOpen={createDrawer}*/}
+      {/*  onClose={createDrawerCloseByMistake}*/}
+      {/*  title={'Assets'}*/}
+      {/*  subTitle={'Create Asset'}*/}
+      {/*  drawerWidth={'50vw'}*/}
+      {/*  actionButton={*/}
+      {/*    <>*/}
+      {/*      <Button*/}
+      {/*        onClick={() => {*/}
+      {/*          setCancelDialogOpen(true);*/}
+      {/*        }}*/}
+      {/*        variant="text"*/}
+      {/*        sx={{ color: 'inherit' }}*/}
+      {/*      >*/}
+      {/*        Cancel*/}
+      {/*      </Button>*/}
+      {/*      <Button*/}
+      {/*        onClick={() => {*/}
+      {/*          // createDrawerClose();*/}
+      {/*          setSuccessDialogOpen(true);*/}
+      {/*        }}*/}
+      {/*        disabled={*/}
+      {/*          !(*/}
+      {/*            selectedLocation.length > 0 &&*/}
+      {/*            selectedLocation[0] !== '' &&*/}
+      {/*            selectedCategory.length > 0 &&*/}
+      {/*            selectedCategory[0] !== '' &&*/}
+      {/*            partSelected != null &&*/}
+      {/*            partNameSelected != null &&*/}
+      {/*            manufacturerValue !== '' &&*/}
+      {/*            serializedValue != null*/}
+      {/*          )*/}
+      {/*        }*/}
+      {/*        color="primary"*/}
+      {/*        variant="contained"*/}
+      {/*      >*/}
+      {/*        Create*/}
+      {/*      </Button>*/}
+      {/*    </>*/}
+      {/*  }*/}
+      {/*  content={*/}
+      {/*    <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>*/}
+      {/*      <Stack mt={1}>*/}
+      {/*        <Table*/}
+      {/*          className="editable-tasks-drawer noRowBorders standardPadding"*/}
+      {/*          sx={{*/}
+      {/*            minWidth: 700,*/}
+      {/*            '& .MuiTableCell-body:first-child': {*/}
+      {/*              width: '226px',*/}
+      {/*              color: 'text.secondary',*/}
+      {/*            },*/}
+      {/*          }}*/}
+      {/*        >*/}
+      {/*          <TableBody>*/}
+      {/*            /!* <TableRow>*/}
+      {/*              <TableCell>Project</TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="Project"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={Project.map((type) => type.name).concat(selectedProject)}*/}
+      {/*                  onChange={handleProjectChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedProject.length > 0 && selectedProject[0] !== ''*/}
+      {/*                      ? selectedProject[0]*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Project"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow> *!/*/}
+      {/*            <TableRow>*/}
+      {/*              <TableCell>*/}
+      {/*                Location <sup className="required-asterisk">*</sup>*/}
+      {/*              </TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="Location"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={locationList.map(*/}
+      {/*                    (type) => `${type.name} - <em>${type.label}</em>`*/}
+      {/*                  ).concat(selectedLocation)}*/}
+      {/*                  getOptionLabel={(option) => {*/}
+      {/*                    // Extract plain text for filtering and display*/}
+      {/*                    const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);*/}
+      {/*                    //return match ? `${match[1]} - ${match[2]}` : option;*/}
+      {/*                    return match ? `${match[1]}` : option;*/}
+      {/*                  }}*/}
+      {/*                  renderOption={renderLocationOption}*/}
+      {/*                  // onChange={(_, newValue) => {*/}
+      {/*                  //   setSelectedTicketType([(newValue ?? '') as string]);*/}
+      {/*                  // }}*/}
+      {/*                  // value={selectedTicketType[0]}*/}
+      {/*                  onChange={handleLocationChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedLocation.length > 0 && selectedLocation[0] !== ''*/}
+      {/*                      ? getFormattedLocationValue(selectedLocation[0])*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Location"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow>*/}
+      {/*            <TableRow>*/}
+      {/*              <TableCell>*/}
+      {/*                Category <sup className="required-asterisk">*</sup>*/}
+      {/*              </TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="category"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={categoryList.map((type) => type.name).concat(selectedCategory)}*/}
+      {/*                  onChange={handleCategoryChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedCategory.length > 0 && selectedCategory[0] !== ''*/}
+      {/*                      ? selectedCategory[0]*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Category"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow>*/}
+      {/*            /!* Render dynamic fields based on selected category *!/*/}
+      {/*            {selectedCategory.length > 0 &&*/}
+      {/*              selectedCategory[0] !== '' &&*/}
+      {/*              renderDynamicFields()}*/}
+      {/*          </TableBody>*/}
+      {/*        </Table>*/}
+      {/*      </Stack>*/}
+      {/*    </Scrollbar>*/}
+      {/*  }*/}
+      {/*/>*/}
+      {/*<CustomDrawer*/}
+      {/*  isOpen={openDrawer}*/}
+      {/*  onClose={manufacturerDrawerClose}*/}
+      {/*  title={'Manufacturer'}*/}
+      {/*  subTitle={'Add Manufacturer'}*/}
+      {/*  contentPadding={0}*/}
+      {/*  drawerWidth='50vw'*/}
+      {/*  actionButton={*/}
+      {/*    <>*/}
+      {/*      <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>*/}
+      {/*        Cancel*/}
+      {/*      </Button>*/}
+      {/*      <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>*/}
+      {/*        Add*/}
+      {/*      </Button>*/}
+      {/*    </>*/}
+      {/*  }*/}
+      {/*  content={*/}
+      {/*    <Stack spacing={2} sx={{ p: 5 }}>*/}
+      {/*      <TextField*/}
+      {/*        label='Name'*/}
+      {/*        required*/}
+      {/*        fullWidth*/}
+      {/*        value={newManufacturerName} // Bind the input value to the state*/}
+      {/*        onChange={e => {*/}
+      {/*          setNewManufacturerName(e.target.value);*/}
+      {/*          setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched*/}
+      {/*        }}*/}
+      {/*        error={touchedFields.name && !newManufacturerName.trim()}*/}
+      {/*      />*/}
+      {/*      <TextField label='Identity #' fullWidth />*/}
+      {/*      <TextField*/}
+      {/*        label='Phone Number'*/}
+      {/*        required*/}
+      {/*        fullWidth*/}
+      {/*        value={phoneNumber}*/}
+      {/*        onChange={e => {*/}
+      {/*          setPhoneNumber(e.target.value);*/}
+      {/*          setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched*/}
+      {/*        }}*/}
+      {/*        error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty*/}
+      {/*        InputProps={{*/}
+      {/*          startAdornment: (*/}
+      {/*            <InputAdornment position='start'>*/}
+      {/*              <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />*/}
+      {/*            </InputAdornment>*/}
+      {/*          ),*/}
+      {/*        }}*/}
+      {/*      />*/}
+      {/*      <TextField label='Email' fullWidth />*/}
+      {/*      <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />*/}
+      {/*    </Stack>*/}
+      {/*  }*/}
+      {/*/>*/}
       <CustomDrawer
         isOpen={openLogisticsProviderDrawer}
         onClose={logisticsProviderDrawerClose}
@@ -3753,15 +3753,15 @@ const Page = () => {
         }
       />
 
-      <AssetsAssignDrawer
-        onClose={AssetAssignDialog.handleClose}
-        onUpdate={() => {
-          AssetAssignDialog.handleClose();
-          showSnackbar('success', 'The asset has been updated successfully.');
-        }}
-        open={AssetAssignDialog.open}
-        title='Assets'
-      />
+      {/*<AssetsAssignDrawer*/}
+      {/*  onClose={AssetAssignDialog.handleClose}*/}
+      {/*  onUpdate={() => {*/}
+      {/*    AssetAssignDialog.handleClose();*/}
+      {/*    showSnackbar('success', 'The asset has been updated successfully.');*/}
+      {/*  }}*/}
+      {/*  open={AssetAssignDialog.open}*/}
+      {/*  title='Assets'*/}
+      {/*/>*/}
       {/* Use the AdvancedFiltersPanel component */}
       <AdvancedFiltersPanel
         ref={advancedFiltersPanelRef}
@@ -3772,27 +3772,27 @@ const Page = () => {
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
       />
-      <CustomDialog
-        isOpen={isSuccessDialogOpen}
-        onClose={handleSuccessDialogClose}
-        icon={faCircleCheck}
-        iconBackgroundColor='success.main'
-        title={'Success'}
-        content={'The asset has been successfully created.'}
-        button1Text={'Create Another Asset'}
-        button2Text={'OK'}
-        Button1={() => {
-          resetTheForm();
-          // showSnackbar('success', 'The asset has been created successfully.');
-          localStorage.setItem('createAsset', 'false');
-        }}
-        Button2={() => {
-          setCreateDrawer(false);
-          handleSuccessDialogClose();
-          resetTheForm();
-          localStorage.setItem('createAsset', 'false');
-        }}
-      />
+      {/*<CustomDialog*/}
+      {/*  isOpen={isSuccessDialogOpen}*/}
+      {/*  onClose={handleSuccessDialogClose}*/}
+      {/*  icon={faCircleCheck}*/}
+      {/*  iconBackgroundColor='success.main'*/}
+      {/*  title={'Success'}*/}
+      {/*  content={'The asset has been successfully created.'}*/}
+      {/*  button1Text={'Create Another Asset'}*/}
+      {/*  button2Text={'OK'}*/}
+      {/*  Button1={() => {*/}
+      {/*    resetTheForm();*/}
+      {/*    // showSnackbar('success', 'The asset has been created successfully.');*/}
+      {/*    localStorage.setItem('createAsset', 'false');*/}
+      {/*  }}*/}
+      {/*  Button2={() => {*/}
+      {/*    setCreateDrawer(false);*/}
+      {/*    handleSuccessDialogClose();*/}
+      {/*    resetTheForm();*/}
+      {/*    localStorage.setItem('createAsset', 'false');*/}
+      {/*  }}*/}
+      {/*/>*/}
       <CustomDialog
         isOpen={isMoveRequestSuccessDialogOpen}
         onClose={handleMoveRequestSuccessDialogClose}
