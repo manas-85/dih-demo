@@ -2980,6 +2980,7 @@ const Page = () => {
 
   // Handle pagination model changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel); // Update the grid's pagination model
     setCurrentPage(newModel.page + 1); // Convert from 0-based to 1-based
     setPageSize(newModel.pageSize);
   };
