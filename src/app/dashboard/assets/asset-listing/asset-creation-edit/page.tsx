@@ -44,6 +44,7 @@ import { storageApi } from '@/app/api/storage';
 import { UploadFileResponse } from '@/types/storage';
 import { MediaFile } from '@/types/assets';
 import { useUI } from '@/lib/hooks/use-ui';
+import { useAssetFormValidation } from '@/lib/hooks/use-asset-form-validation';
 
 // Types
 interface FileWithPath extends File {
@@ -71,9 +72,11 @@ interface CreationEditPageProps {
   isDrawerOpen?: boolean;
   onDrawerClose?: () => void;
   assetId?: string;
+  onAssetCreated?: (assetId: string) => void;
+  onAssetUpdated?: (assetId: string) => void;
 }
 
-const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEditPageProps = {}) => {
+const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated, onAssetUpdated }: CreationEditPageProps = {}) => {
   const theme = useTheme();
   const { showSnackbar } = useUI();
 
@@ -138,6 +141,15 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   const partNamefileInputRef = useRef<HTMLInputElement | null>(null);
   const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Form validation hook
+  const { isDirty, isValid } = useAssetFormValidation({
+    assetDefinedQuestion,
+    selectedLocation,
+    selectedCategory,
+    formConfiguration,
+    assetId,
+  });
 
   // Fetch asset types on component mount
   useEffect(() => {
@@ -1019,6 +1031,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
       // Show success dialog
       setSuccessDialogOpen(true);
+
+      // Call parent callback if provided
+      if (onAssetCreated && response?.id) {
+        onAssetCreated(response.id);
+      }
     } catch (error: any) {
       console.error('❌ Error creating asset:', error);
 
@@ -1060,6 +1077,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
       // Show success snackbar
       showSnackbar('success', 'Asset updated successfully');
+
+      // Call parent callback if provided
+      if (onAssetUpdated) {
+        onAssetUpdated(assetId);
+      }
 
       // Reset the form and close drawer after a short delay to show the success message
       setTimeout(() => {
@@ -2121,17 +2143,17 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
             </Button>
 
             {assetId && (
-              <Button onClick={handleUpdate} variant='text' sx={{ color: 'inherit' }}>
+              <Button onClick={handleUpdate} color='primary' variant='contained' disabled={!isDirty || !isValid}>
                 Update
               </Button>
             )}
 
-            <Button onClick={handleShowData} variant='text' sx={{ color: 'inherit' }}>
+            {/* <Button onClick={handleShowData} variant='text' sx={{ color: 'inherit' }}>
               Show Data
-            </Button>
+            </Button> */}
 
             {!assetId && (
-              <Button onClick={handleCreate} color='primary' variant='contained'>
+              <Button onClick={handleCreate} color='primary' variant='contained' disabled={!isDirty || !isValid}>
                 Create
               </Button>
             )}
