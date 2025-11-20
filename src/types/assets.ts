@@ -69,7 +69,7 @@ export interface MediaFile {
   mediaType: string;
   fileSize: number;
   objectName?: string;
-
+  isDeleted?: boolean;
   objectPath?: string;
   extension?: string;
   version?: number;
