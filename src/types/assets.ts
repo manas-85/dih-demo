@@ -103,6 +103,7 @@ export interface DetailedFieldResponse {
   isCore: boolean;
   defaultFieldId?: number | null;
   value?: string | null;
+  initialOptions?: DropdownSelection[] | null;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
 }
