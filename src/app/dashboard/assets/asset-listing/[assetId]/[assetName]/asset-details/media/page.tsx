@@ -188,6 +188,7 @@ const Page = () => {
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
   const [filterModelApi, setFilterModelApi] = useState<GridFilterModel>({ items: [] });
   const [globalSearch, setGlobalSearch] = useState(''); // Grid view search state (sent to API on Enter)
+  const [searchInputValue, setSearchInputValue] = useState(''); // Search input field value
 
   // ========================================
   // Menu & Dialog State
@@ -267,6 +268,7 @@ const Page = () => {
    */
   const handleSearchSubmit = useCallback((searchValue: string) => {
     setGlobalSearch(searchValue);
+    setSearchInputValue(searchValue); // Keep input field in sync
     setPaginationModel(prev => ({ ...prev, page: 0 })); // Reset to page 1
   }, []);
 
@@ -1211,23 +1213,43 @@ const Page = () => {
   // Custom Overlay Components
   // ========================================
   // Check if any filters/search are applied
-  const hasFiltersApplied =
+  const hasFiltersApplied = Boolean(
     globalSearch ||
+    searchInputValue ||
     filterModelApi.items.length > 0 ||
     appliedFilters.uploadedBy.length > 0 ||
     appliedFilters['uploadDate&Time'] !== null ||
-    selectedChip !== 'All';
+    selectedChip !== 'All'
+  );
 
-  // Custom NoRowsOverlay that shows different messages based on filter state
-  // This component captures the current state in its closure
-  const CustomNoRowsWrapper = useCallback(() => {
-    // If filters are applied and there's data in the original set, show "no results found"
-    // Otherwise show "no files available"
-    if (hasFiltersApplied && mediaData.length > 0) {
+  // Determine which overlay to show based on current state
+  // Show "no results" message if:
+  // 1. Filters are applied AND
+  // 2. Either we have media data but filtered data is empty, OR total count indicates data exists
+  const shouldShowNoResults = hasFiltersApplied && (mediaData.length > 0 || totalCount > 0);
+
+  // Debug logging
+  console.log('🔍 Overlay Debug:', {
+    globalSearch,
+    searchInputValue,
+    filterModelApiItems: filterModelApi.items,
+    filterModelApiLength: filterModelApi.items.length,
+    selectedChip,
+    hasFiltersApplied,
+    mediaDataLength: mediaData.length,
+    totalCount,
+    filteredDataLength: filteredData.length,
+    shouldShowNoResults
+  });
+
+  // Custom overlay component that shows different messages based on filter state
+  function CustomOverlay() {
+    // Show different messages based on whether it's filtered or no data at all
+    if (searchTerm || globalSearch || searchInputValue || selectedChip !== 'All' || filterModelApi.items.length > 0 || appliedFilters.uploadedBy.length > 0 || appliedFilters['uploadDate&Time'] !== null) {
       return <CustomNoResultOverlay />;
     }
     return <CustomNoRowsOverlay text="No files available" description="Files uploaded through the form fields will appear here automatically." />;
-  }, [hasFiltersApplied, mediaData.length]);
+  }
 
   // ========================================
   // Render
@@ -1324,7 +1346,7 @@ const Page = () => {
         <Card>
           <div style={{ height: 'calc(100vh - 176px)' }}>
             <StyledDataGrid
-              key={`grid-${hasFiltersApplied}-${mediaData.length}-${filteredData.length}`}
+              key={`grid-${shouldShowNoResults}-${globalSearch}-${filterModelApi.items.length}-${selectedChip}-${mediaData.length}-${filteredData.length}`}
               loading={isLoadingMedia}
               rows={filteredData}
               columns={columns}
@@ -1348,8 +1370,8 @@ const Page = () => {
               disableRowGrouping
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsWrapper,
-                noResultsOverlay: CustomNoRowsWrapper,
+                noRowsOverlay: CustomOverlay,
+                noResultsOverlay: CustomOverlay,
               }}
               slotProps={{
                 panel: {
@@ -1376,6 +1398,7 @@ const Page = () => {
                   },
                   showSearchBar: true,
                 //  searchPlaceholder: 'Search media files...',
+                  searchValue: searchInputValue,
                   enableRealTimeFiltering: false,
                   onSearchSubmit: handleSearchSubmit,
                   toolbarSwitchView: (
@@ -1659,7 +1682,12 @@ const Page = () => {
                 fontSize: '14px',
               }}
             >
-              <CustomNoRowsOverlay />
+              {/* Show different messages based on whether it's filtered or no data at all */}
+              {searchTerm || globalSearch || searchInputValue || selectedChip !== 'All' || filterModelApi.items.length > 0 || appliedFilters.uploadedBy.length > 0 || appliedFilters['uploadDate&Time'] !== null ? (
+                <CustomNoResultOverlay />
+              ) : (
+                <CustomNoRowsOverlay text="No files available" description="Files uploaded through the form fields will appear here automatically." />
+              )}
             </Stack>
           )}
         </Card>
