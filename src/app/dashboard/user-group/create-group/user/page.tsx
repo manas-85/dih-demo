@@ -1358,7 +1358,7 @@ const Page = () => {
               <Scrollbar
                 sx={{
                   maxHeight:
-                    isSelectedAssignee.length > 0 ? 'calc(100vh - 266px)' : 'calc(100vh - 186px)',
+                    isSelectedAssignee.length > 0 ? 'calc(100vh - 268px)' : 'calc(100vh - 188px)',
                   '& .simplebar-content': {
                     height: '100%',
                   },

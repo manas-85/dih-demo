@@ -4,9 +4,9 @@ import { boolean } from 'yup';
 export const createTypography = (fontSize: string): TypographyOptions => {
   // Initialize base font sizes
   const baseFontSizeBody1 = 1; // Standard font size for body1
-  const baseFontSizeBody2 = 0.875; // Standard font size for body2
+  const baseFontSizeBody2 = 1; // Standard font size for body2
   const baseFontSizeSubtitle1 = 1; // Standard font size for subtitle1
-  const baseFontSizeSubtitle2 = 0.875; // Standard font size for subtitle2
+  const baseFontSizeSubtitle2 = 1; // Standard font size for subtitle2
   let fontSizeAdjustment = 0;
 
   // Adjust base font size based on selected option
@@ -34,7 +34,7 @@ export const createTypography = (fontSize: string): TypographyOptions => {
       fontWeight: 600,
     },
     caption: {
-      fontSize: '0.75rem',
+      fontSize: '0.875rem',
       fontWeight: 500,
       lineHeight: 1.66,
     },
@@ -49,7 +49,7 @@ export const createTypography = (fontSize: string): TypographyOptions => {
       lineHeight: 1.57,
     },
     overline: {
-      fontSize: '0.75rem',
+      fontSize: '0.875rem',
       fontWeight: 600,
       letterSpacing: '0.5px',
       lineHeight: 2.5,

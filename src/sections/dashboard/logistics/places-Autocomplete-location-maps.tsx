@@ -50,6 +50,7 @@ const StyledComboboxInput = styled(ComboboxInput)`
     background-color: #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     transition: all 0.2s ease;
+    font-family: 'Inter', sans-serif;
 
     &:focus {
         border-color: #1a73e8;

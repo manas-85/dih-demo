@@ -20,6 +20,9 @@ import {
   Container,
   Typography,
   CircularProgress,
+  Snackbar,
+  Alert,
+  LinearProgress,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage, faCirclePlus } from '@fortawesome/pro-light-svg-icons';
@@ -28,13 +31,21 @@ import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import XIcon from '@untitled-ui/icons-react/build/esm/X';
 import { FileIcon } from 'src/components/file-icon';
+import { FileDropzone } from 'src/components/file-dropzone';
 import { Scrollbar } from '@/components/scrollbar';
 import { locationsApi } from '@/app/api/locations/index';
 import { LocationDetailResponse } from '@/types/location-types';
 import { assetTypesApi } from '@/app/api/assets/asset-types/index';
 import { AssetType } from '@/types/asset-types';
 import { assetsCreationAPI } from '@/app/api/assets/creation-editing/index';
-import { AssetTypeFormConfiguration } from '@/types/assets';
+import { AssetTypeFormConfiguration, ConfiguredField, CreateAssetRequest, FieldResponse, AssetDefaultQuestionsType } from '@/types/assets';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
+import { partDefinitionsApi } from '@/app/api/assets/asset-types/part-definitions/index';
+import { PartDefinition } from '@/types/part-definitions';
+import { storageApi } from '@/app/api/storage';
+import { UploadFileResponse } from '@/types/storage';
+import { MediaFile } from '@/types/assets';
+import { set } from 'nprogress';
 
 // Types
 interface FileWithPath extends File {
@@ -49,43 +60,6 @@ interface LocationOption {
 
 // Mock data
 
-const Part = [
-  { id: 0, name: 'BBU-4729' },
-  { id: 1, name: 'BBU-5252' },
-  { id: 2, name: 'BBU-7249' },
-  { id: 3, name: 'BBU-9292' },
-  { id: 4, name: 'RAU-22527' },
-  { id: 5, name: 'RAU-28372' },
-  { id: 6, name: 'RAU-29282' },
-  { id: 7, name: 'RAU-38373' },
-  { id: 8, name: 'RAU-38383' },
-  { id: 9, name: 'RAU-39392' },
-  { id: 10, name: 'RAU-39393' },
-  { id: 11, name: 'RAU-48262' },
-  { id: 12, name: 'RAU-48263' },
-  { id: 13, name: 'RAU-48272' },
-  { id: 14, name: 'RAU-48273' },
-  { id: 15, name: 'RAU-48274' },
-];
-
-const PartName = [
-  { id: 0, name: 'Baseband Unit' },
-  { id: 1, name: 'DuroMax' },
-  { id: 2, name: 'Baseband 5000' },
-  { id: 3, name: 'Radio Unit 25W' },
-  { id: 4, name: 'Radio Unit 35W' },
-  { id: 5, name: 'Radio Unit 50W' },
-  { id: 6, name: 'Radio Unit 60W' },
-  { id: 7, name: 'Radio Unit 40GHZ' },
-  { id: 8, name: 'Radio Unit 85GHZ' },
-];
-
-const Serialized = [
-  { id: 0, name: 'Yes' },
-  { id: 1, name: 'No' },
-  { id: 2, name: 'Auto-generate' },
-];
-
 const Manufacturer = [
   { id: 0, name: 'Nokia' },
   { id: 1, name: 'Ericsson' },
@@ -93,34 +67,6 @@ const Manufacturer = [
   { id: 3, name: 'Eltek' },
   { id: 4, name: 'Excide' },
   { id: 5, name: 'EnerSys' },
-];
-
-const AssetLabel = [
-  { id: 0, name: '222525' },
-  { id: 1, name: '222525' },
-  { id: 2, name: '855252' },
-  { id: 3, name: '252155' },
-  { id: 4, name: '352524' },
-  { id: 5, name: '122455' },
-  { id: 6, name: '352528' },
-  { id: 7, name: '988554' },
-  { id: 8, name: '988854' },
-  { id: 9, name: '222527' },
-  { id: 10, name: '855282' },
-  { id: 11, name: '252177' },
-  { id: 12, name: '352588' },
-  { id: 13, name: '988854' },
-  { id: 14, name: '988855' },
-  { id: 15, name: '988856' },
-  { id: 16, name: '222525' },
-];
-
-const Domain = [
-  { id: 0, name: 'Access' },
-  { id: 1, name: 'Transport' },
-  { id: 2, name: 'Support Facilities' },
-  { id: 3, name: 'Core' },
-  { id: 4, name: 'International' },
 ];
 
 interface CreationEditPageProps {
@@ -145,7 +91,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string | null>(null);
   const [formConfiguration, setFormConfiguration] = useState<AssetTypeFormConfiguration | null>(null);
+  const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>({});
   const [formConfigLoading, setFormConfigLoading] = useState(false);
+  const [formFieldValues, setFormFieldValues] = useState<Record<string, any>>({});
   const [serializedValue, setSerializedValue] = useState<string | null>(null);
   const [partSelected, setPartSelected] = useState<string | null>(null);
   const [partNameSelected, setPartNameSelected] = useState<string | null>(null);
@@ -155,14 +103,30 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const [domainNameSelected, setDomainNameSelected] = useState<string | null>(null);
   const [manufacturerList, setManufacturerList] = useState(Manufacturer);
 
+  // Part definitions state
+  const [partDefinitions, setPartDefinitions] = useState<PartDefinition[]>([]);
+  const [partDefinitionsLoading, setPartDefinitionsLoading] = useState(false);
+  const [filteredPartNameOptions, setFilteredPartNameOptions] = useState<PartDefinition[]>([]);
+
   // File upload states
   const [partNameFiles, setPartNameFiles] = useState<File[]>([]);
   const [partNumberFiles, setPartNumberFiles] = useState<File[]>([]);
   const [serialNumberFiles, setSerialNumberFiles] = useState<File[]>([]);
+  const [fileUploadLoading, setFileUploadLoading] = useState(false);
+
+  // Generic file upload state for Document/Media/Image fields
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [showProgress, setShowProgress] = useState<Record<string, boolean>>({});
+  const [uploadComplete, setUploadComplete] = useState<Record<string, boolean>>({});
 
   // Dialog states
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
+
+  // Snackbar state for error handling
+  const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
+  const [snackbarMessage, setSnackbarMessage] = useState<string>('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'error' | 'warning' | 'info'>('error');
 
   // Manufacturer drawer states
   const [manufacturerDrawer, setManufacturerDrawer] = useState(false);
@@ -205,11 +169,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
           const config = await assetsCreationAPI.getAssetTypeFormConfiguration(selectedAssetTypeId);
           setFormConfiguration(config);
           console.log('📋 Form configuration loaded:', config);
+          populateDataForm(config.configuredFields);
         } catch (error) {
           console.error('Error fetching form configuration:', error);
           setFormConfiguration(null);
         } finally {
           setFormConfigLoading(false);
+          console.table(assetDefinedQuestion);
         }
       } else {
         setFormConfiguration(null);
@@ -219,6 +185,74 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     fetchFormConfiguration().then(r => console.table(r));
   }, [selectedLocation, selectedAssetTypeId]);
 
+  // Fetch part definitions when asset type is selected
+  useEffect(() => {
+    const fetchPartDefinitions = async () => {
+      if (selectedAssetTypeId) {
+        setPartDefinitionsLoading(true);
+        try {
+          const definitions = await partDefinitionsApi.getPartDefinitionsByAssetType(selectedAssetTypeId, false);
+          setPartDefinitions(definitions);
+          console.log('📦 Part definitions loaded:', definitions);
+        } catch (error) {
+          console.error('Error fetching part definitions:', error);
+          setPartDefinitions([]);
+        } finally {
+          setPartDefinitionsLoading(false);
+        }
+      } else {
+        setPartDefinitions([]);
+      }
+    };
+
+    fetchPartDefinitions();
+  }, [selectedAssetTypeId]);
+
+  /**
+   *
+   * @param configuredFields
+   * @returns
+   */
+  function mapperConfigurationFields(configuredFields: ConfiguredField[]): FieldResponse[] {
+    // Map ConfiguredField[] to FieldResponse[]
+    return configuredFields.map(field => ({
+      id: field.id,
+      isRequired: field.isRequired,
+      fieldName: field.fieldName,
+      displayName: field.displayName,
+      fieldAlias: field.fieldAlias,
+      dataTypeId: field.dataTypeId,
+      dataTypeName: field.dataTypeName,
+      fieldTemplateId: field.id, // Map id to fieldTemplateId (required)
+      value: null, // Initialize empty, will be populated by user input
+      initialOptions: field.initialOptions || null,
+      dropdownSelections: [], // Initialize empty array for dropdown values
+      mediaFiles: [], // Initialize empty array for file uploads
+    }));
+  }
+
+  /**
+   *
+   * @param configuredFields
+   */
+  function populateDataForm(configuredFields: ConfiguredField[]) {
+    console.log('🔧 populateDataForm called');
+    console.log('📋 configuredFields:', configuredFields);
+    console.log('📋 configuredFields length:', configuredFields?.length);
+
+    var questionForm = new CreateAssetRequest();
+    questionForm.assetTypeId = selectedCategory;
+    questionForm.locationId = selectedLocation?.id || null;
+    //questionForm.fieldResponses=configuredFields;
+    questionForm.fieldResponses = mapperConfigurationFields(configuredFields);
+
+    console.log('✅ questionForm created:', questionForm);
+    console.log('📝 fieldResponses:', questionForm.fieldResponses);
+    console.log('📊 fieldResponses length:', questionForm.fieldResponses?.length);
+
+    setAssetDefinedQuestion(questionForm);
+  }
+
   // Computed values
   const isManufacturerEnabled = partSelected && partNameSelected;
   const isAutoGenerated = serializedValue === 'Auto-generate';
@@ -227,14 +261,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const isAddButtonDisabled = !newManufacturerName.trim() || !phoneNumber.trim();
 
   // Validation for create button
-  const isCreateDisabled = !(
-    selectedLocation !== null &&
-    selectedCategory !== null &&
-    partSelected != null &&
-    partNameSelected != null &&
-    manufacturerValue !== '' &&
-    serializedValue != null
-  );
 
   // Handlers
   const handleOpenDrawer = () => {
@@ -304,75 +330,268 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     setAssetLabel(null);
   };
 
-  const handleSerializedChange = (event: React.SyntheticEvent, newValue: any) => {
-    setSerializedValue(newValue);
+  const handlePartChange = (event: React.SyntheticEvent, newValue: PartDefinition | null) => {
+    setPartSelected(newValue?.partNumber || null);
+    setFormFieldValues(prev => ({ ...prev, part_number: newValue?.partNumber || null }));
+
+    // Update the field value in assetDefinedQuestion
+    if (newValue) {
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === AssetDefaultQuestionsType.part_number ? { ...field, value: newValue.partNumber } : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+
+      // Filter part definitions to find matching part numbers and set as part name options
+      const matchingParts = partDefinitions.filter(pd => pd.partNumber === newValue.partNumber);
+      setFilteredPartNameOptions(matchingParts);
+      console.log('🔍 Filtered part name options based on part number:', matchingParts);
+    } else {
+      // If no part number selected, clear the filtered options
+      setFilteredPartNameOptions([]);
+    }
   };
 
-  const handlePartChange = (event: React.SyntheticEvent, newValue: any) => {
-    setPartSelected(newValue);
-  };
+  const handlePartNameChange = (event: React.SyntheticEvent, newValue: PartDefinition | string | null) => {
+    // Handle both PartDefinition object and string (when user types custom value)
+    const partNameValue = typeof newValue === 'string' ? newValue : newValue?.partName || null;
 
-  const handlePartNameChange = (event: React.SyntheticEvent, newValue: any) => {
-    setPartNameSelected(newValue);
-  };
+    setPartNameSelected(partNameValue);
+    setFormFieldValues(prev => ({ ...prev, part_name: partNameValue }));
 
-  const handleDomainChange = (event: React.SyntheticEvent, newValue: any) => {
-    setDomainNameSelected(newValue);
-  };
-
-  const handleManufacturerChange = (event: React.SyntheticEvent, newValue: any) => {
-    setManufacturerValue(newValue);
-  };
-
-  const handleDescriptionChange = (event: any) => {
-    setDescription(event.target.value.slice(0, maxLength));
-  };
-
-  const handleAssetLabelChange = (event: React.SyntheticEvent, newValue: any) => {
-    setAssetLabel(newValue);
+    // Update the field value in assetDefinedQuestion
+    if (partNameValue) {
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === AssetDefaultQuestionsType.part_name ? { ...field, value: partNameValue } : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+    }
   };
 
   // File upload handlers
-  const handlePartNameFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePartNameFilesDrop = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
-    const filesWithPaths: FileWithPath[] = files.map(file => {
-      const enhancedFile = file as FileWithPath;
-      enhancedFile.path = `${file.name}`;
-      return enhancedFile;
-    });
-    setPartNameFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+    if (files.length === 0) return;
+
+    setFileUploadLoading(true);
+    try {
+      const uploadResponses: UploadFileResponse[] = [];
+
+      // Upload each file sequentially
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const response = await storageApi.uploadFile(file);
+          uploadResponses.push(response);
+          console.log(`✅ Part name file uploaded (${i + 1}/${files.length}):`, response);
+        } catch (error) {
+          console.error(`❌ Error uploading file ${file.name}:`, error);
+          throw error;
+        }
+      }
+
+      // Map upload responses to MediaFile format
+      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+        fileName: response.fileName,
+        fileUrl: response.objectPath,
+        mediaType: response.contentType,
+        fileSize: response.fileSizeBytes,
+        objectName: response.objectName,
+        objectPath: response.objectPath,
+        extension: response.fileName.split('.').pop(),
+        version: response.version,
+        fileSizeBytes: response.fileSizeBytes,
+        contentType: response.contentType,
+        uploadedAt: new Date(response.uploadedAt),
+      }));
+
+      // Update part name files state (for display purposes)
+      const filesWithPaths: FileWithPath[] = files.map(file => {
+        const enhancedFile = file as FileWithPath;
+        enhancedFile.path = `${file.name}`;
+        return enhancedFile;
+      });
+      setPartNameFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+      // Update the field's mediaFiles in assetDefinedQuestion
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === AssetDefaultQuestionsType.part_name
+            ? {
+                ...field,
+                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
+              }
+            : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+
+      console.log('✅ Part name files uploaded successfully');
+    } catch (error) {
+      console.error('❌ Error uploading part name files:', error);
+      // You can add error handling UI here
+    } finally {
+      setFileUploadLoading(false);
+    }
   }, []);
 
-  const handlePartNumberFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePartNumberFilesDrop = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
-    const filesWithPaths = files.map(file => {
-      return Object.assign(file, {
-        path: file.name,
-      }) as FileWithPath;
-    });
-    setPartNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+    if (files.length === 0) return;
+
+    setFileUploadLoading(true);
+    try {
+      const uploadResponses: UploadFileResponse[] = [];
+
+      // Upload each file sequentially
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const response = await storageApi.uploadFile(file);
+          uploadResponses.push(response);
+          console.log(`✅ Part number file uploaded (${i + 1}/${files.length}):`, response);
+        } catch (error) {
+          console.error(`❌ Error uploading file ${file.name}:`, error);
+          throw error;
+        }
+      }
+
+      // Map upload responses to MediaFile format
+      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+        fileName: response.fileName,
+        fileUrl: response.objectPath,
+        mediaType: response.contentType,
+        fileSize: response.fileSizeBytes,
+        objectName: response.objectName,
+        objectPath: response.objectPath,
+        extension: response.fileName.split('.').pop(),
+        version: response.version,
+        fileSizeBytes: response.fileSizeBytes,
+        contentType: response.contentType,
+        uploadedAt: new Date(response.uploadedAt),
+      }));
+
+      // Update part number files state (for display purposes)
+      const filesWithPaths = files.map(file => {
+        return Object.assign(file, {
+          path: file.name,
+        }) as FileWithPath;
+      });
+      setPartNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+      // Update the field's mediaFiles in assetDefinedQuestion
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === AssetDefaultQuestionsType.part_number
+            ? {
+                ...field,
+                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
+              }
+            : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+
+      console.log('✅ Part number files uploaded successfully');
+    } catch (error) {
+      console.error('❌ Error uploading part number files:', error);
+      // You can add error handling UI here
+    } finally {
+      setFileUploadLoading(false);
+    }
   }, []);
 
-  const handleSerialNumberFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSerialNumberFilesDrop = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
-    const filesWithPaths: FileWithPath[] = files.map(file => {
-      const enhancedFile = file as FileWithPath;
-      enhancedFile.path = `${file.name}`;
-      return enhancedFile;
-    });
-    setSerialNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+    if (files.length === 0) return;
+
+    setFileUploadLoading(true);
+    try {
+      const uploadResponses: UploadFileResponse[] = [];
+
+      // Upload each file sequentially
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const response = await storageApi.uploadFile(file);
+          uploadResponses.push(response);
+          console.log(`✅ Serial number file uploaded (${i + 1}/${files.length}):`, response);
+        } catch (error) {
+          console.error(`❌ Error uploading file ${file.name}:`, error);
+          throw error;
+        }
+      }
+
+      // Map upload responses to MediaFile format
+      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+        fileName: response.fileName,
+        fileUrl: response.objectPath,
+        mediaType: response.contentType,
+        fileSize: response.fileSizeBytes,
+        objectName: response.objectName,
+        objectPath: response.objectPath,
+        extension: response.fileName.split('.').pop(),
+        version: response.version,
+        fileSizeBytes: response.fileSizeBytes,
+        contentType: response.contentType,
+        uploadedAt: new Date(response.uploadedAt),
+      }));
+
+      // Update serial number files state (for display purposes)
+      const filesWithPaths: FileWithPath[] = files.map(file => {
+        const enhancedFile = file as FileWithPath;
+        enhancedFile.path = `${file.name}`;
+        return enhancedFile;
+      });
+      setSerialNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+      // Update the field's mediaFiles in assetDefinedQuestion
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === AssetDefaultQuestionsType.serial_number
+            ? {
+                ...field,
+                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
+              }
+            : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+
+      console.log('✅ Serial number files uploaded successfully');
+    } catch (error) {
+      console.error('❌ Error uploading serial number files:', error);
+      // You can add error handling UI here
+    } finally {
+      setFileUploadLoading(false);
+    }
   }, []);
 
   const handlePartNumberFileRemove = useCallback((file: FileWithPath): void => {
-    setPartNumberFiles(prevFiles => prevFiles.filter(_file => (_file as FileWithPath).path !== file.path));
+    setPartNumberFiles(prevFiles => {
+      const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
+      setFormFieldValues(prev => ({ ...prev, part_number_files: newFiles }));
+      return newFiles;
+    });
   }, []);
 
   const handlePartNameFileRemove = useCallback((file: FileWithPath): void => {
-    setPartNameFiles(prevFiles => prevFiles.filter(_file => (_file as FileWithPath).path !== file.path));
+    setPartNameFiles(prevFiles => {
+      const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
+      setFormFieldValues(prev => ({ ...prev, part_name_files: newFiles }));
+      return newFiles;
+    });
   }, []);
 
   const handleSerialNumberFileRemove = useCallback((file: FileWithPath): void => {
-    setSerialNumberFiles(prevFiles => prevFiles.filter(_file => (_file as FileWithPath).path !== file.path));
+    setSerialNumberFiles(prevFiles => {
+      const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
+      setFormFieldValues(prev => ({ ...prev, serial_number_files: newFiles }));
+      return newFiles;
+    });
   }, []);
 
   const handlePartNameFileClick = () => {
@@ -425,9 +644,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     setDescription('');
     setAssetLabel(null);
     setFormConfiguration(null);
+    setAssetDefinedQuestion({});
     setPartNameFiles([]);
     setPartNumberFiles([]);
     setSerialNumberFiles([]);
+    setFormFieldValues({});
   };
 
   // Dialog handlers
@@ -443,13 +664,91 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     setCancelDialogOpen(true);
   };
 
-  const handleCreate = () => {
-    setSuccessDialogOpen(true);
+  // Build CreateAssetRequest from form configuration and user inputs
+  const buildCreateAssetRequest = (): CreateAssetRequest => {
+    const request = new CreateAssetRequest();
+    request.assetTypeId = selectedAssetTypeId;
+    request.locationId = selectedLocation?.id || null;
+    request.fieldResponses = assetDefinedQuestion.fieldResponses;
+
+    return request;
+  };
+
+  const handleShowData = () => {
+    console.log('📊 === Current Form Data ===');
+    console.log('📦 Asset Defined Question:', assetDefinedQuestion);
+    console.log('🏢 Location:', selectedLocation);
+    console.log('📁 Category:', selectedCategory);
+    console.log('🆔 Asset Type ID:', selectedAssetTypeId);
+    console.log('📋 Form Configuration:', formConfiguration);
+    console.log('📝 Field Responses:', assetDefinedQuestion.fieldResponses);
+    console.table(assetDefinedQuestion.fieldResponses);
+
+    // Also log the built request
+    const request = buildCreateAssetRequest();
+    console.log('🚀 Built Create Asset Request:', request);
+    console.table(request.fieldResponses);
+  };
+
+  const handleCreate = async () => {
+    try {
+      const request = buildCreateAssetRequest();
+
+      console.log('📤 Creating asset with request:', request);
+
+      const response = await assetsCreationAPI.createAsset(request);
+
+      console.log('✅ Asset created successfully:', response);
+
+      // Show success dialog
+      setSuccessDialogOpen(true);
+    } catch (error: any) {
+      console.error('❌ Error creating asset:', error);
+
+      // Extract error message
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to create asset. Please try again.';
+
+      // Show error snackbar
+      setSnackbarMessage(errorMessage);
+      setSnackbarSeverity('error');
+      setSnackbarOpen(true);
+    }
+  };
+
+  // Snackbar close handler
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+  };
+
+  // Re-initiate form by fetching configuration again
+  const reInitiateForm = async () => {
+    if (selectedLocation && selectedAssetTypeId) {
+      setFormConfigLoading(true);
+      try {
+        const config = await assetsCreationAPI.getAssetTypeFormConfiguration(selectedAssetTypeId);
+        setFormConfiguration(config);
+        console.log('📋 Form configuration reloaded:', config);
+        populateDataForm(config.configuredFields);
+      } catch (error) {
+        console.error('Error re-fetching form configuration:', error);
+        setFormConfiguration(null);
+      } finally {
+        setFormConfigLoading(false);
+      }
+    }
+  };
+
+  // Handler for "Create Another Asset" button
+  const handleCreateAnotherAsset = async () => {
+    resetTheForm();
+    handleSuccessDialogClose();
+    await reInitiateForm();
   };
 
   const renderLocationOption = (props: React.HTMLAttributes<HTMLLIElement>, option: LocationOption) => {
+    const { key, ...otherProps } = props as any;
     return (
-      <li {...props}>
+      <li key={key} {...otherProps}>
         {option.name}
         {option.address && (
           <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>
@@ -461,459 +760,745 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     );
   };
 
-  // Render dynamic fields based on category
+  // Handler to update field response values
+  const handleFieldValueChange = (fieldTemplateId: string, value: any) => {
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => (field.fieldTemplateId === fieldTemplateId ? { ...field, value } : field));
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+  };
+
+  // Handler for file uploads with API integration
+  const handleFieldFileChange = async (fieldTemplateId: string, files: File[]) => {
+    if (files.length === 0) return;
+
+    setFileUploadLoading(true);
+    try {
+      const uploadResponses: UploadFileResponse[] = [];
+
+      // Upload each file sequentially
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const response = await storageApi.uploadFile(file);
+          uploadResponses.push(response);
+          console.log(`✅ File uploaded (${i + 1}/${files.length}):`, response);
+        } catch (error) {
+          console.error(`❌ Error uploading file ${file.name}:`, error);
+          throw error;
+        }
+      }
+
+      // Map upload responses to MediaFile format
+      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+        fileName: response.fileName,
+        fileUrl: response.objectPath,
+        mediaType: response.contentType,
+        fileSize: response.fileSizeBytes,
+        objectName: response.objectName,
+        objectPath: response.objectPath,
+        extension: response.fileName.split('.').pop(),
+        version: response.version,
+        fileSizeBytes: response.fileSizeBytes,
+        contentType: response.contentType,
+        uploadedAt: new Date(response.uploadedAt),
+      }));
+
+      // Update the field's mediaFiles array
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === fieldTemplateId
+            ? {
+                ...field,
+                mediaFiles: mediaFiles,
+              }
+            : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+
+      console.log('✅ All files uploaded successfully');
+    } catch (error) {
+      console.error('❌ Error uploading files:', error);
+      // You can add error handling UI here (e.g., show an error toast)
+    } finally {
+      setFileUploadLoading(false);
+    }
+  };
+
+  // Handler for dropdown selections
+  const handleFieldDropdownChange = (fieldTemplateId: string, selectedOption: any) => {
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field =>
+        field.fieldTemplateId === fieldTemplateId
+          ? {
+              ...field,
+              value: selectedOption ? selectedOption.value : null, // Store the ID in value
+              dropdownSelections: selectedOption
+                ? [
+                    {
+                      value: selectedOption.value, // ID of the option
+                      label: selectedOption.label, // Display text of the option
+                    },
+                  ]
+                : [],
+            }
+          : field
+      );
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+  };
+
+  // Helper functions for FileDropzone
+  const handleFilesDrop = async (fieldTemplateId: string, acceptedFiles: File[]) => {
+    if (acceptedFiles.length === 0) return;
+
+    // Show progress bar
+    setShowProgress(prev => ({ ...prev, [fieldTemplateId]: true }));
+    setUploadProgress(prev => ({ ...prev, [fieldTemplateId]: 0 }));
+    setUploadComplete(prev => ({ ...prev, [fieldTemplateId]: false }));
+
+    try {
+      const uploadResponses: UploadFileResponse[] = [];
+
+      // Upload each file sequentially with progress tracking
+      for (let i = 0; i < acceptedFiles.length; i++) {
+        const file = acceptedFiles[i];
+        try {
+          const response = await storageApi.uploadFile(file);
+          uploadResponses.push(response);
+
+          // Update progress
+          const progress = Math.round(((i + 1) / acceptedFiles.length) * 100);
+          setUploadProgress(prev => ({ ...prev, [fieldTemplateId]: progress }));
+
+          console.log(`✅ File uploaded (${i + 1}/${acceptedFiles.length}):`, response);
+        } catch (error) {
+          console.error(`❌ Error uploading file ${file.name}:`, error);
+          throw error;
+        }
+      }
+
+      // Map upload responses to MediaFile format
+      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+        fileName: response.fileName,
+        fileUrl: response.objectPath,
+        mediaType: response.contentType,
+        fileSize: response.fileSizeBytes,
+        objectName: response.objectName,
+        objectPath: response.objectPath,
+        extension: response.fileName.split('.').pop(),
+        version: response.version,
+        fileSizeBytes: response.fileSizeBytes,
+        contentType: response.contentType,
+        uploadedAt: new Date(response.uploadedAt),
+      }));
+
+      // Update the field's mediaFiles array
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.fieldTemplateId === fieldTemplateId
+            ? {
+                ...field,
+                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
+              }
+            : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+
+      // Mark upload as complete
+      setUploadComplete(prev => ({ ...prev, [fieldTemplateId]: true }));
+
+      console.log('✅ All files uploaded successfully');
+    } catch (error) {
+      console.error('❌ Error uploading files:', error);
+      setSnackbarMessage('Failed to upload files. Please try again.');
+      setSnackbarSeverity('error');
+      setSnackbarOpen(true);
+    } finally {
+      // Hide progress bar after a delay
+      setTimeout(() => {
+        setShowProgress(prev => ({ ...prev, [fieldTemplateId]: false }));
+        setUploadProgress(prev => ({ ...prev, [fieldTemplateId]: 0 }));
+      }, 1000);
+    }
+  };
+
+  const handleFileRemove = (fieldTemplateId: string, fileToRemove: File) => {
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.fieldTemplateId === fieldTemplateId) {
+          const updatedMediaFiles = field.mediaFiles?.filter(f => f.fileName !== fileToRemove.name) || [];
+          return { ...field, mediaFiles: updatedMediaFiles };
+        }
+        return field;
+      });
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+  };
+
+  const handleFilesRemoveAll = (fieldTemplateId: string) => {
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => (field.fieldTemplateId === fieldTemplateId ? { ...field, mediaFiles: [] } : field));
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+  };
+
+  const startUploadCounter = (fieldTemplateId: string) => {
+    // This is called when "Upload" button is clicked in FileDropzone
+    // The actual upload happens in handleFilesDrop
+    console.log(`Starting upload for field: ${fieldTemplateId}`);
+  };
+
+  // Render dynamic fields based on assetDefinedQuestion
   const renderDynamicFields = () => {
-    switch (selectedCategory) {
-      case 'Base Band Unit':
-      case 'Generator':
+    console.log('🎨 renderDynamicFields called');
+    console.log('📦 assetDefinedQuestion:', assetDefinedQuestion);
+    console.log('📋 fieldResponses:', assetDefinedQuestion.fieldResponses);
+    console.log('📊 fieldResponses length:', assetDefinedQuestion.fieldResponses?.length);
+
+    if (!assetDefinedQuestion.fieldResponses || assetDefinedQuestion.fieldResponses.length === 0) {
+      console.log('⚠️ No fieldResponses - returning null');
+      return null;
+    }
+
+    console.log('✅ Rendering', assetDefinedQuestion.fieldResponses.length, 'fields');
+
+    return assetDefinedQuestion.fieldResponses.map(field => {
+      const isRequired = field.isRequired || false;
+
+      // ===== SPECIALIZED CUSTOM FIELD TYPES =====
+      // Check for specific fieldTemplateId first, before generic dataTypeId
+
+      // Part Number Field - Special autocomplete with file upload
+      if (field.fieldTemplateId === AssetDefaultQuestionsType.part_number) {
         return (
-          <>
-            <TableRow>
-              <TableCell>
-                Part No. <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Box display='flex' alignItems='center'>
-                  <Autocomplete
-                    options={Part.map(type => type.name)}
-                    className='no-label-autocomplete-field'
-                    onChange={handlePartChange}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={params => <TextField {...params} placeholder='Part No.' />}
-                  />
-                  <IconButton onClick={handlePartNumberFileClick} sx={{ ml: 1 }}>
-                    <FontAwesomeIcon icon={faFileImage} />
-                  </IconButton>
-                  <input
-                    type='file'
-                    ref={partNumberfileInputRef}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      opacity: 0,
-                      cursor: 'pointer',
-                    }}
-                    accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
-                    onChange={handlePartNumberFilesDrop}
-                  />
-                </Box>
-                {partNumberFiles.length > 0 && (
-                  <Box sx={{ mt: 1 }} display='flex'>
-                    <List
-                      sx={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 1,
-                        margin: 0,
-                        padding: 0,
-                      }}
-                    >
-                      {partNumberFiles.map(file => {
-                        const fileWithPath = file as FileWithPath;
-                        const extension = fileWithPath.name.split('.').pop();
-                        const fileURL = URL.createObjectURL(fileWithPath);
-
-                        return (
-                          <ListItem
-                            key={fileWithPath.path}
-                            sx={{
-                              width: 'auto',
-                              padding: 0,
-                              position: 'relative',
-                            }}
-                          >
-                            {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
-                              <Box sx={{ p: 1 }}>
-                                <FileIcon extension={extension} />
-                              </Box>
-                            ) : (
-                              <Box sx={{ position: 'relative' }}>
-                                <img
-                                  src={fileURL}
-                                  style={{
-                                    objectFit: 'fill',
-                                    width: '80px',
-                                    height: '80px',
-                                    borderRadius: '8px',
-                                  }}
-                                />
-                                <IconButton
-                                  size='small'
-                                  onClick={() => handlePartNumberFileRemove?.(file)}
-                                  sx={{
-                                    position: 'absolute',
-                                    top: -8,
-                                    right: -8,
-                                    backgroundColor: 'background.paper',
-                                    border: '1px solid',
-                                    borderColor: 'divider',
-                                    padding: '4px',
-                                    '&:hover': {
-                                      backgroundColor: 'background.paper',
-                                    },
-                                  }}
-                                >
-                                  <SvgIcon fontSize='small'>
-                                    <XIcon />
-                                  </SvgIcon>
-                                </IconButton>
-                              </Box>
-                            )}
-                          </ListItem>
-                        );
-                      })}
-                    </List>
-                  </Box>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Part Name <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Box display='flex' alignItems='center'>
-                  <Autocomplete
-                    options={PartName.map(type => type.name)}
-                    className='no-label-autocomplete-field'
-                    onChange={handlePartNameChange}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={params => <TextField {...params} placeholder='Part Name' />}
-                  />
-                  <IconButton onClick={handlePartNameFileClick} sx={{ ml: 1 }}>
-                    <FontAwesomeIcon icon={faFileImage} />
-                  </IconButton>
-                  <input
-                    type='file'
-                    ref={partNamefileInputRef}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      opacity: 0,
-                      cursor: 'pointer',
-                    }}
-                    accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
-                    onChange={handlePartNameFilesDrop}
-                  />
-                </Box>
-                {partNameFiles.length > 0 && (
-                  <Box sx={{ mt: 1 }} display='flex'>
-                    <List
-                      sx={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 1,
-                        margin: 0,
-                        padding: 0,
-                      }}
-                    >
-                      {partNameFiles.map(file => {
-                        const fileWithPath = file as FileWithPath;
-                        const extension = fileWithPath.name.split('.').pop();
-                        const fileURL = URL.createObjectURL(fileWithPath);
-
-                        return (
-                          <ListItem
-                            key={fileWithPath.path}
-                            sx={{
-                              width: 'auto',
-                              padding: 0,
-                              position: 'relative',
-                            }}
-                          >
-                            {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
-                              <Box sx={{ p: 1 }}>
-                                <FileIcon extension={extension} />
-                              </Box>
-                            ) : (
-                              <Box sx={{ position: 'relative' }}>
-                                <img
-                                  src={fileURL}
-                                  style={{
-                                    objectFit: 'fill',
-                                    width: '80px',
-                                    height: '80px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #E5E7EB',
-                                  }}
-                                />
-                                <IconButton
-                                  size='small'
-                                  onClick={() => handlePartNameFileRemove?.(file)}
-                                  sx={{
-                                    position: 'absolute',
-                                    top: -8,
-                                    right: -8,
-                                    backgroundColor: 'background.paper',
-                                    border: '1px solid',
-                                    borderColor: 'divider',
-                                    padding: '4px',
-                                    '&:hover': {
-                                      backgroundColor: 'background.paper',
-                                    },
-                                  }}
-                                >
-                                  <SvgIcon fontSize='small'>
-                                    <XIcon />
-                                  </SvgIcon>
-                                </IconButton>
-                              </Box>
-                            )}
-                          </ListItem>
-                        );
-                      })}
-                    </List>
-                  </Box>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Serialized <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+            </TableCell>
+            <TableCell>
+              <Box display='flex' alignItems='center'>
                 <Autocomplete
-                  options={Serialized.map(type => type.name)}
+                  options={partDefinitions}
+                  getOptionLabel={option => option.partNumber || ''}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
                   className='no-label-autocomplete-field'
-                  onChange={handleSerializedChange}
-                  value={serializedValue}
-                  renderInput={params => <TextField {...params} placeholder='Serialized' />}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Serial No. <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                {isAutoGenerated && (
-                  <TextField
-                    placeholder='Serial No.'
-                    fullWidth
-                    disabled={isAutoGenerated}
-                    value='FFSN0000001163'
-                    sx={{
-                      flexGrow: 1,
-                      '&.MuiTextField-root .MuiInputBase-root:hover': {
-                        borderColor: 'neutral.200',
-                      },
-                      '& .MuiFormLabel-asterisk': {
-                        color: 'error.main',
-                      },
-                      '& .MuiInputBase-root': {
-                        overflow: 'hidden',
-                      },
-                      '& .MuiFilledInput-input': {
-                        paddingTop: '16px !important',
-                        paddingBottom: '14px !important',
-                      },
-                      mb: 1,
-                    }}
-                  />
-                )}
-                {isNo && (
-                  <Box display='flex' gap={2} alignItems='center'>
+                  value={partDefinitions.find(pd => pd.partNumber === field.value) || null}
+                  onChange={handlePartChange}
+                  loading={partDefinitionsLoading}
+                  sx={{ flexGrow: 1 }}
+                  renderInput={params => (
                     <TextField
-                      placeholder='Quantity'
-                      type='number'
-                      fullWidth
-                      disabled={false}
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden',
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
+                      {...params}
+                      placeholder='Part No.'
+                      InputProps={{
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {partDefinitionsLoading ? <CircularProgress color='inherit' size={20} /> : null}
+                            {params.InputProps.endAdornment}
+                          </>
+                        ),
                       }}
                     />
-                    <Autocomplete
-                      options={['Meters', 'Units']}
-                      fullWidth
-                      disableClearable
-                      className='no-label-autocomplete-field'
-                      renderInput={params => (
-                        <TextField
-                          {...params}
-                          placeholder='Select Unit'
+                  )}
+                />
+                <IconButton onClick={handlePartNumberFileClick} sx={{ ml: 1 }}>
+                  <FontAwesomeIcon icon={faFileImage} />
+                </IconButton>
+                <input
+                  type='file'
+                  ref={partNumberfileInputRef}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    opacity: 0,
+                    cursor: 'pointer',
+                  }}
+                  accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+                  onChange={handlePartNumberFilesDrop}
+                />
+              </Box>
+              {partNumberFiles.length > 0 && (
+                <Box sx={{ mt: 1 }} display='flex'>
+                  <List
+                    sx={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 1,
+                      margin: 0,
+                      padding: 0,
+                    }}
+                  >
+                    {partNumberFiles.map(file => {
+                      const fileWithPath = file as FileWithPath;
+                      const extension = fileWithPath.name.split('.').pop();
+                      const fileURL = URL.createObjectURL(fileWithPath);
+
+                      return (
+                        <ListItem
+                          key={fileWithPath.path}
                           sx={{
-                            '&.MuiTextField-root .MuiInputBase-root': {
-                              paddingBottom: '6px !important',
-                            },
-                          }}
-                        />
-                      )}
-                    />
-                  </Box>
-                )}
-                {!isAutoGenerated && !isNo && (
-                  <>
-                    <Box display='flex' gap={2} alignItems='center'>
-                      <TextField
-                        placeholder='Serial #'
-                        fullWidth
-                        disabled={!serializedValue}
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden',
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                      <IconButton onClick={handleSerialNumberFileClick}>
-                        <FontAwesomeIcon icon={faFileImage} />
-                      </IconButton>
-                      <input
-                        type='file'
-                        ref={serialNumberfileInputRef}
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          opacity: 0,
-                          cursor: 'pointer',
-                        }}
-                        accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
-                        onChange={handleSerialNumberFilesDrop}
-                      />
-                    </Box>
-                    {serialNumberFiles.length > 0 && (
-                      <Box sx={{ mt: 1 }} display='flex'>
-                        <List
-                          sx={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: 1,
-                            margin: 0,
+                            width: 'auto',
                             padding: 0,
+                            position: 'relative',
                           }}
                         >
-                          {serialNumberFiles.map(file => {
-                            const fileWithPath = file as FileWithPath;
-                            const extension = fileWithPath.name.split('.').pop();
-                            const fileURL = URL.createObjectURL(fileWithPath);
-
-                            return (
-                              <ListItem
-                                key={fileWithPath.path}
+                          {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+                            <Box sx={{ p: 1 }}>
+                              <FileIcon extension={extension} />
+                            </Box>
+                          ) : (
+                            <Box sx={{ position: 'relative' }}>
+                              <img
+                                src={fileURL}
+                                style={{
+                                  objectFit: 'fill',
+                                  width: '80px',
+                                  height: '80px',
+                                  borderRadius: '8px',
+                                }}
+                              />
+                              <IconButton
+                                size='small'
+                                onClick={() => handlePartNumberFileRemove?.(file)}
                                 sx={{
-                                  width: 'auto',
-                                  padding: 0,
-                                  position: 'relative',
+                                  position: 'absolute',
+                                  top: -8,
+                                  right: -8,
+                                  backgroundColor: 'background.paper',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                  padding: '4px',
+                                  '&:hover': {
+                                    backgroundColor: 'background.paper',
+                                  },
                                 }}
                               >
-                                {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
-                                  <Box sx={{ p: 1 }}>
-                                    <FileIcon extension={extension} />
-                                  </Box>
-                                ) : (
-                                  <Box sx={{ position: 'relative' }}>
-                                    <img
-                                      src={fileURL}
-                                      style={{
-                                        objectFit: 'fill',
-                                        width: '80px',
-                                        height: '80px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #E5E7EB',
-                                      }}
-                                    />
-                                    <IconButton
-                                      size='small'
-                                      onClick={() => handleSerialNumberFileRemove?.(file)}
-                                      sx={{
-                                        position: 'absolute',
-                                        top: -8,
-                                        right: -8,
-                                        backgroundColor: 'background.paper',
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        padding: '4px',
-                                        '&:hover': {
-                                          backgroundColor: 'background.paper',
-                                        },
-                                      }}
-                                    >
-                                      <SvgIcon fontSize='small'>
-                                        <XIcon />
-                                      </SvgIcon>
-                                    </IconButton>
-                                  </Box>
-                                )}
-                              </ListItem>
-                            );
-                          })}
-                        </List>
-                      </Box>
-                    )}
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Manufacturer <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Stack direction='row' spacing={2} alignItems='center' sx={{ width: '100%' }}>
-                  <Autocomplete
-                    options={manufacturerList.map(type => type.name)}
-                    className='no-label-autocomplete-field'
-                    value={manufacturerValue}
-                    onChange={handleManufacturerChange}
-                    disabled={!isManufacturerEnabled}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={params => <TextField {...params} placeholder='Manufacturer' sx={{ flexGrow: 1 }} />}
-                  />
-                  <Link color='primary' sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} onClick={manufacturerDrawerOpen}>
-                    <FontAwesomeIcon icon={faCirclePlus} />
-                  </Link>
-                </Stack>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Domain</TableCell>
-              <TableCell>
+                                <SvgIcon fontSize='small'>
+                                  <XIcon />
+                                </SvgIcon>
+                              </IconButton>
+                            </Box>
+                          )}
+                        </ListItem>
+                      );
+                    })}
+                  </List>
+                </Box>
+              )}
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      // Part Name Field - Special autocomplete with file upload
+      if (field.fieldTemplateId === AssetDefaultQuestionsType.part_name) {
+        return (
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+            </TableCell>
+            <TableCell>
+              <Box display='flex' alignItems='center'>
                 <Autocomplete
-                  options={Domain.map(type => type.name)}
+                  options={filteredPartNameOptions}
+                  getOptionLabel={option => (typeof option === 'string' ? option : option.partName || '')}
+                  isOptionEqualToValue={(option, value) => {
+                    if (typeof option === 'string' && typeof value === 'string') {
+                      return option === value;
+                    }
+                    if (typeof option === 'object' && typeof value === 'object') {
+                      return option.id === value.id;
+                    }
+                    return false;
+                  }}
+                  freeSolo
                   className='no-label-autocomplete-field'
-                  onChange={handleDomainChange}
-                  renderInput={params => <TextField {...params} placeholder='Domain' />}
+                  value={filteredPartNameOptions.find(pd => pd.partName === field.value) || (field.value ? (field.value as string) : null)}
+                  onChange={handlePartNameChange}
+                  sx={{ flexGrow: 1 }}
+                  renderInput={params => <TextField {...params} placeholder='Part Name' />}
+                />
+                <IconButton onClick={handlePartNameFileClick} sx={{ ml: 1 }}>
+                  <FontAwesomeIcon icon={faFileImage} />
+                </IconButton>
+                <input
+                  type='file'
+                  ref={partNamefileInputRef}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    opacity: 0,
+                    cursor: 'pointer',
+                  }}
+                  accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+                  onChange={handlePartNameFilesDrop}
+                />
+              </Box>
+              {partNameFiles.length > 0 && (
+                <Box sx={{ mt: 1 }} display='flex'>
+                  <List
+                    sx={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 1,
+                      margin: 0,
+                      padding: 0,
+                    }}
+                  >
+                    {partNameFiles.map(file => {
+                      const fileWithPath = file as FileWithPath;
+                      const extension = fileWithPath.name.split('.').pop();
+                      const fileURL = URL.createObjectURL(fileWithPath);
+
+                      return (
+                        <ListItem
+                          key={fileWithPath.path}
+                          sx={{
+                            width: 'auto',
+                            padding: 0,
+                            position: 'relative',
+                          }}
+                        >
+                          {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+                            <Box sx={{ p: 1 }}>
+                              <FileIcon extension={extension} />
+                            </Box>
+                          ) : (
+                            <Box sx={{ position: 'relative' }}>
+                              <img
+                                src={fileURL}
+                                style={{
+                                  objectFit: 'fill',
+                                  width: '80px',
+                                  height: '80px',
+                                  borderRadius: '8px',
+                                  border: '1px solid #E5E7EB',
+                                }}
+                              />
+                              <IconButton
+                                size='small'
+                                onClick={() => handlePartNameFileRemove?.(file)}
+                                sx={{
+                                  position: 'absolute',
+                                  top: -8,
+                                  right: -8,
+                                  backgroundColor: 'background.paper',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                  padding: '4px',
+                                  '&:hover': {
+                                    backgroundColor: 'background.paper',
+                                  },
+                                }}
+                              >
+                                <SvgIcon fontSize='small'>
+                                  <XIcon />
+                                </SvgIcon>
+                              </IconButton>
+                            </Box>
+                          )}
+                        </ListItem>
+                      );
+                    })}
+                  </List>
+                </Box>
+              )}
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      // Serialized Field - Dropdown with conditional logic
+      if (field.fieldTemplateId === AssetDefaultQuestionsType.serialized) {
+        const selectedSerializedOption = field.initialOptions?.find(opt => opt.value === field.value) || null;
+        const serializedLabel = selectedSerializedOption?.label || '';
+
+        return (
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+            </TableCell>
+            <TableCell>
+              <Autocomplete
+                options={field.initialOptions || []}
+                getOptionLabel={option => (typeof option === 'string' ? option : option.label || option.value || '')}
+                isOptionEqualToValue={(option, value) => option.value === value.value}
+                className='no-label-autocomplete-field'
+                value={selectedSerializedOption}
+                onChange={(event, newValue) => {
+                  // Update the serialized field value
+                  handleFieldDropdownChange(field.fieldTemplateId, newValue);
+
+                  // Also update the old state for backward compatibility
+                  setSerializedValue(newValue?.label || null);
+                }}
+                renderInput={params => <TextField {...params} placeholder={field.displayName || ''} />}
+              />
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      // Serial Number Field - Only show if Serialized = "Yes"
+      if (field.fieldTemplateId === AssetDefaultQuestionsType.serial_number) {
+        // Find the serialized field to check its value
+        const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
+        const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
+        const serializedLabel = serializedOption?.label || '';
+
+        // Only render if Serialized is "Yes"
+        if (serializedLabel !== 'Yes') {
+          return null;
+        }
+
+        return (
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+            </TableCell>
+            <TableCell>
+              <Box display='flex' alignItems='center'>
+                <TextField
+                  fullWidth
+                  placeholder={field.displayName || ''}
+                  className='no-label-textarea-field'
+                  value={field.value || ''}
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  sx={{
+                    flexGrow: 1,
+                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                      borderColor: 'neutral.200',
+                    },
+                    '& .MuiFormLabel-asterisk': {
+                      color: 'error.main',
+                    },
+                    '& .MuiInputBase-root': {
+                      overflow: 'hidden', // Prevent scrollbar from appearing
+                    },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
+                    mb: 1,
+                  }}
+                />
+
+                <IconButton onClick={handleSerialNumberFileClick} sx={{ ml: 1 }}>
+                  <FontAwesomeIcon icon={faFileImage} />
+                </IconButton>
+                <input
+                  type='file'
+                  ref={serialNumberfileInputRef}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    opacity: 0,
+                    cursor: 'pointer',
+                  }}
+                  accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+                  onChange={handleSerialNumberFilesDrop}
+                />
+              </Box>
+              {serialNumberFiles.length > 0 && (
+                <Box sx={{ mt: 1 }} display='flex'>
+                  <List
+                    sx={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 1,
+                      margin: 0,
+                      padding: 0,
+                    }}
+                  >
+                    {serialNumberFiles.map(file => {
+                      const fileWithPath = file as FileWithPath;
+                      const extension = fileWithPath.name.split('.').pop();
+                      const fileURL = URL.createObjectURL(fileWithPath);
+
+                      return (
+                        <ListItem
+                          key={fileWithPath.path}
+                          sx={{
+                            width: 'auto',
+                            padding: 0,
+                            position: 'relative',
+                          }}
+                        >
+                          {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+                            <Box sx={{ p: 1 }}>
+                              <FileIcon extension={extension} />
+                            </Box>
+                          ) : (
+                            <Box sx={{ position: 'relative' }}>
+                              <img
+                                src={fileURL}
+                                style={{
+                                  objectFit: 'fill',
+                                  width: '80px',
+                                  height: '80px',
+                                  borderRadius: '8px',
+                                }}
+                              />
+                              <IconButton
+                                size='small'
+                                onClick={() => handleSerialNumberFileRemove?.(file)}
+                                sx={{
+                                  position: 'absolute',
+                                  top: -8,
+                                  right: -8,
+                                  backgroundColor: 'background.paper',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                  padding: '4px',
+                                  '&:hover': {
+                                    backgroundColor: 'background.paper',
+                                  },
+                                }}
+                              >
+                                <SvgIcon fontSize='small'>
+                                  <XIcon />
+                                </SvgIcon>
+                              </IconButton>
+                            </Box>
+                          )}
+                        </ListItem>
+                      );
+                    })}
+                  </List>
+                </Box>
+              )}
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      // Quantity Field - Only show if Serialized = "No"
+      if (field.fieldTemplateId === AssetDefaultQuestionsType.quantity) {
+        // Find the serialized field to check its value
+        const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
+        const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
+        const serializedLabel = serializedOption?.label || '';
+
+        // Only render if Serialized is "No"
+        if (serializedLabel !== 'No') {
+          return null;
+        }
+
+        return (
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} <sup className='required-asterisk'>*</sup>
+            </TableCell>
+            <TableCell>
+              <Box display='flex' alignItems='center' gap={1}>
+                <TextField
+                  type='number'
+                  placeholder={field.displayName || ''}
+                  value={field.value || ''}
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  inputProps={{
+                    step: '1',
+                    min: '0',
+                  }}
+                  sx={{
+                    width: '75%',
+
+                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                      borderColor: 'neutral.200',
+                    },
+                    '& .MuiFormLabel-asterisk': {
+                      color: 'error.main',
+                    },
+                    '& .MuiInputBase-root': {
+                      overflow: 'hidden', // Prevent scrollbar from appearing
+                    },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
+                    mb: 1,
+                  }}
+                />
+
+                <Autocomplete
+                  options={['Meters', 'Units']}
+                  className='no-label-autocomplete-field'
+                  defaultValue='Units'
+                  sx={{ width: '25%' }}
+                  renderInput={params => <TextField {...params} placeholder='Unit' />}
+                />
+              </Box>
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      // ===== GENERIC FIELD TYPES =====
+      // Render based on dataTypeId
+      switch (field.dataTypeId) {
+        // Text or Notes (single-line or multi-line text)
+        case DataTypeEnum.Text:
+        case DataTypeEnum.Notes:
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
+              <TableCell>
+                <TextField
+                  placeholder={field.displayName || ''}
+                  fullWidth
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  multiline={field.dataTypeId === DataTypeEnum.Notes}
+                  rows={field.dataTypeId === DataTypeEnum.Notes ? 3 : 1}
+                  value={field.value || ''} // Static value when auto-generated
+                  sx={{
+                    flexGrow: 1,
+                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                      borderColor: 'neutral.200',
+                    },
+                    '& .MuiFormLabel-asterisk': {
+                      color: 'error.main',
+                    },
+                    '& .MuiInputBase-root': {
+                      overflow: 'hidden', // Prevent scrollbar from appearing
+                    },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
+                    mb: 1,
+                  }}
                 />
               </TableCell>
             </TableRow>
-            <TableRow>
-              <TableCell>Description</TableCell>
+          );
+
+        // WholeNumber or Decimal (numeric fields)
+        case DataTypeEnum.WholeNumber:
+        case DataTypeEnum.Decimal:
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
               <TableCell>
                 <TextField
                   fullWidth
-                  placeholder='Description'
-                  className='no-label-textarea-field'
-                  value={description}
-                  onChange={handleDescriptionChange}
-                  multiline={true}
-                  rows={3}
-                  disabled={!isManufacturerEnabled}
+                  type='number'
+                  placeholder={field.displayName || ''}
+                  value={field.value || ''}
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  inputProps={{
+                    step: field.dataTypeId === DataTypeEnum.Decimal ? '0.01' : '1',
+                  }}
                   sx={{
                     flexGrow: 1,
                     '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -925,37 +1510,211 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
                     '& .MuiInputBase-root': {
                       overflow: 'hidden',
                     },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
                   }}
                 />
-                <div
-                  style={{
-                    textAlign: 'right',
-                    margin: '5px 10px -10px auto',
-                    fontSize: '0.75em',
-                    fontWeight: 300,
-                  }}
-                >
-                  {`${description.length}/${maxLength}`}
-                </div>
               </TableCell>
             </TableRow>
-            <TableRow>
-              <TableCell>Asset Label(s)</TableCell>
+          );
+
+        // PhoneNumber
+        case DataTypeEnum.PhoneNumber:
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
+              <TableCell>
+                <TextField
+                  fullWidth
+                  type='tel'
+                  placeholder={field.displayName || ''}
+                  value={field.value || ''}
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  sx={{
+                    flexGrow: 1,
+                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                      borderColor: 'neutral.200',
+                    },
+                    '& .MuiFormLabel-asterisk': {
+                      color: 'error.main',
+                    },
+                    '& .MuiInputBase-root': {
+                      overflow: 'hidden',
+                    },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
+                  }}
+                />
+              </TableCell>
+            </TableRow>
+          );
+
+        // Date
+        case DataTypeEnum.Date:
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
+              <TableCell>
+                <TextField
+                  fullWidth
+                  type='date'
+                  placeholder={field.displayName || ''}
+                  value={field.value || ''}
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  InputLabelProps={{
+                    shrink: true,
+                  }}
+                  sx={{
+                    flexGrow: 1,
+                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                      borderColor: 'neutral.200',
+                    },
+                    '& .MuiFormLabel-asterisk': {
+                      color: 'error.main',
+                    },
+                    '& .MuiInputBase-root': {
+                      overflow: 'hidden',
+                    },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
+                  }}
+                />
+              </TableCell>
+            </TableRow>
+          );
+
+        // DateTime
+        case DataTypeEnum.DateTime:
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
+              <TableCell>
+                <TextField
+                  fullWidth
+                  type='datetime-local'
+                  placeholder={field.displayName || ''}
+                  value={field.value || ''}
+                  onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
+                  InputLabelProps={{
+                    shrink: true,
+                  }}
+                  sx={{
+                    flexGrow: 1,
+                    '&.MuiTextField-root .MuiInputBase-root:hover': {
+                      borderColor: 'neutral.200',
+                    },
+                    '& .MuiFormLabel-asterisk': {
+                      color: 'error.main',
+                    },
+                    '& .MuiInputBase-root': {
+                      overflow: 'hidden',
+                    },
+                    '& .MuiFilledInput-input': {
+                      paddingTop: '16px !important',
+                      paddingBottom: '14px !important',
+                    },
+                  }}
+                />
+              </TableCell>
+            </TableRow>
+          );
+
+        // Dropdown
+        case DataTypeEnum.Dropdown:
+          const selectedDropdownOption = field.initialOptions?.find(opt => opt.value === field.value) || null;
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
               <TableCell>
                 <Autocomplete
-                  options={AssetLabel.map(type => type.name)}
+                  options={field.initialOptions || []}
+                  getOptionLabel={option => (typeof option === 'string' ? option : option.label || option.value || '')}
+                  isOptionEqualToValue={(option, value) => option.value === value.value}
                   className='no-label-autocomplete-field'
-                  value={assetLabel}
-                  onChange={handleAssetLabelChange}
-                  renderInput={params => <TextField {...params} placeholder='Asset Label(s)' />}
+                  value={selectedDropdownOption}
+                  onChange={(event, newValue) => handleFieldDropdownChange(field.fieldTemplateId, newValue)}
+                  renderInput={params => <TextField {...params} placeholder={field.displayName || ''} />}
                 />
               </TableCell>
             </TableRow>
-          </>
-        );
-      default:
-        return null;
-    }
+          );
+
+        // Document or Media (file uploads)
+        case DataTypeEnum.Document:
+        case DataTypeEnum.Media:
+        case DataTypeEnum.Image:
+          // Convert MediaFile[] to File[] for FileDropzone
+          const fieldFiles: File[] =
+            field.mediaFiles?.map(mf => {
+              // Create a File-like object from MediaFile
+              const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
+              Object.defineProperty(file, 'path', { value: mf.fileName });
+              return file;
+            }) || [];
+
+          // Determine accept type based on dataTypeId
+          const acceptType =
+            field.dataTypeId === DataTypeEnum.Image
+              ? { 'image/*': [] }
+              : field.dataTypeId === DataTypeEnum.Document
+                ? { 'application/pdf': ['.pdf'], 'application/msword': ['.doc', '.docx'], 'application/vnd.ms-excel': ['.xls', '.xlsx'], 'text/csv': ['.csv'] }
+                : { 'image/*': [], 'video/*': [], 'audio/*': [] };
+
+          const caption =
+            field.dataTypeId === DataTypeEnum.Image
+              ? 'Upload images (PNG, JPG, GIF, SVG) – Max size: 10MB'
+              : field.dataTypeId === DataTypeEnum.Document
+                ? 'Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
+                : 'Upload media files (Images, Videos, Audio) – Max size: 10MB';
+
+          return (
+            <TableRow key={field.fieldTemplateId}>
+              <TableCell>
+                {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+              </TableCell>
+              <TableCell>
+                <FileDropzone
+                  accept={acceptType}
+                  caption={caption}
+                  files={fieldFiles}
+                  onDrop={acceptedFiles => handleFilesDrop(field.fieldTemplateId, acceptedFiles)}
+                  onRemove={file => handleFileRemove(field.fieldTemplateId, file)}
+                  onRemoveAll={() => handleFilesRemoveAll(field.fieldTemplateId)}
+                  onUpload={() => startUploadCounter(field.fieldTemplateId)}
+                  uploadDone={uploadComplete[field.fieldTemplateId] || false}
+                />
+                {showProgress[field.fieldTemplateId] && (
+                  <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
+                    <Box sx={{ width: '100%', mr: 1 }}>
+                      <LinearProgress variant='determinate' value={uploadProgress[field.fieldTemplateId] || 0} />
+                    </Box>
+                    <Box sx={{ minWidth: 35 }}>
+                      <Typography variant='body2' color='text.secondary'>{`${Math.round(uploadProgress[field.fieldTemplateId] || 0)}%`}</Typography>
+                    </Box>
+                  </Stack>
+                )}
+              </TableCell>
+            </TableRow>
+          );
+
+        default:
+          return null;
+      }
+    });
   };
 
   return (
@@ -978,7 +1737,16 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
             <Button onClick={handleCloseByMistake} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={isCreateDisabled} color='primary' variant='contained'>
+
+            <Button variant='text' sx={{ color: 'inherit' }}>
+              Update
+            </Button>
+
+            <Button onClick={handleShowData} variant='text' sx={{ color: 'inherit' }}>
+              Show Data
+            </Button>
+
+            <Button onClick={handleCreate} color='primary' variant='contained'>
               Create
             </Button>
           </>
@@ -1093,7 +1861,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
                       />
                     </TableCell>
                   </TableRow>
-                  {selectedCategory && renderDynamicFields()}
+                  {selectedLocation && selectedCategory && renderDynamicFields()}
                 </TableBody>
               </Table>
             </Stack>
@@ -1193,10 +1961,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
         content={'The asset has been successfully created.'}
         button1Text={'Create Another Asset'}
         button2Text={'OK'}
-        Button1={() => {
-          resetTheForm();
-          handleSuccessDialogClose();
-        }}
+        Button1={handleCreateAnotherAsset}
         Button2={() => {
           handleCloseDrawer();
           handleSuccessDialogClose();
@@ -1223,6 +1988,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
           resetTheForm();
         }}
       />
+
+      {/* Error Snackbar */}
+      <Snackbar open={snackbarOpen} autoHideDuration={6000} onClose={handleSnackbarClose} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <Alert onClose={handleSnackbarClose} severity={snackbarSeverity} sx={{ width: '100%' }}>
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

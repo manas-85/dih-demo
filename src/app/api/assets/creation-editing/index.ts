@@ -1,4 +1,8 @@
-import {createMultiOptionAPIString, getHeaders} from '@/lib/utils/api-url-create';
+import {
+    createMultiOptionAPIString,
+    createMultiOptionAPIStringNoMethodName,
+    getHeaders
+} from '@/lib/utils/api-url-create';
 import {handleApiCall, handleApiError} from '@/lib/utils/axios-error-handler';
 import {env} from '@/lib/utils/environment';
 import axios from 'axios';
@@ -124,7 +128,7 @@ class AssetsCreationAPI {
                 const environmentTimeout = env.config().timeout;
                 const apiVersion = env.config().apiVersion;
 
-                const apiURL = createMultiOptionAPIString(environmentPassing, 'assets', '', apiVersion);
+                const apiURL = createMultiOptionAPIStringNoMethodName(environmentPassing, 'assets', apiVersion);
 
                 const response = await handleApiCall<CreateAssetResponse>(() =>
                     axios.post(apiURL, request, {
