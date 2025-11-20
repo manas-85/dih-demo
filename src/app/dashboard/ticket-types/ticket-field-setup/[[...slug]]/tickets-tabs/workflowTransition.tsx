@@ -770,7 +770,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             }}
             autoHide={true}
           >
-            <Stack spacing={2} sx={{ mt: '5px', px: '2px' }}>
+            <Stack spacing={2} sx={{ mt: '8px', px: '2px' }}>
               {/* From Status */}
               <FormControl fullWidth>
                 <InputLabel>From Status</InputLabel>
