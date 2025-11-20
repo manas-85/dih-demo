@@ -89,7 +89,7 @@ body {
   border-radius: 8px;
   padding: 20px;
   box-shadow: var(--card-shadow);
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
+  /* transition: box-shadow 0.3s ease, transform 0.2s ease; */
   height: 100%;
   border: 1px solid var(--light-bg);
 }
@@ -147,8 +147,8 @@ body {
   margin-top: 10px;
 }
 
-/* Custom hover effects */
-.chart-card:hover {
+/* Custom hover effects - removed */
+/* .chart-card:hover {
   box-shadow: var(--hover-shadow);
   transform: translateY(-3px);
 }
@@ -161,7 +161,7 @@ body {
 .chart-card,
 .kpi-card {
   transition: transform 0.3s, box-shadow 0.3s;
-}
+} */
 
 /* Make graphs more responsive */
 .chart-container {
@@ -326,7 +326,7 @@ body {
   flex: 1;
   /* min-width: 220px;  */
   justify-content: center;
-  transition: transform 0.2s, box-shadow 0.2s;
+  /* transition: transform 0.2s, box-shadow 0.2s; */
   cursor: default;
   border: 1px solid var(--light-bg);
   border-left: 4px solid #820263;

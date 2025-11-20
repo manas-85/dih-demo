@@ -17,17 +17,18 @@ table,
   border-collapse: collapse;
   font-family: "Roboto","Helvetica","Arial",sans-serif;
   font-size: 14px;
-  background: #fff;
+  background: var(--table-background, #fff);
   margin: 0;
   border-radius: 0;
   box-shadow: none;
+  color: var(--table-text-color, rgba(0, 0, 0, 0.87));
 }
 
 /* Table Header - Match MUI DataGrid header style */
 table thead,
 .data-table thead {
-  background-color: #fafafa;
-  border-bottom: 1px solid rgba(224, 224, 224, 1);
+  background-color: var(--table-header-background, #fafafa);
+  border-bottom: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
 }
 
 table thead th,
@@ -36,12 +37,12 @@ table thead th,
   text-align: left;
   font-weight: 600;
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.87);
+  color: var(--table-text-color, rgba(0, 0, 0, 0.87));
   text-transform: none;
   letter-spacing: 0;
   white-space: nowrap;
-  border-right: 1px solid rgba(224, 224, 224, 1);
-  border-bottom: 1px solid rgba(224, 224, 224, 1);
+  border-right: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
+  border-bottom: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
   line-height: 1.5rem;
   vertical-align: middle;
 }
@@ -54,13 +55,14 @@ table thead th:last-child,
 /* Table Body - Match MUI DataGrid row style */
 table tbody tr,
 .data-table tbody tr {
-  border-bottom: 1px solid rgba(224, 224, 224, 1);
+  border-bottom: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
   transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  background-color: var(--table-background, #fff);
 }
 
 table tbody tr:hover,
 .data-table tbody tr:hover {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: var(--mui-palette-primary-lightest, #F5E8EB) !important;
 }
 
 table tbody tr:last-child,
@@ -71,11 +73,11 @@ table tbody tr:last-child,
 table tbody td,
 .data-table tbody td {
   padding: 16px;
-  color: rgba(0, 0, 0, 0.87);
+  color: var(--table-text-color, rgba(0, 0, 0, 0.87));
   font-size: 14px;
   line-height: 1.43;
   vertical-align: middle;
-  border-right: 1px solid rgba(224, 224, 224, 1);
+  border-right: 1px solid var(--table-border-color, rgba(224, 224, 224, 1));
 }
 
 table tbody td:last-child,
@@ -266,11 +268,11 @@ table tbody td:last-child,
 
 /* Striped rows variant (optional) */
 .data-table-striped tbody tr:nth-child(even) {
-  background-color: #fafafa;
+  background-color: var(--table-header-background, #fafafa);
 }
 
 .data-table-striped tbody tr:nth-child(even):hover {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: var(--mui-palette-primary-lightest, #F5E8EB) !important;
 }
 
 /* Compact variant */
@@ -301,33 +303,35 @@ table.table-loading,
   font-style: italic;
 }
 
-/* Ensure light theme (disable dark mode for tables) */
-@media (prefers-color-scheme: dark) {
-  table,
-  .data-table,
-  table thead,
-  .data-table thead,
-  table tbody tr,
-  .data-table tbody tr {
-    background: #fff !important;
-    color: rgba(0, 0, 0, 0.87) !important;
-  }
-  
-  table thead,
-  .data-table thead {
-    background-color: #fafafa !important;
-  }
-  
-  table tbody tr:hover,
-  .data-table tbody tr:hover {
-    background-color: rgba(0, 0, 0, 0.04) !important;
-  }
-  
-  table thead th,
-  table tbody td,
-  .data-table thead th,
-  .data-table tbody td {
-    border-color: rgba(224, 224, 224, 1) !important;
-    color: rgba(0, 0, 0, 0.87) !important;
-  }
+/* Dark mode support - use CSS variables that are set by theme */
+[data-theme*="dark"] table,
+[data-theme*="dark"] .data-table,
+[data-theme*="dark"] table thead,
+[data-theme*="dark"] .data-table thead,
+[data-theme*="dark"] table tbody tr,
+[data-theme*="dark"] .data-table tbody tr {
+  background: var(--table-background) !important;
+  color: var(--table-text-color) !important;
+}
+
+[data-theme*="dark"] table thead,
+[data-theme*="dark"] .data-table thead {
+  background-color: var(--table-header-background) !important;
+}
+
+[data-theme*="dark"] table tbody tr:hover,
+[data-theme*="dark"] .data-table tbody tr:hover {
+  background-color: var(--mui-palette-primary-light-hover, var(--mui-palette-primary-light, rgba(230, 179, 192, 0.315))) !important;
+}
+
+[data-theme*="dark"] .data-table-striped tbody tr:nth-child(even):hover {
+  background-color: var(--mui-palette-primary-light-hover, var(--mui-palette-primary-light, rgba(230, 179, 192, 0.315))) !important;
+}
+
+[data-theme*="dark"] table thead th,
+[data-theme*="dark"] table tbody td,
+[data-theme*="dark"] .data-table thead th,
+[data-theme*="dark"] .data-table tbody td {
+  border-color: var(--table-border-color) !important;
+  color: var(--table-text-color) !important;
 }
