@@ -88,7 +88,6 @@ import {
   GetAssetMediaGridResponse,
 } from '@/types/assets';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
-import { debounce } from 'lodash';
 
 /**
  * Type definition for advanced filter state
@@ -200,6 +199,47 @@ const Page = () => {
   // Advanced Filter Handlers
   // ========================================
   /**
+   * Custom hook for debouncing callbacks
+   * - Delays execution of callback by specified delay
+   * - Cancels previous pending callbacks when new one is triggered
+   * - Cleans up timeout on unmount
+   *
+   * @param callback - Function to debounce
+   * @param delay - Delay in milliseconds
+   * @returns Debounced callback function
+   */
+  const useDebouncedCallback = (callback: Function, delay: number) => {
+    const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+    const callbackRef = useRef(callback);
+
+    useEffect(() => {
+      callbackRef.current = callback;
+    }, [callback]);
+
+    const debouncedCallback = useCallback(
+      (...args: any[]) => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+        timeoutRef.current = setTimeout(() => {
+          callbackRef.current(...args);
+        }, delay);
+      },
+      [delay]
+    );
+
+    useEffect(() => {
+      return () => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+      };
+    }, []);
+
+    return debouncedCallback;
+  };
+
+  /**
    * Handler for date filter changes
    * Returns a function that updates the date filter for a specific category
    */
@@ -215,13 +255,9 @@ const Page = () => {
    * Debounced filter change handler to prevent excessive API calls
    * Waits 500ms after user stops typing before making API request
    */
-  const debouncedFilterChange = useMemo(
-    () =>
-      debounce((newFilterModel: GridFilterModel) => {
-        setFilterModel(newFilterModel);
-      }, 500),
-    []
-  );
+  const debouncedFilterChange = useDebouncedCallback((newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 500);
 
   /**
    * Search submission handler for grid view
@@ -324,7 +360,7 @@ const Page = () => {
       return {
         id: index + 1,
         apiId: item.id,
-        title: item.fileName,
+        title: item.fileName || '',
         galleryImg: galleryImgPath,
         img: iconPath,
         type: item.fileTypeDisplay,
@@ -1172,6 +1208,28 @@ const Page = () => {
   }, [isMounted, setComponent, transformedMediaData, assetName]);
 
   // ========================================
+  // Custom Overlay Components
+  // ========================================
+  // Check if any filters/search are applied
+  const hasFiltersApplied =
+    globalSearch ||
+    filterModelApi.items.length > 0 ||
+    appliedFilters.uploadedBy.length > 0 ||
+    appliedFilters['uploadDate&Time'] !== null ||
+    selectedChip !== 'All';
+
+  // Custom NoRowsOverlay that shows different messages based on filter state
+  // This component captures the current state in its closure
+  const CustomNoRowsWrapper = useCallback(() => {
+    // If filters are applied and there's data in the original set, show "no results found"
+    // Otherwise show "no files available"
+    if (hasFiltersApplied && mediaData.length > 0) {
+      return <CustomNoResultOverlay />;
+    }
+    return <CustomNoRowsOverlay text="No files available" description="Files uploaded through the form fields will appear here automatically." />;
+  }, [hasFiltersApplied, mediaData.length]);
+
+  // ========================================
   // Render
   // ========================================
   return (
@@ -1266,6 +1324,7 @@ const Page = () => {
         <Card>
           <div style={{ height: 'calc(100vh - 176px)' }}>
             <StyledDataGrid
+              key={`grid-${hasFiltersApplied}-${mediaData.length}-${filteredData.length}`}
               loading={isLoadingMedia}
               rows={filteredData}
               columns={columns}
@@ -1275,7 +1334,7 @@ const Page = () => {
               paginationMode="server"
               sortingMode="server"
               filterMode="server"
-              rowCount={totalCount}
+              rowCount={filteredData.length}
               paginationModel={paginationModel}
               onPaginationModelChange={setPaginationModel}
               sortModel={sortModel}
@@ -1289,8 +1348,8 @@ const Page = () => {
               disableRowGrouping
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
-                noResultsOverlay: CustomNoResultOverlay,
+                noRowsOverlay: CustomNoRowsWrapper,
+                noResultsOverlay: CustomNoRowsWrapper,
               }}
               slotProps={{
                 panel: {
@@ -1575,7 +1634,7 @@ const Page = () => {
                           date={data.date}
                           time={data.time}
                           size={data.size}
-                          tooltip={data.title + ' | ' + data.field}
+                          tooltip={data.title}
                           onMenuClick={(e) => cardMenuClick(e, data.apiId)}
                           onImageClick={() => {
                             const galleryIndex = getGalleryIndex(data.id);
