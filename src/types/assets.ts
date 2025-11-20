@@ -124,6 +124,8 @@ export interface CreateAssetResponse {
 
 export interface UpdateAssetRequest {
   fieldResponses: FieldResponse[];
+  assetTypeId?: string;
+  locationId?: string | null;
 }
 
 export interface UpdateAssetResponse {
