@@ -348,12 +348,25 @@ const Page = () => {
     return scrollElement;
   };
 
-  // Sample suggestions - you can customize these
-  const suggestions = [
-    'What are the key elements that make a video explanation effective and engaging?',
-    'Why is it important to consider your target audience when creating a video explanation?',
-    'What tools or software can be used to create high-quality video explanations?',
-  ];
+  // Dynamic suggestions based on selected module (Hub or Insight)
+  const suggestions = toggleOption === 'Hub' 
+    ? [
+        'How do I configure asset categories within the platform?',
+        'How do I add part definitions to asset records?',
+        'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
+        'How can I create and assign tasks in the Task Management system?',
+        'How do I track task statuses, approvals, and manage task details and comments?',
+        'What are the steps to create a new work order in the Work Order Listing Page?',
+      ]
+    : [
+        'Which assets are likely to fail in the next six months?',
+        'Generate a comprehensive performance report for each installation vendor by year.',
+        'Provide comprehensive report on assets for year 2022-2023.',
+        'Which teams have installed assets with the highest installer experience across all regions?',
+        'Which assets require our attention based on their status and fault date?',
+        'Identify installers with the highest number of asset failures',
+        'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
+      ];
   const fullDemoResponse =
     'Fault Forecast by Asset Category\n' +
     'Based on the provided data, we can forecast the following trends for asset faults in the upcoming months:\n' +
