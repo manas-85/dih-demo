@@ -1817,7 +1817,9 @@ const Page = () => {
                   sx={{
                     zIndex: 1001,
                     width: '100%',
-                    backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.100',
+                    backgroundColor: theme.palette.mode === 'dark' 
+                      ? ((toggleOption === 'Safety' || toggleOption === 'Asset') ? 'neutral.900' : 'neutral.800')
+                      : 'neutral.100',
                     borderRadius: (toggleOption === 'Safety' || toggleOption === 'Asset') 
                       ? '18px' 
                       : (showSuggestions ? '18px 18px 0px 0px' : '18px'),
@@ -1840,7 +1842,9 @@ const Page = () => {
                       width: '100%',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center',
+                      '& > *': {
+                        width: '100%',
+                      },
                     }}
                   >
                     <FileDropzone
