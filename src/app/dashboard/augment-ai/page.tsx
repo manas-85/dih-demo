@@ -197,6 +197,12 @@ const Page = () => {
     console.log(`📋 Page: Changing toggle option from ${toggleOption} to ${newOption}`);
     setToggleOption(newOption);
 
+    // Clear input and suggestions when switching to Safety or Asset
+    if (newOption === 'Safety' || newOption === 'Asset') {
+      setSearchInput('');
+      setShowSuggestions(false);
+    }
+
     // Update selectedAugmentOption to match the format shown in NavInfo
     const optionMap: { [key: string]: string } = {
       'Insight': 'Augment: Insight',
@@ -1812,9 +1818,13 @@ const Page = () => {
                     zIndex: 1001,
                     width: '100%',
                     backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.100',
-                    borderRadius: showSuggestions ? '18px 18px 0px 0px' : '18px',
+                    borderRadius: (toggleOption === 'Safety' || toggleOption === 'Asset') 
+                      ? '18px' 
+                      : (showSuggestions ? '18px 18px 0px 0px' : '18px'),
                     border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
-                    overflow: showSuggestions ? 'visible' : 'hidden',
+                    overflow: (toggleOption === 'Safety' || toggleOption === 'Asset') 
+                      ? 'hidden' 
+                      : (showSuggestions ? 'visible' : 'hidden'),
                     position: 'relative',
                     minHeight: searchInput.trim() ? 'auto' : 'auto',
                     display: 'flex',
@@ -1824,35 +1834,46 @@ const Page = () => {
                   }}
                 >
                   {/* FileDropzone - always visible */}
-                  <FileDropzone
-                    files={files}
-                    onDrop={(accepted: File[]) => setFiles(accepted)}
-                    onRemove={(fileToRemove) => {
-                      setFiles((prevFiles) => {
-                        // Use a more reliable comparison method
-                        return prevFiles.filter((file) => {
-                          // Compare by path if available, otherwise by name + size + lastModified
-                          if (file.path && fileToRemove.path) {
-                            return file.path !== fileToRemove.path;
-                          }
-                          return (
-                            file.name !== fileToRemove.name ||
-                            file.size !== fileToRemove.size ||
-                            file.lastModified !== fileToRemove.lastModified
-                          );
+                  <Box
+                    sx={{
+                      minHeight: (toggleOption === 'Safety' || toggleOption === 'Asset') ? '170px' : 'auto',
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <FileDropzone
+                      files={files}
+                      onDrop={(accepted: File[]) => setFiles(accepted)}
+                      onRemove={(fileToRemove) => {
+                        setFiles((prevFiles) => {
+                          // Use a more reliable comparison method
+                          return prevFiles.filter((file) => {
+                            // Compare by path if available, otherwise by name + size + lastModified
+                            if (file.path && fileToRemove.path) {
+                              return file.path !== fileToRemove.path;
+                            }
+                            return (
+                              file.name !== fileToRemove.name ||
+                              file.size !== fileToRemove.size ||
+                              file.lastModified !== fileToRemove.lastModified
+                            );
+                          });
                         });
-                      });
-                    }}
-                    maxFiles={10}
-                    width='100%'
-                    uploaderText='Drag Image or PDF here'
-                    accept={{
-                      'image/*': [],
-                      'application/pdf': ['.pdf'],
-                    }}
-                  />
+                      }}
+                      maxFiles={10}
+                      width='100%'
+                      uploaderText='Drag Image or PDF here'
+                      accept={{
+                        'image/*': [],
+                        'application/pdf': ['.pdf'],
+                      }}
+                    />
+                  </Box>
 
-                  {/* Ask Anything Input */}
+                  {/* Ask Anything Input - hidden for Safety and Asset */}
+                  {(toggleOption !== 'Safety' && toggleOption !== 'Asset') && (
                   <Box
                     sx={{
                       position: 'relative',
@@ -1931,6 +1952,7 @@ const Page = () => {
                       minRows={1}
                       maxRows={9}
                       sx={{
+                        fontSize: '16px',
                         backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                         borderRadius: '18px 18px 0 0',
                         py: 2,
@@ -1941,6 +1963,7 @@ const Page = () => {
                         '& .MuiOutlinedInput-input': {
                           padding: 0,
                           alignSelf: 'flex-start',
+                          fontSize: '16px',
                         },
                         '& .MuiOutlinedInput-notchedOutline': {
                           border: 'none',
@@ -2024,8 +2047,10 @@ const Page = () => {
                       />
                     </IconButton>
                   </Box>
+                  )}
 
-                  {/* Suggestions - expand with drawer-like transition and overlay content */}
+                  {/* Suggestions - expand with drawer-like transition and overlay content - hidden for Safety and Asset */}
+                  {(toggleOption !== 'Safety' && toggleOption !== 'Asset') && (
                   <Box
                     sx={{
                       position: 'absolute',
@@ -2133,6 +2158,7 @@ const Page = () => {
                       </Box>
                     </Collapse>
                   </Box>
+                  )}
                 </Box>
               </Box>
 
@@ -3259,6 +3285,11 @@ const Page = () => {
                         backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                         borderRadius: '16px',
                         border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'}`,
+                        '& .MuiOutlinedInput-input': {
+                          padding: 0,
+                          alignSelf: 'flex-start',
+                          fontSize: '16px',
+                        },
                         '& .MuiOutlinedInput-notchedOutline': {
                           border: 'none',
                         },
@@ -3266,6 +3297,7 @@ const Page = () => {
                           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                         },
                         '&.Mui-focused': {
+                          fontSize: '16px',
                           backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
                         },
                       }}
