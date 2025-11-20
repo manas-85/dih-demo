@@ -72,9 +72,10 @@ const Manufacturer = [
 interface CreationEditPageProps {
   isDrawerOpen?: boolean;
   onDrawerClose?: () => void;
+  assetId?: string;
 }
 
-const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps = {}) => {
+const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEditPageProps = {}) => {
   const theme = useTheme();
 
   // Drawer state - use prop if provided, otherwise use internal state
@@ -88,8 +89,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
   const [locationInputValue, setLocationInputValue] = useState('');
   const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
   const [assetTypesLoading, setAssetTypesLoading] = useState(false);
+
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string | null>(null);
+
   const [formConfiguration, setFormConfiguration] = useState<AssetTypeFormConfiguration | null>(null);
   const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>({});
   const [formConfigLoading, setFormConfigLoading] = useState(false);
@@ -160,9 +163,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     fetchAssetTypes();
   }, []);
 
-  // Fetch form configuration when both location and category are selected
+  // Fetch form configuration when both location and category are selected (only for create mode, not edit)
   useEffect(() => {
     const fetchFormConfiguration = async () => {
+      // Skip form configuration fetch when editing (assetId is provided)
+      if (assetId) {
+        return;
+      }
+
       if (selectedLocation && selectedAssetTypeId) {
         setFormConfigLoading(true);
         try {
@@ -183,30 +191,111 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose }: CreationEditPageProps
     };
 
     fetchFormConfiguration().then(r => console.table(r));
-  }, [selectedLocation, selectedAssetTypeId]);
+  }, [selectedLocation, selectedAssetTypeId, assetId]);
+
+  // Common function to fetch part definitions
+  const fetchPartDefinitions = useCallback(async (assetTypeId: string | null) => {
+    if (assetTypeId) {
+      setPartDefinitionsLoading(true);
+      try {
+        const definitions = await partDefinitionsApi.getPartDefinitionsByAssetType(assetTypeId, false);
+        setPartDefinitions(definitions);
+        console.log('📦 Part definitions loaded:', definitions);
+      } catch (error) {
+        console.error('Error fetching part definitions:', error);
+        setPartDefinitions([]);
+      } finally {
+        setPartDefinitionsLoading(false);
+      }
+    } else {
+      setPartDefinitions([]);
+    }
+  }, []);
 
   // Fetch part definitions when asset type is selected
   useEffect(() => {
-    const fetchPartDefinitions = async () => {
-      if (selectedAssetTypeId) {
-        setPartDefinitionsLoading(true);
+    fetchPartDefinitions(selectedAssetTypeId);
+  }, [selectedAssetTypeId, fetchPartDefinitions]);
+
+  // Fetch asset data when editing (assetId is provided and drawer is open)
+  useEffect(() => {
+    const fetchAssetData = async () => {
+      if (assetId && drawerOpen) {
         try {
-          const definitions = await partDefinitionsApi.getPartDefinitionsByAssetType(selectedAssetTypeId, false);
-          setPartDefinitions(definitions);
-          console.log('📦 Part definitions loaded:', definitions);
+          console.log('🔄 Fetching asset data for editing:', assetId);
+          setFormConfigLoading(true);
+
+          // Fetch asset details
+          const assetData = await assetsCreationAPI.getAsset(assetId);
+          console.log('📋 Asset data loaded:', assetData);
+
+          // Set location from locationId
+          if (assetData.locationId) {
+            const locationOption: LocationOption = {
+              id: assetData.locationId,
+              name: assetData.locationCode || '',
+              address: '',
+            };
+            setSelectedLocation(locationOption);
+            setLocationOptions([locationOption]);
+          }
+
+          // Set asset type and category from API response
+          if (assetData.assetTypeId) {
+            setSelectedAssetTypeId(assetData.assetTypeId);
+            setSelectedCategory(assetData.assetTypeName);
+
+            // Fetch part definitions for the asset type
+            await fetchPartDefinitions(assetData.assetTypeId);
+          }
+
+          // Use fieldResponses directly from API - no need to fetch form configuration or map
+          const questionForm = new CreateAssetRequest();
+          questionForm.assetTypeId = assetData.assetTypeId;
+          questionForm.locationId = assetData.locationId || null;
+          questionForm.fieldResponses = assetData.fieldResponses as FieldResponse[];
+          setAssetDefinedQuestion(questionForm);
+
+          // Populate individual form field values based on field responses
+          assetData.fieldResponses.forEach((fieldResponse: any) => {
+            if (fieldResponse.fieldName === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
+              setPartSelected(fieldResponse.value);
+              setFormFieldValues(prev => ({ ...prev, part_number: fieldResponse.value }));
+            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.part_name || fieldResponse.fieldName === 'part_name') {
+              setPartNameSelected(fieldResponse.value);
+              setFormFieldValues(prev => ({ ...prev, part_name: fieldResponse.value }));
+            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.serialized || fieldResponse.fieldName === 'serialized') {
+              setSerializedValue(fieldResponse.value);
+            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.manufacturer || fieldResponse.fieldName === 'manufacturer') {
+              setManufacturerValue(fieldResponse.value || '');
+            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.description || fieldResponse.fieldName === 'description') {
+              setDescription(fieldResponse.value || '');
+            } else if (fieldResponse.fieldName === 'domain') {
+              setDomainNameSelected(fieldResponse.value);
+            } else if (fieldResponse.fieldName === 'asset_label') {
+              setAssetLabel(fieldResponse.value);
+            }
+            // Store other field values in formFieldValues
+            setFormFieldValues(prev => ({
+              ...prev,
+              [fieldResponse.fieldName]: fieldResponse.value,
+            }));
+          });
+
+          console.log('✅ Asset data populated in form');
         } catch (error) {
-          console.error('Error fetching part definitions:', error);
-          setPartDefinitions([]);
+          console.error('Error fetching asset data:', error);
+          setSnackbarMessage('Failed to load asset data for editing');
+          setSnackbarSeverity('error');
+          setSnackbarOpen(true);
         } finally {
-          setPartDefinitionsLoading(false);
+          setFormConfigLoading(false);
         }
-      } else {
-        setPartDefinitions([]);
       }
     };
 
-    fetchPartDefinitions();
-  }, [selectedAssetTypeId]);
+    fetchAssetData();
+  }, [assetId, drawerOpen]);
 
   /**
    *
