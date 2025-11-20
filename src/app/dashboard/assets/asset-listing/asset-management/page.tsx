@@ -980,8 +980,9 @@ const Page = () => {
                 }}
                 onClick={() => {
                   if (params.row.thumbnailUrl) {
-                    // Find the index of this asset in the grid
-                    const galleryIndex = assetsData.findIndex((asset: any) => asset.id === params.row.id);
+                    // Find the index of this asset in the filtered gallery array (only assets with thumbnailUrl)
+                    const filteredAssets = assetsData.filter((asset: any) => asset.thumbnailUrl);
+                    const galleryIndex = filteredAssets.findIndex((asset: any) => asset.id === params.row.id);
                     if (galleryIndex !== -1 && lightGallery.current) {
                       lightGallery.current.openGallery(galleryIndex);
                     }
