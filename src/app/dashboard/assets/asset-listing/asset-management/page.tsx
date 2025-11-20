@@ -114,6 +114,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
+import CreationEditPage from 'src/app/dashboard/assets/asset-listing/asset-creation-edit/page';
 import LightGallery from 'lightgallery/react';
 
 // import styles
@@ -152,12 +153,7 @@ import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { FileIcon } from 'src/components/file-icon';
 import { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
-import {
-  AssetGridItem,
-  GetGridFilterOptionsResponse,
-  FilterModel as AssetFilterModel,
-  SortModel as AssetSortModel,
-} from '@/types/assets';
+import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
 import { GridLogicOperator } from '@mui/x-data-grid-pro';
 
 // ==========================================
@@ -334,6 +330,8 @@ const Page = () => {
 
   // ========== Dialog States ==========
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
+  const [isAssetCreationDrawerOpen, setAssetCreationDrawerOpen] = useState<boolean>(false);
+  const [selectedAssetIdForEdit, setSelectedAssetIdForEdit] = useState<string | null>(null);
 
   // ========== Light Gallery States ==========
   const lightGallery = useRef<any>(null);
@@ -417,11 +415,7 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const getDrawerOpenWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 190;
     } else if (laptopSize && !laptopSmallSize) {
@@ -534,9 +528,7 @@ const Page = () => {
       // Helper function to populate dropdown list from column
       const populateDropdownFromColumn = (fieldNames: string[], setter: (data: any[]) => void) => {
         for (const fieldName of fieldNames) {
-          const column = response.columns?.find(
-            (col) => col.field === fieldName || col.filterField === fieldName
-          );
+          const column = response.columns?.find(col => col.field === fieldName || col.filterField === fieldName);
           if (column?.filterOptions && column.filterOptions.length > 0) {
             const options = column.filterOptions.map((opt, index) => ({
               id: index,
@@ -568,8 +560,7 @@ const Page = () => {
   // Helper function to get filter options for a column (similar to tickets page)
   const getFilterOptions = (fieldName: string) => {
     const filterData = gridFilterOptions?.columns?.find(
-      (col) => col.field?.toLowerCase() === fieldName.toLowerCase() ||
-               col.filterField?.toLowerCase() === fieldName.toLowerCase()
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
     );
     return filterData?.filterOptions;
   };
@@ -577,8 +568,7 @@ const Page = () => {
   // Helper function to get API field name from column field
   const getApiFieldName = (columnField: string): string => {
     const filterData = gridFilterOptions?.columns?.find(
-      (col) => col.field?.toLowerCase() === columnField.toLowerCase() ||
-               col.filterField?.toLowerCase() === columnField.toLowerCase()
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
     );
     return filterData?.filterField || columnField;
   };
@@ -586,14 +576,11 @@ const Page = () => {
   // Helper function to get API value from filter options
   const getApiValue = (columnField: string, itemValue: any): any => {
     const filterData = gridFilterOptions?.columns?.find(
-      (col) => col.field?.toLowerCase() === columnField.toLowerCase() ||
-               col.filterField?.toLowerCase() === columnField.toLowerCase()
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
     );
 
     // Find the matching filter option value
-    const matchingOption = filterData?.filterOptions?.find(
-      (option) => option.value === itemValue || option.label === itemValue
-    );
+    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
 
     return matchingOption?.value || itemValue || '';
   };
@@ -601,7 +588,7 @@ const Page = () => {
   // Convert MUI Grid filter to API filter format
   const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): AssetFilterModel => {
     return {
-      items: gridFilter.items.map((item) => ({
+      items: gridFilter.items.map(item => ({
         field: getApiFieldName(item.field),
         operator: item.operator || 'contains',
         value: getApiValue(item.field, item.value),
@@ -647,7 +634,7 @@ const Page = () => {
       // Only update state if this request wasn't cancelled
       if (!currentController.signal.aborted) {
         // Map API response fields to match local interface
-        const mappedData = (response.data || []).map((item) => ({
+        const mappedData = (response.data || []).map(item => ({
           ...item,
           location: item.locationCode,
           serialized: item.serializedTypeName,
@@ -678,12 +665,11 @@ const Page = () => {
   const customFilteredRows = useMemo(() => {
     const dataSource = assetsData;
 
-    return dataSource.filter((row) => {
+    return dataSource.filter(row => {
       let matches = true;
 
       if (appliedFilters?.serialized?.length > 0) {
-        matches =
-          matches && appliedFilters.serialized.some((type) => row.serialized?.includes(type));
+        matches = matches && appliedFilters.serialized.some(type => row.serialized?.includes(type));
       }
 
       if (appliedFilters?.status?.length > 0) {
@@ -823,11 +809,16 @@ const Page = () => {
    * Handles row action button click (three-dot menu)
    * - Sets the anchor element for the menu
    * - Stores the asset ID for delete operations
+   * - Stores the asset ID for edit operations
    * - Adds hover class to the row for visual feedback
    */
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number | string) => {
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number | string, assetId?: string) => {
+    debugger;
     setAnchorProjectBtn(event.currentTarget);
     setSelectedAssetIdForDelete(String(rowId));
+    if (assetId) {
+      setSelectedAssetIdForEdit(rowId as string);
+    }
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -919,7 +910,7 @@ const Page = () => {
       editable: false,
       disableColumnMenu: true,
       disableExport: true, // Exclude from export
-      renderCell: (params) =>
+      renderCell: params =>
         params.row.inTransit !== 'No' ? (
           <Tooltip title={'In Transit'} placement='bottom' arrow>
             <Box display='flex' alignItems='center' gap={1} mt={3} sx={{ cursor: 'pointer' }}>
@@ -981,9 +972,11 @@ const Page = () => {
                   justifyContent: 'center',
                   justifyItems: 'center',
                   cursor: params.row.thumbnailUrl ? 'pointer' : 'default',
-                  '&:hover': params.row.thumbnailUrl ? {
-                    opacity: 0.8,
-                  } : {},
+                  '&:hover': params.row.thumbnailUrl
+                    ? {
+                        opacity: 0.8,
+                      }
+                    : {},
                 }}
                 onClick={() => {
                   if (params.row.thumbnailUrl) {
@@ -998,8 +991,8 @@ const Page = () => {
                 <img
                   src={params.row.thumbnailUrl ? `${env.api().baseUrl}${params.row.thumbnailUrl}` : '/assets/assetManagement/mediaFolder/broken-image.png'}
                   style={{ minHeight: '26px', maxWidth: '100%', objectFit: 'contain' }}
-                  alt="Asset Image"
-                  onError={(e) => {
+                  alt='Asset Image'
+                  onError={e => {
                     const target = e.target as HTMLImageElement;
                     target.src = '/assets/assetManagement/mediaFolder/broken-image.png';
                   }}
@@ -1057,7 +1050,7 @@ const Page = () => {
                     ? `/dashboard/assets/asset-listing/${params.row.assetId}/${encodeURIComponent(params.row.partName)}/asset-details/summary`
                     : paths.dashboard.assets.assetManagement.summary.index
                 }
-                onClick={(e) => {
+                onClick={e => {
                   // Prevent navigation if assetId or partName is missing
                   if (!params.row.assetId || !params.row.partName) {
                     e.preventDefault();
@@ -1242,17 +1235,7 @@ const Page = () => {
         </>
       ),
       renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value !== null && params.value !== undefined ? params.value : '-'
-          )}
-        </>
+        <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value !== null && params.value !== undefined ? params.value : '-'}</>
       ),
     },
     {
@@ -1267,28 +1250,13 @@ const Page = () => {
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Serial Number
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value || '-'
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value || '-'}</>,
     },
     {
       field: 'description',
@@ -1302,10 +1270,7 @@ const Page = () => {
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Description
             </Typography>
           )}
@@ -1314,13 +1279,9 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={120}
-            />
+            <Skeleton animation='wave' variant='rounded' width={120} />
           ) : (
-            <Tooltip title={params.value || '-'} placement="top" arrow>
+            <Tooltip title={params.value || '-'} placement='top' arrow>
               <Box
                 sx={{
                   overflow: 'hidden',
@@ -1348,10 +1309,7 @@ const Page = () => {
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Status
             </Typography>
           )}
@@ -1384,7 +1342,7 @@ const Page = () => {
               sx={{ width: '34px' }}
               disabled={mainGridSelectedRows.length > 1}
               onClick={e => {
-                handleProjectBtn(e, params.row.id);
+                handleProjectBtn(e, params.row.id, params.row.assetId);
               }}
             >
               <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
@@ -1441,6 +1399,16 @@ const Page = () => {
 
   const createDrawerCloseByMistake = () => {
     setCancelDialogOpen(true);
+  };
+
+  // Function to trigger the asset creation drawer
+  const triggerCreateNewAsset = () => {
+    setAssetCreationDrawerOpen(true);
+  };
+
+  // Handler to close the asset creation drawer
+  const handleAssetCreationDrawerClose = () => {
+    setAssetCreationDrawerOpen(false);
   };
 
   const [files, setFiles] = useState<File[]>([]);
@@ -2027,788 +1995,788 @@ const Page = () => {
 
   // Render Dynamic Fields ------------------------------------------------ Start
 
-  const renderDynamicFields = () => {
-    switch (selectedCategory[0]) {
-      case 'Base Band Unit':
-      case 'Generator':
-        return (
-          <>
-            <TableRow>
-              <TableCell>
-                Part No. <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Box display='flex' alignItems='center'>
-                  <Autocomplete
-                    options={partList.map((type) => type.name)}
-                    className="no-label-autocomplete-field"
-                    onChange={handlePartChange}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={params => <TextField {...params} placeholder='Part No.' />}
-                  />
-                  {/* Attachment Icon Button */}
-                  <IconButton onClick={handlePartNumberFileClick} sx={{ ml: 1 }}>
-                    <FontAwesomeIcon icon={faFileImage} />
-                  </IconButton>
-                  {/* Hidden file input */}
-                  <input
-                    type='file'
-                    ref={partNumberfileInputRef}
-                    // style={{ display: 'none'}}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      // width: '100%',
-                      // height: '100%',
-                      opacity: 0, // Completely transparent
-                      cursor: 'pointer', // Match the cursor style
-                    }}
-                    accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
-                    onChange={handlePartNumberFilesDrop}
-                    // multiple
-                  />
-                </Box>
-                {partNumberFiles.length > 0 && (
-                  <>
-                    <Box sx={{ mt: 1 }} display='flex'>
-                      <List
-                        sx={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: 1,
-                          margin: 0, // Remove default margin
-                          padding: 0,
-                        }}
-                      >
-                        {partNumberFiles.map(file => {
-                          const extension = file.name.split('.').pop();
-                          const fileURL = URL.createObjectURL(file);
+  // const renderDynamicFields = () => {
+  //   switch (selectedCategory[0]) {
+  //     case 'Base Band Unit':
+  //     case 'Generator':
+  //       return (
+  //         <>
+  //           <TableRow>
+  //             <TableCell>
+  //               Part No. <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Box display='flex' alignItems='center'>
+  //                 <Autocomplete
+  //                   options={partList.map(type => type.name)}
+  //                   className='no-label-autocomplete-field'
+  //                   onChange={handlePartChange}
+  //                   sx={{ flexGrow: 1 }}
+  //                   renderInput={params => <TextField {...params} placeholder='Part No.' />}
+  //                 />
+  //                 {/* Attachment Icon Button */}
+  //                 <IconButton onClick={handlePartNumberFileClick} sx={{ ml: 1 }}>
+  //                   <FontAwesomeIcon icon={faFileImage} />
+  //                 </IconButton>
+  //                 {/* Hidden file input */}
+  //                 <input
+  //                   type='file'
+  //                   ref={partNumberfileInputRef}
+  //                   // style={{ display: 'none'}}
+  //                   style={{
+  //                     position: 'absolute',
+  //                     top: 0,
+  //                     left: 0,
+  //                     // width: '100%',
+  //                     // height: '100%',
+  //                     opacity: 0, // Completely transparent
+  //                     cursor: 'pointer', // Match the cursor style
+  //                   }}
+  //                   accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+  //                   onChange={handlePartNumberFilesDrop}
+  //                   // multiple
+  //                 />
+  //               </Box>
+  //               {partNumberFiles.length > 0 && (
+  //                 <>
+  //                   <Box sx={{ mt: 1 }} display='flex'>
+  //                     <List
+  //                       sx={{
+  //                         display: 'flex',
+  //                         flexWrap: 'wrap',
+  //                         gap: 1,
+  //                         margin: 0, // Remove default margin
+  //                         padding: 0,
+  //                       }}
+  //                     >
+  //                       {partNumberFiles.map(file => {
+  //                         const extension = file.name.split('.').pop();
+  //                         const fileURL = URL.createObjectURL(file);
 
-                          return (
-                            <ListItem
-                              key={file.path}
-                              sx={{
-                                width: 'auto',
-                                padding: 0,
-                                position: 'relative',
-                                // height: '75px',
-                              }}
-                            >
-                              {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
-                                <Box sx={{ p: 1 }}>
-                                  <FileIcon extension={extension} />
-                                </Box>
-                              ) : (
-                                <Box sx={{ position: 'relative' }}>
-                                  <img
-                                    src={fileURL}
-                                    style={{
-                                      objectFit: 'fill',
-                                      width: '80px',
-                                      height: '80px',
-                                      borderRadius: '8px',
-                                      // border: '1px solid #E5E7EB',
-                                    }}
-                                  />
-                                  <IconButton
-                                    size='small'
-                                    onClick={() => handlePartNumberFileRemove?.(file)}
-                                    sx={{
-                                      position: 'absolute',
-                                      top: -8,
-                                      right: -8,
-                                      backgroundColor: 'background.paper',
-                                      border: '1px solid',
-                                      borderColor: 'divider',
-                                      padding: '4px',
-                                      '&:hover': {
-                                        backgroundColor: 'background.paper',
-                                      },
-                                    }}
-                                  >
-                                    <SvgIcon fontSize='small'>
-                                      <XIcon />
-                                    </SvgIcon>
-                                  </IconButton>
-                                </Box>
-                              )}
-                            </ListItem>
-                          );
-                        })}
-                      </List>
-                    </Box>
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Part Name <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Box display='flex' alignItems='center'>
-                  <Autocomplete
-                    options={partNameList.map((type) => type.name)}
-                    className="no-label-autocomplete-field"
-                    onChange={handlePartNameChange}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={params => <TextField {...params} placeholder='Part Name' />}
-                  />
-                  <IconButton onClick={handlePartNameFileClick} sx={{ ml: 1 }}>
-                    <FontAwesomeIcon icon={faFileImage} />
-                  </IconButton>
-                  {/* Hidden file input */}
-                  <input
-                    type='file'
-                    ref={partNamefileInputRef}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      opacity: 0, // Completely transparent
-                      cursor: 'pointer',
-                    }}
-                    accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
-                    onChange={handlePartNameFilesDrop}
-                    // multiple
-                  />
-                </Box>
-                {partNameFiles.length > 0 && (
-                  <>
-                    <Box sx={{ mt: 1 }} display='flex'>
-                      <List
-                        sx={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: 1,
-                          margin: 0, // Remove default margin
-                          padding: 0,
-                        }}
-                      >
-                        {partNameFiles.map(file => {
-                          const extension = file.name.split('.').pop();
-                          const fileURL = URL.createObjectURL(file);
+  //                         return (
+  //                           <ListItem
+  //                             key={file.path}
+  //                             sx={{
+  //                               width: 'auto',
+  //                               padding: 0,
+  //                               position: 'relative',
+  //                               // height: '75px',
+  //                             }}
+  //                           >
+  //                             {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+  //                               <Box sx={{ p: 1 }}>
+  //                                 <FileIcon extension={extension} />
+  //                               </Box>
+  //                             ) : (
+  //                               <Box sx={{ position: 'relative' }}>
+  //                                 <img
+  //                                   src={fileURL}
+  //                                   style={{
+  //                                     objectFit: 'fill',
+  //                                     width: '80px',
+  //                                     height: '80px',
+  //                                     borderRadius: '8px',
+  //                                     // border: '1px solid #E5E7EB',
+  //                                   }}
+  //                                 />
+  //                                 <IconButton
+  //                                   size='small'
+  //                                   onClick={() => handlePartNumberFileRemove?.(file)}
+  //                                   sx={{
+  //                                     position: 'absolute',
+  //                                     top: -8,
+  //                                     right: -8,
+  //                                     backgroundColor: 'background.paper',
+  //                                     border: '1px solid',
+  //                                     borderColor: 'divider',
+  //                                     padding: '4px',
+  //                                     '&:hover': {
+  //                                       backgroundColor: 'background.paper',
+  //                                     },
+  //                                   }}
+  //                                 >
+  //                                   <SvgIcon fontSize='small'>
+  //                                     <XIcon />
+  //                                   </SvgIcon>
+  //                                 </IconButton>
+  //                               </Box>
+  //                             )}
+  //                           </ListItem>
+  //                         );
+  //                       })}
+  //                     </List>
+  //                   </Box>
+  //                 </>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Part Name <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Box display='flex' alignItems='center'>
+  //                 <Autocomplete
+  //                   options={partNameList.map(type => type.name)}
+  //                   className='no-label-autocomplete-field'
+  //                   onChange={handlePartNameChange}
+  //                   sx={{ flexGrow: 1 }}
+  //                   renderInput={params => <TextField {...params} placeholder='Part Name' />}
+  //                 />
+  //                 <IconButton onClick={handlePartNameFileClick} sx={{ ml: 1 }}>
+  //                   <FontAwesomeIcon icon={faFileImage} />
+  //                 </IconButton>
+  //                 {/* Hidden file input */}
+  //                 <input
+  //                   type='file'
+  //                   ref={partNamefileInputRef}
+  //                   style={{
+  //                     position: 'absolute',
+  //                     top: 0,
+  //                     left: 0,
+  //                     opacity: 0, // Completely transparent
+  //                     cursor: 'pointer',
+  //                   }}
+  //                   accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+  //                   onChange={handlePartNameFilesDrop}
+  //                   // multiple
+  //                 />
+  //               </Box>
+  //               {partNameFiles.length > 0 && (
+  //                 <>
+  //                   <Box sx={{ mt: 1 }} display='flex'>
+  //                     <List
+  //                       sx={{
+  //                         display: 'flex',
+  //                         flexWrap: 'wrap',
+  //                         gap: 1,
+  //                         margin: 0, // Remove default margin
+  //                         padding: 0,
+  //                       }}
+  //                     >
+  //                       {partNameFiles.map(file => {
+  //                         const extension = file.name.split('.').pop();
+  //                         const fileURL = URL.createObjectURL(file);
 
-                          return (
-                            <ListItem
-                              key={file.path}
-                              sx={{
-                                width: 'auto',
-                                padding: 0,
-                                position: 'relative',
-                                // height: '75px',
-                              }}
-                            >
-                              {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
-                                <Box sx={{ p: 1 }}>
-                                  <FileIcon extension={extension} />
-                                </Box>
-                              ) : (
-                                <Box sx={{ position: 'relative' }}>
-                                  <img
-                                    src={fileURL}
-                                    style={{
-                                      objectFit: 'fill',
-                                      width: '80px',
-                                      height: '80px',
-                                      borderRadius: '8px',
-                                      border: '1px solid #E5E7EB',
-                                    }}
-                                  />
-                                  <IconButton
-                                    size='small'
-                                    onClick={() => handlePartNameFileRemove?.(file)}
-                                    sx={{
-                                      position: 'absolute',
-                                      top: -8,
-                                      right: -8,
-                                      backgroundColor: 'background.paper',
-                                      border: '1px solid',
-                                      borderColor: 'divider',
-                                      padding: '4px',
-                                      '&:hover': {
-                                        backgroundColor: 'background.paper',
-                                      },
-                                    }}
-                                  >
-                                    <SvgIcon fontSize='small'>
-                                      <XIcon />
-                                    </SvgIcon>
-                                  </IconButton>
-                                </Box>
-                              )}
-                            </ListItem>
-                          );
-                        })}
-                      </List>
-                    </Box>
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Serialized <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Autocomplete
-                  options={serializedList.map((type) => type.name)}
-                  className="no-label-autocomplete-field"
-                  onChange={handleSerializedChange} // Update state on selection change
-                  value={serializedValue}
-                  renderInput={params => <TextField {...params} placeholder='Serialized' />}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Serial No. <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                {isAutoGenerated && (
-                  <>
-                    <TextField
-                      placeholder='Serial No.'
-                      fullWidth
-                      disabled={isAutoGenerated} // Disable the field when auto-generated
-                      value='FFSN0000001163' // Static value when auto-generated
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </>
-                )}{' '}
-                {isNo && (
-                  <Box
-                    display='flex'
-                    gap={2} // Adjust the spacing between the fields
-                    alignItems='center' // Align items vertically in the center
-                  >
-                    {/* Quantity Field */}
-                    <TextField
-                      placeholder='Quantity'
-                      type='number' // Numeric input
-                      fullWidth
-                      disabled={false} // Enable the field when "No" is selected
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                      }}
-                    />
+  //                         return (
+  //                           <ListItem
+  //                             key={file.path}
+  //                             sx={{
+  //                               width: 'auto',
+  //                               padding: 0,
+  //                               position: 'relative',
+  //                               // height: '75px',
+  //                             }}
+  //                           >
+  //                             {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+  //                               <Box sx={{ p: 1 }}>
+  //                                 <FileIcon extension={extension} />
+  //                               </Box>
+  //                             ) : (
+  //                               <Box sx={{ position: 'relative' }}>
+  //                                 <img
+  //                                   src={fileURL}
+  //                                   style={{
+  //                                     objectFit: 'fill',
+  //                                     width: '80px',
+  //                                     height: '80px',
+  //                                     borderRadius: '8px',
+  //                                     border: '1px solid #E5E7EB',
+  //                                   }}
+  //                                 />
+  //                                 <IconButton
+  //                                   size='small'
+  //                                   onClick={() => handlePartNameFileRemove?.(file)}
+  //                                   sx={{
+  //                                     position: 'absolute',
+  //                                     top: -8,
+  //                                     right: -8,
+  //                                     backgroundColor: 'background.paper',
+  //                                     border: '1px solid',
+  //                                     borderColor: 'divider',
+  //                                     padding: '4px',
+  //                                     '&:hover': {
+  //                                       backgroundColor: 'background.paper',
+  //                                     },
+  //                                   }}
+  //                                 >
+  //                                   <SvgIcon fontSize='small'>
+  //                                     <XIcon />
+  //                                   </SvgIcon>
+  //                                 </IconButton>
+  //                               </Box>
+  //                             )}
+  //                           </ListItem>
+  //                         );
+  //                       })}
+  //                     </List>
+  //                   </Box>
+  //                 </>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Serialized <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Autocomplete
+  //                 options={serializedList.map(type => type.name)}
+  //                 className='no-label-autocomplete-field'
+  //                 onChange={handleSerializedChange} // Update state on selection change
+  //                 value={serializedValue}
+  //                 renderInput={params => <TextField {...params} placeholder='Serialized' />}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Serial No. <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               {isAutoGenerated && (
+  //                 <>
+  //                   <TextField
+  //                     placeholder='Serial No.'
+  //                     fullWidth
+  //                     disabled={isAutoGenerated} // Disable the field when auto-generated
+  //                     value='FFSN0000001163' // Static value when auto-generated
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </>
+  //               )}{' '}
+  //               {isNo && (
+  //                 <Box
+  //                   display='flex'
+  //                   gap={2} // Adjust the spacing between the fields
+  //                   alignItems='center' // Align items vertically in the center
+  //                 >
+  //                   {/* Quantity Field */}
+  //                   <TextField
+  //                     placeholder='Quantity'
+  //                     type='number' // Numeric input
+  //                     fullWidth
+  //                     disabled={false} // Enable the field when "No" is selected
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                     }}
+  //                   />
 
-                    {/* Meter Dropdown */}
-                    <Autocomplete
-                      options={['Meters', 'Units']} // Replace with your desired options
-                      fullWidth
-                      disableClearable
-                      className='no-label-autocomplete-field'
-                      renderInput={params => (
-                        <TextField
-                          {...params}
-                          placeholder='Select Unit'
-                          sx={{
-                            '&.MuiTextField-root .MuiInputBase-root': {
-                              paddingBottom: '6px !important',
-                            },
-                          }}
-                        />
-                      )}
-                    />
-                  </Box>
-                )}
-                {!isAutoGenerated && !isNo && (
-                  <>
-                    <Box
-                      display='flex'
-                      gap={2} // Adjust the spacing between the fields
-                      alignItems='center' // Align items vertically in the center
-                    >
-                      <TextField
-                        placeholder='Serial #'
-                        fullWidth
-                        disabled={!serializedValue} // Enable the field if nothing is selected
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden', // Prevent scrollbar from appearing
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                      {/* Attachment Icon Button */}
-                      <IconButton onClick={handleSerialNumberFileClick}>
-                        <FontAwesomeIcon icon={faFileImage} />
-                      </IconButton>
-                      {/* Hidden file input */}
-                      <input
-                        type='file'
-                        ref={serialNumberfileInputRef}
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          // width: '100%',
-                          // height: '100%',
-                          opacity: 0, // Completely transparent
-                          cursor: 'pointer',
-                        }}
-                        accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
-                        onChange={handleSerialNumberFilesDrop}
-                        //multiple
-                      />
-                    </Box>
-                    {serialNumberFiles.length > 0 && (
-                      <>
-                        <Box sx={{ mt: 1 }} display='flex'>
-                          <List
-                            sx={{
-                              display: 'flex',
-                              flexWrap: 'wrap',
-                              gap: 1,
-                              margin: 0, // Remove default margin
-                              padding: 0,
-                            }}
-                          >
-                            {serialNumberFiles.map(file => {
-                              const extension = file.name.split('.').pop();
-                              const fileURL = URL.createObjectURL(file);
+  //                   {/* Meter Dropdown */}
+  //                   <Autocomplete
+  //                     options={['Meters', 'Units']} // Replace with your desired options
+  //                     fullWidth
+  //                     disableClearable
+  //                     className='no-label-autocomplete-field'
+  //                     renderInput={params => (
+  //                       <TextField
+  //                         {...params}
+  //                         placeholder='Select Unit'
+  //                         sx={{
+  //                           '&.MuiTextField-root .MuiInputBase-root': {
+  //                             paddingBottom: '6px !important',
+  //                           },
+  //                         }}
+  //                       />
+  //                     )}
+  //                   />
+  //                 </Box>
+  //               )}
+  //               {!isAutoGenerated && !isNo && (
+  //                 <>
+  //                   <Box
+  //                     display='flex'
+  //                     gap={2} // Adjust the spacing between the fields
+  //                     alignItems='center' // Align items vertically in the center
+  //                   >
+  //                     <TextField
+  //                       placeholder='Serial #'
+  //                       fullWidth
+  //                       disabled={!serializedValue} // Enable the field if nothing is selected
+  //                       sx={{
+  //                         flexGrow: 1,
+  //                         '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                           borderColor: 'neutral.200',
+  //                         },
+  //                         '& .MuiFormLabel-asterisk': {
+  //                           color: 'error.main',
+  //                         },
+  //                         '& .MuiInputBase-root': {
+  //                           overflow: 'hidden', // Prevent scrollbar from appearing
+  //                         },
+  //                         '& .MuiFilledInput-input': {
+  //                           paddingTop: '16px !important',
+  //                           paddingBottom: '14px !important',
+  //                         },
+  //                       }}
+  //                     />
+  //                     {/* Attachment Icon Button */}
+  //                     <IconButton onClick={handleSerialNumberFileClick}>
+  //                       <FontAwesomeIcon icon={faFileImage} />
+  //                     </IconButton>
+  //                     {/* Hidden file input */}
+  //                     <input
+  //                       type='file'
+  //                       ref={serialNumberfileInputRef}
+  //                       style={{
+  //                         position: 'absolute',
+  //                         top: 0,
+  //                         left: 0,
+  //                         // width: '100%',
+  //                         // height: '100%',
+  //                         opacity: 0, // Completely transparent
+  //                         cursor: 'pointer',
+  //                       }}
+  //                       accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+  //                       onChange={handleSerialNumberFilesDrop}
+  //                       //multiple
+  //                     />
+  //                   </Box>
+  //                   {serialNumberFiles.length > 0 && (
+  //                     <>
+  //                       <Box sx={{ mt: 1 }} display='flex'>
+  //                         <List
+  //                           sx={{
+  //                             display: 'flex',
+  //                             flexWrap: 'wrap',
+  //                             gap: 1,
+  //                             margin: 0, // Remove default margin
+  //                             padding: 0,
+  //                           }}
+  //                         >
+  //                           {serialNumberFiles.map(file => {
+  //                             const extension = file.name.split('.').pop();
+  //                             const fileURL = URL.createObjectURL(file);
 
-                              return (
-                                <ListItem
-                                  key={file.path}
-                                  sx={{
-                                    width: 'auto',
-                                    padding: 0,
-                                    position: 'relative',
-                                    // height: '75px',
-                                  }}
-                                >
-                                  {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
-                                    <Box sx={{ p: 1 }}>
-                                      <FileIcon extension={extension} />
-                                    </Box>
-                                  ) : (
-                                    <Box sx={{ position: 'relative' }}>
-                                      <img
-                                        src={fileURL}
-                                        style={{
-                                          objectFit: 'fill',
-                                          width: '80px',
-                                          height: '80px',
-                                          borderRadius: '8px',
-                                          border: '1px solid #E5E7EB',
-                                        }}
-                                      />
-                                      <IconButton
-                                        size='small'
-                                        onClick={() => handleSerialNumberFileRemove?.(file)}
-                                        sx={{
-                                          position: 'absolute',
-                                          top: -8,
-                                          right: -8,
-                                          backgroundColor: 'background.paper',
-                                          border: '1px solid',
-                                          borderColor: 'divider',
-                                          padding: '4px',
-                                          '&:hover': {
-                                            backgroundColor: 'background.paper',
-                                          },
-                                        }}
-                                      >
-                                        <SvgIcon fontSize='small'>
-                                          <XIcon />
-                                        </SvgIcon>
-                                      </IconButton>
-                                    </Box>
-                                  )}
-                                </ListItem>
-                              );
-                            })}
-                          </List>
-                        </Box>
-                      </>
-                    )}
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Manufacturer <sup className='required-asterisk'>*</sup>
-              </TableCell>
-              <TableCell>
-                <Stack
-                  direction='row'
-                  spacing={2} // Adjust spacing as needed
-                  alignItems='center'
-                  sx={{
-                    width: '100%', // Adjust width to fit the content appropriately
-                  }}
-                >
-                  {/* Autocomplete Input */}
-                  <Autocomplete
-                    options={manufacturerList.map(type => type.name)}
-                    className='no-label-autocomplete-field'
-                    value={manufacturerValue}
-                    onChange={handleManufacturerChange}
-                    disabled={!isManufacturerEnabled} // Disable until part & part name is selected
-                    sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
-                    renderInput={params => (
-                      <TextField
-                        {...params}
-                        placeholder='Manufacturer'
-                        sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
-                      />
-                    )}
-                  />
+  //                             return (
+  //                               <ListItem
+  //                                 key={file.path}
+  //                                 sx={{
+  //                                   width: 'auto',
+  //                                   padding: 0,
+  //                                   position: 'relative',
+  //                                   // height: '75px',
+  //                                 }}
+  //                               >
+  //                                 {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+  //                                   <Box sx={{ p: 1 }}>
+  //                                     <FileIcon extension={extension} />
+  //                                   </Box>
+  //                                 ) : (
+  //                                   <Box sx={{ position: 'relative' }}>
+  //                                     <img
+  //                                       src={fileURL}
+  //                                       style={{
+  //                                         objectFit: 'fill',
+  //                                         width: '80px',
+  //                                         height: '80px',
+  //                                         borderRadius: '8px',
+  //                                         border: '1px solid #E5E7EB',
+  //                                       }}
+  //                                     />
+  //                                     <IconButton
+  //                                       size='small'
+  //                                       onClick={() => handleSerialNumberFileRemove?.(file)}
+  //                                       sx={{
+  //                                         position: 'absolute',
+  //                                         top: -8,
+  //                                         right: -8,
+  //                                         backgroundColor: 'background.paper',
+  //                                         border: '1px solid',
+  //                                         borderColor: 'divider',
+  //                                         padding: '4px',
+  //                                         '&:hover': {
+  //                                           backgroundColor: 'background.paper',
+  //                                         },
+  //                                       }}
+  //                                     >
+  //                                       <SvgIcon fontSize='small'>
+  //                                         <XIcon />
+  //                                       </SvgIcon>
+  //                                     </IconButton>
+  //                                   </Box>
+  //                                 )}
+  //                               </ListItem>
+  //                             );
+  //                           })}
+  //                         </List>
+  //                       </Box>
+  //                     </>
+  //                   )}
+  //                 </>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Manufacturer <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Stack
+  //                 direction='row'
+  //                 spacing={2} // Adjust spacing as needed
+  //                 alignItems='center'
+  //                 sx={{
+  //                   width: '100%', // Adjust width to fit the content appropriately
+  //                 }}
+  //               >
+  //                 {/* Autocomplete Input */}
+  //                 <Autocomplete
+  //                   options={manufacturerList.map(type => type.name)}
+  //                   className='no-label-autocomplete-field'
+  //                   value={manufacturerValue}
+  //                   onChange={handleManufacturerChange}
+  //                   disabled={!isManufacturerEnabled} // Disable until part & part name is selected
+  //                   sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
+  //                   renderInput={params => (
+  //                     <TextField
+  //                       {...params}
+  //                       placeholder='Manufacturer'
+  //                       sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
+  //                     />
+  //                   )}
+  //                 />
 
-                  {/* Link Component */}
-                  <Link
-                    color='primary'
-                    sx={{
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      fontSize: '30px',
-                    }} // Prevents the link text from wrapping
-                    onClick={manufacturerDrawerOpen}
-                  >
-                    <FontAwesomeIcon icon={faCirclePlus} />
-                  </Link>
-                </Stack>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Domain</TableCell>
-              <TableCell>
-                <Autocomplete
-                  options={domainList.map((type) => type.name)}
-                  className="no-label-autocomplete-field"
-                  onChange={handleDomainChange}
-                  renderInput={params => <TextField {...params} placeholder='Domain' />}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Description</TableCell>
-              <TableCell>
-                <TextField
-                  fullWidth
-                  placeholder='Description'
-                  className='no-label-textarea-field'
-                  value={description}
-                  onChange={handleDescriptionChange}
-                  // inputProps={{
-                  //   maxLength: isMaxLength,
-                  // }}
-                  multiline={true}
-                  rows={3}
-                  disabled={!isManufacturerEnabled} // Disable until part & part name is selected
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden', // Prevent scrollbar from appearing
-                    },
-                  }}
-                />
-                <div
-                  style={{
-                    textAlign: 'right',
-                    margin: '5px 10px -10px auto',
-                    fontSize: '0.75em',
-                    fontWeight: 300,
-                  }}
-                >
-                  {' '}
-                  {`${description.length}/${maxLength}`}
-                </div>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Asset Label(s)</TableCell>
-              <TableCell>
-                <Autocomplete
-                  options={assetLabelList.map((type) => type.name)}
-                  className="no-label-autocomplete-field"
-                  value={assetLabel}
-                  onChange={handleAssetLabelChange}
-                  renderInput={params => <TextField {...params} placeholder='Asset Label(s)' />}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                <Typography color={'text.primary'}>
-                  <strong>Other Details</strong>
-                </Typography>
-              </TableCell>
-            </TableRow>
-            {selectedCategory[0] === 'Base Band Unit' && (
-              <>
-                <TableRow>
-                  <TableCell>Power Consumption</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder='Power Consumption'
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Capacity</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder='Capacity'
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Current Temperature</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder='Current Temperature'
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              </>
-            )}
-            {selectedCategory[0] === 'Generator' && (
-              <>
-                <TableRow>
-                  <TableCell>Condition of Generator</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder='Condition of Generator'
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Total Running Hours</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder='Total Running Hours'
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Generator Capacity</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder='Generator Capacity'
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              </>
-            )}
-            <TableRow>
-              <TableCell className='longHeight-Attachmentlabel'>Pictures</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                  onUpload={startCounter}
-                  uploadDone={isUploadDocumentComplete}
-                />
-                {showProgress && (
-                  <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
-                    <Box sx={{ width: '100%', mr: 1 }}>
-                      <LinearProgress variant='determinate' value={progress} />
-                    </Box>
-                    <Box sx={{ minWidth: 35 }}>
-                      <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
-                    </Box>
-                  </Stack>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                <Typography color={'text.primary'}>
-                  <strong>Linkages</strong>
-                </Typography>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Link Tasks</TableCell>
-              <TableCell>
-                <Switch
-                  size='medium'
-                  sx={{
-                    '&.MuiSwitch-root': {
-                      // height: '40px !important',
-                      width: '60px !important',
-                    },
-                    '& .MuiSwitch-track': {
-                      borderRadius: '12px',
-                    },
-                    '& .MuiSwitch-thumb': {
-                      marginBottom: '4px',
-                      height: '20px',
-                      width: '20px',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-          </>
-        );
+  //                 {/* Link Component */}
+  //                 <Link
+  //                   color='primary'
+  //                   sx={{
+  //                     cursor: 'pointer',
+  //                     whiteSpace: 'nowrap',
+  //                     fontSize: '30px',
+  //                   }} // Prevents the link text from wrapping
+  //                   onClick={manufacturerDrawerOpen}
+  //                 >
+  //                   <FontAwesomeIcon icon={faCirclePlus} />
+  //                 </Link>
+  //               </Stack>
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Domain</TableCell>
+  //             <TableCell>
+  //               <Autocomplete
+  //                 options={domainList.map(type => type.name)}
+  //                 className='no-label-autocomplete-field'
+  //                 onChange={handleDomainChange}
+  //                 renderInput={params => <TextField {...params} placeholder='Domain' />}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Description</TableCell>
+  //             <TableCell>
+  //               <TextField
+  //                 fullWidth
+  //                 placeholder='Description'
+  //                 className='no-label-textarea-field'
+  //                 value={description}
+  //                 onChange={handleDescriptionChange}
+  //                 // inputProps={{
+  //                 //   maxLength: isMaxLength,
+  //                 // }}
+  //                 multiline={true}
+  //                 rows={3}
+  //                 disabled={!isManufacturerEnabled} // Disable until part & part name is selected
+  //                 sx={{
+  //                   flexGrow: 1,
+  //                   '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                     borderColor: 'neutral.200',
+  //                   },
+  //                   '& .MuiFormLabel-asterisk': {
+  //                     color: 'error.main',
+  //                   },
+  //                   '& .MuiInputBase-root': {
+  //                     overflow: 'hidden', // Prevent scrollbar from appearing
+  //                   },
+  //                 }}
+  //               />
+  //               <div
+  //                 style={{
+  //                   textAlign: 'right',
+  //                   margin: '5px 10px -10px auto',
+  //                   fontSize: '0.75em',
+  //                   fontWeight: 300,
+  //                 }}
+  //               >
+  //                 {' '}
+  //                 {`${description.length}/${maxLength}`}
+  //               </div>
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Asset Label(s)</TableCell>
+  //             <TableCell>
+  //               <Autocomplete
+  //                 options={assetLabelList.map(type => type.name)}
+  //                 className='no-label-autocomplete-field'
+  //                 value={assetLabel}
+  //                 onChange={handleAssetLabelChange}
+  //                 renderInput={params => <TextField {...params} placeholder='Asset Label(s)' />}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               <Typography color={'text.primary'}>
+  //                 <strong>Other Details</strong>
+  //               </Typography>
+  //             </TableCell>
+  //           </TableRow>
+  //           {selectedCategory[0] === 'Base Band Unit' && (
+  //             <>
+  //               <TableRow>
+  //                 <TableCell>Power Consumption</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Power Consumption'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Capacity</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Capacity'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Current Temperature</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Current Temperature'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //             </>
+  //           )}
+  //           {selectedCategory[0] === 'Generator' && (
+  //             <>
+  //               <TableRow>
+  //                 <TableCell>Condition of Generator</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Condition of Generator'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Total Running Hours</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Total Running Hours'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Generator Capacity</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Generator Capacity'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //             </>
+  //           )}
+  //           <TableRow>
+  //             <TableCell className='longHeight-Attachmentlabel'>Pictures</TableCell>
+  //             <TableCell>
+  //               <FileDropzone
+  //                 accept={{ 'image/*, document/*': [] }}
+  //                 caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
+  //                 files={files}
+  //                 onDrop={handleFilesDrop}
+  //                 onRemove={handleFileRemove}
+  //                 onRemoveAll={handleFilesRemoveAll}
+  //                 onUpload={startCounter}
+  //                 uploadDone={isUploadDocumentComplete}
+  //               />
+  //               {showProgress && (
+  //                 <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
+  //                   <Box sx={{ width: '100%', mr: 1 }}>
+  //                     <LinearProgress variant='determinate' value={progress} />
+  //                   </Box>
+  //                   <Box sx={{ minWidth: 35 }}>
+  //                     <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
+  //                   </Box>
+  //                 </Stack>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               <Typography color={'text.primary'}>
+  //                 <strong>Linkages</strong>
+  //               </Typography>
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Link Tasks</TableCell>
+  //             <TableCell>
+  //               <Switch
+  //                 size='medium'
+  //                 sx={{
+  //                   '&.MuiSwitch-root': {
+  //                     // height: '40px !important',
+  //                     width: '60px !important',
+  //                   },
+  //                   '& .MuiSwitch-track': {
+  //                     borderRadius: '12px',
+  //                   },
+  //                   '& .MuiSwitch-thumb': {
+  //                     marginBottom: '4px',
+  //                     height: '20px',
+  //                     width: '20px',
+  //                   },
+  //                 }}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //         </>
+  //       );
 
-      default:
-        return null;
-    }
-  };
+  //     default:
+  //       return null;
+  //   }
+  // };
 
   // Render Dynamic Fields ------------------------------------------------ End
 
@@ -3000,7 +2968,7 @@ const Page = () => {
     // If already in "name - <em>label</em>" format, return as-is
     if (locationValue.includes(' - <em>') || locationValue.includes(' - ')) return locationValue;
     // Otherwise, find the location and format it
-    const location = locationList.find((loc) => loc.name === locationValue);
+    const location = locationList.find(loc => loc.name === locationValue);
     return location ? `${location.name} - <em>${location.label}</em>` : locationValue;
   };
 
@@ -3309,7 +3277,7 @@ const Page = () => {
                 setFilterActive,
                 loadingState: loading,
                 RowSelectionModel: rowSelectionModel,
-               // onCustomFilterButtonClick,
+                // onCustomFilterButtonClick,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
                 resetFilters,
@@ -3328,15 +3296,14 @@ const Page = () => {
                   startIcon: faPlus,
                   buttonVariant: 'contained',
                   onButtonClick: () => {
-                    createDrawerOpen();
+                    triggerCreateNewAsset();
                   },
                   menuItems: [
                     {
                       icon: faBallotCheck,
                       title: 'Create Asset',
                       onClick: () => {
-                        createDrawerOpen();
-                        handleClose();
+                        triggerCreateNewAsset();
                       },
                     },
                     {
@@ -3394,14 +3361,14 @@ const Page = () => {
             filterModel={filterModelApi}
             onFilterModelChange={onFilterChange}
             sortModel={sortModel}
-            onSortModelChange={(newSortModel) => setSortModel(newSortModel as AssetSortModel[])}
+            onSortModelChange={newSortModel => setSortModel(newSortModel as AssetSortModel[])}
             paginationModel={paginationModel}
             onPaginationModelChange={handlePaginationModelChange}
-            paginationMode="server"
-            sortingMode="server"
-            filterMode="server"
+            paginationMode='server'
+            sortingMode='server'
+            filterMode='server'
             rowCount={totalCount}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={newRowSelectionModel => {
               {
                 newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
@@ -3431,7 +3398,9 @@ const Page = () => {
         </MenuItem> */}
         <MenuItem
           onClick={() => {
-            // setDraweropen(true);
+            if (selectedAssetIdForEdit) {
+              setAssetCreationDrawerOpen(true);
+            }
             handleClose();
           }}
         >
@@ -3454,250 +3423,250 @@ const Page = () => {
           Delete
         </MenuItem>
       </Menu>
-      <CustomDrawer
-        isOpen={createDrawer}
-        onClose={createDrawerCloseByMistake}
-        title={'Assets'}
-        subTitle={'Create Asset'}
-        drawerWidth={'50vw'}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                setCancelDialogOpen(true);
-              }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                // createDrawerClose();
-                setSuccessDialogOpen(true);
-              }}
-              disabled={
-                !(
-                  selectedLocation.length > 0 &&
-                  selectedLocation[0] !== '' &&
-                  selectedCategory.length > 0 &&
-                  selectedCategory[0] !== '' &&
-                  partSelected != null &&
-                  partNameSelected != null &&
-                  manufacturerValue !== '' &&
-                  serializedValue != null
-                )
-              }
-              color="primary"
-              variant="contained"
-            >
-              Create
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack mt={1}>
-              <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
-                }}
-              >
-                <TableBody>
-                  {/* <TableRow>
-                    <TableCell>Project</TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="Project"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={Project.map((type) => type.name).concat(selectedProject)}
-                        onChange={handleProjectChange}
-                        value={
-                          selectedProject.length > 0 && selectedProject[0] !== ''
-                            ? selectedProject[0]
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Project"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow> */}
-                  <TableRow>
-                    <TableCell>
-                      Location <sup className="required-asterisk">*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="Location"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={locationList.map(
-                          (type) => `${type.name} - <em>${type.label}</em>`
-                        ).concat(selectedLocation)}
-                        getOptionLabel={(option) => {
-                          // Extract plain text for filtering and display
-                          const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
-                          //return match ? `${match[1]} - ${match[2]}` : option;
-                          return match ? `${match[1]}` : option;
-                        }}
-                        renderOption={renderLocationOption}
-                        // onChange={(_, newValue) => {
-                        //   setSelectedTicketType([(newValue ?? '') as string]);
-                        // }}
-                        // value={selectedTicketType[0]}
-                        onChange={handleLocationChange}
-                        value={
-                          selectedLocation.length > 0 && selectedLocation[0] !== ''
-                            ? getFormattedLocationValue(selectedLocation[0])
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Location"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      Category <sup className="required-asterisk">*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="category"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={categoryList.map((type) => type.name).concat(selectedCategory)}
-                        onChange={handleCategoryChange}
-                        value={
-                          selectedCategory.length > 0 && selectedCategory[0] !== ''
-                            ? selectedCategory[0]
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Category"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  {/* Render dynamic fields based on selected category */}
-                  {selectedCategory.length > 0 &&
-                    selectedCategory[0] !== '' &&
-                    renderDynamicFields()}
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
-      <CustomDrawer
-        isOpen={openDrawer}
-        onClose={manufacturerDrawerClose}
-        title={'Manufacturer'}
-        subTitle={'Add Manufacturer'}
-        contentPadding={0}
-        drawerWidth='50vw'
-        actionButton={
-          <>
-            <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>
-              Cancel
-            </Button>
-            <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>
-              Add
-            </Button>
-          </>
-        }
-        content={
-          <Stack spacing={2} sx={{ p: 5 }}>
-            <TextField
-              label='Name'
-              required
-              fullWidth
-              value={newManufacturerName} // Bind the input value to the state
-              onChange={e => {
-                setNewManufacturerName(e.target.value);
-                setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched
-              }}
-              error={touchedFields.name && !newManufacturerName.trim()}
-            />
-            <TextField label='Identity #' fullWidth />
-            <TextField
-              label='Phone Number'
-              required
-              fullWidth
-              value={phoneNumber}
-              onChange={e => {
-                setPhoneNumber(e.target.value);
-                setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched
-              }}
-              error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position='start'>
-                    <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />
-                  </InputAdornment>
-                ),
-              }}
-            />
-            <TextField label='Email' fullWidth />
-            <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />
-          </Stack>
-        }
-      />
+      {/*<CustomDrawer*/}
+      {/*  isOpen={createDrawer}*/}
+      {/*  onClose={createDrawerCloseByMistake}*/}
+      {/*  title={'Assets'}*/}
+      {/*  subTitle={'Create Asset'}*/}
+      {/*  drawerWidth={'50vw'}*/}
+      {/*  actionButton={*/}
+      {/*    <>*/}
+      {/*      <Button*/}
+      {/*        onClick={() => {*/}
+      {/*          setCancelDialogOpen(true);*/}
+      {/*        }}*/}
+      {/*        variant="text"*/}
+      {/*        sx={{ color: 'inherit' }}*/}
+      {/*      >*/}
+      {/*        Cancel*/}
+      {/*      </Button>*/}
+      {/*      <Button*/}
+      {/*        onClick={() => {*/}
+      {/*          // createDrawerClose();*/}
+      {/*          setSuccessDialogOpen(true);*/}
+      {/*        }}*/}
+      {/*        disabled={*/}
+      {/*          !(*/}
+      {/*            selectedLocation.length > 0 &&*/}
+      {/*            selectedLocation[0] !== '' &&*/}
+      {/*            selectedCategory.length > 0 &&*/}
+      {/*            selectedCategory[0] !== '' &&*/}
+      {/*            partSelected != null &&*/}
+      {/*            partNameSelected != null &&*/}
+      {/*            manufacturerValue !== '' &&*/}
+      {/*            serializedValue != null*/}
+      {/*          )*/}
+      {/*        }*/}
+      {/*        color="primary"*/}
+      {/*        variant="contained"*/}
+      {/*      >*/}
+      {/*        Create*/}
+      {/*      </Button>*/}
+      {/*    </>*/}
+      {/*  }*/}
+      {/*  content={*/}
+      {/*    <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>*/}
+      {/*      <Stack mt={1}>*/}
+      {/*        <Table*/}
+      {/*          className="editable-tasks-drawer noRowBorders standardPadding"*/}
+      {/*          sx={{*/}
+      {/*            minWidth: 700,*/}
+      {/*            '& .MuiTableCell-body:first-child': {*/}
+      {/*              width: '226px',*/}
+      {/*              color: 'text.secondary',*/}
+      {/*            },*/}
+      {/*          }}*/}
+      {/*        >*/}
+      {/*          <TableBody>*/}
+      {/*            /!* <TableRow>*/}
+      {/*              <TableCell>Project</TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="Project"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={Project.map((type) => type.name).concat(selectedProject)}*/}
+      {/*                  onChange={handleProjectChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedProject.length > 0 && selectedProject[0] !== ''*/}
+      {/*                      ? selectedProject[0]*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Project"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow> *!/*/}
+      {/*            <TableRow>*/}
+      {/*              <TableCell>*/}
+      {/*                Location <sup className="required-asterisk">*</sup>*/}
+      {/*              </TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="Location"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={locationList.map(*/}
+      {/*                    (type) => `${type.name} - <em>${type.label}</em>`*/}
+      {/*                  ).concat(selectedLocation)}*/}
+      {/*                  getOptionLabel={(option) => {*/}
+      {/*                    // Extract plain text for filtering and display*/}
+      {/*                    const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);*/}
+      {/*                    //return match ? `${match[1]} - ${match[2]}` : option;*/}
+      {/*                    return match ? `${match[1]}` : option;*/}
+      {/*                  }}*/}
+      {/*                  renderOption={renderLocationOption}*/}
+      {/*                  // onChange={(_, newValue) => {*/}
+      {/*                  //   setSelectedTicketType([(newValue ?? '') as string]);*/}
+      {/*                  // }}*/}
+      {/*                  // value={selectedTicketType[0]}*/}
+      {/*                  onChange={handleLocationChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedLocation.length > 0 && selectedLocation[0] !== ''*/}
+      {/*                      ? getFormattedLocationValue(selectedLocation[0])*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Location"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow>*/}
+      {/*            <TableRow>*/}
+      {/*              <TableCell>*/}
+      {/*                Category <sup className="required-asterisk">*</sup>*/}
+      {/*              </TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="category"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={categoryList.map((type) => type.name).concat(selectedCategory)}*/}
+      {/*                  onChange={handleCategoryChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedCategory.length > 0 && selectedCategory[0] !== ''*/}
+      {/*                      ? selectedCategory[0]*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Category"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow>*/}
+      {/*            /!* Render dynamic fields based on selected category *!/*/}
+      {/*            {selectedCategory.length > 0 &&*/}
+      {/*              selectedCategory[0] !== '' &&*/}
+      {/*              renderDynamicFields()}*/}
+      {/*          </TableBody>*/}
+      {/*        </Table>*/}
+      {/*      </Stack>*/}
+      {/*    </Scrollbar>*/}
+      {/*  }*/}
+      {/*/>*/}
+      {/*<CustomDrawer*/}
+      {/*  isOpen={openDrawer}*/}
+      {/*  onClose={manufacturerDrawerClose}*/}
+      {/*  title={'Manufacturer'}*/}
+      {/*  subTitle={'Add Manufacturer'}*/}
+      {/*  contentPadding={0}*/}
+      {/*  drawerWidth='50vw'*/}
+      {/*  actionButton={*/}
+      {/*    <>*/}
+      {/*      <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>*/}
+      {/*        Cancel*/}
+      {/*      </Button>*/}
+      {/*      <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>*/}
+      {/*        Add*/}
+      {/*      </Button>*/}
+      {/*    </>*/}
+      {/*  }*/}
+      {/*  content={*/}
+      {/*    <Stack spacing={2} sx={{ p: 5 }}>*/}
+      {/*      <TextField*/}
+      {/*        label='Name'*/}
+      {/*        required*/}
+      {/*        fullWidth*/}
+      {/*        value={newManufacturerName} // Bind the input value to the state*/}
+      {/*        onChange={e => {*/}
+      {/*          setNewManufacturerName(e.target.value);*/}
+      {/*          setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched*/}
+      {/*        }}*/}
+      {/*        error={touchedFields.name && !newManufacturerName.trim()}*/}
+      {/*      />*/}
+      {/*      <TextField label='Identity #' fullWidth />*/}
+      {/*      <TextField*/}
+      {/*        label='Phone Number'*/}
+      {/*        required*/}
+      {/*        fullWidth*/}
+      {/*        value={phoneNumber}*/}
+      {/*        onChange={e => {*/}
+      {/*          setPhoneNumber(e.target.value);*/}
+      {/*          setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched*/}
+      {/*        }}*/}
+      {/*        error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty*/}
+      {/*        InputProps={{*/}
+      {/*          startAdornment: (*/}
+      {/*            <InputAdornment position='start'>*/}
+      {/*              <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />*/}
+      {/*            </InputAdornment>*/}
+      {/*          ),*/}
+      {/*        }}*/}
+      {/*      />*/}
+      {/*      <TextField label='Email' fullWidth />*/}
+      {/*      <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />*/}
+      {/*    </Stack>*/}
+      {/*  }*/}
+      {/*/>*/}
       <CustomDrawer
         isOpen={openLogisticsProviderDrawer}
         onClose={logisticsProviderDrawerClose}
@@ -3753,15 +3722,15 @@ const Page = () => {
         }
       />
 
-      <AssetsAssignDrawer
-        onClose={AssetAssignDialog.handleClose}
-        onUpdate={() => {
-          AssetAssignDialog.handleClose();
-          showSnackbar('success', 'The asset has been updated successfully.');
-        }}
-        open={AssetAssignDialog.open}
-        title='Assets'
-      />
+      {/*<AssetsAssignDrawer*/}
+      {/*  onClose={AssetAssignDialog.handleClose}*/}
+      {/*  onUpdate={() => {*/}
+      {/*    AssetAssignDialog.handleClose();*/}
+      {/*    showSnackbar('success', 'The asset has been updated successfully.');*/}
+      {/*  }}*/}
+      {/*  open={AssetAssignDialog.open}*/}
+      {/*  title='Assets'*/}
+      {/*/>*/}
       {/* Use the AdvancedFiltersPanel component */}
       <AdvancedFiltersPanel
         ref={advancedFiltersPanelRef}
@@ -3772,27 +3741,27 @@ const Page = () => {
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
       />
-      <CustomDialog
-        isOpen={isSuccessDialogOpen}
-        onClose={handleSuccessDialogClose}
-        icon={faCircleCheck}
-        iconBackgroundColor='success.main'
-        title={'Success'}
-        content={'The asset has been successfully created.'}
-        button1Text={'Create Another Asset'}
-        button2Text={'OK'}
-        Button1={() => {
-          resetTheForm();
-          // showSnackbar('success', 'The asset has been created successfully.');
-          localStorage.setItem('createAsset', 'false');
-        }}
-        Button2={() => {
-          setCreateDrawer(false);
-          handleSuccessDialogClose();
-          resetTheForm();
-          localStorage.setItem('createAsset', 'false');
-        }}
-      />
+      {/*<CustomDialog*/}
+      {/*  isOpen={isSuccessDialogOpen}*/}
+      {/*  onClose={handleSuccessDialogClose}*/}
+      {/*  icon={faCircleCheck}*/}
+      {/*  iconBackgroundColor='success.main'*/}
+      {/*  title={'Success'}*/}
+      {/*  content={'The asset has been successfully created.'}*/}
+      {/*  button1Text={'Create Another Asset'}*/}
+      {/*  button2Text={'OK'}*/}
+      {/*  Button1={() => {*/}
+      {/*    resetTheForm();*/}
+      {/*    // showSnackbar('success', 'The asset has been created successfully.');*/}
+      {/*    localStorage.setItem('createAsset', 'false');*/}
+      {/*  }}*/}
+      {/*  Button2={() => {*/}
+      {/*    setCreateDrawer(false);*/}
+      {/*    handleSuccessDialogClose();*/}
+      {/*    resetTheForm();*/}
+      {/*    localStorage.setItem('createAsset', 'false');*/}
+      {/*  }}*/}
+      {/*/>*/}
       <CustomDialog
         isOpen={isMoveRequestSuccessDialogOpen}
         onClose={handleMoveRequestSuccessDialogClose}
@@ -4186,10 +4155,8 @@ const Page = () => {
                         id='Location'
                         className='no-label-autocomplete-field'
                         fullWidth
-                        options={locationList.map(
-                          (type) => `${type.name} - <em>${type.label}</em>`
-                        ).concat(selectedLocation)}
-                        getOptionLabel={(option) => {
+                        options={locationList.map(type => `${type.name} - <em>${type.label}</em>`).concat(selectedLocation)}
+                        getOptionLabel={option => {
                           // Extract plain text for filtering and display
                           const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
                           //return match ? `${match[1]} - ${match[2]}` : option;
@@ -4415,10 +4382,20 @@ const Page = () => {
         }}
       />
 
+      {/* Asset Creation Drawer */}
+      <CreationEditPage
+        isDrawerOpen={isAssetCreationDrawerOpen}
+        onDrawerClose={() => {
+          handleAssetCreationDrawerClose();
+          setSelectedAssetIdForEdit(null);
+        }}
+        assetId={selectedAssetIdForEdit || undefined}
+      />
+
       {/* Light Gallery for Asset Images */}
       <LightGallery
         onInit={onInitLightGallery}
-        addClass="lightGallery-Wrapper"
+        addClass='lightGallery-Wrapper'
         dynamic={true}
         plugins={[lgZoom, lgThumbnail]}
         dynamicEl={assetsData
