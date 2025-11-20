@@ -300,13 +300,13 @@ export const createComponents = (): Components => {
           },
           [`&.${inputLabelClasses.shrink}`]: {
             [`&.${inputLabelClasses.standard}`]: {
-              transform: 'translate(0, -1.5px) scale(0.85)',
+              transform: 'translate(0, -1.5px) scale(0.77)',
             },
             [`&.${inputLabelClasses.filled}`]: {
-              transform: 'translate(12px, 6px) scale(0.85)',
+              transform: 'translate(12px, 6px) scale(0.77)',
             },
             [`&.${inputLabelClasses.outlined}`]: {
-              transform: 'translate(14px, -9px) scale(0.85)',
+              transform: 'translate(14px, -9px) scale(0.77)',
             },
           },
         },
