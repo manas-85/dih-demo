@@ -48,7 +48,8 @@ const GalleryCard: FC<GalleryCardProps> = ({
   };
   return (
     <>
-      {type !== 'Image' ? (
+        {type !== 'Image' ? (
+        /* Document Card - Shows icon and direct download link */
         <Card
           key={id}
           onClick={onCustomClick}
@@ -109,7 +110,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
               </Box>
             </Box>
             <Typography sx={{ cursor: 'pointer' }} variant='subtitle2'>
-              <Link color='inherit' href={typeof onLinkClick === 'string' ? onLinkClick : onLinkClick.toString()} target='_blank'>
+              <Link color='inherit' href={typeof onLinkClick === 'string' ? onLinkClick : onLinkClick?.toString() || '#'} target='_blank'>
                 {title}
               </Link>
             </Typography>
@@ -142,6 +143,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
           </Box>
         </Card>
       ) : (
+        /* Image/Video Card - Shows preview and opens LightGallery on click */
         <Card
           onClick={onCustomClick}
           sx={{

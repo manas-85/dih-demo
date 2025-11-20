@@ -338,7 +338,15 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     setManufacturerValue('');
     setSelectedPartDefinition(null);
     setFieldErrors({});
-    setTouchedFields({ name: false, partNumber: false, partName: false });
+    setTouchedFields({ 
+      name: false, 
+      partNumber: false, 
+      partName: false,
+      manufacturerName: false,
+      manufacturerPhone: false,
+      manufacturerEmail: false,
+      manufacturerIdentifierNo: false,
+    });
   };
 
   const createDrawerClose = () => {
@@ -349,7 +357,15 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     setManufacturerValue('');
     setSelectedPartDefinition(null);
     setFieldErrors({});
-    setTouchedFields({ name: false, partNumber: false, partName: false });
+    setTouchedFields({ 
+      name: false, 
+      partNumber: false, 
+      partName: false,
+      manufacturerName: false,
+      manufacturerPhone: false,
+      manufacturerEmail: false,
+      manufacturerIdentifierNo: false,
+    });
   };
 
   const [openManufacturerDrawer, setOpenManufacturerDrawer] = React.useState(false);
@@ -364,7 +380,20 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     setEmail('');
     setAddress('');
     setIdentifierNo('');
-    setTouchedFields({ name: false, partNumber: false, partName: false });
+    setTouchedFields((prev) => ({ 
+      ...prev,
+      manufacturerName: false,
+      manufacturerPhone: false,
+      manufacturerEmail: false,
+      manufacturerIdentifierNo: false,
+    }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      manufacturerName: undefined,
+      manufacturerPhone: undefined,
+      manufacturerEmail: undefined,
+      manufacturerIdentifierNo: undefined,
+    }));
   };
   const handleManufacturerChange = (event: React.SyntheticEvent, newValue: any) => {
     setManufacturerValue(newValue);
@@ -382,9 +411,117 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [identifierNo, setIdentifierNo] = useState('');
-  const [touchedFields, setTouchedFields] = useState({ name: false, partNumber: false, partName: false });
-  const [fieldErrors, setFieldErrors] = useState<{ partNumber?: string; partName?: string }>({});
-  const isAddButtonDisabled = !newManufacturerName?.trim();
+  const [touchedFields, setTouchedFields] = useState({ 
+    name: false, 
+    partNumber: false, 
+    partName: false,
+    manufacturerName: false,
+    manufacturerPhone: false,
+    manufacturerEmail: false,
+    manufacturerIdentifierNo: false,
+  });
+  const [fieldErrors, setFieldErrors] = useState<{ 
+    partNumber?: string; 
+    partName?: string;
+    manufacturerName?: string;
+    manufacturerPhone?: string;
+    manufacturerEmail?: string;
+    manufacturerIdentifierNo?: string;
+  }>({});
+  
+  // Manufacturer validation
+  const validateManufacturerName = (name: string): string | undefined => {
+    if (!name?.trim()) {
+      return 'Name is required.';
+    }
+    if (name.trim().length > 100) {
+      return 'Name must be 100 characters or less.';
+    }
+    // Check for uniqueness
+    const existingManufacturer = manufacturers.find(
+      (m) => m.manufacturerName?.toLowerCase().trim() === name.toLowerCase().trim()
+    );
+    if (existingManufacturer) {
+      return 'A manufacturer with this name already exists.';
+    }
+    return undefined;
+  };
+
+  const validateIdentifierNo = (identifier: string): string | undefined => {
+    if (!identifier?.trim()) {
+      return undefined; // Optional field
+    }
+    if (identifier.trim().length > 50) {
+      return 'Identity # must be 50 characters or less.';
+    }
+    // Check alphanumeric
+    if (!/^[A-Za-z0-9]+$/.test(identifier.trim())) {
+      return 'Identity # can only contain letters and numbers.';
+    }
+    // Check for uniqueness if provided
+    const existingManufacturer = manufacturers.find(
+      (m) => m.identifierNo?.toLowerCase().trim() === identifier.toLowerCase().trim()
+    );
+    if (existingManufacturer) {
+      return 'A manufacturer with this Identity # already exists.';
+    }
+    return undefined;
+  };
+
+  const validatePhoneNumber = (phone: string): string | undefined => {
+    if (!phone?.trim()) {
+      return 'Phone number is required.';
+    }
+    // Remove all non-digit characters for validation
+    const digitsOnly = phone.replace(/\D/g, '');
+    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+      return 'Enter a valid phone number.';
+    }
+    return undefined;
+  };
+
+  const validateEmail = (emailValue: string): string | undefined => {
+    if (!emailValue?.trim()) {
+      return undefined; // Optional field
+    }
+    if (emailValue.trim().length > 254) {
+      return 'Email must be 254 characters or less.';
+    }
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(emailValue.trim())) {
+      return 'Enter a valid email address.';
+    }
+    return undefined;
+  };
+
+  const validateManufacturerForm = (): boolean => {
+    const errors: {
+      manufacturerName?: string;
+      manufacturerPhone?: string;
+      manufacturerEmail?: string;
+      manufacturerIdentifierNo?: string;
+    } = {};
+
+    const nameError = validateManufacturerName(newManufacturerName);
+    if (nameError) errors.manufacturerName = nameError;
+
+    const phoneError = validatePhoneNumber(phoneNumber);
+    if (phoneError) errors.manufacturerPhone = phoneError;
+
+    const emailError = validateEmail(email);
+    if (emailError) errors.manufacturerEmail = emailError;
+
+    const identifierError = validateIdentifierNo(identifierNo);
+    if (identifierError) errors.manufacturerIdentifierNo = identifierError;
+
+    setFieldErrors({ ...fieldErrors, ...errors });
+    return Object.keys(errors).length === 0;
+  };
+
+  const isAddButtonDisabled = !newManufacturerName?.trim() || !phoneNumber?.trim() || 
+    !!fieldErrors.manufacturerName || !!fieldErrors.manufacturerPhone || 
+    !!fieldErrors.manufacturerEmail || !!fieldErrors.manufacturerIdentifierNo;
   const isCreateButtonDisabled = !partNumber?.trim() || !partName?.trim();
 
   const handleDescriptionChange = (event: any) => {
@@ -418,29 +555,120 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
   const handleOnChange = (value: string | ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const phoneValue = typeof value === 'string' ? value : value.target.value;
     setPhoneNumber(phoneValue);
+    setTouchedFields({ ...touchedFields, manufacturerPhone: true });
+    // Validate phone number
+    const phoneError = validatePhoneNumber(phoneValue);
+    if (phoneError) {
+      setFieldErrors({ ...fieldErrors, manufacturerPhone: phoneError });
+    } else {
+      setFieldErrors({ ...fieldErrors, manufacturerPhone: undefined });
+    }
+  };
+
+  const handleManufacturerNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.slice(0, 100); // Max 100 characters
+    setNewManufacturerName(value);
+    setTouchedFields({ ...touchedFields, manufacturerName: true });
+    // Validate name
+    const nameError = validateManufacturerName(value);
+    if (nameError) {
+      setFieldErrors({ ...fieldErrors, manufacturerName: nameError });
+    } else {
+      setFieldErrors({ ...fieldErrors, manufacturerName: undefined });
+    }
+  };
+
+  const handleIdentifierNoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.slice(0, 50); // Max 50 characters
+    setIdentifierNo(value);
+    setTouchedFields({ ...touchedFields, manufacturerIdentifierNo: true });
+    // Validate identifier
+    const identifierError = validateIdentifierNo(value);
+    if (identifierError) {
+      setFieldErrors({ ...fieldErrors, manufacturerIdentifierNo: identifierError });
+    } else {
+      setFieldErrors({ ...fieldErrors, manufacturerIdentifierNo: undefined });
+    }
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.slice(0, 254); // Max 254 characters
+    setEmail(value);
+    setTouchedFields({ ...touchedFields, manufacturerEmail: true });
+    // Validate email
+    const emailError = validateEmail(value);
+    if (emailError) {
+      setFieldErrors({ ...fieldErrors, manufacturerEmail: emailError });
+    } else {
+      setFieldErrors({ ...fieldErrors, manufacturerEmail: undefined });
+    }
   };
 
   const handleAddManufacturer = async () => {
-    if (!newManufacturerName?.trim() || isCreatingManufacturer) return;
+    // Mark all fields as touched
+    setTouchedFields({
+      ...touchedFields,
+      manufacturerName: true,
+      manufacturerPhone: true,
+      manufacturerEmail: true,
+      manufacturerIdentifierNo: true,
+    });
+
+    // Validate form
+    if (!validateManufacturerForm() || isCreatingManufacturer) {
+      return;
+    }
 
     try {
       setIsCreatingManufacturer(true);
       const request: CreateManufacturerRequest = {
         manufacturerName: newManufacturerName?.trim() || '',
-        phoneNo: phoneNumber || null,
-        email: email || null,
-        address: address || null,
-        identifierNo: identifierNo || null,
+        phoneNo: phoneNumber?.trim() || null,
+        email: email?.trim() || null,
+        address: address?.trim() || null,
+        identifierNo: identifierNo?.trim() || null,
       };
 
       const response = await manufacturersApi.createManufacturer(request);
       showSnackbar('success', 'Manufacturer created successfully');
       await fetchManufacturers();
       setManufacturerValue(response.manufacturerName);
+      
+      // Reset form
+      setNewManufacturerName('');
+      setPhoneNumber('');
+      setEmail('');
+      setAddress('');
+      setIdentifierNo('');
+      setTouchedFields({
+        ...touchedFields,
+        manufacturerName: false,
+        manufacturerPhone: false,
+        manufacturerEmail: false,
+        manufacturerIdentifierNo: false,
+      });
+      setFieldErrors({
+        ...fieldErrors,
+        manufacturerName: undefined,
+        manufacturerPhone: undefined,
+        manufacturerEmail: undefined,
+        manufacturerIdentifierNo: undefined,
+      });
+      
       manufacturerDrawerClose();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating manufacturer:', error);
-      showSnackbar('error', 'Failed to create manufacturer');
+      // Handle API errors (e.g., duplicate name)
+      if (error?.response?.data?.message?.toLowerCase().includes('already exists') || 
+          error?.response?.data?.message?.toLowerCase().includes('duplicate')) {
+        setFieldErrors({ 
+          ...fieldErrors, 
+          manufacturerName: 'A manufacturer with this name already exists.' 
+        });
+        showSnackbar('error', 'A manufacturer with this name already exists.');
+      } else {
+        showSnackbar('error', 'Failed to create manufacturer');
+      }
     } finally {
       setIsCreatingManufacturer(false);
     }
@@ -1074,17 +1302,23 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               required
               fullWidth
               value={newManufacturerName}
-              onChange={(e) => {
-                setNewManufacturerName(e.target.value);
-                setTouchedFields({ ...touchedFields, name: true });
+              onChange={handleManufacturerNameChange}
+              error={touchedFields.manufacturerName && !!fieldErrors.manufacturerName}
+              helperText={touchedFields.manufacturerName && fieldErrors.manufacturerName}
+              inputProps={{
+                maxLength: 100,
               }}
-              error={touchedFields.name && !newManufacturerName?.trim()}
             />
             <TextField
               label="Identity #"
               fullWidth
               value={identifierNo}
-              onChange={(e) => setIdentifierNo(e.target.value)}
+              onChange={handleIdentifierNoChange}
+              error={touchedFields.manufacturerIdentifierNo && !!fieldErrors.manufacturerIdentifierNo}
+              helperText={touchedFields.manufacturerIdentifierNo && fieldErrors.manufacturerIdentifierNo}
+              inputProps={{
+                maxLength: 50,
+              }}
             />
             <MuiPhoneNumber
               defaultCountry={'us'}
@@ -1095,12 +1329,20 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               label="Phone Number"
               variant="filled"
               fullWidth
+              required
+              error={touchedFields.manufacturerPhone && !!fieldErrors.manufacturerPhone}
+              helperText={touchedFields.manufacturerPhone && fieldErrors.manufacturerPhone}
             />
             <TextField
               label="Email"
               fullWidth
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={handleEmailChange}
+              error={touchedFields.manufacturerEmail && !!fieldErrors.manufacturerEmail}
+              helperText={touchedFields.manufacturerEmail && fieldErrors.manufacturerEmail}
+              inputProps={{
+                maxLength: 254,
+              }}
             />
             <TextField
               label="Address"
