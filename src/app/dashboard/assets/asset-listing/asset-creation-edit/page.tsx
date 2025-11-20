@@ -1,7 +1,7 @@
 'use client';
 
 import { env } from '@/lib/utils/environment';
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Button,
   Table,
@@ -134,17 +134,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     phoneNumber: false,
   });
 
-  // Form validation and dirty state tracking
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const initialFormStateRef = useRef<{
-    assetDefinedQuestion: CreateAssetRequest;
-    selectedLocation: LocationOption | null;
-    selectedAssetTypeId: string | null;
-    partNumberFiles: File[];
-    partNameFiles: File[];
-    serialNumberFiles: File[];
-  } | null>(null);
-
   // Refs for file inputs
   const partNamefileInputRef = useRef<HTMLInputElement | null>(null);
   const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
@@ -167,21 +156,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
     fetchAssetTypes();
   }, []);
-
-  /**
-   * Deep clone form state for dirty tracking
-   */
-  const saveInitialFormState = useCallback(() => {
-    initialFormStateRef.current = {
-      assetDefinedQuestion: JSON.parse(JSON.stringify(assetDefinedQuestion)),
-      selectedLocation: selectedLocation ? { ...selectedLocation } : null,
-      selectedAssetTypeId: selectedAssetTypeId,
-      partNumberFiles: [...partNumberFiles],
-      partNameFiles: [...partNameFiles],
-      serialNumberFiles: [...serialNumberFiles],
-    };
-    console.log('💾 Initial form state saved:', initialFormStateRef.current);
-  }, [assetDefinedQuestion, selectedLocation, selectedAssetTypeId, partNumberFiles, partNameFiles, serialNumberFiles]);
 
   // Fetch form configuration when both location and category are selected (only for create mode, not edit)
   useEffect(() => {
@@ -212,17 +186,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
     fetchFormConfiguration().then(r => console.table(r));
   }, [selectedLocation, selectedAssetTypeId, assetId]);
-
-  // Save initial form state after form is populated (CREATE mode)
-  useEffect(() => {
-    if (!assetId && assetDefinedQuestion.fieldResponses && assetDefinedQuestion.fieldResponses.length > 0 && !formConfigLoading) {
-      // Wait a bit to ensure all state is settled
-      const timer = setTimeout(() => {
-        saveInitialFormState();
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [assetId, assetDefinedQuestion.fieldResponses, formConfigLoading, saveInitialFormState]);
 
   // Common function to fetch part definitions
   const fetchPartDefinitions = useCallback(async (assetTypeId: string | null) => {
@@ -414,11 +377,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
           }
 
           console.log('✅ Asset data populated in form');
-
-          // Save initial state for edit mode (after all data is loaded)
-          setTimeout(() => {
-            saveInitialFormState();
-          }, 100);
         } catch (error) {
           console.error('Error fetching asset data:', error);
           showSnackbar('error', 'Failed to load asset data for editing');
@@ -429,7 +387,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     };
 
     fetchAssetData();
-  }, [assetId, drawerOpen, fetchPartDefinitions, saveInitialFormState]);
+  }, [assetId, drawerOpen, fetchPartDefinitions]);
 
   /**
    *
@@ -478,147 +436,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
   // Computed values
   const isAddButtonDisabled = !newManufacturerName.trim() || !phoneNumber.trim();
-
-  /**
-   * Check if form is dirty (modified from initial state)
-   */
-  const isFormDirty = useMemo(() => {
-    if (!initialFormStateRef.current) {
-      return false; // No initial state yet, form is not dirty
-    }
-
-    const initial = initialFormStateRef.current;
-
-    // Check if location changed
-    if (selectedLocation?.id !== initial.selectedLocation?.id) {
-      return true;
-    }
-
-    // Check if asset type changed
-    if (selectedAssetTypeId !== initial.selectedAssetTypeId) {
-      return true;
-    }
-
-    // Check if files changed (count comparison)
-    if (
-      partNumberFiles.length !== initial.partNumberFiles.length ||
-      partNameFiles.length !== initial.partNameFiles.length ||
-      serialNumberFiles.length !== initial.serialNumberFiles.length
-    ) {
-      return true;
-    }
-
-    // Deep compare field responses
-    const currentFieldResponses = assetDefinedQuestion.fieldResponses || [];
-    const initialFieldResponses = initial.assetDefinedQuestion.fieldResponses || [];
-
-    if (currentFieldResponses.length !== initialFieldResponses.length) {
-      return true;
-    }
-
-    // Compare each field response
-    for (let i = 0; i < currentFieldResponses.length; i++) {
-      const currentField = currentFieldResponses[i];
-      const initialField = initialFieldResponses.find(f => f.fieldTemplateId === currentField.fieldTemplateId);
-
-      if (!initialField) {
-        return true;
-      }
-
-      // Compare values
-      if (currentField.value !== initialField.value) {
-        return true;
-      }
-
-      // Compare dropdown selections
-      const currentDropdown = currentField.dropdownSelections?.[0]?.value;
-      const initialDropdown = initialField.dropdownSelections?.[0]?.value;
-      if (currentDropdown !== initialDropdown) {
-        return true;
-      }
-
-      // Compare media files (count and isDeleted flag)
-      const currentMedia = currentField.mediaFiles?.filter(f => !f.isDeleted) || [];
-      const initialMedia = initialField.mediaFiles?.filter(f => !f.isDeleted) || [];
-      if (currentMedia.length !== initialMedia.length) {
-        return true;
-      }
-    }
-
-    return false;
-  }, [assetDefinedQuestion, selectedLocation, selectedAssetTypeId, partNumberFiles, partNameFiles, serialNumberFiles]);
-
-  /**
-   * Validate if all required fields are filled
-   */
-  const isFormValid = useMemo(() => {
-    // Location and category are required
-    if (!selectedLocation || !selectedAssetTypeId) {
-      return false;
-    }
-
-    // Check if fieldResponses exist
-    if (!assetDefinedQuestion.fieldResponses || assetDefinedQuestion.fieldResponses.length === 0) {
-      return false;
-    }
-
-    // Find serialized field to determine conditional validation
-    const serializedField = assetDefinedQuestion.fieldResponses.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
-    const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
-    const serializedLabel = serializedOption?.label || '';
-
-    // Validate each required field
-    for (const field of assetDefinedQuestion.fieldResponses) {
-      // Skip validation for fields that shouldn't be shown
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.serial_number && serializedLabel !== 'Yes') {
-        continue; // Serial number not required when serialized is not "Yes"
-      }
-
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.quantity && serializedLabel !== 'No') {
-        continue; // Quantity not required when serialized is not "No"
-      }
-
-      // Check if required field is filled
-      if (field.isRequired) {
-        // For text/number fields
-        if (
-          field.dataTypeId === DataTypeEnum.Text ||
-          field.dataTypeId === DataTypeEnum.Notes ||
-          field.dataTypeId === DataTypeEnum.WholeNumber ||
-          field.dataTypeId === DataTypeEnum.Decimal ||
-          field.dataTypeId === DataTypeEnum.PhoneNumber
-        ) {
-          if (!field.value || String(field.value).trim() === '') {
-            return false;
-          }
-        }
-
-        // For dropdowns
-        if (field.dataTypeId === DataTypeEnum.Dropdown) {
-          if (!field.value) {
-            return false;
-          }
-        }
-
-        // For date fields
-        if (field.dataTypeId === DataTypeEnum.Date || field.dataTypeId === DataTypeEnum.DateTime) {
-          if (!field.value) {
-            return false;
-          }
-        }
-
-        // For file fields (Document, Media, Image)
-        if (field.dataTypeId === DataTypeEnum.Document || field.dataTypeId === DataTypeEnum.Media || field.dataTypeId === DataTypeEnum.Image) {
-          const activeFiles = field.mediaFiles?.filter(f => !f.isDeleted) || [];
-          if (activeFiles.length === 0) {
-            return false;
-          }
-        }
-      }
-    }
-
-    return true;
-  }, [assetDefinedQuestion, selectedLocation, selectedAssetTypeId]);
 
   // Validation for create button
 
@@ -1149,8 +966,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     setFormFieldValues({});
     setAssetDefinedQuestion({});
     setFormFieldValues({});
-    setIsSubmitting(false);
-    initialFormStateRef.current = null; // Clear initial state
   };
 
   // Dialog handlers
@@ -1193,11 +1008,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   };
 
   const handleCreate = async () => {
-    if (!isFormValid || !isFormDirty || isSubmitting) {
-      return;
-    }
-
-    setIsSubmitting(true);
     try {
       const request = buildCreateAssetRequest();
 
@@ -1217,8 +1027,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
       // Show error snackbar
       showSnackbar('error', errorMessage);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -1240,11 +1048,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       return;
     }
 
-    if (!isFormValid || !isFormDirty || isSubmitting) {
-      return;
-    }
-
-    setIsSubmitting(true);
     try {
       const request = buildUpdateAssetRequest();
 
@@ -1271,8 +1074,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
       // Show error snackbar
       showSnackbar('error', errorMessage);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -2320,8 +2121,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
             </Button>
 
             {assetId && (
-              <Button onClick={handleUpdate} color='primary' variant='contained' disabled={!isFormDirty || !isFormValid || isSubmitting}>
-                {isSubmitting ? 'Updating...' : 'Update'}
+              <Button onClick={handleUpdate} variant='text' sx={{ color: 'inherit' }}>
+                Update
               </Button>
             )}
 
@@ -2330,8 +2131,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
             </Button>
 
             {!assetId && (
-              <Button onClick={handleCreate} color='primary' variant='contained' disabled={!isFormDirty || !isFormValid || isSubmitting}>
-                {isSubmitting ? 'Creating...' : 'Create'}
+              <Button onClick={handleCreate} color='primary' variant='contained'>
+                Create
               </Button>
             )}
           </>
