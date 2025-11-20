@@ -23,6 +23,7 @@ export interface TicketTypeDto {
   createdByFullName: string;
   createdAt: string;
   updatedAt: string | null;
+  updatedByName: string;
 }
 
 export interface CreateTicketTypeResponse {

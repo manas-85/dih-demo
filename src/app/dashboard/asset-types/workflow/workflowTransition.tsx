@@ -230,6 +230,15 @@ export const WorkflowTransition = () => {
         const request: BulkUpdateAssetWorkflowTransitionsRequest = { changes };
         const response = await assetWorkflowTransitionsApi.bulkUpdateAssetWorkflowTransitions(request);
         
+        if (response.errors && response.errors.length > 0) {
+          // Handle errors as array of strings
+          const errorMessage = typeof response.errors[0] === 'string' 
+            ? response.errors[0] 
+            : response.errors[0]?.message || 'An error occurred while saving transitions.';
+          showSnackbar('error', errorMessage);
+          return;
+        }
+        
         showSnackbar('success', `Configuration saved successfully.`);
         
         // Clear deleted transitions after successful save

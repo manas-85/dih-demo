@@ -22,6 +22,8 @@ export interface LocationType {
   categories: LocationTypeCategory[];
   createdAt: string;
   createdByName: string;
+  updatedByName: string;
+  updatedAt: string;
 }
 
 export interface MediaFile extends MediaFileInstance {}

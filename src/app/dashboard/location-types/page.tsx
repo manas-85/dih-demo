@@ -614,7 +614,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'createdAt',
+      field: 'updatedAt',
       headerName: 'Last Modified',
       minWidth: 200,
       flex: 0.4,
@@ -645,6 +645,7 @@ const Page = () => {
                 hour: '2-digit',
                 minute: '2-digit',
               })}
+              {params.row.updatedByName && ` | ${params.row.updatedByName}`}
             </Typography>
           )}
         </>

@@ -2,9 +2,9 @@
  * Asset Activity History Types
  */
 
-import {createMultiOptionAPIString, getHeaders} from "@/utils/api-url-create";
-import {handleApiCall, handleApiError} from "@/utils/axios-error-handler";
-import axios from "axios";
+import { createMultiOptionAPIString, getHeaders } from '@/utils/api-url-create';
+import { handleApiCall, handleApiError } from '@/utils/axios-error-handler';
+import axios from 'axios';
 
 /**
  * Request parameters for getting asset activity history
@@ -53,13 +53,12 @@ export interface ExportAssetHistoryRequest {
   timezoneOffsetMinutes?: number;
 }
 
-
 export interface BulkDeleteAssetsRequest {
   assetIds: string[];
 }
 
 export interface DropdownSelection {
-  value: string;
+  value?: string;
   label?: string;
 }
 
@@ -70,11 +69,26 @@ export interface MediaFile {
   mediaType: string;
   fileSize: number;
   objectName?: string;
+
+  objectPath?: string;
+  extension?: string;
+  version?: number;
+  fileSizeBytes?: number;
+  contentType?: string;
+  uploadedAt?: Date;
 }
 
 export interface FieldResponse {
+  id?: string;
+  fieldName?: string;
+  displayName?: string;
+  isRequired;
+  fieldAlias?: null | string;
+  dataTypeId?: number;
+  dataTypeName?: string;
   fieldTemplateId: string;
   value?: any;
+  initialOptions?: DropdownSelection[] | null;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
 }
@@ -89,14 +103,15 @@ export interface DetailedFieldResponse {
   isCore: boolean;
   defaultFieldId?: number | null;
   value?: string | null;
+  initialOptions?: DropdownSelection[] | null;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
 }
 
-export interface CreateAssetRequest {
-  assetTypeId: string;
+export class CreateAssetRequest {
+  assetTypeId?: string;
   locationId?: string | null;
-  fieldResponses: FieldResponse[];
+  fieldResponses?: FieldResponse[];
 }
 
 export interface CreateAssetResponse {
@@ -258,6 +273,15 @@ export class GetAssetsGridResponse {
   totalPages: number;
 }
 
+export enum AssetDefaultQuestionsType {
+  part_number = '019a91e6-4b63-725c-a074-77ec5cedf803',
+  part_name = '019a91e6-4b63-779b-8b44-17658f7bccc0',
+  serialized = '019a91e6-4b63-7aad-a2e2-334e690129c3',
+  serial_number = '019a91e6-4b63-7a27-9131-50b1ca46c3d9',
+  quantity = '019a91e6-4b63-7118-a048-ce0b00c8ba87',
+  manufacturer = '019a91e6-4b63-762c-aa9f-e1fd386e568a',
+  description = '019a91e6-4b63-7db0-ae6d-e44f56cd8fae',
+}
 /**
  * Filter operator for grid columns
  */
