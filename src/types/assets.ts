@@ -248,6 +248,7 @@ export class AssetGridItem {
   createdByUserId: string | null;
   thumbnailUrl: string | null;
   firstImageObjectName: string | null;
+  firstImageFileName: string | null;
 
   // Additional properties for compatibility with local AssetType interface
   location?: string | null;
@@ -341,3 +342,89 @@ export interface GetFilterValuesResponse {
   totalCount: number;
   hasMore: boolean;
 }
+
+/**
+ * Asset Media Types
+ */
+
+/**
+ * Individual asset media file
+ */
+export interface AssetMediaFile {
+  id: string;
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  formattedSize: string;
+  objectName: string;
+  previewUrl: string;
+  downloadUrl: string;
+  fieldName: string;
+  fileTypeDisplay: string;
+  fileType: string;
+  assetId: string;
+  uploadedBy: string;
+  uploadedByName: string;
+  createdAt: string;
+}
+
+/**
+ * Request for fetching asset media grid data
+ */
+export interface GetAssetMediaGridRequest {
+  sortModel?: SortModel[];
+  filterModel?: FilterModel;
+  page?: number;
+  pageSize?: number;
+  globalSearch?: string;
+}
+
+/**
+ * Response for asset media grid data
+ */
+export interface GetAssetMediaGridResponse {
+  data: AssetMediaFile[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/**
+ * Request for fetching asset media filter values
+ */
+export interface GetAssetMediaFilterValuesRequest {
+  search?: string;
+  limit?: number;
+}
+
+/**
+ * Response for asset media filter options
+ */
+export interface GetAssetMediaFilterOptionsResponse {
+  columns: GridColumnConfig[];
+  timestamp: string;
+}
+
+/**
+ * Response for asset media filter values
+ */
+export interface GetAssetMediaFilterValuesResponse {
+  field: string;
+  values: FilterValue[];
+  totalCount: number;
+  hasMore: boolean;
+}
+
+/**
+ * Request for downloading asset media files
+ */
+export interface AssetMediaDownloadRequest {
+  fileIds?: string[];
+  folderIds?: string[];
+}
+
+/**
+ * Response for asset media download (blob)
+ */
+export type AssetMediaDownloadResponse = Blob;

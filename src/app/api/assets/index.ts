@@ -7,7 +7,13 @@ import {
     GetAssetsGridResponse,
     GetGridFilterOptionsResponse,
     GetFilterValuesResponse,
-    BulkDeleteAssetsRequest
+    BulkDeleteAssetsRequest,
+    GetAssetMediaGridRequest,
+    GetAssetMediaGridResponse,
+    GetAssetMediaFilterOptionsResponse,
+    GetAssetMediaFilterValuesRequest,
+    GetAssetMediaFilterValuesResponse,
+    AssetMediaDownloadResponse
 } from "@/types/assets";
 
 class AssetsMainApi {
@@ -267,6 +273,255 @@ class AssetsMainApi {
                 resolve();
             } catch (error) {
                 console.error('❌ Error bulk deleting assets:', error);
+                reject(handleApiError(error));
+            }
+        });
+    }
+
+    /**
+     * Get asset media grid data with filtering and sorting
+     * POST /api/v1/assets/{assetId}/media/grid
+     * @param {string} assetId - The asset ID
+     * @param {GetAssetMediaGridRequest} request - Request containing sort, filter models, and pagination
+     * @returns {Promise<GetAssetMediaGridResponse>}
+     */
+    async getAssetMediaGrid(
+        assetId: string,
+        request: GetAssetMediaGridRequest = {}
+    ): Promise<GetAssetMediaGridResponse> {
+        return new Promise(async (resolve, reject) => {
+            try {
+                if (!assetId) {
+                    reject(new Error('Asset ID is required'));
+                    return;
+                }
+
+                console.log(`🔄 Fetching asset media grid data for asset: ${assetId}`);
+
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+
+                if (!environmentPassing) {
+                    reject(new Error('API base URL is not configured'));
+                    return;
+                }
+
+                const apiURL = createMultiOptionAPIString(
+                    environmentPassing,
+                    'assets',
+                    `${assetId}/media/grid`,
+                    apiVersion
+                );
+
+                const response = await handleApiCall<GetAssetMediaGridResponse>(() =>
+                    axios.post(apiURL, request, {
+                        timeout: parseInt(environmentTimeout),
+                        headers: getHeaders(),
+                    })
+                );
+
+                if (!response) {
+                    reject(new Error('Empty response received from server'));
+                    return;
+                }
+
+                if (!response.data || !Array.isArray(response.data)) {
+                    reject(new Error('Invalid response format: data must be an array'));
+                    return;
+                }
+
+                console.log(`✅ Successfully fetched ${response.data.length} media files (${response.totalCount} total)`);
+
+                resolve(response);
+            } catch (error) {
+                console.error(`❌ Error fetching asset media grid data for asset ${assetId}:`, error);
+                reject(handleApiError(error));
+            }
+        });
+    }
+
+    /**
+     * Get asset media filter options
+     * GET /api/v1/assets/{assetId}/media/grid/filter-options
+     * @param {string} assetId - The asset ID
+     * @returns {Promise<GetAssetMediaFilterOptionsResponse>}
+     */
+    async getAssetMediaFilterOptions(assetId: string): Promise<GetAssetMediaFilterOptionsResponse> {
+        return new Promise(async (resolve, reject) => {
+            try {
+                if (!assetId) {
+                    reject(new Error('Asset ID is required'));
+                    return;
+                }
+
+                console.log(`🔄 Fetching asset media filter options for asset: ${assetId}`);
+
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+
+                if (!environmentPassing) {
+                    reject(new Error('API base URL is not configured'));
+                    return;
+                }
+
+                const apiURL = createMultiOptionAPIString(
+                    environmentPassing,
+                    'assets',
+                    `${assetId}/media/grid/filter-options`,
+                    apiVersion
+                );
+
+                const response = await handleApiCall<GetAssetMediaFilterOptionsResponse>(() =>
+                    axios.get(apiURL, {
+                        timeout: parseInt(environmentTimeout),
+                        headers: getHeaders(),
+                    })
+                );
+
+                if (!response) {
+                    reject(new Error('Empty response received from server'));
+                    return;
+                }
+
+                console.log(`✅ Successfully fetched asset media filter options`);
+
+                resolve(response);
+            } catch (error) {
+                console.error(`❌ Error fetching asset media filter options for asset ${assetId}:`, error);
+                reject(handleApiError(error));
+            }
+        });
+    }
+
+    /**
+     * Get asset media filter values for a specific field
+     * GET /api/v1/assets/{assetId}/media/grid/filter-values/{field}
+     * @param {string} assetId - The asset ID
+     * @param {string} field - The field name to get filter values for
+     * @param {GetAssetMediaFilterValuesRequest} request - Optional search and limit parameters
+     * @returns {Promise<GetAssetMediaFilterValuesResponse>}
+     */
+    async getAssetMediaFilterValues(
+        assetId: string,
+        field: string,
+        request: GetAssetMediaFilterValuesRequest = {}
+    ): Promise<GetAssetMediaFilterValuesResponse> {
+        return new Promise(async (resolve, reject) => {
+            try {
+                if (!assetId) {
+                    reject(new Error('Asset ID is required'));
+                    return;
+                }
+
+                if (!field) {
+                    reject(new Error('Field parameter is required'));
+                    return;
+                }
+
+                console.log(`🔄 Fetching asset media filter values for field: ${field}`);
+
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+
+                if (!environmentPassing) {
+                    reject(new Error('API base URL is not configured'));
+                    return;
+                }
+
+                // Build query string if search or limit is provided
+                const queryParams = new URLSearchParams();
+                if (request.search) {
+                    queryParams.append('search', request.search);
+                }
+                if (request.limit) {
+                    queryParams.append('limit', request.limit.toString());
+                }
+
+                const queryString = queryParams.toString();
+                const baseURL = createMultiOptionAPIString(
+                    environmentPassing,
+                    'assets',
+                    `${assetId}/media/grid/filter-values/${field}`,
+                    apiVersion
+                );
+                const apiURL = queryString ? `${baseURL}?${queryString}` : baseURL;
+
+                const response = await handleApiCall<GetAssetMediaFilterValuesResponse>(() =>
+                    axios.get(apiURL, {
+                        timeout: parseInt(environmentTimeout),
+                        headers: getHeaders(),
+                    })
+                );
+
+                if (!response) {
+                    reject(new Error('Empty response received from server'));
+                    return;
+                }
+
+                console.log(`✅ Successfully fetched ${response.values?.length || 0} filter values for field: ${field}`);
+
+                resolve(response);
+            } catch (error) {
+                console.error(`❌ Error fetching asset media filter values for field ${field}:`, error);
+                reject(handleApiError(error));
+            }
+        });
+    }
+
+    /**
+     * Download asset media files as ZIP
+     * POST /api/v1/assets/{assetId}/media/download-zip
+     * @param {string} fileIds - Comma-separated file IDs (optional)
+     * @param {string} assetId - The asset ID
+     * @returns {Promise<AssetMediaDownloadResponse>} Blob data for download
+     */
+    async assetMediaDownload(
+        fileIds?: string,
+        assetId?: string
+    ): Promise<AssetMediaDownloadResponse> {
+        return new Promise(async (resolve, reject) => {
+            try {
+                if (!assetId) {
+                    reject(new Error('Asset ID is required'));
+                    return;
+                }
+
+                console.log(`🔄 Downloading asset media files for asset: ${assetId}`);
+
+                const environmentPassing = env.api().baseUrl;
+                const environmentTimeout = env.config().timeout;
+                const apiVersion = env.config().apiVersion;
+
+                if (!environmentPassing) {
+                    reject(new Error('API base URL is not configured'));
+                    return;
+                }
+
+                const apiURL = createMultiOptionAPIString(
+                    environmentPassing,
+                    'assets',
+                    `${assetId}/media/download-zip`,
+                    apiVersion
+                );
+
+                const requestBody = {
+                    fileIds: fileIds ? fileIds.split(',') : [null],
+                };
+
+                const response = await axios.post(apiURL, requestBody, {
+                    timeout: parseInt(environmentTimeout),
+                    headers: getHeaders(),
+                    responseType: 'blob',
+                });
+
+                console.log(`✅ Successfully downloaded asset media files`);
+
+                resolve(response.data as Blob);
+            } catch (error) {
+                console.error(`❌ Error downloading asset media files for asset ${assetId}:`, error);
                 reject(handleApiError(error));
             }
         });

@@ -309,6 +309,7 @@ const Page = () => {
 
   // ========== Light Gallery States ==========
   const lightGallery = useRef<any>(null);
+  const [selectedAssetIdForGallery, setSelectedAssetIdForGallery] = useState<string | null>(null);
   const onInitLightGallery = useCallback((detail: any) => {
     if (detail) {
       lightGallery.current = detail.instance;
@@ -389,7 +390,77 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
+
+   const dynamicEl = assetsData
+      .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
+      .map((item: any) => ({
+        src: `${env.api().baseUrl}${item.thumbnailUrl}`,
+        thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
+        subHtml: `<div><h4>${item.partName || 'Asset'}</h4><p>${item.partNumber || ''}</p></div>`,
+        id: item.id,
+      }));
+
+  // Setup custom download handler for LightGallery
+  useEffect(() => {
+    if (lightGallery.current && lightGallery.current.outer) {
+      // Get the actual DOM element (outer might be a jQuery object)
+      const outerElement = lightGallery.current.outer.get ? lightGallery.current.outer.get(0) : lightGallery.current.outer;
+      const downloadButton = outerElement?.querySelector('.lg-download');
+
+      if (downloadButton) {
+        const handleDownloadClick = (e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          // Find the asset using selectedAssetIdForGallery or fall back to current index logic
+          let asset;
+          if (selectedAssetIdForGallery) {
+            asset = assetsData.find((asset: any) => asset.id === selectedAssetIdForGallery);
+          } else {
+            const currentIndex = lightGallery.current.index;
+            const filteredAssets = assetsData.filter((asset: any) => asset.thumbnailUrl);
+            asset = filteredAssets[currentIndex];
+          }
+
+          if (!asset) {
+            console.error('Asset not found');
+            return;
+          }
+
+          const filename = asset.firstImageFileName || asset.firstImageObjectName || asset.partName || 'asset-image';
+          const finalFilename = filename.includes('.') ? filename : `${filename}.jpg`;
+          const url = `${env.api().baseUrl}${asset.thumbnailUrl}`;
+
+          // Create a temporary anchor element to trigger download
+          fetch(url)
+            .then(response => response.blob())
+            .then(blob => {
+              const blobUrl = window.URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = blobUrl;
+              link.download = finalFilename;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              window.URL.revokeObjectURL(blobUrl);
+            })
+            .catch(err => console.error('Download failed:', err));
+        };
+
+        downloadButton.addEventListener('click', handleDownloadClick);
+
+        return () => {
+          downloadButton.removeEventListener('click', handleDownloadClick);
+        };
+      }
+    }
+  }, [assetsData, selectedAssetIdForGallery]);
+
+  const getDrawerOpenWidth = (
+    macSize: boolean,
+    laptopSize: boolean,
+    laptopSmallSize: boolean
+  ): number => {
     if (macSize && !laptopSize) {
       return 190;
     } else if (laptopSize && !laptopSmallSize) {
@@ -954,11 +1025,14 @@ const Page = () => {
                 }}
                 onClick={() => {
                   if (params.row.thumbnailUrl) {
-                    // Find the index of this asset in the filtered gallery array (only assets with thumbnailUrl)
-                    const filteredAssets = assetsData.filter((asset: any) => asset.thumbnailUrl);
-                    const galleryIndex = filteredAssets.findIndex((asset: any) => asset.id === params.row.id);
-                    if (galleryIndex !== -1 && lightGallery.current) {
-                      lightGallery.current.openGallery(galleryIndex);
+                    // Set the selected asset ID to filter the gallery to show only this asset
+                    setSelectedAssetIdForGallery(params.row.id);
+                    // Open gallery at index 0 since we're only showing one image
+                    if (lightGallery.current) {
+                      // Small delay to ensure state is updated before opening gallery
+                      setTimeout(() => {
+                        lightGallery.current.openGallery(0);
+                      }, 0);
                     }
                   }
                 }}
@@ -1022,7 +1096,7 @@ const Page = () => {
                 component={RouterLink}
                 href={
                   params.row.assetId && params.row.partName
-                    ? `/dashboard/assets/asset-listing/${params.row.assetId}/${encodeURIComponent(params.row.partName)}/asset-details/summary`
+                    ? `/dashboard/assets/asset-listing/${params.row.id}/${btoa(params.row.partName)}/asset-details/summary`
                     : paths.dashboard.assets.assetManagement.summary.index
                 }
                 onClick={e => {
@@ -4250,18 +4324,14 @@ const Page = () => {
       {/* Light Gallery for Asset Images */}
       <LightGallery
         onInit={onInitLightGallery}
+        onAfterClose={() => setSelectedAssetIdForGallery(null)}
         addClass='lightGallery-Wrapper'
         dynamic={true}
         plugins={[lgZoom, lgThumbnail]}
-        dynamicEl={assetsData
-          .filter((asset: any) => asset.thumbnailUrl)
-          .map((asset: any) => ({
-            src: `${env.api().baseUrl}${asset.thumbnailUrl}`,
-            thumb: `${env.api().baseUrl}${asset.thumbnailUrl}`,
-            subHtml: `<div><h4>${asset.partName || 'Asset'}</h4><p>${asset.partNumber || ''}</p></div>`,
-            id: asset.id,
-          }))}
-      />
+        download={true}
+        dynamicEl={dynamicEl}
+      ></LightGallery>
+      
     </>
   );
 };
