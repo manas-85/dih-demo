@@ -551,7 +551,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'LastUpdate',
+      field: 'updatedAt',
       headerName: 'Last Modified',
       minWidth: 160,
       flex: 0.3,
@@ -563,13 +563,24 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                LAST Modified
+                Last Modified
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={170} /> : params.value}</>,
+      renderCell: (params: any) => (
+        <>
+          {loading ? (
+            <Skeleton width={170} />
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              {params.value}
+              {params.row.updatedByName && ` | ${params.row.updatedByName}`}
+            </Typography>
+          )}
+        </>
+      ),
     },
     {
       field: 'Action',
