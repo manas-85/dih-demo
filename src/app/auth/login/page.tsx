@@ -359,7 +359,7 @@ const Page = () => {
                   <Box
                     sx={{
                       mt: 2,
-                      p: 2,
+                      p: 1,
                       border: '1px solid',
                       borderColor: 'error.main',
                       borderRadius: 1,
@@ -367,7 +367,7 @@ const Page = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
-                      gap: 1,
+                      gap: 0.5,
                     }}
                   >
                     <Typography
@@ -376,6 +376,7 @@ const Page = () => {
                         color: 'error.main',
                         fontWeight: 600,
                         textAlign: 'center',
+                        lineHeight: '1',
                       }}
                     >
                       Account Locked
@@ -385,14 +386,14 @@ const Page = () => {
                       sx={{
                         color: 'text.secondary',
                         textAlign: 'center',
-                        mb: 1,
+                        lineHeight: '1.5',
                       }}
                     >
-                      {lockoutData.message}
+                      {lockoutData.message} 
                     </Typography>
                     <CountdownTimer lockoutEndTime={lockoutData.lockoutEndTime} onTimerComplete={handleTimerComplete} size='small' />
                   </Box>
-                )}
+                 )}
 
                 <LoadingButton
                   fullWidth
