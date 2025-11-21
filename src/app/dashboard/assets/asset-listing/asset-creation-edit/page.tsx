@@ -19,6 +19,7 @@ import {
   Typography,
   CircularProgress,
   LinearProgress,
+  Skeleton,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage } from '@fortawesome/pro-light-svg-icons';
@@ -50,6 +51,11 @@ import { UploadFileResponse } from '@/types/storage';
 import { MediaFile } from '@/types/assets';
 import { useUI } from '@/lib/hooks/use-ui';
 import { useAssetFormValidation } from '@/lib/hooks/use-asset-form-validation';
+import { ManufacturerAutocomplete } from '@/custom-components/manufacturer-management/ManufacturerAutocomplete';
+import { ManufacturerDrawer } from '@/custom-components/manufacturer-management/ManufacturerDrawer';
+import type { Manufacturer } from '@/types/manufacturer-management';
+import { Link } from '@mui/material';
+import { faCirclePlus } from '@fortawesome/pro-light-svg-icons';
 
 // Types
 interface FileWithPath extends File {
@@ -64,7 +70,7 @@ interface LocationOption {
 
 // Mock data
 
-const Manufacturer = [
+const ManufacturerMockData = [
   { id: 0, name: 'Nokia' },
   { id: 1, name: 'Ericsson' },
   { id: 2, name: 'Perkins' },
@@ -111,7 +117,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [description, setDescription] = useState('');
   const [assetLabel, setAssetLabel] = useState<string | null>(null);
   const [domainNameSelected, setDomainNameSelected] = useState<string | null>(null);
-  const [manufacturerList, setManufacturerList] = useState(Manufacturer);
+  const [manufacturerList, setManufacturerList] = useState(ManufacturerMockData);
 
   // Part definitions state
   const [partDefinitions, setPartDefinitions] = useState<PartDefinition[]>([]);
@@ -135,6 +141,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Manufacturer drawer states
   const [manufacturerDrawer, setManufacturerDrawer] = useState(false);
+  const [manufacturerDrawerFieldId, setManufacturerDrawerFieldId] = useState<string | null>(null);
   const [newManufacturerName, setNewManufacturerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [touchedFields, setTouchedFields] = useState({
@@ -972,7 +979,64 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   const manufacturerDrawerClose = () => {
     setManufacturerDrawer(false);
+    setManufacturerDrawerFieldId(null);
   };
+
+  // Handler for when a manufacturer is created from the drawer
+  const handleManufacturerCreated = useCallback(
+    (manufacturer: Manufacturer) => {
+      if (!manufacturerDrawerFieldId || !assetDefinedQuestion.fieldResponses) {
+        manufacturerDrawerClose();
+        return;
+      }
+
+      // Optimized: Find field index in single pass - O(n)
+      const fieldIndex = assetDefinedQuestion.fieldResponses.findIndex(f => f.fieldTemplateId === manufacturerDrawerFieldId);
+
+      if (fieldIndex === -1) {
+        manufacturerDrawerClose();
+        return;
+      }
+
+      const manufacturerField = assetDefinedQuestion.fieldResponses[fieldIndex];
+
+      // Optimized: Find matching option - O(m) where m is options count
+      const matchingOption = manufacturerField.initialOptions?.find(opt => opt.label === manufacturer.manufacturerName);
+
+      if (matchingOption) {
+        // Update the field with the selected option
+        handleFieldDropdownChange(manufacturerDrawerFieldId, matchingOption);
+      } else {
+        // Optimized: Update only the specific field using index instead of mapping all fields - O(1) update
+        const newOption = {
+          value: manufacturer.id.toString(),
+          label: manufacturer.manufacturerName,
+        };
+
+        setAssetDefinedQuestion(prev => {
+          if (!prev.fieldResponses) return prev;
+
+          // Create new array with updated field at specific index
+          const updatedFieldResponses = [...prev.fieldResponses];
+          updatedFieldResponses[fieldIndex] = {
+            ...manufacturerField,
+            value: manufacturer.id.toString(),
+            dropdownSelections: [newOption],
+            initialOptions: [...(manufacturerField.initialOptions || []), newOption],
+          };
+
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
+      }
+
+      // Update local state
+      setManufacturerValue(manufacturer.manufacturerName);
+      manufacturerDrawerClose();
+    },
+    // Note: handleFieldDropdownChange and manufacturerDrawerClose are stable (use setState only)
+    // so they don't need to be in dependencies
+    [manufacturerDrawerFieldId, assetDefinedQuestion.fieldResponses]
+  );
 
   const handleAddManufacturer = () => {
     if (newManufacturerName.trim() && phoneNumber.trim()) {
@@ -1884,6 +1948,59 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         );
       }
 
+      // Manufacturer Field - Special autocomplete with add button
+      if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+        // Convert initialOptions to manufacturer names array
+        const manufacturerOptions = field.initialOptions?.map(opt => opt.label || opt.value || '') || [];
+        // Get current selected manufacturer name from dropdownSelections or value
+        const selectedManufacturerName = field.dropdownSelections?.[0]?.label || field.value || manufacturerValue || '';
+
+        return (
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+            </TableCell>
+            <TableCell>
+              <Stack direction='row' spacing={2} alignItems='center' sx={{ width: '100%' }}>
+                <Autocomplete
+                  options={manufacturerOptions}
+                  className='no-label-autocomplete-field'
+                  value={selectedManufacturerName || null}
+                  onChange={(event, newValue) => {
+                    const selectedOption = field.initialOptions?.find(opt => opt.label === newValue || opt.value === newValue);
+                    if (selectedOption) {
+                      handleFieldDropdownChange(field.fieldTemplateId, selectedOption);
+                      setManufacturerValue(selectedOption.label || selectedOption.value || '');
+                    } else {
+                      // Handle free text input
+                      handleFieldValueChange(field.fieldTemplateId, newValue || '');
+                      setManufacturerValue(newValue || '');
+                    }
+                  }}
+                  freeSolo
+                  sx={{ flexGrow: 1 }}
+                  renderInput={params => <TextField {...params} placeholder={field.displayName || 'Manufacturer'} />}
+                />
+                <Link
+                  color='primary'
+                  sx={{
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    fontSize: '30px',
+                  }}
+                  onClick={() => {
+                    setManufacturerDrawerFieldId(field.fieldTemplateId);
+                    setManufacturerDrawer(true);
+                  }}
+                >
+                  <FontAwesomeIcon icon={faCirclePlus} />
+                </Link>
+              </Stack>
+            </TableCell>
+          </TableRow>
+        );
+      }
+
       // ===== GENERIC FIELD TYPES =====
       // Render based on dataTypeId
       switch (field.dataTypeId) {
@@ -2196,7 +2313,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             </Button>
 
             {assetId && (
-              <Button onClick={handleUpdate} color='primary' variant='contained' >
+              <Button onClick={handleUpdate} color='primary' variant='contained'>
                 Update
               </Button>
             )}
@@ -2206,7 +2323,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             </Button> */}
 
             {!assetId && (
-              <Button onClick={handleCreate} color='primary' variant='contained' >
+              <Button onClick={handleCreate} color='primary' variant='contained'>
                 Create
               </Button>
             )}
@@ -2322,7 +2439,23 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                       />
                     </TableCell>
                   </TableRow>
-                  {selectedLocation && selectedCategory && renderDynamicFields()}
+                  {selectedLocation && selectedCategory && (
+                    <>
+                      {formConfigLoading
+                        ? // Skeleton loaders for form fields
+                          Array.from({ length: 5 }).map((_, index) => (
+                            <TableRow key={`skeleton-field-${index}`}>
+                              <TableCell>
+                                <Skeleton variant='text' width='60%' height={24} />
+                              </TableCell>
+                              <TableCell>
+                                <Skeleton variant='rectangular' width='100%' height={56} sx={{ borderRadius: '4px' }} />
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        : renderDynamicFields()}
+                    </>
+                  )}
                 </TableBody>
               </Table>
             </Stack>
@@ -2331,86 +2464,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       />
 
       {/* Manufacturer Drawer */}
-      <CustomDrawer
-        isOpen={manufacturerDrawer}
-        onClose={manufacturerDrawerClose}
-        title={'Manufacturer'}
-        subTitle={'Add Manufacturer'}
-        drawerWidth={'30vw'}
-        actionButton={
-          <>
-            <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>
-              Cancel
-            </Button>
-            <Button onClick={handleAddManufacturer} disabled={isAddButtonDisabled} color='primary' variant='contained'>
-              Add
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack mt={1}>
-              <Table
-                className='editable-tasks-drawer noRowBorders standardPadding'
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
-                }}
-              >
-                <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      Name <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        placeholder='Name'
-                        value={newManufacturerName}
-                        onChange={e => setNewManufacturerName(e.target.value)}
-                        onBlur={() => setTouchedFields({ ...touchedFields, name: true })}
-                        error={touchedFields.name && !newManufacturerName.trim()}
-                        sx={{
-                          flexGrow: 1,
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      Phone Number <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        placeholder='Phone Number'
-                        value={phoneNumber}
-                        onChange={e => setPhoneNumber(e.target.value)}
-                        onBlur={() => setTouchedFields({ ...touchedFields, phoneNumber: true })}
-                        error={touchedFields.phoneNumber && !phoneNumber.trim()}
-                        sx={{
-                          flexGrow: 1,
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
+      <ManufacturerDrawer isOpen={manufacturerDrawer} onClose={manufacturerDrawerClose} onManufacturerCreated={handleManufacturerCreated} drawerWidth='50vw' />
 
       {/* Success Dialog */}
       <CustomDialog
