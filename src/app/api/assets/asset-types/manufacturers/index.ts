@@ -6,7 +6,7 @@ import {
   Manufacturer,
   CreateManufacturerRequest,
   CreateManufacturerResponse,
-} from '@/types/part-definitions';
+} from '@/types/manufacturer-management';
 
 class ManufacturersApi {
   /**

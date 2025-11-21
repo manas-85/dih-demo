@@ -63,7 +63,7 @@ const Page = () => {
   const { setComponent } = useUI<UiContextType>();
   const params = useParams();
   const assetId = params.assetId as string;
-  const assetName = params.assetName ? decodeURIComponent(params.assetName as string) : '';
+  const assetName = params.assetName as string;
   const loading = useLoadingDelay(1000);
   const theme = useTheme();
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
@@ -274,7 +274,7 @@ const Page = () => {
       const url = window.URL.createObjectURL(excelBlob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Asset ${assetName} - Activity Log.xlsx`;
+      link.download = `Asset ${decodeURIComponent(assetName)} - Activity Log.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -612,7 +612,7 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    {assetName || 'Asset'}
+                    {atob(decodeURIComponent(assetName)) || 'Asset'}
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
