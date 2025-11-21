@@ -361,11 +361,19 @@ export interface AssetSummarySystemField {
 }
 
 export interface AssetSummaryField {
-  fieldTemplateId: string;
+  fieldTemplateId: string | null;
   fieldName: string;
   displayName: string;
+  defaultFieldId: number | null;
+  isSystemField: boolean;
+  isEditable: boolean;
   dataType: string;
+  dataTypeName: string;
+  dataTypeId: number;
+  sortOrder: number;
   value: string | null;
+  formattedValue: string | null;
+  unit: string | null;
   dropdownSelections: Array<{
     value: string;
     label: string;
@@ -383,19 +391,24 @@ export interface AssetSummaryField {
 export interface AssetSummarySection {
   sectionId: string;
   sectionName: string;
+  displayName: string;
+  type: number;
   sortOrder: number;
+  isExpandedByDefault: boolean;
+  showPill: boolean;
   fields: AssetSummaryField[];
 }
 
 export interface AssetSummaryTimelineItem {
+  transitionedAt: string;
+  changedByColorCode: string;
+  changedByName: string;
+  changedByInitials: string;
+  comments: string | null;
+  statusColor: string;
+  statusHistoryId: string;
   statusId: string;
   statusName: string;
-  statusColor: string;
-  changedAt: string;
-  changedByUserId: string;
-  changedByUserName: string;
-  changedByUserInitials: string;
-  comments: string | null;
 }
 
 export interface AssetSummaryLinkedTicket {
@@ -436,12 +449,27 @@ export interface AssetSummaryResponse {
   assetDisplayId: string;
   partName: string;
   assetTypeName: string;
-  currentStatus: AssetSummaryCurrentStatus;
-  overview: AssetSummaryOverview;
+  assetTypeId: string;
+  currentStatusId: string;
+  currentStatusName: string;
+  statusColor: string;
+  linkedTicketsCount: number;
+  availableStatusTransitions: AssetSummaryStatusTransition[];
   sections: AssetSummarySection[];
   timeline: AssetSummaryTimelineItem[];
-  // linkedTickets: AssetSummaryLinkedTicket[];
-  locationMap: AssetSummaryLocationMap | null;
+  location: AssetSummaryLocationMap | null;
+  createdAt: string;
+  createdByName: string;
+  updatedAt: string;
+  updatedByName: string | null;
+}
+
+export interface AssetSummaryStatusTransition {
+  statusId: string;
+  statusName: string;
+  statusColor: string;
+  statusCategoryId: number;
+  statusCategoryName: string | null;
 }
 
 // Change Asset Status Types
