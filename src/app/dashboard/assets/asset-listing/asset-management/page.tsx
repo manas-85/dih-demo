@@ -1095,13 +1095,13 @@ const Page = () => {
               <Link
                 component={RouterLink}
                 href={
-                  params.row.assetId && params.row.partName
+                  params.row.id && params.row.partName
                     ? `/dashboard/assets/asset-listing/${params.row.id}/${btoa(params.row.partName)}/asset-details/summary`
                     : paths.dashboard.assets.assetManagement.summary.index
                 }
                 onClick={e => {
                   // Prevent navigation if assetId or partName is missing
-                  if (!params.row.assetId || !params.row.partName) {
+                  if (!params.row.id || !params.row.partName) {
                     e.preventDefault();
                   }
                 }}
