@@ -35,7 +35,7 @@ import MuiPhoneNumber from 'mui-phone-number';
 import {partDefinitionsApi} from '@/app/api/assets/asset-types/part-definitions';
 import {manufacturersApi} from '@/app/api/assets/asset-types/manufacturers';
 import {PartDefinition, CreatePartDefinitionRequest, UpdatePartDefinitionRequest} from '@/types/part-definitions';
-import { CreateManufacturerRequest } from '@/types/manufacturer-management';
+import {CreateManufacturerRequest, Manufacturer} from '@/types/manufacturer-management';
 
 interface PartDefinationProps {
     assetTypeId: string;
