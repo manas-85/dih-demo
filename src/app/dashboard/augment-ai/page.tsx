@@ -133,6 +133,7 @@ const Page = () => {
       activeTab: 'response' | 'sources' | 'steps';
       shouldStart: boolean;
       assistantStepsExpanded?: boolean;
+      thinkingContent?: string; // Store thinking content for Hub/Insight modules
     }>
   >([]);
   const [hideHistory, setHideHistory] = useState<boolean>(false);
@@ -159,6 +160,8 @@ const Page = () => {
   const [questionHasMultipleLines, setQuestionHasMultipleLines] = useState<boolean>(false);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [conversationContext, setConversationContext] = useState<any[]>([]);
+  const [hubInsightResponse, setHubInsightResponse] = useState<string>(''); // Track response for Hub/Insight modules
+  const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -319,6 +322,16 @@ const Page = () => {
   };
 
   /* End Search Dialog */
+
+  // Helper function to clean thinking content (same as Response component)
+  const getCleanThinkingText = (thinkingContent: string): string => {
+    if (!thinkingContent) return '';
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = thinkingContent;
+    const textContent = tempDiv.textContent || tempDiv.innerText || '';
+    // Remove "View Thinking Process" and arrow symbols
+    return textContent.replace(/View Thinking Process/g, '').replace(/▶/g, '').replace(/►/g, '').trim();
+  };
 
   // Check if this is the first question (no conversation history)
   const isFirstQuestion = conversationHistory.length === 0 && submittedQuery !== '';
@@ -2103,7 +2116,35 @@ const Page = () => {
                             <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
                             {(item.assistantStepsExpanded ?? false) && (
                               <Box sx={{ mb: 2 }}>
-                                <Assistant skipAnimation={true} />
+                                {/* Show stored thinking content for Hub/Insight, otherwise static Assistant */}
+                                {item.thinkingContent ? (() => {
+                                  // Clean thinking content - same as Response component
+                                  const cleanText = getCleanThinkingText(item.thinkingContent);
+                                  
+                                  if (!cleanText || cleanText.length < 5) {
+                                    return null;
+                                  }
+                                  
+                                  return (
+                                    <Stack
+                                      sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
+                                      spacing={2}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        color="text.secondary"
+                                        sx={{
+                                          whiteSpace: 'pre-wrap',
+                                          lineHeight: 1.7,
+                                        }}
+                                      >
+                                        {cleanText}
+                                      </Typography>
+                                    </Stack>
+                                  );
+                                })() : (
+                                  <Assistant skipAnimation={true} />
+                                )}
                               </Box>
                             )}
                             <Response
@@ -2408,6 +2449,14 @@ const Page = () => {
                                       assistantStepsExpanded={assistantStepsExpanded}
                                       onChatIdUpdate={setCurrentChatId}
                                       onContextUpdate={setConversationContext}
+                                      onResponseUpdate={(response) => {
+                                        // Track response for Hub/Insight modules
+                                        setHubInsightResponse(response);
+                                      }}
+                                      onThinkingUpdate={(thinking) => {
+                                        // Track thinking content for Hub/Insight modules
+                                        setHubInsightThinking(thinking);
+                                      }}
                                       onThinkingStart={() => {
                                         // Stop loader immediately when thinking starts
                                         setAssistantStepsDelayComplete(true);
@@ -2420,6 +2469,10 @@ const Page = () => {
                                         // Auto-collapse when thinking completes
                                         setAssistantStepsExpanded(false);
                                         console.log(`${toggleOption} assistant complete`);
+                                      }}
+                                      onStreamingComplete={() => {
+                                        // Show history when streaming completes (so both questions are visible together)
+                                        setHideHistory(false);
                                       }}
                                       onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                     />
@@ -2567,16 +2620,24 @@ const Page = () => {
                           }
 
                           // New question - move current question to history if it exists
-                          if (submittedQuery && fullResponse) {
+                          // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
+                          const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            ? hubInsightResponse 
+                            : fullResponse;
+                          
+                          if (submittedQuery && currentResponse) {
                             const newId = `conv-${Date.now()}-${Math.random()}`;
                             setConversationHistory(prev => [
                               {
                                 id: newId,
                                 query: submittedQuery,
-                                response: fullResponse,
+                                response: currentResponse,
                                 activeTab: activeTab,
                                 shouldStart: false,
                                 assistantStepsExpanded: false,
+                                thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                  ? hubInsightThinking 
+                                  : undefined, // Store thinking content for Hub/Insight
                               },
                               ...prev,
                             ]);
@@ -2586,6 +2647,8 @@ const Page = () => {
                           setHideHistory(true);
                           setShouldStartStreaming(false);
                           setFullResponse('');
+                          setHubInsightResponse(''); // Clear Hub/Insight response
+                          setHubInsightThinking(''); // Clear Hub/Insight thinking
                           setBottomInput('');
                           setAssistantStepsDone(false);
                           setAssistantStepsExpanded(true); // Show expanded by default for first question
@@ -2672,15 +2735,23 @@ const Page = () => {
                               }
 
                               // New question - move current question to history if it exists
-                              if (submittedQuery && fullResponse) {
+                              // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
+                              const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                ? hubInsightResponse 
+                                : fullResponse;
+                              
+                              if (submittedQuery && currentResponse) {
                                 const newId = `conv-${Date.now()}-${Math.random()}`;
                                 setConversationHistory(prev => [
                                   {
                                     id: newId,
                                     query: submittedQuery,
-                                    response: fullResponse,
+                                    response: currentResponse,
                                     activeTab: activeTab,
                                     shouldStart: false,
+                                    thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                      ? hubInsightThinking 
+                                      : undefined, // Store thinking content for Hub/Insight
                                   },
                                   ...prev,
                                 ]);
@@ -2690,6 +2761,8 @@ const Page = () => {
                               setHideHistory(true);
                               setShouldStartStreaming(false);
                               setFullResponse('');
+                              setHubInsightResponse(''); // Clear Hub/Insight response
+                              setHubInsightThinking(''); // Clear Hub/Insight thinking
                               setBottomInput('');
                               // Reset state first, then set new question
                               setTimeout(() => {

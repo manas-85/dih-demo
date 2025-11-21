@@ -39,6 +39,8 @@ interface ResponseProps {
   onPendingQuestionClear?: () => void;
   onThinkingStart?: () => void; // Callback when thinking starts
   assistantStepsExpanded?: boolean; // Control visibility of thinking section
+  onResponseUpdate?: (response: string) => void; // Callback to update parent with response
+  onThinkingUpdate?: (thinking: string) => void; // Callback to update parent with thinking content
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -62,6 +64,8 @@ const Response: React.FC<ResponseProps> = ({
   onPendingQuestionClear,
   onThinkingStart,
   assistantStepsExpanded = true, // Default to expanded
+  onResponseUpdate,
+  onThinkingUpdate,
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -207,6 +211,11 @@ const Response: React.FC<ResponseProps> = ({
                   setThinkingContent(prev => {
                     const updated = prev + text;
                     
+                    // Update parent with thinking content
+                    if (onThinkingUpdate) {
+                      onThinkingUpdate(updated);
+                    }
+                    
                   // Check if thinking section is closing
                   if (text.includes('</pre></div></div>')) {
                     setIsThinkingStreaming(false);
@@ -232,6 +241,11 @@ const Response: React.FC<ResponseProps> = ({
                 if (text && !text.includes('"__description__"')) {
                   completeResponse += text;
                   setInternalFullResponse(completeResponse);
+                  
+                  // Update parent with response
+                  if (onResponseUpdate) {
+                    onResponseUpdate(completeResponse);
+                  }
                   
                   // Hide loader when first content arrives
                   if (completeResponse && isLoading) {
@@ -278,6 +292,13 @@ const Response: React.FC<ResponseProps> = ({
 
       console.log('✅ Hub API response complete');
       console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
+      
+      // Call streaming complete callback to show history (both questions together)
+      if (onStreamingComplete && completeResponse) {
+        setTimeout(() => {
+          onStreamingComplete();
+        }, 100);
+      }
     } catch (error) {
       console.error('❌ Error calling Hub API:', error);
       setInternalFullResponse('Error loading response. Please try again.');
@@ -417,6 +438,11 @@ const Response: React.FC<ResponseProps> = ({
                 setThinkingContent(prev => {
                   const updated = prev + text;
                   
+                  // Update parent with thinking content
+                  if (onThinkingUpdate) {
+                    onThinkingUpdate(updated);
+                  }
+                  
                   // Check if thinking section is closing
                   if (text.includes('</pre></div></div>')) {
                     setIsThinkingStreaming(false);
@@ -485,6 +511,11 @@ const Response: React.FC<ResponseProps> = ({
                     completeResponse += text;
                     setInternalFullResponse(completeResponse);
                     
+                    // Update parent with response
+                    if (onResponseUpdate) {
+                      onResponseUpdate(completeResponse);
+                    }
+                    
                     // Hide loader when first content arrives
                     if (completeResponse && isLoading) {
                       setIsLoading(false);
@@ -546,6 +577,13 @@ const Response: React.FC<ResponseProps> = ({
 
       console.log('✅ Insight API response complete');
       console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
+      
+      // Call streaming complete callback to show history (both questions together)
+      if (onStreamingComplete && completeResponse) {
+        setTimeout(() => {
+          onStreamingComplete();
+        }, 100);
+      }
     } catch (error: any) {
       if (error.name === 'AbortError') {
         console.log('Request was aborted');
