@@ -325,8 +325,10 @@ const mapApiSectionToComponentSection = (apiSection: LocationSection): Section =
     });
   }
 
+  debugger;
   return {
     id: sectionId,
+    defaultSectionId:apiSection.defaultSectionId,
     displayName: apiSection.displayName || apiSection.sectionName || '',
     sectionName: apiSection.sectionName || '',
     description: apiSection.description || '',
@@ -370,6 +372,7 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
 
       // Handle system sections (isSystemDefined: true) - this is the General section
       if (apiSection.isSystemDefined || apiSection.isSystemSection) {
+        debugger;
         // Map the system-defined section as the General section
         const generalSection = mapApiSectionToComponentSection(apiSection);
         generalSection.isSystemDefined = true;
@@ -400,6 +403,7 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
         }
       } else {
         // Handle user-defined sections
+        debugger;
         const mappedSection = mapApiSectionToComponentSection(apiSection);
         sections.push(mappedSection);
 
@@ -811,6 +815,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
+      debugger;
 
       if (configurationData) {
         setCategoryConfigurationData(configurationData);
@@ -933,7 +938,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         const draftRequest: PublishDraftRequest = {
           sections: sections.map((section, sectionIdx) => ({
             id: section.id ? section.id.toString() : null,
-            defaultSectionId: section.id ? section.id.toString() : null,
+            defaultSectionId: section.defaultSectionId ? section.defaultSectionId.toString() : null,
             sectionName: section.sectionName,
             displayName: section.displayName || section.sectionName,
             isActive: true,
@@ -1620,142 +1625,8 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
     setDraggedDropdownOptionIndex(null);
     setDragOverDropdownOptionIndex(null);
   };
-
-  // Drag and drop handlers for core fields
-  const handleCoreFieldDragStart = (e: React.DragEvent, fieldId: number) => {
-    setDraggedCoreFieldId(fieldId);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `core-field-${fieldId}`);
-  };
-
-  const handleCoreFieldDragOver = (e: React.DragEvent, fieldId: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverCoreFieldId(fieldId);
-
-    // Also set the field object for cross-section drops
-    const field = coreFields.find(f => f.id === fieldId);
-    if (field) {
-      setDragOverCoreField(field);
-    }
-  };
-
-  const handleCoreFieldDragLeave = () => {
-    setDragOverCoreFieldId(null);
-    setDragOverCoreField(null);
-  };
-
-  const handleCoreFieldDrop = (e: React.DragEvent, targetFieldId: number) => {
-    e.preventDefault();
-
-    // Check if it's a field drop (from right side or other section)
-    try {
-      // Read drag payload from multiple MIME types
-      let data = e.dataTransfer.getData('application/json');
-      if (!data) data = e.dataTransfer.getData('text/plain');
-      const draggedFieldData = JSON.parse(data || '{}');
-
-      if (draggedFieldData.id) {
-        const draggedField = fields.find(f => f.id === draggedFieldData.id);
-        if (!draggedField) return;
-
-        // Check if trying to move ID or Address fields
-        if (draggedField.label === 'ID' || draggedField.label === 'Address') {
-          showSnackbar('error', 'ID and Address fields cannot be moved');
-          setDragOverCoreFieldId(null);
-          setDragOverCoreField(null);
-          return;
-        }
-
-        // Get the target field to determine insertion position
-        const targetField = fields.find(f => f.id === targetFieldId);
-        if (!targetField) return;
-
-        const generalSection = sections.find(s => s.isSystemDefined === true);
-        if (generalSection) {
-          // Calculate order after the target field
-          const targetOrder = targetField.order || 0;
-          const newOrder = targetOrder + 0.5;
-
-          const updatedFields = fields.map(field => {
-            if (field.id === draggedFieldData.id) {
-              return {
-                ...field,
-                sectionId: generalSection.id, // Field is now in form (sectionId !== null)
-                order: newOrder,
-              };
-            }
-            // Shift fields that come after the insertion point
-            if (field.sectionId === generalSection.id && field.id !== draggedFieldData.id) {
-              if ((field.order || 0) > targetOrder) {
-                return { ...field, order: (field.order || 0) + 1 };
-              }
-            }
-            return field;
-          });
-
-          setFields(updatedFields);
-          showSnackbar('success', `Field added to General section`);
-        }
-
-        setDragOverCoreFieldId(null);
-        setDragOverCoreField(null);
-        return;
-      }
-    } catch (error) {
-      // Not a field drop, continue with core field reordering
-    }
-
-    // Handle core field reordering within General section
-    const draggedId = draggedCoreFieldId;
-    if (draggedId && draggedId !== targetFieldId) {
-      const draggedIndex = coreFields.findIndex(f => f.id === draggedId);
-      const targetIndex = coreFields.findIndex(f => f.id === targetFieldId);
-      if (draggedIndex !== -1 && targetIndex !== -1) {
-        const newCoreFields = [...coreFields];
-        const [draggedItem] = newCoreFields.splice(draggedIndex, 1);
-        newCoreFields.splice(targetIndex, 0, draggedItem);
-        setCoreFields(newCoreFields);
-      }
-    }
-    setDraggedCoreFieldId(null);
-    setDragOverCoreFieldId(null);
-    setDragOverCoreField(null);
-  };
-
-  // Drag and drop handlers for optional fields
-  const handleFieldDragStart = (e: React.DragEvent, fieldId: number) => {
-    setDraggedFieldId(fieldId);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', `field-${fieldId}`);
-  };
-
-  const handleFieldDragOver = (e: React.DragEvent, fieldId: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    setDragOverFieldId(fieldId);
-  };
-
-  const handleFieldDragLeave = () => {
-    setDragOverFieldId(null);
-  };
-
-  const handleFieldDrop = (e: React.DragEvent, targetFieldId: number) => {
-    e.preventDefault();
-    const draggedId = draggedFieldId;
-    if (draggedId && draggedId !== targetFieldId) {
-      const draggedIndex = fields.findIndex(f => f.id === draggedId);
-      const targetIndex = fields.findIndex(f => f.id === targetFieldId);
-      if (draggedIndex !== -1 && targetIndex !== -1) {
-        const newFields = [...fields];
-        const [draggedItem] = newFields.splice(draggedIndex, 1);
-        newFields.splice(targetIndex, 0, draggedItem);
-        setFields(newFields);
-      }
-    }
-    setDraggedFieldId(null);
-    setDragOverFieldId(null);
-  };
+  
+  
 
   // Cross-type drag and drop handlers
   const handleCrossDragStart = (e: React.DragEvent, type: 'section' | 'coreField' | 'field', id: number | string) => {
