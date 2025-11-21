@@ -1,30 +1,9 @@
 import React, { useState, ChangeEvent, useEffect, useCallback } from 'react';
-
-import { FormPills } from './FormPills';
 import { Menu, MenuItem, Skeleton } from '@mui/material';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { GridColDef, GridRowSelectionModel } from '@mui/x-data-grid-pro';
-import {
-  StyledDataGrid,
-  CustomNoRowsOverlay,
-  CustomNoResultOverlay,
-} from 'src/custom-components/reusable-functions/functions';
-import {
-  Box,
-  Stack,
-  Typography,
-  Chip,
-  IconButton,
-  Link,
-  Card,
-  Table,
-  TableBody,
-  TableRow,
-  TableCell,
-  Button,
-  Autocomplete,
-  TextField,
-} from '@mui/material';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay } from 'src/custom-components/reusable-functions/functions';
+import { Box, Stack, Typography, Chip, IconButton, Link, Card, Table, TableBody, TableRow, TableCell, Button, Autocomplete, TextField } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical, faPlus, faCirclePlus, faTrash } from '@fortawesome/pro-light-svg-icons';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
@@ -36,7 +15,9 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import MuiPhoneNumber from 'mui-phone-number';
 import { partDefinitionsApi } from '@/app/api/assets/asset-types/part-definitions';
 import { manufacturersApi } from '@/app/api/assets/asset-types/manufacturers';
-import { PartDefinition, Manufacturer, CreatePartDefinitionRequest, UpdatePartDefinitionRequest, CreateManufacturerRequest } from '@/types/part-definitions';
+import { PartDefinition, CreatePartDefinitionRequest, UpdatePartDefinitionRequest } from '@/types/part-definitions';
+import { CreateManufacturerRequest, Manufacturer } from '@/types/manufacturer-management';
+import { ManufacturerSelector } from 'src/custom-components/manufacturer-management';
 
 interface PartDefinationProps {
   assetTypeId: string;
@@ -68,14 +49,14 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         currentRow.classList.add('Mui-hovered');
       }
     }, 0);
-    const partDef = partDefinitions.find((pd) => pd.id === rowId);
+    const partDef = partDefinitions.find(pd => pd.id === rowId);
     setSelectedPartDefinition(partDef || null);
   };
 
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
     setSelectedPartDefinition(null);
@@ -123,16 +104,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         return (
           <>
             {loading || isLoading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Part Number
               </Typography>
             )}
@@ -142,11 +116,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
       renderCell: (params: any) => (
         <>
           {loading || isLoading ? (
-            <Skeleton
-              width={170}
-              animation="wave"
-              variant="rounded"
-            />
+            <Skeleton width={170} animation='wave' variant='rounded' />
           ) : (
             <Box
               sx={{
@@ -176,16 +146,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         return (
           <>
             {loading || isLoading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Part Name
               </Typography>
             )}
@@ -204,16 +167,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         return (
           <>
             {loading || isLoading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Manufacturer
               </Typography>
             )}
@@ -226,11 +182,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
             <Skeleton width={170} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 {params.value || '-'}
               </Stack>
             </Box>
@@ -248,16 +200,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         return (
           <>
             {loading || isLoading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={200}
-              />
+              <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Description
               </Typography>
             )}
@@ -270,11 +215,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
             <Skeleton width={170} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={1}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={1} alignItems='center'>
                 {params.value || '-'}
               </Stack>
             </Box>
@@ -299,25 +240,17 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
       renderCell: (params: any) => (
         <>
           {loading || isLoading ? (
-            <Skeleton
-              width={30}
-              height={30}
-              animation="wave"
-              variant="rounded"
-            />
+            <Skeleton width={30} height={30} animation='wave' variant='rounded' />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
               disabled={mainGridSelectedRows.length > 1}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -682,9 +615,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
       errors.partNumber = 'Part number is required';
     } else {
       // Check for duplicate part number
-      const duplicate = partDefinitions.find(
-        (pd) => pd.partNumber?.toLowerCase() === partNumber.trim().toLowerCase() && pd.id !== selectedPartDefinition?.id
-      );
+      const duplicate = partDefinitions.find(pd => pd.partNumber?.toLowerCase() === partNumber.trim().toLowerCase() && pd.id !== selectedPartDefinition?.id);
       if (duplicate) {
         errors.partNumber = 'Part number already exists';
       }
@@ -712,7 +643,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
 
     try {
       setIsCreatingPartDefinition(true);
-      const selectedManufacturer = manufacturers.find((m) => m.manufacturerName === manufacturerValue);
+      const selectedManufacturer = manufacturers.find(m => m.manufacturerName === manufacturerValue);
       const request: CreatePartDefinitionRequest = {
         partName: partName.trim(),
         partNumber: partNumber.trim(),
@@ -773,7 +704,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
 
     try {
       setIsCreatingPartDefinition(true);
-      const selectedManufacturer = manufacturers.find((m) => m.manufacturerName === manufacturerValue);
+      const selectedManufacturer = manufacturers.find(m => m.manufacturerName === manufacturerValue);
       const request: UpdatePartDefinitionRequest = {
         partName: partName.trim(),
         partNumber: partNumber.trim(),
@@ -813,7 +744,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
   const handleDeleteClick = (isBulk: boolean = false) => {
     if (isBulk) {
       // Bulk delete - get all selected parts
-      const selectedParts = partDefinitions.filter((pd) => mainGridSelectedRows.includes(pd.id));
+      const selectedParts = partDefinitions.filter(pd => mainGridSelectedRows.includes(pd.id));
       if (selectedParts.length === 0) return;
       setPartsToDelete(selectedParts);
       setPartToDelete(null);
@@ -838,9 +769,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
 
     try {
       setIsDeletingPartDefinition(true);
-      const deletePromises = partsToProcess.map((part) =>
-        partDefinitionsApi.deletePartDefinition(assetTypeId, part.id)
-      );
+      const deletePromises = partsToProcess.map(part => partDefinitionsApi.deletePartDefinition(assetTypeId, part.id));
 
       await Promise.all(deletePromises);
 
@@ -859,7 +788,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     } catch (error: any) {
       console.error('Error deleting part definition(s):', error);
       const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete part definition(s)';
-      
+
       // Handle specific error cases
       if (errorMessage.toLowerCase().includes('linked') || errorMessage.toLowerCase().includes('in use')) {
         if (isBulkDelete) {
@@ -894,18 +823,13 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     }
 
     const searchTerm = searchValue.toLowerCase().trim();
-    return partDefinitions.filter((partDef) => {
+    return partDefinitions.filter(partDef => {
       const partNumber = (partDef.partNumber || '').toLowerCase();
       const partName = (partDef.partName || '').toLowerCase();
       const manufacturerName = (partDef.manufacturerName || '').toLowerCase();
       const description = (partDef.description || '').toLowerCase();
 
-      return (
-        partNumber.includes(searchTerm) ||
-        partName.includes(searchTerm) ||
-        manufacturerName.includes(searchTerm) ||
-        description.includes(searchTerm)
-      );
+      return partNumber.includes(searchTerm) || partName.includes(searchTerm) || manufacturerName.includes(searchTerm) || description.includes(searchTerm);
     });
   }, [partDefinitions, searchValue]);
 
@@ -924,8 +848,8 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
           <StyledDataGrid
             rows={filteredPartDefinitions}
             columns={columns}
-            className="editableDrawerTables"
-            density="standard"
+            className='editableDrawerTables'
+            density='standard'
             sx={dataGridStylesListView}
             pagination={showPagination}
             loading={isLoading}
@@ -947,8 +871,8 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                   <CustomNoResultOverlay />
                 ) : (
                   <CustomNoRowsOverlay
-                    text="No part definitions created yet"
-                    description="Use the + Add button to create the first part definition for this asset type"
+                    text='No part definitions created yet'
+                    description='Use the + Add button to create the first part definition for this asset type'
                   />
                 ),
               noResultsOverlay: CustomNoResultOverlay,
@@ -975,7 +899,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                 onTrashButtonClick: async () => {
                   if (mainGridSelectedRows.length === 1) {
                     const selectedId = mainGridSelectedRows[0] as string;
-                    const partDef = partDefinitions.find((pd) => pd.id === selectedId);
+                    const partDef = partDefinitions.find(pd => pd.id === selectedId);
                     if (partDef) {
                       setSelectedPartDefinition(partDef);
                       handleDeleteClick(false);
@@ -1005,10 +929,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               },
               columnsPanel: {
                 sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    {
-                      display: 'none',
-                    },
+                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                    display: 'none',
+                  },
                 },
               },
             }}
@@ -1018,11 +941,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
             disableAggregation
             disableRowGrouping
             disableVirtualization
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            onRowSelectionModelChange={newRowSelectionModel => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
               }
             }}
@@ -1031,7 +952,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
       </Card>
 
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={Boolean(anchorProjectBtn)}
         onClose={() => {
@@ -1070,7 +991,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                 createDrawerClose();
                 setSelectedPartDefinition(null);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -1083,26 +1004,19 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                   handleCreatePartDefinition();
                 }
               }}
-              color="primary"
-              variant="contained"
+              color='primary'
+              variant='contained'
               disabled={isCreateButtonDisabled || isCreatingPartDefinition}
             >
-              {isCreatingPartDefinition
-                ? 'Creating...'
-                : selectedPartDefinition
-                  ? 'Update'
-                  : 'Create'}
+              {isCreatingPartDefinition ? 'Creating...' : selectedPartDefinition ? 'Update' : 'Create'}
             </Button>
           </>
         }
         content={
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 120px)' }}>
-            <Stack
-              mt={1}
-              pr={1}
-            >
+            <Stack mt={1} pr={1}>
               <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
+                className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
                   minWidth: 700,
                   '& .MuiTableCell-body:first-child': {
@@ -1114,11 +1028,11 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                 <TableBody>
                   <TableRow>
                     <TableCell>
-                      Part # <sup className="required-asterisk">*</sup>
+                      Part # <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <TextField
-                        placeholder="Part Number"
+                        placeholder='Part Number'
                         fullWidth
                         value={partNumber}
                         onChange={handlePartNumberChange}
@@ -1152,11 +1066,11 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Part Name <sup className="required-asterisk">*</sup>
+                      Part Name <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <TextField
-                        placeholder="Part Name"
+                        placeholder='Part Name'
                         fullWidth
                         value={partName}
                         onChange={handlePartNameChange}
@@ -1192,39 +1106,41 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                     </TableCell>
                   </TableRow>
                   <TableRow>
+                    <TableCell>Manufacturer</TableCell>
                     <TableCell>
-                      Manufacturer
-                    </TableCell>
-                    <TableCell>
+                      <ManufacturerSelector
+                        value={manufacturerValue}
+                        onChange={name => setManufacturerValue(name)}
+                        onManufacturerCreated={manufacturer => {
+                          // Refresh manufacturers list to ensure consistency
+                          fetchManufacturers();
+                        }}
+                        disabled={!isManufacturerEnabled}
+                        placeholder='Manufacturer'
+                        drawerWidth='50vw'
+                        sx={{ flexGrow: 1 }}
+                      />
+                      {/* Old manufacturer management code - kept for reference */}
                       <Stack
-                        direction="row"
+                        direction='row'
                         spacing={2}
-                        alignItems="center"
+                        alignItems='center'
                         sx={{
                           width: '100%',
+                          display: 'none', // Hide old code but keep it
                         }}
                       >
                         <Autocomplete
-                          options={manufacturers.map((type) => type.manufacturerName)}
-                          className="no-label-autocomplete-field"
+                          options={manufacturers.map(type => type.manufacturerName)}
+                          className='no-label-autocomplete-field'
                           value={manufacturerValue}
                           onChange={handleManufacturerChange}
                           disabled={!isManufacturerEnabled}
                           sx={{ flexGrow: 1 }}
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              placeholder="Manufacturer"
-                              sx={{ flexGrow: 1 }}
-                            />
-                          )}
+                          renderInput={params => <TextField {...params} placeholder='Manufacturer' sx={{ flexGrow: 1 }} />}
                         />
 
-                        <Link
-                          color="primary"
-                          sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }}
-                          onClick={manufacturerDrawerOpen}
-                        >
+                        <Link color='primary' sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} onClick={manufacturerDrawerOpen}>
                           <FontAwesomeIcon icon={faCirclePlus} />
                         </Link>
                       </Stack>
@@ -1235,8 +1151,8 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                     <TableCell>
                       <TextField
                         fullWidth
-                        placeholder="Description"
-                        className="no-label-textarea-field"
+                        placeholder='Description'
+                        className='no-label-textarea-field'
                         value={description}
                         onChange={handleDescriptionChange}
                         inputProps={{
@@ -1273,79 +1189,46 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         title={'Manufacturer'}
         subTitle={'Add Manufacturer'}
         contentPadding={0}
-        drawerWidth="50vw"
+        drawerWidth='50vw'
         actionButton={
           <>
-            <Button
-              onClick={manufacturerDrawerClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={handleAddManufacturer}
-              variant="contained"
-              disabled={isAddButtonDisabled || isCreatingManufacturer}
-            >
+            <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled || isCreatingManufacturer}>
               {isCreatingManufacturer ? 'Adding...' : 'Add'}
             </Button>
           </>
         }
         content={
-          <Stack
-            spacing={2}
-            sx={{ p: 5 }}
-          >
+          <Stack spacing={2} sx={{ p: 5 }}>
             <TextField
-              label="Name"
+              label='Name'
               required
               fullWidth
               value={newManufacturerName}
-              onChange={handleManufacturerNameChange}
-              error={touchedFields.manufacturerName && !!fieldErrors.manufacturerName}
-              helperText={touchedFields.manufacturerName && fieldErrors.manufacturerName}
-              inputProps={{
-                maxLength: 100,
+              onChange={e => {
+                setNewManufacturerName(e.target.value);
+                setTouchedFields({ ...touchedFields, name: true });
               }}
             />
-            <TextField
-              label="Identity #"
-              fullWidth
-              value={identifierNo}
-              onChange={handleIdentifierNoChange}
-              error={touchedFields.manufacturerIdentifierNo && !!fieldErrors.manufacturerIdentifierNo}
-              helperText={touchedFields.manufacturerIdentifierNo && fieldErrors.manufacturerIdentifierNo}
-              inputProps={{
-                maxLength: 50,
-              }}
-            />
+            <TextField label='Identity #' fullWidth value={identifierNo} onChange={e => setIdentifierNo(e.target.value)} />
             <MuiPhoneNumber
               defaultCountry={'us'}
               value={phoneNumber}
               onChange={handleOnChange}
               disableAreaCodes={true}
-              dropdownClass="phone-dropdown"
-              label="Phone Number"
-              variant="filled"
+              dropdownClass='phone-dropdown'
+              label='Phone Number'
+              variant='filled'
               fullWidth
               required
               error={touchedFields.manufacturerPhone && !!fieldErrors.manufacturerPhone}
               helperText={touchedFields.manufacturerPhone && fieldErrors.manufacturerPhone}
             />
+            <TextField label='Email' fullWidth value={email} onChange={e => setEmail(e.target.value)} />
             <TextField
-              label="Email"
-              fullWidth
-              value={email}
-              onChange={handleEmailChange}
-              error={touchedFields.manufacturerEmail && !!fieldErrors.manufacturerEmail}
-              helperText={touchedFields.manufacturerEmail && fieldErrors.manufacturerEmail}
-              inputProps={{
-                maxLength: 254,
-              }}
-            />
-            <TextField
-              label="Address"
+              label='Address'
               value={address}
               onChange={handleAddressChange}
               multiline
@@ -1364,14 +1247,14 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         isOpen={isDeleteDialogOpen}
         onClose={handleDeleteCancel}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={partsToDelete.length > 0 ? 'Delete Part Definitions' : 'Delete Part Definition'}
         content={
           partsToDelete.length > 0
             ? `Are you sure you want to delete these ${partsToDelete.length} part definition(s)?`
             : 'Are you sure you want to delete this part definition?'
         }
-        button1Text="Cancel"
+        button1Text='Cancel'
         button2Text={isDeletingPartDefinition ? 'Deleting...' : 'Delete'}
         button1Disabled={isDeletingPartDefinition}
         button2Disabled={isDeletingPartDefinition}

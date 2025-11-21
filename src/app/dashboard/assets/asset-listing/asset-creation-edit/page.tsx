@@ -1,5 +1,5 @@
 'use client';
-
+import { env } from '@/lib/utils/environment';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Button,
@@ -15,17 +15,14 @@ import {
   List,
   ListItem,
   SvgIcon,
-  Link,
   useTheme,
-  Container,
   Typography,
   CircularProgress,
-  Snackbar,
-  Alert,
   LinearProgress,
+  Skeleton,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFileImage, faCirclePlus } from '@fortawesome/pro-light-svg-icons';
+import { faFileImage } from '@fortawesome/pro-light-svg-icons';
 import { faCircleCheck, faTriangleExclamation } from '@fortawesome/pro-solid-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -33,19 +30,32 @@ import XIcon from '@untitled-ui/icons-react/build/esm/X';
 import { FileIcon } from 'src/components/file-icon';
 import { FileDropzone } from 'src/components/file-dropzone';
 import { Scrollbar } from '@/components/scrollbar';
-import { locationsApi } from '@/app/api/locations/index';
-import { LocationDetailResponse } from '@/types/location-types';
-import { assetTypesApi } from '@/app/api/assets/asset-types/index';
+import { locationsApi } from '@/app/api/locations';
+import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType } from '@/types/asset-types';
-import { assetsCreationAPI } from '@/app/api/assets/creation-editing/index';
-import { AssetTypeFormConfiguration, ConfiguredField, CreateAssetRequest, FieldResponse, AssetDefaultQuestionsType } from '@/types/assets';
+import { assetsCreationAPI } from '@/app/api/assets/creation-editing';
+import {
+  AssetTypeFormConfiguration,
+  ConfiguredField,
+  CreateAssetRequest,
+  FieldResponse,
+  AssetDefaultQuestionsType,
+  UpdateAssetRequest,
+  DetailedFieldResponse,
+} from '@/types/assets';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import { partDefinitionsApi } from '@/app/api/assets/asset-types/part-definitions/index';
+import { partDefinitionsApi } from '@/app/api/assets/asset-types/part-definitions';
 import { PartDefinition } from '@/types/part-definitions';
 import { storageApi } from '@/app/api/storage';
 import { UploadFileResponse } from '@/types/storage';
 import { MediaFile } from '@/types/assets';
-import { set } from 'nprogress';
+import { useUI } from '@/lib/hooks/use-ui';
+import { useAssetFormValidation } from '@/lib/hooks/use-asset-form-validation';
+import { ManufacturerAutocomplete } from '@/custom-components/manufacturer-management/ManufacturerAutocomplete';
+import { ManufacturerDrawer } from '@/custom-components/manufacturer-management/ManufacturerDrawer';
+import type { Manufacturer } from '@/types/manufacturer-management';
+import { Link } from '@mui/material';
+import { faCirclePlus } from '@fortawesome/pro-light-svg-icons';
 
 // Types
 interface FileWithPath extends File {
@@ -60,7 +70,7 @@ interface LocationOption {
 
 // Mock data
 
-const Manufacturer = [
+const ManufacturerMockData = [
   { id: 0, name: 'Nokia' },
   { id: 1, name: 'Ericsson' },
   { id: 2, name: 'Perkins' },
@@ -73,10 +83,13 @@ interface CreationEditPageProps {
   isDrawerOpen?: boolean;
   onDrawerClose?: () => void;
   assetId?: string;
+  onAssetCreated?: (assetId: string) => void;
+  onAssetUpdated?: (assetId: string) => void;
 }
 
-const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEditPageProps = {}) => {
+const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated, onAssetUpdated }: CreationEditPageProps = {}) => {
   const theme = useTheme();
+  const { showSnackbar } = useUI();
 
   // Drawer state - use prop if provided, otherwise use internal state
   const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
@@ -104,7 +117,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   const [description, setDescription] = useState('');
   const [assetLabel, setAssetLabel] = useState<string | null>(null);
   const [domainNameSelected, setDomainNameSelected] = useState<string | null>(null);
-  const [manufacturerList, setManufacturerList] = useState(Manufacturer);
+  const [manufacturerList, setManufacturerList] = useState(ManufacturerMockData);
 
   // Part definitions state
   const [partDefinitions, setPartDefinitions] = useState<PartDefinition[]>([]);
@@ -126,13 +139,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
 
-  // Snackbar state for error handling
-  const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
-  const [snackbarMessage, setSnackbarMessage] = useState<string>('');
-  const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'error' | 'warning' | 'info'>('error');
-
   // Manufacturer drawer states
   const [manufacturerDrawer, setManufacturerDrawer] = useState(false);
+  const [manufacturerDrawerFieldId, setManufacturerDrawerFieldId] = useState<string | null>(null);
   const [newManufacturerName, setNewManufacturerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [touchedFields, setTouchedFields] = useState({
@@ -144,6 +153,15 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   const partNamefileInputRef = useRef<HTMLInputElement | null>(null);
   const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Form validation hook
+  const { isDirty, isValid } = useAssetFormValidation({
+    assetDefinedQuestion,
+    selectedLocation,
+    selectedCategory,
+    formConfiguration,
+    assetId,
+  });
 
   // Fetch asset types on component mount
   useEffect(() => {
@@ -247,55 +265,154 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
             // Fetch part definitions for the asset type
             await fetchPartDefinitions(assetData.assetTypeId);
-          }
 
-          // Use fieldResponses directly from API - no need to fetch form configuration or map
-          const questionForm = new CreateAssetRequest();
-          questionForm.assetTypeId = assetData.assetTypeId;
-          questionForm.locationId = assetData.locationId || null;
-          questionForm.fieldResponses = assetData.fieldResponses as FieldResponse[];
-          setAssetDefinedQuestion(questionForm);
+            debugger;
+            // Fetch form configuration to get configuredFields with initialOptions
+            const config = await assetsCreationAPI.getAssetTypeFormConfiguration(assetData.assetTypeId);
+            setFormConfiguration(config);
+            console.log('📋 Form configuration loaded:', config);
 
-          // Populate individual form field values based on field responses
-          assetData.fieldResponses.forEach((fieldResponse: any) => {
-            if (fieldResponse.fieldName === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
-              setPartSelected(fieldResponse.value);
-              setFormFieldValues(prev => ({ ...prev, part_number: fieldResponse.value }));
-            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.part_name || fieldResponse.fieldName === 'part_name') {
-              setPartNameSelected(fieldResponse.value);
-              setFormFieldValues(prev => ({ ...prev, part_name: fieldResponse.value }));
-            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.serialized || fieldResponse.fieldName === 'serialized') {
-              setSerializedValue(fieldResponse.value);
-            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.manufacturer || fieldResponse.fieldName === 'manufacturer') {
-              setManufacturerValue(fieldResponse.value || '');
-            } else if (fieldResponse.fieldName === AssetDefaultQuestionsType.description || fieldResponse.fieldName === 'description') {
-              setDescription(fieldResponse.value || '');
-            } else if (fieldResponse.fieldName === 'domain') {
-              setDomainNameSelected(fieldResponse.value);
-            } else if (fieldResponse.fieldName === 'asset_label') {
-              setAssetLabel(fieldResponse.value);
+            // Create form structure from configuredFields (like populateDataForm does)
+            const questionForm = new CreateAssetRequest();
+            questionForm.assetTypeId = assetData.assetTypeId;
+            questionForm.locationId = assetData.locationId || null;
+            questionForm.fieldResponses = mapperConfigurationFields(config.configuredFields);
+            debugger;
+
+            // Now merge values from assetData.fieldResponses into the form structure
+            // Match by comparing fieldTemplateId from assetData with fieldTemplateId (which is mapped from id) in configuredFields
+            if (questionForm.fieldResponses && assetData.fieldResponses) {
+              questionForm.fieldResponses = questionForm.fieldResponses.map(field => {
+                // Find matching field response from assetData by comparing fieldTemplateId
+                const matchingAssetField = assetData.fieldResponses.find((assetField: any) => assetField.fieldTemplateId === field.fieldTemplateId);
+
+                if (matchingAssetField) {
+                  // Extract value - for dropdowns, use dropdownSelections[0].value if value is null
+                  let fieldValue = matchingAssetField.value;
+                  if (fieldValue === null || fieldValue === undefined) {
+                    if (matchingAssetField.dropdownSelections && matchingAssetField.dropdownSelections.length > 0) {
+                      fieldValue = matchingAssetField.dropdownSelections[0].value;
+                    }
+                  }
+
+                  if (matchingAssetField && matchingAssetField.mediaFiles) {
+                    matchingAssetField.mediaFiles.forEach(x => (x.fileUrl = env.api().baseUrl + x.fileUrl));
+                  }
+
+                  // Return updated field with value, mediaFiles, and dropdownSelections from assetData
+                  return {
+                    ...field,
+                    value: fieldValue,
+                    defaultFieldId: matchingAssetField.defaultFieldId,
+                    mediaFiles: matchingAssetField.mediaFiles || [],
+                    dropdownSelections: matchingAssetField.dropdownSelections || [],
+                  };
+                }
+
+                return field;
+              });
             }
-            // Store other field values in formFieldValues
-            setFormFieldValues(prev => ({
-              ...prev,
-              [fieldResponse.fieldName]: fieldResponse.value,
-            }));
-          });
+
+            // Set the merged form data
+            setAssetDefinedQuestion(questionForm);
+
+            // Populate individual form field values based on field responses (for UI state)
+            assetData.fieldResponses.forEach((fieldResponse: DetailedFieldResponse) => {
+              // Extract value - for dropdowns, use dropdownSelections[0].value if value is null
+              let fieldValue = fieldResponse.value;
+              if (fieldValue === null || fieldValue === undefined) {
+                if (fieldResponse.dropdownSelections && fieldResponse.dropdownSelections.length > 0) {
+                  fieldValue = fieldResponse.dropdownSelections[0].value;
+                }
+              }
+
+              if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
+                setPartSelected(fieldValue);
+                setFormFieldValues(prev => ({ ...prev, part_number: fieldValue }));
+                // Convert mediaFiles to File objects for Part Number field, filtering out deleted files
+                if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
+                  const partNumberFilesFromAPI = fieldResponse.mediaFiles
+                    .filter((mf: MediaFile) => !mf.isDeleted) // Filter out deleted files
+                    .map((mf: MediaFile) => {
+                      const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
+                      Object.defineProperty(file, 'path', { value: mf.fileName });
+                      Object.defineProperty(file, 'existingUrl', { value: mf.fileUrl || mf.objectPath || '' });
+                      if (mf.fileSizeBytes || mf.fileSize) {
+                        Object.defineProperty(file, 'size', { value: mf.fileSizeBytes || mf.fileSize || 0 });
+                      }
+                      return file;
+                    });
+                  setPartNumberFiles(partNumberFilesFromAPI);
+                }
+              } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_name || fieldResponse.fieldName === 'part_name') {
+                setPartNameSelected(fieldValue);
+                setFormFieldValues(prev => ({ ...prev, part_name: fieldValue }));
+                // Convert mediaFiles to File objects for Part Name field, filtering out deleted files
+                if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
+                  const partNameFilesFromAPI = fieldResponse.mediaFiles
+                    .filter((mf: MediaFile) => !mf.isDeleted) // Filter out deleted files
+                    .map((mf: MediaFile) => {
+                      const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
+                      Object.defineProperty(file, 'path', { value: mf.fileName });
+                      Object.defineProperty(file, 'existingUrl', { value: mf.fileUrl || mf.objectPath || '' });
+                      if (mf.fileSizeBytes || mf.fileSize) {
+                        Object.defineProperty(file, 'size', { value: mf.fileSizeBytes || mf.fileSize || 0 });
+                      }
+                      return file;
+                    });
+                  setPartNameFiles(partNameFilesFromAPI);
+                }
+              } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.serialized || fieldResponse.fieldName === 'serialized') {
+                // For serialized, use the label from dropdownSelections if available
+                const serializedLabel = fieldResponse.dropdownSelections?.[0]?.label || fieldValue;
+                setSerializedValue(serializedLabel);
+              } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.serial_number || fieldResponse.fieldName === 'serial_number') {
+                // Convert mediaFiles to File objects for Serial Number field, filtering out deleted files
+                if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
+                  const serialNumberFilesFromAPI = fieldResponse.mediaFiles
+                    .filter((mf: MediaFile) => !mf.isDeleted) // Filter out deleted files
+                    .map((mf: MediaFile) => {
+                      const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
+                      Object.defineProperty(file, 'path', { value: mf.fileName });
+                      Object.defineProperty(file, 'existingUrl', { value: mf.fileUrl || mf.objectPath || '' });
+                      if (mf.fileSizeBytes || mf.fileSize) {
+                        Object.defineProperty(file, 'size', { value: mf.fileSizeBytes || mf.fileSize || 0 });
+                      }
+                      return file;
+                    });
+                  setSerialNumberFiles(serialNumberFilesFromAPI);
+                }
+              } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.manufacturer || fieldResponse.fieldName === 'manufacturer') {
+                // For manufacturer, use the label from dropdownSelections if available
+                const manufacturerLabel = fieldResponse.dropdownSelections?.[0]?.label || fieldValue || '';
+                setManufacturerValue(manufacturerLabel);
+              } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.description || fieldResponse.fieldName === 'description') {
+                setDescription(fieldValue || '');
+              } else if (fieldResponse.fieldName === 'domain') {
+                setDomainNameSelected(fieldValue);
+              } else if (fieldResponse.fieldName === 'asset_label') {
+                setAssetLabel(fieldValue);
+              }
+              // Store other field values in formFieldValues
+              setFormFieldValues(prev => ({
+                ...prev,
+                [fieldResponse.fieldName]: fieldValue,
+              }));
+            });
+          }
 
           console.log('✅ Asset data populated in form');
         } catch (error) {
           console.error('Error fetching asset data:', error);
-          setSnackbarMessage('Failed to load asset data for editing');
-          setSnackbarSeverity('error');
-          setSnackbarOpen(true);
+          showSnackbar('error', 'Failed to load asset data for editing');
         } finally {
           setFormConfigLoading(false);
         }
       }
     };
 
-    fetchAssetData();
-  }, [assetId, drawerOpen]);
+    fetchAssetData().then(r => console.log(r));
+  }, [assetId, drawerOpen, fetchPartDefinitions]);
 
   /**
    *
@@ -311,6 +428,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       displayName: field.displayName,
       fieldAlias: field.fieldAlias,
       dataTypeId: field.dataTypeId,
+      defaultFieldId: field.defaultFieldId,
       dataTypeName: field.dataTypeName,
       fieldTemplateId: field.id, // Map id to fieldTemplateId (required)
       value: null, // Initialize empty, will be populated by user input
@@ -329,7 +447,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     console.log('📋 configuredFields:', configuredFields);
     console.log('📋 configuredFields length:', configuredFields?.length);
 
-    var questionForm = new CreateAssetRequest();
+    let questionForm = new CreateAssetRequest();
     questionForm.assetTypeId = selectedCategory;
     questionForm.locationId = selectedLocation?.id || null;
     //questionForm.fieldResponses=configuredFields;
@@ -343,24 +461,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   }
 
   // Computed values
-  const isManufacturerEnabled = partSelected && partNameSelected;
-  const isAutoGenerated = serializedValue === 'Auto-generate';
-  const isNo = serializedValue === 'No';
-  const maxLength = 500;
   const isAddButtonDisabled = !newManufacturerName.trim() || !phoneNumber.trim();
 
   // Validation for create button
 
   // Handlers
-  const handleOpenDrawer = () => {
-    if (onDrawerClose) {
-      // If controlled from outside, we can't open it directly
-      // This function might not be needed when controlled
-    } else {
-      setInternalDrawerOpen(true);
-    }
-  };
-
   const handleCloseDrawer = () => {
     if (onDrawerClose) {
       onDrawerClose();
@@ -419,26 +524,113 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     setAssetLabel(null);
   };
 
-  const handlePartChange = (event: React.SyntheticEvent, newValue: PartDefinition | null) => {
-    setPartSelected(newValue?.partNumber || null);
-    setFormFieldValues(prev => ({ ...prev, part_number: newValue?.partNumber || null }));
+  // Helper function to check if Part Number and Part Name match a part definition and set description & manufacturer
+  const updateDescriptionFromPartDefinition = useCallback(
+    (partNumber: string | null, partName: string | null) => {
+      if (partNumber && partName) {
+        // Find matching part definition where both partNumber and partName match
+        const matchingPart = partDefinitions.find(pd => pd.partNumber === partNumber && pd.partName === partName);
 
-    // Update the field value in assetDefinedQuestion
-    if (newValue) {
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.fieldTemplateId === AssetDefaultQuestionsType.part_number ? { ...field, value: newValue.partNumber } : field
-        );
-        return { ...prev, fieldResponses: updatedFieldResponses };
-      });
+        if (matchingPart) {
+          setAssetDefinedQuestion(prev => {
+            const updatedFieldResponses = prev.fieldResponses?.map(field => {
+              // Update description field
+              if (field.defaultFieldId === AssetDefaultQuestionsType.description && matchingPart.description) {
+                return { ...field, value: matchingPart.description };
+              }
+              // Update manufacturer field
+              if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer && matchingPart.manufacturerId && matchingPart.manufacturerName) {
+                return {
+                  ...field,
+                  value: matchingPart.manufacturerId.toString(),
+                  dropdownSelections: [
+                    {
+                      value: matchingPart.manufacturerId.toString(),
+                      label: matchingPart.manufacturerName,
+                    },
+                  ],
+                };
+              }
+              return field;
+            });
+            return { ...prev, fieldResponses: updatedFieldResponses };
+          });
 
-      // Filter part definitions to find matching part numbers and set as part name options
+          // Update description state if available
+          if (matchingPart.description) {
+            setDescription(matchingPart.description);
+            setFormFieldValues(prev => ({ ...prev, description: matchingPart.description }));
+            console.log('📝 Description updated from part definition:', matchingPart.description);
+          }
+
+          // Update manufacturer state if available
+          if (matchingPart.manufacturerId && matchingPart.manufacturerName) {
+            setManufacturerValue(matchingPart.manufacturerName);
+            setFormFieldValues(prev => ({ ...prev, manufacturer: matchingPart.manufacturerId?.toString() }));
+            console.log('🏭 Manufacturer updated from part definition:', matchingPart.manufacturerName);
+          }
+        }
+      }
+    },
+    [partDefinitions]
+  );
+
+  const handlePartChange = (event: React.SyntheticEvent, newValue: PartDefinition | string | null) => {
+    // Handle both PartDefinition object and string (when user types custom value with freeSolo)
+    const partNumberValue = typeof newValue === 'string' ? newValue : newValue?.partNumber || null;
+
+    setPartSelected(partNumberValue);
+    setFormFieldValues(prev => ({ ...prev, part_number: partNumberValue }));
+
+    // Clear Part Name field when Part Number changes (for both option selected and freeSolo text)
+    setPartNameSelected(null);
+    setFormFieldValues(prev => ({ ...prev, part_name: null }));
+
+    // Always clear Part Name field value in assetDefinedQuestion when Part Number changes
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field =>
+        field.defaultFieldId === AssetDefaultQuestionsType.part_number
+          ? { ...field, value: partNumberValue || '' } // Use empty string instead of null for freeSolo values
+          : field.defaultFieldId === AssetDefaultQuestionsType.part_name
+            ? { ...field, value: null }
+            : field
+      );
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+
+    // Filter part definitions to find matching part numbers and set as part name options
+    // Only filter if newValue is a PartDefinition object, not a string
+    if (partNumberValue && typeof newValue === 'object' && newValue !== null) {
       const matchingParts = partDefinitions.filter(pd => pd.partNumber === newValue.partNumber);
       setFilteredPartNameOptions(matchingParts);
       console.log('🔍 Filtered part name options based on part number:', matchingParts);
     } else {
-      // If no part number selected, clear the filtered options
+      // If it's a custom string value or no value, clear filtered options
       setFilteredPartNameOptions([]);
+    }
+
+    // Note: Don't check for description here since Part Name is cleared when Part Number changes
+  };
+
+  // Handle input change for freeSolo to capture custom typed values
+  const handlePartInputChange = (event: React.SyntheticEvent, newInputValue: string) => {
+    // Only update if it's a custom typed value (not matching any option)
+    const matchingPart = partDefinitions.find(pd => pd.partNumber === newInputValue);
+    if (!matchingPart && newInputValue) {
+      // This is a custom value, update it immediately
+      setPartSelected(newInputValue);
+      setFormFieldValues(prev => ({ ...prev, part_number: newInputValue }));
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field =>
+          field.defaultFieldId === AssetDefaultQuestionsType.part_number
+            ? {
+                ...field,
+                value: newInputValue,
+              }
+            : field
+        );
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
     }
   };
 
@@ -449,11 +641,36 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     setPartNameSelected(partNameValue);
     setFormFieldValues(prev => ({ ...prev, part_name: partNameValue }));
 
-    // Update the field value in assetDefinedQuestion
-    if (partNameValue) {
+    // Update the field value in assetDefinedQuestion (always update, even if null/empty)
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field =>
+        field.defaultFieldId === AssetDefaultQuestionsType.part_name
+          ? { ...field, value: partNameValue || '' } // Use empty string instead of null for freeSolo values
+          : field
+      );
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
+
+    // Check if both Part Number and Part Name are set and update description
+    updateDescriptionFromPartDefinition(partSelected, partNameValue);
+  };
+
+  // Handle input change for freeSolo to capture custom typed values for Part Name
+  const handlePartNameInputChange = (event: React.SyntheticEvent, newInputValue: string) => {
+    // Only update if it's a custom typed value (not matching any option)
+    const matchingPart = filteredPartNameOptions.find(pd => pd.partName === newInputValue);
+    if (!matchingPart && newInputValue) {
+      // This is a custom value, update it immediately
+      setPartNameSelected(newInputValue);
+      setFormFieldValues(prev => ({ ...prev, part_name: newInputValue }));
       setAssetDefinedQuestion(prev => {
         const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.fieldTemplateId === AssetDefaultQuestionsType.part_name ? { ...field, value: partNameValue } : field
+          field.defaultFieldId === AssetDefaultQuestionsType.part_name
+            ? {
+                ...field,
+                value: newInputValue,
+              }
+            : field
         );
         return { ...prev, fieldResponses: updatedFieldResponses };
       });
@@ -508,7 +725,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       // Update the field's mediaFiles in assetDefinedQuestion
       setAssetDefinedQuestion(prev => {
         const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.fieldTemplateId === AssetDefaultQuestionsType.part_name
+          field.defaultFieldId === AssetDefaultQuestionsType.part_name
             ? {
                 ...field,
                 mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
@@ -574,7 +791,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       // Update the field's mediaFiles in assetDefinedQuestion
       setAssetDefinedQuestion(prev => {
         const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.fieldTemplateId === AssetDefaultQuestionsType.part_number
+          field.defaultFieldId === AssetDefaultQuestionsType.part_number
             ? {
                 ...field,
                 mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
@@ -640,7 +857,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       // Update the field's mediaFiles in assetDefinedQuestion
       setAssetDefinedQuestion(prev => {
         const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.fieldTemplateId === AssetDefaultQuestionsType.serial_number
+          field.defaultFieldId === AssetDefaultQuestionsType.serial_number
             ? {
                 ...field,
                 mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
@@ -660,26 +877,86 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   }, []);
 
   const handlePartNumberFileRemove = useCallback((file: FileWithPath): void => {
+    // Update local state
     setPartNumberFiles(prevFiles => {
       const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
       setFormFieldValues(prev => ({ ...prev, part_number_files: newFiles }));
       return newFiles;
     });
+    // Mark file as deleted in assetDefinedQuestion
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+          const updatedMediaFiles =
+            field.mediaFiles?.map(f =>
+              f.fileName === file.name
+                ? {
+                    ...f,
+                    isDeleted: true,
+                  }
+                : f
+            ) || [];
+          return { ...field, mediaFiles: updatedMediaFiles };
+        }
+        return field;
+      });
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
   }, []);
 
   const handlePartNameFileRemove = useCallback((file: FileWithPath): void => {
+    // Update local state
     setPartNameFiles(prevFiles => {
       const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
       setFormFieldValues(prev => ({ ...prev, part_name_files: newFiles }));
       return newFiles;
     });
+    // Mark file as deleted in assetDefinedQuestion
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+          const updatedMediaFiles =
+            field.mediaFiles?.map(f =>
+              f.fileName === file.name
+                ? {
+                    ...f,
+                    isDeleted: true,
+                  }
+                : f
+            ) || [];
+          return { ...field, mediaFiles: updatedMediaFiles };
+        }
+        return field;
+      });
+      return { ...prev, fieldResponses: updatedFieldResponses };
+    });
   }, []);
 
   const handleSerialNumberFileRemove = useCallback((file: FileWithPath): void => {
+    // Update local state
     setSerialNumberFiles(prevFiles => {
       const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
       setFormFieldValues(prev => ({ ...prev, serial_number_files: newFiles }));
       return newFiles;
+    });
+    // Mark file as deleted in assetDefinedQuestion
+    setAssetDefinedQuestion(prev => {
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.dataTypeId === AssetDefaultQuestionsType.serial_number) {
+          const updatedMediaFiles =
+            field.mediaFiles?.map(f =>
+              f.fileName === file.name
+                ? {
+                    ...f,
+                    isDeleted: true,
+                  }
+                : f
+            ) || [];
+          return { ...field, mediaFiles: updatedMediaFiles };
+        }
+        return field;
+      });
+      return { ...prev, fieldResponses: updatedFieldResponses };
     });
   }, []);
 
@@ -696,13 +973,70 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   };
 
   // Manufacturer drawer handlers
-  const manufacturerDrawerOpen = () => {
-    setManufacturerDrawer(true);
-  };
+  // const manufacturerDrawerOpen = () => {
+  //   setManufacturerDrawer(true);
+  // };
 
   const manufacturerDrawerClose = () => {
     setManufacturerDrawer(false);
+    setManufacturerDrawerFieldId(null);
   };
+
+  // Handler for when a manufacturer is created from the drawer
+  const handleManufacturerCreated = useCallback(
+    (manufacturer: Manufacturer) => {
+      if (!manufacturerDrawerFieldId || !assetDefinedQuestion.fieldResponses) {
+        manufacturerDrawerClose();
+        return;
+      }
+
+      // Optimized: Find field index in single pass - O(n)
+      const fieldIndex = assetDefinedQuestion.fieldResponses.findIndex(f => f.fieldTemplateId === manufacturerDrawerFieldId);
+
+      if (fieldIndex === -1) {
+        manufacturerDrawerClose();
+        return;
+      }
+
+      const manufacturerField = assetDefinedQuestion.fieldResponses[fieldIndex];
+
+      // Optimized: Find matching option - O(m) where m is options count
+      const matchingOption = manufacturerField.initialOptions?.find(opt => opt.label === manufacturer.manufacturerName);
+
+      if (matchingOption) {
+        // Update the field with the selected option
+        handleFieldDropdownChange(manufacturerDrawerFieldId, matchingOption);
+      } else {
+        // Optimized: Update only the specific field using index instead of mapping all fields - O(1) update
+        const newOption = {
+          value: manufacturer.id.toString(),
+          label: manufacturer.manufacturerName,
+        };
+
+        setAssetDefinedQuestion(prev => {
+          if (!prev.fieldResponses) return prev;
+
+          // Create new array with updated field at specific index
+          const updatedFieldResponses = [...prev.fieldResponses];
+          updatedFieldResponses[fieldIndex] = {
+            ...manufacturerField,
+            value: manufacturer.id.toString(),
+            dropdownSelections: [newOption],
+            initialOptions: [...(manufacturerField.initialOptions || []), newOption],
+          };
+
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
+      }
+
+      // Update local state
+      setManufacturerValue(manufacturer.manufacturerName);
+      manufacturerDrawerClose();
+    },
+    // Note: handleFieldDropdownChange and manufacturerDrawerClose are stable (use setState only)
+    // so they don't need to be in dependencies
+    [manufacturerDrawerFieldId, assetDefinedQuestion.fieldResponses]
+  );
 
   const handleAddManufacturer = () => {
     if (newManufacturerName.trim() && phoneNumber.trim()) {
@@ -737,6 +1071,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     setPartNameFiles([]);
     setPartNumberFiles([]);
     setSerialNumberFiles([]);
+    setFormFieldValues({});
+    setAssetDefinedQuestion({});
     setFormFieldValues({});
   };
 
@@ -791,6 +1127,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
       // Show success dialog
       setSuccessDialogOpen(true);
+
+      // Call parent callback if provided
+      if (onAssetCreated && response?.assetId) {
+        onAssetCreated(response.assetId);
+      }
     } catch (error: any) {
       console.error('❌ Error creating asset:', error);
 
@@ -798,15 +1139,60 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       const errorMessage = error?.response?.data?.message || error?.message || 'Failed to create asset. Please try again.';
 
       // Show error snackbar
-      setSnackbarMessage(errorMessage);
-      setSnackbarSeverity('error');
-      setSnackbarOpen(true);
+      showSnackbar('error', errorMessage);
     }
   };
 
-  // Snackbar close handler
-  const handleSnackbarClose = () => {
-    setSnackbarOpen(false);
+  // Build UpdateAssetRequest from form configuration and user inputs
+  const buildUpdateAssetRequest = (): UpdateAssetRequest => {
+    const request: UpdateAssetRequest = {
+      fieldResponses: assetDefinedQuestion.fieldResponses || [],
+      assetTypeId: assetDefinedQuestion.assetTypeId || selectedAssetTypeId || undefined,
+      locationId: assetDefinedQuestion.locationId || selectedLocation?.id || null,
+    };
+
+    return request;
+  };
+
+  const handleUpdate = async () => {
+    if (!assetId) {
+      console.error('❌ Asset ID is required for update');
+      showSnackbar('error', 'Asset ID is missing. Cannot update asset.');
+      return;
+    }
+
+    try {
+      const request = buildUpdateAssetRequest();
+
+      console.log('📤 Updating asset with request:', request);
+      console.log('🆔 Asset ID:', assetId);
+
+      const response = await assetsCreationAPI.updateAsset(assetId, request);
+
+      console.log('✅ Asset updated successfully:', response);
+
+      // Show success snackbar
+      showSnackbar('success', 'Asset updated successfully');
+
+      // Call parent callback if provided
+      if (onAssetUpdated) {
+        onAssetUpdated(assetId);
+      }
+
+      // Reset the form and close drawer after a short delay to show the success message
+      setTimeout(() => {
+        resetTheForm();
+        handleCloseDrawer();
+      }, 1500);
+    } catch (error: any) {
+      console.error('❌ Error updating asset:', error);
+
+      // Extract error message
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to update asset. Please try again.';
+
+      // Show error snackbar
+      showSnackbar('error', errorMessage);
+    }
   };
 
   // Re-initiate form by fetching configuration again
@@ -852,68 +1238,75 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
   // Handler to update field response values
   const handleFieldValueChange = (fieldTemplateId: string, value: any) => {
     setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field => (field.fieldTemplateId === fieldTemplateId ? { ...field, value } : field));
+      const updatedFieldResponses = prev.fieldResponses?.map(field =>
+        field.fieldTemplateId === fieldTemplateId
+          ? {
+              ...field,
+              value,
+            }
+          : field
+      );
       return { ...prev, fieldResponses: updatedFieldResponses };
     });
   };
 
   // Handler for file uploads with API integration
-  const handleFieldFileChange = async (fieldTemplateId: string, files: File[]) => {
-    if (files.length === 0) return;
-
-    setFileUploadLoading(true);
-    try {
-      const uploadResponses: UploadFileResponse[] = [];
-
-      // Upload each file sequentially
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        try {
-          const response = await storageApi.uploadFile(file);
-          uploadResponses.push(response);
-          console.log(`✅ File uploaded (${i + 1}/${files.length}):`, response);
-        } catch (error) {
-          console.error(`❌ Error uploading file ${file.name}:`, error);
-          throw error;
-        }
-      }
-
-      // Map upload responses to MediaFile format
-      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-        fileName: response.fileName,
-        fileUrl: response.objectPath,
-        mediaType: response.contentType,
-        fileSize: response.fileSizeBytes,
-        objectName: response.objectName,
-        objectPath: response.objectPath,
-        extension: response.fileName.split('.').pop(),
-        version: response.version,
-        fileSizeBytes: response.fileSizeBytes,
-        contentType: response.contentType,
-        uploadedAt: new Date(response.uploadedAt),
-      }));
-
-      // Update the field's mediaFiles array
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.fieldTemplateId === fieldTemplateId
-            ? {
-                ...field,
-                mediaFiles: mediaFiles,
-              }
-            : field
-        );
-        return { ...prev, fieldResponses: updatedFieldResponses };
-      });
-
-      console.log('✅ All files uploaded successfully');
-    } catch (error) {
-      console.error('❌ Error uploading files:', error);
-      // You can add error handling UI here (e.g., show an error toast)
-    } finally {
-      setFileUploadLoading(false);
-    }
-  };
+  // const handleFieldFileChange = async (fieldTemplateId: string, files: File[]) => {
+  //   if (files.length === 0) return;
+  //
+  //   setFileUploadLoading(true);
+  //   try {
+  //     const uploadResponses: UploadFileResponse[] = [];
+  //
+  //     // Upload each file sequentially
+  //     for (let i = 0; i < files.length; i++) {
+  //       const file = files[i];
+  //       try {
+  //         const response = await storageApi.uploadFile(file);
+  //         uploadResponses.push(response);
+  //         console.log(`✅ File uploaded (${i + 1}/${files.length}):`, response);
+  //       } catch (error) {
+  //         console.error(`❌ Error uploading file ${file.name}:`, error);
+  //         throw error;
+  //       }
+  //     }
+  //
+  //     // Map upload responses to MediaFile format
+  //     const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+  //       fileName: response.fileName,
+  //       fileUrl: response.objectPath,
+  //       mediaType: response.contentType,
+  //       fileSize: response.fileSizeBytes,
+  //       objectName: response.objectName,
+  //       objectPath: response.objectPath,
+  //       extension: response.fileName.split('.').pop(),
+  //       version: response.version,
+  //       fileSizeBytes: response.fileSizeBytes,
+  //       contentType: response.contentType,
+  //       uploadedAt: new Date(response.uploadedAt),
+  //     }));
+  //
+  //     // Update the field's mediaFiles array
+  //     setAssetDefinedQuestion(prev => {
+  //       const updatedFieldResponses = prev.fieldResponses?.map(field =>
+  //         field.fieldTemplateId === fieldTemplateId
+  //           ? {
+  //               ...field,
+  //               mediaFiles: mediaFiles,
+  //             }
+  //           : field
+  //       );
+  //       return { ...prev, fieldResponses: updatedFieldResponses };
+  //     });
+  //
+  //     console.log('✅ All files uploaded successfully');
+  //   } catch (error) {
+  //     console.error('❌ Error uploading files:', error);
+  //     // You can add error handling UI here (e.g., show an error toast)
+  //   } finally {
+  //     setFileUploadLoading(false);
+  //   }
+  // };
 
   // Handler for dropdown selections
   const handleFieldDropdownChange = (fieldTemplateId: string, selectedOption: any) => {
@@ -1002,9 +1395,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       console.log('✅ All files uploaded successfully');
     } catch (error) {
       console.error('❌ Error uploading files:', error);
-      setSnackbarMessage('Failed to upload files. Please try again.');
-      setSnackbarSeverity('error');
-      setSnackbarOpen(true);
+      showSnackbar('error', 'Failed to upload files. Please try again.');
     } finally {
       // Hide progress bar after a delay
       setTimeout(() => {
@@ -1018,7 +1409,16 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.fieldTemplateId === fieldTemplateId) {
-          const updatedMediaFiles = field.mediaFiles?.filter(f => f.fileName !== fileToRemove.name) || [];
+          // Mark the file as deleted instead of removing it
+          const updatedMediaFiles =
+            field.mediaFiles?.map(f =>
+              f.fileName === fileToRemove.name
+                ? {
+                    ...f,
+                    isDeleted: true,
+                  }
+                : f
+            ) || [];
           return { ...field, mediaFiles: updatedMediaFiles };
         }
         return field;
@@ -1029,7 +1429,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
   const handleFilesRemoveAll = (fieldTemplateId: string) => {
     setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field => (field.fieldTemplateId === fieldTemplateId ? { ...field, mediaFiles: [] } : field));
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.fieldTemplateId === fieldTemplateId) {
+          // Mark all files as deleted instead of removing them
+          const updatedMediaFiles = field.mediaFiles?.map(f => ({ ...f, isDeleted: true })) || [];
+          return { ...field, mediaFiles: updatedMediaFiles };
+        }
+        return field;
+      });
       return { ...prev, fieldResponses: updatedFieldResponses };
     });
   };
@@ -1042,6 +1449,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
 
   // Render dynamic fields based on assetDefinedQuestion
   const renderDynamicFields = () => {
+    debugger;
     console.log('🎨 renderDynamicFields called');
     console.log('📦 assetDefinedQuestion:', assetDefinedQuestion);
     console.log('📋 fieldResponses:', assetDefinedQuestion.fieldResponses);
@@ -1061,7 +1469,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       // Check for specific fieldTemplateId first, before generic dataTypeId
 
       // Part Number Field - Special autocomplete with file upload
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.part_number) {
+      if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
         return (
           <TableRow key={field.fieldTemplateId}>
             <TableCell>
@@ -1071,11 +1479,18 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
               <Box display='flex' alignItems='center'>
                 <Autocomplete
                   options={partDefinitions}
-                  getOptionLabel={option => option.partNumber || ''}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
+                  freeSolo
+                  getOptionLabel={option => (typeof option === 'string' ? option : option.partNumber || '')}
+                  isOptionEqualToValue={(option, value) => {
+                    if (typeof option === 'string' || typeof value === 'string') {
+                      return option === value;
+                    }
+                    return option.id === value.id;
+                  }}
                   className='no-label-autocomplete-field'
-                  value={partDefinitions.find(pd => pd.partNumber === field.value) || null}
+                  value={partDefinitions.find(pd => pd.partNumber === field.value) || (field.value ? (field.value as string) : null)}
                   onChange={handlePartChange}
+                  onInputChange={handlePartInputChange}
                   loading={partDefinitionsLoading}
                   sx={{ flexGrow: 1 }}
                   renderInput={params => (
@@ -1125,7 +1540,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                     {partNumberFiles.map(file => {
                       const fileWithPath = file as FileWithPath;
                       const extension = fileWithPath.name.split('.').pop();
-                      const fileURL = URL.createObjectURL(fileWithPath);
+                      // Handle existing files that already have a URL (from API)
+                      const fileURL = (fileWithPath as any).existingUrl || URL.createObjectURL(fileWithPath);
 
                       return (
                         <ListItem
@@ -1145,7 +1561,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                               <img
                                 src={fileURL}
                                 style={{
-                                  objectFit: 'fill',
+                                  objectFit: 'cover',
                                   width: '80px',
                                   height: '80px',
                                   borderRadius: '8px',
@@ -1185,7 +1601,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       }
 
       // Part Name Field - Special autocomplete with file upload
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.part_name) {
+      if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
         return (
           <TableRow key={field.fieldTemplateId}>
             <TableCell>
@@ -1209,6 +1625,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                   className='no-label-autocomplete-field'
                   value={filteredPartNameOptions.find(pd => pd.partName === field.value) || (field.value ? (field.value as string) : null)}
                   onChange={handlePartNameChange}
+                  onInputChange={handlePartNameInputChange}
                   sx={{ flexGrow: 1 }}
                   renderInput={params => <TextField {...params} placeholder='Part Name' />}
                 />
@@ -1243,7 +1660,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                     {partNameFiles.map(file => {
                       const fileWithPath = file as FileWithPath;
                       const extension = fileWithPath.name.split('.').pop();
-                      const fileURL = URL.createObjectURL(fileWithPath);
+                      // Handle existing files that already have a URL (from API)
+                      const fileURL = (fileWithPath as any).existingUrl || URL.createObjectURL(fileWithPath);
 
                       return (
                         <ListItem
@@ -1263,7 +1681,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                               <img
                                 src={fileURL}
                                 style={{
-                                  objectFit: 'fill',
+                                  objectFit: 'cover',
                                   width: '80px',
                                   height: '80px',
                                   borderRadius: '8px',
@@ -1304,9 +1722,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       }
 
       // Serialized Field - Dropdown with conditional logic
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.serialized) {
+      if (field.defaultFieldId === AssetDefaultQuestionsType.serialized) {
         const selectedSerializedOption = field.initialOptions?.find(opt => opt.value === field.value) || null;
-        const serializedLabel = selectedSerializedOption?.label || '';
+        // const serializedLabel = selectedSerializedOption?.label || '';
 
         return (
           <TableRow key={field.fieldTemplateId}>
@@ -1335,9 +1753,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       }
 
       // Serial Number Field - Only show if Serialized = "Yes"
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.serial_number) {
+      if (field.defaultFieldId === AssetDefaultQuestionsType.serial_number) {
         // Find the serialized field to check its value
-        const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
+        const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.defaultFieldId === AssetDefaultQuestionsType.serialized);
         const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
         const serializedLabel = serializedOption?.label || '';
 
@@ -1409,7 +1827,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                     {serialNumberFiles.map(file => {
                       const fileWithPath = file as FileWithPath;
                       const extension = fileWithPath.name.split('.').pop();
-                      const fileURL = URL.createObjectURL(fileWithPath);
+                      // Handle existing files that already have a URL (from API)
+                      const fileURL = (fileWithPath as any).existingUrl || URL.createObjectURL(fileWithPath);
 
                       return (
                         <ListItem
@@ -1469,9 +1888,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       }
 
       // Quantity Field - Only show if Serialized = "No"
-      if (field.fieldTemplateId === AssetDefaultQuestionsType.quantity) {
+      if (field.defaultFieldId === AssetDefaultQuestionsType.quantity) {
         // Find the serialized field to check its value
-        const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
+        const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.defaultFieldId === AssetDefaultQuestionsType.serialized);
         const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
         const serializedLabel = serializedOption?.label || '';
 
@@ -1524,6 +1943,59 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                   renderInput={params => <TextField {...params} placeholder='Unit' />}
                 />
               </Box>
+            </TableCell>
+          </TableRow>
+        );
+      }
+
+      // Manufacturer Field - Special autocomplete with add button
+      if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+        // Convert initialOptions to manufacturer names array
+        const manufacturerOptions = field.initialOptions?.map(opt => opt.label || opt.value || '') || [];
+        // Get current selected manufacturer name from dropdownSelections or value
+        const selectedManufacturerName = field.dropdownSelections?.[0]?.label || field.value || manufacturerValue || '';
+
+        return (
+          <TableRow key={field.fieldTemplateId}>
+            <TableCell>
+              {field.displayName} {isRequired && <sup className='required-asterisk'>*</sup>}
+            </TableCell>
+            <TableCell>
+              <Stack direction='row' spacing={2} alignItems='center' sx={{ width: '100%' }}>
+                <Autocomplete
+                  options={manufacturerOptions}
+                  className='no-label-autocomplete-field'
+                  value={selectedManufacturerName || null}
+                  onChange={(event, newValue) => {
+                    const selectedOption = field.initialOptions?.find(opt => opt.label === newValue || opt.value === newValue);
+                    if (selectedOption) {
+                      handleFieldDropdownChange(field.fieldTemplateId, selectedOption);
+                      setManufacturerValue(selectedOption.label || selectedOption.value || '');
+                    } else {
+                      // Handle free text input
+                      handleFieldValueChange(field.fieldTemplateId, newValue || '');
+                      setManufacturerValue(newValue || '');
+                    }
+                  }}
+                  freeSolo
+                  sx={{ flexGrow: 1 }}
+                  renderInput={params => <TextField {...params} placeholder={field.displayName || 'Manufacturer'} />}
+                />
+                <Link
+                  color='primary'
+                  sx={{
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    fontSize: '30px',
+                  }}
+                  onClick={() => {
+                    setManufacturerDrawerFieldId(field.fieldTemplateId);
+                    setManufacturerDrawer(true);
+                  }}
+                >
+                  <FontAwesomeIcon icon={faCirclePlus} />
+                </Link>
+              </Stack>
             </TableCell>
           </TableRow>
         );
@@ -1746,21 +2218,34 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
         case DataTypeEnum.Document:
         case DataTypeEnum.Media:
         case DataTypeEnum.Image:
-          // Convert MediaFile[] to File[] for FileDropzone
+          // Convert MediaFile[] to File[] for FileDropzone, filtering out deleted files
           const fieldFiles: File[] =
-            field.mediaFiles?.map(mf => {
-              // Create a File-like object from MediaFile
-              const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
-              Object.defineProperty(file, 'path', { value: mf.fileName });
-              return file;
-            }) || [];
+            field.mediaFiles
+              ?.filter(mf => !mf.isDeleted) // Filter out deleted files
+              ?.map(mf => {
+                // Create a File-like object from MediaFile
+                const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
+                Object.defineProperty(file, 'path', { value: mf.fileName });
+                // Add existingUrl so FileDropzone can display existing files from API
+                Object.defineProperty(file, 'existingUrl', { value: mf.fileUrl || mf.objectPath || '' });
+                // Preserve file size if available
+                if (mf.fileSizeBytes || mf.fileSize) {
+                  Object.defineProperty(file, 'size', { value: mf.fileSizeBytes || mf.fileSize || 0 });
+                }
+                return file;
+              }) || [];
 
           // Determine accept type based on dataTypeId
           const acceptType =
             field.dataTypeId === DataTypeEnum.Image
               ? { 'image/*': [] }
               : field.dataTypeId === DataTypeEnum.Document
-                ? { 'application/pdf': ['.pdf'], 'application/msword': ['.doc', '.docx'], 'application/vnd.ms-excel': ['.xls', '.xlsx'], 'text/csv': ['.csv'] }
+                ? {
+                    'application/pdf': ['.pdf'],
+                    'application/msword': ['.doc', '.docx'],
+                    'application/vnd.ms-excel': ['.xls', '.xlsx'],
+                    'text/csv': ['.csv'],
+                  }
                 : { 'image/*': [], 'video/*': [], 'audio/*': [] };
 
           const caption =
@@ -1819,7 +2304,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
         isOpen={drawerOpen}
         onClose={handleCloseByMistake}
         title={'Assets'}
-        subTitle={'Create Asset'}
+        subTitle={assetId ? 'Edit Asset' : 'Create Asset'}
         drawerWidth={'50vw'}
         actionButton={
           <>
@@ -1827,17 +2312,21 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
               Cancel
             </Button>
 
-            <Button variant='text' sx={{ color: 'inherit' }}>
-              Update
-            </Button>
+            {assetId && (
+              <Button onClick={handleUpdate} color='primary' variant='contained'>
+                Update
+              </Button>
+            )}
 
-            <Button onClick={handleShowData} variant='text' sx={{ color: 'inherit' }}>
+            {/* <Button onClick={handleShowData} variant='text' sx={{ color: 'inherit' }}>
               Show Data
-            </Button>
+            </Button> */}
 
-            <Button onClick={handleCreate} color='primary' variant='contained'>
-              Create
-            </Button>
+            {!assetId && (
+              <Button onClick={handleCreate} color='primary' variant='contained'>
+                Create
+              </Button>
+            )}
           </>
         }
         content={
@@ -1950,7 +2439,23 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
                       />
                     </TableCell>
                   </TableRow>
-                  {selectedLocation && selectedCategory && renderDynamicFields()}
+                  {selectedLocation && selectedCategory && (
+                    <>
+                      {formConfigLoading
+                        ? // Skeleton loaders for form fields
+                          Array.from({ length: 5 }).map((_, index) => (
+                            <TableRow key={`skeleton-field-${index}`}>
+                              <TableCell>
+                                <Skeleton variant='text' width='60%' height={24} />
+                              </TableCell>
+                              <TableCell>
+                                <Skeleton variant='rectangular' width='100%' height={56} sx={{ borderRadius: '4px' }} />
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        : renderDynamicFields()}
+                    </>
+                  )}
                 </TableBody>
               </Table>
             </Stack>
@@ -1959,86 +2464,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
       />
 
       {/* Manufacturer Drawer */}
-      <CustomDrawer
-        isOpen={manufacturerDrawer}
-        onClose={manufacturerDrawerClose}
-        title={'Manufacturer'}
-        subTitle={'Add Manufacturer'}
-        drawerWidth={'30vw'}
-        actionButton={
-          <>
-            <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>
-              Cancel
-            </Button>
-            <Button onClick={handleAddManufacturer} disabled={isAddButtonDisabled} color='primary' variant='contained'>
-              Add
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack mt={1}>
-              <Table
-                className='editable-tasks-drawer noRowBorders standardPadding'
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
-                }}
-              >
-                <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      Name <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        placeholder='Name'
-                        value={newManufacturerName}
-                        onChange={e => setNewManufacturerName(e.target.value)}
-                        onBlur={() => setTouchedFields({ ...touchedFields, name: true })}
-                        error={touchedFields.name && !newManufacturerName.trim()}
-                        sx={{
-                          flexGrow: 1,
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      Phone Number <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        fullWidth
-                        placeholder='Phone Number'
-                        value={phoneNumber}
-                        onChange={e => setPhoneNumber(e.target.value)}
-                        onBlur={() => setTouchedFields({ ...touchedFields, phoneNumber: true })}
-                        error={touchedFields.phoneNumber && !phoneNumber.trim()}
-                        sx={{
-                          flexGrow: 1,
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
+      <ManufacturerDrawer isOpen={manufacturerDrawer} onClose={manufacturerDrawerClose} onManufacturerCreated={handleManufacturerCreated} drawerWidth='50vw' />
 
       {/* Success Dialog */}
       <CustomDialog
@@ -2077,13 +2503,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId }: CreationEdit
           resetTheForm();
         }}
       />
-
-      {/* Error Snackbar */}
-      <Snackbar open={snackbarOpen} autoHideDuration={6000} onClose={handleSnackbarClose} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <Alert onClose={handleSnackbarClose} severity={snackbarSeverity} sx={{ width: '100%' }}>
-          {snackbarMessage}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 };
