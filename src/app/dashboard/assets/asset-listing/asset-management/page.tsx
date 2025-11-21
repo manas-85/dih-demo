@@ -1096,7 +1096,7 @@ const Page = () => {
                 component={RouterLink}
                 href={
                   params.row.assetId && params.row.partName
-                    ? `/dashboard/assets/asset-listing/${params.row.id}/${btoa(params.row.partName)}/asset-details/summary`
+                    ? `/dashboard/assets/asset-listing/${params.row.id}/${encodeURIComponent(btoa(params.row.partName))}/asset-details/summary`
                     : paths.dashboard.assets.assetManagement.summary.index
                 }
                 onClick={e => {
