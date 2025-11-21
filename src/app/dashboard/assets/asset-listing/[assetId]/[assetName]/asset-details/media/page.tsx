@@ -118,12 +118,14 @@ const Page = () => {
   const assetNameEncoded = params.assetName as string;
 
   // Decode the base64 encoded asset name for display in header
+  // The assetName is first base64-encoded, then URL-encoded in the URL
+  // So we need to: 1) URL-decode first, 2) then base64-decode
   const assetName = useMemo(() => {
     if (!assetNameEncoded) {
       return '';
     }
     try {
-      return decodeURIComponent(atob(assetNameEncoded));
+      return atob(decodeURIComponent(assetNameEncoded));
     } catch (error) {
       console.error('Error decoding asset name:', error);
       return assetNameEncoded || '';
@@ -658,8 +660,8 @@ const Page = () => {
   const dynamicEl = transformedMediaData
     .filter((item: any) => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
     .map((item: any) => ({
-      src: item.downloadUrl || item.previewUrl,
-      thumb: item.downloadUrl || item.previewUrl,
+      src: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl),
+      thumb: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl),
       subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${
         item.time || 'N/A'
       }</span>`,
@@ -1490,6 +1492,7 @@ const Page = () => {
                 ) : (
                   <Box
                     component="form"
+                    onSubmit={(e: React.FormEvent) => e.preventDefault()}
                     sx={{
                       borderRadius: '8px',
                     }}
