@@ -57,7 +57,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ lockoutEndTime, 
   const getSizeProps = () => {
     switch (size) {
       case 'small':
-        return { width: 40, height: 40, fontSize: '0.75rem' };
+        return { width: 50, height: 50, fontSize: '0.75rem' };
       case 'large':
         return { width: 80, height: 80, fontSize: '1.25rem' };
       default:
@@ -77,9 +77,9 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ lockoutEndTime, 
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 2,
+        gap: 0.5,
         justifyContent: 'center',
-        p: 2,
+        pt: 0.5,
       }}
     >
       <Box sx={{ position: 'relative', display: 'inline-flex' }}>
@@ -89,6 +89,8 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ lockoutEndTime, 
           size={sizeProps.width}
           thickness={4}
           sx={{
+            width: '50px',
+            height: '50px',
             color: 'error.main',
             '& .MuiCircularProgress-circle': {
               strokeLinecap: 'round',
@@ -116,7 +118,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ lockoutEndTime, 
               color: 'error.main',
             }}
           >
-            {`${timeLeft.minutes}:${timeLeft.seconds.toString().padStart(2, '0')}`}
+            {`${timeLeft.minutes}:${timeLeft.seconds.toString().padStart(2, '0')}`} 
           </Typography>
         </Box>
       </Box>
