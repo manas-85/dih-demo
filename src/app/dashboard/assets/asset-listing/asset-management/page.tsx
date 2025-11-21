@@ -3000,6 +3000,18 @@ const Page = () => {
     }
     logisticsProviderDrawerClose();
   };
+
+  async function refreshAssetList() {
+    // throw new Error('Function not implemented.');
+    // Refresh the grid data
+    await fetchAssetsData({
+      page: currentPage,
+      pageSize: pageSize,
+      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      filterModel: convertGridFilterToApiFilter(filterModel),
+    });
+  }
+
   return (
     <>
       {/* <Box
@@ -4319,6 +4331,12 @@ const Page = () => {
           setSelectedAssetIdForEdit(null);
         }}
         assetId={selectedAssetIdForEdit || undefined}
+        onAssetCreated={assetId => {
+          refreshAssetList();
+        }}
+        onAssetUpdated={assetId => {
+          refreshAssetList();
+        }}
       />
 
       {/* Light Gallery for Asset Images */}
