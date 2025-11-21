@@ -36,6 +36,7 @@ import {partDefinitionsApi} from '@/app/api/assets/asset-types/part-definitions'
 import {manufacturersApi} from '@/app/api/assets/asset-types/manufacturers';
 import {PartDefinition, CreatePartDefinitionRequest, UpdatePartDefinitionRequest} from '@/types/part-definitions';
 import {CreateManufacturerRequest, Manufacturer} from '@/types/manufacturer-management';
+import {ManufacturerSelector} from 'src/custom-components/manufacturer-management';
 
 interface PartDefinationProps {
     assetTypeId: string;
@@ -967,12 +968,26 @@ export const PartDefination = ({assetTypeId}: PartDefinationProps) => {
                                             Manufacturer
                                         </TableCell>
                                         <TableCell>
+                                            <ManufacturerSelector
+                                                value={manufacturerValue}
+                                                onChange={(name) => setManufacturerValue(name)}
+                                                onManufacturerCreated={(manufacturer) => {
+                                                    // Refresh manufacturers list to ensure consistency
+                                                    fetchManufacturers();
+                                                }}
+                                                disabled={!isManufacturerEnabled}
+                                                placeholder="Manufacturer"
+                                                drawerWidth="50vw"
+                                                sx={{flexGrow: 1}}
+                                            />
+                                            {/* Old manufacturer management code - kept for reference */}
                                             <Stack
                                                 direction="row"
                                                 spacing={2}
                                                 alignItems="center"
                                                 sx={{
                                                     width: '100%',
+                                                    display: 'none', // Hide old code but keep it
                                                 }}
                                             >
                                                 <Autocomplete
