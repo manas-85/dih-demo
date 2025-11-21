@@ -1033,8 +1033,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       setSuccessDialogOpen(true);
 
       // Call parent callback if provided
-      if (onAssetCreated && response?.id) {
-        onAssetCreated(response.id);
+      if (onAssetCreated && response?.assetId) {
+        onAssetCreated(response.assetId);
       }
     } catch (error: any) {
       console.error('❌ Error creating asset:', error);
