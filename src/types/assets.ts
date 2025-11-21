@@ -82,7 +82,7 @@ export interface FieldResponse {
   id?: string;
   fieldName?: string;
   displayName?: string;
-  isRequired;
+  isRequired?: boolean;
   fieldAlias?: null | string;
   dataTypeId?: number;
   dataTypeName?: string;
@@ -91,6 +91,9 @@ export interface FieldResponse {
   initialOptions?: DropdownSelection[] | null;
   dropdownSelections?: DropdownSelection[];
   mediaFiles?: MediaFile[];
+
+  isCore?: boolean;
+  defaultFieldId: number | null;
 }
 
 export interface DetailedFieldResponse {
@@ -101,7 +104,7 @@ export interface DetailedFieldResponse {
   dataTypeName: string;
   isRequired: boolean;
   isCore: boolean;
-  defaultFieldId?: number | null;
+  defaultFieldId: number | null;
   value?: string | null;
   initialOptions?: DropdownSelection[] | null;
   dropdownSelections?: DropdownSelection[];
@@ -169,7 +172,7 @@ export interface ConfiguredField {
   isRequired: boolean;
   isCore: boolean;
   isSystemDefined: boolean;
-  defaultFieldId?: number | null;
+  defaultFieldId: number | null;
   dropdownGroupId?: string | null;
   maxDropdownSelections?: number | null;
   sectionId?: string | null;
@@ -276,13 +279,13 @@ export class GetAssetsGridResponse {
 }
 
 export enum AssetDefaultQuestionsType {
-  part_number = '019a91e6-4b63-725c-a074-77ec5cedf803',
-  part_name = '019a91e6-4b63-779b-8b44-17658f7bccc0',
-  serialized = '019a91e6-4b63-7aad-a2e2-334e690129c3',
-  serial_number = '019a91e6-4b63-7a27-9131-50b1ca46c3d9',
-  quantity = '019a91e6-4b63-7118-a048-ce0b00c8ba87',
-  manufacturer = '019a91e6-4b63-762c-aa9f-e1fd386e568a',
-  description = '019a91e6-4b63-7db0-ae6d-e44f56cd8fae',
+  part_number = 1,
+  part_name = 2,
+  serialized = 3,
+  serial_number = 4,
+  quantity = 5,
+  manufacturer = 6,
+  description = 7,
 }
 /**
  * Filter operator for grid columns
