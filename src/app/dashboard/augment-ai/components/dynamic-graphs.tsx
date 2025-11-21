@@ -347,7 +347,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       return data.x?.length > 0 && data.y?.length > 0 && data.size?.length > 0;
     }
     
-    if (type === 'treemap' || type === 'funnel') {
+    if (type === 'treemap' || type === 'funnel' || type === 'sunburst') {
       return data.labels?.length > 0 && data.values?.length > 0;
     }
     
@@ -355,12 +355,43 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
       return data.x?.length > 0 && data.y?.length > 0 && data.z?.length > 0;
     }
     
-    // For bar, line, area, scatter, stacked_bar, horizontal_bar
+    if (type === 'stacked_bar') {
+      // For stacked_bar, y is an object with keys as status types
+      if (data.x?.length > 0 && data.y && typeof data.y === 'object') {
+        return Object.values(data.y).some((arr: any) => 
+          Array.isArray(arr) && arr.length > 0
+        );
+      }
+      return false;
+    }
+    
+    if (type === 'waterfall' || type === 'gantt') {
+      return data.x?.length > 0 && data.y?.length > 0;
+    }
+    
+    if (type === 'boxplot') {
+      return data.x?.length > 0 && data.y?.length > 0 && 
+             Array.isArray(data.y[0]) && data.y[0].length > 0;
+    }
+    
+    if (type === 'line_bar' || type === 'bar_line') {
+      return data.x?.length > 0 && data.bar?.length > 0 && data.line?.length > 0;
+    }
+    
+    if (type === 'network_graph') {
+      return data.nodes?.length > 0 && data.links?.length > 0;
+    }
+    
+    if (type === 'map' || type === 'geographical_map') {
+      return (data.locations?.length > 0) || (data.regions?.length > 0);
+    }
+    
+    // For bar, line, area, scatter, horizontal_bar
     if (data.x?.length > 0 || data.y) {
       if (Array.isArray(data.y)) {
         return data.y.length > 0;
       } else if (typeof data.y === 'object') {
-        return Object.values(data.y).some(arr => Array.isArray(arr) && arr.length > 0);
+        return Object.values(data.y).some((arr: any) => Array.isArray(arr) && arr.length > 0);
       }
     }
     
@@ -990,7 +1021,1553 @@ const getEChartOption = (chart: any, theme: any): any => {
         }]
       };
 
-    // Add more chart types as needed based on the full implementation
+    case "stacked_bar": {
+      const categories = chart.data.x;
+      let yData = chart.data.y;
+      let statusTypes = Object.keys(yData);
+      const colorPalette = getColorPalette(isDark);
+
+      const series = statusTypes.map((status, idx) => {
+        const data = Array.isArray(yData[status]) 
+          ? yData[status]
+          : categories.map(() => yData[status]);
+
+        return {
+          name: status,
+          type: "bar",
+          stack: "total",
+          emphasis: { focus: "series" },
+          itemStyle: {
+            borderRadius: [6, 6, 0, 0],
+            shadowBlur: 8,
+            shadowColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.08)",
+            color: colorPalette[idx % colorPalette.length],
+          },
+          data: data
+        };
+      });
+
+      return {
+        backgroundColor,
+        color: colorPalette,
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        legend: {
+          top: 0,
+          type: "scroll",
+          pageButtonPosition: "end",
+          pageButtonGap: 5,
+          pageTextStyle: { color: textColor },
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: {
+          left: 70,
+          right: 20,
+          bottom: 40,
+          top: 60,
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: "category",
+          data: categories,
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            interval: 0,
+            rotate: 30,
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          axisTick: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: {
+          type: "value",
+          name: chart.y_axis,
+          nameLocation: "center",
+          nameGap: 60,
+          nameRotate: 90,
+          nameTextStyle: {
+            fontWeight: "normal",
+            color: textColor,
+            fontSize: 15,
+            padding: [0, 0, 0, 0],
+          },
+          axisLabel: {
+            fontSize: 13,
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series,
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+      };
+    }
+
+    case "horizontal_bar":
+      return {
+        backgroundColor,
+        color: barColors.horizontal,
+        tooltip: { 
+          trigger: "axis", 
+          axisPointer: { type: "shadow" },
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        legend: { 
+          top: 0,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 40, 
+          top: 70, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: "value",
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        yAxis: {
+          type: "category",
+          data: chart.data.x,
+          name: chart.y_axis,
+          nameLocation: "center",
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        series: [
+          {
+            data: chart.data.y.map((value: any, i: number) => ({
+              value,
+              itemStyle: { color: barColors.horizontal[i % barColors.horizontal.length] },
+            })),
+            type: "bar",
+            itemStyle: {
+              borderRadius: [0, 6, 6, 0],
+              shadowBlur: 8,
+              shadowColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.08)",
+            },
+            emphasis: { focus: "series" },
+          },
+        ],
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+      };
+
+    case "scatter":
+      const scatterColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: [scatterColors[1]],
+        tooltip: { 
+          trigger: "axis",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 40, 
+          top: 70, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: "value",
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        yAxis: {
+          type: "value",
+          name: chart.y_axis,
+          nameLocation: "center",
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series: [
+          {
+            data: chart.data.x.map((x: any, i: number) => [x, chart.data.y[i]]),
+            type: "scatter",
+            symbolSize: 25,
+            itemStyle: {
+              color: scatterColors[2],
+              borderColor: scatterColors[0],
+              borderWidth: 2,
+              shadowBlur: 12,
+              shadowColor: isDark ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.3)"
+            },
+            emphasis: {
+              itemStyle: {
+                color: isDark ? scatterColors[3] : scatterColors[6],
+                borderColor: scatterColors[0],
+                borderWidth: 3,
+                shadowBlur: 15
+              }
+            }
+          }
+        ]
+      };
+
+    case "radar":
+      const radarColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: radarColors,
+        tooltip: {
+          trigger: 'item',
+          formatter: '{b}: {c}',
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        radar: {
+          indicator: chart.data.categories ? chart.data.categories.map((label: string) => ({
+            name: label,
+            max: Math.max(...chart.data.values) * 1.2
+          })) : chart.data.labels.map((label: string) => ({
+            name: label,
+            max: Math.max(...chart.data.values) * 1.2
+          })),
+          radius: "75%",
+          center: ["50%", "60%"],
+          splitLine: {
+            lineStyle: {
+              color: radarColors[1],
+              width: 1,
+              opacity: 0.2
+            }
+          },
+          splitArea: {
+            show: true,
+            areaStyle: {
+              color: isDark 
+                ? ['rgba(255,255,255, 0.1)', 'rgba(255,255,255, 0.05)']
+                : ['rgba(250,250,250, 0.3)', 'rgba(200,200,200, 0.1)']
+            }
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: radarColors[2],
+              width: 2,
+              opacity: 0.8
+            }
+          },
+          name: {
+            textStyle: {
+              color: textColor,
+              fontSize: 14,
+              padding: [3, 5]
+            }
+          }
+        },
+        series: [
+          {
+            type: "radar",
+            data: [{
+              value: chart.data.values,
+              name: chart.title,
+              symbol: 'circle',
+              symbolSize: 8,
+              itemStyle: {
+                color: radarColors[2],
+                borderColor: radarColors[0],
+                borderWidth: 2,
+                shadowBlur: 10,
+                shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.2)"
+              },
+              lineStyle: {
+                width: 3,
+                color: radarColors[0]
+              },
+              areaStyle: {
+                color: {
+                  type: "linear",
+                  x: 0,
+                  y: 0,
+                  x2: 1,
+                  y2: 1,
+                  colorStops: [
+                    { offset: 0, color: isDark ? "rgba(37, 99, 235, 0.5)" : "rgba(70, 100, 240, 0.5)" },
+                    { offset: 1, color: isDark ? "rgba(147, 51, 234, 0.2)" : "rgba(45, 40, 80, 0.2)" }
+                  ]
+                }
+              }
+            }],
+            emphasis: {
+              itemStyle: {
+                borderWidth: 3,
+                shadowBlur: 15
+              }
+            }
+          }
+        ]
+      };
+
+    case "area":
+      const areaColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: [areaColors[1]],
+        tooltip: { 
+          trigger: "axis",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 40, 
+          top: 70, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: "category",
+          data: chart.data.x,
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            interval: 0,
+            rotate: 30,
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: {
+          type: "value",
+          name: chart.y_axis,
+          nameLocation: "center",
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: {
+            color: textColor
+          },
+          min: 0,
+          minInterval: 1,
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series: [{
+          data: chart.data.y,
+          type: "line",
+          areaStyle: {
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: areaColors[1] },
+                { offset: 1, color: isDark ? "rgba(251, 182, 206, 0.1)" : areaColors[4] }
+              ]
+            },
+            opacity: 0.3
+          },
+          lineStyle: {
+            width: 3,
+            color: areaColors[0]
+          },
+          itemStyle: {
+            color: areaColors[0],
+            borderWidth: 2,
+            borderColor: isDark ? theme.palette.background.paper : "#fff",
+            emphasis: {
+              borderWidth: 3,
+              borderColor: isDark ? theme.palette.background.paper : "#fff",
+              shadowBlur: 10,
+              shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.2)"
+            }
+          },
+          smooth: true,
+          symbol: "circle",
+          symbolSize: 8,
+          label: {
+            show: true,
+            position: "top",
+            formatter: "{c}",
+            fontSize: 14,
+            color: textColor
+          }
+        }]
+      };
+
+    case "bubble":
+      const bubbleColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: bubbleColors,
+        tooltip: { 
+          trigger: "item",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          },
+          formatter: function(params: any) {
+            if (chart.data.text) {
+              return chart.data.text[params.dataIndex];
+            }
+            const value = params.value;
+            const xValue = typeof value[0] === 'number' ? chart.data.x[value[0]] : value[0];
+            return `${xValue}<br/>${chart.y_axis}: ${value[1]}<br/>Size: ${value[2]}`;
+          }
+        },
+        legend: { show: false },
+        grid: { 
+          left: 70, 
+          right: 40, 
+          bottom: 60, 
+          top: 70, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: typeof chart.data.x[0] === 'number' ? "value" : "category",
+          data: typeof chart.data.x[0] === 'number' ? null : chart.data.x,
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            interval: 0,
+            rotate: typeof chart.data.x[0] === 'number' ? 0 : 30,
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: {
+          type: "value",
+          name: chart.y_axis,
+          nameLocation: "center",
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series: [
+          {
+            type: "scatter",
+            data: chart.data.x.map((x: any, i: number) => ({
+              name: x.toString(),
+              value: typeof x === 'number' ? 
+                [x, chart.data.y[i], chart.data.size[i]] : 
+                [i, chart.data.y[i], chart.data.size[i]],
+              symbolSize: function(data: any) {
+                const minSize = 60;
+                const scaleFactor = 0.8;
+                return minSize + Math.sqrt(data[2]) * scaleFactor;
+              },
+              itemStyle: {
+                color: function(params: any) {
+                  return {
+                    type: "radial",
+                    x: 0.5,
+                    y: 0.5,
+                    r: 0.5,
+                    colorStops: [
+                      { offset: 0, color: bubbleColors[params.dataIndex % bubbleColors.length] },
+                      { offset: 0.7, color: bubbleColors[(params.dataIndex + 1) % bubbleColors.length] },
+                      { offset: 1, color: bubbleColors[(params.dataIndex + 2) % bubbleColors.length] }
+                    ]
+                  };
+                },
+                borderColor: bubbleColors[0],
+                borderWidth: 3,
+                shadowBlur: 20,
+                shadowColor: isDark ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.35)",
+                opacity: 0.9
+              }
+            })),
+            emphasis: {
+              scale: true,
+              focus: "self",
+              itemStyle: {
+                borderWidth: 4,
+                shadowBlur: 30,
+                shadowColor: isDark ? "rgba(0,0,0,0.6)" : "rgba(0,0,0,0.45)",
+                opacity: 1
+              },
+              label: {
+                show: true,
+                formatter: function(params: any) {
+                  const value = params.value;
+                  return typeof value[0] === 'number' ? 
+                    chart.data.x[value[0]] : 
+                    params.data.name;
+                },
+                position: "top",
+                fontSize: 16,
+                color: textColor
+              }
+            },
+            label: {
+              show: true,
+              formatter: "{b}",
+              position: "top",
+              fontSize: 16,
+              color: textColor
+            }
+          }
+        ]
+      };
+
+    case "funnel":
+      const maxValue = Math.max(...chart.data.values);
+      const funnelColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: funnelColors.slice(0, 8),
+        tooltip: { 
+          trigger: "item",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          },
+          formatter: function(params: any) {
+            const percentage = ((params.value / maxValue) * 100).toFixed(1);
+            return `<div style="padding: 8px; font-family: 'Nunito', sans-serif;">
+                      <div style="font-weight: bold; font-size: 14px; margin-bottom: 4px;">${params.name}</div>
+                      <div style="font-size: 13px;">Value: ${params.value.toLocaleString()}</div>
+                      <div style="font-size: 12px; color: ${textColor};">Percentage: ${percentage}%</div>
+                    </div>`;
+          }
+        },
+        legend: {
+          show: true,
+          top: 10,
+          left: "center",
+          type: "scroll",
+          pageButtonPosition: "end",
+          pageButtonGap: 5,
+          pageTextStyle: { color: textColor },
+          textStyle: {
+            fontSize: 12,
+            color: textColor
+          }
+        },
+        series: [
+          {
+            type: "funnel",
+            left: "10%",
+            right: "10%",
+            top: "20%",
+            bottom: "15%",
+            min: 0,
+            max: maxValue,
+            sort: "descending",
+            gap: 4,
+            minSize: "15%",
+            maxSize: "100%",
+            orient: "horizontal",
+            funnelAlign: "center",
+            label: {
+              show: true,
+              position: "inside",
+              fontSize: 16,
+              fontWeight: "bold",
+              color: isDark ? "#fff" : "#fff",
+              formatter: function(params: any) {
+                const percentage = parseFloat(((params.value / maxValue) * 100).toFixed(1));
+                if (percentage < 5) {
+                  return "";
+                }
+                return `${percentage}%`;
+              }
+            },
+            labelLine: {
+              show: false
+            },
+            itemStyle: {
+              borderColor: isDark ? theme.palette.background.paper : "#fff",
+              borderWidth: 2,
+              shadowBlur: 15,
+              shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.15)",
+              shadowOffsetX: 0,
+              shadowOffsetY: 5,
+              opacity: 0.95
+            },
+            emphasis: {
+              label: {
+                fontSize: 14,
+                fontWeight: "bold",
+                color: "#fff"
+              },
+              itemStyle: {
+                shadowBlur: 25,
+                shadowColor: isDark ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.3)",
+                shadowOffsetX: 0,
+                shadowOffsetY: 8,
+                opacity: 1,
+                borderWidth: 3
+              }
+            },
+            data: chart.data.labels.map((label: string, i: number) => ({
+              name: label,
+              value: chart.data.values[i],
+              itemStyle: {
+                color: funnelColors[i % funnelColors.length]
+              }
+            }))
+          }
+        ]
+      };
+
+    case "heatmap":
+      const heatmapColors = isDark 
+        ? ["#1e1b4b", "#3b82f6", "#7c3aed", "#a855f7"]
+        : ["#f3d9ed", "#b81fb7", "#9a199d", "#820263"];
+      return {
+        backgroundColor,
+        color: heatmapColors,
+        tooltip: { 
+          position: "top",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 80, 
+          top: 60, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: "category",
+          data: chart.data.x,
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 55,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            interval: 0,
+            rotate: 30,
+            margin: 16,
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: { 
+          type: "category", 
+          data: chart.data.y, 
+          name: chart.y_axis,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        visualMap: {
+          min: Math.min(...chart.data.z.flat()),
+          max: Math.max(...chart.data.z.flat()),
+          calculable: true,
+          orient: "horizontal",
+          left: "center",
+          bottom: 20,
+          inRange: {
+            color: heatmapColors
+          },
+          textStyle: {
+            color: textColor
+          }
+        },
+        series: [
+          {
+            name: chart.title,
+            type: "heatmap",
+            data: chart.data.z.flatMap((row: number[], i: number) =>
+              row.map((z: number, j: number) => [j, i, z])
+            ),
+            label: { 
+              show: true,
+              color: textColor
+            },
+            emphasis: {
+              itemStyle: { 
+                shadowBlur: 10, 
+                shadowColor: isDark ? "rgba(0,0,0,0.7)" : "rgba(0,0,0,0.5)" 
+              },
+            },
+          },
+        ],
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+      };
+
+    case "treemap":
+      const treemapColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        tooltip: { 
+          trigger: "item", 
+          formatter: "{b}: {c}",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        series: [
+          {
+            type: "treemap",
+            data: chart.data.labels.map((label: string, i: number) => ({
+              name: label,
+              value: chart.data.values[i],
+              itemStyle: {
+                color: treemapColors[i % 6]
+              }
+            })),
+            label: { 
+              show: true,
+              fontSize: 14,
+              color: isDark ? "#fff" : "#fff"
+            },
+            itemStyle: {
+              borderColor: isDark ? theme.palette.background.paper : "#fff",
+              borderWidth: 1,
+              gapWidth: 2,
+              shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.2)",
+              shadowBlur: 10
+            },
+            emphasis: {
+              itemStyle: {
+                shadowBlur: 20,
+                shadowColor: isDark ? "rgba(0,0,0,0.6)" : "rgba(0,0,0,0.4)"
+              }
+            }
+          }
+        ]
+      };
+
+    case "sunburst":
+      const sunburstColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        tooltip: { 
+          trigger: "item", 
+          formatter: function(params: any) {
+            return `${params.name}<br/>Value: ${params.value}`;
+          },
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        series: [{
+          type: "sunburst",
+          data: (() => {
+            const shuffledPalette = [...sunburstColors].sort(() => Math.random() - 0.5);
+            const nodes = new Map();
+            let colorIndex = 0;
+            
+            chart.data.labels.forEach((label: string, i: number) => {
+              nodes.set(label, {
+                name: label,
+                value: chart.data.values[i],
+                children: [],
+                itemStyle: {
+                  color: shuffledPalette[colorIndex % shuffledPalette.length],
+                  borderRadius: 7,
+                  borderWidth: 2,
+                  borderColor: isDark ? theme.palette.background.paper : "#fff",
+                  shadowBlur: 10,
+                  shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.2)"
+                }
+              });
+              colorIndex++;
+            });
+            
+            chart.data.labels.forEach((label: string, i: number) => {
+              const parent = chart.data.parents[i];
+              if (parent && nodes.has(parent)) {
+                const parentNode = nodes.get(parent);
+                const currentNode = nodes.get(label);
+                parentNode.children.push(currentNode);
+              }
+            });
+            
+            return chart.data.labels
+              .filter((label: string, i: number) => !chart.data.parents[i])
+              .map((label: string) => nodes.get(label));
+          })(),
+          radius: [0, "95%"],
+          center: ["50%", "50%"],
+          label: {
+            rotate: "radial",
+            minAngle: 15,
+            fontSize: 14,
+            color: textColor
+          },
+          emphasis: {
+            focus: "ancestor",
+            itemStyle: {
+              shadowBlur: 15,
+              shadowColor: isDark ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.3)"
+            },
+            label: {
+              fontSize: 16,
+              fontWeight: "bold"
+            }
+          },
+          levels: [
+            {
+              r0: "0%",
+              r: "40%",
+              label: {
+                rotate: "radial",
+                fontSize: 16
+              }
+            },
+            {
+              r0: "40%",
+              r: "70%",
+              label: {
+                align: "right"
+              }
+            },
+            {
+              r0: "70%",
+              r: "72%",
+              label: {
+                position: "outside",
+                padding: 3,
+                silent: false
+              },
+              itemStyle: {
+                borderWidth: 3
+              }
+            }
+          ]
+        }]
+      };
+
+    case "waterfall": {
+      const x = chart.data.x;
+      const y = chart.data.y;
+      let sum = 0;
+      const helper: number[] = [];
+      const main: number[] = [];
+      for (let i = 0; i < y.length; i++) {
+        helper.push(sum);
+        main.push(y[i]);
+        sum += y[i];
+      }
+      const waterfallColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: waterfallColors,
+        tooltip: { 
+          trigger: "axis", 
+          axisPointer: { type: "shadow" },
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 40, 
+          top: 30, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: { 
+          type: "category", 
+          data: x,
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: { 
+          type: "value",
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series: [
+          {
+            name: "Helper",
+            type: "bar",
+            stack: "total",
+            itemStyle: { borderColor: "transparent", color: "transparent" },
+            emphasis: {
+              itemStyle: { borderColor: "transparent", color: "transparent" },
+            },
+            data: helper,
+          },
+          {
+            name: chart.title,
+            type: "bar",
+            stack: "total",
+            data: main.map((value: number, i: number) => ({
+              value,
+              itemStyle: { 
+                color: waterfallColors[i % waterfallColors.length],
+                borderRadius: [6, 6, 0, 0],
+                shadowBlur: 8,
+                shadowColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.08)",
+              },
+            })),
+            emphasis: { focus: "series" },
+          },
+        ],
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+      };
+    }
+
+    case "boxplot": {
+      return {
+        backgroundColor,
+        tooltip: { 
+          trigger: 'item', 
+          formatter: '{b}: {c}',
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 40, 
+          top: 70, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: 'category',
+          data: chart.data.x,
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: chart.y_axis,
+          nameLocation: "center",
+          nameGap: 50,
+          nameRotate: 90,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series: [{
+          name: chart.title,
+          type: 'boxplot',
+          data: chart.data.y.map((values: number[]) => {
+            const sorted = values.sort((a, b) => a - b);
+            const q1 = sorted[Math.floor(sorted.length * 0.25)];
+            const median = sorted[Math.floor(sorted.length * 0.5)];
+            const q3 = sorted[Math.floor(sorted.length * 0.75)];
+            const iqr = q3 - q1;
+            const min = Math.max(q1 - 1.5 * iqr, sorted[0]);
+            const max = Math.min(q3 + 1.5 * iqr, sorted[sorted.length - 1]);
+            return [min, q1, median, q3, max];
+          }),
+          itemStyle: {
+            borderColor: isDark ? "#0891B2" : "#05445e",
+            borderWidth: 2,
+            color: isDark ? "#0891B2" : "#189ab4"
+          },
+          emphasis: {
+            itemStyle: {
+              borderColor: isDark ? "#2563EB" : "#2d2850",
+              borderWidth: 3,
+              color: isDark ? "#0D9488" : "#75e6da"
+            }
+          }
+        }]
+      };
+    }
+
+    case "gantt": {
+      const processDate = (dateStr: string) => {
+        try {
+          const date = new Date(dateStr);
+          return date.getTime();
+        } catch (e) {
+          console.warn('Invalid date:', dateStr);
+          return new Date().getTime();
+        }
+      };
+
+      const startTimes = chart.data.start.map(processDate);
+      const endTimes = chart.data.end.map(processDate);
+      const minTime = Math.min(...startTimes);
+      const maxTime = Math.max(...endTimes);
+      const ganttColors = getColorPalette(isDark);
+
+      return {
+        backgroundColor,
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          },
+          formatter: function(params: any) {
+            if (!params.data) return '';
+            try {
+              const startDate = new Date(params.data[2]).toLocaleDateString();
+              const endDate = new Date(params.data[3]).toLocaleDateString();
+              return `${params.data[1]}<br/>Start: ${startDate}<br/>End: ${endDate}`;
+            } catch (e) {
+              return params.data[1];
+            }
+          }
+        },
+        grid: {
+          left: '10%',
+          right: '5%',
+          bottom: '15%',
+          top: '15%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'time',
+          name: chart.y_axis || 'Timeline',
+          nameLocation: 'middle',
+          nameGap: 35,
+          min: minTime,
+          max: maxTime,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            formatter: function(value: number) {
+              try {
+                return new Date(value).getFullYear().toString();
+              } catch (e) {
+                return '';
+              }
+            },
+            interval: 0,
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        yAxis: {
+          type: 'category',
+          name: chart.x_axis || 'Projects',
+          nameLocation: 'middle',
+          nameGap: 50,
+          data: chart.data.x,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor,
+            fontSize: 12,
+            formatter: function(value: string) {
+              return value || '';
+            }
+          },
+          axisLine: {
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        series: [{
+          type: 'custom',
+          renderItem: function(params: any, api: any) {
+            try {
+              const categoryIndex = api.value(0);
+              const start = api.coord([startTimes[categoryIndex], api.value(1)]);
+              const end = api.coord([endTimes[categoryIndex], api.value(1)]);
+              
+              if (!start || !end) return null;
+              
+              const height = api.size([0, 1])[1] * 0.6;
+              const now = new Date().getTime();
+              const progress = Math.min(Math.max((now - startTimes[categoryIndex]) / (endTimes[categoryIndex] - startTimes[categoryIndex]), 0), 1);
+              const progressWidth = (end[0] - start[0]) * progress;
+              
+              const rectShape = {
+                type: 'rect',
+                shape: {
+                  x: start[0],
+                  y: start[1] - height / 2,
+                  width: Math.max(end[0] - start[0], 0),
+                  height: height
+                },
+                style: {
+                  fill: isDark ? "#0891B2" : "#d4f1f4",
+                  stroke: isDark ? "#0D9488" : "#189ab4",
+                  shadowBlur: 8,
+                  shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.1)",
+                  shadowOffsetX: 2,
+                  shadowOffsetY: 2
+                }
+              };
+              
+              const progressShape = {
+                type: 'rect',
+                shape: {
+                  x: start[0],
+                  y: start[1] - height / 2,
+                  width: Math.max(progressWidth, 0),
+                  height: height
+                },
+                style: {
+                  fill: isDark ? "#0D9488" : "#05445e"
+                }
+              };
+              
+              return {
+                type: 'group',
+                children: [rectShape, progressShape]
+              };
+            } catch (e) {
+              return null;
+            }
+          },
+          dimensions: [
+            {type: 'number'},
+            {type: 'ordinal'},
+            {type: 'time'},
+            {type: 'time'}
+          ],
+          encode: {
+            x: [2, 3],
+            y: 1
+          },
+          data: chart.data.x.map((name: string, index: number) => [
+            index,
+            name,
+            startTimes[index],
+            endTimes[index]
+          ])
+        }],
+        dataZoom: [{
+          type: 'slider',
+          show: true,
+          xAxisIndex: [0],
+          start: 0,
+          end: 100,
+          height: 20,
+          bottom: 0,
+          borderColor: gridColor,
+          fillerColor: isDark ? "rgba(8, 145, 178, 0.2)" : "rgba(24, 154, 180, 0.2)",
+          handleStyle: {
+            color: isDark ? "#0891B2" : "#189ab4"
+          }
+        }, {
+          type: 'inside',
+          xAxisIndex: [0]
+        }],
+        animation: true,
+        animationDuration: 1000,
+        animationEasing: 'cubicOut'
+      };
+    }
+
+    case "network_graph": {
+      const networkColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: networkColors,
+        tooltip: {
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        series: [
+          {
+            type: "graph",
+            layout: "circular",
+            symbolSize: 50,
+            roam: true,
+            label: { 
+              show: true,
+              color: textColor
+            },
+            edgeSymbol: ["none", "arrow"],
+            edgeSymbolSize: [4, 10],
+            data: chart.data.nodes.map((name: string, i: number) => ({
+              name,
+              value: i,
+              itemStyle: { color: networkColors[i % networkColors.length] },
+            })),
+            links: chart.data.links.map((link: any) => ({
+              source: link.source,
+              target: link.target,
+            })),
+            lineStyle: { 
+              color: isDark ? "#666" : "#aaa", 
+              width: 2 
+            },
+          },
+        ],
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+      };
+    }
+
+    case "line_bar":
+    case "bar_line": {
+      const lineBarColors = getColorPalette(isDark);
+      return {
+        backgroundColor,
+        color: lineBarColors,
+        tooltip: { 
+          trigger: "axis",
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor
+          }
+        },
+        legend: { 
+          top: 0,
+          textStyle: {
+            color: textColor
+          }
+        },
+        grid: { 
+          left: 70, 
+          right: 20, 
+          bottom: 40, 
+          top: 70, 
+          containLabel: true,
+          borderColor: gridColor
+        },
+        xAxis: {
+          type: "category",
+          data: chart.data.x,
+          name: chart.x_axis,
+          nameLocation: "center",
+          nameGap: 35,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          }
+        },
+        yAxis: { 
+          type: "value", 
+          name: chart.y_axis,
+          nameTextStyle: {
+            color: textColor
+          },
+          axisLabel: {
+            color: textColor
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor
+            }
+          },
+          splitLine: {
+            show: true,
+            lineStyle: {
+              color: gridColor,
+              type: 'dashed'
+            }
+          }
+        },
+        series: [
+          {
+            name: chart.data.bar_name || "Bar",
+            type: "bar",
+            data: chart.data.bar,
+            itemStyle: {
+              color: isDark ? lineBarColors[5] : "#f3d9ed",
+              borderRadius: [6, 6, 0, 0],
+              shadowBlur: 8,
+              shadowColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(130, 2, 99, 0.08)",
+            },
+            emphasis: { focus: "series" },
+          },
+          {
+            name: chart.data.line_name || "Line",
+            type: "line",
+            data: chart.data.line,
+            smooth: true,
+            symbol: "circle",
+            symbolSize: 10,
+            lineStyle: { 
+              width: 4, 
+              color: isDark ? lineBarColors[0] : "#820263" 
+            },
+            itemStyle: { 
+              color: lineBarColors[0],
+              shadowBlur: 8, 
+              shadowColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(130, 2, 99, 0.15)" 
+            },
+          },
+        ],
+        animationDuration: 900,
+        animationEasing: "cubicOut",
+      };
+    }
+
     default:
       return { series: [] };
   }
