@@ -22,7 +22,6 @@ import {
   LinkTicketsToAssetRequest,
   UnlinkTicketsFromAssetRequest,
   LinkedTicketItem,
-  GetLinkedTicketsResponse,
 } from 'src/types/assets';
 import { formatCustomCompleteDate, formatCustomTime } from 'src/custom-components/reusable-functions/functions';
 import {
@@ -65,10 +64,7 @@ import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
 import { faMagnifyingGlass, faXmark, faArrowUp, faCircleInfo, faEllipsisStrokeVertical, faFlagPennant } from '@fortawesome/pro-regular-svg-icons';
 import { LinkedTicketsDetailsDrawer } from 'src/sections/dashboard/tickets/linked-tickets-details-drawer';
 import { ticketsApi } from 'src/app/api/tickets';
-import dayjs from 'dayjs';
-import { useAuth } from 'src/lib/stores/auth-store';
 import { SeverityPill } from 'src/components/severity-pill';
-import { AvatarGroup } from '@mui/material';
 import NextLink from 'next/link';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
@@ -80,43 +76,6 @@ type TimelineItemProps = {
   storedDateFormat: string;
   storedTimeFormat: string;
 };
-
-type DrawerRow =
-  | {
-      id: number;
-      partName: string;
-      partNumber: string;
-      status: string;
-      statusColor: string;
-      statusBgOpacity: number;
-      location: string;
-      serialNumber: string;
-    }
-  | {
-      id: number;
-      requestId: string;
-      origin: string;
-      destination: string;
-      status: string;
-      statusColor: string;
-      statusBgOpacity: number;
-    }
-  | {
-      id: number;
-      ticket: string;
-      location: string;
-      ticketForm: string;
-      status: string;
-      statusBgOpacity: number;
-      type?: string;
-      priority?: string;
-      startDate?: Date;
-      plannedDate?: Date;
-      owner?: string[];
-      completionDate?: Date | null;
-      project?: string;
-      description?: string;
-    };
 
 const TimelineButton = styled('div')(({ theme }) => ({
   position: 'fixed',
@@ -145,14 +104,13 @@ const TimelineButton = styled('div')(({ theme }) => ({
 const Page = () => {
   const params = useParams();
   const assetId = params?.assetId as string;
-  const assetName = params?.assetName as string;
+  const assetName = decodeURIComponent(atob(params?.assetName as string));
 
   const loading = useLoadingDelay(1000);
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const LinkedTicketsDetailsDialog = useDialog();
   const { showSnackbar, setShowAssetDetailsToggle } = useUI();
-  const { user } = useAuth();
   const theme = useTheme();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1368));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -227,16 +185,6 @@ const Page = () => {
   };
 
   // ---------------------------------------------------------------------------------------------
-
-  // Helper function to decode asset name
-  const getDecodedAssetName = (): string => {
-    if (!assetName) return '';
-    try {
-      return decodeURIComponent(assetName);
-    } catch {
-      return assetName;
-    }
-  };
 
   // Handle status change
   const handleStatusChange = async (statusId: string, statusName: string) => {
@@ -1041,7 +989,6 @@ const Page = () => {
   // ---------------------------------------------------------------------------------------------
   useEffect(() => {
     if (isMounted()) {
-      const decodedName = getDecodedAssetName();
       setComponent(
         <NavInfo
           title={
@@ -1060,7 +1007,7 @@ const Page = () => {
                     }}
                   >
                     <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{assetSummary?.partName || decodedName || 'Asset Details'}</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{assetName}</Typography>
                     </Stack>
                   </Link>
                 </Breadcrumbs>
@@ -2133,7 +2080,7 @@ const Page = () => {
       <CustomDrawer
         isOpen={openLink}
         onClose={handleCloseDrawer}
-        title={assetSummary?.partName || getDecodedAssetName() || 'Asset Details'}
+        title={assetName}
         subTitle={linkDrawerText}
         contentPadding={0}
         drawerWidth={'50vw'}
