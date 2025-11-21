@@ -215,6 +215,9 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           borderRight: `1px solid ${
             theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.2)'
           }`,
+          borderLeft: `1px solid ${
+            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(136, 136, 136, 0.1)'
+          }`,
           overflow: 'hidden',
           margin: 0,
           padding: 0,
@@ -292,8 +295,8 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               /* backgroundColor: theme.palette.mode === 'dark' ? 'primary.main' : '#E91E63',
               color: 'common.white',
               borderRadius: '8px', */
-              mb: 1,
               textTransform: 'none',
+              fontSize: '16px',
               width: '100%',
               justifyContent: 'flex-start',
               pr: 1,
@@ -302,7 +305,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 marginRight: 0,
               },
               '&:hover': {
-                /* backgroundColor: theme.palette.mode === 'dark' ? 'primary.dark' : '#C2185B', */
+                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -363,8 +366,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               variant="text"
               color="inherit"
               sx={{
+                fontSize: '16px',
                 justifyContent: 'flex-start',
-                mb: 1,
+                '&:hover': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                },
               }}
               startIcon={<FontAwesomeIcon icon={faGrid2} />}
             >
@@ -379,8 +385,12 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 }
               }}
               sx={{
+                fontSize: '16px',
                 justifyContent: 'flex-start',
                 mb: 3,
+                '&:hover': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                },
               }}
               startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
             >
@@ -397,7 +407,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
               color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
               mb: 1.5,
               textTransform: 'uppercase',
-              fontSize: '12px',
+              fontSize: '14px',
               fontWeight: 600,
               ml: '12px',
             }}
@@ -452,7 +462,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                       variant="body2"
                       sx={{
                         color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        fontSize: '14px',
+                        fontSize: '16px',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

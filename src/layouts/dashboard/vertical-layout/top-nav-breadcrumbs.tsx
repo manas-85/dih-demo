@@ -82,7 +82,10 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const handleClose = () => {
     setplusEl(null);
   };
+  // Get augment-ai sidebar state from localStorage
   const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(true);
+  
+  // Get system sidebar state from localStorage (openDrawer)
   const [systemSidebarExpanded, setSystemSidebarExpanded] = React.useState(() => {
     if (typeof window !== 'undefined') {
       const storedOpenDrawer = localStorage.getItem('openDrawer');
@@ -97,6 +100,47 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
       setAugmentAiSidebarExpanded(JSON.parse(stored));
     }
   }, []);
+
+  // Sync with open prop (which comes from openDrawer in vertical-layout)
+  React.useEffect(() => {
+    if (open !== undefined) {
+      setSystemSidebarExpanded(open);
+    }
+  }, [open]);
+
+  // Listen for openDrawer changes from localStorage
+  React.useEffect(() => {
+    const handleStorageChange = () => {
+      const storedOpenDrawer = localStorage.getItem('openDrawer');
+      if (storedOpenDrawer !== null) {
+        setSystemSidebarExpanded(JSON.parse(storedOpenDrawer));
+      }
+    };
+
+    // Listen for storage events (when localStorage changes in other tabs/windows)
+    window.addEventListener('storage', handleStorageChange);
+
+    // Poll localStorage periodically to catch changes in same tab
+    const interval = setInterval(() => {
+      const storedOpenDrawer = localStorage.getItem('openDrawer');
+      if (storedOpenDrawer !== null) {
+        const value = JSON.parse(storedOpenDrawer);
+        setSystemSidebarExpanded((prev: boolean) => {
+          if (prev !== value) {
+            return value;
+          }
+          return prev;
+        });
+      }
+    }, 100);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Listen for sidebar state changes
   React.useEffect(() => {
     const handleSidebarChange = (event: Event) => {
       const customEvent = event as CustomEvent<{ expanded: boolean }>;
@@ -122,22 +166,33 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         position: 'sticky',
         top: enableNotification ? 60 : 0,
         left: {
-          lg: isAipage ? 0 : isAugmentAi ? `${systemSidebarWidth + augmentAiSidebarWidth}px` : open ? `${systemSidebarWidth}px` : 64,
+          lg: isAipage
+            ? 0
+            : isAugmentAi
+            ? `${systemSidebarWidth + augmentAiSidebarWidth}px`
+            : open
+            ? `${systemSidebarWidth}px`
+            : 64,
         },
         width: {
           lg: isAipage
             ? '100%'
             : isAugmentAi
-              ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
-              : open
-                ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
-                : `calc(100% - 64px)`,
+            ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
+            : open
+            ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
+            : `calc(100% - 64px)`,
         },
         zIndex: theme => theme.zIndex.appBar,
         pt: 2,
         px: 2,
         pb: isAugmentAi ? 2 : 0,
-        borderBottom: isAugmentAi ? theme => (theme.palette.mode === 'dark' ? `1px solid #2D3748` : '1px solid #rgba(159,159,159,0.2)') : 'none',
+        borderBottom: isAugmentAi
+          ? (theme) =>
+              theme.palette.mode === 'dark'
+                ? '1px solid #2D3748'
+                : '1px solid rgba(159, 159, 159, 0.2)'
+          : 'none',
       }}
       {...other}
     >

@@ -127,10 +127,10 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
       direction="column"
       spacing={2}
     >
-      <Typography variant="body2">Thought for 13 seconds</Typography>
+      <Typography variant="body2" sx={{ fontSize: '16px' }}>Thought for 13 seconds</Typography>
 
       {isTyping && (
-        <Typography variant="body2" color="primary.main">Reading Location Assets...</Typography>
+        <Typography variant="body2" color="primary.main" sx={{ fontSize: '16px' }}>Reading Location Assets...</Typography>
       )}
 
       <Stack
@@ -152,6 +152,7 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
               key={index}
               variant={index === 0 ? 'body1' : 'body2'}
               color="text.secondary"
+              sx={{ fontSize: '16px' }}
             >
               {displayedText}
               {(isCurrentlyTyping || isLastTypingText) && (
@@ -169,7 +170,7 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
         })}
       </Stack>
       {displayedTexts.length > fullTexts.length && (
-        <Typography variant="body1">
+        <Typography variant="body1" sx={{ fontSize: '16px' }}>
           {displayedTexts[fullTexts.length]}
           {isTyping &&
             displayedTexts[fullTexts.length] &&

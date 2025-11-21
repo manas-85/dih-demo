@@ -301,7 +301,16 @@ const Response: React.FC<ResponseProps> = ({
       }
     } catch (error) {
       console.error('❌ Error calling Hub API:', error);
-      setInternalFullResponse('Error loading response. Please try again.');
+      const errorMessage = error?.message || 'Error loading response. Please try again.';
+      
+      // Show more specific error messages
+      if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
+        setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
+      } else if (errorMessage.includes('401')) {
+        setInternalFullResponse('⚠️ Session expired. Please refresh the page to re-authenticate.');
+      } else {
+        setInternalFullResponse(`Error: ${errorMessage}`);
+      }
     } finally {
       setIsLoading(false);
       setIsThinkingStreaming(false);
@@ -589,7 +598,16 @@ const Response: React.FC<ResponseProps> = ({
         console.log('Request was aborted');
       } else {
         console.error('❌ Error calling Insight API:', error);
-        setInternalFullResponse('Error loading response. Please try again.');
+        const errorMessage = error?.message || 'Error loading response. Please try again.';
+        
+        // Show more specific error messages
+        if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
+          setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
+        } else if (errorMessage.includes('401')) {
+          setInternalFullResponse('⚠️ Session expired. Please refresh the page to re-authenticate.');
+        } else {
+          setInternalFullResponse(`Error: ${errorMessage}`);
+        }
       }
       setIsLoading(false);
       setIsThinkingStreaming(false);
@@ -979,7 +997,7 @@ const Response: React.FC<ResponseProps> = ({
           gap: 2 
         }}>
           <CircularProgress size={50} sx={{ color: '#820263' }} />
-          <Box sx={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#555', mt: 2 }}>
+          <Box sx={{ fontSize: '16px', fontWeight: 'bold', color: '#555', mt: 2 }}>
             Loading response...
           </Box>
         </Box>
@@ -1038,14 +1056,14 @@ const Response: React.FC<ResponseProps> = ({
         >
           {/* Dynamic "Thought for X seconds" */}
           {thinkingTimeSeconds > 0 && (
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontSize: '16px' }}>
               Thought for {thinkingTimeSeconds} {thinkingTimeSeconds === 1 ? 'second' : 'seconds'}
             </Typography>
           )}
 
           {/* "Reading Location Assets..." when thinking is streaming but no content yet */}
           {isThinkingStreaming && !hasValidThinking && (
-            <Typography variant="body2" color="primary.main">
+            <Typography variant="body2" color="primary.main" sx={{ fontSize: '16px' }}>
               Reading Location Assets...
             </Typography>
           )}
@@ -1062,6 +1080,7 @@ const Response: React.FC<ResponseProps> = ({
                 sx={{
                   whiteSpace: 'pre-wrap',
                   lineHeight: 1.7,
+                  fontSize: '16px',
                 }}
               >
                 {cleanThinkingText}
@@ -1091,6 +1110,7 @@ const Response: React.FC<ResponseProps> = ({
             fontSize: '18px',
             mb: 2,
             mt: 3,
+            pl: 0,
             color: theme.palette.text.primary,
             '&:first-of-type': {
               mt: 0,
@@ -1101,6 +1121,7 @@ const Response: React.FC<ResponseProps> = ({
             fontSize: '16px',
             mb: 1.5,
             mt: 2.5,
+            pl: 0,
             color: theme.palette.text.primary,
           },
           '& p': {
@@ -1114,21 +1135,35 @@ const Response: React.FC<ResponseProps> = ({
             listStyle: 'none',
             pl: 0,
             mb: 2,
+            '& ul': {
+              // Nested lists should be indented
+              pl: 2,
+              mb: 0,
+              mt: 0.5,
+            },
           },
           '& li': {
             display: 'flex',
             alignItems: 'flex-start',
-            mb: 1.5,
-            lineHeight: 1.7,
+            mb: 1,
+            pl: 1,
+            lineHeight: 1.5,
             fontSize: '16px',
             color: theme.palette.text.primary,
+            whiteSpace: 'pre-wrap',
             '&:before': {
               content: '"•"',
-              color: theme.palette.primary.main,
-              fontWeight: 'bold',
-              fontSize: '20px',
-              mr: 1.5,
-              mt: '-2px',
+              color: theme.palette.text.primary,
+              fontWeight: 'normal',
+              fontSize: '16px',
+              mr: 0.5,
+              alignSelf: 'flex-start',
+            },
+            '& ul': {
+              // Nested ul inside li should be indented
+              pl: 2,
+              mb: 0.5,
+              mt: 0.5,
             },
           },
           '& table': {
@@ -1138,7 +1173,14 @@ const Response: React.FC<ResponseProps> = ({
             overflow: 'auto',
             border: '1px solid',
             borderColor: 'divider',
-            borderRadius: '4px',
+            boxShadow: '0 4px 16px rgba(30,77,120,0.10)',
+            borderRadius: '12px',
+            '& tbody tr': {
+              transition: 'background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+              '&:hover': {
+                backgroundColor: 'primary.lightest',
+              },
+            },
           },
         }}
         dangerouslySetInnerHTML={{ __html: displayContent }}
@@ -1307,7 +1349,7 @@ const Response: React.FC<ResponseProps> = ({
               fontWeight: 600,
               mb: 1,
               color: theme.palette.text.primary,
-              fontSize: '18px',
+              fontSize: '16px',
             }}
           >
             Related

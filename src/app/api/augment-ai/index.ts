@@ -181,6 +181,30 @@ class AugmentAiApi {
     is_regeneration?: boolean;
   }): Promise<Response> {
     const baseUrl = this.getBaseUrl();
+    
+    // First, ensure we have a valid session
+    let sessionData = await this.checkSession();
+    
+    // If not authenticated, try to re-authenticate
+    if (!sessionData.authenticated) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Session expired, re-authenticating...');
+          await this.authTokenLogin({ token: jwtToken });
+          // Re-check session after authentication
+          sessionData = await this.checkSession();
+        } else {
+          throw new Error('No authentication token available');
+        }
+      } catch (authError) {
+        console.error('❌ Failed to re-authenticate:', authError);
+        throw new Error('Authentication failed. Please log in again.');
+      }
+    }
+    
     const response = await fetch(`${baseUrl}/m1/ask`, {
       method: 'POST',
       credentials: 'include',
@@ -190,8 +214,45 @@ class AugmentAiApi {
       body: JSON.stringify(request),
     });
 
+    // If we get a 401, try to re-authenticate once and retry
+    if (response.status === 401) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Got 401, re-authenticating and retrying...');
+          await this.authTokenLogin({ token: jwtToken });
+          
+          // Retry the request
+          const retryResponse = await fetch(`${baseUrl}/m1/ask`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(request),
+          });
+          
+          if (!retryResponse.ok) {
+            const errorData = await retryResponse.json().catch(() => ({ detail: 'Authentication failed' }));
+            throw new Error(errorData.detail || `Hub API error: ${retryResponse.status}`);
+          }
+          
+          return retryResponse;
+        } else {
+          const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+          throw new Error(errorData.detail || 'Authentication failed. Please log in again.');
+        }
+      } catch (authError) {
+        const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+        throw new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed'));
+      }
+    }
+
     if (!response.ok) {
-      throw new Error(`Hub API error: ${response.status}`);
+      const errorData = await response.json().catch(() => ({ detail: `Hub API error: ${response.status}` }));
+      throw new Error(errorData.detail || `Hub API error: ${response.status}`);
     }
 
     return response;
@@ -213,6 +274,30 @@ class AugmentAiApi {
     description_enabled?: boolean;
   }): Promise<Response> {
     const baseUrl = this.getBaseUrl();
+    
+    // First, ensure we have a valid session
+    let sessionData = await this.checkSession();
+    
+    // If not authenticated, try to re-authenticate
+    if (!sessionData.authenticated) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Session expired, re-authenticating...');
+          await this.authTokenLogin({ token: jwtToken });
+          // Re-check session after authentication
+          sessionData = await this.checkSession();
+        } else {
+          throw new Error('No authentication token available');
+        }
+      } catch (authError) {
+        console.error('❌ Failed to re-authenticate:', authError);
+        throw new Error('Authentication failed. Please log in again.');
+      }
+    }
+    
     const response = await fetch(`${baseUrl}/m2/query`, {
       method: 'POST',
       credentials: 'include',
@@ -222,8 +307,45 @@ class AugmentAiApi {
       body: JSON.stringify(request),
     });
 
+    // If we get a 401, try to re-authenticate once and retry
+    if (response.status === 401) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Got 401, re-authenticating and retrying...');
+          await this.authTokenLogin({ token: jwtToken });
+          
+          // Retry the request
+          const retryResponse = await fetch(`${baseUrl}/m2/query`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(request),
+          });
+          
+          if (!retryResponse.ok) {
+            const errorData = await retryResponse.json().catch(() => ({ detail: 'Authentication failed' }));
+            throw new Error(errorData.detail || `Insight API error: ${retryResponse.status}`);
+          }
+          
+          return retryResponse;
+        } else {
+          const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+          throw new Error(errorData.detail || 'Authentication failed. Please log in again.');
+        }
+      } catch (authError) {
+        const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+        throw new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed'));
+      }
+    }
+
     if (!response.ok) {
-      throw new Error(`Insight API error: ${response.status}`);
+      const errorData = await response.json().catch(() => ({ detail: `Insight API error: ${response.status}` }));
+      throw new Error(errorData.detail || `Insight API error: ${response.status}`);
     }
 
     return response;
