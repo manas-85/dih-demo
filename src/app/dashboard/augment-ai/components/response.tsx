@@ -11,6 +11,7 @@ import AICharts from './charts';
 import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
 import './styles/data-table.css';
+import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 
@@ -41,6 +42,7 @@ interface ResponseProps {
   assistantStepsExpanded?: boolean; // Control visibility of thinking section
   onResponseUpdate?: (response: string) => void; // Callback to update parent with response
   onThinkingUpdate?: (thinking: string) => void; // Callback to update parent with thinking content
+  onVisualDataUpdate?: (visualData: any) => void; // Callback to update parent with visual data
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -66,6 +68,7 @@ const Response: React.FC<ResponseProps> = ({
   assistantStepsExpanded = true, // Default to expanded
   onResponseUpdate,
   onThinkingUpdate,
+  onVisualDataUpdate,
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -509,6 +512,10 @@ const Response: React.FC<ResponseProps> = ({
                       console.log('📊 KPIs count:', parsedVisuals.kpis?.length || 0);
                       console.log('📊 Charts count:', parsedVisuals.charts?.length || 0);
                       setVisualData(parsedVisuals);
+                      // Update parent with visual data
+                      if (onVisualDataUpdate) {
+                        onVisualDataUpdate(parsedVisuals);
+                      }
                       console.log('✅ Visual data SET in state');
                     }
                   } catch (error) {
@@ -639,6 +646,13 @@ const Response: React.FC<ResponseProps> = ({
 
   // Handle pending question - call API immediately (thinking comes from API now)
   useEffect(() => {
+    console.log('🔍 Hub useEffect triggered:', { 
+      moduleType, 
+      pendingQuestion, 
+      currentChatId, 
+      historyLength: conversationHistory.length 
+    });
+    
     if (moduleType === 'Hub' && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
       console.log('📤 Calling Hub API:', { 
@@ -657,6 +671,13 @@ const Response: React.FC<ResponseProps> = ({
 
   // Handle pending question - call API immediately (thinking comes from API now)
   useEffect(() => {
+    console.log('🔍 Insight useEffect triggered:', { 
+      moduleType, 
+      pendingQuestion, 
+      currentChatId, 
+      historyLength: conversationHistory.length 
+    });
+    
     if (moduleType === 'Insight' && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
       console.log('📊 Calling Insight API:', {

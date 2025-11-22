@@ -7,6 +7,9 @@ body {
   font-family: "Nunito", Arial, sans-serif;
   background-color: #f7f9fc;
 }
+table tbody tr:hover {
+    background-color: rgb(252, 232, 240) !important;
+}
 .container1 {
   max-width: 100%;
   width: 100%;

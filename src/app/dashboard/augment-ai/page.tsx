@@ -87,6 +87,7 @@ import NavInfo from 'src/sections/dashboard/augment-ai/nav-info';
 import Source from './components/source';
 import Assistant from './components/assistant';
 import Response from './components/response';
+import DynamicGraphs from './components/dynamic-graphs';
 import { Scrollbar } from 'src/components/scrollbar';
 import { LiPanelLeft } from 'src/icons/li-icons';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
@@ -159,6 +160,7 @@ const Page = () => {
       shouldStart: boolean;
       assistantStepsExpanded?: boolean;
       thinkingContent?: string; // Store thinking content for Hub/Insight modules
+      visualData?: any; // Store visual data for Insight modules
       questionExpanded?: boolean;
       showQuestionMore?: boolean;
     }>
@@ -190,6 +192,7 @@ const Page = () => {
   const [conversationContext, setConversationContext] = useState<any[]>([]);
   const [hubInsightResponse, setHubInsightResponse] = useState<string>(''); // Track response for Hub/Insight modules
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
+  const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -1922,6 +1925,7 @@ const Page = () => {
                           if (submittedQuery && fullResponse) {
                             const newId = `conv-${Date.now()}-${Math.random()}`;
                             setConversationHistory(prev => [
+                              ...prev,
                               {
                                 id: newId,
                                 query: submittedQuery,
@@ -1930,7 +1934,6 @@ const Page = () => {
                                 shouldStart: false,
                                 assistantStepsExpanded: false,
                               },
-                              ...prev,
                             ]);
                           }
                           // Hide history and reset streaming state
@@ -2008,6 +2011,7 @@ const Page = () => {
                         if (submittedQuery && fullResponse) {
                           const newId = `conv-${Date.now()}-${Math.random()}`;
                           setConversationHistory(prev => [
+                            ...prev,
                             {
                               id: newId,
                               query: submittedQuery,
@@ -2015,7 +2019,6 @@ const Page = () => {
                               activeTab: activeTab,
                               shouldStart: false,
                             },
-                            ...prev,
                           ]);
                         }
                         // Hide history and reset streaming state
@@ -2766,11 +2769,48 @@ const Page = () => {
                             />
                           </Box>
                           <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
-                          {(item.assistantStepsExpanded ?? false) && (
-                            <Box sx={{ mb: 2 }}>
-                              <Assistant skipAnimation={true} />
-                            </Box>
-                          )}
+                            {(item.assistantStepsExpanded ?? false) && (
+                              <Box sx={{ mb: 2 }}>
+                                {/* Show stored thinking content for Hub/Insight, otherwise static Assistant */}
+                                {item.thinkingContent ? (() => {
+                                  // Clean thinking content - same as Response component
+                                  const cleanText = getCleanThinkingText(item.thinkingContent);
+                                  
+                                  console.log('📝 History: Checking thinking content for item', {
+                                    itemId: item.id,
+                                    hasThinkingContent: !!item.thinkingContent,
+                                    thinkingLength: item.thinkingContent?.length || 0,
+                                    cleanTextLength: cleanText?.length || 0,
+                                    cleanText: cleanText?.substring(0, 100),
+                                  });
+                                  
+                                  if (!cleanText || cleanText.length < 5) {
+                                    console.log('⚠️ History: Thinking content too short or empty, showing static Assistant');
+                                    return null;
+                                  }
+                                  
+                                  return (
+                                    <Stack
+                                      sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
+                                      spacing={2}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        color="text.secondary"
+                                        sx={{
+                                          whiteSpace: 'pre-wrap',
+                                          lineHeight: 1.7,
+                                        }}
+                                      >
+                                        {cleanText}
+                                      </Typography>
+                                    </Stack>
+                                  );
+                                })() : (
+                                  <Assistant skipAnimation={true} />
+                                )}
+                              </Box>
+                            )}
                           <Response
                             fullResponse={item.response}
                             shouldStart={item.shouldStart}
@@ -2780,6 +2820,7 @@ const Page = () => {
                               if (submittedQuery && fullResponse) {
                                 const newId = `conv-${Date.now()}-${Math.random()}`;
                                 setConversationHistory(prev => [
+                                  ...prev,
                                   {
                                     id: newId,
                                     query: submittedQuery,
@@ -2787,7 +2828,6 @@ const Page = () => {
                                     activeTab: activeTab,
                                     shouldStart: false,
                                   },
-                                  ...prev,
                                 ]);
                               }
                               // Hide history and reset streaming state
@@ -2827,6 +2867,12 @@ const Page = () => {
                               setHideHistory(false);
                             }}
                           />
+                          {/* Display visual data for Insight history items */}
+                          {item.visualData && toggleOption === 'Insight' && (
+                            <Box sx={{ mt: 3, width: '100%' }}>
+                              <DynamicGraphs visualData={item.visualData} />
+                            </Box>
+                          )}
                           {/* Tab Content - Commented out */}
                           {/* {item.activeTab === 'response' && (
                               <Response
@@ -2838,6 +2884,7 @@ const Page = () => {
                                   if (submittedQuery && fullResponse) {
                                     const newId = `conv-${Date.now()}-${Math.random()}`;
                                     setConversationHistory((prev) => [
+                                      ...prev,
                                       {
                                         id: newId,
                                         query: submittedQuery,
@@ -2845,7 +2892,6 @@ const Page = () => {
                                         activeTab: activeTab,
                                         shouldStart: false,
                                       },
-                                      ...prev,
                                     ]);
                                   }
                                   // Hide history and reset streaming state
@@ -3074,6 +3120,18 @@ const Page = () => {
                                     assistantStepsExpanded={assistantStepsExpanded}
                                     onChatIdUpdate={setCurrentChatId}
                                     onContextUpdate={setConversationContext}
+                                    onResponseUpdate={(response) => {
+                                      // Track response for Hub/Insight modules
+                                      setHubInsightResponse(response);
+                                    }}
+                                    onThinkingUpdate={(thinking) => {
+                                      // Track thinking content for Hub/Insight modules
+                                      setHubInsightThinking(thinking);
+                                    }}
+                                    onVisualDataUpdate={(visualData) => {
+                                      // Track visual data for Insight modules
+                                      setHubInsightVisualData(visualData);
+                                    }}
                                     onThinkingStart={() => {
                                       // Stop loader immediately when thinking starts
                                       setAssistantStepsDelayComplete(true);
@@ -3086,6 +3144,10 @@ const Page = () => {
                                       // Auto-collapse when thinking completes
                                       setAssistantStepsExpanded(false);
                                       console.log(`${toggleOption} assistant complete`);
+                                    }}
+                                    onStreamingComplete={() => {
+                                      // Show history when streaming completes (so both questions are visible together)
+                                      setHideHistory(false);
                                     }}
                                     onPendingQuestionClear={() => setPendingHubQuestion(null)}
                                   />
@@ -3243,52 +3305,79 @@ const Page = () => {
                             return;
                           }
 
-                          // New question - move current question to history if it exists
-                          // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
-                          const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
-                            ? hubInsightResponse 
-                            : fullResponse;
-                          
-                          if (submittedQuery && currentResponse) {
-                            const newId = `conv-${Date.now()}-${Math.random()}`;
-                            setConversationHistory(prev => [
-                              {
-                                id: newId,
-                                query: submittedQuery,
-                                response: currentResponse,
-                                activeTab: activeTab,
-                                shouldStart: false,
-                                assistantStepsExpanded: false,
-                                questionExpanded: false,
-                                showQuestionMore: false,
-                              },
-                              ...prev,
-                            ]);
-                          }
+                          // Check if this is a follow-up question (for Hub/Insight modules)
+                          const isFollowUp = (toggleOption === 'Hub' || toggleOption === 'Insight') &&
+                            currentChatId !== null && 
+                            conversationHistory.length > 0;
 
-                          // Hide history and reset streaming state
-                          setHideHistory(true);
-                          setShouldStartStreaming(false);
-                          setFullResponse('');
-                          setHubInsightResponse(''); // Clear Hub/Insight response
-                          setHubInsightThinking(''); // Clear Hub/Insight thinking
-                          setBottomInput('');
-                          setIsBottomInputMultiLine(false);
-                          setAssistantStepsDone(false);
-                          setAssistantStepsExpanded(true); // Show expanded by default for first question
-                          setAssistantStepsDelayComplete(false);
-                          setLoadingProgress(0);
-                          setQuestionExpanded(false);
-                          // Reset state first, then set new question
-                          setTimeout(() => {
+                          if (isFollowUp) {
+                            // For follow-ups: Store previous question in history BEFORE clearing
+                            const previousResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                              ? hubInsightResponse 
+                              : fullResponse;
+                            const previousThinking = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                              ? hubInsightThinking 
+                              : undefined;
+                            
+                            console.log('🔄 Follow-up: Storing previous question in history', {
+                              query: submittedQuery,
+                              hasResponse: !!previousResponse,
+                              hasThinking: !!previousThinking,
+                              thinkingLength: previousThinking?.length || 0,
+                              hasVisualData: !!(toggleOption === 'Insight' && hubInsightVisualData),
+                            });
+                            
+                            if (submittedQuery && previousResponse) {
+                              const newId = `conv-${Date.now()}-${Math.random()}`;
+                              setConversationHistory(prev => [
+                                ...prev,
+                                {
+                                  id: newId,
+                                  query: submittedQuery,
+                                  response: previousResponse,
+                                  activeTab: activeTab,
+                                  shouldStart: false,
+                                  assistantStepsExpanded: false,
+                                  questionExpanded: false,
+                                  showQuestionMore: false,
+                                  thinkingContent: previousThinking, // Store complete thinking content BEFORE clearing
+                                  visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
+                                },
+                              ]);
+                            }
+                            
+                            // Follow-up question: Skip assistant steps, directly call API
+                            setBottomInput('');
+                            setIsBottomInputMultiLine(false);
                             setSelectedAugmentOption(toggleOption);
                             setSubmittedQuery(q);
-                            setFullResponse(fullDemoResponse);
-                            // Don't start streaming yet - wait for assistant steps to complete
-                            // setShouldStartStreaming(true);
                             setActiveTab('response');
-
-                            // Scroll to top
+                            
+                            // Hide history initially - will be shown when response completes
+                            setHideHistory(true);
+                            
+                            // Ensure assistant steps are done for follow-ups (skip animation)
+                            setAssistantStepsDone(true);
+                            setAssistantStepsExpanded(false); // Don't expand
+                            
+                            // Clear current response to show new one (AFTER storing in history)
+                            setFullResponse('');
+                            setHubInsightResponse('');
+                            setHubInsightThinking('');
+                            setHubInsightVisualData(null); // Clear visual data
+                            setShouldStartStreaming(false);
+                            
+                            // IMPORTANT: Set pending question AFTER state updates to ensure it triggers useEffect
+                            // Use flushSync or setTimeout to ensure state is updated before setting pendingQuestion
+                            setTimeout(() => {
+                              // Set pending question - this will trigger API call in Response component
+                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                                console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
+                                setPendingHubQuestion(q);
+                              }
+                            }, 0);
+                            
+                            // Scroll to show new question
                             setTimeout(() => {
                               const scrollElement = getScrollableElement();
                               if (scrollElement) {
@@ -3298,7 +3387,75 @@ const Page = () => {
                                 });
                               }
                             }, 50);
-                          }, 50);
+                          } else {
+                            // New question: Show assistant steps (original behavior)
+                            // New question - move current question to history if it exists
+                            // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
+                            const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                              ? hubInsightResponse 
+                              : fullResponse;
+                            
+                            if (submittedQuery && currentResponse) {
+                              const newId = `conv-${Date.now()}-${Math.random()}`;
+                              setConversationHistory(prev => [
+                                ...prev,
+                                {
+                                  id: newId,
+                                  query: submittedQuery,
+                                  response: currentResponse,
+                                  activeTab: activeTab,
+                                  shouldStart: false,
+                                  assistantStepsExpanded: false,
+                                  questionExpanded: false,
+                                  showQuestionMore: false,
+                                  thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                    ? hubInsightThinking 
+                                    : undefined, // Store thinking content for Hub/Insight
+                                  visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
+                                },
+                              ]);
+                            }
+
+                            // Hide history and reset streaming state
+                            setHideHistory(true);
+                            setShouldStartStreaming(false);
+                            setFullResponse('');
+                            setHubInsightResponse(''); // Clear Hub/Insight response
+                            setHubInsightThinking(''); // Clear Hub/Insight thinking
+                            setHubInsightVisualData(null); // Clear visual data
+                            setBottomInput('');
+                            setIsBottomInputMultiLine(false);
+                            setAssistantStepsDone(false);
+                            setAssistantStepsExpanded(true); // Show expanded by default for first question
+                            setAssistantStepsDelayComplete(false);
+                            setLoadingProgress(0);
+                            setQuestionExpanded(false);
+                            // Reset state first, then set new question
+                            setTimeout(() => {
+                              setSelectedAugmentOption(toggleOption);
+                              setSubmittedQuery(q);
+                              setFullResponse(fullDemoResponse);
+                              // Don't start streaming yet - wait for assistant steps to complete
+                              // setShouldStartStreaming(true);
+                              setActiveTab('response');
+
+                              // Store question for API call after assistant steps (both Hub and Insight)
+                              if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                                setPendingHubQuestion(q); // Will be called after assistant steps complete
+                              }
+
+                              // Scroll to top
+                              setTimeout(() => {
+                                const scrollElement = getScrollableElement();
+                                if (scrollElement) {
+                                  scrollElement.scrollTo({
+                                    top: 0,
+                                    behavior: 'smooth',
+                                  });
+                                }
+                              }, 50);
+                            }, 50);
+                          }
                         }
                       }}
                       fullWidth
@@ -3368,43 +3525,79 @@ const Page = () => {
                           return;
                         }
 
-                        // New question - move current question to history if it exists
-                        if (submittedQuery && fullResponse) {
-                          const newId = `conv-${Date.now()}-${Math.random()}`;
-                          setConversationHistory(prev => [
-                            {
-                              id: newId,
-                              query: submittedQuery,
-                              response: fullResponse,
-                              activeTab: activeTab,
-                              shouldStart: false,
-                              assistantStepsExpanded: false,
-                            },
-                            ...prev,
-                          ]);
-                        }
+                        // Check if this is a follow-up question (for Hub/Insight modules)
+                        const isFollowUp = (toggleOption === 'Hub' || toggleOption === 'Insight') &&
+                          currentChatId !== null && 
+                          conversationHistory.length > 0;
 
-                        // Hide history and reset streaming state
-                        setHideHistory(true);
-                        setShouldStartStreaming(false);
-                        setFullResponse('');
-                        setBottomInput('');
-                        setIsBottomInputMultiLine(false);
-                        setAssistantStepsDone(false);
-                        setAssistantStepsExpanded(true); // Show expanded by default for first question
-                        setAssistantStepsDelayComplete(false);
-                        setLoadingProgress(0);
-                        setQuestionExpanded(false);
-                        // Reset state first, then set new question
-                        setTimeout(() => {
+                        if (isFollowUp) {
+                          // For follow-ups: Store previous question in history BEFORE clearing
+                          const previousResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            ? hubInsightResponse 
+                            : fullResponse;
+                          const previousThinking = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            ? hubInsightThinking 
+                            : undefined;
+                          
+                          console.log('🔄 Follow-up (Send button): Storing previous question in history', {
+                            query: submittedQuery,
+                            hasResponse: !!previousResponse,
+                            hasThinking: !!previousThinking,
+                            thinkingLength: previousThinking?.length || 0,
+                            hasVisualData: !!(toggleOption === 'Insight' && hubInsightVisualData),
+                          });
+                          
+                          if (submittedQuery && previousResponse) {
+                            const newId = `conv-${Date.now()}-${Math.random()}`;
+                            setConversationHistory(prev => [
+                              ...prev,
+                              {
+                                id: newId,
+                                query: submittedQuery,
+                                response: previousResponse,
+                                activeTab: activeTab,
+                                shouldStart: false,
+                                assistantStepsExpanded: false,
+                                questionExpanded: false,
+                                showQuestionMore: false,
+                                thinkingContent: previousThinking, // Store complete thinking content BEFORE clearing
+                                visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
+                              },
+                            ]);
+                          }
+                          
+                          // Follow-up question: Skip assistant steps, directly call API
+                          setBottomInput('');
+                          setIsBottomInputMultiLine(false);
                           setSelectedAugmentOption(toggleOption);
                           setSubmittedQuery(q);
-                          setFullResponse(fullDemoResponse);
-                          // Don't start streaming yet - wait for assistant steps to complete
-                          // setShouldStartStreaming(true);
                           setActiveTab('response');
-
-                          // Scroll to top
+                          
+                          // Hide history initially - will be shown when response completes
+                          setHideHistory(true);
+                          
+                          // Ensure assistant steps are done for follow-ups (skip animation)
+                          setAssistantStepsDone(true);
+                          setAssistantStepsExpanded(false); // Don't expand
+                          
+                            // Clear current response to show new one (AFTER storing in history)
+                            setFullResponse('');
+                            setHubInsightResponse('');
+                            setHubInsightThinking('');
+                            setHubInsightVisualData(null); // Clear visual data
+                            setShouldStartStreaming(false);
+                          
+                          // IMPORTANT: Set pending question AFTER state updates to ensure it triggers useEffect
+                          // Use setTimeout to ensure state is updated before setting pendingQuestion
+                          setTimeout(() => {
+                            // Set pending question - this will trigger API call in Response component
+                            if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              console.log('🔄 Setting pendingHubQuestion for follow-up:', q);
+                              setPendingHubQuestion(q);
+                            }
+                          }, 0);
+                          
+                          // Scroll to show new question
                           setTimeout(() => {
                             const scrollElement = getScrollableElement();
                             if (scrollElement) {
@@ -3414,7 +3607,75 @@ const Page = () => {
                               });
                             }
                           }, 50);
-                        }, 50);
+                        } else {
+                          // New question: Show assistant steps (original behavior)
+                          // New question - move current question to history if it exists
+                          // For Hub/Insight, use hubInsightResponse; for others, use fullResponse
+                          const currentResponse = (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                            ? hubInsightResponse 
+                            : fullResponse;
+                          
+                          if (submittedQuery && currentResponse) {
+                            const newId = `conv-${Date.now()}-${Math.random()}`;
+                            setConversationHistory(prev => [
+                              ...prev,
+                              {
+                                id: newId,
+                                query: submittedQuery,
+                                response: currentResponse,
+                                activeTab: activeTab,
+                                shouldStart: false,
+                                assistantStepsExpanded: false,
+                                questionExpanded: false,
+                                showQuestionMore: false,
+                                thinkingContent: (toggleOption === 'Hub' || toggleOption === 'Insight') 
+                                  ? hubInsightThinking 
+                                  : undefined, // Store thinking content for Hub/Insight
+                                visualData: (toggleOption === 'Insight') ? hubInsightVisualData : undefined, // Store visual data for Insight
+                              },
+                            ]);
+                          }
+
+                          // Hide history and reset streaming state
+                          setHideHistory(true);
+                          setShouldStartStreaming(false);
+                          setFullResponse('');
+                          setHubInsightResponse(''); // Clear Hub/Insight response
+                          setHubInsightThinking(''); // Clear Hub/Insight thinking
+                          setHubInsightVisualData(null); // Clear visual data
+                          setBottomInput('');
+                          setIsBottomInputMultiLine(false);
+                          setAssistantStepsDone(false);
+                          setAssistantStepsExpanded(true); // Show expanded by default for first question
+                          setAssistantStepsDelayComplete(false);
+                          setLoadingProgress(0);
+                          setQuestionExpanded(false);
+                          // Reset state first, then set new question
+                          setTimeout(() => {
+                            setSelectedAugmentOption(toggleOption);
+                            setSubmittedQuery(q);
+                            setFullResponse(fullDemoResponse);
+                            // Don't start streaming yet - wait for assistant steps to complete
+                            // setShouldStartStreaming(true);
+                            setActiveTab('response');
+
+                            // Store question for API call after assistant steps (both Hub and Insight)
+                            if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              setPendingHubQuestion(q); // Will be called after assistant steps complete
+                            }
+
+                            // Scroll to top
+                            setTimeout(() => {
+                              const scrollElement = getScrollableElement();
+                              if (scrollElement) {
+                                scrollElement.scrollTo({
+                                  top: 0,
+                                  behavior: 'smooth',
+                                });
+                              }
+                            }, 50);
+                          }, 50);
+                        }
                       }}
                       sx={{
                         position: 'absolute',

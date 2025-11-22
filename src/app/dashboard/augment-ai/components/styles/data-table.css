@@ -62,7 +62,7 @@ table tbody tr,
 
 table tbody tr:hover,
 .data-table tbody tr:hover {
-  background-color: var(--mui-palette-primary-lightest, #F5E8EB) !important;
+  background-color: rgb(252, 232, 240) !important;
 }
 
 table tbody tr:last-child,
