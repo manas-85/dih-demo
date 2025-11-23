@@ -311,14 +311,14 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
         <div
           className="row chart-row"
           key={i}
-          style={{ gap: "0.9%", marginBottom: "0px", display: "flex" }}
+          style={{ gap: "0.9%", marginBottom: "24px", display: "flex", width: "100%" }}
         >
           {rowCharts.length === 1 ? (
             <div className="single-chart" key={i} style={{ width: "100%" }}>
-              {renderChartCard(rowCharts[0])}
+              {renderChartCard(rowCharts[0], i, true)}
             </div>
           ) : (
-            rowCharts.map((chart, idx) => renderChartCard(chart, idx))
+            rowCharts.map((chart, idx) => renderChartCard(chart, i * 2 + idx, false))
           )}
         </div>
       );
@@ -399,7 +399,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   };
 
   // Helper function to render individual chart cards with error handling
-  const renderChartCard = (chart: any, idx = 0) => {
+  const renderChartCard = (chart: any, idx = 0, isSingle = false) => {
     console.log(`📊 Rendering chart card: ${chart?.title || 'NO TITLE'}, idx: ${idx}`, chart);
     
     if (!chart) {
@@ -424,9 +424,9 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
             background: theme.palette.mode === 'dark' 
               ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper
               : "#fff",
-            marginBottom: 24,
+            marginBottom: 0,
             overflow: "hidden",
-            width: "100%",
+            width: isSingle ? "100%" : "49.5%",
             padding: "16px"
           }}
         >
@@ -616,10 +616,7 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                 Charts
               </Typography>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-                {dashboardData.charts.map((chart: any, index: number) => {
-                  console.log(`🎨 Direct rendering chart ${index}:`, chart.title);
-                  return renderChartCard(chart, index);
-                })}
+                {renderChartsInRows(dashboardData.charts)}
               </Box>
             </>
           ) : (
