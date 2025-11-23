@@ -170,6 +170,7 @@ const Page = () => {
   const conversationRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const historyQuestionTextRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
   const firstResponseRef = useRef<HTMLDivElement | null>(null);
+  const progressBarStartTimeRef = useRef<number | null>(null);
   const conversationHistoryRef = useRef(conversationHistory);
   const shouldStartStreamingRef = useRef(shouldStartStreaming);
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
@@ -208,6 +209,14 @@ const Page = () => {
       setSearchInput('');
       setShowSuggestions(false);
     }
+
+    // Reset assistant steps and progress bar states when switching modules
+    // This ensures progress bar shows correctly when asking a question in the new module
+    setAssistantStepsDone(false);
+    setAssistantStepsExpanded(false);
+    setAssistantStepsDelayComplete(false);
+    setLoadingProgress(0);
+    progressBarStartTimeRef.current = null;
 
     // Update selectedAugmentOption to match the format shown in NavInfo
     const optionMap: { [key: string]: string } = {
@@ -909,14 +918,15 @@ const Page = () => {
   // Start loading bar when any question is submitted
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
-      // Start 10-second delay with loading bar
-      const delayDuration = 2000; // 10 seconds
+      // Start 2-second delay with loading bar
+      const delayDuration = 2000; // 2 seconds
       const intervalDuration = 50; // Update every 50ms for smooth animation
       const totalSteps = delayDuration / intervalDuration;
       let currentStep = 0;
 
-      // Reset progress
+      // Reset progress and track start time
       setLoadingProgress(0);
+      progressBarStartTimeRef.current = Date.now();
 
       const progressInterval = setInterval(() => {
         currentStep++;
@@ -927,6 +937,7 @@ const Page = () => {
           clearInterval(progressInterval);
           setAssistantStepsDelayComplete(true);
           setLoadingProgress(100);
+          progressBarStartTimeRef.current = null;
         }
       }, intervalDuration);
 
@@ -952,6 +963,13 @@ const Page = () => {
       setConversationHistory([]);
       setHideHistory(false);
       setShowSuggestions(false); // Close suggestions box
+
+      // Reset assistant steps and progress bar states
+      setAssistantStepsDone(false);
+      setAssistantStepsExpanded(false);
+      setAssistantStepsDelayComplete(false);
+      setLoadingProgress(0);
+      progressBarStartTimeRef.current = null;
 
       // Reset chat_id and conversation context for new conversation
       setCurrentChatId(null);
@@ -3133,9 +3151,18 @@ const Page = () => {
                                       setHubInsightVisualData(visualData);
                                     }}
                                     onThinkingStart={() => {
-                                      // Stop loader immediately when thinking starts
-                                      setAssistantStepsDelayComplete(true);
-                                      setLoadingProgress(100);
+                                      // Stop loader when thinking starts, but ensure progress bar showed for minimum time (500ms)
+                                      const minDisplayTime = 500; // Minimum time to show progress bar
+                                      const elapsed = progressBarStartTimeRef.current 
+                                        ? Date.now() - progressBarStartTimeRef.current 
+                                        : minDisplayTime;
+                                      const remainingTime = Math.max(0, minDisplayTime - elapsed);
+                                      
+                                      setTimeout(() => {
+                                        setAssistantStepsDelayComplete(true);
+                                        setLoadingProgress(100);
+                                        progressBarStartTimeRef.current = null;
+                                      }, remainingTime);
                                       // Auto-expand when thinking starts
                                       setAssistantStepsExpanded(true);
                                     }}
@@ -3360,6 +3387,12 @@ const Page = () => {
                             setAssistantStepsDone(true);
                             setAssistantStepsExpanded(false); // Don't expand
                             
+                            // Reset progress bar for Hub/Insight follow-up questions
+                            if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                              setAssistantStepsDelayComplete(false);
+                              setLoadingProgress(0);
+                            }
+                            
                             // Clear current response to show new one (AFTER storing in history)
                             setFullResponse('');
                             setHubInsightResponse('');
@@ -3579,6 +3612,12 @@ const Page = () => {
                           // Ensure assistant steps are done for follow-ups (skip animation)
                           setAssistantStepsDone(true);
                           setAssistantStepsExpanded(false); // Don't expand
+                          
+                          // Reset progress bar for Hub/Insight follow-up questions
+                          if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+                            setAssistantStepsDelayComplete(false);
+                            setLoadingProgress(0);
+                          }
                           
                             // Clear current response to show new one (AFTER storing in history)
                             setFullResponse('');

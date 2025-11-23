@@ -129,10 +129,6 @@ const Assistant: React.FC<AssistantProps> = ({ onTypingComplete, skipAnimation =
     >
       <Typography variant="body2" sx={{ fontSize: '16px' }}>Thought for 13 seconds</Typography>
 
-      {isTyping && (
-        <Typography variant="body2" color="primary.main" sx={{ fontSize: '16px' }}>Reading Location Assets...</Typography>
-      )}
-
       <Stack
         sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
         spacing={2}

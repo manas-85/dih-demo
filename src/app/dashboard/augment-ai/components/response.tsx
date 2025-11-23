@@ -1082,13 +1082,6 @@ const Response: React.FC<ResponseProps> = ({
             </Typography>
           )}
 
-          {/* "Reading Location Assets..." when thinking is streaming but no content yet */}
-          {isThinkingStreaming && !hasValidThinking && (
-            <Typography variant="body2" color="primary.main" sx={{ fontSize: '16px' }}>
-              Reading Location Assets...
-            </Typography>
-          )}
-
           {/* Thinking content - shown directly (like assistant.tsx) */}
           {hasValidThinking && (
             <Stack
