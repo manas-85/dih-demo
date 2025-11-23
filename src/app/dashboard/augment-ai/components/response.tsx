@@ -250,10 +250,7 @@ const Response: React.FC<ResponseProps> = ({
                     onResponseUpdate(completeResponse);
                   }
                   
-                  // Hide loader when first content arrives
-                  if (completeResponse && isLoading) {
-                    setIsLoading(false);
-                  }
+                  // Keep loader visible until API call is completely finished (in finally block)
                 }
               } catch (error) {
                 console.error('Error parsing content event data:', error);
@@ -532,10 +529,7 @@ const Response: React.FC<ResponseProps> = ({
                       onResponseUpdate(completeResponse);
                     }
                     
-                    // Hide loader when first content arrives
-                    if (completeResponse && isLoading) {
-                      setIsLoading(false);
-                    }
+                    // Keep loader visible until API call is completely finished (in finally block)
                   }
                 }
               }
@@ -616,6 +610,7 @@ const Response: React.FC<ResponseProps> = ({
           setInternalFullResponse(`Error: ${errorMessage}`);
         }
       }
+    } finally {
       setIsLoading(false);
       setIsThinkingStreaming(false);
     }
@@ -1002,38 +997,6 @@ const Response: React.FC<ResponseProps> = ({
   };
 
   const displayContent = streamedResponse || fullResponse;
-
-  // Show loading states for modules (only if no thinking content yet)
-  if (moduleType && isLoading && !thinkingContent && !fullResponse) {
-    // Show centered loader while waiting for first chunk (Insight style)
-    if (moduleType === 'Insight') {
-      return (
-        <Box sx={{ 
-          display: 'flex', 
-          flexDirection: 'column', 
-          alignItems: 'center', 
-          justifyContent: 'center',
-          minHeight: '400px',
-          py: 4, 
-          gap: 2 
-        }}>
-          <CircularProgress size={50} sx={{ color: '#820263' }} />
-          <Box sx={{ fontSize: '16px', fontWeight: 'bold', color: '#555', mt: 2 }}>
-            Loading response...
-          </Box>
-        </Box>
-      );
-    }
-    
-    // Show loading indicator while fetching (Hub style)
-    if (moduleType === 'Hub') {
-      return (
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-          <CircularProgress size={40} />
-        </Box>
-      );
-    }
-  }
 
   // Show loading skeleton while waiting for initial response (original behavior)
   if (!displayContent && !moduleType) {
@@ -1424,6 +1387,13 @@ const Response: React.FC<ResponseProps> = ({
       {moduleType === 'Insight' && visualData && (
         <Box sx={{ mt: 3, width: '100%' }}>
           <DynamicGraphs visualData={visualData} />
+        </Box>
+      )}
+
+      {/* Loader - Show below content while API call is in progress */}
+      {moduleType && isLoading && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4, mt: 2 }}>
+          <CircularProgress size={40} />
         </Box>
       )}
 
