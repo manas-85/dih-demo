@@ -350,6 +350,56 @@ class AugmentAiApi {
 
     return response;
   }
+
+  /**
+   * Get chat details
+   * GET /chat-details
+   * @param {Object} request - The request parameters containing chat_id and model
+   * @returns {Promise<any>}
+   */
+  async getChatDetails(request: {
+    chat_id: string;
+    model: string;
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.chat_id || !request.model) {
+          reject(new Error('chat_id and model are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(
+          `${baseUrl}/chat-details?chat_id=${encodeURIComponent(request.chat_id)}&model=${encodeURIComponent(request.model)}`,
+          {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to fetch chat details (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error fetching chat details:', error);
+        reject(error instanceof Error ? error : new Error('Failed to fetch chat details'));
+      }
+    });
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();

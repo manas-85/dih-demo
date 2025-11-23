@@ -435,6 +435,21 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
                 filteredRecentItems.map((item, index) => (
                   <Link
                     key={item.chat_id}
+                    onClick={() => {
+                      // Dispatch event to load chat details
+                      if (typeof window !== 'undefined') {
+                        const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                        window.dispatchEvent(
+                          new CustomEvent('augmentAiLoadChatDetails', {
+                            detail: {
+                              chat_id: item.chat_id,
+                              model: model,
+                              title: item.title,
+                            },
+                          })
+                        );
+                      }
+                    }}
                     sx={{
                       cursor: 'pointer',
                       display: 'inline-flex',

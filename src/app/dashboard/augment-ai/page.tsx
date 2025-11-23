@@ -194,6 +194,7 @@ const Page = () => {
   const [hubInsightResponse, setHubInsightResponse] = useState<string>(''); // Track response for Hub/Insight modules
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
+  const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
   const questionTextRef = useRef<HTMLDivElement | null>(null);
   const carouselTrackRef = useRef<HTMLDivElement | null>(null);
   const [carouselIndex, setCarouselIndex] = useState<number>(0);
@@ -991,6 +992,119 @@ const Page = () => {
     return () => {
       window.removeEventListener('augmentAiSearchDialog', handleSearchDialog);
     };
+  }, []);
+
+  // Listen for chat details load event
+  useEffect(() => {
+    const handleLoadChatDetails = async (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        chat_id: string;
+        model: string;
+        title: string;
+      }>;
+      const { chat_id, model, title } = customEvent.detail;
+
+      try {
+        console.log('📋 Loading chat details:', { chat_id, model, title });
+        
+        // Show loader
+        setIsLoadingChatDetails(true);
+        
+        // Reset current state
+        setViewMode('results');
+        setSearchInput('');
+        setBottomInput('');
+        setFiles([]);
+        setSubmittedQuery('');
+        setFullResponse('');
+        setShouldStartStreaming(false);
+        setActiveTab('response');
+        setBannerVisible(false);
+        setConversationHistory([]);
+        setHideHistory(false);
+        setAssistantStepsDone(true);
+        setAssistantStepsExpanded(false);
+        setAssistantStepsDelayComplete(true);
+        setLoadingProgress(0);
+        setQuestionExpanded(false);
+        setShowQuestionMore(false);
+        setEditingQuestionId(null);
+        
+        // Fetch chat details
+        const chatDetails = await augmentAiApi.getChatDetails({
+          chat_id,
+          model,
+        });
+
+        console.log('✅ Chat details loaded:', chatDetails);
+
+        // Set chat_id and determine module type
+        const isInsight = model === 'Athena Insight';
+        setCurrentChatId(chat_id);
+        if (isInsight) {
+          handleToggleOptionChange('Insight');
+        } else {
+          handleToggleOptionChange('Hub');
+        }
+
+        // Parse messages and convert to conversation history format
+        if (chatDetails.messages && Array.isArray(chatDetails.messages)) {
+          const parsedHistory = chatDetails.messages.map((msg: any, index: number) => {
+            // Extract visual data from script tags in response
+            let visualData = null;
+            let cleanResponse = msg.response || '';
+            
+            if (cleanResponse.includes('<script')) {
+              try {
+                const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+                let match;
+                while ((match = scriptRegex.exec(cleanResponse)) !== null) {
+                  const scriptContent = match[1].trim();
+                  try {
+                    visualData = JSON.parse(scriptContent);
+                    console.log('📊 Extracted visual data:', visualData);
+                  } catch (e) {
+                    console.error('Error parsing visual data:', e);
+                  }
+                }
+                // Remove script tags from response
+                cleanResponse = cleanResponse.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+              } catch (error) {
+                console.error('Error extracting visual data:', error);
+              }
+            }
+
+            return {
+              id: `chat-${chat_id}-${index}`,
+              query: msg.question || '',
+              response: cleanResponse,
+              activeTab: 'response' as const,
+              shouldStart: false,
+              assistantStepsExpanded: false,
+              questionExpanded: false,
+              showQuestionMore: false,
+              thinkingContent: undefined, // Chat details API doesn't provide thinking content
+              visualData: visualData, // Store visual data for Insight
+            };
+          });
+
+          setConversationHistory(parsedHistory);
+          console.log('✅ Conversation history set:', parsedHistory.length, 'messages');
+        }
+      } catch (error) {
+        console.error('❌ Error loading chat details:', error);
+      } finally {
+        // Hide loader
+        setIsLoadingChatDetails(false);
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('augmentAiLoadChatDetails', handleLoadChatDetails);
+      return () => {
+        window.removeEventListener('augmentAiLoadChatDetails', handleLoadChatDetails);
+      };
+    }
   }, []);
 
   // Toggle sidebar function
@@ -2558,8 +2672,22 @@ const Page = () => {
 
                   {/* Tab Content */}
                   <Box px={4}>
+                    {/* Show loader when loading chat details */}
+                    {isLoadingChatDetails && (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          minHeight: '400px',
+                        }}
+                      >
+                        <CircularProgress size={40} />
+                      </Box>
+                    )}
+                    
                     {/* Show history above new question when not hidden */}
-                    {!hideHistory &&
+                    {!isLoadingChatDetails && !hideHistory &&
                       conversationHistory.map(item => (
                         <Box
                           key={item.id}
@@ -3064,7 +3192,8 @@ const Page = () => {
                           </Stack>
                         </Box>
 
-                        {/* Show divider and assistant steps for all questions */}
+                        {/* Show divider and assistant steps for all questions - Hide when loading chat details */}
+                        {!isLoadingChatDetails && (
                         <>
                           <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
                           {!assistantStepsDelayComplete ? (
@@ -3244,12 +3373,14 @@ const Page = () => {
                             </>
                           )}
                         </>
+                        )}
                       </Box>
                     )}
                   </Box>
                 </Box>
 
-                {/* Bottom input - sticky */}
+                {/* Bottom input - sticky - Hide when loading chat details */}
+                {!isLoadingChatDetails && (
                 <Box
                   ref={bottomInputBoxRef}
                   sx={{
@@ -3756,6 +3887,7 @@ const Page = () => {
                     </Stack>
                   </Box>
                 </Box>
+                )}
               </Stack>
             </>
           )}
