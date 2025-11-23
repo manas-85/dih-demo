@@ -599,40 +599,23 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
           ))}
         </Stack>
       ))}
-      {/* Charts Section - Always render if charts array exists (even if empty) */}
-      {dashboardData.charts !== undefined ? (
+      {/* Charts Section - Only render if charts exist */}
+      {dashboardData.charts !== undefined && dashboardData.charts.length > 0 ? (
         <Box sx={{ mt: 2.5 }}>
-          {dashboardData.charts.length > 0 ? (
-            <>
-              <Typography 
-                variant="h5" 
-                sx={{ 
-                  mb: 2.5, 
-                  fontSize: "24px", 
-                  color: theme.palette.text.primary,
-                  fontWeight: 600
-                }}
-              >
-                Charts
-              </Typography>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-                {renderChartsInRows(dashboardData.charts)}
-              </Box>
-            </>
-          ) : (
-            <Box sx={{ 
-              p: 2.5, 
-              textAlign: "center", 
-              color: theme.palette.text.secondary, 
-              backgroundColor: theme.palette.mode === 'dark' 
-                ? (theme.palette as any).neutral?.[800] || theme.palette.background.paper
-                : "#f5f5f5", 
-              borderRadius: "8px" 
-            }}>
-              <Box sx={{ fontSize: "18px", mb: 1 }}>📊</Box>
-              <Box>No charts available in this response</Box>
-            </Box>
-          )}
+          <Typography 
+            variant="h5" 
+            sx={{ 
+              mb: 2.5, 
+              fontSize: "24px", 
+              color: theme.palette.text.primary,
+              fontWeight: 600
+            }}
+          >
+            Charts
+          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+            {renderChartsInRows(dashboardData.charts)}
+          </Box>
         </Box>
       ) : null}
     </Box>
