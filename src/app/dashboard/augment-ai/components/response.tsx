@@ -130,19 +130,36 @@ const Response: React.FC<ResponseProps> = ({
       setIsLoading(true);
 
       // Determine if this is a follow-up question
-      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
+      // Follow-up = we have a chat_id AND we have previous conversation context
+      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationContext.length > 0);
+
+      // Generate chat_id if new conversation (same as old code structure - Hub also generates UUID upfront)
+      const chat_id = currentChatId || generateUUID();
+      if (!currentChatId && onChatIdUpdate) {
+        onChatIdUpdate(chat_id);
+      }
+
+      // Prepare history context in the format Hub API expects (dictionary with title and messages)
+      const history_context = isActualFollowUp && conversationContext.length > 0 ? {
+        title: conversationContext[0].content,
+        messages: conversationContext.map(item => ({
+          question: item.role === 'user' ? item.content : '',
+          response: item.role === 'assistant' ? item.content : '',
+          timestamp: new Date().toISOString(),
+        })),
+      } : undefined;
 
       console.log('🔵 Hub API Call:', {
         question,
-        chat_id: currentChatId,
+        chat_id: chat_id,
         is_follow_up: isActualFollowUp,
         history_length: conversationContext.length,
       });
 
       const response = await augmentAiApi.askHub({
         question: question,
-        chat_id: isActualFollowUp ? currentChatId : undefined,
-        history_context: isActualFollowUp ? conversationContext : undefined,
+        chat_id: chat_id, // Always send chat_id (generated or existing) - same as old code
+        history_context: history_context,
         is_follow_up: isActualFollowUp,
         is_regeneration: false,
       });
@@ -268,14 +285,22 @@ const Response: React.FC<ResponseProps> = ({
             }
             
             // Try to extract chat_id from response if it's a new conversation
+            // For Hub: Even if we generated UUID upfront, extract from response in case API returns different one
             if (!isActualFollowUp && !extractedChatId && completeResponse) {
               const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
               if (chatIdMatch) {
                 extractedChatId = chatIdMatch[1];
+                // Update chat_id if API returned a different one than we generated
                 if (onChatIdUpdate) {
-                  onChatIdUpdate(extractedChatId);
+                  if (extractedChatId !== chat_id) {
+                    // API returned different chat_id than we generated - use API's version
+                    onChatIdUpdate(extractedChatId);
+                    console.log('✅ Chat_id updated from API response (different from generated):', extractedChatId);
+                  } else {
+                    // We generated UUID and API confirmed it - already updated above, just log
+                    console.log('✅ Chat_id confirmed from API response:', extractedChatId);
+                  }
                 }
-                console.log('✅ New chat_id extracted:', extractedChatId);
               }
             }
           }
@@ -337,10 +362,11 @@ const Response: React.FC<ResponseProps> = ({
       const controller = new AbortController();
       fetchControllerRef.current = controller;
 
-      
-      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
+      // Determine if this is a follow-up question
+      // Follow-up = we have a chat_id AND we have previous conversation context
+      const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationContext.length > 0);
 
-   
+      // Generate chat_id if new conversation (same as old code structure)
       const chat_id = currentChatId || generateUUID();
       if (!currentChatId && onChatIdUpdate) {
         onChatIdUpdate(chat_id);
@@ -552,15 +578,23 @@ const Response: React.FC<ResponseProps> = ({
             }
           }
           
-        
+          // Try to extract chat_id from response if it's a new conversation
+          // For Insight: Even if we generated UUID upfront, extract from response in case API returns different one
           if (!isActualFollowUp && !extractedChatId && completeResponse) {
             const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
             if (chatIdMatch) {
               extractedChatId = chatIdMatch[1];
+              // Update chat_id if API returned a different one than we generated
               if (onChatIdUpdate) {
-                onChatIdUpdate(extractedChatId);
+                if (extractedChatId !== chat_id) {
+                  // API returned different chat_id than we generated - use API's version
+                  onChatIdUpdate(extractedChatId);
+                  console.log('✅ Chat_id updated from API response (different from generated):', extractedChatId);
+                } else {
+                  // We generated UUID and API confirmed it - already updated above, just log
+                  console.log('✅ Chat_id confirmed from API response:', extractedChatId);
+                }
               }
-              console.log('✅ New chat_id extracted:', extractedChatId);
             }
           }
         }
@@ -644,16 +678,17 @@ const Response: React.FC<ResponseProps> = ({
       moduleType, 
       pendingQuestion, 
       currentChatId, 
-      historyLength: conversationHistory.length 
+      contextLength: conversationContext.length 
     });
     
     if (moduleType === 'Hub' && pendingQuestion) {
-      const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
+      // Follow-up = we have a chat_id AND we have previous conversation context
+      const isFollowUp = currentChatId !== null && conversationContext.length > 0;
       console.log('📤 Calling Hub API:', { 
         question: pendingQuestion, 
         isFollowUp, 
         chat_id: currentChatId,
-        history_length: conversationHistory.length 
+        context_length: conversationContext.length 
       });
       handleHubQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
@@ -661,19 +696,19 @@ const Response: React.FC<ResponseProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moduleType, pendingQuestion, currentChatId, conversationHistory.length]);
+  }, [moduleType, pendingQuestion, currentChatId, conversationContext.length]);
 
  
   useEffect(() => {
     
-    
     if (moduleType === 'Insight' && pendingQuestion) {
-      const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
+      // Follow-up = we have a chat_id AND we have previous conversation context
+      const isFollowUp = currentChatId !== null && conversationContext.length > 0;
       console.log('📊 Calling Insight API:', {
         question: pendingQuestion,
         isFollowUp,
         chat_id: currentChatId,
-        history_length: conversationHistory.length,
+        context_length: conversationContext.length,
       });
       handleInsightQuery(pendingQuestion, isFollowUp);
       if (onPendingQuestionClear) {
@@ -681,7 +716,7 @@ const Response: React.FC<ResponseProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moduleType, pendingQuestion, currentChatId, conversationHistory.length]);
+  }, [moduleType, pendingQuestion, currentChatId, conversationContext.length]);
 
   
   useEffect(() => {
