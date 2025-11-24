@@ -2406,7 +2406,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                             size="small"
                                             color="primary"
                                             variant="outlined"
-                                            sx={{ fontSize: '0.75rem', height: '20px' }}
+                                            sx={{ '& .MuiChip-label': { mt:'-2px' } }}
                                           />
                                         </Stack>
                                       </Stack>
@@ -2537,6 +2537,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                             size="small"
                                             color="primary"
                                             variant="outlined"
+                                            sx={{ '& .MuiChip-label': { mt:'-2px' } }}
                                           />
                                         </Stack>
                                       </Stack>
@@ -2664,7 +2665,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                             size="small"
                                             color="primary"
                                             variant="outlined"
-                                            sx={{ fontSize: '0.75rem', height: '20px' }}
+                                            sx={{ '& .MuiChip-label': { mt:'-2px' } }}
                                           />
                                         </Stack>
                                       </Stack>
@@ -2980,6 +2981,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                         size="small"
                                         color="primary"
                                         variant="outlined"
+                                        sx={{ '& .MuiChip-label': { mt:'-2px' } }}
                                       />
                                     </Stack>
                                   </Stack>
