@@ -741,11 +741,13 @@ const getEChartOption = (chart: any, theme: any): any => {
             color: textColor,
             fontSize: 14,
           },
+          itemGap: 12,
         },
         series: [
           {
             name: chart.title,
             type: 'pie',
+            legendHoverLink: true,
             radius: '60%',
             center: ['50%', '55%'],
             data: chart.data.labels.map((label: string, i: number) => ({
@@ -753,12 +755,30 @@ const getEChartOption = (chart: any, theme: any): any => {
               name: label,
             })),
             label: {
-              show: true,
+              show: false,
               color: textColor,
               fontSize: 14,
               formatter: function (params: any) {
                 const name = params.name.length > 10 ? params.name.substring(0, 10) + '...' : params.name;
                 return `${name}\n${params.percent.toFixed(1)}%`;
+              },
+
+            },
+            labelLine: {
+              show: true,
+            },
+            emphasis: {
+              label: {
+                show: true,
+                fontSize: 14,
+                formatter: function (params: any) {
+                  return `${params.name} ${params.percent.toFixed(1)}%`;
+                },
+              },
+              labelLine: {
+                show: true,
+                length: 20,
+                length2: 15,
               },
             },
           },
@@ -795,6 +815,9 @@ const getEChartOption = (chart: any, theme: any): any => {
             fontSize: 14,
           },
           itemGap: 12,
+          itemStyle: {
+            borderColor: 'transparent',
+          },
         },
         title: {
           text: 'Total',
