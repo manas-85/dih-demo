@@ -3060,7 +3060,8 @@ const Page = () => {
   useEffect(() => {
     // Only fetch if gridFilterOptions have been loaded
     if (gridFilterOptions) {
-      const initializeAssetsData = async () => {
+      // Use a small timeout to debounce multiple rapid state changes
+      const timeoutId = setTimeout(async () => {
         try {
           await fetchAssetsData({
             page: currentPage,
@@ -3071,17 +3072,16 @@ const Page = () => {
         } catch (error) {
           console.error('Error initializing assets data:', error);
         }
+      }, 50); // Small debounce to batch rapid state changes
+
+      // Cleanup: clear timeout and abort any pending requests
+      return () => {
+        clearTimeout(timeoutId);
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
       };
-
-      initializeAssetsData();
     }
-
-    // Cleanup: abort any pending requests when dependencies change or component unmounts
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize, sortModel, filterModel, searchQuery, gridFilterOptions]);
 
