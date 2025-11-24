@@ -1843,7 +1843,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 <TextField
                   fullWidth
                   placeholder={field.displayName || ''}
-                  className='no-label-textarea-field'
                   value={field.value || ''}
                   onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
                   sx={{
@@ -1997,10 +1996,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                       overflow: 'hidden', // Prevent scrollbar from appearing
                     },
                     '& .MuiFilledInput-input': {
-                      paddingTop: '16px !important',
-                      paddingBottom: '14px !important',
+                      paddingTop: '17px !important',
+                      paddingBottom: '16px !important',
                     },
-                    mb: 1,
                   }}
                 />
 
@@ -2365,7 +2363,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       component='main'
       sx={{
         flexGrow: 1,
-        py: 8,
+        /* py: 8, */
       }}
     >
       {/* Main Asset Creation Drawer */}
@@ -2399,7 +2397,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           </>
         }
         content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
+          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)', pr: 1.5 }}>
             <Stack mt={1}>
               <Table
                 className='editable-tasks-drawer noRowBorders standardPadding'

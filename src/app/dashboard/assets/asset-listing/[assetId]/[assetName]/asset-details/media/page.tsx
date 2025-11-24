@@ -334,8 +334,8 @@ const Page = () => {
         item.fileTypeDisplay === 'Document'
           ? iconPath
           : item.downloadUrl || item.previewUrl
-            ? getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl)
-            : iconPath;
+          ? getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl)
+          : iconPath;
 
       return {
         id: index + 1,
@@ -710,7 +710,7 @@ const Page = () => {
                 <a href={params.row.downloadUrl} target='_blank' rel='noreferrer'>
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} alt='' />
+                      <img style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }} src={params.row.img} alt='' />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -719,7 +719,7 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       {density !== 'compact' && (
-                        <Typography color="text.secondary" noWrap variant="body2">
+                        <Typography color='text.secondary' noWrap variant='body2'>
                           {params.row.size}
                         </Typography>
                       )}
@@ -768,7 +768,7 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       {density !== 'compact' && (
-                        <Typography color="text.secondary" noWrap variant="body2">
+                        <Typography color='text.secondary' noWrap variant='body2'>
                           {params.row.size}
                         </Typography>
                       )}
