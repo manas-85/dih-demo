@@ -262,7 +262,7 @@ const Page = () => {
       const url = window.URL.createObjectURL(excelBlob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Asset ${decodeURIComponent(assetName)} - Activity Log.xlsx`;
+      link.download = `Asset ${atob(decodeURIComponent(assetName))} - Activity Log.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
