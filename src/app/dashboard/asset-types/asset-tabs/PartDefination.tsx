@@ -592,8 +592,8 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     } catch (error: any) {
       console.error('Error creating manufacturer:', error);
       // Handle API errors (e.g., duplicate name)
-      if (error?.response?.data?.error?.message?.toLowerCase().includes('already exists') || 
-          error?.response?.data?.error?.message?.toLowerCase().includes('duplicate')) {
+      if (error?.response?.data?.message?.toLowerCase().includes('already exists') || 
+          error?.response?.data?.message?.toLowerCase().includes('duplicate')) {
         setFieldErrors({ 
           ...fieldErrors, 
           manufacturerName: 'A manufacturer with this name already exists.' 
