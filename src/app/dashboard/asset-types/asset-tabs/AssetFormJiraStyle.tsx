@@ -101,6 +101,12 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const { showSnackbar } = useUI();
   const router = useRouter();
+  
+  // Validation error states
+  const [sectionNameError, setSectionNameError] = useState<string>('');
+  const [editSectionNameError, setEditSectionNameError] = useState<string>('');
+  const [fieldNameError, setFieldNameError] = useState<string>('');
+  const [editFieldNameError, setEditFieldNameError] = useState<string>('');
 
   // Store initial state for change detection
   const initialSectionsRef = useRef<AssetTypeConfigurationSection[]>([]);
@@ -787,57 +793,62 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
   };
 
   const handleAddField = () => {
-    if (newField.label.trim()) {
-      const dataTypeId = getDataTypeId(newField.type);
-      const maxSortOrder = fields.length > 0 
-        ? Math.max(...fields.map((f) => f.sortOrder || 0))
-        : -1;
-
-      const newFieldData: AssetTypeConfigurationField & { isNew?: boolean } = {
-        id: uuidv7(), // Generate UUIDv7 for new field
-        fieldName: newField.label,
-        displayName: newField.label,
-        fieldAlias: newField.label,
-        dataTypeId: dataTypeId,
-        isDeleted: false,
-        dropdownGroup: newField.type === 'dropdown' && newField.dropdownOptions.length > 0
-          ? {
-              id: null,
-              groupName: `${newField.label} Options`,
-              allowMultiSelect: false,
-              values: newField.dropdownOptions.map((opt, idx) => ({
-                id: null,
-                value: opt,
-                displayText: opt,
-                sortOrder: idx,
-                isDeleted: false,
-              })),
-              isDeleted: false,
-            }
-          : null,
-        isRequired: newField.required,
-        isActive: true,
-        isCore: false,
-        isSystemDefined: false,
-        sortOrder: maxSortOrder + 1,
-        showInSummary: newField.showInSummary,
-        maxDropdownSelections: null,
-        defaultFieldId: null,
-        sectionId: null, // New fields should be unassigned initially
-        isNew: true, // Mark as new
-      };
-
-      setFields([...fields, newFieldData]);
-      setNewField({
-        label: '',
-        type: 'alphanumeric',
-        required: false,
-        showInSummary: false,
-        dropdownOptions: [],
-      });
-      setNewDropdownOption('');
-      setOpenAddField(false);
+    if (!newField.label.trim()) {
+      return;
     }
+    
+    // Note: New fields are unassigned (sectionId: null) initially, so no validation needed
+    // Validation will happen when field is assigned to a section
+    const dataTypeId = getDataTypeId(newField.type);
+    const maxSortOrder = fields.length > 0 
+      ? Math.max(...fields.map((f) => f.sortOrder || 0))
+      : -1;
+
+    const newFieldData: AssetTypeConfigurationField & { isNew?: boolean } = {
+      id: uuidv7(), // Generate UUIDv7 for new field
+      fieldName: newField.label,
+      displayName: newField.label,
+      fieldAlias: newField.label,
+      dataTypeId: dataTypeId,
+      isDeleted: false,
+      dropdownGroup: newField.type === 'dropdown' && newField.dropdownOptions.length > 0
+        ? {
+            id: null,
+            groupName: `${newField.label} Options`,
+            allowMultiSelect: false,
+            values: newField.dropdownOptions.map((opt, idx) => ({
+              id: null,
+              value: opt,
+              displayText: opt,
+              sortOrder: idx,
+              isDeleted: false,
+            })),
+            isDeleted: false,
+          }
+        : null,
+      isRequired: newField.required,
+      isActive: true,
+      isCore: false,
+      isSystemDefined: false,
+      sortOrder: maxSortOrder + 1,
+      showInSummary: newField.showInSummary,
+      maxDropdownSelections: null,
+      defaultFieldId: null,
+      sectionId: null, // New fields should be unassigned initially
+      isNew: true, // Mark as new
+    };
+
+    setFields([...fields, newFieldData]);
+    setNewField({
+      label: '',
+      type: 'alphanumeric',
+      required: false,
+      showInSummary: false,
+      dropdownOptions: [],
+    });
+    setNewDropdownOption('');
+    setFieldNameError('');
+    setOpenAddField(false);
   };
 
   const handleCancelAddField = () => {
@@ -849,6 +860,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       dropdownOptions: [],
     });
     setNewDropdownOption('');
+    setFieldNameError('');
     setOpenAddField(false);
   };
 
@@ -1137,8 +1149,45 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
     setDragOverItem(null);
   };
 
+  // Validation helper functions
+  const validateSectionName = (sectionName: string, excludeSectionId?: string | null): string => {
+    if (!sectionName.trim()) {
+      return '';
+    }
+    const normalizedInput = sectionName.trim().toLowerCase();
+    const duplicate = sections.find((s) => {
+      if (s.isDeleted) return false;
+      if (excludeSectionId && s.id === excludeSectionId) return false;
+      return s.sectionName.trim().toLowerCase() === normalizedInput;
+    });
+    return duplicate ? 'Section name already exists' : '';
+  };
+
+  const validateFieldNameInSection = (fieldName: string, sectionId: string | null, excludeFieldId?: string | null): string => {
+    if (!fieldName.trim()) {
+      return '';
+    }
+    if (!sectionId) {
+      return ''; // No validation for unassigned fields
+    }
+    const normalizedInput = fieldName.trim().toLowerCase();
+    const duplicate = fields.find((f) => {
+      if (f.isDeleted) return false;
+      if (f.sectionId !== sectionId) return false;
+      if (excludeFieldId && f.id === excludeFieldId) return false;
+      return f.displayName.trim().toLowerCase() === normalizedInput;
+    });
+    return duplicate ? 'Field name already exists in this section' : '';
+  };
+
   // Section handlers
   const handleAddSection = () => {
+    const error = validateSectionName(newSectionName);
+    if (error) {
+      setSectionNameError(error);
+      return;
+    }
+    
     if (newSectionName.trim()) {
       const maxSortOrder = sections.length > 0
         ? Math.max(...sections.map((s) => s.sortOrder || 0))
@@ -1167,6 +1216,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       setExpandedSections((prev) => new Set([...prev, newSectionId]));
 
       setNewSectionName('');
+      setSectionNameError('');
       setNewSectionRepeatable(false);
       setNewSectionShowInSummary(false);
       setShowAddSectionForm(false);
@@ -1188,26 +1238,36 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
   };
 
   const handleUpdateSection = () => {
-    if (editSectionName.trim() && editingSectionId) {
-      const updatedSections = sections.map((section) =>
-        section.id === editingSectionId
-          ? {
-              ...section,
-              sectionName: editSectionName,
-            }
-          : section
-      );
-      setSections(updatedSections);
-      setEditingSectionId(null);
-      setEditSectionName('');
-      setEditSectionRepeatable(false);
-      setEditSectionShowInSummary(false);
+    if (!editSectionName.trim() || !editingSectionId) {
+      return;
     }
+    
+    const error = validateSectionName(editSectionName, editingSectionId);
+    if (error) {
+      setEditSectionNameError(error);
+      return;
+    }
+    
+    const updatedSections = sections.map((section) =>
+      section.id === editingSectionId
+        ? {
+            ...section,
+            sectionName: editSectionName,
+          }
+        : section
+    );
+    setSections(updatedSections);
+    setEditingSectionId(null);
+    setEditSectionName('');
+    setEditSectionNameError('');
+    setEditSectionRepeatable(false);
+    setEditSectionShowInSummary(false);
   };
 
   const handleCancelEditSection = () => {
     setEditingSectionId(null);
     setEditSectionName('');
+    setEditSectionNameError('');
     setEditSectionRepeatable(false);
     setEditSectionShowInSummary(false);
   };
@@ -1385,6 +1445,14 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         if (draggedField) {
           // Check if field is already assigned to a section and just moving sections
           if (draggedField.sectionId && draggedField.sectionId !== targetSectionId) {
+            // Validate field name before moving to new section
+            const error = validateFieldNameInSection(draggedField.displayName, targetSectionId, draggedField.id);
+            if (error) {
+              showSnackbar('error', error);
+              setDragOverSection(null);
+              return;
+            }
+            
             // Move field to different section and normalize sortOrder
             const targetSectionFields = fields
               .filter((f) => f.sectionId === targetSectionId && f.id !== draggedField.id)
@@ -1416,6 +1484,14 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
             setDragOverSection(null);
             return;
           } else if (!draggedField.sectionId || draggedField.sectionId === '' || draggedField.sectionId === null) {
+            // Validate field name before assigning to section
+            const error = validateFieldNameInSection(draggedField.displayName, targetSectionId, draggedField.id);
+            if (error) {
+              showSnackbar('error', error);
+              setDragOverSection(null);
+              return;
+            }
+            
             // Field is unassigned, add it to the target section and normalize sortOrder
             const targetSectionFields = fields
               .filter((f) => f.sectionId === targetSectionId)
@@ -1479,6 +1555,13 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       return;
     }
 
+    // Validate field name for duplicates in the same section
+    const error = validateFieldNameInSection(editCustomField.label, fieldToUpdate.sectionId, editingFieldIdForDrawer);
+    if (error) {
+      setEditFieldNameError(error);
+      return;
+    }
+
     setFields((prevFields) =>
       prevFields.map((f) =>
         f.id === editingFieldIdForDrawer
@@ -1520,6 +1603,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
     // showSnackbar('success', 'Field updated');
     setOpenEditField(false);
     setEditingFieldIdForDrawer(null);
+    setEditFieldNameError('');
   };
 
   // Field menu handlers
@@ -1650,6 +1734,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         field?.dropdownGroup?.values?.map((v) => v.displayText || v.value) || [],
     });
     setEditingFieldIdForDrawer(field?.id ?? null);
+    setEditFieldNameError(''); // Clear error when opening edit drawer
     setOpenEditField(true);
   };
 
@@ -1913,7 +1998,13 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                             label="Section Name"
                             required
                             value={newSectionName}
-                            onChange={(e) => setNewSectionName(e.target.value)}
+                            onChange={(e) => {
+                              setNewSectionName(e.target.value);
+                              const error = validateSectionName(e.target.value);
+                              setSectionNameError(error);
+                            }}
+                            error={!!sectionNameError}
+                            helperText={sectionNameError}
                             inputProps={{ maxLength: 70 }}
                           />
                           <Typography
@@ -1950,6 +2041,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                               onClick={() => {
                                 setShowAddSectionForm(false);
                                 setNewSectionName('');
+                                setSectionNameError('');
                                 setNewSectionRepeatable(false);
                                 setNewSectionShowInSummary(false);
                               }}
@@ -1959,7 +2051,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                             <Button
                               variant="contained"
                               onClick={handleAddSection}
-                              disabled={!newSectionName.trim()}
+                              disabled={!newSectionName.trim() || !!sectionNameError}
                             >
                               Add
                             </Button>
@@ -1977,7 +2069,13 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                 label="Section Name"
                                 required
                                 value={editSectionName}
-                                onChange={(e) => setEditSectionName(e.target.value)}
+                                onChange={(e) => {
+                                  setEditSectionName(e.target.value);
+                                  const error = validateSectionName(e.target.value, editingSectionId);
+                                  setEditSectionNameError(error);
+                                }}
+                                error={!!editSectionNameError}
+                                helperText={editSectionNameError}
                                 inputProps={{ maxLength: 70 }}
                               />
                               <Typography
@@ -2019,7 +2117,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                 <Button
                                   variant="contained"
                                   onClick={handleUpdateSection}
-                                  disabled={!editSectionName.trim()}
+                                  disabled={!editSectionName.trim() || !!editSectionNameError}
                                 >
                                   Update
                                 </Button>
@@ -2984,7 +3082,11 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
       <CustomDrawer
         isOpen={openEditField}
-        onClose={() => setOpenEditField(false)}
+        onClose={() => {
+          setOpenEditField(false);
+          setEditFieldNameError('');
+          setEditingFieldIdForDrawer(null);
+        }}
         title="Edit Field"
         subTitle="Edit Field"
         titleColor="text.primary"
@@ -3014,9 +3116,19 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                     label="Field Label"
                     fullWidth
                     value={editCustomField.label}
-                    onChange={(e) =>
-                      setEditCustomField({ ...editCustomField, label: e.target.value })
-                    }
+                    onChange={(e) => {
+                      setEditCustomField({ ...editCustomField, label: e.target.value });
+                      // Validate field name in real-time
+                      if (editingFieldIdForDrawer) {
+                        const fieldToUpdate = fields.find((f) => f.id === editingFieldIdForDrawer);
+                        if (fieldToUpdate) {
+                          const error = validateFieldNameInSection(e.target.value, fieldToUpdate.sectionId, editingFieldIdForDrawer);
+                          setEditFieldNameError(error);
+                        }
+                      }
+                    }}
+                    error={!!editFieldNameError}
+                    helperText={editFieldNameError}
                     inputProps={{ maxLength: 50 }}
                   />
                   <Typography
@@ -3275,7 +3387,11 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
               justifyContent="flex-end"
             >
               <Button
-                onClick={() => setOpenEditField(false)}
+                onClick={() => {
+                  setOpenEditField(false);
+                  setEditFieldNameError('');
+                  setEditingFieldIdForDrawer(null);
+                }}
                 variant="outlined"
               >
                 Cancel
@@ -3286,7 +3402,8 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                 disabled={
                   !editCustomField.label.trim() ||
                   (editCustomField.type === 'dropdown' &&
-                    editCustomField.dropdownOptions.length === 0)
+                    editCustomField.dropdownOptions.length === 0) ||
+                  !!editFieldNameError
                 }
                 sx={{
                   '&:disabled': {
@@ -3335,7 +3452,13 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                     label="Field Name *"
                     fullWidth
                     value={newField.label}
-                    onChange={(e) => setNewField({ ...newField, label: e.target.value })}
+                    onChange={(e) => {
+                      setNewField({ ...newField, label: e.target.value });
+                      // Note: New fields are unassigned initially, validation happens when assigned to section
+                      setFieldNameError('');
+                    }}
+                    error={!!fieldNameError}
+                    helperText={fieldNameError}
                     inputProps={{ maxLength: 50 }}
                   />
                   <Typography
