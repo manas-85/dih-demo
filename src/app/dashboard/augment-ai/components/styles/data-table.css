@@ -32,20 +32,25 @@ table thead,
 }
 
 .execution-results{
-    background: #fff;
     border-radius: 8px;
     box-shadow: 0 2px 4px #0000001a;
     margin: 20px 0;
-    max-height: 350px;
+    max-height: 400px;
     overflow-y: auto;
     overflow: auto;
     position: relative;
     width: 100%;
 }
 
+.execution-results table {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+
 /* Scrollbar width */
 .execution-results::-webkit-scrollbar {
-    width: 6px;          /* make it thinner */
+    width: 6px;  
+    margin:0px        /* make it thinner */
 }
 
 /* Scrollbar track */
