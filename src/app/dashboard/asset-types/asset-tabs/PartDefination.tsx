@@ -884,7 +884,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               toolbar: {
                 loadingState: loading || isLoading,
                 showCreateButton: true,
-                buttonText: 'Add',
+                buttonText: 'Create',
                 singleButtonIcon: faPlus,
                 onCreateButtonClick: () => {
                   createDrawerOpen();
@@ -1008,7 +1008,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               variant='contained'
               disabled={isCreateButtonDisabled || isCreatingPartDefinition}
             >
-              {isCreatingPartDefinition ? 'Creating...' : selectedPartDefinition ? 'Update' : 'Create'}
+              {isCreatingPartDefinition 
+                ? (selectedPartDefinition ? 'Updating...' : 'Creating...') 
+                : (selectedPartDefinition ? 'Update' : 'Create')}
             </Button>
           </>
         }
@@ -1100,6 +1102,11 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                             paddingTop: '16px !important',
                             paddingBottom: '14px !important',
                           },
+                          '& .MuiFormHelperText-root': {
+                            textAlign: 'right',
+                            fontSize: '0.75rem',
+                            marginTop: '4px',
+                          },
                           mb: 1,
                         }}
                       />
@@ -1172,6 +1179,11 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                           },
                           '& .MuiInputBase-root': {
                             overflow: 'hidden',
+                          },
+                          '& .MuiFormHelperText-root': {
+                            textAlign: 'right',
+                            fontSize: '0.75rem',
+                            marginTop: '4px',
                           },
                         }}
                       />
