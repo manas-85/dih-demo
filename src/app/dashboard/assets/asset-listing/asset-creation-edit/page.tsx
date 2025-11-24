@@ -107,7 +107,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string | null>(null);
 
   const [formConfiguration, setFormConfiguration] = useState<AssetTypeFormConfiguration | null>(null);
-  const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>({});
+  const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>(new CreateAssetRequest());
   const [formConfigLoading, setFormConfigLoading] = useState(false);
   const [formFieldValues, setFormFieldValues] = useState<Record<string, any>>({});
   const [serializedValue, setSerializedValue] = useState<string | null>(null);
