@@ -569,23 +569,28 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {isLoading ? (
-            <Skeleton width={170} />
-          ) : (
-            <Typography variant='body2' color='text.secondary'>
-              {new Date(params.value).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Typography>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        const dateValue = params.value || params.row.createdAt;
+        return (
+          <>
+            {isLoading ? (
+              <Skeleton width={170} />
+            ) : (
+              <Typography variant='body2' color='text.secondary'>
+                {dateValue
+                  ? `${new Date(dateValue).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}${params.row.updatedBy ? ` | ${params.row.updatedBy}` : ''}`
+                  : '--'}
+              </Typography>
+            )}
+          </>
+        );
+      },
     },
     {
       field: 'actions',
