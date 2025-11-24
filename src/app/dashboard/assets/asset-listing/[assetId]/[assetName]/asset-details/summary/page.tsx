@@ -60,7 +60,7 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { convertHexToRGBA, CustomNoRowsOverlay, CustomNoResultOverlay, StyledDataGrid, stringAvatar } from 'src/custom-components/reusable-functions/functions';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { GridColDef, GridDensity, GridFilterModel, GridPaginationModel, GridRowSelectionModel, GridSortModel } from '@mui/x-data-grid-premium';
-import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
+import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
 import { faMagnifyingGlass, faXmark, faArrowUp, faCircleInfo, faEllipsisStrokeVertical, faFlagPennant } from '@fortawesome/pro-regular-svg-icons';
 import { LinkedTicketsDetailsDrawer } from 'src/sections/dashboard/tickets/linked-tickets-details-drawer';
 import { ticketsApi } from 'src/app/api/tickets';

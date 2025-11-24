@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconButton, Menu, MenuItem, Stack } from '@mui/material';
+import { IconButton, Menu, MenuItem, Stack, Box } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { faEllipsisStrokeVertical, faTrash } from '@fortawesome/pro-regular-svg-icons';
@@ -18,12 +18,13 @@ interface FavIconProps {
 const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
   const params = useParams();
   const [openOptions, setOpenOptions] = React.useState<null | HTMLElement>(null);
-  const [deleteDialog, setDeleteDialog] = React.useState(false);
-  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [isDeleteAsset, setDeleteAsset] = React.useState(false);
+  const [selectedAssetIdForDelete, setSelectedAssetIdForDelete] = React.useState<string | null>(null);
+  const [isAssetCreationDrawerOpen, setAssetCreationDrawerOpen] = React.useState<boolean>(false);
+  const [selectedAssetIdForEdit, setSelectedAssetIdForEdit] = React.useState<string | null>(null);
   const anchorOptions = Boolean(openOptions);
   const router = useRouter();
   const { showSnackbar } = useUI();
-  const [drawerOpen, setDrawerOpen] = React.useState<boolean>(false);
 
   // Get asset ID and code from route params (preferred) or fallback to localStorage
   const currentAssetId = (params?.assetId as string) || localStorage.getItem('AssetID') || '';
@@ -33,59 +34,61 @@ const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
     setOpenOptions(event.currentTarget);
   };
 
-  const handleEdit = () => {
-    if (!currentAssetId) {
-      showSnackbar('error', 'Asset ID not found');
-      return;
-    }
-    // Drawer will be opened by setDrawerOpen(true) in onClick handler
-  };
-
   const handleClose = () => {
-    if (isDeleting) return; // Prevent closing while deleting
     setOpenOptions(null);
-    setDeleteDialog(false);
   };
 
-  const handleDeleteAsset = async () => {
+  /**
+   * Handles asset deletion
+   * - Calls API to delete the asset
+   * - Shows success/error messages
+   * - Navigates back to assets list on success
+   */
+  const handleDeleteAssets = async () => {
     if (!currentAssetId) {
       showSnackbar('error', 'Asset ID not found');
+      setDeleteAsset(false);
+      setSelectedAssetIdForDelete(null);
       return;
     }
 
-    setIsDeleting(true);
     try {
       await assetsMainApi.deleteAsset(currentAssetId);
       showSnackbar('success', 'Asset deleted successfully.');
-      setDeleteDialog(false);
+      
+      // Close dialog and clear selection
+      setDeleteAsset(false);
+      setSelectedAssetIdForDelete(null);
+      
+      // Navigate back to assets list
       router.push(paths.dashboard.assets.index);
     } catch (error) {
       console.error('Error deleting asset:', error);
       showSnackbar('error', 'Failed to delete asset. Please try again.');
-      setIsDeleting(false);
+      setDeleteAsset(false);
+      setSelectedAssetIdForDelete(null);
     }
   };
 
-  const handleDrawerClose = () => {
-    setDrawerOpen(false);
-  };
-
-  const handleEditSuccess = async (assetId: string) => {
-    // Close the drawer
-    setDrawerOpen(false);
-
-    // Show success message
-    showSnackbar('success', 'Asset updated successfully');
-
-    // Call the refresh callback if provided (e.g., from summary page)
-    if (onEditSuccess) {
-      await onEditSuccess();
-    }
+  // Handler to close the asset creation drawer
+  const handleAssetCreationDrawerClose = () => {
+    setAssetCreationDrawerOpen(false);
+    setSelectedAssetIdForEdit(null);
   };
 
   return (
     <>
-      <Stack direction='row' justifyItems='center' alignItems='center' gap={0}>
+      <Stack 
+        direction='row' 
+        alignItems='center' 
+        gap={0}
+        sx={{ 
+          margin: 0, 
+          padding: 0, 
+          height: 'auto',
+          display: 'inline-flex'
+        }}
+      >
         {/* <Checkbox
           icon={<StarBorderIcon />}
           checkedIcon={<StarIcon />}
@@ -122,12 +125,16 @@ const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
         >
           <MenuItem
             onClick={() => {
+              if (currentAssetId) {
+                setSelectedAssetIdForEdit(currentAssetId);
+                setAssetCreationDrawerOpen(true);
+              } else {
+                showSnackbar('error', 'Asset ID not found');
+              }
               handleClose();
-              setDrawerOpen(true);
-              handleEdit();
             }}
           >
-            Edit Asset
+            Edit
           </MenuItem>
           {/* <MenuItem
             onClick={() => {
@@ -136,17 +143,22 @@ const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
           >
             Print
           </MenuItem> */}
-          <MenuItem
+          {/* <MenuItem
             onClick={() => {
               handleClose();
             }}
           >
             Export
-          </MenuItem>
+          </MenuItem> */}
           <MenuItem
             onClick={() => {
+              if (currentAssetId) {
+                setSelectedAssetIdForDelete(currentAssetId);
+                setDeleteAsset(true);
+              } else {
+                showSnackbar('error', 'Asset ID not found');
+              }
               handleClose();
-              setDeleteDialog(true);
             }}
           >
             Delete
@@ -155,31 +167,54 @@ const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
       </Stack>
 
       <CustomDialog
-        isOpen={deleteDialog}
-        onClose={handleClose}
+        isOpen={isDeleteAsset}
+        onClose={() => {
+          setDeleteAsset(false);
+          setSelectedAssetIdForDelete(null);
+        }}
         icon={faTrash}
-        iconBackgroundColor='#ff1100'
+        iconBackgroundColor='#FF1100'
         title={'Delete Asset'}
         content={'Are you sure you want to delete this asset? This action cannot be undone.'}
-        button1Text={'Cancel'}
-        button2Text={isDeleting ? 'Deleting...' : 'Delete'}
+        button1Text={'No'}
+        button2Text={'Yes'}
         Button1={() => {
-          setDeleteDialog(false);
+          setDeleteAsset(false);
+          setSelectedAssetIdForDelete(null);
         }}
-        Button2={handleDeleteAsset}
-        button2Disabled={isDeleting}
+        Button2={handleDeleteAssets}
       />
 
-      {/* Asset Edit Drawer */}
-      {drawerOpen && (
+      {/* Asset Creation/Edit Drawer - Always rendered but hidden from layout when closed */}
+      <Box
+        sx={{
+          display: 'none', // Hidden from layout flow - drawer uses portal anyway
+        }}
+      >
         <CreationEditPage
-          key={`fav-edit-asset-drawer-${currentAssetId || 'new'}`}
-          isDrawerOpen={drawerOpen}
-          onDrawerClose={handleDrawerClose}
-          assetId={currentAssetId || undefined}
-          onAssetUpdated={handleEditSuccess}
+          isDrawerOpen={isAssetCreationDrawerOpen}
+          onDrawerClose={handleAssetCreationDrawerClose}
+          assetId={selectedAssetIdForEdit || undefined}
+          onAssetCreated={async (assetId: string) => {
+            // Show success message
+            showSnackbar('success', 'Asset created successfully');
+            
+            // Call the refresh callback if provided
+            if (onEditSuccess) {
+              await onEditSuccess();
+            }
+          }}
+          onAssetUpdated={async (assetId: string) => {
+            // Show success message
+            showSnackbar('success', 'Asset updated successfully');
+            
+            // Call the refresh callback if provided (e.g., from summary page)
+            if (onEditSuccess) {
+              await onEditSuccess();
+            }
+          }}
         />
-      )}
+      </Box>
     </>
   );
 };
