@@ -1,6 +1,6 @@
 'use client';
 import { env } from '@/lib/utils/environment';
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, ChangeEvent } from 'react';
 import {
   Button,
   Table,
@@ -20,6 +20,7 @@ import {
   CircularProgress,
   LinearProgress,
   Skeleton,
+  Switch,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage } from '@fortawesome/pro-light-svg-icons';
@@ -97,6 +98,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Form state variables
   const [selectedLocation, setSelectedLocation] = useState<LocationOption | null>(null);
+  const [allowTicketLinking, setAllowTicketLinking] = useState(false);
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
@@ -110,10 +112,20 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>({});
   const [formConfigLoading, setFormConfigLoading] = useState(false);
   const [formFieldValues, setFormFieldValues] = useState<Record<string, any>>({});
+  // Store original field responses for dirty field tracking (edit mode only)
+  const [originalFieldResponses, setOriginalFieldResponses] = useState<FieldResponse[]>([]);
+  // Track which fields have been modified (by fieldTemplateId)
+  const [dirtyFields, setDirtyFields] = useState<Set<string>>(new Set());
+  // Track if location has changed
+  const [isLocationDirty, setIsLocationDirty] = useState(false);
+  // Store original location for comparison
+  const [originalLocationId, setOriginalLocationId] = useState<string | null>(null);
   const [serializedValue, setSerializedValue] = useState<string | null>(null);
   const [partSelected, setPartSelected] = useState<string | null>(null);
   const [partNameSelected, setPartNameSelected] = useState<string | null>(null);
-  const [manufacturerValue, setManufacturerValue] = useState('');
+  const [partNameInputValue, setPartNameInputValue] = useState('');
+  const [manufacturerValue, setManufacturerValue] = useState<string | null>(null);
+  const [manufacturerInputValue, setManufacturerInputValue] = useState('');
   const [description, setDescription] = useState('');
   const [assetLabel, setAssetLabel] = useState<string | null>(null);
   const [domainNameSelected, setDomainNameSelected] = useState<string | null>(null);
@@ -255,22 +267,25 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     fetchFormConfiguration().then(r => console.table(r));
   }, [selectedLocation, selectedAssetTypeId, assetId]);
 
-  // Common function to fetch part definitions
-  const fetchPartDefinitions = useCallback(async (assetTypeId: string | null) => {
+  // Common function to fetch part definitions - returns definitions for immediate use
+  const fetchPartDefinitions = useCallback(async (assetTypeId: string | null): Promise<PartDefinition[]> => {
     if (assetTypeId) {
       setPartDefinitionsLoading(true);
       try {
         const definitions = await partDefinitionsApi.getPartDefinitionsByAssetType(assetTypeId, false);
         setPartDefinitions(definitions);
         console.log('📦 Part definitions loaded:', definitions);
+        return definitions;
       } catch (error) {
         console.error('Error fetching part definitions:', error);
         setPartDefinitions([]);
+        return [];
       } finally {
         setPartDefinitionsLoading(false);
       }
     } else {
       setPartDefinitions([]);
+      return [];
     }
   }, []);
 
@@ -307,8 +322,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             setSelectedAssetTypeId(assetData.assetTypeId);
             setSelectedCategory(assetData.assetTypeName);
 
-            // Fetch part definitions for the asset type
-            await fetchPartDefinitions(assetData.assetTypeId);
+            // Fetch part definitions for the asset type and store for immediate use
+            const loadedPartDefinitions = await fetchPartDefinitions(assetData.assetTypeId);
 
             debugger;
             // Fetch form configuration to get configuredFields with initialOptions
@@ -360,6 +375,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             // Set the merged form data
             setAssetDefinedQuestion(questionForm);
 
+            // Store original field responses for dirty field comparison (deep copy)
+            if (questionForm.fieldResponses) {
+              setOriginalFieldResponses(JSON.parse(JSON.stringify(questionForm.fieldResponses)));
+            }
+
+            // Store original location for comparison
+            setOriginalLocationId(assetData.locationId || null);
+
             // Populate individual form field values based on field responses (for UI state)
             assetData.fieldResponses.forEach((fieldResponse: DetailedFieldResponse) => {
               // Extract value - for dropdowns, use dropdownSelections[0].value if value is null
@@ -373,6 +396,15 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
               if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
                 setPartSelected(fieldValue);
                 setFormFieldValues(prev => ({ ...prev, part_number: fieldValue }));
+
+                // Filter part name options based on loaded Part Number (for edit mode)
+                // Use loadedPartDefinitions directly since state may not be updated yet
+                if (fieldValue && loadedPartDefinitions.length > 0) {
+                  const matchingParts = loadedPartDefinitions.filter(pd => pd.partNumber === fieldValue);
+                  setFilteredPartNameOptions(matchingParts);
+                  console.log('🔍 Filtered part name options for edit mode:', matchingParts);
+                }
+
                 // Convert mediaFiles to File objects for Part Number field, filtering out deleted files
                 if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
                   const partNumberFilesFromAPI = fieldResponse.mediaFiles
@@ -390,6 +422,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 }
               } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_name || fieldResponse.fieldName === 'part_name') {
                 setPartNameSelected(fieldValue);
+                setPartNameInputValue(fieldValue || '');
                 setFormFieldValues(prev => ({ ...prev, part_name: fieldValue }));
                 // Convert mediaFiles to File objects for Part Name field, filtering out deleted files
                 if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
@@ -430,6 +463,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 // For manufacturer, use the label from dropdownSelections if available
                 const manufacturerLabel = fieldResponse.dropdownSelections?.[0]?.label || fieldValue || '';
                 setManufacturerValue(manufacturerLabel);
+                setManufacturerInputValue(manufacturerLabel);
               } else if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.description || fieldResponse.fieldName === 'description') {
                 setDescription(fieldValue || '');
               } else if (fieldResponse.fieldName === 'domain') {
@@ -443,6 +477,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 [fieldResponse.fieldName]: fieldValue,
               }));
             });
+
+            setAllowTicketLinking(assetData.allowTicketLinking || false);
           }
 
           console.log('✅ Asset data populated in form');
@@ -574,6 +610,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   const handleLocationChange = (event: React.SyntheticEvent, newValue: LocationOption | null) => {
     setSelectedLocation(newValue);
+
+    // Track if location has changed in edit mode
+    if (assetId) {
+      const newLocationId = newValue?.id || null;
+      setIsLocationDirty(newLocationId !== originalLocationId);
+    }
   };
 
   const handleCategoryChange = (event: React.SyntheticEvent, newValue: string | null) => {
@@ -587,7 +629,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setSerializedValue(null);
     setPartSelected(null);
     setPartNameSelected(null);
-    setManufacturerValue('');
+    setManufacturerValue(null);
     setDomainNameSelected(null);
     setDescription('');
     setAssetLabel(null);
@@ -635,6 +677,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           // Update manufacturer state if available
           if (matchingPart.manufacturerId && matchingPart.manufacturerName) {
             setManufacturerValue(matchingPart.manufacturerName);
+            setManufacturerInputValue(matchingPart.manufacturerName);
             setFormFieldValues(prev => ({ ...prev, manufacturer: matchingPart.manufacturerId?.toString() }));
             console.log('🏭 Manufacturer updated from part definition:', matchingPart.manufacturerName);
           }
@@ -653,17 +696,42 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
     // Clear Part Name field when Part Number changes (for both option selected and freeSolo text)
     setPartNameSelected(null);
-    setFormFieldValues(prev => ({ ...prev, part_name: null }));
+    setPartNameInputValue('');
+    setManufacturerValue(null);
+    setManufacturerInputValue('');
+    setDescription('');
+    setFormFieldValues(prev => ({ ...prev, part_name: null, manufacturer: null, description: null }));
 
     // Always clear Part Name field value in assetDefinedQuestion when Part Number changes
+    // This ensures Part Name is cleared when Part Number is cleared or changed
+    // If Part Number is being cleared (null/empty), explicitly clear Part Name field.value
+    const shouldClearPartName = !partNumberValue;
+
     setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field =>
-        field.defaultFieldId === AssetDefaultQuestionsType.part_number
-          ? { ...field, value: partNumberValue || '' } // Use empty string instead of null for freeSolo values
-          : field.defaultFieldId === AssetDefaultQuestionsType.part_name
-            ? { ...field, value: null }
-            : field
-      );
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+          // Mark part_number as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: partNumberValue || '' }; // Use empty string instead of null for freeSolo values
+        }
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+          // Mark part_name as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          // Always clear Part Name when Part Number changes, especially when Part Number is cleared
+          return { ...field, value: null };
+        }
+        if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+          // Mark manufacturer as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null, dropdownSelections: [] };
+        }
+        if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+          // Mark description as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
+          return { ...field, value: null };
+        }
+        return field;
+      });
       return { ...prev, fieldResponses: updatedFieldResponses };
     });
 
@@ -673,33 +741,101 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       const matchingParts = partDefinitions.filter(pd => pd.partNumber === newValue.partNumber);
       setFilteredPartNameOptions(matchingParts);
       console.log('🔍 Filtered part name options based on part number:', matchingParts);
-    } else {
-      // If it's a custom string value or no value, clear filtered options
-      setFilteredPartNameOptions([]);
-    }
 
-    // Note: Don't check for description here since Part Name is cleared when Part Number changes
+      // If there's exactly one Part Name option, automatically set it
+      if (matchingParts.length === 1) {
+        const singlePartName = matchingParts[0].partName;
+        setPartNameSelected(singlePartName);
+        setPartNameInputValue(singlePartName || '');
+        setFormFieldValues(prev => ({ ...prev, part_name: singlePartName }));
+
+        // Update the Part Name field value in assetDefinedQuestion
+        setAssetDefinedQuestion(prev => {
+          const updatedFieldResponses = prev.fieldResponses?.map(field =>
+            field.defaultFieldId === AssetDefaultQuestionsType.part_name ? { ...field, value: singlePartName || '' } : field
+          );
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
+
+        // Check if Part Number and Part Name match and update Description & Manufacturer
+        updateDescriptionFromPartDefinition(partNumberValue, singlePartName);
+        console.log('✅ Auto-selected Part Name:', singlePartName);
+      }
+    } else {
+      // If it's a custom string value or no value (including when Part Number is cleared), clear filtered options
+      setFilteredPartNameOptions([]);
+
+      // When Part Number is cleared (null/empty), explicitly ensure Part Name field.value is cleared
+      // This is a safety check to ensure field.value is definitely cleared, even if the first update didn't work
+      if (!partNumberValue) {
+        // Force clear Part Name field.value by updating assetDefinedQuestion again
+        setAssetDefinedQuestion(prev => {
+          if (!prev.fieldResponses) return prev;
+
+          const updatedFieldResponses = prev.fieldResponses.map(field => {
+            if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+              // Explicitly set to null to ensure it's cleared
+              return { ...field, value: null };
+            }
+            return field;
+          });
+
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
+      }
+    }
   };
 
   // Handle input change for freeSolo to capture custom typed values
   const handlePartInputChange = (event: React.SyntheticEvent, newInputValue: string) => {
-    // Only update if it's a custom typed value (not matching any option)
+    // If input is cleared manually, trigger the change handler with null to clear dependent fields
+    if (newInputValue === '') {
+      handlePartChange(event, null);
+      return;
+    }
+
+    // Check if the typed value matches a part definition
     const matchingPart = partDefinitions.find(pd => pd.partNumber === newInputValue);
-    if (!matchingPart && newInputValue) {
-      // This is a custom value, update it immediately
+
+    if (matchingPart) {
+      // If it matches, use the PartDefinition object to trigger filtering and auto-selection logic
+      // This ensures Part Name options are filtered and auto-selected if there's only one
+      handlePartChange(event, matchingPart);
+      return;
+    }
+
+    // This is a custom value (doesn't match any part definition), update it immediately
+    if (newInputValue) {
       setPartSelected(newInputValue);
-      setFormFieldValues(prev => ({ ...prev, part_number: newInputValue }));
+      setFormFieldValues(prev => ({ ...prev, part_number: newInputValue, part_name: null, manufacturer: null, description: null }));
+
+      // Clear Part Name, Manufacturer, Description when typing a custom Part Number
+      setPartNameSelected(null);
+      setPartNameInputValue('');
+      setManufacturerValue(null);
+      setManufacturerInputValue('');
+      setDescription('');
+
       setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.defaultFieldId === AssetDefaultQuestionsType.part_number
-            ? {
-                ...field,
-                value: newInputValue,
-              }
-            : field
-        );
+        const updatedFieldResponses = prev.fieldResponses?.map(field => {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+            return { ...field, value: newInputValue };
+          }
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+            return { ...field, value: null };
+          }
+          if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+            return { ...field, value: null, dropdownSelections: [] };
+          }
+          if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+            return { ...field, value: null };
+          }
+          return field;
+        });
         return { ...prev, fieldResponses: updatedFieldResponses };
       });
+      // Clear filtered options for custom Part Numbers
+      setFilteredPartNameOptions([]);
     }
   };
 
@@ -708,15 +844,36 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     const partNameValue = typeof newValue === 'string' ? newValue : newValue?.partName || null;
 
     setPartNameSelected(partNameValue);
-    setFormFieldValues(prev => ({ ...prev, part_name: partNameValue }));
+    setPartNameInputValue(partNameValue || '');
+
+    // If Part Name is cleared, also clear Manufacturer and Description
+    if (!partNameValue) {
+      setManufacturerValue(null);
+      setManufacturerInputValue('');
+      setDescription('');
+      setFormFieldValues(prev => ({ ...prev, part_name: null, manufacturer: null, description: null }));
+    } else {
+      setFormFieldValues(prev => ({ ...prev, part_name: partNameValue }));
+    }
 
     // Update the field value in assetDefinedQuestion (always update, even if null/empty)
     setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field =>
-        field.defaultFieldId === AssetDefaultQuestionsType.part_name
-          ? { ...field, value: partNameValue || '' } // Use empty string instead of null for freeSolo values
-          : field
-      );
+      const updatedFieldResponses = prev.fieldResponses?.map(field => {
+        if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+          // Use null when clearing, otherwise use the value
+          return { ...field, value: partNameValue };
+        }
+        // When Part Name is cleared, explicitly clear Manufacturer and Description fields
+        if (!partNameValue) {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+            return { ...field, value: null, dropdownSelections: [] };
+          }
+          if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+            return { ...field, value: null };
+          }
+        }
+        return field;
+      });
       return { ...prev, fieldResponses: updatedFieldResponses };
     });
 
@@ -726,23 +883,47 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Handle input change for freeSolo to capture custom typed values for Part Name
   const handlePartNameInputChange = (event: React.SyntheticEvent, newInputValue: string) => {
+    // If input is cleared manually, trigger the change handler with null to clear dependent fields
+    if (newInputValue === '') {
+      handlePartNameChange(event, null);
+      return;
+    }
+
     // Only update if it's a custom typed value (not matching any option)
     const matchingPart = filteredPartNameOptions.find(pd => pd.partName === newInputValue);
     if (!matchingPart && newInputValue) {
       // This is a custom value, update it immediately
       setPartNameSelected(newInputValue);
+      setPartNameInputValue(newInputValue);
       setFormFieldValues(prev => ({ ...prev, part_name: newInputValue }));
+
+      // Clear Manufacturer and Description when typing a custom Part Name (before checking for match)
+      setManufacturerValue(null);
+      setManufacturerInputValue('');
+      setDescription('');
+
       setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.defaultFieldId === AssetDefaultQuestionsType.part_name
-            ? {
-                ...field,
-                value: newInputValue,
-              }
-            : field
-        );
+        const updatedFieldResponses = prev.fieldResponses?.map(field => {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+            return { ...field, value: newInputValue };
+          }
+          // Clear Manufacturer and Description for custom Part Name values
+          if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+            return { ...field, value: null, dropdownSelections: [] };
+          }
+          if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+            return { ...field, value: null };
+          }
+          return field;
+        });
         return { ...prev, fieldResponses: updatedFieldResponses };
       });
+
+      // Check if this custom Part Name + Part Number combination matches a part definition
+      // This allows auto-population of Description and Manufacturer even for custom values
+      if (partSelected) {
+        updateDescriptionFromPartDefinition(partSelected, newInputValue);
+      }
     }
   };
 
@@ -1100,6 +1281,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Update local state
       setManufacturerValue(manufacturer.manufacturerName);
+      setManufacturerInputValue(manufacturer.manufacturerName);
       manufacturerDrawerClose();
     },
     // Note: handleFieldDropdownChange and manufacturerDrawerClose are stable (use setState only)
@@ -1115,6 +1297,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       };
       setManufacturerList([...manufacturerList, newManufacturer]);
       setManufacturerValue(newManufacturerName);
+      setManufacturerInputValue(newManufacturerName);
       setNewManufacturerName('');
       setPhoneNumber('');
     }
@@ -1131,8 +1314,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setLocationOptions([]);
     setLocationInputValue('');
     setPartNameSelected(null);
+    setPartNameInputValue('');
     setDomainNameSelected(null);
-    setManufacturerValue('');
+    setManufacturerValue(null);
+    setManufacturerInputValue('');
     setDescription('');
     setAssetLabel(null);
     setFormConfiguration(null);
@@ -1143,6 +1328,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setFormFieldValues({});
     setAssetDefinedQuestion({});
     setFormFieldValues({});
+    // Reset dirty field tracking
+    setOriginalFieldResponses([]);
+    setDirtyFields(new Set());
+    setIsLocationDirty(false);
+    setOriginalLocationId(null);
   };
 
   // Dialog handlers
@@ -1164,6 +1354,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     request.assetTypeId = selectedAssetTypeId;
     request.locationId = selectedLocation?.id || null;
     request.fieldResponses = assetDefinedQuestion.fieldResponses;
+    request.allowTicketLinking = allowTicketLinking;
 
     return request;
   };
@@ -1213,11 +1404,29 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   // Build UpdateAssetRequest from form configuration and user inputs
+  // Only includes fields that have been modified (dirty fields)
   const buildUpdateAssetRequest = (): UpdateAssetRequest => {
+    debugger;
+    // Filter fieldResponses to only include dirty fields
+    const allFieldResponses = assetDefinedQuestion.fieldResponses || [];
+    const dirtyFieldResponses = allFieldResponses.filter(field => dirtyFields.has(field.fieldTemplateId));
+
+    console.log('📝 Dirty fields:', Array.from(dirtyFields));
+    console.log(
+      '📤 Sending only dirty field responses:',
+      dirtyFieldResponses.map(f => ({
+        fieldTemplateId: f.fieldTemplateId,
+        fieldName: f.fieldName,
+        value: f.value,
+      }))
+    );
+
     const request: UpdateAssetRequest = {
-      fieldResponses: assetDefinedQuestion.fieldResponses || [],
+      fieldResponses: dirtyFieldResponses,
+      allowTicketLinking: allowTicketLinking,
       assetTypeId: assetDefinedQuestion.assetTypeId || selectedAssetTypeId || undefined,
-      locationId: assetDefinedQuestion.locationId || selectedLocation?.id || null,
+      // Only include locationId if it has changed
+      locationId: isLocationDirty ? selectedLocation?.id || null : undefined,
     };
 
     return request;
@@ -1304,8 +1513,22 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     );
   };
 
+  // Helper function to mark a field as dirty (for edit mode)
+  const markFieldAsDirty = useCallback(
+    (fieldTemplateId: string) => {
+      if (assetId) {
+        // Only track dirty fields in edit mode
+        setDirtyFields(prev => new Set(prev).add(fieldTemplateId));
+      }
+    },
+    [assetId]
+  );
+
   // Handler to update field response values
   const handleFieldValueChange = (fieldTemplateId: string, value: any) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field =>
         field.fieldTemplateId === fieldTemplateId
@@ -1379,6 +1602,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Handler for dropdown selections
   const handleFieldDropdownChange = (fieldTemplateId: string, selectedOption: any) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field =>
         field.fieldTemplateId === fieldTemplateId
@@ -1403,6 +1629,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Helper functions for FileDropzone
   const handleFilesDrop = async (fieldTemplateId: string, acceptedFiles: File[]) => {
     if (acceptedFiles.length === 0) return;
+
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
 
     // Show progress bar
     setShowProgress(prev => ({ ...prev, [fieldTemplateId]: true }));
@@ -1475,6 +1704,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   const handleFileRemove = (fieldTemplateId: string, fileToRemove: File) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.fieldTemplateId === fieldTemplateId) {
@@ -1497,6 +1729,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   const handleFilesRemoveAll = (fieldTemplateId: string) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.fieldTemplateId === fieldTemplateId) {
@@ -1557,7 +1792,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                     return option.id === value.id;
                   }}
                   className='no-label-autocomplete-field'
-                  value={partDefinitions.find(pd => pd.partNumber === field.value) || (field.value ? (field.value as string) : null)}
+                  value={
+                    partDefinitions.find(pd => pd.partNumber === (partSelected || field.value)) ||
+                    (partSelected || field.value ? ((partSelected || field.value) as string) : null)
+                  }
                   onChange={handlePartChange}
                   onInputChange={handlePartInputChange}
                   loading={partDefinitionsLoading}
@@ -1692,9 +1930,21 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   }}
                   freeSolo
                   className='no-label-autocomplete-field'
-                  value={filteredPartNameOptions.find(pd => pd.partName === field.value) || (field.value ? (field.value as string) : null)}
+                  value={
+                    partNameSelected !== null
+                      ? filteredPartNameOptions.find(pd => pd.partName === partNameSelected) || partNameSelected
+                      : field.value
+                        ? filteredPartNameOptions.find(pd => pd.partName === field.value) || field.value
+                        : null
+                  }
+                  inputValue={partNameInputValue}
                   onChange={handlePartNameChange}
-                  onInputChange={handlePartNameInputChange}
+                  onInputChange={(event, newInputValue, reason) => {
+                    // Always update the input value for display
+                    setPartNameInputValue(newInputValue);
+                    // Call the original handler for business logic
+                    handlePartNameInputChange(event, newInputValue);
+                  }}
                   sx={{ flexGrow: 1 }}
                   renderInput={params => <TextField {...params} placeholder='Part Name' />}
                 />
@@ -2019,8 +2269,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
         // Convert initialOptions to manufacturer names array
         const manufacturerOptions = field.initialOptions?.map(opt => opt.label || opt.value || '') || [];
-        // Get current selected manufacturer name from dropdownSelections or value
-        const selectedManufacturerName = field.dropdownSelections?.[0]?.label || field.value || manufacturerValue || '';
+        // Get current selected manufacturer name - prioritize manufacturerValue state (even if null means cleared)
+        // Only fallback to field values if manufacturerValue has never been set (initial load in edit mode)
+        const selectedManufacturerName = manufacturerValue !== null ? manufacturerValue : field.dropdownSelections?.[0]?.label || field.value || null;
+
+        // Get the input value - use manufacturerInputValue if it has been set, otherwise derive from selectedManufacturerName
+        const currentInputValue = manufacturerInputValue || selectedManufacturerName || '';
 
         return (
           <TableRow key={field.fieldTemplateId}>
@@ -2033,18 +2287,23 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   options={manufacturerOptions}
                   className='no-label-autocomplete-field'
                   value={selectedManufacturerName || null}
+                  inputValue={currentInputValue}
                   onChange={(event, newValue) => {
                     const selectedOption = field.initialOptions?.find(opt => opt.label === newValue || opt.value === newValue);
                     if (selectedOption) {
                       handleFieldDropdownChange(field.fieldTemplateId, selectedOption);
-                      setManufacturerValue(selectedOption.label || selectedOption.value || '');
+                      setManufacturerValue(selectedOption.label || selectedOption.value || null);
+                      setManufacturerInputValue(selectedOption.label || selectedOption.value || '');
                     } else {
-                      // Handle free text input
-                      handleFieldValueChange(field.fieldTemplateId, newValue || '');
-                      setManufacturerValue(newValue || '');
+                      // Handle free text input or clearing
+                      handleFieldValueChange(field.fieldTemplateId, newValue || null);
+                      setManufacturerValue(newValue || null);
+                      setManufacturerInputValue(newValue || '');
                     }
                   }}
-                  freeSolo
+                  onInputChange={(event, newInputValue, reason) => {
+                    setManufacturerInputValue(newInputValue);
+                  }}
                   sx={{ flexGrow: 1 }}
                   renderInput={params => <TextField {...params} placeholder={field.displayName || 'Manufacturer'} />}
                 />
@@ -2358,6 +2617,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     });
   };
 
+  function handleChangeLinkages(event: ChangeEvent<HTMLInputElement> | any, checked: boolean): void {
+    setAllowTicketLinking(event.target.checked);
+  }
+
   return (
     <Box
       component='main'
@@ -2534,7 +2797,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                     <>
                       {formConfigLoading
                         ? // Skeleton loaders for form fields
-                          Array.from({ length: 5 }).map((_, index) => (
+                          Array.from({ length: 7 }).map((_, index) => (
                             <TableRow key={`skeleton-field-${index}`}>
                               <TableCell>
                                 <Skeleton variant='text' width='60%' height={24} />
@@ -2545,6 +2808,60 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                             </TableRow>
                           ))
                         : renderDynamicFields()}
+                    </>
+                  )}
+
+                  {selectedLocation && selectedCategory && (
+                    <>
+                      {formConfigLoading ? (
+                        // Skeleton loaders for form fields
+                        Array.from({ length: 1 }).map((_, index) => (
+                          <TableRow key={`skeleton-field-${index}`}>
+                            <TableCell>
+                              <Skeleton variant='text' width='60%' height={24} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton variant='rectangular' width='100%' height={56} sx={{ borderRadius: '4px' }} />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <>
+                          <TableRow>
+                            <TableCell>
+                              <Typography color={'text.primary'}>
+                                <strong>Linkages</strong>
+                              </Typography>
+                            </TableCell>
+                          </TableRow>
+
+                          <TableRow>
+                            <TableCell>Link Tickets</TableCell>
+                            <TableCell>
+                              <Switch
+                                size='medium'
+                                checked={allowTicketLinking}
+                                onChange={handleChangeLinkages}
+                                inputProps={{ 'aria-label': 'controlled' }}
+                                sx={{
+                                  '&.MuiSwitch-root': {
+                                    // height: '40px !important',
+                                    width: '60px !important',
+                                  },
+                                  '& .MuiSwitch-track': {
+                                    borderRadius: '12px',
+                                  },
+                                  '& .MuiSwitch-thumb': {
+                                    marginBottom: '4px',
+                                    height: '20px',
+                                    width: '20px',
+                                  },
+                                }}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        </>
+                      )}
                     </>
                   )}
                 </TableBody>

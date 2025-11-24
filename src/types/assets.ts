@@ -111,6 +111,7 @@ export class CreateAssetRequest {
   assetTypeId?: string;
   locationId?: string | null;
   fieldResponses?: FieldResponse[];
+  allowTicketLinking: boolean;
 }
 
 export interface CreateAssetResponse {
@@ -122,6 +123,7 @@ export interface CreateAssetResponse {
 }
 
 export interface UpdateAssetRequest {
+  allowTicketLinking?: boolean;
   fieldResponses: FieldResponse[];
   assetTypeId?: string;
   locationId?: string | null;
@@ -147,6 +149,7 @@ export interface GetAssetResponse {
   updatedAt?: string | null;
   createdBy?: string | null;
   updatedBy?: string | null;
+  allowTicketLinking?: boolean;
   fieldResponses: DetailedFieldResponse[];
 }
 
@@ -455,6 +458,7 @@ export interface AssetSummaryResponse {
   updatedAt: string | null;
   createdByName: string;
   updatedByName: string | null;
+  allowTicketLinking?: boolean;
 }
 
 export interface AssetSummaryStatusTransition {
@@ -574,8 +578,6 @@ export interface UnlinkTicketsFromAssetResponse {
   failedUnlinks: number;
   unlinks: UnlinkTicketsFromAssetUnlinkResult[];
 }
-
-
 
 /**
  * Asset Media Types
