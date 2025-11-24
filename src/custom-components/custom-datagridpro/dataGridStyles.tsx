@@ -274,6 +274,9 @@ export const dataGridStylesSummaryView: SxProps = {
     {
       opacity: 1,
     },
+  '& .MuiDataGrid-row:hover, & .MuiDataGrid-row.Mui-hovered': {
+    backgroundColor: 'primary.lightest',
+  },
   /* '&.MuiDataGrid-root': {
     minHeight: 'auto',
   }, */

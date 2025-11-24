@@ -136,6 +136,9 @@ export const paths = {
       boardview: '/dashboard/my-tasks/boardview',
       swimlane: '/dashboard/my-tasks/swimlane',
     },
+    augmentAi: {
+      index: '/dashboard/augment-ai',
+    },
     myprojects: {
       index: '/dashboard/my-projects',
       summary: {
