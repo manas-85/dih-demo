@@ -119,7 +119,7 @@ const Page = () => {
   const drawerCloseResponsiveWidth = 214;
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
+  const storedTimeFormat = localStorage.getItem('timeFormat') || 'USA (HH:MM AM/PM)';
 
   // API State
   const [assetSummary, setAssetSummary] = useState<AssetSummaryResponse | null>(null);
@@ -410,7 +410,11 @@ const Page = () => {
   const TimelineItem: React.FC<TimelineItemProps> = ({ item, timelineLength, storedDateFormat, storedTimeFormat }) => {
     const changedDate = new Date(item.transitionedAt);
     const formattedDate = formatCustomCompleteDate(changedDate, storedDateFormat);
-    const formattedTime = formatCustomTime(changedDate.toLocaleTimeString('en-US', { hour12: true }), storedTimeFormat);
+    // Always use 12-hour format for timeline - use 'USA (HH:MM AM/PM)' if storedTimeFormat doesn't support 12-hour
+    const timeFormatForDisplay = storedTimeFormat === 'USA (HH:MM AM/PM)' || storedTimeFormat === 'USA (HH:MM:SS AM/PM)' 
+      ? storedTimeFormat 
+      : 'USA (HH:MM AM/PM)';
+    const formattedTime = formatCustomTime(changedDate.toLocaleTimeString('en-US', { hour12: true }), timeFormatForDisplay);
 
     return (
       <>
