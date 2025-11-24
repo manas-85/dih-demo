@@ -89,6 +89,7 @@ const Response: React.FC<ResponseProps> = ({
   const [isLiked, setIsLiked] = useState(false);
   const [isDisliked, setIsDisliked] = useState(false);
   const [sourcesDrawerOpen, setSourcesDrawerOpen] = useState(false);
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
   const completionCalledRef = useRef(false);
   const prevResponseRef = useRef('');
   
@@ -1344,17 +1345,45 @@ const Response: React.FC<ResponseProps> = ({
             arrow
           >
             <IconButton
-              onClick={() => {
-                setIsLiked(!isLiked);
+              onClick={async () => {
+                if (!currentChatId || !moduleType || isSubmittingFeedback) return;
+                
+                const newLikedState = !isLiked;
+                setIsLiked(newLikedState);
                 if (isDisliked) setIsDisliked(false);
+                
+                // Determine model name based on moduleType
+                const model = moduleType === 'Hub' ? 'Athenahub' : 'Athena Insight';
+                
+                setIsSubmittingFeedback(true);
+                try {
+                  await augmentAiApi.updateChatComment({
+                    chat_id: currentChatId,
+                    comment: '',
+                    isPositiveResponse: newLikedState,
+                    model: model,
+                    platform: 1,
+                  });
+                  console.log('✅ Like feedback submitted successfully');
+                } catch (error) {
+                  console.error('❌ Error submitting like feedback:', error);
+                  // Revert state on error
+                  setIsLiked(!newLikedState);
+                } finally {
+                  setIsSubmittingFeedback(false);
+                }
               }}
               size="small"
+              disabled={!currentChatId || !moduleType || isSubmittingFeedback}
               sx={{
                 color: isLiked ? theme.palette.primary.main : theme.palette.text.secondary,
                 width: 32,
                 height: 32,
                 '&:hover': {
                   backgroundColor: theme.palette.action.hover,
+                },
+                '&:disabled': {
+                  opacity: 0.5,
                 },
               }}
             >
@@ -1370,17 +1399,45 @@ const Response: React.FC<ResponseProps> = ({
             arrow
           >
             <IconButton
-              onClick={() => {
-                setIsDisliked(!isDisliked);
+              onClick={async () => {
+                if (!currentChatId || !moduleType || isSubmittingFeedback) return;
+                
+                const newDislikedState = !isDisliked;
+                setIsDisliked(newDislikedState);
                 if (isLiked) setIsLiked(false);
+                
+                // Determine model name based on moduleType
+                const model = moduleType === 'Hub' ? 'Athenahub' : 'Athena Insight';
+                
+                setIsSubmittingFeedback(true);
+                try {
+                  await augmentAiApi.updateChatComment({
+                    chat_id: currentChatId,
+                    comment: '',
+                    isPositiveResponse: false, // Always false for dislike
+                    model: model,
+                    platform: 1,
+                  });
+                  console.log('✅ Dislike feedback submitted successfully');
+                } catch (error) {
+                  console.error('❌ Error submitting dislike feedback:', error);
+                  // Revert state on error
+                  setIsDisliked(!newDislikedState);
+                } finally {
+                  setIsSubmittingFeedback(false);
+                }
               }}
               size="small"
+              disabled={!currentChatId || !moduleType || isSubmittingFeedback}
               sx={{
                 color: isDisliked ? theme.palette.error.main : theme.palette.text.secondary,
                 width: 32,
                 height: 32,
                 '&:hover': {
                   backgroundColor: theme.palette.action.hover,
+                },
+                '&:disabled': {
+                  opacity: 0.5,
                 },
               }}
             >

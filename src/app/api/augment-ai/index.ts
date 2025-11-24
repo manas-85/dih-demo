@@ -400,6 +400,63 @@ class AugmentAiApi {
       }
     });
   }
+
+  /**
+   * Update chat comment (like/dislike)
+   * POST /update-chat-comment
+   * @param {Object} request - The request payload containing chat_id, comment, isPositiveResponse, model, and platform
+   * @returns {Promise<any>}
+   */
+  async updateChatComment(request: {
+    chat_id: string;
+    comment?: string;
+    isPositiveResponse: boolean;
+    model: string;
+    platform?: number;
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.chat_id || !request.model) {
+          reject(new Error('chat_id and model are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/update-chat-comment`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            chat_id: request.chat_id,
+            comment: request.comment || '',
+            isPositiveResponse: request.isPositiveResponse,
+            model: request.model,
+            platform: request.platform || 1,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to update chat comment (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error updating chat comment:', error);
+        reject(error instanceof Error ? error : new Error('Failed to update chat comment'));
+      }
+    });
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();
