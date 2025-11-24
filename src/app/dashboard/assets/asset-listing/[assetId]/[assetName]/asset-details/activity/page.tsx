@@ -529,7 +529,15 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    {atob(decodeURIComponent(assetName)) || 'Asset'}
+                    {(() => {
+                      if (!assetName) return 'Asset';
+                      try {
+                        return atob(decodeURIComponent(assetName)) || 'Asset';
+                      } catch (error) {
+                        console.error('Error decoding asset name:', error);
+                        return assetName || 'Asset';
+                      }
+                    })()}
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
