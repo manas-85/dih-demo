@@ -387,9 +387,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     if (identifier.trim().length > 50) {
       return 'Identity # must be 50 characters or less.';
     }
-    // Check alphanumeric
-    if (!/^[A-Za-z0-9]+$/.test(identifier.trim())) {
-      return 'Identity # can only contain letters and numbers.';
+    // Check alphanumeric and hyphens
+    if (!/^[A-Za-z0-9-]+$/.test(identifier.trim())) {
+      return 'Identity # can only contain letters, numbers, and hyphens.';
     }
     // Check for uniqueness if provided
     const existingManufacturer = manufacturers.find(
@@ -884,7 +884,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               toolbar: {
                 loadingState: loading || isLoading,
                 showCreateButton: true,
-                buttonText: 'Add',
+                buttonText: 'Create',
                 singleButtonIcon: faPlus,
                 onCreateButtonClick: () => {
                   createDrawerOpen();
@@ -1008,7 +1008,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               variant='contained'
               disabled={isCreateButtonDisabled || isCreatingPartDefinition}
             >
-              {isCreatingPartDefinition ? 'Creating...' : selectedPartDefinition ? 'Update' : 'Create'}
+              {isCreatingPartDefinition 
+                ? (selectedPartDefinition ? 'Updating...' : 'Creating...') 
+                : (selectedPartDefinition ? 'Update' : 'Create')}
             </Button>
           </>
         }
@@ -1100,6 +1102,11 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                             paddingTop: '16px !important',
                             paddingBottom: '14px !important',
                           },
+                          '& .MuiFormHelperText-root': {
+                            textAlign: 'right',
+                            fontSize: '0.75rem',
+                            marginTop: '4px',
+                          },
                           mb: 1,
                         }}
                       />
@@ -1173,6 +1180,11 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                           '& .MuiInputBase-root': {
                             overflow: 'hidden',
                           },
+                          '& .MuiFormHelperText-root': {
+                            textAlign: 'right',
+                            fontSize: '0.75rem',
+                            marginTop: '4px',
+                          },
                         }}
                       />
                     </TableCell>
@@ -1207,12 +1219,24 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               required
               fullWidth
               value={newManufacturerName}
-              onChange={e => {
-                setNewManufacturerName(e.target.value);
-                setTouchedFields({ ...touchedFields, name: true });
+              onChange={handleManufacturerNameChange}
+              error={touchedFields.manufacturerName && !!fieldErrors.manufacturerName}
+              helperText={touchedFields.manufacturerName && fieldErrors.manufacturerName}
+              inputProps={{
+                maxLength: 100,
               }}
             />
-            <TextField label='Identity #' fullWidth value={identifierNo} onChange={e => setIdentifierNo(e.target.value)} />
+            <TextField
+              label='Identity #'
+              fullWidth
+              value={identifierNo}
+              onChange={handleIdentifierNoChange}
+              error={touchedFields.manufacturerIdentifierNo && !!fieldErrors.manufacturerIdentifierNo}
+              helperText={touchedFields.manufacturerIdentifierNo && fieldErrors.manufacturerIdentifierNo}
+              inputProps={{
+                maxLength: 50,
+              }}
+            />
             <MuiPhoneNumber
               defaultCountry={'us'}
               value={phoneNumber}
@@ -1226,7 +1250,17 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               error={touchedFields.manufacturerPhone && !!fieldErrors.manufacturerPhone}
               helperText={touchedFields.manufacturerPhone && fieldErrors.manufacturerPhone}
             />
-            <TextField label='Email' fullWidth value={email} onChange={e => setEmail(e.target.value)} />
+            <TextField
+              label='Email'
+              fullWidth
+              value={email}
+              onChange={handleEmailChange}
+              error={touchedFields.manufacturerEmail && !!fieldErrors.manufacturerEmail}
+              helperText={touchedFields.manufacturerEmail && fieldErrors.manufacturerEmail}
+              inputProps={{
+                maxLength: 254,
+              }}
+            />
             <TextField
               label='Address'
               value={address}
