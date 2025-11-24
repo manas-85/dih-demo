@@ -3108,7 +3108,7 @@ const Page = () => {
         > */}
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 236px)',
+            height: tabletSize ? 'calc(100vh - 238px)' : 'calc(100vh - 126px)',
             width: '100%',
           }}
         >
