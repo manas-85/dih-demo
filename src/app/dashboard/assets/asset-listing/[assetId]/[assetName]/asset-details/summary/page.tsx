@@ -69,6 +69,9 @@ import NextLink from 'next/link';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { ChangeAssetStatusRequest } from 'src/types/assets';
+import { googleMapConfig } from '@/config';
+import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
 
 type TimelineItemProps = {
   item: AssetSummaryTimelineItem;
@@ -1121,136 +1124,24 @@ const Page = () => {
 
   return (
     <Stack>
-      <Grid container spacing={2}>
+      <Grid container spacing={2} sx={{ overflowX: 'hidden', overflowY: 'hidden', width: '100%' }}>
         <Grid
-          lg={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          md={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          xl={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          sm={timelineOpen ? 12 : !laptopSize ? 9.5 : isFeatureEnabled && laptopSmallSize ? 8.5 : 9}
-          sx={{ transition: 'all 0.3s ease-in-out' }}
+          lg={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
+          md={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
+          xl={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
+          sm={timelineOpen ? 12 : !laptopSize ? 9 : isFeatureEnabled && laptopSmallSize ? 8 : 8.5}
+          sx={{ transition: 'all 0.3s ease-in-out', overflowX: 'hidden' }}
         >
           <Scrollbar
             sx={{
               maxHeight: 'calc(100vh - 132px)',
               minHeight: 'calc(100vh - 132px)',
               overflowX: 'hidden',
+              overflowY: 'auto',
             }}
             autoHide={true}
           >
             <Stack gap={2}>
-              {/* // --------------------------------------------- Header Section with Status and Actions ------------------------------------------------ */}
-              <Card>
-                <Accordion
-                  expanded={true}
-                  sx={{
-                    borderRadius: '10px !important',
-                  }}
-                >
-                  <AccordionSummary
-                    aria-controls='header-content'
-                    id='header-header'
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      height: isFeatureEnabled && laptopSize ? '104px' : '70px',
-                      pr: 2,
-                      cursor: 'default !important',
-                    }}
-                  >
-                    <Stack direction={isFeatureEnabled && laptopSize ? 'column' : 'row'} sx={{ width: '100%' }}>
-                      <Stack direction='row' justifyContent='space-between' alignItems='center' sx={{ width: '100%' }}>
-                        <Stack direction='row' alignItems='center' gap={1}>
-                          {isLoadingSummary ? (
-                            <Skeleton variant='text' width={200} height={32} />
-                          ) : (
-                            <Typography variant='h6'>{'Asset Status:'}</Typography>
-                          )}
-                        </Stack>
-                        <Stack direction='row' gap={2} alignItems='center'>
-                          {isLoadingSummary ? (
-                            <Skeleton variant='rounded' width={100} height={24} />
-                          ) : (
-                            <Stack direction='row' gap={0} alignItems='center'>
-                              {dynamicStatusMenuItems.length > 0 ? (
-                                <CustomMenuButton
-                                  buttonText={
-                                    <>
-                                      <Chip
-                                        label={
-                                          <Typography
-                                            variant='caption'
-                                            sx={{
-                                              color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
-                                            }}
-                                          >
-                                            {assetSummary?.currentStatusName}
-                                          </Typography>
-                                        }
-                                        size='small'
-                                        sx={{
-                                          backgroundColor:
-                                            theme.palette.mode === 'dark'
-                                              ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
-                                              : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
-                                        }}
-                                      />
-                                    </>
-                                  }
-                                  buttonVariant='text'
-                                  endIcon={faChevronDown}
-                                  menuItems={dynamicStatusMenuItems}
-                                />
-                              ) : (
-                                <Chip
-                                  label={
-                                    <Typography
-                                      variant='caption'
-                                      sx={{
-                                        color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
-                                      }}
-                                    >
-                                      {assetSummary?.currentStatusName}
-                                    </Typography>
-                                  }
-                                  size='small'
-                                  sx={{
-                                    backgroundColor:
-                                      theme.palette.mode === 'dark'
-                                        ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
-                                        : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
-                                  }}
-                                />
-                              )}
-                            </Stack>
-                          )}
-                          {isLoadingSummary ? (
-                            <Skeleton variant='rounded' width={90} height={36} />
-                          ) : (
-                            <CustomMenuButton
-                              buttonText='Actions'
-                              endIcon={faChevronDown}
-                              buttonColor='primary'
-                              buttonVariant='outlined'
-                              menuItems={[
-                                {
-                                  title: 'Expand all',
-                                  onClick: handleExpandAll,
-                                },
-                                {
-                                  title: 'Collapse all',
-                                  onClick: handleCollapseAll,
-                                },
-                              ]}
-                            />
-                          )}
-                        </Stack>
-                      </Stack>
-                    </Stack>
-                  </AccordionSummary>
-                </Accordion>
-              </Card>
-
               {/* // --------------------------------------------- Custom Sections ------------------------------------------------ */}
 
               {isLoadingSummary ? (
@@ -1273,7 +1164,7 @@ const Page = () => {
                 </Card>
               ) : (
                 <>
-                  {assetSummary?.sections?.map((section: AssetSummarySection) => (
+                  {assetSummary?.sections?.map((section: AssetSummarySection, sectionIndex: number) => (
                     <Card key={section.sectionId}>
                       <Accordion
                         expanded={expandedAssetSections[section.sectionId] === true}
@@ -1319,10 +1210,39 @@ const Page = () => {
                           </Stack>
                         </AccordionSummary>
                         <AccordionDetails>
-                          <Stack
-                            sx={{
-                              display: 'grid',
-                              gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
+                          <Stack direction='row' gap={3} sx={{ width: '100%' }}>
+                            {/* Primary Image - Only show in first section */}
+                            {sectionIndex === 0 && assetSummary?.primaryImageObjectName && (
+                              <Box
+                                sx={{
+                                  width: '300px',
+                                  height: '300px',
+                                  borderRadius: '12px',
+                                  overflow: 'hidden',
+                                  flexShrink: 0,
+                                  backgroundColor: 'grey.100',
+                                }}
+                              >
+                                {isLoadingSummary ? (
+                                  <Skeleton variant='rectangular' width='100%' height='100%' />
+                                ) : (
+                                  <img
+                                    src={getProxyImageUrlFromParts(`/api/v1/storage/${assetSummary.primaryImageObjectName}`)}
+                                    alt={assetSummary.partName || 'Asset image'}
+                                    style={{
+                                      width: '100%',
+                                      height: '100%',
+                                      objectFit: 'cover',
+                                    }}
+                                  />
+                                )}
+                              </Box>
+                            )}
+                            <Stack
+                              sx={{
+                                flex: 1,
+                                display: 'grid',
+                                gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
                               '& .MuiStack-root': {
                                 '&:nth-of-type(2n)': {
                                   position: 'relative',
@@ -1367,6 +1287,20 @@ const Page = () => {
                           >
                             {section.fields?.map((field: AssetSummaryField, index: number) => {
                               const isDescription = field.displayName?.toLowerCase().includes('description');
+                              const hasMediaFiles = field.mediaFiles && field.mediaFiles.length > 0;
+                              const isImageField = field.dataTypeId === DataTypeEnum.Image; // Image data type
+                              // Check if mediaFiles contain images (by mediaType or file extension)
+                              const hasImageFiles = hasMediaFiles && field.mediaFiles.some((file: any) => {
+                                if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
+                                  return true;
+                                }
+                                if (file.fileName) {
+                                  const ext = file.fileName.split('.').pop()?.toLowerCase();
+                                  return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
+                                }
+                                return false;
+                              });
+                              
                               // Use formattedValue if available, otherwise for dropdown fields (dataTypeId === 4), use dropdownSelections[0].label, else use value
                               const displayValue =
                                 field.formattedValue !== null && field.formattedValue !== undefined
@@ -1385,7 +1319,7 @@ const Page = () => {
                                     p={1.5}
                                     direction='row'
                                     gap={1}
-                                    alignItems='center'
+                                    alignItems={hasImageFiles ? 'flex-start' : 'center'}
                                     sx={{
                                       borderBottom: `1px solid ${theme.palette.divider}`,
                                       ...(isDescription && {
@@ -1393,23 +1327,69 @@ const Page = () => {
                                       }),
                                     }}
                                   >
-                                    <Typography
-                                      variant='body2'
-                                      sx={{
-                                        fontWeight: 500,
-                                        maxWidth: isDescription ? '100%' : '18ch',
-                                        textOverflow: isDescription ? 'clip' : 'ellipsis',
-                                        overflow: isDescription ? 'auto' : 'hidden',
-                                        whiteSpace: isDescription ? 'wrap' : 'nowrap',
-                                      }}
-                                      color={'text.primary'}
-                                    >
-                                      {displayValue}
-                                    </Typography>
+                                    {hasImageFiles ? (
+                                      <Stack direction='row' gap={1} flexWrap='wrap'>
+                                        {field.mediaFiles
+                                          .filter((file: any) => {
+                                            if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
+                                              return true;
+                                            }
+                                            if (file.fileName) {
+                                              const ext = file.fileName.split('.').pop()?.toLowerCase();
+                                              return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
+                                            }
+                                            return false;
+                                          })
+                                          .map((mediaFile, mediaIndex) => {
+                                            const imageUrl = mediaFile.objectName
+                                              ? getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.objectName}`)
+                                              : mediaFile.fileUrl
+                                                ? getProxyImageUrlFromParts(mediaFile.fileUrl)
+                                                : '';
+                                            return imageUrl ? (
+                                              <Box
+                                                key={mediaFile.id || mediaIndex}
+                                                sx={{
+                                                  width: '80px',
+                                                  height: '80px',
+                                                  borderRadius: '8px',
+                                                  overflow: 'hidden',
+                                                  flexShrink: 0,
+                                                }}
+                                              >
+                                                <img
+                                                  src={imageUrl}
+                                                  alt={mediaFile.fileName || 'Image'}
+                                                  style={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover',
+                                                  }}
+                                                />
+                                              </Box>
+                                            ) : null;
+                                          })}
+                                      </Stack>
+                                    ) : (
+                                      <Typography
+                                        variant='body2'
+                                        sx={{
+                                          fontWeight: 500,
+                                          maxWidth: isDescription ? '100%' : '18ch',
+                                          textOverflow: isDescription ? 'clip' : 'ellipsis',
+                                          overflow: isDescription ? 'auto' : 'hidden',
+                                          whiteSpace: isDescription ? 'wrap' : 'nowrap',
+                                        }}
+                                        color={'text.primary'}
+                                      >
+                                        {displayValue}
+                                      </Typography>
+                                    )}
                                   </Stack>
                                 </React.Fragment>
                               );
                             })}
+                            </Stack>
                           </Stack>
                         </AccordionDetails>
                       </Accordion>
@@ -1468,7 +1448,14 @@ const Page = () => {
                     >
                       {assetSummary?.location ? (
                         <iframe
-                          src={`https://maps.google.com/maps?width=100%25&amp;height=600&amp;hl=en&amp;q=${encodeURIComponent(assetSummary.location.address || assetSummary.location.locationName)}&amp;t=&amp;z=14&amp;ie=UTF8&amp;iwloc=B&amp;output=embed`}
+                          src={
+                            'https://www.google.com/maps/embed/v1/place?key=' +
+                            googleMapConfig.apiKey +
+                            '&zoom=13&q=' +
+                            assetSummary?.location?.latitude +
+                            ',' +
+                            assetSummary?.location?.longitude
+                          }
                           style={{
                             width: '100%',
                             height: '400px',
@@ -1684,13 +1671,119 @@ const Page = () => {
             transition: 'all 0.3s ease-in-out',
             padding: timelineOpen ? '0px' : '8px',
             overflow: timelineOpen ? 'hidden' : 'auto',
+            overflowX: 'hidden',
           }}
-          lg={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          md={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          xl={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
-          sm={timelineOpen ? 0 : !laptopSize ? 2.5 : isFeatureEnabled && laptopSmallSize ? 3.5 : 3}
+          lg={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
+          md={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
+          xl={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
+          sm={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
         >
-          <Card sx={{ width: '100%', padding: '0px !important', height: 'calc(100vh - 132px)' }}>
+          <Stack gap={2} sx={{ width: '100%' }}>
+            {/* // --------------------------------------------- Asset Status Card ------------------------------------------------ */}
+            <Card sx={{ width: '100%', padding: '0px !important' }}>
+              <Accordion
+                expanded={true}
+                sx={{
+                  borderRadius: '10px !important',
+                }}
+              >
+                <AccordionSummary
+                  aria-controls='header-content'
+                  id='header-header'
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    height: isFeatureEnabled && laptopSize ? '104px' : '70px',
+                    pr: 2,
+                    cursor: 'default !important',
+                  }}
+                >
+                  <Stack direction='row' justifyContent='flex-end' alignItems='center' gap={2} sx={{ width: '100%' }}>
+                    {isLoadingSummary ? (
+                      <>
+                        <Skeleton variant='rounded' width={100} height={24} />
+                        <Skeleton variant='rounded' width={90} height={36} />
+                      </>
+                    ) : (
+                      <>
+                        <Stack direction='row' gap={0} alignItems='center'>
+                          {dynamicStatusMenuItems.length > 0 ? (
+                            <CustomMenuButton
+                              buttonText={
+                                <>
+                                  <Chip
+                                    label={
+                                      <Typography
+                                        variant='caption'
+                                        sx={{
+                                          color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
+                                        }}
+                                      >
+                                        {assetSummary?.currentStatusName}
+                                      </Typography>
+                                    }
+                                    size='small'
+                                    sx={{
+                                      backgroundColor:
+                                        theme.palette.mode === 'dark'
+                                          ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
+                                          : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
+                                    }}
+                                  />
+                                </>
+                              }
+                              buttonVariant='text'
+                              endIcon={faChevronDown}
+                              menuItems={dynamicStatusMenuItems}
+                            />
+                          ) : (
+                            <Chip
+                              label={
+                                <Typography
+                                  variant='caption'
+                                  sx={{
+                                    color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
+                                  }}
+                                >
+                                  {assetSummary?.currentStatusName}
+                                </Typography>
+                              }
+                              size='small'
+                              sx={{
+                                backgroundColor:
+                                  theme.palette.mode === 'dark'
+                                    ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
+                                    : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
+                              }}
+                            />
+                          )}
+                        </Stack>
+                        <CustomMenuButton
+                          buttonText='Actions'
+                          endIcon={faChevronDown}
+                          buttonColor='primary'
+                          buttonVariant='outlined'
+                          menuItems={[
+                            {
+                              title: 'Expand all',
+                              onClick: handleExpandAll,
+                            },
+                            {
+                              title: 'Collapse all',
+                              onClick: handleCollapseAll,
+                            },
+                          ]}
+                        />
+                      </>
+                    )}
+                  </Stack>
+                </AccordionSummary>
+              </Accordion>
+            </Card>
+
+            {/* // --------------------------------------------- Timeline Card ------------------------------------------------ */}
+            <Card sx={{ width: '100%', padding: '0px !important', height: isFeatureEnabled && laptopSize ? 'calc(100vh - 252px)' : 'calc(100vh - 218px)' }}>
             <Box
               mt={1}
               mx={1}
@@ -1722,7 +1815,7 @@ const Page = () => {
                   }}
                 />
               </Tabs>
-              <Tooltip title='Hide Timeline'>
+              <Tooltip title='Hide Timeline & Status'>
                 <IconButton onClick={() => setTimelineOpen(!timelineOpen)} sx={{ height: '32px' }}>
                   <SvgIcon sx={{ fontSize: '16px' }}>
                     <FontAwesomeIcon icon={faAngleRight} />
@@ -1733,7 +1826,7 @@ const Page = () => {
             <CardContent sx={{ width: '100%', padding: '16px !important' }}>
               {currentTab === 0 && (
                 <>
-                  <Stack spacing={1} sx={{ height: 'calc(100vh - 216px)', width: '100%' }} justifyContent='flex-start'>
+                  <Stack spacing={1} sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100vh - 320px)' : 'calc(100vh - 286px)', width: '100%' }} justifyContent='flex-start'>
                     {isLoadingSummary ? (
                       <>
                         {[1, 2, 3, 4].map(index => (
@@ -1758,6 +1851,7 @@ const Page = () => {
               )}
             </CardContent>
           </Card>
+          </Stack>
         </Grid>
       </Grid>
       <Stack className='floater-comments'>
