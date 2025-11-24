@@ -1193,69 +1193,6 @@ const Response: React.FC<ResponseProps> = ({
       />
       )}
 
-      
-      {displayContent && showLikeDislike && (!moduleType || !isLoading) && (
-        <Stack
-          direction="row"
-          spacing={1.5}
-          alignItems="center"
-          sx={{ mb: 2, mt: 1 }}
-        >
-          <Tooltip
-            title="Like"
-            arrow
-          >
-            <IconButton
-              onClick={() => {
-                setIsLiked(!isLiked);
-                if (isDisliked) setIsDisliked(false);
-              }}
-              size="small"
-              sx={{
-                color: isLiked ? theme.palette.primary.main : theme.palette.text.secondary,
-                width: 32,
-                height: 32,
-                '&:hover': {
-                  backgroundColor: theme.palette.action.hover,
-                },
-              }}
-            >
-              <LiThumbsUp
-                color={isLiked ? theme.palette.primary.main : theme.palette.text.secondary}
-                width={18}
-                height={18}
-              />
-            </IconButton>
-          </Tooltip>
-          <Tooltip
-            title="Dislike"
-            arrow
-          >
-            <IconButton
-              onClick={() => {
-                setIsDisliked(!isDisliked);
-                if (isLiked) setIsLiked(false);
-              }}
-              size="small"
-              sx={{
-                color: isDisliked ? theme.palette.error.main : theme.palette.text.secondary,
-                width: 32,
-                height: 32,
-                '&:hover': {
-                  backgroundColor: theme.palette.action.hover,
-                },
-              }}
-            >
-              <LiThumbsDown
-                color={isDisliked ? theme.palette.error.main : theme.palette.text.secondary}
-                width={18}
-                height={18}
-              />
-            </IconButton>
-          </Tooltip>
-        </Stack>
-      )}
-
       {/* Sources - Commented out for now */}
       {/* {displayContent && (
         <Stack
@@ -1392,6 +1329,69 @@ const Response: React.FC<ResponseProps> = ({
         <Box sx={{ mt: 3, width: '100%' }}>
           <DynamicGraphs visualData={visualData} />
         </Box>
+      )}
+
+      {/* Like/Dislike buttons - Show at the end of the whole response (after graphs) */}
+      {displayContent && showLikeDislike && (!moduleType || !isLoading) && (
+        <Stack
+          direction="row"
+          spacing={1.5}
+          alignItems="center"
+          sx={{ mb: 2, mt: 3 }}
+        >
+          <Tooltip
+            title="Like"
+            arrow
+          >
+            <IconButton
+              onClick={() => {
+                setIsLiked(!isLiked);
+                if (isDisliked) setIsDisliked(false);
+              }}
+              size="small"
+              sx={{
+                color: isLiked ? theme.palette.primary.main : theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <LiThumbsUp
+                color={isLiked ? theme.palette.primary.main : theme.palette.text.secondary}
+                width={18}
+                height={18}
+              />
+            </IconButton>
+          </Tooltip>
+          <Tooltip
+            title="Dislike"
+            arrow
+          >
+            <IconButton
+              onClick={() => {
+                setIsDisliked(!isDisliked);
+                if (isLiked) setIsLiked(false);
+              }}
+              size="small"
+              sx={{
+                color: isDisliked ? theme.palette.error.main : theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <LiThumbsDown
+                color={isDisliked ? theme.palette.error.main : theme.palette.text.secondary}
+                width={18}
+                height={18}
+              />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       )}
 
       {/* Loader - Show below content while API call is in progress */}
