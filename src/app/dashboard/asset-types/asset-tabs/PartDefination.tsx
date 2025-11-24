@@ -387,9 +387,9 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     if (identifier.trim().length > 50) {
       return 'Identity # must be 50 characters or less.';
     }
-    // Check alphanumeric
-    if (!/^[A-Za-z0-9]+$/.test(identifier.trim())) {
-      return 'Identity # can only contain letters and numbers.';
+    // Check alphanumeric and hyphens
+    if (!/^[A-Za-z0-9-]+$/.test(identifier.trim())) {
+      return 'Identity # can only contain letters, numbers, and hyphens.';
     }
     // Check for uniqueness if provided
     const existingManufacturer = manufacturers.find(
@@ -592,8 +592,8 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
     } catch (error: any) {
       console.error('Error creating manufacturer:', error);
       // Handle API errors (e.g., duplicate name)
-      if (error?.response?.data?.message?.toLowerCase().includes('already exists') || 
-          error?.response?.data?.message?.toLowerCase().includes('duplicate')) {
+      if (error?.response?.data?.error?.message?.toLowerCase().includes('already exists') || 
+          error?.response?.data?.error?.message?.toLowerCase().includes('duplicate')) {
         setFieldErrors({ 
           ...fieldErrors, 
           manufacturerName: 'A manufacturer with this name already exists.' 
@@ -1207,12 +1207,24 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               required
               fullWidth
               value={newManufacturerName}
-              onChange={e => {
-                setNewManufacturerName(e.target.value);
-                setTouchedFields({ ...touchedFields, name: true });
+              onChange={handleManufacturerNameChange}
+              error={touchedFields.manufacturerName && !!fieldErrors.manufacturerName}
+              helperText={touchedFields.manufacturerName && fieldErrors.manufacturerName}
+              inputProps={{
+                maxLength: 100,
               }}
             />
-            <TextField label='Identity #' fullWidth value={identifierNo} onChange={e => setIdentifierNo(e.target.value)} />
+            <TextField
+              label='Identity #'
+              fullWidth
+              value={identifierNo}
+              onChange={handleIdentifierNoChange}
+              error={touchedFields.manufacturerIdentifierNo && !!fieldErrors.manufacturerIdentifierNo}
+              helperText={touchedFields.manufacturerIdentifierNo && fieldErrors.manufacturerIdentifierNo}
+              inputProps={{
+                maxLength: 50,
+              }}
+            />
             <MuiPhoneNumber
               defaultCountry={'us'}
               value={phoneNumber}
@@ -1226,7 +1238,17 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
               error={touchedFields.manufacturerPhone && !!fieldErrors.manufacturerPhone}
               helperText={touchedFields.manufacturerPhone && fieldErrors.manufacturerPhone}
             />
-            <TextField label='Email' fullWidth value={email} onChange={e => setEmail(e.target.value)} />
+            <TextField
+              label='Email'
+              fullWidth
+              value={email}
+              onChange={handleEmailChange}
+              error={touchedFields.manufacturerEmail && !!fieldErrors.manufacturerEmail}
+              helperText={touchedFields.manufacturerEmail && fieldErrors.manufacturerEmail}
+              inputProps={{
+                maxLength: 254,
+              }}
+            />
             <TextField
               label='Address'
               value={address}
