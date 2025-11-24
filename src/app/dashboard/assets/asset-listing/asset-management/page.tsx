@@ -3195,7 +3195,7 @@ const Page = () => {
                 },
               },
               pinnedColumns: {
-                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'partName', 'partNumber', 'ticket'],
+                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'icons', 'Asset Image', 'partName', 'partNumber', 'ticket'],
                 right: ['Actions'],
               },
             }}
