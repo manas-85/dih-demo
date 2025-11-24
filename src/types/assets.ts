@@ -111,7 +111,7 @@ export class CreateAssetRequest {
   assetTypeId?: string;
   locationId?: string | null;
   fieldResponses?: FieldResponse[];
-  allowTicketLinking: boolean;
+  allowTicketLinking?: boolean;
 }
 
 export interface CreateAssetResponse {
