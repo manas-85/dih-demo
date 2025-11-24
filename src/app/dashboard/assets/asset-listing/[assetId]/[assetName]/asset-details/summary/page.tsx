@@ -124,6 +124,7 @@ const Page = () => {
   // API State
   const [assetSummary, setAssetSummary] = useState<AssetSummaryResponse | null>(null);
   const [linkedTickets, setLinkedTickets] = useState<LinkedTicketItem[]>([]);
+  const [linkedTicketsTotalCount, setLinkedTicketsTotalCount] = useState<number>(0);
   const [linkedTicketsPagination, setLinkedTicketsPagination] = useState<{
     page: number;
     pageSize: number;
@@ -249,6 +250,7 @@ const Page = () => {
         pageSize,
       });
       setLinkedTickets(response?.items || []);
+      setLinkedTicketsTotalCount(response?.totalCount || 0);
       setLinkedTicketsPagination({
         page: response?.page || 1,
         pageSize: response?.pageSize || 100,
@@ -1541,7 +1543,7 @@ const Page = () => {
                                 color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
                               }}
                             >
-                              {assetSummary?.linkedTicketsCount}
+                              {linkedTickets.length > 0 ? linkedTicketsTotalCount : assetSummary?.linkedTicketsCount}
                             </Typography>
                           }
                           size='small'
