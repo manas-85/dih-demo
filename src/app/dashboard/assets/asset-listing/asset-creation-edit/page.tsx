@@ -1,6 +1,6 @@
 'use client';
 import { env } from '@/lib/utils/environment';
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, ChangeEvent } from 'react';
 import {
   Button,
   Table,
@@ -20,6 +20,7 @@ import {
   CircularProgress,
   LinearProgress,
   Skeleton,
+  Switch,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage } from '@fortawesome/pro-light-svg-icons';
@@ -97,6 +98,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Form state variables
   const [selectedLocation, setSelectedLocation] = useState<LocationOption | null>(null);
+  const [allowTicketLinking, setAllowTicketLinking] = useState(false);
   const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationInputValue, setLocationInputValue] = useState('');
@@ -110,6 +112,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>({});
   const [formConfigLoading, setFormConfigLoading] = useState(false);
   const [formFieldValues, setFormFieldValues] = useState<Record<string, any>>({});
+  // Store original field responses for dirty field tracking (edit mode only)
+  const [originalFieldResponses, setOriginalFieldResponses] = useState<FieldResponse[]>([]);
+  // Track which fields have been modified (by fieldTemplateId)
+  const [dirtyFields, setDirtyFields] = useState<Set<string>>(new Set());
+  // Track if location has changed
+  const [isLocationDirty, setIsLocationDirty] = useState(false);
+  // Store original location for comparison
+  const [originalLocationId, setOriginalLocationId] = useState<string | null>(null);
   const [serializedValue, setSerializedValue] = useState<string | null>(null);
   const [partSelected, setPartSelected] = useState<string | null>(null);
   const [partNameSelected, setPartNameSelected] = useState<string | null>(null);
@@ -257,22 +267,25 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     fetchFormConfiguration().then(r => console.table(r));
   }, [selectedLocation, selectedAssetTypeId, assetId]);
 
-  // Common function to fetch part definitions
-  const fetchPartDefinitions = useCallback(async (assetTypeId: string | null) => {
+  // Common function to fetch part definitions - returns definitions for immediate use
+  const fetchPartDefinitions = useCallback(async (assetTypeId: string | null): Promise<PartDefinition[]> => {
     if (assetTypeId) {
       setPartDefinitionsLoading(true);
       try {
         const definitions = await partDefinitionsApi.getPartDefinitionsByAssetType(assetTypeId, false);
         setPartDefinitions(definitions);
         console.log('📦 Part definitions loaded:', definitions);
+        return definitions;
       } catch (error) {
         console.error('Error fetching part definitions:', error);
         setPartDefinitions([]);
+        return [];
       } finally {
         setPartDefinitionsLoading(false);
       }
     } else {
       setPartDefinitions([]);
+      return [];
     }
   }, []);
 
@@ -309,8 +322,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             setSelectedAssetTypeId(assetData.assetTypeId);
             setSelectedCategory(assetData.assetTypeName);
 
-            // Fetch part definitions for the asset type
-            await fetchPartDefinitions(assetData.assetTypeId);
+            // Fetch part definitions for the asset type and store for immediate use
+            const loadedPartDefinitions = await fetchPartDefinitions(assetData.assetTypeId);
 
             debugger;
             // Fetch form configuration to get configuredFields with initialOptions
@@ -362,6 +375,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             // Set the merged form data
             setAssetDefinedQuestion(questionForm);
 
+            // Store original field responses for dirty field comparison (deep copy)
+            if (questionForm.fieldResponses) {
+              setOriginalFieldResponses(JSON.parse(JSON.stringify(questionForm.fieldResponses)));
+            }
+
+            // Store original location for comparison
+            setOriginalLocationId(assetData.locationId || null);
+
             // Populate individual form field values based on field responses (for UI state)
             assetData.fieldResponses.forEach((fieldResponse: DetailedFieldResponse) => {
               // Extract value - for dropdowns, use dropdownSelections[0].value if value is null
@@ -375,6 +396,15 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
               if (fieldResponse.defaultFieldId === AssetDefaultQuestionsType.part_number || fieldResponse.fieldName === 'part_number') {
                 setPartSelected(fieldValue);
                 setFormFieldValues(prev => ({ ...prev, part_number: fieldValue }));
+
+                // Filter part name options based on loaded Part Number (for edit mode)
+                // Use loadedPartDefinitions directly since state may not be updated yet
+                if (fieldValue && loadedPartDefinitions.length > 0) {
+                  const matchingParts = loadedPartDefinitions.filter(pd => pd.partNumber === fieldValue);
+                  setFilteredPartNameOptions(matchingParts);
+                  console.log('🔍 Filtered part name options for edit mode:', matchingParts);
+                }
+
                 // Convert mediaFiles to File objects for Part Number field, filtering out deleted files
                 if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
                   const partNumberFilesFromAPI = fieldResponse.mediaFiles
@@ -447,6 +477,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 [fieldResponse.fieldName]: fieldValue,
               }));
             });
+
+            setAllowTicketLinking(assetData.allowTicketLinking || false);
           }
 
           console.log('✅ Asset data populated in form');
@@ -578,6 +610,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   const handleLocationChange = (event: React.SyntheticEvent, newValue: LocationOption | null) => {
     setSelectedLocation(newValue);
+
+    // Track if location has changed in edit mode
+    if (assetId) {
+      const newLocationId = newValue?.id || null;
+      setIsLocationDirty(newLocationId !== originalLocationId);
+    }
   };
 
   const handleCategoryChange = (event: React.SyntheticEvent, newValue: string | null) => {
@@ -672,16 +710,24 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+          // Mark part_number as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
           return { ...field, value: partNumberValue || '' }; // Use empty string instead of null for freeSolo values
         }
         if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+          // Mark part_name as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
           // Always clear Part Name when Part Number changes, especially when Part Number is cleared
           return { ...field, value: null };
         }
         if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
+          // Mark manufacturer as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
           return { ...field, value: null, dropdownSelections: [] };
         }
         if (field.defaultFieldId === AssetDefaultQuestionsType.description) {
+          // Mark description as dirty in edit mode
+          if (assetId) markFieldAsDirty(field.fieldTemplateId);
           return { ...field, value: null };
         }
         return field;
@@ -1282,6 +1328,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setFormFieldValues({});
     setAssetDefinedQuestion({});
     setFormFieldValues({});
+    // Reset dirty field tracking
+    setOriginalFieldResponses([]);
+    setDirtyFields(new Set());
+    setIsLocationDirty(false);
+    setOriginalLocationId(null);
   };
 
   // Dialog handlers
@@ -1303,6 +1354,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     request.assetTypeId = selectedAssetTypeId;
     request.locationId = selectedLocation?.id || null;
     request.fieldResponses = assetDefinedQuestion.fieldResponses;
+    request.allowTicketLinking = allowTicketLinking;
 
     return request;
   };
@@ -1352,11 +1404,29 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   // Build UpdateAssetRequest from form configuration and user inputs
+  // Only includes fields that have been modified (dirty fields)
   const buildUpdateAssetRequest = (): UpdateAssetRequest => {
+    debugger;
+    // Filter fieldResponses to only include dirty fields
+    const allFieldResponses = assetDefinedQuestion.fieldResponses || [];
+    const dirtyFieldResponses = allFieldResponses.filter(field => dirtyFields.has(field.fieldTemplateId));
+
+    console.log('📝 Dirty fields:', Array.from(dirtyFields));
+    console.log(
+      '📤 Sending only dirty field responses:',
+      dirtyFieldResponses.map(f => ({
+        fieldTemplateId: f.fieldTemplateId,
+        fieldName: f.fieldName,
+        value: f.value,
+      }))
+    );
+
     const request: UpdateAssetRequest = {
-      fieldResponses: assetDefinedQuestion.fieldResponses || [],
+      fieldResponses: dirtyFieldResponses,
+      allowTicketLinking: allowTicketLinking,
       assetTypeId: assetDefinedQuestion.assetTypeId || selectedAssetTypeId || undefined,
-      locationId: assetDefinedQuestion.locationId || selectedLocation?.id || null,
+      // Only include locationId if it has changed
+      locationId: isLocationDirty ? selectedLocation?.id || null : undefined,
     };
 
     return request;
@@ -1443,8 +1513,22 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     );
   };
 
+  // Helper function to mark a field as dirty (for edit mode)
+  const markFieldAsDirty = useCallback(
+    (fieldTemplateId: string) => {
+      if (assetId) {
+        // Only track dirty fields in edit mode
+        setDirtyFields(prev => new Set(prev).add(fieldTemplateId));
+      }
+    },
+    [assetId]
+  );
+
   // Handler to update field response values
   const handleFieldValueChange = (fieldTemplateId: string, value: any) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field =>
         field.fieldTemplateId === fieldTemplateId
@@ -1518,6 +1602,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Handler for dropdown selections
   const handleFieldDropdownChange = (fieldTemplateId: string, selectedOption: any) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field =>
         field.fieldTemplateId === fieldTemplateId
@@ -1542,6 +1629,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Helper functions for FileDropzone
   const handleFilesDrop = async (fieldTemplateId: string, acceptedFiles: File[]) => {
     if (acceptedFiles.length === 0) return;
+
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
 
     // Show progress bar
     setShowProgress(prev => ({ ...prev, [fieldTemplateId]: true }));
@@ -1614,6 +1704,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   const handleFileRemove = (fieldTemplateId: string, fileToRemove: File) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.fieldTemplateId === fieldTemplateId) {
@@ -1636,6 +1729,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   const handleFilesRemoveAll = (fieldTemplateId: string) => {
+    // Mark field as dirty in edit mode
+    markFieldAsDirty(fieldTemplateId);
+
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
         if (field.fieldTemplateId === fieldTemplateId) {
@@ -1836,8 +1932,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   className='no-label-autocomplete-field'
                   value={
                     partNameSelected !== null
-                      ? (filteredPartNameOptions.find(pd => pd.partName === partNameSelected) || partNameSelected)
-                      : (field.value ? (filteredPartNameOptions.find(pd => pd.partName === field.value) || field.value) : null)
+                      ? filteredPartNameOptions.find(pd => pd.partName === partNameSelected) || partNameSelected
+                      : field.value
+                        ? filteredPartNameOptions.find(pd => pd.partName === field.value) || field.value
+                        : null
                   }
                   inputValue={partNameInputValue}
                   onChange={handlePartNameChange}
@@ -2173,12 +2271,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         const manufacturerOptions = field.initialOptions?.map(opt => opt.label || opt.value || '') || [];
         // Get current selected manufacturer name - prioritize manufacturerValue state (even if null means cleared)
         // Only fallback to field values if manufacturerValue has never been set (initial load in edit mode)
-        const selectedManufacturerName = manufacturerValue !== null
-          ? manufacturerValue
-          : (field.dropdownSelections?.[0]?.label || field.value || null);
+        const selectedManufacturerName = manufacturerValue !== null ? manufacturerValue : field.dropdownSelections?.[0]?.label || field.value || null;
 
         // Get the input value - use manufacturerInputValue if it has been set, otherwise derive from selectedManufacturerName
-        const currentInputValue = manufacturerInputValue || (selectedManufacturerName || '');
+        const currentInputValue = manufacturerInputValue || selectedManufacturerName || '';
 
         return (
           <TableRow key={field.fieldTemplateId}>
@@ -2208,7 +2304,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   onInputChange={(event, newInputValue, reason) => {
                     setManufacturerInputValue(newInputValue);
                   }}
-                  freeSolo
                   sx={{ flexGrow: 1 }}
                   renderInput={params => <TextField {...params} placeholder={field.displayName || 'Manufacturer'} />}
                 />
@@ -2522,6 +2617,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     });
   };
 
+  function handleChangeLinkages(event: ChangeEvent<HTMLInputElement> | any, checked: boolean): void {
+    setAllowTicketLinking(event.target.checked);
+  }
+
   return (
     <Box
       component='main'
@@ -2698,7 +2797,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                     <>
                       {formConfigLoading
                         ? // Skeleton loaders for form fields
-                          Array.from({ length: 5 }).map((_, index) => (
+                          Array.from({ length: 7 }).map((_, index) => (
                             <TableRow key={`skeleton-field-${index}`}>
                               <TableCell>
                                 <Skeleton variant='text' width='60%' height={24} />
@@ -2709,6 +2808,60 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                             </TableRow>
                           ))
                         : renderDynamicFields()}
+                    </>
+                  )}
+
+                  {selectedLocation && selectedCategory && (
+                    <>
+                      {formConfigLoading ? (
+                        // Skeleton loaders for form fields
+                        Array.from({ length: 1 }).map((_, index) => (
+                          <TableRow key={`skeleton-field-${index}`}>
+                            <TableCell>
+                              <Skeleton variant='text' width='60%' height={24} />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton variant='rectangular' width='100%' height={56} sx={{ borderRadius: '4px' }} />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <>
+                          <TableRow>
+                            <TableCell>
+                              <Typography color={'text.primary'}>
+                                <strong>Linkages</strong>
+                              </Typography>
+                            </TableCell>
+                          </TableRow>
+
+                          <TableRow>
+                            <TableCell>Link Tickets</TableCell>
+                            <TableCell>
+                              <Switch
+                                size='medium'
+                                checked={allowTicketLinking}
+                                onChange={handleChangeLinkages}
+                                inputProps={{ 'aria-label': 'controlled' }}
+                                sx={{
+                                  '&.MuiSwitch-root': {
+                                    // height: '40px !important',
+                                    width: '60px !important',
+                                  },
+                                  '& .MuiSwitch-track': {
+                                    borderRadius: '12px',
+                                  },
+                                  '& .MuiSwitch-thumb': {
+                                    marginBottom: '4px',
+                                    height: '20px',
+                                    width: '20px',
+                                  },
+                                }}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        </>
+                      )}
                     </>
                   )}
                 </TableBody>
