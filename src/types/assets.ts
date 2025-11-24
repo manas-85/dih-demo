@@ -2,10 +2,6 @@
  * Asset Activity History Types
  */
 
-import { createMultiOptionAPIString, getHeaders } from '@/utils/api-url-create';
-import { handleApiCall, handleApiError } from '@/utils/axios-error-handler';
-import axios from 'axios';
-
 /**
  * Request parameters for getting asset activity history
  */
@@ -347,6 +343,246 @@ export interface GetFilterValuesResponse {
   totalCount: number;
   hasMore: boolean;
 }
+
+/**
+ * Asset Summary API Types
+ */
+
+// Get Asset Summary Response Types
+export interface AssetSummarySystemField {
+  fieldName: string;
+  displayName: string;
+  value: string | null;
+  dataType: string;
+  dropdownSelections?: Array<{
+    value: string;
+    label: string;
+  }>;
+}
+
+export interface AssetSummaryField {
+  fieldTemplateId: string | null;
+  fieldName: string;
+  displayName: string;
+  defaultFieldId: number | null;
+  isSystemField: boolean;
+  isEditable: boolean;
+  dataType: string;
+  dataTypeName: string;
+  dataTypeId: number;
+  sortOrder: number;
+  value: string | null;
+  formattedValue: string | null;
+  unit: string | null;
+  dropdownSelections: Array<{
+    value: string;
+    label: string;
+  }>;
+  mediaFiles: Array<{
+    id: string;
+    fileName: string;
+    fileUrl: string;
+    mediaType: string;
+    fileSize: number;
+    objectName: string;
+  }>;
+}
+
+export interface AssetSummarySection {
+  sectionId: string;
+  sectionName: string;
+  displayName: string;
+  type: number;
+  sortOrder: number;
+  isExpandedByDefault: boolean;
+  showPill: boolean;
+  fields: AssetSummaryField[];
+}
+
+export interface AssetSummaryTimelineItem {
+  transitionedAt: string;
+  changedByColorCode: string;
+  changedByName: string;
+  changedByInitials: string;
+  comments: string | null;
+  statusColor: string;
+  statusHistoryId: string;
+  statusId: string;
+  statusName: string;
+}
+
+export interface AssetSummaryLinkedTicket {
+  linkId: string;
+  ticketId: string;
+  ticketDisplayId: string;
+  ticketSummary: string;
+  ticketStatus: string;
+  ticketTypeName: string;
+  locationName: string | null;
+  linkedAt: string;
+  linkedByUserId: string;
+  linkedByUserName: string;
+}
+
+export interface AssetSummaryLocationMap {
+  locationId: string;
+  locationName: string;
+  latitude: number;
+  longitude: number;
+  address: string;
+}
+
+export interface AssetSummaryCurrentStatus {
+  statusId: string;
+  statusName: string;
+  statusColor: string;
+}
+
+export interface AssetSummaryOverview {
+  assetCategory: string;
+  createdDate: string;
+  systemFields: AssetSummarySystemField[];
+}
+
+export interface AssetSummaryResponse {
+  assetId: string;
+  assetDisplayId: string;
+  partName: string;
+  assetTypeName: string;
+  assetTypeId: string;
+  currentStatusId: string;
+  currentStatusName: string;
+  statusColor: string;
+  linkedTicketsCount: number;
+  availableStatusTransitions: AssetSummaryStatusTransition[];
+  sections: AssetSummarySection[];
+  timeline: AssetSummaryTimelineItem[];
+  location: AssetSummaryLocationMap | null;
+  createdAt: string;
+  createdByName: string;
+  updatedAt: string;
+  updatedByName: string | null;
+}
+
+export interface AssetSummaryStatusTransition {
+  statusId: string;
+  statusName: string;
+  statusColor: string;
+  statusCategoryId: number;
+  statusCategoryName: string | null;
+}
+
+// Change Asset Status Types
+export interface ChangeAssetStatusRequest {
+  newStatusId: string;
+  comments?: string | null;
+}
+
+export interface ChangeAssetStatusResponse {
+  assetId: string;
+  assetDisplayId: string;
+  previousStatusId: string | null;
+  previousStatusName: string | null;
+  newStatusId: string;
+  newStatusName: string;
+  statusColor: string;
+  changedAt: string;
+  changedBy: string;
+}
+
+// Get Linked Tickets Types
+export interface GetLinkedTicketsRequest {
+  page?: number;
+  pageSize?: number;
+}
+
+export interface LinkedTicketLinkedBy {
+  userId: string;
+  userName: string;
+  userInitials: string;
+}
+
+export interface LinkedTicketItem {
+  linkId: string;
+  ticketId: string;
+  ticketDisplayId: string;
+  ticketSummary: string;
+  ticketStatus: string;
+  ticketStatusColor: string;
+  ticketTypeName: string;
+  ticketFormConfiguration: string;
+  locationId: string | null;
+  locationName: string | null;
+  priority: number;
+  priorityLabel: string;
+  plannedDate: string | null;
+  linkedAt: string;
+  linkedBy: LinkedTicketLinkedBy;
+  linkReason: string | null;
+  linkNotes: string | null;
+}
+
+export interface GetLinkedTicketsResponse {
+  assetId: string;
+  assetDisplayId: string;
+  items: LinkedTicketItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+// Link Tickets to Asset Types
+export interface LinkTicketsToAssetRequest {
+  ticketIds: string[];
+  linkReason?: string | null;
+  linkNotes?: string | null;
+}
+
+export interface LinkTicketsToAssetLinkResult {
+  linkId: string | null;
+  ticketId: string;
+  ticketDisplayId: string;
+  linkedAt: string | null;
+  success: boolean;
+  errorMessage: string | null;
+}
+
+export interface LinkTicketsToAssetResponse {
+  assetId: string;
+  assetDisplayId: string;
+  totalAttempted: number;
+  successfulLinks: number;
+  failedLinks: number;
+  links: LinkTicketsToAssetLinkResult[];
+}
+
+// Unlink Tickets from Asset Types
+export interface UnlinkTicketsFromAssetRequest {
+  linkIds: string[];
+}
+
+export interface UnlinkTicketsFromAssetUnlinkResult {
+  linkId: string;
+  ticketId: string;
+  ticketDisplayId: string;
+  unlinkedAt: string | null;
+  success: boolean;
+  errorMessage: string | null;
+}
+
+export interface UnlinkTicketsFromAssetResponse {
+  assetId: string;
+  assetDisplayId: string;
+  totalAttempted: number;
+  successfulUnlinks: number;
+  failedUnlinks: number;
+  unlinks: UnlinkTicketsFromAssetUnlinkResult[];
+}
+
+
 
 /**
  * Asset Media Types

@@ -551,7 +551,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'createdAt',
+      field: 'updatedAt',
       headerName: 'Last Modified',
       minWidth: 200,
       flex: 0.4,

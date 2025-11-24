@@ -53,9 +53,9 @@ function isFieldValueValid(field: FieldResponse, assetDefinedQuestion: CreateAss
   if (!isRequired) return true;
 
   // Check conditional fields visibility first
-  if (fieldTemplateId === AssetDefaultQuestionsType.serial_number) {
+  if (fieldTemplateId === String(AssetDefaultQuestionsType.serial_number)) {
     // Serial Number is only required if Serialized = "Yes"
-    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
+    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === String(AssetDefaultQuestionsType.serialized));
     const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
     const serializedLabel = serializedOption?.label || '';
     if (serializedLabel !== 'Yes') {
@@ -63,9 +63,9 @@ function isFieldValueValid(field: FieldResponse, assetDefinedQuestion: CreateAss
     }
   }
 
-  if (fieldTemplateId === AssetDefaultQuestionsType.quantity) {
+  if (fieldTemplateId === String(AssetDefaultQuestionsType.quantity)) {
     // Quantity is only required if Serialized = "No"
-    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === AssetDefaultQuestionsType.serialized);
+    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === String(AssetDefaultQuestionsType.serialized));
     const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
     const serializedLabel = serializedOption?.label || '';
     if (serializedLabel !== 'No') {
