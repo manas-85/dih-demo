@@ -109,7 +109,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string | null>(null);
 
   const [formConfiguration, setFormConfiguration] = useState<AssetTypeFormConfiguration | null>(null);
-  const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>({});
+  const [assetDefinedQuestion, setAssetDefinedQuestion] = useState<CreateAssetRequest>(new CreateAssetRequest());
   const [formConfigLoading, setFormConfigLoading] = useState(false);
   const [formFieldValues, setFormFieldValues] = useState<Record<string, any>>({});
   // Store original field responses for dirty field tracking (edit mode only)
