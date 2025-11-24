@@ -60,9 +60,8 @@ import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-t
 import { convertHexToRGBA, CustomNoRowsOverlay, CustomNoResultOverlay, StyledDataGrid, stringAvatar } from 'src/custom-components/reusable-functions/functions';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { GridColDef, GridDensity, GridFilterModel, GridPaginationModel, GridRowSelectionModel, GridSortModel } from '@mui/x-data-grid-premium';
-import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
+import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
 import { faMagnifyingGlass, faXmark, faArrowUp, faCircleInfo, faEllipsisStrokeVertical, faFlagPennant } from '@fortawesome/pro-regular-svg-icons';
-import { LinkedTicketsDetailsDrawer } from 'src/sections/dashboard/tickets/linked-tickets-details-drawer';
 import { ticketsApi } from 'src/app/api/tickets';
 import { SeverityPill } from 'src/components/severity-pill';
 import NextLink from 'next/link';
@@ -326,7 +325,6 @@ const Page = () => {
     }
   };
 
-
   // Fetch tickets data for drawer
   const fetchTicketsDrawerData = async (request: any) => {
     // Cancel any pending request
@@ -343,26 +341,26 @@ const Page = () => {
 
       // Get linked ticket IDs to exclude from the drawer
       const linkedTicketIds = linkedTickets.map(ticket => ticket.ticketId).filter(Boolean);
-      
+
       // Create filter to exclude linked tickets
-      const excludeLinkedTicketsFilter = linkedTicketIds.length > 0 ? {
-        items: [
-          {
-            field: 'Id', // API field name for ticket ID (capital T and I)
-            operator: 'notLinkedWithAsset',
-            value: linkedTicketIds,
-          },
-        ],
-        linkOperator: 'And' as const,
-      } : undefined;
+      const excludeLinkedTicketsFilter =
+        linkedTicketIds.length > 0
+          ? {
+              items: [
+                {
+                  field: 'Id', // API field name for ticket ID (capital T and I)
+                  operator: 'notLinkedWithAsset',
+                  value: linkedTicketIds,
+                },
+              ],
+              linkOperator: 'And' as const,
+            }
+          : undefined;
 
       // Merge with existing filterModel if present, or use the exclude filter
-      const filterModel = request.filterModel 
+      const filterModel = request.filterModel
         ? {
-            items: [
-              ...(request.filterModel.items || []),
-              ...(excludeLinkedTicketsFilter?.items || []),
-            ],
+            items: [...(request.filterModel.items || []), ...(excludeLinkedTicketsFilter?.items || [])],
             linkOperator: 'And' as const,
           }
         : excludeLinkedTicketsFilter;
@@ -407,8 +405,6 @@ const Page = () => {
       }
     }
   };
-
-
 
   const TimelineItem: React.FC<TimelineItemProps> = ({ item, timelineLength, storedDateFormat, storedTimeFormat }) => {
     const changedDate = new Date(item.transitionedAt);
@@ -532,7 +528,9 @@ const Page = () => {
               }}
             >
               <Link
-                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.ticketId + '/' + encodeURIComponent(params.row.ticketDisplayId) + '/' + 'summary'}
+                href={
+                  paths.dashboard.tickets.mainRouteDetail + '/' + params.row.ticketId + '/' + encodeURIComponent(params.row.ticketDisplayId) + '/' + 'summary'
+                }
                 target='_blank'
                 rel='noopener noreferrer'
               >
@@ -784,7 +782,12 @@ const Page = () => {
             </NextLink>
             {remaining > 0 && (
               <Tooltip title={remainingLabels.join(', ')} placement='top' arrow>
-                <Chip label={`+${remaining}`} size='small' variant='outlined' sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }} />
+                <Chip
+                  label={`+${remaining}`}
+                  size='small'
+                  variant='outlined'
+                  sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }}
+                />
               </Tooltip>
             )}
           </Stack>
@@ -984,7 +987,15 @@ const Page = () => {
         ticketsDrawerAbortControllerRef.current.abort();
       }
     };
-  }, [openLink, linkDrawerText, ticketsDrawerPagination.page, ticketsDrawerPagination.pageSize, ticketsDrawerSortModel, ticketsDrawerSearchQuery, linkedTickets]);
+  }, [
+    openLink,
+    linkDrawerText,
+    ticketsDrawerPagination.page,
+    ticketsDrawerPagination.pageSize,
+    ticketsDrawerSortModel,
+    ticketsDrawerSearchQuery,
+    linkedTickets,
+  ]);
 
   // ---------------------------------------------------------------------------------------------
   useEffect(() => {
@@ -1160,11 +1171,7 @@ const Page = () => {
                     <Stack direction={isFeatureEnabled && laptopSize ? 'column' : 'row'} sx={{ width: '100%' }}>
                       <Stack direction='row' justifyContent='space-between' alignItems='center' sx={{ width: '100%' }}>
                         <Stack direction='row' alignItems='center' gap={1}>
-                          {isLoadingSummary ? (
-                            <Skeleton variant='text' width={200} height={32} />
-                          ) : (
-                            <Typography variant='h6'>{'Asset Status:'}</Typography>
-                          )}
+                          {isLoadingSummary ? <Skeleton variant='text' width={200} height={32} /> : <Typography variant='h6'>{'Asset Status:'}</Typography>}
                         </Stack>
                         <Stack direction='row' gap={2} alignItems='center'>
                           {isLoadingSummary ? (
@@ -1663,10 +1670,7 @@ const Page = () => {
                           rowSelectionModel={selectedRows}
                           slots={{
                             noRowsOverlay: () => (
-                              <CustomNoRowsOverlay
-                                text='There are currently no linked tickets'
-                                description='Use Link Tickets to associate related tickets'
-                              />
+                              <CustomNoRowsOverlay text='There are currently no linked tickets' description='Use Link Tickets to associate related tickets' />
                             ),
                           }}
                         />
@@ -2104,7 +2108,7 @@ const Page = () => {
                   // Get ticket IDs from selected rows (selectedDrawerRows contains ticket IDs from getRowId)
                   // The IDs are already strings, so we can use them directly
                   const ticketIds = selectedDrawerRows.filter(Boolean) as string[];
-                  
+
                   if (ticketIds.length > 0) {
                     await handleLinkTickets(ticketIds);
                     // Close drawer and clear selection after successful linking
@@ -2180,7 +2184,7 @@ const Page = () => {
             >
               <StyledDataGrid
                 columns={drawerColumn}
-                rows={showAllRows ? ticketsDrawerData : ticketsDrawerData.filter((row) => selectedDrawerRows.includes(String(row.id)))}
+                rows={showAllRows ? ticketsDrawerData : ticketsDrawerData.filter(row => selectedDrawerRows.includes(String(row.id)))}
                 sx={dataGridStylesListView}
                 density={density}
                 onDensityChange={newDensity => setDensity(newDensity)}
@@ -2285,13 +2289,11 @@ const Page = () => {
                 rowSelectionModel={selectedDrawerRows}
                 onRowSelectionModelChange={(newRowSelectionModel: any) => {
                   // Convert all IDs to strings for consistency with getRowId
-                  const stringIds = Array.isArray(newRowSelectionModel) 
-                    ? newRowSelectionModel.map((id: any) => String(id))
-                    : [];
-                  
+                  const stringIds = Array.isArray(newRowSelectionModel) ? newRowSelectionModel.map((id: any) => String(id)) : [];
+
                   // Update drawer-specific state immediately
                   setSelectedDrawerRows(stringIds);
-                  
+
                   if (stringIds.length === 0) {
                     setRowDrawerSelectionModel(false);
                     setAllRowDrawerSelection(false);
@@ -2309,7 +2311,7 @@ const Page = () => {
         }
       />
 
-      <LinkedTicketsDetailsDrawer onClose={LinkedTicketsDetailsDialog.handleClose} open={LinkedTicketsDetailsDialog.open} />
+      {/* <LinkedTicketsDetailsDrawer onClose={LinkedTicketsDetailsDialog.handleClose} open={LinkedTicketsDetailsDialog.open} /> */}
     </Stack>
   );
 };

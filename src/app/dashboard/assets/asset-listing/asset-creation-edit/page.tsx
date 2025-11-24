@@ -153,6 +153,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const partNamefileInputRef = useRef<HTMLInputElement | null>(null);
   const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
+  const previousDrawerOpenRef = useRef<boolean>(false);
 
   // Form validation hook
   const { isDirty, isValid } = useAssetFormValidation({
@@ -163,23 +164,66 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     assetId,
   });
 
-  // Fetch asset types on component mount
+  // Fetch asset types when drawer opens
   useEffect(() => {
     const fetchAssetTypes = async () => {
-      setAssetTypesLoading(true);
-      try {
-        const types = await assetTypesApi.getAllAssetTypes();
-        setAssetTypes(types);
-      } catch (error) {
-        console.error('Error fetching asset types:', error);
-        setAssetTypes([]);
-      } finally {
-        setAssetTypesLoading(false);
+      // Only fetch when drawer transitions from closed to open
+      if (drawerOpen && !previousDrawerOpenRef.current) {
+        setAssetTypesLoading(true);
+        try {
+          const types = await assetTypesApi.getAllAssetTypes();
+          setAssetTypes(types);
+        } catch (error) {
+          console.error('Error fetching asset types:', error);
+          setAssetTypes([]);
+        } finally {
+          setAssetTypesLoading(false);
+        }
       }
     };
 
     fetchAssetTypes();
-  }, []);
+  }, [drawerOpen]);
+
+  // Fetch top 10 locations when drawer opens (only for create mode, not edit)
+  useEffect(() => {
+    const fetchInitialLocations = async () => {
+      // Skip initial fetch when editing (assetId is provided)
+      if (assetId) {
+        previousDrawerOpenRef.current = drawerOpen;
+        return;
+      }
+
+      // Only fetch when drawer transitions from closed to open
+      if (drawerOpen && !previousDrawerOpenRef.current) {
+        setLocationLoading(true);
+        try {
+          debugger;
+          const response = await locationsApi.FetchLocationBySearch();
+          if (response && Array.isArray(response)) {
+            const mappedLocations: LocationOption[] = response
+              .filter((loc: any) => loc && loc.locationId)
+              .map((loc: any) => ({
+                id: loc.locationId || '',
+                name: loc.name || '',
+                address: loc.address || '',
+              }));
+            setLocationOptions(mappedLocations);
+          }
+        } catch (error) {
+          console.error('Error fetching initial locations:', error);
+          setLocationOptions([]);
+        } finally {
+          setLocationLoading(false);
+        }
+      }
+
+      // Update ref to track current drawer state (update in the last effect)
+      previousDrawerOpenRef.current = drawerOpen;
+    };
+
+    fetchInitialLocations();
+  }, [drawerOpen, assetId]);
 
   // Fetch form configuration when both location and category are selected (only for create mode, not edit)
   useEffect(() => {
@@ -478,28 +522,53 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const handleLocationInputChange = useCallback(async (event: React.SyntheticEvent, value: string, reason: string) => {
     setLocationInputValue(value);
 
-    if (reason === 'input' && value.trim().length >= 2) {
-      setLocationLoading(true);
-      try {
-        const response = await locationsApi.FetchLocationBySearch(value.trim());
-        if (response && Array.isArray(response)) {
-          const mappedLocations: LocationOption[] = response
-            .filter((loc: any) => loc && loc.locationId)
-            .map((loc: any) => ({
-              id: loc.locationId || '',
-              name: loc.name || '',
-              address: loc.address || '',
-            }));
-          setLocationOptions(mappedLocations);
+    if (reason === 'input') {
+      if (value.trim().length >= 2) {
+        // User is typing - fetch with search query
+        setLocationLoading(true);
+        try {
+          const response = await locationsApi.FetchLocationBySearch(value.trim());
+          if (response && Array.isArray(response)) {
+            const mappedLocations: LocationOption[] = response
+              .filter((loc: any) => loc && loc.locationId)
+              .map((loc: any) => ({
+                id: loc.locationId || '',
+                name: loc.name || '',
+                address: loc.address || '',
+              }));
+            setLocationOptions(mappedLocations);
+          }
+        } catch (error) {
+          console.error('Error fetching locations:', error);
+          setLocationOptions([]);
+        } finally {
+          setLocationLoading(false);
         }
-      } catch (error) {
-        console.error('Error fetching locations:', error);
+      } else if (value.trim().length === 0) {
+        // User cleared the input - fetch top 10 locations again
+        setLocationLoading(true);
+        try {
+          const response = await locationsApi.FetchLocationBySearch();
+          if (response && Array.isArray(response)) {
+            const mappedLocations: LocationOption[] = response
+              .filter((loc: any) => loc && loc.locationId)
+              .map((loc: any) => ({
+                id: loc.locationId || '',
+                name: loc.name || '',
+                address: loc.address || '',
+              }));
+            setLocationOptions(mappedLocations);
+          }
+        } catch (error) {
+          console.error('Error fetching locations:', error);
+          setLocationOptions([]);
+        } finally {
+          setLocationLoading(false);
+        }
+      } else {
+        // Input length is 1 - clear options
         setLocationOptions([]);
-      } finally {
-        setLocationLoading(false);
       }
-    } else if (value.trim().length < 2) {
-      setLocationOptions([]);
     }
   }, []);
 
@@ -1183,7 +1252,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       setTimeout(() => {
         resetTheForm();
         handleCloseDrawer();
-      }, 1500);
+      }, 1000);
     } catch (error: any) {
       console.error('❌ Error updating asset:', error);
 
@@ -2343,102 +2412,126 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 }}
               >
                 <TableBody>
-                  <TableRow>
-                    <TableCell>
-                      Location <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id='Location'
-                        className='no-label-autocomplete-field'
-                        fullWidth
-                        options={locationOptions}
-                        getOptionLabel={option => (typeof option === 'object' && option?.name ? option.name : '')}
-                        isOptionEqualToValue={(option, value) => option.id === value.id}
-                        renderOption={renderLocationOption}
-                        onChange={handleLocationChange}
-                        onInputChange={handleLocationInputChange}
-                        inputValue={locationInputValue}
-                        value={selectedLocation}
-                        loading={locationLoading}
-                        disabled={selectedLocation !== null && selectedCategory !== null}
-                        filterSelectedOptions
-                        noOptionsText={locationInputValue.length < 2 ? 'Type at least 2 characters to search' : 'No locations found'}
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={params => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder='Select Location'
-                            required
-                            InputProps={{
-                              ...params.InputProps,
-                              endAdornment: (
-                                <>
-                                  {locationLoading ? <CircularProgress color='inherit' size={20} /> : null}
-                                  {params.InputProps.endAdornment}
-                                </>
-                              ),
-                            }}
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      Category <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id='category'
-                        className='no-label-autocomplete-field'
-                        fullWidth
-                        options={assetTypes.map(type => type.typeName)}
-                        onChange={handleCategoryChange}
-                        value={selectedCategory}
-                        loading={assetTypesLoading}
-                        disabled={selectedLocation !== null && selectedCategory !== null}
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={params => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder='Select Category'
-                            required
-                            InputProps={{
-                              ...params.InputProps,
-                              endAdornment: (
-                                <>
-                                  {assetTypesLoading ? <CircularProgress color='inherit' size={20} /> : null}
-                                  {params.InputProps.endAdornment}
-                                </>
-                              ),
-                            }}
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
+                  {/* Location Field - Show skeleton in edit mode while loading */}
+                  {assetId && formConfigLoading ? (
+                    <TableRow>
+                      <TableCell>
+                        <Skeleton variant='text' width='60%' height={24} />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton variant='rectangular' width='100%' height={56} sx={{ borderRadius: '4px' }} />
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    <TableRow>
+                      <TableCell>
+                        Location <sup className='required-asterisk'>*</sup>
+                      </TableCell>
+                      <TableCell>
+                        <Autocomplete
+                          id='Location'
+                          className='no-label-autocomplete-field'
+                          fullWidth
+                          options={locationOptions}
+                          getOptionLabel={option => (typeof option === 'object' && option?.name ? option.name : '')}
+                          isOptionEqualToValue={(option, value) => option.id === value.id}
+                          renderOption={renderLocationOption}
+                          onChange={handleLocationChange}
+                          onInputChange={handleLocationInputChange}
+                          inputValue={locationInputValue}
+                          value={selectedLocation}
+                          loading={locationLoading}
+                          disabled={selectedLocation !== null && selectedCategory !== null}
+                          filterSelectedOptions
+                          noOptionsText={locationInputValue.length < 2 ? 'Type at least 2 characters to search' : 'No locations found'}
+                          sx={{
+                            '& .MuiFilledInput-root': {
+                              pt: 1,
+                              pb: 0,
+                            },
+                            '& .MuiInputBase-input': { marginTop: '8px' },
+                          }}
+                          ChipProps={{
+                            size: 'small',
+                          }}
+                          renderInput={params => (
+                            <TextField
+                              {...params}
+                              fullWidth
+                              placeholder='Select Location'
+                              required
+                              InputProps={{
+                                ...params.InputProps,
+                                endAdornment: (
+                                  <>
+                                    {locationLoading ? <CircularProgress color='inherit' size={20} /> : null}
+                                    {params.InputProps.endAdornment}
+                                  </>
+                                ),
+                              }}
+                            />
+                          )}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {/* Category Field - Show skeleton in edit mode while loading */}
+                  {assetId && formConfigLoading ? (
+                    <TableRow>
+                      <TableCell>
+                        <Skeleton variant='text' width='60%' height={24} />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton variant='rectangular' width='100%' height={56} sx={{ borderRadius: '4px' }} />
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    <TableRow>
+                      <TableCell>
+                        Category <sup className='required-asterisk'>*</sup>
+                      </TableCell>
+                      <TableCell>
+                        <Autocomplete
+                          id='category'
+                          className='no-label-autocomplete-field'
+                          fullWidth
+                          options={assetTypes.map(type => type.typeName)}
+                          onChange={handleCategoryChange}
+                          value={selectedCategory}
+                          loading={assetTypesLoading}
+                          disabled={selectedLocation !== null && selectedCategory !== null}
+                          filterSelectedOptions
+                          sx={{
+                            '& .MuiFilledInput-root': {
+                              pt: 1,
+                              pb: 0,
+                            },
+                            '& .MuiInputBase-input': { marginTop: '8px' },
+                          }}
+                          ChipProps={{
+                            size: 'small',
+                          }}
+                          renderInput={params => (
+                            <TextField
+                              {...params}
+                              fullWidth
+                              placeholder='Select Category'
+                              required
+                              InputProps={{
+                                ...params.InputProps,
+                                endAdornment: (
+                                  <>
+                                    {assetTypesLoading ? <CircularProgress color='inherit' size={20} /> : null}
+                                    {params.InputProps.endAdornment}
+                                  </>
+                                ),
+                              }}
+                            />
+                          )}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  )}
                   {selectedLocation && selectedCategory && (
                     <>
                       {formConfigLoading
