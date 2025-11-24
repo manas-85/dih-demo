@@ -1183,7 +1183,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       setTimeout(() => {
         resetTheForm();
         handleCloseDrawer();
-      }, 1500);
+      }, 1000);
     } catch (error: any) {
       console.error('❌ Error updating asset:', error);
 
