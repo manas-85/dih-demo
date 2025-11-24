@@ -526,8 +526,8 @@ const Page = () => {
     //   isExpanded: true,
     //   fieldType: 'text',
     // },
-    Category: {
-      name: 'Category',
+    Type: {
+      name: 'Type',
       items: category,
       onChange: setCategory,
       isExpanded: true,
@@ -1127,7 +1127,7 @@ const Page = () => {
     },
     {
       field: 'partNumber',
-      headerName: 'PART No.',
+      headerName: 'Part #',
       hideable: false,
       width: 150,
       minWidth: 100,
@@ -1138,7 +1138,7 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Part No.
+              Part #
             </Typography>
           )}
         </>
@@ -1167,7 +1167,7 @@ const Page = () => {
     },
     {
       field: 'serialNo',
-      headerName: 'Serial No.',
+      headerName: 'Serial #',
       width: 150,
       minWidth: 100,
       hideable: false,
@@ -1178,7 +1178,27 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Serial No.
+              Serial #
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 150,
+      minWidth: 100,
+      flex: 0.2,
+      hideable: false,
+      renderHeader: () => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={80} />
+          ) : (
+            <Typography variant='subtitle2' fontWeight={600}>
+              Status
             </Typography>
           )}
         </>
@@ -1187,7 +1207,7 @@ const Page = () => {
     },
     {
       field: 'category',
-      headerName: 'Category',
+      headerName: 'Type',
       width: 150,
       minWidth: 100,
       flex: 0.2,
@@ -1198,7 +1218,7 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Category
+              Type
             </Typography>
           )}
         </>
@@ -1288,26 +1308,6 @@ const Page = () => {
       ),
     },
     {
-      field: 'serialNumber',
-      headerName: 'Serial Number',
-      width: 150,
-      minWidth: 100,
-      flex: 0.2,
-      hideable: true,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={80} />
-          ) : (
-            <Typography variant='subtitle2' fontWeight={600}>
-              Serial Number
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value || '-'}</>,
-    },
-    {
       field: 'description',
       headerName: 'Description',
       width: 200,
@@ -1345,26 +1345,6 @@ const Page = () => {
           )}
         </>
       ),
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      width: 150,
-      minWidth: 100,
-      flex: 0.2,
-      hideable: true,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={80} />
-          ) : (
-            <Typography variant='subtitle2' fontWeight={600}>
-              Status
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
@@ -3161,25 +3141,26 @@ const Page = () => {
               },
               columns: {
                 columnVisibilityModel: {
-                  // Default visible columns: Part Name, Part #, Location, Serial #, Category
+                  // Default visible columns: Part Name, Part #, Location, Serial #, Status, Type
                   // partName: true (default visible)
                   // partNumber: true (default visible)
                   // location: true (default visible)
                   // serialNo: true (default visible)
-                  // category: true (default visible)
+                  // status: true (default visible)
+                  // category: true (default visible, renamed to Type)
 
                   // All other columns hidden by default
                   manufacturer: false,
                   serialized: false,
                   assetId: false,
                   quantity: false,
-                  serialNumber: false,
                   description: false,
-                  status: false,
+                  // Status is locked and always visible
+                  status: true,
                 },
               },
               pinnedColumns: {
-                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
+                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'partName', 'partNumber', 'ticket'],
                 right: ['Actions'],
               },
             }}

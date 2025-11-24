@@ -107,7 +107,22 @@ const TimelineButton = styled('div')(({ theme }) => ({
 const Page = () => {
   const params = useParams();
   const assetId = params?.assetId as string;
-  const assetName = decodeURIComponent(atob(params?.assetName as string));
+  
+  // Decode the base64 encoded asset name for display
+  // The assetName is first base64-encoded, then URL-encoded in the URL
+  // So we need to: 1) URL-decode first, 2) then base64-decode
+  const assetName = (() => {
+    if (!params?.assetName) {
+      return '';
+    }
+    try {
+      return atob(decodeURIComponent(params.assetName as string));
+    } catch (error) {
+      console.error('Error decoding asset name:', error);
+      // Fallback to the encoded value if decoding fails
+      return params.assetName as string;
+    }
+  })();
 
   const loading = useLoadingDelay(1000);
   const isMounted = useMounted();
@@ -1543,7 +1558,7 @@ const Page = () => {
                       <Stack direction='row' alignItems='center' gap={2}>
                         {isLinkedTicketsExpanded && (
                           <>
-                            {rowTicketSelectionModel && (
+                            {rowTicketSelectionModel && assetSummary?.allowTicketLinking && (
                               <Button
                                 variant='text'
                                 color='inherit'
@@ -1567,25 +1582,27 @@ const Page = () => {
                             )}
                           </>
                         )}
-                        <Button
-                          startIcon={
-                            <SvgIcon fontSize='small' sx={{ width: '16px' }}>
-                              <FontAwesomeIcon icon={faPlus} />
-                            </SvgIcon>
-                          }
-                          variant='outlined'
-                          onClick={() => {
-                            setOpenLink(true);
-                            setLinkDrawerText('Link Tickets');
-                            setDrawerColumn(ticketsDrawerColumns);
-                            // Reset pagination when opening drawer
-                            setTicketsDrawerPagination({ page: 0, pageSize: 100 });
-                            setTicketsDrawerSortModel([{ field: 'createdAt', sort: 'desc' }]);
-                            setTicketsDrawerSearchQuery('');
-                          }}
-                        >
-                          Link Tickets
-                        </Button>
+                        {assetSummary?.allowTicketLinking && (
+                          <Button
+                            startIcon={
+                              <SvgIcon fontSize='small' sx={{ width: '16px' }}>
+                                <FontAwesomeIcon icon={faPlus} />
+                              </SvgIcon>
+                            }
+                            variant='outlined'
+                            onClick={() => {
+                              setOpenLink(true);
+                              setLinkDrawerText('Link Tickets');
+                              setDrawerColumn(ticketsDrawerColumns);
+                              // Reset pagination when opening drawer
+                              setTicketsDrawerPagination({ page: 0, pageSize: 100 });
+                              setTicketsDrawerSortModel([{ field: 'createdAt', sort: 'desc' }]);
+                              setTicketsDrawerSearchQuery('');
+                            }}
+                          >
+                            Link Tickets
+                          </Button>
+                        )}
                       </Stack>
                     </Stack>
                   </AccordionSummary>
@@ -1699,7 +1716,7 @@ const Page = () => {
                     cursor: 'default !important',
                   }}
                 >
-                  <Stack direction='row' justifyContent='flex-end' alignItems='center' gap={2} sx={{ width: '100%' }}>
+                  <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2} sx={{ width: '100%' }}>
                     {isLoadingSummary ? (
                       <>
                         <Skeleton variant='rounded' width={100} height={24} />

@@ -455,6 +455,7 @@ export interface AssetSummaryResponse {
   updatedAt: string | null;
   createdByName: string;
   updatedByName: string | null;
+  allowTicketLinking?: boolean;
 }
 
 export interface AssetSummaryStatusTransition {
