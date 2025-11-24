@@ -988,7 +988,7 @@ const Page = () => {
         <Grid lg={onEmptySave ? 9 : 12} md={12}>
           <Scrollbar
             sx={{
-              maxHeight: isEdit ? (tabletSize ? 'calc(100vh - 260px)' : 'calc(100vh - 170px)') : tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 111px)',
+              maxHeight: isEdit ? (tabletSize ? 'calc(100vh - 260px)' : 'calc(100vh - 172px)') : tabletSize ? 'calc(100vh - 200px)' : 'calc(100vh - 113px)',
               overflowX: 'hidden',
             }}
             autoHide={true}

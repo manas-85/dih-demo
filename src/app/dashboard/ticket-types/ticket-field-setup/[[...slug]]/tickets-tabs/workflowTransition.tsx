@@ -328,28 +328,45 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
   };
 
   // Get available statuses that can be transitioned to from the selected fromStatus
-  const getAvailableToStatuses = () => {
+  const getAvailableToStatuses = (formValues: WorkflowTransitionFormValues) => {
     if (!statusesData || !transitionForm.fromStatus) return [];
 
     // Get all statuses from the statuses data
     const allStatuses = statusesData.categories.flatMap(category => category.statuses || []);
 
-    // Find existing transitions for the selected fromStatus
+    // Find existing transitions for the selected fromStatus from saved data (API)
     const existingTransitions = workflowTransitionsData?.transitionGroups.find(group => group.fromStatus.statusId === transitionForm.fromStatus);
-    const existingToStatuses = existingTransitions?.toStatuses.map(status => status.statusId) || [];
+    const savedToStatuses = existingTransitions?.toStatuses.map(status => status.statusId) || [];
+
+    // Find transitions added to form but not yet saved
+    const formTransition = formValues.transitions.find(t => t.fromStatusId === transitionForm.fromStatus);
+    const unsavedToStatuses = formTransition?.toStatusIds || [];
+
+    // Get transitions marked for deletion for this fromStatus
+    const deletedToStatuses = new Set(
+      Array.from(deletedTransitions.values())
+        .filter(t => t.fromStatusId === transitionForm.fromStatus)
+        .map(t => t.toStatusId)
+    );
+
+    // Combine saved and unsaved transitions, but exclude deleted ones
+    const allExistingToStatuses = Array.from(
+      new Set([...savedToStatuses, ...unsavedToStatuses])
+    ).filter(statusId => !deletedToStatuses.has(statusId));
 
     // Return statuses that don't already have transitions from the selected fromStatus
+    // Deleted transitions are automatically excluded from allExistingToStatuses above
     return allStatuses.filter(status => 
       status.id !== transitionForm.fromStatus && 
-      !existingToStatuses.includes(status.id)
+      !allExistingToStatuses.includes(status.id)
     );
   };
 
   // Check if all possible transitions have been added for the selected fromStatus
-  const areAllTransitionsAdded = () => {
+  const areAllTransitionsAdded = (formValues: WorkflowTransitionFormValues) => {
     if (!transitionForm.fromStatus) return false;
 
-    const availableToStatuses = getAvailableToStatuses();
+    const availableToStatuses = getAvailableToStatuses(formValues);
     return availableToStatuses.length === 0;
   };
 
@@ -753,7 +770,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             }}
             autoHide={true}
           >
-            <Stack spacing={2} sx={{ mt: '5px', px: '2px' }}>
+            <Stack spacing={2} sx={{ mt: '8px', px: '2px' }}>
               {/* From Status */}
               <FormControl fullWidth>
                 <InputLabel>From Status</InputLabel>
@@ -778,7 +795,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
               </FormControl>
 
               {/* Can Transition To */}
-              {areAllTransitionsAdded() ? (
+              {areAllTransitionsAdded(values) ? (
                 <Box
                   sx={{
                     border: '1px solid',
@@ -833,7 +850,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                       </Box>
                     )}
                   >
-                    {getAvailableToStatuses().map(status => (
+                    {getAvailableToStatuses(values).map(status => (
                       <MenuItem key={status.id} value={status.id}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '100%' }}>
                           <Box
@@ -858,7 +875,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
                   <FormHelperText>
                     {!transitionForm.fromStatus
                       ? 'Please select a "From Status" first'
-                      : areAllTransitionsAdded()
+                      : areAllTransitionsAdded(values)
                       ? 'Select one or more destination statuses'
                       : `${transitionForm.toStatuses.length} status${transitionForm.toStatuses.length !== 1 ? 'es' : ''} selected`}
                   </FormHelperText>
@@ -873,7 +890,7 @@ export const WorkflowTransition = ({ ticketTypeId }: WorkflowTransitionProps) =>
             <Button
               variant='contained'
               onClick={() => handleAddTransitions(setFieldValue, values)}
-              disabled={!transitionForm.fromStatus || transitionForm.toStatuses.length === 0 || areAllTransitionsAdded() || creatingTransition}
+              disabled={!transitionForm.fromStatus || transitionForm.toStatuses.length === 0 || areAllTransitionsAdded(values) || creatingTransition}
             >
               {creatingTransition ? 'Adding...' : 'Add'}
             </Button>

@@ -23,6 +23,7 @@ export interface TicketTypeDto {
   createdByFullName: string;
   createdAt: string;
   updatedAt: string | null;
+  updatedByName: string;
 }
 
 export interface CreateTicketTypeResponse {
@@ -79,6 +80,7 @@ export interface TicketField {
   showInSummary: boolean;
   maxDropdownSelections: number;
   defaultFieldId: string;
+  isDeleted?: boolean; // Used for soft deletion of custom fields
 }
 
 export interface TicketTypeFieldBankResponse {
@@ -89,12 +91,16 @@ export interface TicketTypeFieldBankResponse {
   optionalFields: TicketField[];
   customFields: TicketField[];
   totalFieldsInSummary: number;
+
+  previewFields?: TicketField[];
+  fields?: TicketField[];
 }
 
 // Update Field Bank Request/Response Types
 export interface UpdateTicketTypeFieldBankRequest {
   optionalFields: TicketField[];
   customFields: TicketField[];
+  coreFields:TicketField[];
 }
 
 export interface UpdateTicketTypeFieldBankResponse {

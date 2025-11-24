@@ -16,7 +16,11 @@
       "Bash(node:*)",
       "Bash(nul)",
       "Bash(npm run type-check:*)",
-      "Bash(git reset:*)"
+      "Bash(git reset:*)",
+      "Bash(claude mcp add:*)",
+      "Bash(claude mcp list:*)",
+      "mcp__linear-server__get_issue",
+      "Bash(cat:*)"
     ],
     "deny": [],
     "ask": []

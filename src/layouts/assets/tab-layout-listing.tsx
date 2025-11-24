@@ -54,7 +54,7 @@ export const TabLayoutListing: FC<TabLayoutProps> = (props) => {
           backdropFilter: 'blur(6px)',
           backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
           position: 'sticky',
-          top: tabletSize ? '120px' : '58px',
+          top: tabletSize ? '118px' : '56px',
           zIndex: (theme) => theme.zIndex.appBar,
         })}
       >

@@ -12,6 +12,7 @@ import {
   fontWeight,
   height,
   margin,
+  maxHeight,
   maxWidth,
   padding,
   textTransform,
@@ -28,7 +29,9 @@ export const createComponents = (): Components => {
     MuiAvatar: {
       styleOverrides: {
         root: {
-          fontSize: 12,
+          fontSize: 14,
+          minHeight: 30,
+          minWidth: 30,
           fontWeight: 500,
           letterSpacing: 0,
         },
@@ -39,6 +42,7 @@ export const createComponents = (): Components => {
         root: {
           borderRadius: '12px',
           textTransform: 'none',
+          fontSize: '1rem',
         },
         sizeSmall: {
           padding: '6px 16px',
@@ -159,6 +163,7 @@ export const createComponents = (): Components => {
       styleOverrides: {
         root: {
           fontWeight: 500,
+          fontSize: '14px',
         },
       },
     },
@@ -244,7 +249,7 @@ export const createComponents = (): Components => {
     MuiInput: {
       styleOverrides: {
         input: {
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 500,
           lineHeight: '24px',
         },
@@ -267,7 +272,7 @@ export const createComponents = (): Components => {
           },
         },
         input: {
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 500,
           lineHeight: '24px',
         },
@@ -276,7 +281,7 @@ export const createComponents = (): Components => {
     MuiOutlinedInput: {
       styleOverrides: {
         input: {
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 500,
           lineHeight: '24px',
         },
@@ -288,20 +293,20 @@ export const createComponents = (): Components => {
     MuiFormLabel: {
       styleOverrides: {
         root: {
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 500,
           [`&.${inputLabelClasses.filled}`]: {
             transform: 'translate(12px, 18px) scale(1)',
           },
           [`&.${inputLabelClasses.shrink}`]: {
             [`&.${inputLabelClasses.standard}`]: {
-              transform: 'translate(0, -1.5px) scale(0.85)',
+              transform: 'translate(0, -1.5px) scale(0.77)',
             },
             [`&.${inputLabelClasses.filled}`]: {
-              transform: 'translate(12px, 6px) scale(0.85)',
+              transform: 'translate(12px, 6px) scale(0.77)',
             },
             [`&.${inputLabelClasses.outlined}`]: {
-              transform: 'translate(14px, -9px) scale(0.85)',
+              transform: 'translate(14px, -9px) scale(0.77)',
             },
           },
         },
@@ -361,7 +366,7 @@ export const createComponents = (): Components => {
                     marginRight: '4px',
                   },
                   '& .MuiFormControlLabel-label': {
-                    fontSize: '14px',
+                    fontSize: '16px',
                     lineHeight: 1,
                   },
                 },
@@ -374,9 +379,9 @@ export const createComponents = (): Components => {
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          fontSize: '14px',
+          fontSize: '1rem',
           '& .MuiTypography-body2': {
-            fontSize: '14px',
+            fontSize: '1rem',
             fontWeight: 400,
           },
           '& .MuiTypography-caption': {
@@ -454,9 +459,9 @@ export const createComponents = (): Components => {
     MuiTab: {
       styleOverrides: {
         root: {
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: 500,
-          lineHeight: 1.71,
+          lineHeight: 1.5,
           minWidth: 'auto',
           paddingLeft: 0,
           paddingRight: 0,
@@ -651,6 +656,13 @@ export const createComponents = (): Components => {
               },
             },
           },
+          '& .MuiDataGrid-columnsManagement': {
+            '& .MuiFormControlLabel-root': {
+              '& .MuiTypography-root': {
+                fontSize: '16px',
+              },
+            },
+          },
           '& .MuiDataGrid-columnHeaders': {
             borderRadius: 0,
 
@@ -698,6 +710,9 @@ export const createComponents = (): Components => {
                 fontWeight: 500,
                 padding: '8.82px 16px',
                 height: '42.13px',
+                '&.toolbar-column-button, &.toolbar-filter-button': {
+                  fontSize: '1rem',
+                },
                 '& .MuiButton-startIcon svg, & .MuiButton-endIcon svg, & .MuiSvgIcon-root': {
                   fontSize: '18px',
                 },
@@ -749,6 +764,11 @@ export const createComponents = (): Components => {
                   opacity: 1,
                 },
               },
+            },
+          },
+          '& .MuiDataGrid-footerContainer': {
+            '& .MuiTablePagination-root': {
+              maxHeight:'none',
             },
           },
         },
@@ -807,7 +827,7 @@ export const createComponents = (): Components => {
           },
           '& .MuiAutocomplete-root': {
             '& .MuiInputBase-root': {
-              fontSize: '14px',
+              fontSize: '16px',
             },
           },
         },
@@ -902,6 +922,7 @@ export const createComponents = (): Components => {
         root: {
           '& .MuiButtonBase-root': {
             fontWeight: 500,
+            fontSize: '16px',
             '&.Mui-selected': {
               fontWeight: 500,
             },
@@ -915,6 +936,23 @@ export const createComponents = (): Components => {
           '&.lighter': {
             backgroundColor: 'rgba(17, 25, 39, 0.35) !important',
           },
+        },
+      },
+    },
+    MuiSelect: {
+      styleOverrides: {
+        select: {
+          fontSize: '16px',
+        },
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        listbox: {
+          fontSize: 16,
+        },
+        option: {
+          fontSize: 16,
         },
       },
     },

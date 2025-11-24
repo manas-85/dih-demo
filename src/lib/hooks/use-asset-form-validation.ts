@@ -1,0 +1,204 @@
+import { useMemo, useRef, useEffect } from 'react';
+import { CreateAssetRequest, FieldResponse, AssetDefaultQuestionsType } from '@/types/assets';
+import { DataTypeEnum } from '@/types/dataTypeEnum';
+
+interface UseAssetFormValidationProps {
+  assetDefinedQuestion: CreateAssetRequest;
+  selectedLocation: { id: string; name: string; address: string } | null;
+  selectedCategory: string | null;
+  formConfiguration: any | null;
+  assetId?: string;
+}
+
+interface ValidationResult {
+  isDirty: boolean;
+  isValid: boolean;
+}
+
+/**
+ * Deep comparison helper for objects
+ */
+function deepEqual(obj1: any, obj2: any): boolean {
+  if (obj1 === obj2) return true;
+  if (obj1 == null || obj2 == null) return false;
+  if (typeof obj1 !== 'object' || typeof obj2 !== 'object') return obj1 === obj2;
+
+  const keys1 = Object.keys(obj1);
+  const keys2 = Object.keys(obj2);
+
+  if (keys1.length !== keys2.length) return false;
+
+  for (const key of keys1) {
+    if (!keys2.includes(key)) return false;
+    if (!deepEqual(obj1[key], obj2[key])) return false;
+  }
+
+  return true;
+}
+
+/**
+ * Deep clone helper
+ */
+function deepClone<T>(obj: T): T {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+/**
+ * Check if a field value is valid based on its type and requirements
+ */
+function isFieldValueValid(field: FieldResponse, assetDefinedQuestion: CreateAssetRequest): boolean {
+  const { isRequired, dataTypeId, value, dropdownSelections, mediaFiles, fieldTemplateId } = field;
+
+  // If field is not required, it's always valid
+  if (!isRequired) return true;
+
+  // Check conditional fields visibility first
+  if (fieldTemplateId === String(AssetDefaultQuestionsType.serial_number)) {
+    // Serial Number is only required if Serialized = "Yes"
+    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === String(AssetDefaultQuestionsType.serialized));
+    const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
+    const serializedLabel = serializedOption?.label || '';
+    if (serializedLabel !== 'Yes') {
+      return true; // Field is not visible, so not required
+    }
+  }
+
+  if (fieldTemplateId === String(AssetDefaultQuestionsType.quantity)) {
+    // Quantity is only required if Serialized = "No"
+    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === String(AssetDefaultQuestionsType.serialized));
+    const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
+    const serializedLabel = serializedOption?.label || '';
+    if (serializedLabel !== 'No') {
+      return true; // Field is not visible, so not required
+    }
+  }
+
+  // Validate based on data type
+  switch (dataTypeId) {
+    case DataTypeEnum.Dropdown:
+      // Dropdown: must have at least one selection
+      return !!(dropdownSelections && dropdownSelections.length > 0);
+
+    case DataTypeEnum.Document:
+    case DataTypeEnum.Media:
+    case DataTypeEnum.Image:
+      // File fields: must have at least one non-deleted file
+      return !!(mediaFiles && mediaFiles.filter(f => !f.isDeleted).length > 0);
+
+    case DataTypeEnum.Text:
+    case DataTypeEnum.Notes:
+    case DataTypeEnum.PhoneNumber:
+      // Text fields: must have non-empty string value
+      return !!(value && typeof value === 'string' && value.trim().length > 0);
+
+    case DataTypeEnum.WholeNumber:
+    case DataTypeEnum.Decimal:
+      // Number fields: must have a valid number
+      return value !== null && value !== undefined && value !== '';
+
+    case DataTypeEnum.Date:
+    case DataTypeEnum.DateTime:
+      // Date fields: must have a value
+      return !!(value && value.trim().length > 0);
+
+    default:
+      // Default: check if value exists
+      return value !== null && value !== undefined && value !== '';
+  }
+}
+
+/**
+ * Custom hook for asset form validation
+ * Tracks form dirty state and validates required fields
+ */
+export function useAssetFormValidation({
+  assetDefinedQuestion,
+  selectedLocation,
+  selectedCategory,
+  formConfiguration,
+  assetId,
+}: UseAssetFormValidationProps): ValidationResult {
+  const initialFormStateRef = useRef<CreateAssetRequest | null>(null);
+  const initialLocationRef = useRef<{ id: string; name: string; address: string } | null>(null);
+  const initialCategoryRef = useRef<string | null>(null);
+
+  // Track the last asset type ID to detect when it changes
+  const lastAssetTypeIdRef = useRef<string | null>(null);
+  const lastAssetIdRef = useRef<string | undefined>(undefined);
+
+  // Reset initial state when switching between create and edit modes or asset types
+  useEffect(() => {
+    const currentAssetTypeId = formConfiguration?.assetTypeId || null;
+    if (lastAssetTypeIdRef.current !== currentAssetTypeId || lastAssetIdRef.current !== assetId) {
+      initialFormStateRef.current = null;
+      initialLocationRef.current = null;
+      initialCategoryRef.current = null;
+      lastAssetTypeIdRef.current = currentAssetTypeId;
+      lastAssetIdRef.current = assetId;
+    }
+  }, [formConfiguration?.assetTypeId, assetId]);
+
+  // Set initial state when form is first loaded or when editing starts
+  useEffect(() => {
+    // Only set initial state if we have form configuration and field responses
+    // This ensures the form is fully initialized before we start tracking changes
+    if (
+      formConfiguration &&
+      assetDefinedQuestion.fieldResponses &&
+      assetDefinedQuestion.fieldResponses.length > 0 &&
+      selectedLocation &&
+      selectedCategory &&
+      !initialFormStateRef.current // Only set if not already set
+    ) {
+      // Deep clone to avoid reference issues
+      initialFormStateRef.current = deepClone(assetDefinedQuestion);
+      initialLocationRef.current = deepClone(selectedLocation);
+      initialCategoryRef.current = selectedCategory;
+    }
+  }, [formConfiguration, assetDefinedQuestion.fieldResponses, selectedLocation, selectedCategory]);
+
+  // Reset initial state when form is reset (when location/category are cleared)
+  useEffect(() => {
+    if (!selectedLocation && !selectedCategory) {
+      initialFormStateRef.current = null;
+      initialLocationRef.current = null;
+      initialCategoryRef.current = null;
+    }
+  }, [selectedLocation, selectedCategory]);
+
+  return useMemo(() => {
+    // If form is not initialized yet, return default values
+    if (!initialFormStateRef.current || !formConfiguration || !assetDefinedQuestion.fieldResponses) {
+      return { isDirty: false, isValid: false };
+    }
+
+    // Check if form is dirty
+    const isDirty =
+      !deepEqual(assetDefinedQuestion, initialFormStateRef.current) ||
+      !deepEqual(selectedLocation, initialLocationRef.current) ||
+      selectedCategory !== initialCategoryRef.current;
+
+    // Validate required fields
+    let isValid = true;
+
+    // Check static required fields
+    if (!selectedLocation) {
+      isValid = false;
+    }
+    if (!selectedCategory) {
+      isValid = false;
+    }
+
+    // Check dynamic required fields
+    if (assetDefinedQuestion.fieldResponses && assetDefinedQuestion.fieldResponses.length > 0) {
+      for (const field of assetDefinedQuestion.fieldResponses) {
+        if (!isFieldValueValid(field, assetDefinedQuestion)) {
+          isValid = false;
+          break; // Early exit for performance
+        }
+      }
+    }
+
+    return { isDirty, isValid };
+  }, [assetDefinedQuestion, selectedLocation, selectedCategory, formConfiguration]);
+}

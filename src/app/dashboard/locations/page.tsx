@@ -64,6 +64,7 @@ import {
   GridSortModel,
   GridLogicOperator,
   useGridApiRef,
+  GRID_CHECKBOX_SELECTION_COL_DEF,
 } from '@mui/x-data-grid-premium';
 import NavInfo from 'src/sections/dashboard/locations/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -1235,10 +1236,47 @@ const Page = () => {
 
   const [checkboxSelectionVisibleOnly, setCheckboxSelectionVisibleOnly] = React.useState(true);
 
+  // Load column visibility preferences from localStorage
+  const getStoredColumnVisibility = (): { [key: string]: boolean } => {
+    try {
+      const stored = localStorage.getItem('locationsColumnVisibility');
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch (error) {
+      console.error('Error loading column visibility preferences:', error);
+    }
+    // Default visibility: Location ID, Type, Address, City, Created Date
+    return {
+      locationCode: true,
+      locationTypeName: true,
+      address: true,
+      cityName: true,
+      createdAt: true,
+      stateName: false,
+      regionName: false,
+      latitude: false,
+      longitude: false,
+      managerName: false,
+      statusName: false,
+    };
+  };
+
+  // Save column visibility preferences to localStorage
+  const saveColumnVisibility = (visibilityModel: { [key: string]: boolean }) => {
+    try {
+      localStorage.setItem('locationsColumnVisibility', JSON.stringify(visibilityModel));
+    } catch (error) {
+      console.error('Error saving column visibility preferences:', error);
+    }
+  };
+
   const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
     page: 0,
     pageSize: 100,
   });
+
+  const [columnVisibilityModel, setColumnVisibilityModel] = React.useState<{ [key: string]: boolean }>(getStoredColumnVisibility());
 
   // Update pagination model when currentPage or pageSize changes
   useEffect(() => {
@@ -1412,6 +1450,121 @@ const Page = () => {
       ),
     },
     {
+      field: 'locationTypeName',
+      headerName: 'Type',
+      minWidth: 140,
+      flex: 0.1,
+      hideable: false,
+      display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('locationTypeName'),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Type
+              </Typography>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      field: 'address',
+      headerName: 'Address',
+      minWidth: 200,
+      flex: 0.2,
+      display: 'flex',
+      type: 'string',
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Address
+              </Typography>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      field: 'cityName',
+      headerName: 'City',
+      minWidth: 100,
+      flex: 0.1,
+      display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('cityName'),
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                City
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+    },
+    {
+      field: 'stateName',
+      headerName: 'State',
+      minWidth: 100,
+      flex: 0.1,
+      display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('stateName'),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                State
+              </Typography>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      field: 'regionName',
+      headerName: 'Region',
+      minWidth: 120,
+      flex: 0.1,
+      display: 'flex',
+      type: 'singleSelect',
+      valueOptions: getFilterOptions('regionName'),
+      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Region
+              </Typography>
+            )}
+          </>
+        );
+      },
+    },
+    {
       field: 'latitude',
       headerName: 'Latitude',
       minWidth: 100,
@@ -1445,139 +1598,11 @@ const Page = () => {
       renderHeader: () => {
         return (
           <>
-            {loading ? (
+            {isLoadingLocations ? (
               <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
                 Longitude
-              </Typography>
-            )}
-          </>
-        );
-      },
-      /* renderEditCell: (params) => (
-        <>
-          <Select
-            value={params.value}
-            onChange={(e) =>
-              params.api.setEditCellValue({
-                id: params.id,
-                field: params.field,
-                value: e.target.value,
-              })
-            }
-            fullWidth
-          >
-            <MenuItem value="Sydney">Sydney</MenuItem>
-            <MenuItem value="San Francisco">San Francisco</MenuItem>
-            <MenuItem value="Wolverhampton">Wolverhampton</MenuItem>
-          </Select>
-        </>
-      ), */
-    },
-    {
-      field: 'address',
-      headerName: 'Address',
-      minWidth: 200,
-      flex: 0.2,
-      display: 'flex',
-      type: 'string',
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Address
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
-      field: 'stateName',
-      headerName: 'State',
-      minWidth: 100,
-      flex: 0.1,
-      display: 'flex',
-      type: 'singleSelect',
-      valueOptions: getFilterOptions('stateName'),
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                State
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    // editable date field
-    /* {
-      field: 'date',
-      headerName: 'Date',
-      type: 'date',
-      minWidth: 160,
-      flex: 0.5,
-      editable: true,
-      valueGetter: (params) => new Date(params.row.date), // Convert string to Date object
-      renderEditCell: (params) => (
-        <TextField
-          type="date"
-          fullWidth
-          value={formatDateForInput(params.value)}
-          onChange={(e) => handleDateChange(e, params)}
-        />
-      ),
-    }, */
-    {
-      field: 'cityName',
-      headerName: 'City',
-      minWidth: 100,
-      flex: 0.1,
-      display: 'flex',
-      type: 'singleSelect',
-      valueOptions: getFilterOptions('cityName'),
-      renderHeader: () => {
-        return (
-          <>
-            {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                City
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
-    },
-    {
-      field: 'regionName',
-      headerName: 'Region',
-      minWidth: 120,
-      flex: 0.1,
-      display: 'flex',
-      type: 'singleSelect',
-      valueOptions: getFilterOptions('regionName'),
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Region
               </Typography>
             )}
           </>
@@ -1637,29 +1662,6 @@ const Page = () => {
       },
     },
     {
-      field: 'locationTypeName',
-      headerName: 'Location Type',
-      minWidth: 140,
-      flex: 0.1,
-      display: 'flex',
-      type: 'singleSelect',
-      valueOptions: getFilterOptions('locationTypeName'),
-      renderCell: (params: any) => <>{isLoadingLocations ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value || '--'}</>,
-      renderHeader: () => {
-        return (
-          <>
-            {isLoadingLocations ? (
-              <Skeleton animation='wave' variant='rounded' width={100} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Location Type
-              </Typography>
-            )}
-          </>
-        );
-      },
-    },
-    {
       field: 'statusName',
       headerName: 'Status',
       minWidth: 160,
@@ -1676,6 +1678,36 @@ const Page = () => {
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
                 Status
+              </Typography>
+            )}
+          </>
+        );
+      },
+    },
+    {
+      field: 'createdAt',
+      headerName: 'Created Date',
+      minWidth: 140,
+      flex: 0.1,
+      display: 'flex',
+      type: 'string',
+      renderCell: (params: any) => (
+        <>
+          {isLoadingLocations ? (
+            <Skeleton animation='wave' variant='rounded' width={100} />
+          ) : (
+            params.value ? formatCustomCompleteDate(params.value, storedDateFormat) : '--'
+          )}
+        </>
+      ),
+      renderHeader: () => {
+        return (
+          <>
+            {isLoadingLocations ? (
+              <Skeleton animation='wave' variant='rounded' width={100} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Created Date
               </Typography>
             )}
           </>
@@ -1971,16 +2003,25 @@ const Page = () => {
                     pageSize: 100,
                   },
                 },
-                sorting: { sortModel: [{ field: 'latitude', sort: 'asc' }] },
+                sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] },
                 columns: {
-                  columnVisibilityModel: {
-                    stateName: false,
-                    cityName: false,
-                    regionName: false,
-                    ownerName: false,
-                    statusName: false,
-                  },
+                  columnVisibilityModel: columnVisibilityModel,
                 },
+                pinnedColumns: {
+                  left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'locationCode', 'locationTypeName'],
+                  right: ['Actions'],
+                },
+              }}
+              columnVisibilityModel={columnVisibilityModel}
+              onColumnVisibilityModelChange={(newModel) => {
+                // Ensure Location ID and Type are always visible
+                const updatedModel = {
+                  ...newModel,
+                  locationCode: true,
+                  locationTypeName: true,
+                };
+                setColumnVisibilityModel(updatedModel);
+                saveColumnVisibility(updatedModel);
               }}
               slots={{
                 toolbar: CustomToolbar,
@@ -2320,7 +2361,7 @@ const Page = () => {
             sx={{
               overflow: 'hidden',
               position: 'relative',
-              height: 'calc(100vh - 188px)',
+              height: 'calc(100vh - 192px)',
               mt: 1,
             }}
           >

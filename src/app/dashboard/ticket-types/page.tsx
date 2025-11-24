@@ -61,6 +61,7 @@ const Page = () => {
   const [openSnackbar, setOpenSnackbar] = useState<boolean>(false);
   const [deleteProgress, setDeleteProgress] = useState<number>(0);
   const [progressMessage, setProgressMessage] = useState<string>('');
+  const [typeNameError, setTypeNameError] = useState<string>('');
   
   // Prefix validation regex: only capital letters, numbers, and hyphens
   const prefixRegex = /^[A-Z0-9-]*$/;
@@ -69,6 +70,41 @@ const Page = () => {
   const isValidPrefix = (prefix: string): boolean => {
     if (!prefix) return true; // Prefix is optional
     return prefixRegex.test(prefix);
+  };
+
+  // Helper function to check if type name is unique
+  const isTypeNameUnique = (name: string): boolean => {
+    if (!name.trim()) return true; // Empty names are handled by required validation
+    
+    const trimmedName = name.trim().toLowerCase();
+    
+    // When editing, exclude the current ticket type from the check
+    if (isEditMode && editingTicketType) {
+      return !ticketTypes.some(
+        tt => tt.id !== editingTicketType.id && tt.typeName?.toLowerCase() === trimmedName
+      );
+    }
+    
+    // When creating, check against all existing ticket types
+    return !ticketTypes.some(
+      tt => tt.typeName?.toLowerCase() === trimmedName
+    );
+  };
+
+  // Handle type name change with validation
+  const handleTypeNameChange = (value: string) => {
+    setTypeName(value);
+    
+    // Validate uniqueness in real-time (only if name is not empty)
+    if (value.trim()) {
+      if (!isTypeNameUnique(value)) {
+        setTypeNameError('Type name already exists. Please choose a different name.');
+      } else {
+        setTypeNameError('');
+      }
+    } else {
+      setTypeNameError('');
+    }
   };
 
   // Export dropdown state
@@ -138,6 +174,11 @@ const Page = () => {
       return;
     }
 
+    if (!isTypeNameUnique(typeName)) {
+      showSnackbar('error', 'Type name already exists. Please choose a different name.');
+      return;
+    }
+
     if (isDescriptionValue.length > 500) {
       showSnackbar('error', 'Description must not exceed 500 characters.');
       return;
@@ -190,6 +231,7 @@ const Page = () => {
     setTypeName(ticketType.typeName);
     setDescriptionValue(ticketType.description || '');
     setPrefixValue(ticketType.ticketIdPrefix);
+    setTypeNameError(''); // Reset error when opening edit mode
     
     // Store original values for comparison
     setOriginalFormValues({
@@ -209,6 +251,11 @@ const Page = () => {
 
     if (typeName.length > 50) {
       showSnackbar('error', 'Type name must not exceed 50 characters.');
+      return;
+    }
+
+    if (!isTypeNameUnique(typeName)) {
+      showSnackbar('error', 'Type name already exists. Please choose a different name.');
       return;
     }
 
@@ -504,7 +551,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'LastUpdate',
+      field: 'updatedAt',
       headerName: 'Last Modified',
       minWidth: 160,
       flex: 0.3,
@@ -516,13 +563,24 @@ const Page = () => {
               <Skeleton animation='wave' variant='rounded' width={200} />
             ) : (
               <Typography variant='subtitle2' fontWeight={600}>
-                LAST Modified
+                Last Modified
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={170} /> : params.value}</>,
+      renderCell: (params: any) => (
+        <>
+          {loading ? (
+            <Skeleton width={170} />
+          ) : (
+            <Typography variant='body2' color='text.secondary'>
+              {params.value}
+              {params.row.updatedByName && ` | ${params.row.updatedByName}`}
+            </Typography>
+          )}
+        </>
+      ),
     },
     {
       field: 'Action',
@@ -694,6 +752,7 @@ const Page = () => {
                   buttonText: 'Create',
                   singleButtonIcon: faPlus,
                   onCreateButtonClick: () => {
+                    setTypeNameError('');
                     setCreateDrawer(true);
                   },
                   RowSelectionModel: rowSelectionModel,
@@ -858,6 +917,7 @@ const Page = () => {
             setTypeName('');
             setDescriptionValue('');
             setPrefixValue('');
+            setTypeNameError('');
           }}
           title={'Ticket Types'}
           subTitle={isEditMode ? 'Edit Type' : 'Create Type'}
@@ -874,6 +934,7 @@ const Page = () => {
                   setTypeName('');
                   setDescriptionValue('');
                   setPrefixValue('');
+                  setTypeNameError('');
                 }}
                 variant='text'
                 sx={{ color: 'inherit' }}
@@ -888,6 +949,7 @@ const Page = () => {
                 disabled={
                   (isCreating || isUpdating) || 
                   !typeName.trim() || 
+                  !!typeNameError ||
                   (isEditMode && !hasFormChanges()) ||
                   (isPrefixValue && !isValidPrefix(isPrefixValue))
                 }
@@ -919,7 +981,9 @@ const Page = () => {
                           type='text'
                           placeholder='Type Name'
                           value={typeName}
-                          onChange={(e) => setTypeName(e.target.value)}
+                          onChange={(e) => handleTypeNameChange(e.target.value)}
+                          error={!!typeNameError}
+                          helperText={typeNameError}
                           fullWidth
                           sx={{
                             flexGrow: 1,

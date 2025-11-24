@@ -817,7 +817,12 @@ const Page = () => {
               disableVirtualization
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: CustomNoRowsOverlay,
+                noRowsOverlay: () =>
+                  searchValue.trim() ? (
+                    <CustomNoResultOverlay />
+                  ) : (
+                    <CustomNoRowsOverlay/>
+                  ),
                 noResultsOverlay: CustomNoResultOverlay,
               }}
               slotProps={{

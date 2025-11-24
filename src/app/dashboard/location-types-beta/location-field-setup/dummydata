@@ -1,0 +1,1736 @@
+{
+  "id": "01K85WWE0Z1YGHRK4DER5C509X",
+  "name": "Default",
+  "description": "Default category",
+  "locationTypeId": "01K85WWE0XP0A9DYEV53X0N909",
+  "locationTypeName": "Multi Instance Fields and Section",
+  "version": 1,
+  "isDefault": true,
+  "sections": [
+    {
+      "id": "01K85WWGWWWPKWZBYM765Q4ZEB",
+      "sectionName": "LocationInformation",
+      "displayName": "Location Information",
+      "description": null,
+      "isActive": true,
+      "isRepeatable": false,
+      "repeatLimit": 0,
+      "sortOrder": 1,
+      "showOnSummaryPage": true,
+      "isSystemDefined": true,
+      "defaultSectionId": "01JCNB1AAAAAAAAAAAAAAAAAAA",
+      "fields": [
+        {
+          "id": "01K85WWGX2EQVX6PJY3SNHA3ZM",
+          "fieldName": "LocationCode",
+          "displayName": "Location ID",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAAA",
+            "typeName": "text",
+            "displayName": "Text",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 100,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": null,
+          "isRequired": true,
+          "isActive": true,
+          "isCore": true,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 1,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAA",
+          "isSearchable": false
+        },
+        {
+          "id": "01K85WWGX4STH2SQ0NX8JDPZ6G",
+          "fieldName": "Latitude",
+          "displayName": "Latitude",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAABA",
+            "typeName": "latitude",
+            "displayName": "Latitude",
+            "validationRegex": "^-?([0-8]?[0-9](\\.\\d{1,4})?|90(\\.0{1,4})?)$",
+            "minLength": null,
+            "maxLength": null,
+            "minValue": -90,
+            "maxValue": 90,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": null,
+          "isRequired": true,
+          "isActive": true,
+          "isCore": true,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 2,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAB",
+          "isSearchable": false
+        },
+        {
+          "id": "01K85WWGX4WMFD7TFTGEDHE8P9",
+          "fieldName": "Longitude",
+          "displayName": "Longitude",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAABB",
+            "typeName": "longitude",
+            "displayName": "Longitude",
+            "validationRegex": "^-?(1[0-7][0-9](\\.\\d{1,4})?|[0-9]?[0-9](\\.\\d{1,4})?|180(\\.0{1,4})?)$",
+            "minLength": null,
+            "maxLength": null,
+            "minValue": -180,
+            "maxValue": 180,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": null,
+          "isRequired": true,
+          "isActive": true,
+          "isCore": true,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 3,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAC",
+          "isSearchable": false
+        },
+        {
+          "id": "01K85WWGX4ZS3T447ECJVMVQDC",
+          "fieldName": "Address",
+          "displayName": "Address",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAAB",
+            "typeName": "textarea",
+            "displayName": "Text Area",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 500,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": null,
+          "isRequired": true,
+          "isActive": true,
+          "isCore": true,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 3,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAD",
+          "isSearchable": false
+        },
+        {
+          "id": "01K85WWGX5J56N60TXK5JTEYZ3",
+          "fieldName": "Region",
+          "displayName": "Region",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAWK",
+            "typeName": "dropdown",
+            "displayName": "Dropdown",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 50,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": {
+            "id": "01JCNC1AAAAAAAAAAAAAAAAAAB",
+            "groupName": "Regions",
+            "isGlobal": true,
+            "allowMultiSelect": false,
+            "isSystemDefined": true,
+            "isSearchable": true,
+            "values": [
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAD",
+                "value": "north_america",
+                "displayText": "North America",
+                "sortOrder": 1,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAE",
+                "value": "europe",
+                "displayText": "Europe",
+                "sortOrder": 2,
+                "isActive": true
+              }
+            ]
+          },
+          "isRequired": false,
+          "isActive": true,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": true,
+          "sortOrder": 5,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAE",
+          "isSearchable": true
+        },
+        {
+          "id": "01K85WWGX5FS44BY7YTAC8XQKZ",
+          "fieldName": "City",
+          "displayName": "City",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAWK",
+            "typeName": "dropdown",
+            "displayName": "Dropdown",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 50,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": {
+            "id": "01JCNC1AAAAAAAAAAAAAAAAAAE",
+            "groupName": "Cities",
+            "isGlobal": true,
+            "allowMultiSelect": false,
+            "isSystemDefined": true,
+            "isSearchable": true,
+            "values": [
+              {
+                "id": "01JCNC4C0000000000000000AA",
+                "value": "NEW_YORK_NY",
+                "displayText": "New York, NY",
+                "sortOrder": 1,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AB",
+                "value": "LOS_ANGELES_CA",
+                "displayText": "Los Angeles, CA",
+                "sortOrder": 2,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AC",
+                "value": "CHICAGO_IL",
+                "displayText": "Chicago, IL",
+                "sortOrder": 3,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AD",
+                "value": "HOUSTON_TX",
+                "displayText": "Houston, TX",
+                "sortOrder": 4,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AE",
+                "value": "PHOENIX_AZ",
+                "displayText": "Phoenix, AZ",
+                "sortOrder": 5,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AF",
+                "value": "PHILADELPHIA_PA",
+                "displayText": "Philadelphia, PA",
+                "sortOrder": 6,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AG",
+                "value": "SAN_ANTONIO_TX",
+                "displayText": "San Antonio, TX",
+                "sortOrder": 7,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AH",
+                "value": "SAN_DIEGO_CA",
+                "displayText": "San Diego, CA",
+                "sortOrder": 8,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AJ",
+                "value": "DALLAS_TX",
+                "displayText": "Dallas, TX",
+                "sortOrder": 9,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AK",
+                "value": "SAN_JOSE_CA",
+                "displayText": "San Jose, CA",
+                "sortOrder": 10,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AM",
+                "value": "AUSTIN_TX",
+                "displayText": "Austin, TX",
+                "sortOrder": 11,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AN",
+                "value": "JACKSONVILLE_FL",
+                "displayText": "Jacksonville, FL",
+                "sortOrder": 12,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AP",
+                "value": "FORT_WORTH_TX",
+                "displayText": "Fort Worth, TX",
+                "sortOrder": 13,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AQ",
+                "value": "COLUMBUS_OH",
+                "displayText": "Columbus, OH",
+                "sortOrder": 14,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AR",
+                "value": "CHARLOTTE_NC",
+                "displayText": "Charlotte, NC",
+                "sortOrder": 15,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AS",
+                "value": "SAN_FRANCISCO_CA",
+                "displayText": "San Francisco, CA",
+                "sortOrder": 16,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AT",
+                "value": "INDIANAPOLIS_IN",
+                "displayText": "Indianapolis, IN",
+                "sortOrder": 17,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AV",
+                "value": "SEATTLE_WA",
+                "displayText": "Seattle, WA",
+                "sortOrder": 18,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AW",
+                "value": "DENVER_CO",
+                "displayText": "Denver, CO",
+                "sortOrder": 19,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AX",
+                "value": "WASHINGTON_DC",
+                "displayText": "Washington, DC",
+                "sortOrder": 20,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AY",
+                "value": "BOSTON_MA",
+                "displayText": "Boston, MA",
+                "sortOrder": 21,
+                "isActive": true
+              },
+              {
+                "id": "01K82VW11TMV5TNHVPM6EZRVYC",
+                "value": "PORTLAND_OR",
+                "displayText": "Portland, OR",
+                "sortOrder": 22,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000AZ",
+                "value": "NASHVILLE_TN",
+                "displayText": "Nashville, TN",
+                "sortOrder": 23,
+                "isActive": true
+              },
+              {
+                "id": "01K82VW11TXXBFZJGVY26TPKY2",
+                "value": "LAS_VEGAS_NV",
+                "displayText": "Las Vegas, NV",
+                "sortOrder": 24,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B0",
+                "value": "BALTIMORE_MD",
+                "displayText": "Baltimore, MD",
+                "sortOrder": 25,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B1",
+                "value": "PORTLAND_OR",
+                "displayText": "Portland, OR",
+                "sortOrder": 26,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B2",
+                "value": "LAS_VEGAS_NV",
+                "displayText": "Las Vegas, NV",
+                "sortOrder": 27,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B3",
+                "value": "MILWAUKEE_WI",
+                "displayText": "Milwaukee, WI",
+                "sortOrder": 28,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B4",
+                "value": "ALBUQUERQUE_NM",
+                "displayText": "Albuquerque, NM",
+                "sortOrder": 29,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B5",
+                "value": "TUCSON_AZ",
+                "displayText": "Tucson, AZ",
+                "sortOrder": 30,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B6",
+                "value": "FRESNO_CA",
+                "displayText": "Fresno, CA",
+                "sortOrder": 31,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B7",
+                "value": "SACRAMENTO_CA",
+                "displayText": "Sacramento, CA",
+                "sortOrder": 32,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B8",
+                "value": "MESA_AZ",
+                "displayText": "Mesa, AZ",
+                "sortOrder": 33,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000B9",
+                "value": "KANSAS_CITY_MO",
+                "displayText": "Kansas City, MO",
+                "sortOrder": 34,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BA",
+                "value": "ATLANTA_GA",
+                "displayText": "Atlanta, GA",
+                "sortOrder": 35,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BB",
+                "value": "COLORADO_SPRINGS_CO",
+                "displayText": "Colorado Springs, CO",
+                "sortOrder": 36,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BC",
+                "value": "RALEIGH_NC",
+                "displayText": "Raleigh, NC",
+                "sortOrder": 37,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BD",
+                "value": "OMAHA_NE",
+                "displayText": "Omaha, NE",
+                "sortOrder": 38,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BE",
+                "value": "MIAMI_FL",
+                "displayText": "Miami, FL",
+                "sortOrder": 39,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BF",
+                "value": "LONG_BEACH_CA",
+                "displayText": "Long Beach, CA",
+                "sortOrder": 40,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BG",
+                "value": "VIRGINIA_BEACH_VA",
+                "displayText": "Virginia Beach, VA",
+                "sortOrder": 41,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BH",
+                "value": "OAKLAND_CA",
+                "displayText": "Oakland, CA",
+                "sortOrder": 42,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BJ",
+                "value": "MINNEAPOLIS_MN",
+                "displayText": "Minneapolis, MN",
+                "sortOrder": 43,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BK",
+                "value": "TAMPA_FL",
+                "displayText": "Tampa, FL",
+                "sortOrder": 44,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BM",
+                "value": "TULSA_OK",
+                "displayText": "Tulsa, OK",
+                "sortOrder": 45,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BN",
+                "value": "ARLINGTON_TX",
+                "displayText": "Arlington, TX",
+                "sortOrder": 46,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BP",
+                "value": "NEW_ORLEANS_LA",
+                "displayText": "New Orleans, LA",
+                "sortOrder": 47,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BQ",
+                "value": "WICHITA_KS",
+                "displayText": "Wichita, KS",
+                "sortOrder": 48,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BR",
+                "value": "CLEVELAND_OH",
+                "displayText": "Cleveland, OH",
+                "sortOrder": 49,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BS",
+                "value": "TAMPA_FL",
+                "displayText": "Tampa, FL",
+                "sortOrder": 50,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BT",
+                "value": "BAKERSFIELD_CA",
+                "displayText": "Bakersfield, CA",
+                "sortOrder": 51,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BV",
+                "value": "AURORA_CO",
+                "displayText": "Aurora, CO",
+                "sortOrder": 52,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BW",
+                "value": "ANAHEIM_CA",
+                "displayText": "Anaheim, CA",
+                "sortOrder": 53,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BX",
+                "value": "HONOLULU_HI",
+                "displayText": "Honolulu, HI",
+                "sortOrder": 54,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BY",
+                "value": "SANTA_ANA_CA",
+                "displayText": "Santa Ana, CA",
+                "sortOrder": 55,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000BZ",
+                "value": "RIVERSIDE_CA",
+                "displayText": "Riverside, CA",
+                "sortOrder": 56,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C0",
+                "value": "CORPUS_CHRISTI_TX",
+                "displayText": "Corpus Christi, TX",
+                "sortOrder": 57,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C1",
+                "value": "LEXINGTON_KY",
+                "displayText": "Lexington, KY",
+                "sortOrder": 58,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C2",
+                "value": "STOCKTON_CA",
+                "displayText": "Stockton, CA",
+                "sortOrder": 59,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C3",
+                "value": "HENDERSON_NV",
+                "displayText": "Henderson, NV",
+                "sortOrder": 60,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C4",
+                "value": "SAINT_PAUL_MN",
+                "displayText": "Saint Paul, MN",
+                "sortOrder": 61,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C5",
+                "value": "ST_LOUIS_MO",
+                "displayText": "St. Louis, MO",
+                "sortOrder": 62,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C6",
+                "value": "CINCINNATI_OH",
+                "displayText": "Cincinnati, OH",
+                "sortOrder": 63,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C7",
+                "value": "PITTSBURGH_PA",
+                "displayText": "Pittsburgh, PA",
+                "sortOrder": 64,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C8",
+                "value": "GREENSBORO_NC",
+                "displayText": "Greensboro, NC",
+                "sortOrder": 65,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000C9",
+                "value": "ANCHORAGE_AK",
+                "displayText": "Anchorage, AK",
+                "sortOrder": 66,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CA",
+                "value": "PLANO_TX",
+                "displayText": "Plano, TX",
+                "sortOrder": 67,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CB",
+                "value": "LINCOLN_NE",
+                "displayText": "Lincoln, NE",
+                "sortOrder": 68,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CC",
+                "value": "ORLANDO_FL",
+                "displayText": "Orlando, FL",
+                "sortOrder": 69,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CD",
+                "value": "IRVINE_CA",
+                "displayText": "Irvine, CA",
+                "sortOrder": 70,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CE",
+                "value": "NEWARK_NJ",
+                "displayText": "Newark, NJ",
+                "sortOrder": 71,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CF",
+                "value": "DURHAM_NC",
+                "displayText": "Durham, NC",
+                "sortOrder": 72,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CG",
+                "value": "CHULA_VISTA_CA",
+                "displayText": "Chula Vista, CA",
+                "sortOrder": 73,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CH",
+                "value": "TOLEDO_OH",
+                "displayText": "Toledo, OH",
+                "sortOrder": 74,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CJ",
+                "value": "FORT_WAYNE_IN",
+                "displayText": "Fort Wayne, IN",
+                "sortOrder": 75,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CK",
+                "value": "ST_PETERSBURG_FL",
+                "displayText": "St. Petersburg, FL",
+                "sortOrder": 76,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CM",
+                "value": "LAREDO_TX",
+                "displayText": "Laredo, TX",
+                "sortOrder": 77,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CN",
+                "value": "JERSEY_CITY_NJ",
+                "displayText": "Jersey City, NJ",
+                "sortOrder": 78,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CP",
+                "value": "CHANDLER_AZ",
+                "displayText": "Chandler, AZ",
+                "sortOrder": 79,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CQ",
+                "value": "MADISON_WI",
+                "displayText": "Madison, WI",
+                "sortOrder": 80,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CR",
+                "value": "LUBBOCK_TX",
+                "displayText": "Lubbock, TX",
+                "sortOrder": 81,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CS",
+                "value": "SCOTTSDALE_AZ",
+                "displayText": "Scottsdale, AZ",
+                "sortOrder": 82,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CT",
+                "value": "RENO_NV",
+                "displayText": "Reno, NV",
+                "sortOrder": 83,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CV",
+                "value": "BUFFALO_NY",
+                "displayText": "Buffalo, NY",
+                "sortOrder": 84,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CW",
+                "value": "GILBERT_AZ",
+                "displayText": "Gilbert, AZ",
+                "sortOrder": 85,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CX",
+                "value": "GLENDALE_AZ",
+                "displayText": "Glendale, AZ",
+                "sortOrder": 86,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CY",
+                "value": "NORTH_LAS_VEGAS_NV",
+                "displayText": "North Las Vegas, NV",
+                "sortOrder": 87,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000CZ",
+                "value": "WINSTON_SALEM_NC",
+                "displayText": "Winston-Salem, NC",
+                "sortOrder": 88,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D0",
+                "value": "CHESAPEAKE_VA",
+                "displayText": "Chesapeake, VA",
+                "sortOrder": 89,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D1",
+                "value": "NORFOLK_VA",
+                "displayText": "Norfolk, VA",
+                "sortOrder": 90,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D2",
+                "value": "FREMONT_CA",
+                "displayText": "Fremont, CA",
+                "sortOrder": 91,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D3",
+                "value": "GARLAND_TX",
+                "displayText": "Garland, TX",
+                "sortOrder": 92,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D4",
+                "value": "IRVING_TX",
+                "displayText": "Irving, TX",
+                "sortOrder": 93,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D5",
+                "value": "HIALEAH_FL",
+                "displayText": "Hialeah, FL",
+                "sortOrder": 94,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D6",
+                "value": "RICHMOND_VA",
+                "displayText": "Richmond, VA",
+                "sortOrder": 95,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D7",
+                "value": "BOISE_ID",
+                "displayText": "Boise, ID",
+                "sortOrder": 96,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D8",
+                "value": "SPOKANE_WA",
+                "displayText": "Spokane, WA",
+                "sortOrder": 97,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000D9",
+                "value": "BATON_ROUGE_LA",
+                "displayText": "Baton Rouge, LA",
+                "sortOrder": 98,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000DA",
+                "value": "TACOMA_WA",
+                "displayText": "Tacoma, WA",
+                "sortOrder": 99,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000DB",
+                "value": "SAN_BERNARDINO_CA",
+                "displayText": "San Bernardino, CA",
+                "sortOrder": 100,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000DC",
+                "value": "MODESTO_CA",
+                "displayText": "Modesto, CA",
+                "sortOrder": 101,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC4C0000000000000000DD",
+                "value": "FONTANA_CA",
+                "displayText": "Fontana, CA",
+                "sortOrder": 102,
+                "isActive": true
+              }
+            ]
+          },
+          "isRequired": false,
+          "isActive": true,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": true,
+          "sortOrder": 6,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAF",
+          "isSearchable": true
+        },
+        {
+          "id": "01K85WWGX55NQX35EXXNMMPFB8",
+          "fieldName": "State",
+          "displayName": "State",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAWK",
+            "typeName": "dropdown",
+            "displayName": "Dropdown",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 50,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": {
+            "id": "01JCNC1AAAAAAAAAAAAAAAAAAA",
+            "groupName": "States",
+            "isGlobal": true,
+            "allowMultiSelect": false,
+            "isSystemDefined": true,
+            "isSearchable": true,
+            "values": [
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAA",
+                "value": "CA",
+                "displayText": "California",
+                "sortOrder": 1,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAB",
+                "value": "NY",
+                "displayText": "New York",
+                "sortOrder": 2,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAC",
+                "value": "TX",
+                "displayText": "Texas",
+                "sortOrder": 3,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AA",
+                "value": "AL",
+                "displayText": "Alabama",
+                "sortOrder": 4,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AB",
+                "value": "AK",
+                "displayText": "Alaska",
+                "sortOrder": 5,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AC",
+                "value": "AZ",
+                "displayText": "Arizona",
+                "sortOrder": 6,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AD",
+                "value": "AR",
+                "displayText": "Arkansas",
+                "sortOrder": 7,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AF",
+                "value": "CO",
+                "displayText": "Colorado",
+                "sortOrder": 8,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AG",
+                "value": "CT",
+                "displayText": "Connecticut",
+                "sortOrder": 9,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AH",
+                "value": "DE",
+                "displayText": "Delaware",
+                "sortOrder": 10,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AJ",
+                "value": "FL",
+                "displayText": "Florida",
+                "sortOrder": 11,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AK",
+                "value": "GA",
+                "displayText": "Georgia",
+                "sortOrder": 12,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AM",
+                "value": "HI",
+                "displayText": "Hawaii",
+                "sortOrder": 13,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AN",
+                "value": "ID",
+                "displayText": "Idaho",
+                "sortOrder": 14,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AP",
+                "value": "IL",
+                "displayText": "Illinois",
+                "sortOrder": 15,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AQ",
+                "value": "IN",
+                "displayText": "Indiana",
+                "sortOrder": 16,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AR",
+                "value": "IA",
+                "displayText": "Iowa",
+                "sortOrder": 17,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AS",
+                "value": "KS",
+                "displayText": "Kansas",
+                "sortOrder": 18,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AT",
+                "value": "KY",
+                "displayText": "Kentucky",
+                "sortOrder": 19,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AV",
+                "value": "LA",
+                "displayText": "Louisiana",
+                "sortOrder": 20,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AW",
+                "value": "ME",
+                "displayText": "Maine",
+                "sortOrder": 21,
+                "isActive": true
+              },
+              {
+                "id": "01K82VVZYT22BDZNYYPCPVKCKR",
+                "value": "WA",
+                "displayText": "Washington",
+                "sortOrder": 22,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AX",
+                "value": "MD",
+                "displayText": "Maryland",
+                "sortOrder": 23,
+                "isActive": true
+              },
+              {
+                "id": "01K82VVZYT37YT3WZ3N45DBW4E",
+                "value": "OR",
+                "displayText": "Oregon",
+                "sortOrder": 24,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AY",
+                "value": "MA",
+                "displayText": "Massachusetts",
+                "sortOrder": 25,
+                "isActive": true
+              },
+              {
+                "id": "01K82VVZYT2B8KW9NQSEWGPPC6",
+                "value": "NV",
+                "displayText": "Nevada",
+                "sortOrder": 26,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000AZ",
+                "value": "MI",
+                "displayText": "Michigan",
+                "sortOrder": 27,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B0",
+                "value": "MN",
+                "displayText": "Minnesota",
+                "sortOrder": 28,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B1",
+                "value": "MS",
+                "displayText": "Mississippi",
+                "sortOrder": 29,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B2",
+                "value": "MO",
+                "displayText": "Missouri",
+                "sortOrder": 30,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B3",
+                "value": "MT",
+                "displayText": "Montana",
+                "sortOrder": 31,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B4",
+                "value": "NE",
+                "displayText": "Nebraska",
+                "sortOrder": 32,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B5",
+                "value": "NV",
+                "displayText": "Nevada",
+                "sortOrder": 33,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B6",
+                "value": "NH",
+                "displayText": "New Hampshire",
+                "sortOrder": 34,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B7",
+                "value": "NJ",
+                "displayText": "New Jersey",
+                "sortOrder": 35,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000B8",
+                "value": "NM",
+                "displayText": "New Mexico",
+                "sortOrder": 36,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BA",
+                "value": "NC",
+                "displayText": "North Carolina",
+                "sortOrder": 37,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BB",
+                "value": "ND",
+                "displayText": "North Dakota",
+                "sortOrder": 38,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BC",
+                "value": "OH",
+                "displayText": "Ohio",
+                "sortOrder": 39,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BD",
+                "value": "OK",
+                "displayText": "Oklahoma",
+                "sortOrder": 40,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BE",
+                "value": "OR",
+                "displayText": "Oregon",
+                "sortOrder": 41,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BF",
+                "value": "PA",
+                "displayText": "Pennsylvania",
+                "sortOrder": 42,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BG",
+                "value": "RI",
+                "displayText": "Rhode Island",
+                "sortOrder": 43,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BH",
+                "value": "SC",
+                "displayText": "South Carolina",
+                "sortOrder": 44,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BJ",
+                "value": "SD",
+                "displayText": "South Dakota",
+                "sortOrder": 45,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BK",
+                "value": "TN",
+                "displayText": "Tennessee",
+                "sortOrder": 46,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BN",
+                "value": "UT",
+                "displayText": "Utah",
+                "sortOrder": 47,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BP",
+                "value": "VT",
+                "displayText": "Vermont",
+                "sortOrder": 48,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BQ",
+                "value": "VA",
+                "displayText": "Virginia",
+                "sortOrder": 49,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BR",
+                "value": "WA",
+                "displayText": "Washington",
+                "sortOrder": 50,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BS",
+                "value": "WV",
+                "displayText": "West Virginia",
+                "sortOrder": 51,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BT",
+                "value": "WI",
+                "displayText": "Wisconsin",
+                "sortOrder": 52,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC3B0000000000000000BV",
+                "value": "WY",
+                "displayText": "Wyoming",
+                "sortOrder": 53,
+                "isActive": true
+              }
+            ]
+          },
+          "isRequired": false,
+          "isActive": false,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": true,
+          "sortOrder": 7,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAG",
+          "isSearchable": true
+        },
+        {
+          "id": "01K85WWGX5ZXNFB0D6TAY7JMKW",
+          "fieldName": "Manager",
+          "displayName": "Manager",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAWK",
+            "typeName": "dropdown",
+            "displayName": "Dropdown",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 50,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": {
+            "id": "users-dynamic",
+            "groupName": "Users",
+            "isGlobal": true,
+            "allowMultiSelect": false,
+            "isSystemDefined": true,
+            "isSearchable": true,
+            "values": [
+              {
+                "id": "01K87ZBSK63S9Q06A4YM6S8SVW",
+                "value": "01K87ZBSK63S9Q06A4YM6S8SVW",
+                "displayText": "ayyaz",
+                "sortOrder": 1,
+                "isActive": true
+              },
+              {
+                "id": "01K8NFW2TZ2PT4MZBG6A2PM98P",
+                "value": "01K8NFW2TZ2PT4MZBG6A2PM98P",
+                "displayText": "Jahazaib Malik",
+                "sortOrder": 2,
+                "isActive": true
+              },
+              {
+                "id": "01K9RRJKQRA9P71XD7FM79NYY0",
+                "value": "01K9RRJKQRA9P71XD7FM79NYY0",
+                "displayText": "Saad Hanif",
+                "sortOrder": 3,
+                "isActive": true
+              },
+              {
+                "id": "01K6NA59T441AM4W0970X36QTN",
+                "value": "01K6NA59T441AM4W0970X36QTN",
+                "displayText": "System Admin",
+                "sortOrder": 4,
+                "isActive": true
+              }
+            ]
+          },
+          "isRequired": false,
+          "isActive": false,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 8,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAH",
+          "isSearchable": true
+        },
+        {
+          "id": "01K85WWGX52XXAYZ56V5MZYQ0H",
+          "fieldName": "Status",
+          "displayName": "Status",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAWK",
+            "typeName": "dropdown",
+            "displayName": "Dropdown",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 50,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": {
+            "id": "01JCNC1AAAAAAAAAAAAAAAAAAC",
+            "groupName": "Statuses",
+            "isGlobal": true,
+            "allowMultiSelect": false,
+            "isSystemDefined": true,
+            "isSearchable": true,
+            "values": [
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAG",
+                "value": "active",
+                "displayText": "Active",
+                "sortOrder": 1,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAH",
+                "value": "proposed",
+                "displayText": "Proposed",
+                "sortOrder": 2,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAP",
+                "value": "maintenance",
+                "displayText": "Maintenance",
+                "sortOrder": 3,
+                "isActive": true
+              },
+              {
+                "id": "01JCNC2AAAAAAAAAAAAAAAAAAJ",
+                "value": "decommissioned",
+                "displayText": "Decommissioned",
+                "sortOrder": 4,
+                "isActive": true
+              },
+              {
+                "id": "01K82VW1PEC59S097RDC1PZENM",
+                "value": "under_construction",
+                "displayText": "Under Construction",
+                "sortOrder": 5,
+                "isActive": true
+              },
+              {
+                "id": "01K82VW1PE7NSMPY6HRDRB6YYK",
+                "value": "pending_approval",
+                "displayText": "Pending Approval",
+                "sortOrder": 6,
+                "isActive": true
+              }
+            ]
+          },
+          "isRequired": false,
+          "isActive": true,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": true,
+          "sortOrder": 9,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAZ",
+          "isSearchable": true
+        },
+        {
+          "id": "01K85WWGX5801S3KKRR7Y2ZA3K",
+          "fieldName": "LocationPicture",
+          "displayName": "Location Picture",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAAY",
+            "typeName": "picture",
+            "displayName": "Picture",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": null,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": "image/jpeg,image/png,image/gif,image/webp",
+            "maxFileSizeMB": 10
+          },
+          "dropdownGroup": null,
+          "isRequired": false,
+          "isActive": true,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 10,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAK",
+          "isSearchable": false
+        },
+        {
+          "id": "01K85WWGX5PETGAF42QA8J9E4D",
+          "fieldName": "SupportingDocument",
+          "displayName": "Supporting Document",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAAP",
+            "typeName": "document",
+            "displayName": "Document",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": null,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "maxFileSizeMB": 25
+          },
+          "dropdownGroup": null,
+          "isRequired": false,
+          "isActive": false,
+          "isCore": false,
+          "isSystemDefined": true,
+          "isConfigurable": false,
+          "sortOrder": 11,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": "01JCNB2AAAAAAAAAAAAAAAAAAJ",
+          "isSearchable": false
+        }
+      ]
+    },
+    {
+      "id": "01K85X1XZZCGHJSXHMZ9EEVYAE",
+      "sectionName": "section_1_-_non_repeat",
+      "displayName": "Section 1 - Non Repeat",
+      "description": null,
+      "isActive": true,
+      "isRepeatable": false,
+      "repeatLimit": 100,
+      "sortOrder": 2,
+      "showOnSummaryPage": true,
+      "isSystemDefined": false,
+      "defaultSectionId": null,
+      "fields": [
+        {
+          "id": "01K85X1Y01Z4KH98S32B4RB4SN",
+          "fieldName": "field_1_section_1",
+          "displayName": "Field 1 Section 1",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAAX",
+            "typeName": "date",
+            "displayName": "Date",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": null,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": null,
+          "isRequired": false,
+          "isActive": true,
+          "isCore": false,
+          "isSystemDefined": false,
+          "isConfigurable": false,
+          "sortOrder": 1,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": null,
+          "isSearchable": false
+        },
+        {
+          "id": "01K85X1Y02ZK2Y3MKS71P8QRKK",
+          "fieldName": "field_2_section_1",
+          "displayName": "Field 2 Section 1",
+          "fieldAlias": null,
+          "description": null,
+          "dataType": {
+            "id": "01JCNA1AAAAAAAAAAAAAAAAAWK",
+            "typeName": "dropdown",
+            "displayName": "Dropdown",
+            "validationRegex": null,
+            "minLength": null,
+            "maxLength": 50,
+            "minValue": null,
+            "maxValue": null,
+            "allowedMediaTypes": null,
+            "maxFileSizeMB": null
+          },
+          "dropdownGroup": {
+            "id": "01K85X1Q4863MGHF9JK1GGQQA1",
+            "groupName": "Field 2 Section 1",
+            "isGlobal": false,
+            "allowMultiSelect": false,
+            "isSystemDefined": false,
+            "isSearchable": false,
+            "values": [
+              {
+                "id": "01K85X1Q4C9D9F1N57FNCBDXRV",
+                "value": "D1",
+                "displayText": "D1",
+                "sortOrder": 1,
+                "isActive": true
+              },
+              {
+                "id": "01K85X1Q4DHD2MPDBAYK4WCJCQ",
+                "value": "D2",
+                "displayText": "D2",
+                "sortOrder": 2,
+                "isActive": true
+              },
+              {
+                "id": "01K85X1Q4DDXE5MK766GKG3Z5F",
+                "value": "D3",
+                "displayText": "D3",
+                "sortOrder": 3,
+                "isActive": true
+              },
+              {
+                "id": "01K85X1Q4D7RZYXSHRS5F84KTV",
+                "value": "D4",
+                "displayText": "D4",
+                "sortOrder": 4,
+                "isActive": true
+              },
+              {
+                "id": "01K85X1Q4D6PAK5M2VM8CFKRJT",
+                "value": "D5",
+                "displayText": "D5",
+                "sortOrder": 5,
+                "isActive": true
+              }
+            ]
+          },
+          "isRequired": false,
+          "isActive": true,
+          "isCore": false,
+          "isSystemDefined": false,
+          "isConfigurable": false,
+          "sortOrder": 2,
+          "showOnSummaryPage": true,
+          "maxDropdownSelections": null,
+          "defaultFieldId": null,
+          "isSearchable": false
+        }
+      ]
+    },
+    {
+      "id": "01K85X1Y06QVDVRPMN2SKK7DPV",
+      "sectionName": "section_2_repeat",
+      "displayName": "Section 2 Repeat",
+      "description": null,
+      "isActive": true,
+      "isRepeatable": true,
+      "repeatLimit": 1,
+      "sortOrder": 3,
+      "showOnSummaryPage": false,
+      "isSystemDefined": false,
+      "defaultSectionId": null,
+      "fields": []
+    }
+  ],
+  "standaloneFields": [
+    {
+      "id": "01K85X1Y06420TG41SAGZGS4QD",
+      "fieldName": "field_2_section_2_(email)",
+      "displayName": "Field 2 Section 2 (Email)",
+      "fieldAlias": null,
+      "description": null,
+      "dataType": {
+        "id": "01JCNA1AAAAAAAAAAAAAAAAAAC",
+        "typeName": "email",
+        "displayName": "Email",
+        "validationRegex": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+        "minLength": null,
+        "maxLength": null,
+        "minValue": null,
+        "maxValue": null,
+        "allowedMediaTypes": null,
+        "maxFileSizeMB": null
+      },
+      "dropdownGroup": null,
+      "isRequired": true,
+      "isActive": true,
+      "isCore": false,
+      "isSystemDefined": false,
+      "isConfigurable": false,
+      "sortOrder": 2,
+      "showOnSummaryPage": false,
+      "maxDropdownSelections": null,
+      "defaultFieldId": null,
+      "isSearchable": false
+    }
+  ],
+  "draft": null
+}

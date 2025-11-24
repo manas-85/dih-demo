@@ -384,17 +384,40 @@ function validateDynamicFields(formState: TicketCreationFormState): ValidationRe
   const errors: string[] = [];
   const fieldErrors: Record<string, string> = {};
 
-  if (!formState.ticketTypeConfiguration?.configuredFields) {
+  // If ticket type is selected but configuration is still loading or not loaded, validation should fail
+  if (formState.selectedTicketTypeId) {
+    if (formState.configurationLoading) {
+      // Configuration is still loading, form is not valid yet
+      errors.push('Loading ticket type configuration...');
+      return { isValid: false, errors, fieldErrors };
+    }
+    
+    if (!formState.ticketTypeConfiguration?.configuredFields) {
+      // Ticket type selected but configuration not loaded yet, form is not valid
+      errors.push('Ticket type configuration not loaded');
+      return { isValid: false, errors, fieldErrors };
+    }
+  } else {
+    // No ticket type selected, no dynamic fields to validate
     return { isValid: true, errors, fieldErrors };
   }
 
   formState.ticketTypeConfiguration.configuredFields.forEach((field: ConfiguredField) => {
     if (field.isRequired) {
-      const fieldValue = getFieldValue(field, formState);
-      
-      if (!fieldValue || (Array.isArray(fieldValue) && fieldValue.length === 0)) {
-        errors.push(`${field.displayName} is required`);
-        fieldErrors[field.fieldName] = `${field.displayName} is required`;
+      // Special handling for Location fields
+      if (field.defaultFieldId === DefaultFieldIds.Locations) {
+        // Location fields use selectedLocationRows, not locationInputValue
+        if (!formState.selectedLocationRows || formState.selectedLocationRows.length === 0) {
+          errors.push(`${field.displayName} is required`);
+          fieldErrors[field.fieldName] = `${field.displayName} is required`;
+        }
+      } else {
+        const fieldValue = getFieldValue(field, formState);
+        
+        if (!fieldValue || (Array.isArray(fieldValue) && fieldValue.length === 0)) {
+          errors.push(`${field.displayName} is required`);
+          fieldErrors[field.fieldName] = `${field.displayName} is required`;
+        }
       }
     }
   });
@@ -403,55 +426,10 @@ function validateDynamicFields(formState: TicketCreationFormState): ValidationRe
 }
 
 /**
- * Helper function to validate workflow-specific fields
+ * Removed validateWorkflowSpecificFields - validation is now fully dynamic based on
+ * backend configuration. All required fields are determined by the isRequired flag
+ * in configuredFields, which is validated by validateDynamicFields.
  */
-function validateWorkflowSpecificFields(formState: TicketCreationFormState): ValidationResult {
-  const errors: string[] = [];
-  const fieldErrors: Record<string, string> = {};
-  const workflow = formState.selectedTicketForm[0];
-
-  switch (workflow) {
-    case 'Preventive Maintenance':
-    case 'Asset Decommissioning':
-      if (!formState.locationInputValue) {
-        errors.push('Location is required');
-        fieldErrors.location = 'Please select a location';
-      }
-      if (!formState.assigneeCount.length) {
-        errors.push('At least one assignee is required');
-        fieldErrors.assignees = 'Please select at least one assignee';
-      }
-      if (!formState.priority) {
-        errors.push('Priority is required');
-        fieldErrors.priority = 'Please select a priority';
-      }
-      break;
-
-    case 'Operational Visit':
-      if (!formState.isStartDate) {
-        errors.push('Start date is required');
-        fieldErrors.startDate = 'Please select a start date';
-      }
-      if (!formState.isEndDate) {
-        errors.push('End date is required');
-        fieldErrors.endDate = 'Please select an end date';
-      }
-      break;
-
-    case 'Asset Audit':
-      if (!formState.locationInputValue) {
-        errors.push('Location is required');
-        fieldErrors.location = 'Please select a location';
-      }
-      if (!formState.assigneeCount.length) {
-        errors.push('At least one assignee is required');
-        fieldErrors.assignees = 'Please select at least one assignee';
-      }
-      break;
-  }
-
-  return { isValid: errors.length === 0, errors, fieldErrors };
-}
 
 /**
  * Helper function to validate form state
@@ -467,15 +445,11 @@ export function validateTicketFormState(formState: TicketCreationFormState): Val
     fieldErrors.ticketType = 'Please select a ticket type';
   }
 
-  // Dynamic field validation
+  // Dynamic field validation (based on backend configuration)
+  // All required fields are determined by the isRequired flag in configuredFields
   const dynamicFieldValidation = validateDynamicFields(formState);
   errors.push(...dynamicFieldValidation.errors);
   Object.assign(fieldErrors, dynamicFieldValidation.fieldErrors);
-
-  // Workflow-specific validation
-  const workflowValidation = validateWorkflowSpecificFields(formState);
-  errors.push(...workflowValidation.errors);
-  Object.assign(fieldErrors, workflowValidation.fieldErrors);
 
   return {
     isValid: errors.length === 0,
@@ -573,7 +547,26 @@ export const useTicketCreation = (showSnackbar?: (type: 'success' | 'error' | 'i
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
   // Validation
-  const validation = useMemo(() => validateTicketFormState(formState), [formState]);
+  const validation = useMemo(() => {
+    const result = validateTicketFormState(formState);
+    // Debug logging for validation issues
+    if (!result.isValid && process.env.NODE_ENV === 'development') {
+      console.log('Validation errors:', result.errors);
+      console.log('Field errors:', result.fieldErrors);
+      console.log('Form state:', {
+        selectedTicketTypeId: formState.selectedTicketTypeId,
+        selectedTicketForm: formState.selectedTicketForm,
+        locationInputValue: formState.locationInputValue,
+        selectedLocationRows: formState.selectedLocationRows,
+        assigneeCount: formState.assigneeCount,
+        priority: formState.priority,
+        isStartDate: formState.isStartDate,
+        isEndDate: formState.isEndDate,
+        dynamicFieldValues: formState.dynamicFieldValues,
+      });
+    }
+    return result;
+  }, [formState]);
 
   /**
    * Updates form state

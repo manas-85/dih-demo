@@ -79,10 +79,9 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
-import { DocRows } from 'src/app/dashboard/assets/asset-listing/asset-details/media/ticket-plan-documents/RowData/media-row-data-v2';
+import { DocRows } from '@/app/dashboard/assets/asset-listing/[assetId]/[assetName]/asset-details/media/ticket-documents/RowData/media-tickets-row-data';
 import type { File } from 'src/components/file-dropzone';
 import { FileDropzone } from 'src/components/file-dropzone';
-import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-project';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -95,6 +94,8 @@ const Page = () => {
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
+  const theme = useTheme();
+  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)'; // Default to 'USA (MM/DD/YYYY)' if null
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
@@ -102,28 +103,21 @@ const Page = () => {
   const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
   const [density, setDensity] = React.useState<GridDensity>(storedGridDensity as GridDensity);
 
-  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
-  const [isFilterActive, setFilterActive] = React.useState(true);
-
-  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
-
   const date = new Date('10/23/2023');
   const formatDate = formatCustomCompleteDate(date, storedDateFormat);
   const formatTime = formatCustomTime('04:48 PM', storedTimeFormat);
   console.log('formatDate', formatDate);
   console.log('formatTime', formatTime);
 
-  const theme = useTheme();
-  const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
+  const [columnsButtonEl, setColumnsButtonEl] = React.useState<HTMLElement | null>(null);
+  const [isFilterActive, setFilterActive] = React.useState(true);
+
+  const [filterButtonEl, setFilterButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     console.log('storedDateFormat', storedDateFormat);
     console.log('storedTimeFormat', storedTimeFormat);
   }, [storedDateFormat, storedTimeFormat]);
-
-  const onInit = () => {
-    //console.log('lightGallery has been initialized');
-  };
 
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
@@ -142,6 +136,26 @@ const Page = () => {
       row.classList.remove('Mui-hovered');
     });
   };
+
+  // Dynamic Light Gallery Start
+
+  const dynamicEl = DocRows.filter(
+    (item: any) => item.type === 'Image' || item.type === 'Video'
+  ).map((item: any) => ({
+    src: item.galleryImg,
+    thumb: item.galleryImg,
+    subHtml: item.field,
+    id: item.id,
+  }));
+
+  const lightGallery = useRef<any>(null);
+  const onInit = useCallback((detail: any) => {
+    if (detail) {
+      lightGallery.current = detail.instance;
+    }
+  }, []);
+
+  // Dynamic Light Gallery End
 
   const columns: GridColDef[] = [
     {
@@ -193,7 +207,7 @@ const Page = () => {
               }}
             >
               {params.row.type == 'Folder' && (
-                <NextLink href={paths.dashboard.myprojects.media.projectDocuments}>
+                <NextLink href={paths.dashboard.tickets.media.ticketDocuments}>
                   <Stack
                     alignItems="center"
                     direction="row"
@@ -264,191 +278,65 @@ const Page = () => {
               )}
 
               {(params.row.type == 'Image' || params.row.type == 'Video') && (
-                <LightGallery
-                  onInit={onInit}
-                  speed={500}
-                  plugins={[lgThumbnail, lgZoom]}
-                  addClass="lightGallery-Wrapper"
+                <a
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => {
+                    lightGallery.current.openGallery(params.row.GalleryCount);
+                  }}
                 >
-                  {' '}
-                  <a
-                    data-src={params.row.galleryImg}
-                    style={{ cursor: 'pointer' }}
+                  <Stack
+                    alignItems="center"
+                    direction="row"
+                    spacing={2}
                   >
-                    <Stack
-                      alignItems="center"
-                      direction="row"
-                      spacing={2}
+                    <Box
+                      sx={{
+                        minWidth: '40px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
-                      <Box
+                      <Stack
                         sx={{
-                          minWidth: '40px',
-                          display: 'flex',
-                          alignItems: 'center',
+                          backgroundColor: (theme) =>
+                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          padding: '5px',
+                          borderRadius: '5px',
+                          width: '45px',
+                          height: '30px',
                           justifyContent: 'center',
+                          justifyItems: 'center',
                         }}
                       >
-                        <Stack
-                          sx={{
-                            backgroundColor: (theme) =>
-                              theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                            padding: '5px',
-                            borderRadius: '5px',
-                            width: '45px',
-                            height: '30px',
-                            justifyContent: 'center',
-                            justifyItems: 'center',
-                          }}
-                        >
-                          <img
-                            style={{ minHeight: '26px' }}
-                            src={params.row.galleryImg}
-                            alt="Centered Image"
-                          />
-                        </Stack>
-                      </Box>
-                      <div>
-                        <Tooltip title={params.value}>
-                          <Typography
-                            noWrap
-                            variant="subtitle2"
-                          >
-                            {params.value}
-                          </Typography>
-                        </Tooltip>
+                        <img
+                          style={{ minHeight: '26px' }}
+                          src={params.row.galleryImg}
+                          alt="Centered Image"
+                        />
+                      </Stack>
+                    </Box>
+                    <div>
+                      <Tooltip title={params.value}>
                         <Typography
-                          color="text.secondary"
                           noWrap
-                          variant="body2"
+                          variant="subtitle2"
                         >
-                          {params.row.size} KB
+                          {params.value}
                         </Typography>
-                      </div>
-                    </Stack>
-                  </a>
-                </LightGallery>
+                      </Tooltip>
+                      <Typography
+                        color="text.secondary"
+                        noWrap
+                        variant="body2"
+                      >
+                        {params.row.size} KB
+                      </Typography>
+                    </div>
+                  </Stack>
+                </a>
               )}
             </Box>
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'field',
-      headerName: 'Field',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Field
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'task',
-      headerName: 'Task',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Task
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'location',
-      headerName: 'Location ID',
-      minWidth: 100,
-      flex: 0.2,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
-            ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
-                Location ID
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
           )}
         </>
       ),
@@ -735,10 +623,10 @@ const Page = () => {
                   <Link
                     color="text.primary"
                     component={RouterLink}
-                    href={paths.dashboard.myprojects.index}
+                    href={paths.dashboard.tickets.index}
                     variant="h2"
                   >
-                    Projects
+                    Assets
                   </Link>
                   <Link
                     color="text.primary"
@@ -748,10 +636,9 @@ const Page = () => {
                       fontWeight: 'bold',
                     }}
                   >
-                    5G RAN Deployment
+                     Radio Unit 7GHZ
                   </Link>
                 </Breadcrumbs>
-                <FavIcon />
               </Stack>
             </>
           }
@@ -863,7 +750,7 @@ const Page = () => {
             <Link
               color="text.primary"
               component={RouterLink}
-              href={paths.dashboard.myprojects.media.index}
+              href={paths.dashboard.tickets.media.index}
               variant="body1"
             >
               Media
@@ -875,7 +762,7 @@ const Page = () => {
                 textDecoration: 'none !important',
               }}
             >
-              Projects Plan
+              Preventive Maintenance - FL04A
             </Link>
           </Breadcrumbs>
         )}
@@ -975,6 +862,7 @@ const Page = () => {
                       },
                     ],
                   },
+
                   toolbarSwitchView: (
                     <>
                       <Box sx={{ borderRadius: '8px', overflow: 'hidden', display: 'flex' }}>
@@ -1059,7 +947,7 @@ const Page = () => {
                 flexWrap="wrap"
                 spacing={2}
               >
-                {loading ? (
+                {/* {loading ? (
                   <Skeleton
                     animation="wave"
                     variant="rounded"
@@ -1111,7 +999,7 @@ const Page = () => {
                       },
                     ]}
                   />
-                )}
+                )} */}
                 {loading ? (
                   <Skeleton
                     animation="wave"
@@ -1323,7 +1211,10 @@ const Page = () => {
                       time={data.time}
                       size={data.size}
                       onMenuClick={cardMenuClick}
-                      onLinkClick={data.galleryImg}
+                      onImageClick={() => {
+                        lightGallery.current.openGallery(data.GalleryCount);
+                      }}
+                      onLinkClick={data.type !== 'Image' ? data.galleryImg : ''}
                       onCheckClick={() => handleCheckClick(data.id)}
                     />
                   )}
@@ -1434,7 +1325,7 @@ const Page = () => {
       <CustomDrawer
         isOpen={openUploadDrawer}
         onClose={uploadDrawerClose}
-        title={'Projects'}
+        title={'Tickets'}
         subTitle={'Upload'}
         drawerWidth={600}
         actionButton={
@@ -1464,15 +1355,15 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.summary.index}
+                  href={paths.dashboard.tickets.details.index}
                   variant="body1"
                 >
-                  5G RAN Deployment
+                  T00585
                 </Link>
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.media.index}
+                  href={paths.dashboard.tickets.media.index}
                   variant="body1"
                 >
                   Media
@@ -1484,7 +1375,7 @@ const Page = () => {
                     textDecoration: 'none !important',
                   }}
                 >
-                  Projects Plan
+                  Preventive Maintenance - FL04A
                 </Link>
               </Breadcrumbs>
             </Box>
@@ -1503,7 +1394,7 @@ const Page = () => {
       <CustomDrawer
         isOpen={createFolderDrawer}
         onClose={createFolderDrawerClose}
-        title={'Projects'}
+        title={'Tickets'}
         subTitle={'Create Folder'}
         drawerWidth={600}
         actionButton={
@@ -1533,15 +1424,15 @@ const Page = () => {
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.summary.index}
+                  href={paths.dashboard.tickets.details.index}
                   variant="body1"
                 >
-                  5G RAN Deployment
+                  T00585
                 </Link>
                 <Link
                   color="text.primary"
                   component={RouterLink}
-                  href={paths.dashboard.myprojects.media.index}
+                  href={paths.dashboard.tickets.media.index}
                   variant="body1"
                 >
                   Media
@@ -1553,7 +1444,7 @@ const Page = () => {
                     textDecoration: 'none !important',
                   }}
                 >
-                  Projects Plan
+                  Preventive Maintenance - FL04A
                 </Link>
               </Breadcrumbs>
             </Box>
@@ -1573,6 +1464,14 @@ const Page = () => {
           </>
         }
       />
+
+      <LightGallery
+        onInit={onInit}
+        addClass="lightGallery-Wrapper"
+        dynamic={true}
+        plugins={[lgZoom, lgThumbnail]}
+        dynamicEl={dynamicEl}
+      ></LightGallery>
     </>
   );
 };

@@ -24,20 +24,10 @@ import {
   TableCell,
   Autocomplete,
   TextField,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  ToggleButton,
-  ToggleButtonGroup,
-  Chip,
-  Switch,
-  FormControlLabel,
   Stepper,
   Step,
   StepButton,
   Radio,
-  RadioGroup,
   InputAdornment,
   Divider,
   Drawer,
@@ -47,7 +37,6 @@ import {
   ListItemText,
   Checkbox,
 } from '@mui/material';
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import React, { useEffect, ElementRef, useState, useCallback, useRef } from 'react';
 import { UiContextType } from 'src/providers/ui';
 import { useMounted } from 'src/lib/hooks/use-mounted';
@@ -61,15 +50,11 @@ import {
   GridFilterModel,
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GridRenderEditCellParams,
-  GridCellEditStopParams,
-  GridCellEditStopReasons,
-  MuiEvent,
   useGridApiContext,
   GridPaginationModel,
 } from '@mui/x-data-grid-pro';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Grid from '@mui/material/Unstable_Grid2';
 import LinearProgress from '@mui/material/LinearProgress';
 import {
   faCircleInfo,
@@ -83,40 +68,16 @@ import {
   faRectangleVerticalHistory,
   faFileCircleQuestion,
   faCircleCheck,
-  faBoxes,
-  faLaptopCode,
   faTriangleExclamation,
-  faArrowRotateLeft,
-  faWrench,
-  faWarehouseFull,
-  faCheckToSlot,
-  faTruckFast,
-  faWineGlassCrack,
-  faClock,
-  faChevronDown,
   faCartFlatbedBoxes,
-  faDoNotEnter,
   faCirclePlus,
   faFileImage,
-  faListCheck,
 } from '@fortawesome/pro-light-svg-icons';
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
 import { RouterLink } from 'src/components/router-link';
-import {
-  getColorByIndex,
-  getLighterColorByIndex,
-  AvatarBackgroundColor,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
-import {
-  CustomNoResultOverlay,
-  CustomNoRowsOverlay,
-  StyledDataGrid,
-  convertHexToRGBA,
-  formatCustomCompleteDate,
-  formatCustomTime,
-  stringAvatar,
-} from 'src/custom-components/reusable-functions/functions';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
@@ -127,7 +88,19 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { FileDropzone } from 'src/components/file-dropzone';
+import CreationEditPage from 'src/app/dashboard/assets/asset-listing/asset-creation-edit/page';
+import LightGallery from 'lightgallery/react';
+
+// import styles
+import 'lightgallery/css/lightgallery.css';
+import 'lightgallery/css/lg-zoom.css';
+import 'lightgallery/css/lg-thumbnail.css';
+
+// import plugins
+import lgThumbnail from 'lightgallery/plugins/thumbnail';
+import lgZoom from 'lightgallery/plugins/zoom';
 import type { File } from 'src/components/file-dropzone';
+import { env } from '@/lib/utils/environment';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { locationRows } from 'src/app/dashboard/tickets/table-data/ticket-locations';
 import NextLink from 'next/link';
@@ -153,398 +126,33 @@ import XIcon from '@untitled-ui/icons-react/build/esm/X';
 import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { FileIcon } from 'src/components/file-icon';
 import { TaskRow } from './asset-bulk-creation/customBulkCreation';
+import { assetsMainApi } from 'src/app/api/assets';
+import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
+import { GridLogicOperator } from '@mui/x-data-grid-pro';
 
+// ==========================================
+// TYPE DEFINITIONS
+// ==========================================
+
+/** File interface with optional path property for file uploads */
 interface FileWithPath extends File {
   path?: string;
 }
-const Project = [
-  {
-    id: 0,
-    name: '5G RAN Deployment',
-  },
-  {
-    id: 1,
-    name: 'Capacity Enhancement',
-  },
-  {
-    id: 2,
-    name: 'Fiber Deployment',
-  },
-  {
-    id: 3,
-    name: 'Power System Upgrade',
-  },
-  {
-    id: 4,
-    name: 'Antenna Installation',
-  },
-  {
-    id: 5,
-    name: 'Asset Audit',
-  },
-  {
-    id: 6,
-    name: 'EV Charger Deployment',
-  },
-];
-const Location = [
-  {
-    id: 0,
-    name: 'MD100A',
-    label: 'Location',
-  },
-  {
-    id: 1,
-    name: 'CT100A',
-    label: 'Location',
-  },
-  {
-    id: 2,
-    name: 'VA100A',
-    label: 'Location',
-  },
-  {
-    id: 3,
-    name: 'PA102B',
-    label: 'Warehouse',
-  },
-  {
-    id: 4,
-    name: 'OH102A',
-    label: 'Warehouse',
-  },
-  {
-    id: 5,
-    name: 'NY100B',
-    label: 'Warehouse',
-  },
-  {
-    id: 6,
-    name: 'NY08E',
-    label: 'Warehouse',
-  },
-  {
-    id: 7,
-    name: 'MI104G',
-    label: 'Warehouse',
-  },
-  {
-    id: 8,
-    name: 'IN04B',
-    label: 'Warehouse',
-  },
-];
-const Category = [
-  {
-    id: 0,
-    name: 'Base Band Unit',
-  },
-  {
-    id: 1,
-    name: 'GSM',
-  },
-  {
-    id: 2,
-    name: 'Generator',
-  },
-  {
-    id: 3,
-    name: 'GSM Antenna',
-  },
-  {
-    id: 4,
-    name: 'Rectifier',
-  },
-  {
-    id: 5,
-    name: 'Microwave',
-  },
-  {
-    id: 6,
-    name: 'Remote Radio Unit',
-  },
-  {
-    id: 7,
-    name: 'Router',
-  },
-  {
-    id: 8,
-    name: 'Pandhandle',
-  },
-];
-const Part = [
-  {
-    id: 0,
-    name: 'BBU-4729',
-  },
-  {
-    id: 1,
-    name: 'BBU-5252',
-  },
-  {
-    id: 2,
-    name: 'GEN-47293',
-  },
-  {
-    id: 3,
-    name: 'PN-8375',
-  },
-  {
-    id: 4,
-    name: 'GEN-7447',
-  },
-  {
-    id: 5,
-    name: 'MM-38372',
-  },
-  {
-    id: 6,
-    name: 'NP-37362',
-  },
-  {
-    id: 7,
-    name: 'REC-4726',
-  },
-  {
-    id: 8,
-    name: 'RAU-48272',
-  },
-  {
-    id: 9,
-    name: 'BBU-5854',
-  },
-  {
-    id: 10,
-    name: 'GEN-41415',
-  },
-  {
-    id: 11,
-    name: 'PN-8744',
-  },
-  {
-    id: 12,
-    name: 'GEN-7488',
-  },
-  {
-    id: 13,
-    name: 'RAU-48272',
-  },
-  {
-    id: 14,
-    name: 'RAU-48273',
-  },
-  {
-    id: 15,
-    name: 'RAU-48274',
-  },
-];
 
-const PartName = [
-  {
-    id: 0,
-    name: 'Baseband Unit',
-  },
-  {
-    id: 1,
-    name: 'DuroMax',
-  },
-  {
-    id: 2,
-    name: 'RF Antenna',
-  },
-  {
-    id: 3,
-    name: 'Modem Unit',
-  },
-  {
-    id: 4,
-    name: 'NPU 2C',
-  },
-  {
-    id: 5,
-    name: 'Eltek Rectifier',
-  },
-  {
-    id: 6,
-    name: 'Radio Unit 38GHZ',
-  },
-  {
-    id: 7,
-    name: 'Radio Unit 40GHZ',
-  },
-  {
-    id: 8,
-    name: 'Radio Unit 85GHZ',
-  },
-];
-const Serialized = [
-  {
-    id: 0,
-    name: 'Yes',
-  },
-  {
-    id: 1,
-    name: 'No',
-  },
-  {
-    id: 2,
-    name: 'Auto-generate',
-  },
-];
-const Manufacturer = [
-  {
-    id: 0,
-    name: 'Nokia',
-  },
-  {
-    id: 1,
-    name: 'Ericsson',
-  },
-  {
-    id: 2,
-    name: 'Perkins',
-  },
-  {
-    id: 3,
-    name: 'Eltek',
-  },
-  {
-    id: 4,
-    name: 'Excide',
-  },
-  {
-    id: 5,
-    name: 'EnerSys',
-  },
-];
-
-const AssetLabel = [
-  {
-    id: 0,
-    name: '222525',
-  },
-  {
-    id: 1,
-    name: '222525',
-  },
-  {
-    id: 2,
-    name: '855252',
-  },
-  {
-    id: 3,
-    name: '252155',
-  },
-  {
-    id: 4,
-    name: '352524',
-  },
-  {
-    id: 5,
-    name: '122455',
-  },
-  {
-    id: 6,
-    name: '352528',
-  },
-  {
-    id: 7,
-    name: '988554',
-  },
-  {
-    id: 8,
-    name: '988854',
-  },
-  {
-    id: 9,
-    name: '222527',
-  },
-  {
-    id: 10,
-    name: '855282',
-  },
-  {
-    id: 11,
-    name: '252177',
-  },
-  {
-    id: 12,
-    name: '352588',
-  },
-  {
-    id: 13,
-    name: '988854',
-  },
-  {
-    id: 14,
-    name: '988855',
-  },
-  {
-    id: 15,
-    name: '988856',
-  },
-  {
-    id: 16,
-    name: '222525',
-  },
-];
-const Domain = [
-  {
-    id: 0,
-    name: 'Access',
-  },
-  {
-    id: 1,
-    name: 'Transport',
-  },
-  {
-    id: 2,
-    name: 'Support Facilities',
-  },
-  {
-    id: 3,
-    name: 'Core',
-  },
-  {
-    id: 4,
-    name: 'International',
-  },
-];
-const users = [
-  { id: 1, name: 'David Taylor' },
-  { id: 2, name: 'Mark Cooper' },
-  { id: 3, name: 'Simon Moore' },
-  { id: 4, name: 'Eva Wilson' },
-  { id: 5, name: 'Zoe Jackson' },
-  { id: 6, name: 'Grace Russell' },
-  { id: 7, name: 'Jamie Anderson' },
-  { id: 8, name: 'Max Harris' },
-  { id: 9, name: 'Sophia Bailey' },
-  { id: 10, name: 'Olivia Thomas' },
-  { id: 11, name: 'James Brooks' },
-];
-const LogisticsProvider = [
-  {
-    id: 0,
-    name: 'FEDEX',
-  },
-  {
-    id: 1,
-    name: 'DHL',
-  },
-];
-
+/** Tracks which cells in the data grid have been edited */
 interface EditedCells {
   [key: string]: {
     [field: string]: boolean;
   };
 }
 
+/** Parameters for grid cell operations */
 interface Params {
   id: string | number;
   field: string;
 }
 
+/** Filter state structure for asset filtering */
 type AppliedFilters = {
   location: string[];
   serialized: string[];
@@ -556,21 +164,83 @@ type AppliedFilters = {
   creationSource: string[];
 };
 
+// ==========================================
+// UTILITY FUNCTIONS
+// ==========================================
+
+/** Normalizes category names by removing spaces and converting to lowercase */
 const normalizeCategoryName: any = (categoryName: string) => {
   return categoryName
     .replace(/\s+/g, '') // Remove spaces
-    .replace(/^./, (str) => str.toLowerCase()); // Make the first character lowercase
+    .replace(/^./, str => str.toLowerCase()); // Make the first character lowercase
 };
 
+// ==========================================
+// MAIN COMPONENT
+// ==========================================
+
+/**
+ * ============================================
+ * ASSET MANAGEMENT PAGE
+ * ============================================
+ *
+ * This page provides comprehensive asset management functionality including
+ * grid display, creation, deletion, and filtering.
+ *
+ * KEY FEATURES:
+ * -------------
+ * 1. Server-Side Data Grid
+ *    - Pagination (100 items per page)
+ *    - Sorting (click column headers)
+ *    - Filtering (via filter panel)
+ *    - Search (triggered on Enter key press)
+ *
+ * 2. Asset Creation
+ *    - Single asset creation via drawer form
+ *    - Bulk asset creation via Excel upload
+ *    - Form validation and error handling
+ *
+ * 3. Asset Deletion
+ *    - Single asset delete (via row menu)
+ *    - Bulk delete (select multiple rows)
+ *    - Confirmation dialogs
+ *
+ * 4. Asset Movement
+ *    - Create movement requests
+ *    - Track logistics and assignments
+ *
+ * API INTEGRATION:
+ * ----------------
+ * - POST /api/v1/assets/grid - Fetch paginated assets
+ * - POST /api/v1/assets - Create new asset
+ * - DELETE /api/v1/assets/:id - Delete single asset
+ * - POST /api/v1/assets/bulk-delete - Delete multiple assets
+ *
+ * STATE MANAGEMENT:
+ * -----------------
+ * - Uses local React state for UI and form data
+ * - AbortController for request cancellation
+ * - Debounced filters (500ms delay) to reduce API calls
+ * - Search triggered only on Enter key (not real-time)
+ *
+ * PERFORMANCE OPTIMIZATIONS:
+ * --------------------------
+ * - Server-side pagination (only fetch current page)
+ * - Debounced filter changes
+ * - Request cancellation on unmount/new requests
+ * - Memoized filter count calculation
+ */
 const Page = () => {
+  // ========== Hooks ==========
   const isMounted = useMounted();
   const { setComponent } = useUI<UiContextType>();
   const router = useRouter();
   const { showSnackbar } = useUI();
   const theme = useTheme();
   const AssetAssignDialog = useDialog();
-  // const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef1>(null);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+
+  // ========== Responsive Breakpoints ==========
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -578,33 +248,34 @@ const Page = () => {
   const macSizeDown = useMediaQuery(theme.breakpoints.down(1601));
   const mobileSize = useMediaQuery(theme.breakpoints.down(431));
   const chartResponsive = useMediaQuery(theme.breakpoints.down(1740));
+
+  // ========== Feature Flags & Configuration ==========
   const isFeatureEnabled: boolean = localStorage.getItem('openDrawer') === 'true';
   const loading = useLoadingDelay(1000);
+  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
+  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
+  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase();
+
+  // ========== Dialog & Menu States ==========
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
-  const [isDialogOpen, setDialogOpen] = useState(false);
   const [isDeleteAsset, setDeleteAsset] = useState(false);
+  const [selectedAssetIdForDelete, setSelectedAssetIdForDelete] = useState<string | null>(null);
   const [isOpen, setOpen] = useState<boolean>(false);
-  const [isBulkSuccessDialogOpen, setBulkSuccessDialogOpen] = useState(false);
   const [isBulkDiscardDialogOpen, setBulkDiscardDialogOpen] = useState(false);
-  const [isUnarchiveOpen, setUnarchiveOpen] = useState(false);
-  const [isUnarchiveSingleOpen, setUnarchiveSingleOpen] = useState(false);
-  const [isArchiveSingleOpen, setArchiveSingleOpen] = useState(false);
-  const [isMenuButtonText, setMenuButtonText] = useState<string>('All');
   const openProjectBtn = Boolean(anchorProjectBtn);
   const [bulkFormReset, setBulkFormReset] = useState<boolean>(false);
-  const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
-  const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM'; // Default to 'HH:MM XM' if null
 
-  const storedGridDensity = (localStorage.getItem('gridDensity') || 'standard').toLowerCase(); // Default to 'standard' if null
+  // ========== Grid Configuration States ==========
   const [density, setDensity] = useState<GridDensity>(storedGridDensity as GridDensity);
-
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(true);
-
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
-  const showPagination = rows.length >= 100; // Determine if pagination should be shown
+  const showPagination = true; // Always show pagination in server-side mode
 
+  // ========== Advanced Filter States ==========
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
+
+  // Current filter selections
   const [location, setLocation] = useState<filterHeaderType[]>([]);
   const [serialized, setSerialized] = useState<filterHeaderType[]>([]);
   const [status, setStatus] = useState<filterHeaderType[]>([]);
@@ -614,35 +285,38 @@ const Page = () => {
   const [inTransit, setInTransit] = useState<filterHeaderType[]>([]);
   const [creationSource, setCreationSource] = useState<filterHeaderType[]>([]);
 
-  const [isProceed, setIsProceed] = useState<boolean>(false);
-
+  // Selected dropdown values for multi-select filters
   const [selectedDropdownValue, setSelectedDropdownValue] = useState<{
-    [key: string]: filterHeaderType[]; // Assuming filterHeaderType is your type for selected values
+    [key: string]: filterHeaderType[];
   }>({
-    Location: [], // Initially empty
+    Location: [],
   });
 
+  // Initial filter values (for reset functionality)
   const [initialLocation, setInitialLocation] = useState<filterHeaderType[]>([]);
   const [initialSerialized, setInitialSerialized] = useState<filterHeaderType[]>([]);
   const [initialStatus, setInitialStatus] = useState<filterHeaderType[]>([]);
-  const [initialVerificationStatus, setInitialVerificationStatus] = useState<filterHeaderType[]>(
-    []
-  );
+  const [initialVerificationStatus, setInitialVerificationStatus] = useState<filterHeaderType[]>([]);
   const [initialCategory, setInitialCategory] = useState<filterHeaderType[]>([]);
   const [initialManufacturer, setInitialManufacturer] = useState<filterHeaderType[]>([]);
   const [initialInTransit, setInitialInTransit] = useState<filterHeaderType[]>([]);
   const [initialCreationSource, setInitialCreationSource] = useState<filterHeaderType[]>([]);
-  const [isMaxLength, setMaxLength] = useState<number>(500);
 
-  const [drawerOpen, setDraweropen] = useState<boolean>(false);
+  // ========== Dialog States ==========
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
+  const [isAssetCreationDrawerOpen, setAssetCreationDrawerOpen] = useState<boolean>(false);
+  const [selectedAssetIdForEdit, setSelectedAssetIdForEdit] = useState<string | null>(null);
+
+  // ========== Light Gallery States ==========
+  const lightGallery = useRef<any>(null);
+  const [selectedAssetIdForGallery, setSelectedAssetIdForGallery] = useState<string | null>(null);
+  const onInitLightGallery = useCallback((detail: any) => {
+    if (detail) {
+      lightGallery.current = detail.instance;
+    }
+  }, []);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
-
-  const [isDeactivateDialogOpen, setDeactivateDialogOpen] = React.useState(false);
-
-  const [isShow, setShow] = useState(true);
-  const [isDocktToLeft, setIsDocktToLeft] = useState(false);
-  const [buttonLoading, setButtonLoading] = React.useState(false);
+  const [isProceed, setIsProceed] = useState<boolean>(false); // For move request flow
 
   const [selectedProject, setSelectedProject] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
@@ -654,37 +328,45 @@ const Page = () => {
   const [manufacturerValue, setManufacturerValue] = useState(''); // Default manufacturer
   const [description, setDescription] = useState('');
   const [assetLabel, setAssetLabel] = useState(null);
-  const [manufacturerList, setManufacturerList] = useState(Manufacturer);
+  const [manufacturerList, setManufacturerList] = useState<any[]>([]);
   const [newManufacturerName, setNewManufacturerName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState(''); // State for phone number
 
-  const [isMoveRequestSuccessDialogOpen, setMoveRequestSuccessDialogOpen] =
-    useState<boolean>(false);
+  const [isMoveRequestSuccessDialogOpen, setMoveRequestSuccessDialogOpen] = useState<boolean>(false);
   const [isMoveRequestCancelDialogOpen, setMoveRequestCancelDialogOpen] = useState<boolean>(false);
 
   const [selectedMoveRequestForm, setSelectedMoveRequestForm] = useState<string[]>([]);
   const [assigneeCount, setAssigneeCount] = useState<any | null>([]);
   const [reasonForMovement, setReasonForMovement] = useState('');
-  const [logisticsProviderList, setLogisticsProviderList] = useState(LogisticsProvider);
+  const [logisticsProviderList, setLogisticsProviderList] = useState<any[]>([]);
   const [newLogisticsProviderName, setNewLogisticsProviderName] = useState('');
   const [logisticsProviderValue, setLogisticsProviderValue] = useState(''); // Default manufacturer
   const [phoneNumberLogisticsProvider, setPhoneNumberLogisticsProvider] = useState(''); // State for phone number
   const [selectedDate, setSelectedDate] = useState<any>(null);
 
-  const isManufacturerEnabled = partSelected && partNameSelected;
-  const isAutoGenerated = serializedValue === 'Auto-generate';
-  const isNo = serializedValue === 'No';
+  // Additional dropdown lists populated from API
+  const [partList, setPartList] = useState<any[]>([]);
+  const [partNameList, setPartNameList] = useState<any[]>([]);
+  const [serializedList, setSerializedList] = useState<any[]>([]);
+  // const [domainList, setDomainList] = useState<any[]>([]);
+  // const [assetLabelList, setAssetLabelList] = useState<any[]>([]);
+  const [categoryList, setCategoryList] = useState<any[]>([]);
+  const [usersList, setUsersList] = useState<any[]>([]);
+  const [locationList, setLocationList] = useState<any[]>([]);
+
+  // const isManufacturerEnabled = partSelected && partNameSelected;
+  // const isAutoGenerated = serializedValue === 'Auto-generate';
+  // const isNo = serializedValue === 'No';
   const maxLength = 500;
   const isAddButtonDisabled = !newManufacturerName.trim() || !phoneNumber.trim();
-  const isLogisticsProviderAddButtonDisabled =
-    !newLogisticsProviderName.trim() || !phoneNumberLogisticsProvider.trim();
+  const isLogisticsProviderAddButtonDisabled = !newLogisticsProviderName.trim() || !phoneNumberLogisticsProvider.trim();
   const [touchedFields, setTouchedFields] = useState({
     name: false,
     phoneNumber: false,
   }); // Track if fields are touched
-  const partNamefileInputRef = useRef<HTMLInputElement | null>(null);
-  const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
-  const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
+  // const partNamefileInputRef = useRef<HTMLInputElement | null>(null);
+  // const partNumberfileInputRef = useRef<HTMLInputElement | null>(null);
+  // const serialNumberfileInputRef = useRef<HTMLInputElement | null>(null);
   // const [filterCategories, setFilterCategories] = useState<FilterCategoryMapping[]>([]);
   const [appliedFilters, setAppliedFilters] = useState({
     location: [],
@@ -696,6 +378,83 @@ const Page = () => {
     inTransit: [],
     creationSource: [],
   });
+
+  // API-related state variables
+  const [assetsData, setAssetsData] = useState<AssetGridItem[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [isLoadingAssets, setIsLoadingAssets] = useState<boolean>(true);
+  const [gridFilterOptions, setGridFilterOptions] = useState<GetGridFilterOptionsResponse | null>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(100);
+  const [sortModel, setSortModel] = useState<AssetSortModel[]>([{ field: 'createdAt', sort: 'desc' }]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+
+   const dynamicEl = assetsData
+      .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
+      .map((item: any) => ({
+        src: `${env.api().baseUrl}${item.thumbnailUrl}`,
+        thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
+        subHtml: `<div><h4>${item.partName || 'Asset'}</h4><p>${item.partNumber || ''}</p></div>`,
+        id: item.id,
+      }));
+
+  // Setup custom download handler for LightGallery
+  useEffect(() => {
+    if (lightGallery.current && lightGallery.current.outer) {
+      // Get the actual DOM element (outer might be a jQuery object)
+      const outerElement = lightGallery.current.outer.get ? lightGallery.current.outer.get(0) : lightGallery.current.outer;
+      const downloadButton = outerElement?.querySelector('.lg-download');
+
+      if (downloadButton) {
+        const handleDownloadClick = (e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          // Find the asset using selectedAssetIdForGallery or fall back to current index logic
+          let asset;
+          if (selectedAssetIdForGallery) {
+            asset = assetsData.find((asset: any) => asset.id === selectedAssetIdForGallery);
+          } else {
+            const currentIndex = lightGallery.current.index;
+            const filteredAssets = assetsData.filter((asset: any) => asset.thumbnailUrl);
+            asset = filteredAssets[currentIndex];
+          }
+
+          if (!asset) {
+            console.error('Asset not found');
+            return;
+          }
+
+          const filename = asset.firstImageFileName || asset.firstImageObjectName || asset.partName || 'asset-image';
+          const finalFilename = filename.includes('.') ? filename : `${filename}.jpg`;
+          const url = `${env.api().baseUrl}${asset.thumbnailUrl}`;
+
+          // Create a temporary anchor element to trigger download
+          fetch(url)
+            .then(response => response.blob())
+            .then(blob => {
+              const blobUrl = window.URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = blobUrl;
+              link.download = finalFilename;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              window.URL.revokeObjectURL(blobUrl);
+            })
+            .catch(err => console.error('Download failed:', err));
+        };
+
+        downloadButton.addEventListener('click', handleDownloadClick);
+
+        return () => {
+          downloadButton.removeEventListener('click', handleDownloadClick);
+        };
+      }
+    }
+  }, [assetsData, selectedAssetIdForGallery]);
 
   const getDrawerOpenWidth = (
     macSize: boolean,
@@ -713,11 +472,7 @@ const Page = () => {
     }
   };
 
-  const getDrawerCloseWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerCloseWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 210;
     } else if (laptopSize && !laptopSmallSize) {
@@ -734,7 +489,7 @@ const Page = () => {
 
   // This function updates the specific date filter in the state
   const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue((prevValues) => ({
+    setSelectedDropdownValue(prevValues => ({
       ...prevValues,
       [categoryName]: newValue, // Update the selectedValue for the specific category
     }));
@@ -801,18 +556,169 @@ const Page = () => {
     },
   };
 
+  // ==========================================
+  // API FUNCTIONS
+  // ==========================================
+
+  /**
+   * Fetches grid filter options from the API
+   * This includes column configurations and available filter operators
+   */
+  const fetchGridFilterOptions = async () => {
+    try {
+      const response = await assetsMainApi.getGridFilterOptions();
+      console.log('Grid filter options response:', response);
+      setGridFilterOptions(response);
+
+      // Helper function to populate dropdown list from column
+      const populateDropdownFromColumn = (fieldNames: string[], setter: (data: any[]) => void) => {
+        for (const fieldName of fieldNames) {
+          const column = response.columns?.find(col => col.field === fieldName || col.filterField === fieldName);
+          if (column?.filterOptions && column.filterOptions.length > 0) {
+            const options = column.filterOptions.map((opt, index) => ({
+              id: index,
+              name: opt.label,
+              value: opt.value,
+            }));
+            setter(options);
+            break; // Found it, no need to check other field names
+          }
+        }
+      };
+
+      // Populate dropdown lists from filter options
+      if (response.columns) {
+        populateDropdownFromColumn(['manufacturer', 'manufacturerName'], setManufacturerList);
+        populateDropdownFromColumn(['category', 'assetTypeName'], setCategoryList);
+        populateDropdownFromColumn(['partNumber', 'part'], setPartList);
+        populateDropdownFromColumn(['partName'], setPartNameList);
+        populateDropdownFromColumn(['serialized', 'serializedTypeName'], setSerializedList);
+        // Note: users and logistics providers might come from different endpoints
+        // For now, initialize with empty arrays - they can be populated from other APIs if needed
+      }
+    } catch (error) {
+      console.error('Error fetching filter options:', error);
+      showSnackbar('error', 'Failed to load filter options');
+    }
+  };
+
+  // Helper function to get filter options for a column (similar to tickets page)
+  const getFilterOptions = (fieldName: string) => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+    );
+    return filterData?.filterOptions;
+  };
+
+  // Helper function to get API field name from column field
+  const getApiFieldName = (columnField: string): string => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+    );
+    return filterData?.filterField || columnField;
+  };
+
+  // Helper function to get API value from filter options
+  const getApiValue = (columnField: string, itemValue: any): any => {
+    const filterData = gridFilterOptions?.columns?.find(
+      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+    );
+
+    // Find the matching filter option value
+    const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
+
+    return matchingOption?.value || itemValue || '';
+  };
+
+  // Convert MUI Grid filter to API filter format
+  const convertGridFilterToApiFilter = (gridFilter: GridFilterModel): AssetFilterModel => {
+    return {
+      items: gridFilter.items.map(item => ({
+        field: getApiFieldName(item.field),
+        operator: item.operator || 'contains',
+        value: getApiValue(item.field, item.value),
+      })),
+      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
+    };
+  };
+
+  /**
+   * Fetches assets data from the API with server-side pagination, sorting, and filtering
+   *
+   * Features:
+   * - Cancels pending requests using AbortController
+   * - Supports server-side pagination (page/pageSize)
+   * - Supports sorting (sortModel)
+   * - Supports filtering (filterModel with And/Or operators)
+   * - Supports search (searchQuery)
+   * - Maps API response to grid format
+   *
+   * @param request - Contains page, pageSize, sortModel, filterModel, searchQuery
+   */
+  const fetchAssetsData = async (request: any) => {
+    // Cancel any pending request to avoid race conditions
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Create new abort controller for this request
+    const currentController = new AbortController();
+    abortControllerRef.current = currentController;
+
+    try {
+      setIsLoadingAssets(true);
+
+      // Add global search to request if present
+      const requestWithSearch = {
+        ...request,
+        globalSearch: searchQuery || undefined,
+      };
+
+      const response = await assetsMainApi.getAssetsGrid(requestWithSearch);
+
+      // Only update state if this request wasn't cancelled
+      if (!currentController.signal.aborted) {
+        // Map API response fields to match local interface
+        const mappedData = (response.data || []).map(item => ({
+          ...item,
+          location: item.locationCode,
+          serialized: item.serializedTypeName,
+          status: item.currentStatusName,
+          category: item.assetTypeName,
+          manufacturer: item.manufacturerName,
+          serialNo: item.serialNumber,
+          // Map inTransit based on your business logic - you may need to adjust this
+          inTransit: 'No', // Default value - update based on actual API field if available
+          creationSource: '', // Update based on actual API field if available
+        }));
+
+        setAssetsData(mappedData);
+        setTotalCount(response.totalCount || 0);
+        setIsLoadingAssets(false);
+      }
+    } catch (error: any) {
+      if (!currentController.signal.aborted) {
+        console.error('Error fetching assets data:', error);
+        showSnackbar('error', 'Failed to load assets');
+        setIsLoadingAssets(false);
+      }
+    }
+  };
+
   // Memoize customFilteredRows to avoid unnecessary recalculations
+  // Use only API data - no fallback to static rows to prevent showing dummy data
   const customFilteredRows = useMemo(() => {
-    return rows.filter((row) => {
+    const dataSource = assetsData;
+
+    return dataSource.filter(row => {
       let matches = true;
 
       if (appliedFilters?.serialized?.length > 0) {
-        matches =
-          matches && appliedFilters.serialized.some((type) => row.serialized.includes(type));
+        matches = matches && appliedFilters.serialized.some(type => row.serialized?.includes(type));
       }
 
       if (appliedFilters?.status?.length > 0) {
-        matches = matches && appliedFilters.status.some((status) => row.status === status);
+        matches = matches && appliedFilters.status.some(status => row.status === status);
       }
 
       // if (appliedFilters?.verificationStatus?.length > 0) {
@@ -821,19 +727,17 @@ const Page = () => {
       // }
 
       if (appliedFilters?.category?.length > 0) {
-        matches = matches && appliedFilters.category.some((category) => row.category === category);
+        matches = matches && appliedFilters.category.some(category => row.category === category);
       }
 
       if (appliedFilters?.manufacturer?.length > 0) {
-        matches =
-          matches &&
-          appliedFilters.manufacturer.some((manufacturer) => row.manufacturer === manufacturer);
+        matches = matches && appliedFilters.manufacturer.some(manufacturer => row.manufacturer === manufacturer);
       }
 
       if (appliedFilters?.inTransit?.length > 0) {
         matches =
           matches &&
-          appliedFilters.inTransit.some((inTransit) => {
+          appliedFilters.inTransit.some(inTransit => {
             if (inTransit === 'No') {
               return row.inTransit === 'No'; // Match 'No' when 'No' is selected
             } else if (inTransit === 'Yes') {
@@ -844,17 +748,16 @@ const Page = () => {
       }
 
       if (appliedFilters?.creationSource?.length > 0) {
-        matches =
-          matches && appliedFilters.creationSource.some((source) => row.creationSource === source);
+        matches = matches && appliedFilters.creationSource.some(source => row.creationSource === source);
       }
 
       if (appliedFilters?.location?.length > 0) {
-        matches = matches && appliedFilters.location.some((location) => row.location === location);
+        matches = matches && appliedFilters.location.some(location => row.location === location);
       }
 
       return matches;
     });
-  }, [appliedFilters]); // Memoize to avoid recomputation unless rows or appliedFilters change
+  }, [appliedFilters, assetsData]); // Memoize to avoid recomputation unless assetsData or appliedFilters change
 
   const resetFilters = () => {
     console.log('reset filters');
@@ -892,7 +795,7 @@ const Page = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -904,51 +807,63 @@ const Page = () => {
     return count;
   }, [appliedFilters]);
 
+  // ==========================================
+  // EVENT HANDLERS
+  // ==========================================
+
+  /** Handler for filter panel dock state change */
   const handleDockChange = (isDockedToLeft: boolean) => {
-    setIsDocktToLeft(isDockedToLeft);
-    console.log('Dock to left state:', isDockedToLeft); // Or perform other actions
-  };
-  const handleDrawerClose = () => {
-    setDraweropen(false);
+    console.log('Dock to left state:', isDockedToLeft);
   };
 
+  /** Closes success dialog after asset creation */
   const handleSuccessDialogClose = () => {
-    setBulkSuccessDialogOpen(false);
     setSuccessDialogOpen(false);
   };
 
+  /** Closes cancel/discard confirmation dialogs */
   const handleCancelDialogClose = () => {
     setBulkDiscardDialogOpen(false);
     setCancelDialogOpen(false);
   };
 
+  /** Closes move request success dialog */
   const handleMoveRequestSuccessDialogClose = () => {
     setMoveRequestSuccessDialogOpen(false);
   };
+
+  /** Closes move request cancel dialog */
   const handleMoveRequestCancelDialogClose = () => {
     setMoveRequestCancelDialogOpen(false);
   };
 
+  /** Closes the advanced filters panel and resets tab value */
   const handleCloseAdvanceFilters = () => {
     setOpenAdvanceFilters(false);
-    console.log('advancedFiltersPanelRef ', advancedFiltersPanelRef.current);
-
     if (advancedFiltersPanelRef.current) {
-      // Call resetTabValue from AdvancedFiltersPanel
       advancedFiltersPanelRef.current.resetTabValue();
     }
   };
 
-  let preventPanelOpen = false; // Declare flag outside to track the state across clicks
-
+  /** Opens the advanced filters panel */
   const onCustomFilterButtonClick = () => {
-    console.log('Custom button clicked');
-    // setOnFilterClick(true);
-    setOpenAdvanceFilters(true); // Open the advanced filters panel
+    setOpenAdvanceFilters(true);
   };
 
-  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
+  /**
+   * Handles row action button click (three-dot menu)
+   * - Sets the anchor element for the menu
+   * - Stores the asset ID for delete operations
+   * - Stores the asset ID for edit operations
+   * - Adds hover class to the row for visual feedback
+   */
+  const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number | string, assetId?: string) => {
+    debugger;
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedAssetIdForDelete(String(rowId));
+    if (assetId) {
+      setSelectedAssetIdForEdit(rowId as string);
+    }
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -957,37 +872,69 @@ const Page = () => {
     }, 0);
   };
 
-  const ButtonText = () => {
-    if (isMenuButtonText === 'All') {
-      setMenuButtonText('Completed');
-    }
-    if (isMenuButtonText === 'Completed') {
-      setMenuButtonText('All');
-    }
-  };
-
-  // const handleDialogClose = () => {
-  //   setDialogOpen(false);
-  //   setUnarchiveOpen(false);
-  //   setUnarchiveSingleOpen(false);
-  //   setArchiveSingleOpen(false);
-  // };
-
+  /** Closes the row action menu and removes hover state */
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
 
+  /** Opens a dialog */
   const handleOpen = () => {
     setOpen(true);
   };
 
+  /** Closes a dialog */
   const handleDialogClose = () => {
     setOpen(false);
-    // setDeleteAsset(false);
+  };
+
+  /**
+   * Handles asset deletion - supports both single and bulk delete
+   *
+   * Process:
+   * 1. Check if multiple rows are selected (bulk delete) or single asset
+   * 2. Call appropriate API endpoint
+   * 3. Show success message
+   * 4. Close dialog and clear selection
+   * 5. Refresh the grid with current filters/sort/page
+   */
+  const handleDeleteAssets = async () => {
+    try {
+      // Check if it's a bulk delete (multiple selections) or single delete
+      if (mainGridSelectedRows.length > 0) {
+        // Bulk delete
+        const assetIds = mainGridSelectedRows.map(id => String(id));
+        await assetsMainApi.bulkDeleteAssets({ assetIds });
+        showSnackbar('success', `${assetIds.length} asset(s) deleted successfully.`);
+
+        // Clear selection
+        setMainGridSelectedRows([]);
+      } else if (selectedAssetIdForDelete) {
+        // Single delete
+        await assetsMainApi.deleteAsset(selectedAssetIdForDelete);
+        showSnackbar('success', 'Asset deleted successfully.');
+      }
+
+      // Close dialog and refresh data
+      setDeleteAsset(false);
+      setSelectedAssetIdForDelete(null);
+
+      // Refresh the grid data
+      await fetchAssetsData({
+        page: currentPage,
+        pageSize: pageSize,
+        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        filterModel: convertGridFilterToApiFilter(filterModel),
+      });
+    } catch (error) {
+      console.error('Error deleting asset(s):', error);
+      showSnackbar('error', 'Failed to delete asset(s). Please try again.');
+      setDeleteAsset(false);
+      setSelectedAssetIdForDelete(null);
+    }
   };
 
   // const moveRequestCreateDrawerClose = () => {
@@ -1003,21 +950,15 @@ const Page = () => {
       headerName: '',
       width: 50,
       sortable: false,
+      hideable: false,
+      filterable: false,
+      editable: false,
       disableColumnMenu: true,
-      renderCell: (params) =>
+      disableExport: true, // Exclude from export
+      renderCell: params =>
         params.row.inTransit !== 'No' ? (
-          <Tooltip
-            title={'In Transit'}
-            placement="bottom"
-            arrow
-          >
-            <Box
-              display="flex"
-              alignItems="center"
-              gap={1}
-              mt={3}
-              sx={{ cursor: 'pointer' }}
-            >
+          <Tooltip title={'In Transit'} placement='bottom' arrow>
+            <Box display='flex' alignItems='center' gap={1} mt={3} sx={{ cursor: 'pointer' }}>
               <Box
                 sx={{
                   width: 8,
@@ -1039,7 +980,7 @@ const Page = () => {
         ) : null,
     },
     {
-      field: 'img',
+      field: 'Asset Image',
       headerName: '',
       maxWidth: 60,
       flex: 0.1,
@@ -1052,40 +993,58 @@ const Page = () => {
       align: 'center',
       cellClassName: 'option-cell',
       display: 'flex',
+      disableExport: true, // Exclude from export
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={60}
-              height={30}
-            />
+            <Skeleton animation='wave' variant='rounded' width={60} height={30} />
           ) : (
             <Box
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
+              display='flex'
+              alignItems='center'
+              justifyContent='center'
               /* sx={{
                 padding: '10px',
               }} */
             >
               <Stack
                 sx={{
-                  backgroundColor: (theme) =>
-                    theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                  backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                   padding: '5px',
                   borderRadius: '5px',
                   width: '45px',
                   height: '30px',
                   justifyContent: 'center',
                   justifyItems: 'center',
+                  cursor: params.row.thumbnailUrl ? 'pointer' : 'default',
+                  '&:hover': params.row.thumbnailUrl
+                    ? {
+                        opacity: 0.8,
+                      }
+                    : {},
+                }}
+                onClick={() => {
+                  if (params.row.thumbnailUrl) {
+                    // Set the selected asset ID to filter the gallery to show only this asset
+                    setSelectedAssetIdForGallery(params.row.id);
+                    // Open gallery at index 0 since we're only showing one image
+                    if (lightGallery.current) {
+                      // Small delay to ensure state is updated before opening gallery
+                      setTimeout(() => {
+                        lightGallery.current.openGallery(0);
+                      }, 0);
+                    }
+                  }
                 }}
               >
                 <img
-                  src={params.row.img}
-                  style={{ minHeight: '26px' }}
-                  alt="Centered Image"
+                  src={params.row.thumbnailUrl ? `${env.api().baseUrl}${params.row.thumbnailUrl}` : '/assets/assetManagement/mediaFolder/broken-image.png'}
+                  style={{ minHeight: '26px', maxWidth: '100%', objectFit: 'contain' }}
+                  alt='Asset Image'
+                  onError={e => {
+                    const target = e.target as HTMLImageElement;
+                    target.src = '/assets/assetManagement/mediaFolder/broken-image.png';
+                  }}
                 />
               </Stack>
             </Box>
@@ -1097,21 +1056,15 @@ const Page = () => {
       field: 'partName',
       headerName: 'Part Name',
       hideable: false,
+      width: 200,
       minWidth: 100,
       flex: 0.2,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Part Name
             </Typography>
           )}
@@ -1120,11 +1073,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Box
               sx={{
@@ -1145,23 +1094,26 @@ const Page = () => {
             >
               <Link
                 component={RouterLink}
-                href={paths.dashboard.assets.assetManagement.summary.index}
-                onClick={() => {
-                  // setLocalStorageValues(params);
+                href={
+                  params.row.assetId && params.row.partName
+                    ? `/dashboard/assets/asset-listing/${params.row.id}/${encodeURIComponent(btoa(params.row.partName))}/asset-details/summary`
+                    : paths.dashboard.assets.assetManagement.summary.index
+                }
+                onClick={e => {
+                  // Prevent navigation if assetId or partName is missing
+                  if (!params.row.id || !params.row.partName) {
+                    e.preventDefault();
+                  }
                 }}
               >
                 {params.value}
               </Link>
-              <Tooltip
-                title={params.row.description}
-                placement="right"
-              >
+              <Tooltip title={params.row.description} placement='right'>
                 <SvgIcon
-                  className="descriptionIcon"
+                  className='descriptionIcon'
                   sx={{
                     fontSize: 14,
-                    color: (theme) =>
-                      theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900',
+                    color: theme => (theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900'),
                     ml: '4px',
                   }}
                 >
@@ -1177,333 +1129,219 @@ const Page = () => {
       field: 'partNumber',
       headerName: 'PART No.',
       hideable: false,
+      width: 150,
       minWidth: 100,
       flex: 0.2,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Part No.
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'location',
       headerName: 'Location',
+      width: 180,
       minWidth: 100,
       flex: 0.2,
+      hideable: false,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Location
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'serialNo',
       headerName: 'Serial No.',
+      width: 150,
       minWidth: 100,
       hideable: false,
       flex: 0.2,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Serial No.
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'category',
       headerName: 'Category',
+      width: 150,
       minWidth: 100,
       flex: 0.2,
+      hideable: false,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Category
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'manufacturer',
       headerName: 'Manufacturer',
+      width: 180,
       minWidth: 100,
       flex: 0.2,
+      hideable: true,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Manufacturer
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'domain',
-      headerName: 'Domain',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Domain
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'serialized',
       headerName: 'Serialized',
+      width: 120,
       minWidth: 100,
       flex: 0.2,
+      hideable: true,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Serialized
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'assetId',
       headerName: 'Asset ID',
+      width: 150,
       minWidth: 100,
       flex: 0.2,
+      hideable: true,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Asset ID
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'quantity',
       headerName: 'Quantity',
+      width: 120,
       minWidth: 100,
       flex: 0.2,
+      hideable: true,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Quantity
             </Typography>
           )}
         </>
       ),
       renderCell: (params: any) => (
+        <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value !== null && params.value !== undefined ? params.value : '-'}</>
+      ),
+    },
+    {
+      field: 'serialNumber',
+      headerName: 'Serial Number',
+      width: 150,
+      minWidth: 100,
+      flex: 0.2,
+      hideable: true,
+      renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            params.value
+            <Typography variant='subtitle2' fontWeight={600}>
+              Serial Number
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value || '-'}</>,
+    },
+    {
+      field: 'description',
+      headerName: 'Description',
+      width: 200,
+      minWidth: 150,
+      flex: 0.3,
+      hideable: true,
+      renderHeader: () => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={80} />
+          ) : (
+            <Typography variant='subtitle2' fontWeight={600}>
+              Description
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={120} />
+          ) : (
+            <Tooltip title={params.value || '-'} placement='top' arrow>
+              <Box
+                sx={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  width: '100%',
+                }}
+              >
+                {params.value || '-'}
+              </Box>
+            </Tooltip>
           )}
         </>
       ),
@@ -1511,339 +1349,22 @@ const Page = () => {
     {
       field: 'status',
       headerName: 'Status',
+      width: 150,
       minWidth: 100,
       flex: 0.2,
+      hideable: true,
       renderHeader: () => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
+            <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
+            <Typography variant='subtitle2' fontWeight={600}>
               Status
             </Typography>
           )}
         </>
       ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'verificationStatus',
-      headerName: 'Verification Status',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Verification Status
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'faultyDate',
-      headerName: 'Faulty Date',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Faulty Date
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              formatCustomCompleteDate(params.value, storedDateFormat)
-            )}
-          </Box>
-        </>
-      ),
-    },
-    {
-      field: 'repairedDate',
-      headerName: 'Repaired Date',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Repaired Date
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          <Box>
-            {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={120}
-              />
-            ) : (
-              formatCustomCompleteDate(params.value, storedDateFormat)
-            )}
-          </Box>
-        </>
-      ),
-    },
-    {
-      field: 'lastLocation',
-      headerName: 'Last Location',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Last Location
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'lastLocationManager',
-      headerName: 'Last Location Manager',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Last Location Manager
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'inTransit',
-      headerName: 'In-Transit',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              In-Transit
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'labels',
-      headerName: 'Label(s)',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Labels
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
-    },
-    {
-      field: 'creationSource',
-      headerName: 'Creation Source',
-      minWidth: 100,
-      flex: 0.2,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            <Typography
-              variant="subtitle2"
-              fontWeight={600}
-            >
-              Creation Source
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={80}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',
@@ -1859,28 +1380,21 @@ const Page = () => {
       cellClassName: 'option-cell',
       flex: 1,
       display: 'flex',
+      disableExport: true, // Exclude from export
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              height={30}
-              width={30}
-            />
+            <Skeleton animation='wave' variant='rounded' height={30} width={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
               disabled={mainGridSelectedRows.length > 1}
-              onClick={(e) => {
-                handleProjectBtn(e, params.row.id);
+              onClick={e => {
+                handleProjectBtn(e, params.row.id, params.row.assetId);
               }}
             >
-              <FontAwesomeIcon
-                icon={faEllipsisStrokeVertical}
-                fontSize="18px"
-              />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -1890,7 +1404,7 @@ const Page = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
 
       if (category) {
@@ -1917,108 +1431,23 @@ const Page = () => {
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const [mainGridSelectedRows, setMainGridSelectedRows] = React.useState<GridRowSelectionModel>([]);
 
-  const [isActivateDialogOpen, setActivateDialogOpen] = React.useState(false);
-  const [isInventoryDialogOpen, setInventoryDialogOpen] = React.useState(false);
-  const [isDeployedDialogOpen, setDeployedDialogOpen] = React.useState(false);
-  const [isReturnDialogOpen, setReturnDialogOpen] = React.useState(false);
-  const [isFaultDialogOpen, setFaultDialogOpen] = React.useState(false);
-  const [isDismantledDialogOpen, setDismantledDialogOpen] = React.useState(false);
-  const [isEditDialogOpen, setEditDialogOpen] = React.useState(false);
+  const [singleLocationSelected, setSingleLocationSelected] = useState(false);
+  const [locationInputValue, setLocationInputValue] = useState('');
 
-  const menuData = [
-    {
-      label: 'Activate',
-      onClick: () => {
-        console.log('Activate clicked');
-        setActivateDialogOpen(true);
-      },
-    },
-    {
-      label: 'De-activate',
-      onClick: () => {
-        console.log('De-activate clicked');
-        setDeactivateDialogOpen(true);
-      },
-    },
-    {
-      label: 'Status',
-      subMenu: [
-        {
-          label: 'Inventory',
-          onClick: () => {
-            console.log('Inventory clicked');
-            setInventoryDialogOpen(true);
-          },
-        },
-        {
-          label: 'Deployed',
-          onClick: () => {
-            console.log('Deployed clicked');
-            setDeployedDialogOpen(true);
-          },
-        },
-        {
-          label: 'Returns',
-          onClick: () => {
-            console.log('Returns clicked');
-            setReturnDialogOpen(true);
-          },
-        },
-        {
-          label: 'Faulty',
-          onClick: () => {
-            console.log('Faulty clicked');
-            setFaultDialogOpen(true);
-          },
-        },
-        {
-          label: 'Dismantled',
-          onClick: () => {
-            console.log('Dismantled clicked');
-            setDismantledDialogOpen(true);
-          },
-        },
-      ],
-    },
-    {
-      label: 'Edit',
-      onClick: () => {
-        console.log('Edit clicked');
-      },
-    },
-    {
-      label: 'Delete',
-      onClick: () => {
-        console.log('Delete clicked');
-        setDeleteAsset(true);
-      },
-    },
-  ];
-
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   const [createDrawer, setCreateDrawer] = React.useState(false);
 
-  const createDrawerOpen = () => {
-    setCreateDrawer(true);
+  // Function to trigger the asset creation drawer
+  const triggerCreateNewAsset = () => {
+    setAssetCreationDrawerOpen(true);
   };
 
-  const createDrawerCloseByMistake = () => {
-    setCancelDialogOpen(true);
+  // Handler to close the asset creation drawer
+  const handleAssetCreationDrawerClose = () => {
+    setAssetCreationDrawerOpen(false);
   };
 
-  const [selectedTicketType, setSelectedTicketType] = useState<string[]>([]);
-  const [selectedTicketForm, setSelectedTicketForm] = useState<string[]>([]);
-  const [selectedTravelFrom, setSelectedTravelFrom] = useState<string[]>([]);
-  const [isStartDate, setStartDate] = useState<any>(null);
-  const [isEndDate, setEndDate] = useState<any>(null);
-  const [selectedTravelTo, setSelectedTravelTo] = useState<string[]>([]);
-  const [selectedVehicle, setSelectedVehicle] = useState<string[]>([]);
-  const [selectedDriver, setSelectedDriver] = useState<string[]>([]);
-  const [singleLocationSelected, setSingleLocationSelected] = useState(false);
-  const [locationInputValue, setLocationInputValue] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [partNameFiles, setPartNameFiles] = useState<File[]>([]);
   const [partNumberFiles, setPartNumberFiles] = useState<File[]>([]);
@@ -2035,9 +1464,7 @@ const Page = () => {
             return generateAvatarInitials(item); // Recursively call generateAvatarInitials
           } else if (typeof item === 'string') {
             const nameParts = item.split(' ');
-            return nameParts
-              .map((part: any) => (part.trim() ? part[0].toUpperCase() : ''))
-              .join('');
+            return nameParts.map((part: any) => (part.trim() ? part[0].toUpperCase() : '')).join('');
           }
           return '';
         })
@@ -2051,71 +1478,12 @@ const Page = () => {
     }
   };
 
-  const handlePartNameFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    // Ensure files is an array
-    const files = Array.from(event.target.files || []);
-    // Create enhanced files with paths
-    const filesWithPaths: FileWithPath[] = files.map((file) => {
-      const enhancedFile = file as FileWithPath;
-      // Create a fake path using filename - you can modify this format
-      enhancedFile.path = `${file.name}`;
-      return enhancedFile;
-    });
-    setPartNameFiles((prevFiles) => [...prevFiles, ...filesWithPaths]);
-  }, []);
-
-  const handlePartNumberFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    // Ensure files is an array
-    const files = Array.from(event.target.files || []);
-
-    // Create enhanced files with paths
-    const filesWithPaths = files.map((file) => {
-      // Create a new object that combines File properties with our custom path
-      return Object.assign(file, {
-        path: file.name, // or whatever path format you want
-      }) as FileWithPath;
-    });
-
-    setPartNumberFiles((prevFiles) => [...prevFiles, ...filesWithPaths]);
-  }, []);
-
-  const handleSerialNumberFilesDrop = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    // Ensure files is an array
-    const files = Array.from(event.target.files || []);
-    // Create enhanced files with paths
-    const filesWithPaths: FileWithPath[] = files.map((file) => {
-      const enhancedFile = file as FileWithPath;
-      // Create a fake path using filename - you can modify this format
-      enhancedFile.path = `${file.name}`;
-      return enhancedFile;
-    });
-    setSerialNumberFiles((prevFiles) => [...prevFiles, ...filesWithPaths]);
-  }, []);
-
-  const handlePartNumberFileRemove = useCallback((file: FileWithPath): void => {
-    setPartNumberFiles((prevFiles) =>
-      prevFiles.filter((_file) => (_file as FileWithPath).path !== file.path)
-    );
-  }, []);
-
-  const handlePartNameFileRemove = useCallback((file: File): void => {
-    setPartNameFiles((prevFiles) =>
-      prevFiles.filter((_file) => (_file as FileWithPath).path !== file.path)
-    );
-  }, []);
-
-  const handleSerialNumberFileRemove = useCallback((file: File): void => {
-    setSerialNumberFiles((prevFiles) =>
-      prevFiles.filter((_file) => (_file as FileWithPath).path !== file.path)
-    );
-  }, []);
-
   const handleFilesDrop = useCallback((newFiles: File[]): void => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    setFiles(prevFiles => [...prevFiles, ...newFiles]);
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
-    setFiles((prevFiles) => prevFiles.filter((_file) => _file.path !== file.path));
+    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
@@ -2162,14 +1530,6 @@ const Page = () => {
     setFiles([]);
   };
 
-  const loadingButtonTimer = () => {
-    setButtonLoading(true);
-    setTimeout(() => {
-      setButtonLoading(false);
-      resetTheForm();
-    }, 2000);
-  };
-
   // Create Drawer Items End
 
   // Location Drawer Start
@@ -2181,28 +1541,112 @@ const Page = () => {
   const [clearSelectionWarning, setClearSelectionWarning] = React.useState<boolean>(false);
   const [showAllRows, setShowAllRows] = React.useState(true);
   const [locationRowsAssign, setLocationRowsAssign] = React.useState(locationRows);
-  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(
-    `Select all ${locationRows.length} rows`
-  );
+  const [allRowSelectionButtonText, setAllRowSelectionButtonText] = React.useState<string>(`Select all ${locationRows.length} rows`);
   const [editedCells, setEditedCells] = React.useState<EditedCells>({});
   const [clearAllRowSelection, setClearAllRowSelection] = React.useState(false);
   const [selectedLocations, setSelectedLocations] = useState(false);
   const [allRowSelectionModels, setAllRowSelectionModels] = React.useState<boolean>(false);
   const showPaginationLocationAssign = locationRowsAssign.length >= 100; // Determine if pagination should be shown
   const [filterModel, setFilterModel] = React.useState<GridFilterModel>({
-    items: [
-      // {
-      //   id: 1,
-      //   field: 'locationType',
-      //   operator: 'contains',
-      //   value: 'Greenfield',
-      // },
-    ],
+    items: [],
+  });
+  const [filterModelApi, setFilterModelApi] = React.useState<GridFilterModel>({
+    items: [],
   });
   const [paginationModel, setPaginationModel] = React.useState<GridPaginationModel>({
     page: 0,
     pageSize: 100,
   });
+
+  // ==========================================
+  // DEBOUNCED SEARCH & FILTER HANDLERS
+  // ==========================================
+
+  /**
+   * Custom hook for debouncing callbacks
+   * - Delays execution of callback by specified delay
+   * - Cancels previous pending callbacks when new one is triggered
+   * - Cleans up timeout on unmount
+   *
+   * @param callback - Function to debounce
+   * @param delay - Delay in milliseconds
+   * @returns Debounced callback function
+   */
+  const useDebouncedCallback = (callback: Function, delay: number) => {
+    const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+    const callbackRef = useRef(callback);
+
+    useEffect(() => {
+      callbackRef.current = callback;
+    }, [callback]);
+
+    const debouncedCallback = useCallback(
+      (...args: any[]) => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+        timeoutRef.current = setTimeout(() => {
+          callbackRef.current(...args);
+        }, delay);
+      },
+      [delay]
+    );
+
+    useEffect(() => {
+      return () => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+      };
+    }, []);
+
+    return debouncedCallback;
+  };
+
+  /**
+   * Debounced filter change handler
+   * - Waits 500ms before applying filter changes
+   * - Reduces API calls when user is actively changing filters
+   */
+  const debouncedFilterChange = useDebouncedCallback(async (newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel);
+  }, 500);
+
+  /**
+   * Filter change handler with validation
+   * - Updates UI filter model immediately
+   * - Validates filter values before applying
+   * - Uses deep comparison to detect actual changes
+   * - Only triggers API call if filters have meaningful values
+   */
+  const onFilterChange = useCallback(
+    (newFilterModel: GridFilterModel) => {
+      setFilterModelApi(newFilterModel);
+
+      if (newFilterModel.items.every(item => item.value !== undefined && item.value !== null && item.value !== '')) {
+        const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
+        const hasFilterValues = newFilterModel.items.some(item => item.value !== undefined && item.value !== null && item.value !== '');
+
+        if (hasFiltersChanged && hasFilterValues) {
+          debouncedFilterChange(newFilterModel);
+        } else if (hasFiltersChanged && !hasFilterValues && filterModel.items.length > 0) {
+          debouncedFilterChange(newFilterModel);
+        }
+      }
+    },
+    [debouncedFilterChange, filterModel]
+  );
+
+  /**
+   * Search submission handler
+   * - Triggered when user presses Enter key in search box
+   * - Not real-time to avoid excessive API calls
+   * - Resets to first page when new search is performed
+   */
+  const handleSearchSubmitDebounced = (searchValue: string) => {
+    setSearchQuery(searchValue);
+    setCurrentPage(1);
+  };
 
   const clearSelectionClose = () => {
     setSelectedRows([]);
@@ -2214,8 +1658,8 @@ const Page = () => {
   };
 
   const allRowSelectionButtonClick = () => {
-    setSelectedRows(locationRows.map((row) => row.id));
-    setSelectedLocationRows(locationRows.map((row) => row.locationId));
+    setSelectedRows(locationRows.map(row => row.id));
+    setSelectedLocationRows(locationRows.map(row => row.locationId));
     setAllRowSelectionButtonText('Undo Selection');
     setClearAllRowSelection(true);
   };
@@ -2234,26 +1678,18 @@ const Page = () => {
     setClearAllRowSelection(false);
   };
   const renderOption = ({ key, ...props }: any, option: any) => (
-    <li
-      key={key}
-      {...props}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-      >
+    <li key={key} {...props}>
+      <Stack direction='row' alignItems='center' spacing={1}>
         <Avatar
           sx={{
             width: 24,
             height: 24,
-            backgroundColor:
-              avatarBackgroundColors.find((color) => color.id === option.id)?.color || '#FFFFFF',
+            backgroundColor: avatarBackgroundColors.find(color => color.id === option.id)?.color || '#FFFFFF',
           }}
         >
           {generateAvatarInitials(option.name)}
         </Avatar>
-        <Typography variant="body2">{option.name}</Typography>
+        <Typography variant='body2'>{option.name}</Typography>
       </Stack>
     </li>
   );
@@ -2263,26 +1699,18 @@ const Page = () => {
     const intoNum: any = Number(lastChar);
 
     return (
-      <li
-        key={key}
-        {...props}
-      >
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1}
-        >
+      <li key={key} {...props}>
+        <Stack direction='row' alignItems='center' spacing={1}>
           <Avatar
             sx={{
               width: 24,
               height: 24,
-              backgroundColor:
-                avatarBackgroundColors.find((color) => color.id === intoNum)?.color || '#FFFFFF',
+              backgroundColor: avatarBackgroundColors.find(color => color.id === intoNum)?.color || '#FFFFFF',
             }}
           >
             {generateAvatarInitials(key)}
           </Avatar>
-          <Typography variant="body2">{key}</Typography>
+          <Typography variant='body2'>{key}</Typography>
         </Stack>
       </li>
     );
@@ -2300,7 +1728,7 @@ const Page = () => {
 
       row[field] = updatedValue;
       console.log('row', row);
-      const updatedRowAssign = locationRowsAssign.map((item) => {
+      const updatedRowAssign = locationRowsAssign.map(item => {
         if (item.id === id) {
           return row; // Replace the object with the updated row where id matches
         } else {
@@ -2316,7 +1744,7 @@ const Page = () => {
         value: newValue ? newValue.map((item: any) => item) : '',
       });
 
-      setEditedCells((prev) => ({
+      setEditedCells(prev => ({
         ...prev,
         [id as string]: {
           ...prev[id as string],
@@ -2349,31 +1777,23 @@ const Page = () => {
     return (
       <>
         <Autocomplete
-          className="editableDrawerAutocomplete"
+          className='editableDrawerAutocomplete'
           multiple
           value={Array.isArray(value) ? value.map((item: any) => item) : []}
           onChange={handleValueChange}
           sx={{ width: '100%' }}
           options={flattenedOptions}
-          getOptionLabel={(option) => option}
+          getOptionLabel={option => option}
           isOptionEqualToValue={(option, value) => option === value}
-          renderOption={(option) => renderOptionForAutoComplete(option, id)}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              variant="standard"
-            />
-          )}
+          renderOption={option => renderOptionForAutoComplete(option, id)}
+          renderInput={params => <TextField {...params} variant='standard' />}
           renderTags={(value, getTagProps) => (
-            <div
-              style={{ display: 'flex', alignItems: 'center' }}
-              className="avatarContainer"
-            >
+            <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
               {selectedValues[field].length > 1 ? (
                 <Stack
-                  direction="row"
+                  direction='row'
                   gap={0.5}
-                  alignItems="center"
+                  alignItems='center'
                   sx={{
                     '& .MuiAvatar-circular.MuiAvatar-colorDefault': {
                       width: 24,
@@ -2390,9 +1810,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor:
-                            avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                            '#F9EBB2',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -2401,11 +1819,7 @@ const Page = () => {
                   </AvatarGroup>
                 </Stack>
               ) : (
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  gap={1}
-                >
+                <Stack direction='row' alignItems='center' gap={1}>
                   {selectedValues[field].map((item: any, index: number) => (
                     <>
                       <Avatar
@@ -2414,9 +1828,7 @@ const Page = () => {
                           width: '25px',
                           height: '25px',
                           fontSize: '12px',
-                          backgroundColor:
-                            avatarBackgroundColors.find((color) => color.id === index)?.color ||
-                            '#F9EBB2',
+                          backgroundColor: avatarBackgroundColors.find(color => color.id === index)?.color || '#F9EBB2',
                         }}
                       >
                         {generateAvatarInitials(item)}
@@ -2433,7 +1845,7 @@ const Page = () => {
     );
   }
 
-  const renderEditInputCell: GridColDef['renderCell'] = (params) => {
+  const renderEditInputCell: GridColDef['renderCell'] = params => {
     return <CustomEditComponent {...params} />;
   };
 
@@ -2451,21 +1863,21 @@ const Page = () => {
     handleClose(); // Assuming this is to close the menu
   };
 
-  const handleShowAll = () => {
-    // Logic to show all rows
-    setShowAllRows(true);
-    handleClose(); // Assuming this is to close the menu
-  };
+  // const handleShowAll = () => {
+  //   // Logic to show all rows
+  //   setShowAllRows(true);
+  //   handleClose(); // Assuming this is to close the menu
+  // };
 
   const [openDrawer, setOpenDrawer] = React.useState(false);
   const [openLogisticsProviderDrawer, setOpenLogisticsProviderDrawer] = React.useState(false);
 
-  const manufacturerDrawerOpen = () => {
-    setOpenDrawer(true);
-  };
-  const manufacturerDrawerClose = () => {
-    setOpenDrawer(false);
-  };
+  // const manufacturerDrawerOpen = () => {
+  //   setOpenDrawer(true);
+  // };
+  // const manufacturerDrawerClose = () => {
+  //   setOpenDrawer(false);
+  // };
 
   const logisticsProviderDrawerOpen = () => {
     setOpenLogisticsProviderDrawer(true);
@@ -2567,850 +1979,788 @@ const Page = () => {
 
   // Render Dynamic Fields ------------------------------------------------ Start
 
-  const renderDynamicFields = () => {
-    switch (selectedCategory[0]) {
-      case 'Base Band Unit':
-      case 'Generator':
-        return (
-          <>
-            <TableRow>
-              <TableCell>
-                Part No. <sup className="required-asterisk">*</sup>
-              </TableCell>
-              <TableCell>
-                <Box
-                  display="flex"
-                  alignItems="center"
-                >
-                  <Autocomplete
-                    options={Part.map((type) => type.name)}
-                    className="no-label-autocomplete-field"
-                    onChange={handlePartChange}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        placeholder="Part No."
-                      />
-                    )}
-                  />
-                  {/* Attachment Icon Button */}
-                  <IconButton
-                    onClick={handlePartNumberFileClick}
-                    sx={{ ml: 1 }}
-                  >
-                    <FontAwesomeIcon icon={faFileImage} />
-                  </IconButton>
-                  {/* Hidden file input */}
-                  <input
-                    type="file"
-                    ref={partNumberfileInputRef}
-                    // style={{ display: 'none'}}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      // width: '100%',
-                      // height: '100%',
-                      opacity: 0, // Completely transparent
-                      cursor: 'pointer', // Match the cursor style
-                    }}
-                    accept="image/*, .pdf, .docx, .xls, .csv, .png, .jpg"
-                    onChange={handlePartNumberFilesDrop}
-                    // multiple
-                  />
-                </Box>
-                {partNumberFiles.length > 0 && (
-                  <>
-                    <Box
-                      sx={{ mt: 1 }}
-                      display="flex"
-                    >
-                      <List
-                        sx={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: 1,
-                          margin: 0, // Remove default margin
-                          padding: 0,
-                        }}
-                      >
-                        {partNumberFiles.map((file) => {
-                          const extension = file.name.split('.').pop();
-                          const fileURL = URL.createObjectURL(file);
+  // const renderDynamicFields = () => {
+  //   switch (selectedCategory[0]) {
+  //     case 'Base Band Unit':
+  //     case 'Generator':
+  //       return (
+  //         <>
+  //           <TableRow>
+  //             <TableCell>
+  //               Part No. <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Box display='flex' alignItems='center'>
+  //                 <Autocomplete
+  //                   options={partList.map(type => type.name)}
+  //                   className='no-label-autocomplete-field'
+  //                   onChange={handlePartChange}
+  //                   sx={{ flexGrow: 1 }}
+  //                   renderInput={params => <TextField {...params} placeholder='Part No.' />}
+  //                 />
+  //                 {/* Attachment Icon Button */}
+  //                 <IconButton onClick={handlePartNumberFileClick} sx={{ ml: 1 }}>
+  //                   <FontAwesomeIcon icon={faFileImage} />
+  //                 </IconButton>
+  //                 {/* Hidden file input */}
+  //                 <input
+  //                   type='file'
+  //                   ref={partNumberfileInputRef}
+  //                   // style={{ display: 'none'}}
+  //                   style={{
+  //                     position: 'absolute',
+  //                     top: 0,
+  //                     left: 0,
+  //                     // width: '100%',
+  //                     // height: '100%',
+  //                     opacity: 0, // Completely transparent
+  //                     cursor: 'pointer', // Match the cursor style
+  //                   }}
+  //                   accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+  //                   onChange={handlePartNumberFilesDrop}
+  //                   // multiple
+  //                 />
+  //               </Box>
+  //               {partNumberFiles.length > 0 && (
+  //                 <>
+  //                   <Box sx={{ mt: 1 }} display='flex'>
+  //                     <List
+  //                       sx={{
+  //                         display: 'flex',
+  //                         flexWrap: 'wrap',
+  //                         gap: 1,
+  //                         margin: 0, // Remove default margin
+  //                         padding: 0,
+  //                       }}
+  //                     >
+  //                       {partNumberFiles.map(file => {
+  //                         const extension = file.name.split('.').pop();
+  //                         const fileURL = URL.createObjectURL(file);
 
-                          return (
-                            <ListItem
-                              key={file.path}
-                              sx={{
-                                width: 'auto',
-                                padding: 0,
-                                position: 'relative',
-                                // height: '75px',
-                              }}
-                            >
-                              {extension !== 'jpg' &&
-                              extension !== 'png' &&
-                              extension !== 'gif' &&
-                              extension !== 'svg' ? (
-                                <Box sx={{ p: 1 }}>
-                                  <FileIcon extension={extension} />
-                                </Box>
-                              ) : (
-                                <Box sx={{ position: 'relative' }}>
-                                  <img
-                                    src={fileURL}
-                                    style={{
-                                      objectFit: 'fill',
-                                      width: '80px',
-                                      height: '80px',
-                                      borderRadius: '8px',
-                                      // border: '1px solid #E5E7EB',
-                                    }}
-                                  />
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => handlePartNumberFileRemove?.(file)}
-                                    sx={{
-                                      position: 'absolute',
-                                      top: -8,
-                                      right: -8,
-                                      backgroundColor: 'background.paper',
-                                      border: '1px solid',
-                                      borderColor: 'divider',
-                                      padding: '4px',
-                                      '&:hover': {
-                                        backgroundColor: 'background.paper',
-                                      },
-                                    }}
-                                  >
-                                    <SvgIcon fontSize="small">
-                                      <XIcon />
-                                    </SvgIcon>
-                                  </IconButton>
-                                </Box>
-                              )}
-                            </ListItem>
-                          );
-                        })}
-                      </List>
-                    </Box>
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Part Name <sup className="required-asterisk">*</sup>
-              </TableCell>
-              <TableCell>
-                <Box
-                  display="flex"
-                  alignItems="center"
-                >
-                  <Autocomplete
-                    options={PartName.map((type) => type.name)}
-                    className="no-label-autocomplete-field"
-                    onChange={handlePartNameChange}
-                    sx={{ flexGrow: 1 }}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        placeholder="Part Name"
-                      />
-                    )}
-                  />
-                  <IconButton
-                    onClick={handlePartNameFileClick}
-                    sx={{ ml: 1 }}
-                  >
-                    <FontAwesomeIcon icon={faFileImage} />
-                  </IconButton>
-                  {/* Hidden file input */}
-                  <input
-                    type="file"
-                    ref={partNamefileInputRef}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      opacity: 0, // Completely transparent
-                      cursor: 'pointer',
-                    }}
-                    accept="image/*, .pdf, .docx, .xls, .csv, .png, .jpg"
-                    onChange={handlePartNameFilesDrop}
-                    // multiple
-                  />
-                </Box>
-                {partNameFiles.length > 0 && (
-                  <>
-                    <Box
-                      sx={{ mt: 1 }}
-                      display="flex"
-                    >
-                      <List
-                        sx={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: 1,
-                          margin: 0, // Remove default margin
-                          padding: 0,
-                        }}
-                      >
-                        {partNameFiles.map((file) => {
-                          const extension = file.name.split('.').pop();
-                          const fileURL = URL.createObjectURL(file);
+  //                         return (
+  //                           <ListItem
+  //                             key={file.path}
+  //                             sx={{
+  //                               width: 'auto',
+  //                               padding: 0,
+  //                               position: 'relative',
+  //                               // height: '75px',
+  //                             }}
+  //                           >
+  //                             {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+  //                               <Box sx={{ p: 1 }}>
+  //                                 <FileIcon extension={extension} />
+  //                               </Box>
+  //                             ) : (
+  //                               <Box sx={{ position: 'relative' }}>
+  //                                 <img
+  //                                   src={fileURL}
+  //                                   style={{
+  //                                     objectFit: 'fill',
+  //                                     width: '80px',
+  //                                     height: '80px',
+  //                                     borderRadius: '8px',
+  //                                     // border: '1px solid #E5E7EB',
+  //                                   }}
+  //                                 />
+  //                                 <IconButton
+  //                                   size='small'
+  //                                   onClick={() => handlePartNumberFileRemove?.(file)}
+  //                                   sx={{
+  //                                     position: 'absolute',
+  //                                     top: -8,
+  //                                     right: -8,
+  //                                     backgroundColor: 'background.paper',
+  //                                     border: '1px solid',
+  //                                     borderColor: 'divider',
+  //                                     padding: '4px',
+  //                                     '&:hover': {
+  //                                       backgroundColor: 'background.paper',
+  //                                     },
+  //                                   }}
+  //                                 >
+  //                                   <SvgIcon fontSize='small'>
+  //                                     <XIcon />
+  //                                   </SvgIcon>
+  //                                 </IconButton>
+  //                               </Box>
+  //                             )}
+  //                           </ListItem>
+  //                         );
+  //                       })}
+  //                     </List>
+  //                   </Box>
+  //                 </>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Part Name <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Box display='flex' alignItems='center'>
+  //                 <Autocomplete
+  //                   options={partNameList.map(type => type.name)}
+  //                   className='no-label-autocomplete-field'
+  //                   onChange={handlePartNameChange}
+  //                   sx={{ flexGrow: 1 }}
+  //                   renderInput={params => <TextField {...params} placeholder='Part Name' />}
+  //                 />
+  //                 <IconButton onClick={handlePartNameFileClick} sx={{ ml: 1 }}>
+  //                   <FontAwesomeIcon icon={faFileImage} />
+  //                 </IconButton>
+  //                 {/* Hidden file input */}
+  //                 <input
+  //                   type='file'
+  //                   ref={partNamefileInputRef}
+  //                   style={{
+  //                     position: 'absolute',
+  //                     top: 0,
+  //                     left: 0,
+  //                     opacity: 0, // Completely transparent
+  //                     cursor: 'pointer',
+  //                   }}
+  //                   accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+  //                   onChange={handlePartNameFilesDrop}
+  //                   // multiple
+  //                 />
+  //               </Box>
+  //               {partNameFiles.length > 0 && (
+  //                 <>
+  //                   <Box sx={{ mt: 1 }} display='flex'>
+  //                     <List
+  //                       sx={{
+  //                         display: 'flex',
+  //                         flexWrap: 'wrap',
+  //                         gap: 1,
+  //                         margin: 0, // Remove default margin
+  //                         padding: 0,
+  //                       }}
+  //                     >
+  //                       {partNameFiles.map(file => {
+  //                         const extension = file.name.split('.').pop();
+  //                         const fileURL = URL.createObjectURL(file);
 
-                          return (
-                            <ListItem
-                              key={file.path}
-                              sx={{
-                                width: 'auto',
-                                padding: 0,
-                                position: 'relative',
-                                // height: '75px',
-                              }}
-                            >
-                              {extension !== 'jpg' &&
-                              extension !== 'png' &&
-                              extension !== 'gif' &&
-                              extension !== 'svg' ? (
-                                <Box sx={{ p: 1 }}>
-                                  <FileIcon extension={extension} />
-                                </Box>
-                              ) : (
-                                <Box sx={{ position: 'relative' }}>
-                                  <img
-                                    src={fileURL}
-                                    style={{
-                                      objectFit: 'fill',
-                                      width: '80px',
-                                      height: '80px',
-                                      borderRadius: '8px',
-                                      border: '1px solid #E5E7EB',
-                                    }}
-                                  />
-                                  <IconButton
-                                    size="small"
-                                    onClick={() => handlePartNameFileRemove?.(file)}
-                                    sx={{
-                                      position: 'absolute',
-                                      top: -8,
-                                      right: -8,
-                                      backgroundColor: 'background.paper',
-                                      border: '1px solid',
-                                      borderColor: 'divider',
-                                      padding: '4px',
-                                      '&:hover': {
-                                        backgroundColor: 'background.paper',
-                                      },
-                                    }}
-                                  >
-                                    <SvgIcon fontSize="small">
-                                      <XIcon />
-                                    </SvgIcon>
-                                  </IconButton>
-                                </Box>
-                              )}
-                            </ListItem>
-                          );
-                        })}
-                      </List>
-                    </Box>
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Serialized <sup className="required-asterisk">*</sup>
-              </TableCell>
-              <TableCell>
-                <Autocomplete
-                  options={Serialized.map((type) => type.name)}
-                  className="no-label-autocomplete-field"
-                  onChange={handleSerializedChange} // Update state on selection change
-                  value={serializedValue}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Serialized"
-                    />
-                  )}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Serial No. <sup className="required-asterisk">*</sup>
-              </TableCell>
-              <TableCell>
-                {isAutoGenerated && (
-                  <>
-                    <TextField
-                      placeholder="Serial No."
-                      fullWidth
-                      disabled={isAutoGenerated} // Disable the field when auto-generated
-                      value="FFSN0000001163" // Static value when auto-generated
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </>
-                )}{' '}
-                {isNo && (
-                  <Box
-                    display="flex"
-                    gap={2} // Adjust the spacing between the fields
-                    alignItems="center" // Align items vertically in the center
-                  >
-                    {/* Quantity Field */}
-                    <TextField
-                      placeholder="Quantity"
-                      type="number" // Numeric input
-                      fullWidth
-                      disabled={false} // Enable the field when "No" is selected
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                      }}
-                    />
+  //                         return (
+  //                           <ListItem
+  //                             key={file.path}
+  //                             sx={{
+  //                               width: 'auto',
+  //                               padding: 0,
+  //                               position: 'relative',
+  //                               // height: '75px',
+  //                             }}
+  //                           >
+  //                             {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+  //                               <Box sx={{ p: 1 }}>
+  //                                 <FileIcon extension={extension} />
+  //                               </Box>
+  //                             ) : (
+  //                               <Box sx={{ position: 'relative' }}>
+  //                                 <img
+  //                                   src={fileURL}
+  //                                   style={{
+  //                                     objectFit: 'fill',
+  //                                     width: '80px',
+  //                                     height: '80px',
+  //                                     borderRadius: '8px',
+  //                                     border: '1px solid #E5E7EB',
+  //                                   }}
+  //                                 />
+  //                                 <IconButton
+  //                                   size='small'
+  //                                   onClick={() => handlePartNameFileRemove?.(file)}
+  //                                   sx={{
+  //                                     position: 'absolute',
+  //                                     top: -8,
+  //                                     right: -8,
+  //                                     backgroundColor: 'background.paper',
+  //                                     border: '1px solid',
+  //                                     borderColor: 'divider',
+  //                                     padding: '4px',
+  //                                     '&:hover': {
+  //                                       backgroundColor: 'background.paper',
+  //                                     },
+  //                                   }}
+  //                                 >
+  //                                   <SvgIcon fontSize='small'>
+  //                                     <XIcon />
+  //                                   </SvgIcon>
+  //                                 </IconButton>
+  //                               </Box>
+  //                             )}
+  //                           </ListItem>
+  //                         );
+  //                       })}
+  //                     </List>
+  //                   </Box>
+  //                 </>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Serialized <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Autocomplete
+  //                 options={serializedList.map(type => type.name)}
+  //                 className='no-label-autocomplete-field'
+  //                 onChange={handleSerializedChange} // Update state on selection change
+  //                 value={serializedValue}
+  //                 renderInput={params => <TextField {...params} placeholder='Serialized' />}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Serial No. <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               {isAutoGenerated && (
+  //                 <>
+  //                   <TextField
+  //                     placeholder='Serial No.'
+  //                     fullWidth
+  //                     disabled={isAutoGenerated} // Disable the field when auto-generated
+  //                     value='FFSN0000001163' // Static value when auto-generated
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </>
+  //               )}{' '}
+  //               {isNo && (
+  //                 <Box
+  //                   display='flex'
+  //                   gap={2} // Adjust the spacing between the fields
+  //                   alignItems='center' // Align items vertically in the center
+  //                 >
+  //                   {/* Quantity Field */}
+  //                   <TextField
+  //                     placeholder='Quantity'
+  //                     type='number' // Numeric input
+  //                     fullWidth
+  //                     disabled={false} // Enable the field when "No" is selected
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                     }}
+  //                   />
 
-                    {/* Meter Dropdown */}
-                    <Autocomplete
-                      options={['Meters', 'Units']} // Replace with your desired options
-                      fullWidth
-                      disableClearable
-                      className="no-label-autocomplete-field"
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          placeholder="Select Unit"
-                          sx={{
-                            '&.MuiTextField-root .MuiInputBase-root': {
-                              paddingBottom: '6px !important',
-                            },
-                          }}
-                        />
-                      )}
-                    />
-                  </Box>
-                )}
-                {!isAutoGenerated && !isNo && (
-                  <>
-                    <Box
-                      display="flex"
-                      gap={2} // Adjust the spacing between the fields
-                      alignItems="center" // Align items vertically in the center
-                    >
-                      <TextField
-                        placeholder="Serial #"
-                        fullWidth
-                        disabled={!serializedValue} // Enable the field if nothing is selected
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden', // Prevent scrollbar from appearing
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                        }}
-                      />
-                      {/* Attachment Icon Button */}
-                      <IconButton onClick={handleSerialNumberFileClick}>
-                        <FontAwesomeIcon icon={faFileImage} />
-                      </IconButton>
-                      {/* Hidden file input */}
-                      <input
-                        type="file"
-                        ref={serialNumberfileInputRef}
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          // width: '100%',
-                          // height: '100%',
-                          opacity: 0, // Completely transparent
-                          cursor: 'pointer',
-                        }}
-                        accept="image/*, .pdf, .docx, .xls, .csv, .png, .jpg"
-                        onChange={handleSerialNumberFilesDrop}
-                        //multiple
-                      />
-                    </Box>
-                    {serialNumberFiles.length > 0 && (
-                      <>
-                        <Box
-                          sx={{ mt: 1 }}
-                          display="flex"
-                        >
-                          <List
-                            sx={{
-                              display: 'flex',
-                              flexWrap: 'wrap',
-                              gap: 1,
-                              margin: 0, // Remove default margin
-                              padding: 0,
-                            }}
-                          >
-                            {serialNumberFiles.map((file) => {
-                              const extension = file.name.split('.').pop();
-                              const fileURL = URL.createObjectURL(file);
+  //                   {/* Meter Dropdown */}
+  //                   <Autocomplete
+  //                     options={['Meters', 'Units']} // Replace with your desired options
+  //                     fullWidth
+  //                     disableClearable
+  //                     className='no-label-autocomplete-field'
+  //                     renderInput={params => (
+  //                       <TextField
+  //                         {...params}
+  //                         placeholder='Select Unit'
+  //                         sx={{
+  //                           '&.MuiTextField-root .MuiInputBase-root': {
+  //                             paddingBottom: '6px !important',
+  //                           },
+  //                         }}
+  //                       />
+  //                     )}
+  //                   />
+  //                 </Box>
+  //               )}
+  //               {!isAutoGenerated && !isNo && (
+  //                 <>
+  //                   <Box
+  //                     display='flex'
+  //                     gap={2} // Adjust the spacing between the fields
+  //                     alignItems='center' // Align items vertically in the center
+  //                   >
+  //                     <TextField
+  //                       placeholder='Serial #'
+  //                       fullWidth
+  //                       disabled={!serializedValue} // Enable the field if nothing is selected
+  //                       sx={{
+  //                         flexGrow: 1,
+  //                         '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                           borderColor: 'neutral.200',
+  //                         },
+  //                         '& .MuiFormLabel-asterisk': {
+  //                           color: 'error.main',
+  //                         },
+  //                         '& .MuiInputBase-root': {
+  //                           overflow: 'hidden', // Prevent scrollbar from appearing
+  //                         },
+  //                         '& .MuiFilledInput-input': {
+  //                           paddingTop: '16px !important',
+  //                           paddingBottom: '14px !important',
+  //                         },
+  //                       }}
+  //                     />
+  //                     {/* Attachment Icon Button */}
+  //                     <IconButton onClick={handleSerialNumberFileClick}>
+  //                       <FontAwesomeIcon icon={faFileImage} />
+  //                     </IconButton>
+  //                     {/* Hidden file input */}
+  //                     <input
+  //                       type='file'
+  //                       ref={serialNumberfileInputRef}
+  //                       style={{
+  //                         position: 'absolute',
+  //                         top: 0,
+  //                         left: 0,
+  //                         // width: '100%',
+  //                         // height: '100%',
+  //                         opacity: 0, // Completely transparent
+  //                         cursor: 'pointer',
+  //                       }}
+  //                       accept='image/*, .pdf, .docx, .xls, .csv, .png, .jpg'
+  //                       onChange={handleSerialNumberFilesDrop}
+  //                       //multiple
+  //                     />
+  //                   </Box>
+  //                   {serialNumberFiles.length > 0 && (
+  //                     <>
+  //                       <Box sx={{ mt: 1 }} display='flex'>
+  //                         <List
+  //                           sx={{
+  //                             display: 'flex',
+  //                             flexWrap: 'wrap',
+  //                             gap: 1,
+  //                             margin: 0, // Remove default margin
+  //                             padding: 0,
+  //                           }}
+  //                         >
+  //                           {serialNumberFiles.map(file => {
+  //                             const extension = file.name.split('.').pop();
+  //                             const fileURL = URL.createObjectURL(file);
 
-                              return (
-                                <ListItem
-                                  key={file.path}
-                                  sx={{
-                                    width: 'auto',
-                                    padding: 0,
-                                    position: 'relative',
-                                    // height: '75px',
-                                  }}
-                                >
-                                  {extension !== 'jpg' &&
-                                  extension !== 'png' &&
-                                  extension !== 'gif' &&
-                                  extension !== 'svg' ? (
-                                    <Box sx={{ p: 1 }}>
-                                      <FileIcon extension={extension} />
-                                    </Box>
-                                  ) : (
-                                    <Box sx={{ position: 'relative' }}>
-                                      <img
-                                        src={fileURL}
-                                        style={{
-                                          objectFit: 'fill',
-                                          width: '80px',
-                                          height: '80px',
-                                          borderRadius: '8px',
-                                          border: '1px solid #E5E7EB',
-                                        }}
-                                      />
-                                      <IconButton
-                                        size="small"
-                                        onClick={() => handleSerialNumberFileRemove?.(file)}
-                                        sx={{
-                                          position: 'absolute',
-                                          top: -8,
-                                          right: -8,
-                                          backgroundColor: 'background.paper',
-                                          border: '1px solid',
-                                          borderColor: 'divider',
-                                          padding: '4px',
-                                          '&:hover': {
-                                            backgroundColor: 'background.paper',
-                                          },
-                                        }}
-                                      >
-                                        <SvgIcon fontSize="small">
-                                          <XIcon />
-                                        </SvgIcon>
-                                      </IconButton>
-                                    </Box>
-                                  )}
-                                </ListItem>
-                              );
-                            })}
-                          </List>
-                        </Box>
-                      </>
-                    )}
-                  </>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                Manufacturer <sup className="required-asterisk">*</sup>
-              </TableCell>
-              <TableCell>
-                <Stack
-                  direction="row"
-                  spacing={2} // Adjust spacing as needed
-                  alignItems="center"
-                  sx={{
-                    width: '100%', // Adjust width to fit the content appropriately
-                  }}
-                >
-                  {/* Autocomplete Input */}
-                  <Autocomplete
-                    options={manufacturerList.map((type) => type.name)}
-                    className="no-label-autocomplete-field"
-                    value={manufacturerValue}
-                    onChange={handleManufacturerChange}
-                    disabled={!isManufacturerEnabled} // Disable until part & part name is selected
-                    sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        placeholder="Manufacturer"
-                        sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
-                      />
-                    )}
-                  />
+  //                             return (
+  //                               <ListItem
+  //                                 key={file.path}
+  //                                 sx={{
+  //                                   width: 'auto',
+  //                                   padding: 0,
+  //                                   position: 'relative',
+  //                                   // height: '75px',
+  //                                 }}
+  //                               >
+  //                                 {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+  //                                   <Box sx={{ p: 1 }}>
+  //                                     <FileIcon extension={extension} />
+  //                                   </Box>
+  //                                 ) : (
+  //                                   <Box sx={{ position: 'relative' }}>
+  //                                     <img
+  //                                       src={fileURL}
+  //                                       style={{
+  //                                         objectFit: 'fill',
+  //                                         width: '80px',
+  //                                         height: '80px',
+  //                                         borderRadius: '8px',
+  //                                         border: '1px solid #E5E7EB',
+  //                                       }}
+  //                                     />
+  //                                     <IconButton
+  //                                       size='small'
+  //                                       onClick={() => handleSerialNumberFileRemove?.(file)}
+  //                                       sx={{
+  //                                         position: 'absolute',
+  //                                         top: -8,
+  //                                         right: -8,
+  //                                         backgroundColor: 'background.paper',
+  //                                         border: '1px solid',
+  //                                         borderColor: 'divider',
+  //                                         padding: '4px',
+  //                                         '&:hover': {
+  //                                           backgroundColor: 'background.paper',
+  //                                         },
+  //                                       }}
+  //                                     >
+  //                                       <SvgIcon fontSize='small'>
+  //                                         <XIcon />
+  //                                       </SvgIcon>
+  //                                     </IconButton>
+  //                                   </Box>
+  //                                 )}
+  //                               </ListItem>
+  //                             );
+  //                           })}
+  //                         </List>
+  //                       </Box>
+  //                     </>
+  //                   )}
+  //                 </>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               Manufacturer <sup className='required-asterisk'>*</sup>
+  //             </TableCell>
+  //             <TableCell>
+  //               <Stack
+  //                 direction='row'
+  //                 spacing={2} // Adjust spacing as needed
+  //                 alignItems='center'
+  //                 sx={{
+  //                   width: '100%', // Adjust width to fit the content appropriately
+  //                 }}
+  //               >
+  //                 {/* Autocomplete Input */}
+  //                 <Autocomplete
+  //                   options={manufacturerList.map(type => type.name)}
+  //                   className='no-label-autocomplete-field'
+  //                   value={manufacturerValue}
+  //                   onChange={handleManufacturerChange}
+  //                   disabled={!isManufacturerEnabled} // Disable until part & part name is selected
+  //                   sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
+  //                   renderInput={params => (
+  //                     <TextField
+  //                       {...params}
+  //                       placeholder='Manufacturer'
+  //                       sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
+  //                     />
+  //                   )}
+  //                 />
 
-                  {/* Link Component */}
-                  <Link
-                    color="primary"
-                    sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} // Prevents the link text from wrapping
-                    onClick={manufacturerDrawerOpen}
-                  >
-                    <FontAwesomeIcon icon={faCirclePlus} />
-                  </Link>
-                </Stack>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Domain</TableCell>
-              <TableCell>
-                <Autocomplete
-                  options={Domain.map((type) => type.name)}
-                  className="no-label-autocomplete-field"
-                  onChange={handleDomainChange}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Domain"
-                    />
-                  )}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Description</TableCell>
-              <TableCell>
-                <TextField
-                  fullWidth
-                  placeholder="Description"
-                  className="no-label-textarea-field"
-                  value={description}
-                  onChange={handleDescriptionChange}
-                  // inputProps={{
-                  //   maxLength: isMaxLength,
-                  // }}
-                  multiline={true}
-                  rows={3}
-                  disabled={!isManufacturerEnabled} // Disable until part & part name is selected
-                  sx={{
-                    flexGrow: 1,
-                    '&.MuiTextField-root .MuiInputBase-root:hover': {
-                      borderColor: 'neutral.200',
-                    },
-                    '& .MuiFormLabel-asterisk': {
-                      color: 'error.main',
-                    },
-                    '& .MuiInputBase-root': {
-                      overflow: 'hidden', // Prevent scrollbar from appearing
-                    },
-                  }}
-                />
-                <div
-                  style={{
-                    textAlign: 'right',
-                    margin: '5px 10px -10px auto',
-                    fontSize: '0.75em',
-                    fontWeight: 300,
-                  }}
-                >
-                  {' '}
-                  {`${description.length}/${maxLength}`}
-                </div>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Asset Label(s)</TableCell>
-              <TableCell>
-                <Autocomplete
-                  options={AssetLabel.map((type) => type.name)}
-                  className="no-label-autocomplete-field"
-                  value={assetLabel}
-                  onChange={handleAssetLabelChange}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder="Asset Label(s)"
-                    />
-                  )}
-                />
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                <Typography color={'text.primary'}>
-                  <strong>Other Details</strong>
-                </Typography>
-              </TableCell>
-            </TableRow>
-            {selectedCategory[0] === 'Base Band Unit' && (
-              <>
-                <TableRow>
-                  <TableCell>Power Consumption</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder="Power Consumption"
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Capacity</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder="Capacity"
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Current Temperature</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder="Current Temperature"
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              </>
-            )}
-            {selectedCategory[0] === 'Generator' && (
-              <>
-                <TableRow>
-                  <TableCell>Condition of Generator</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder="Condition of Generator"
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Total Running Hours</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder="Total Running Hours"
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>Generator Capacity</TableCell>
-                  <TableCell>
-                    <TextField
-                      placeholder="Generator Capacity"
-                      fullWidth
-                      sx={{
-                        flexGrow: 1,
-                        '&.MuiTextField-root .MuiInputBase-root:hover': {
-                          borderColor: 'neutral.200',
-                        },
-                        '& .MuiFormLabel-asterisk': {
-                          color: 'error.main',
-                        },
-                        '& .MuiInputBase-root': {
-                          overflow: 'hidden', // Prevent scrollbar from appearing
-                        },
-                        '& .MuiFilledInput-input': {
-                          paddingTop: '16px !important',
-                          paddingBottom: '14px !important',
-                        },
-                        mb: 1,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              </>
-            )}
-            <TableRow>
-              <TableCell className="longHeight-Attachmentlabel">Pictures</TableCell>
-              <TableCell>
-                <FileDropzone
-                  accept={{ 'image/*, document/*': [] }}
-                  caption="Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB"
-                  files={files}
-                  onDrop={handleFilesDrop}
-                  onRemove={handleFileRemove}
-                  onRemoveAll={handleFilesRemoveAll}
-                  onUpload={startCounter}
-                  uploadDone={isUploadDocumentComplete}
-                />
-                {showProgress && (
-                  <Stack
-                    mt={1}
-                    gap={0.5}
-                    flexDirection={'row'}
-                    alignItems={'center'}
-                  >
-                    <Box sx={{ width: '100%', mr: 1 }}>
-                      <LinearProgress
-                        variant="determinate"
-                        value={progress}
-                      />
-                    </Box>
-                    <Box sx={{ minWidth: 35 }}>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                      >{`${Math.round(progress)}%`}</Typography>
-                    </Box>
-                  </Stack>
-                )}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>
-                <Typography color={'text.primary'}>
-                  <strong>Linkages</strong>
-                </Typography>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Link Tasks</TableCell>
-              <TableCell>
-                <Switch
-                  size="medium"
-                  sx={{
-                    '&.MuiSwitch-root': {
-                      // height: '40px !important',
-                      width: '60px !important',
-                    },
-                    '& .MuiSwitch-track': {
-                      borderRadius: '12px',
-                    },
-                    '& .MuiSwitch-thumb': {
-                      marginBottom: '4px',
-                      height: '20px',
-                      width: '20px',
-                    },
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-          </>
-        );
+  //                 {/* Link Component */}
+  //                 <Link
+  //                   color='primary'
+  //                   sx={{
+  //                     cursor: 'pointer',
+  //                     whiteSpace: 'nowrap',
+  //                     fontSize: '30px',
+  //                   }} // Prevents the link text from wrapping
+  //                   onClick={manufacturerDrawerOpen}
+  //                 >
+  //                   <FontAwesomeIcon icon={faCirclePlus} />
+  //                 </Link>
+  //               </Stack>
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Domain</TableCell>
+  //             <TableCell>
+  //               <Autocomplete
+  //                 options={domainList.map(type => type.name)}
+  //                 className='no-label-autocomplete-field'
+  //                 onChange={handleDomainChange}
+  //                 renderInput={params => <TextField {...params} placeholder='Domain' />}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Description</TableCell>
+  //             <TableCell>
+  //               <TextField
+  //                 fullWidth
+  //                 placeholder='Description'
+  //                 className='no-label-textarea-field'
+  //                 value={description}
+  //                 onChange={handleDescriptionChange}
+  //                 // inputProps={{
+  //                 //   maxLength: isMaxLength,
+  //                 // }}
+  //                 multiline={true}
+  //                 rows={3}
+  //                 disabled={!isManufacturerEnabled} // Disable until part & part name is selected
+  //                 sx={{
+  //                   flexGrow: 1,
+  //                   '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                     borderColor: 'neutral.200',
+  //                   },
+  //                   '& .MuiFormLabel-asterisk': {
+  //                     color: 'error.main',
+  //                   },
+  //                   '& .MuiInputBase-root': {
+  //                     overflow: 'hidden', // Prevent scrollbar from appearing
+  //                   },
+  //                 }}
+  //               />
+  //               <div
+  //                 style={{
+  //                   textAlign: 'right',
+  //                   margin: '5px 10px -10px auto',
+  //                   fontSize: '0.75em',
+  //                   fontWeight: 300,
+  //                 }}
+  //               >
+  //                 {' '}
+  //                 {`${description.length}/${maxLength}`}
+  //               </div>
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Asset Label(s)</TableCell>
+  //             <TableCell>
+  //               <Autocomplete
+  //                 options={assetLabelList.map(type => type.name)}
+  //                 className='no-label-autocomplete-field'
+  //                 value={assetLabel}
+  //                 onChange={handleAssetLabelChange}
+  //                 renderInput={params => <TextField {...params} placeholder='Asset Label(s)' />}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               <Typography color={'text.primary'}>
+  //                 <strong>Other Details</strong>
+  //               </Typography>
+  //             </TableCell>
+  //           </TableRow>
+  //           {selectedCategory[0] === 'Base Band Unit' && (
+  //             <>
+  //               <TableRow>
+  //                 <TableCell>Power Consumption</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Power Consumption'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Capacity</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Capacity'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Current Temperature</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Current Temperature'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //             </>
+  //           )}
+  //           {selectedCategory[0] === 'Generator' && (
+  //             <>
+  //               <TableRow>
+  //                 <TableCell>Condition of Generator</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Condition of Generator'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Total Running Hours</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Total Running Hours'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //               <TableRow>
+  //                 <TableCell>Generator Capacity</TableCell>
+  //                 <TableCell>
+  //                   <TextField
+  //                     placeholder='Generator Capacity'
+  //                     fullWidth
+  //                     sx={{
+  //                       flexGrow: 1,
+  //                       '&.MuiTextField-root .MuiInputBase-root:hover': {
+  //                         borderColor: 'neutral.200',
+  //                       },
+  //                       '& .MuiFormLabel-asterisk': {
+  //                         color: 'error.main',
+  //                       },
+  //                       '& .MuiInputBase-root': {
+  //                         overflow: 'hidden', // Prevent scrollbar from appearing
+  //                       },
+  //                       '& .MuiFilledInput-input': {
+  //                         paddingTop: '16px !important',
+  //                         paddingBottom: '14px !important',
+  //                       },
+  //                       mb: 1,
+  //                     }}
+  //                   />
+  //                 </TableCell>
+  //               </TableRow>
+  //             </>
+  //           )}
+  //           <TableRow>
+  //             <TableCell className='longHeight-Attachmentlabel'>Pictures</TableCell>
+  //             <TableCell>
+  //               <FileDropzone
+  //                 accept={{ 'image/*, document/*': [] }}
+  //                 caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
+  //                 files={files}
+  //                 onDrop={handleFilesDrop}
+  //                 onRemove={handleFileRemove}
+  //                 onRemoveAll={handleFilesRemoveAll}
+  //                 onUpload={startCounter}
+  //                 uploadDone={isUploadDocumentComplete}
+  //               />
+  //               {showProgress && (
+  //                 <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
+  //                   <Box sx={{ width: '100%', mr: 1 }}>
+  //                     <LinearProgress variant='determinate' value={progress} />
+  //                   </Box>
+  //                   <Box sx={{ minWidth: 35 }}>
+  //                     <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
+  //                   </Box>
+  //                 </Stack>
+  //               )}
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>
+  //               <Typography color={'text.primary'}>
+  //                 <strong>Linkages</strong>
+  //               </Typography>
+  //             </TableCell>
+  //           </TableRow>
+  //           <TableRow>
+  //             <TableCell>Link Tasks</TableCell>
+  //             <TableCell>
+  //               <Switch
+  //                 size='medium'
+  //                 sx={{
+  //                   '&.MuiSwitch-root': {
+  //                     // height: '40px !important',
+  //                     width: '60px !important',
+  //                   },
+  //                   '& .MuiSwitch-track': {
+  //                     borderRadius: '12px',
+  //                   },
+  //                   '& .MuiSwitch-thumb': {
+  //                     marginBottom: '4px',
+  //                     height: '20px',
+  //                     width: '20px',
+  //                   },
+  //                 }}
+  //               />
+  //             </TableCell>
+  //           </TableRow>
+  //         </>
+  //       );
 
-      default:
-        return null;
-    }
-  };
+  //     default:
+  //       return null;
+  //   }
+  // };
 
   // Render Dynamic Fields ------------------------------------------------ End
 
@@ -3453,13 +2803,7 @@ const Page = () => {
     }
 
     if (isMounted()) {
-      setComponent(
-        <NavInfo
-          title="Assets"
-          showProjectInfo={false}
-          subTitle="Efficiently manage and monitor all asset data within a centralized system"
-        />
-      );
+      setComponent(<NavInfo title='Assets' showProjectInfo={false} subTitle='Efficiently manage and monitor all asset data within a centralized system' />);
     }
   }, [isMounted, setComponent, locationInputValue]);
 
@@ -3474,17 +2818,8 @@ const Page = () => {
     const creationSourceCountMap: { [key: string]: number } = {};
 
     // Iterate over the rows to count occurrences for each category
-    rows.forEach((row) => {
-      const {
-        location,
-        serialized,
-        status,
-        verificationStatus,
-        category,
-        manufacturer,
-        inTransit,
-        creationSource,
-      } = row;
+    rows.forEach(row => {
+      const { location, serialized, status, verificationStatus, category, manufacturer, inTransit, creationSource } = row;
 
       locationCountMap[location] = (locationCountMap[location] || 0) + 1;
       serializedCountMap[serialized] = (serializedCountMap[serialized] || 0) + 1;
@@ -3492,15 +2827,13 @@ const Page = () => {
         statusCountMap[status] = (statusCountMap[status] || 0) + 1;
       }
 
-      verificationStatusCountMap[verificationStatus] =
-        (verificationStatusCountMap[verificationStatus] || 0) + 1;
+      verificationStatusCountMap[verificationStatus] = (verificationStatusCountMap[verificationStatus] || 0) + 1;
       categoryCountMap[category] = (categoryCountMap[category] || 0) + 1;
       manufacturerCountMap[manufacturer] = (manufacturerCountMap[manufacturer] || 0) + 1;
       // inTransitCountMap[inTransit] = (inTransitCountMap[inTransit] || 0) + 1;
       const transformedInTransit = inTransit === 'No' ? 'No' : inTransit ? 'Yes' : null;
       if (transformedInTransit) {
-        inTransitCountMap[transformedInTransit] =
-          (inTransitCountMap[transformedInTransit] || 0) + 1;
+        inTransitCountMap[transformedInTransit] = (inTransitCountMap[transformedInTransit] || 0) + 1;
       }
       if (creationSource && creationSource !== '') {
         creationSourceCountMap[creationSource] = (creationSourceCountMap[creationSource] || 0) + 1;
@@ -3543,7 +2876,7 @@ const Page = () => {
   useEffect(() => {
     if (isRunning) {
       const uploadTimer = setInterval(() => {
-        setProgress((prevProgress) => {
+        setProgress(prevProgress => {
           if (prevProgress >= 100) {
             showSnackbar('success', 'File(s) uploaded successfully');
             setShowProgress(false);
@@ -3561,6 +2894,49 @@ const Page = () => {
     }
   }, [isRunning, isUploadDone, isImportDone, isValidateDone, isReviewDone]);
 
+  // Initialize API data on component mount
+  useEffect(() => {
+    // Fetch grid filter options on component mount (runs once)
+    fetchGridFilterOptions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch assets data when page, pageSize, sortModel, or filterModel changes
+  useEffect(() => {
+    // Only fetch if gridFilterOptions have been loaded
+    if (gridFilterOptions) {
+      const initializeAssetsData = async () => {
+        try {
+          await fetchAssetsData({
+            page: currentPage,
+            pageSize: pageSize,
+            sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+            filterModel: convertGridFilterToApiFilter(filterModel),
+          });
+        } catch (error) {
+          console.error('Error initializing assets data:', error);
+        }
+      };
+
+      initializeAssetsData();
+    }
+
+    // Cleanup: abort any pending requests when dependencies change or component unmounts
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize, sortModel, filterModel, searchQuery, gridFilterOptions]);
+
+  // Handle pagination model changes
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel); // Update the grid's pagination model
+    setCurrentPage(newModel.page + 1); // Convert from 0-based to 1-based
+    setPageSize(newModel.pageSize);
+  };
+
   const handleProjectChange = (event: React.SyntheticEvent, newValue: string | null) => {
     const newProject = (newValue ?? '') as string;
     setSelectedProject([newProject]);
@@ -3576,7 +2952,7 @@ const Page = () => {
     // If already in "name - <em>label</em>" format, return as-is
     if (locationValue.includes(' - <em>') || locationValue.includes(' - ')) return locationValue;
     // Otherwise, find the location and format it
-    const location = Location.find((loc) => loc.name === locationValue);
+    const location = locationList.find(loc => loc.name === locationValue);
     return location ? `${location.name} - <em>${location.label}</em>` : locationValue;
   };
 
@@ -3587,10 +2963,7 @@ const Page = () => {
       const [, name, label] = match;
       return (
         <li {...props}>
-          {name} -{' '}
-          <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>
-            {label}
-          </em>
+          {name} - <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>{label}</em>
         </li>
       );
     }
@@ -3602,62 +2975,7 @@ const Page = () => {
     const newLocation = (newValue ?? '') as string;
     setSelectedLocation([newLocation]);
   };
-  const handleCategoryChange = (event: React.SyntheticEvent, newValue: string | null) => {
-    const newCategory = (newValue ?? '') as string;
-    setSelectedCategory([newCategory]);
-    setSerializedValue(null);
-    setPartSelected(null);
-    setPartNameSelected(null);
-    setManufacturerValue('');
-    setDomainNameSelected(null);
-    setDescription('');
-    setAssetLabel(null);
-  };
-  const handleSerializedChange = (event: React.SyntheticEvent, newValue: any) => {
-    setSerializedValue(newValue); // Track selected value from Autocomplete
-  };
-  const handlePartChange = (event: React.SyntheticEvent, newValue: any) => {
-    setPartSelected(newValue); // Track selected part
-  };
 
-  const handlePartNameChange = (event: React.SyntheticEvent, newValue: any) => {
-    setPartNameSelected(newValue); // Track selected part name
-  };
-  const handleDomainChange = (event: React.SyntheticEvent, newValue: any) => {
-    setDomainNameSelected(newValue); // Track selected part name
-  };
-  const handleManufacturerChange = (event: React.SyntheticEvent, newValue: any) => {
-    setManufacturerValue(newValue); // Track selected part name
-  };
-  const handleDescriptionChange = (event: any) => {
-    setDescription(event.target.value.slice(0, maxLength)); // Limit input to maxLength
-  };
-  const handleAssetLabelChange = (event: React.SyntheticEvent, newValue: any) => {
-    setAssetLabel(newValue);
-  };
-  const handleAddManufacturer = () => {
-    // Check if the new manufacturer name, identity number, and phone number are not empty
-    if (newManufacturerName.trim() && phoneNumber.trim()) {
-      const newManufacturer = {
-        id: manufacturerList.length, // Dynamically generate ID
-        name: newManufacturerName, // Use the name from input
-      };
-      setManufacturerList([...manufacturerList, newManufacturer]); // Add new manufacturer to list
-      setManufacturerValue(newManufacturerName); // Set the selected value to the new manufacturer name
-      setNewManufacturerName(''); // Clear the input field after adding
-      setPhoneNumber(''); // Clear phone number
-    }
-    manufacturerDrawerClose();
-  };
-  const handlePartNameFileClick = () => {
-    partNamefileInputRef.current?.click();
-  };
-  const handlePartNumberFileClick = () => {
-    partNumberfileInputRef.current?.click();
-  };
-  const handleSerialNumberFileClick = () => {
-    serialNumberfileInputRef.current?.click();
-  };
   const handleMoveRequestFormChange = (event: React.SyntheticEvent, newValue: string | null) => {
     const newMoveRequestForm = (newValue ?? '') as string;
     setSelectedMoveRequestForm([newMoveRequestForm]);
@@ -3682,6 +3000,18 @@ const Page = () => {
     }
     logisticsProviderDrawerClose();
   };
+
+  async function refreshAssetList() {
+    // throw new Error('Function not implemented.');
+    // Refresh the grid data
+    await fetchAssetsData({
+      page: currentPage,
+      pageSize: pageSize,
+      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      filterModel: convertGridFilterToApiFilter(filterModel),
+    });
+  }
+
   return (
     <>
       {/* <Box
@@ -3691,112 +3021,84 @@ const Page = () => {
           marginTop: '8px',
         })}
       ></Box> */}
-      <Stack
+      {/* <Stack
         pb={2}
         //  mt={2}
       >
-        <Grid
-          container
-          columnSpacing={2}
-          rowSpacing={0}
-        >
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+        <Grid container columnSpacing={2} rowSpacing={0}>
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showTitleAndValue={true}
               showAmount={true}
-              title="Warehouse"
-              amount="08"
+              title='Warehouse'
+              amount='08'
               avatarIcon={faWarehouseFull}
               showAvatarLeft={true}
-              cardHeight="88px"
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              cardHeight='88px'
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showCardContent={false}
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faWineGlassCrack}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Damaged"
+              title='Damaged'
               showAmount={true}
-              amount="11"
-              cardHeight="88px"
+              amount='11'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faTruckFast}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Assets in Transit"
+              title='Assets in Transit'
               showAmount={true}
-              amount="10"
-              cardHeight="88px"
+              amount='10'
+              cardHeight='88px'
             />
           </Grid>
 
-          <Grid
-            xs={12}
-            md={6}
-            lg={3}
-            xl={3}
-            sx={{ mb: 0, flex: '0 0 auto' }}
-          >
+          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
             <CustomWidgetCard
               widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
               showAvatarLeft={true}
-              avatarColor={(theme) => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
+              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
               avatarIcon={faCheckToSlot}
               avatarIconHeight={30}
               avatarIconWidth={30}
-              iconColor="primary.main"
+              iconColor='primary.main'
               showTitleAndValue={true}
               showCardContent={false}
-              title="Deployed"
+              title='Deployed'
               showAmount={true}
-              amount="12"
-              cardHeight="88px"
+              amount='12'
+              cardHeight='88px'
             />
           </Grid>
         </Grid>
-      </Stack>
+      </Stack> */}
       <Card>
         {/* <div
           style={{
@@ -3814,7 +3116,7 @@ const Page = () => {
             rows={customFilteredRows}
             columns={columns}
             density={density}
-            onDensityChange={(newDensity) => setDensity(newDensity)}
+            onDensityChange={newDensity => setDensity(newDensity)}
             disableVirtualization
             sx={{
               ...dataGridStylesListView,
@@ -3837,13 +3139,11 @@ const Page = () => {
               // Add these new styles for row hover effects
               '& .MuiDataGrid-row:hover': {
                 // backgroundColor: '#F5F7FF !important',
-                backgroundColor:
-                  theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
 
                 '& .MuiDataGrid-cell--pinnedRight': {
                   // backgroundColor: '#F5F7FF !important',
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
                 },
               },
               '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
@@ -3861,21 +3161,21 @@ const Page = () => {
               },
               columns: {
                 columnVisibilityModel: {
-                  quantity: false,
-                  status: false,
-                  creationSource: false,
-                  verificationStatus: false,
-                  faultyDate: false,
-                  repairedDate: false,
-                  category: false,
+                  // Default visible columns: Part Name, Part #, Location, Serial #, Category
+                  // partName: true (default visible)
+                  // partNumber: true (default visible)
+                  // location: true (default visible)
+                  // serialNo: true (default visible)
+                  // category: true (default visible)
+
+                  // All other columns hidden by default
                   manufacturer: false,
-                  domain: false,
                   serialized: false,
-                  lastLocation: false,
-                  lastLocationManager: false,
                   assetId: false,
-                  inTransit: false,
-                  labels: false,
+                  quantity: false,
+                  serialNumber: false,
+                  description: false,
+                  status: false,
                 },
               },
               pinnedColumns: {
@@ -3883,20 +3183,17 @@ const Page = () => {
                 right: ['Actions'],
               },
             }}
-            getRowClassName={(params) => {
+            getRowClassName={params => {
               const statusClass = `super-app-theme--${params.row.status}`;
               const inTransitClass = params.row.inTransit !== 'No' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'No'
               return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
             }}
             pageSizeOptions={[25, 50, 100]}
             checkboxSelection
-            isRowSelectable={(params) => params.row.inTransit === 'No'}
+            isRowSelectable={params => params.row.inTransit === 'No'}
             disableRowSelectionOnClick
             disableAggregation
             disableRowGrouping
-            hideFooterRowCount
-            hideFooter
-            hideFooterSelectedRowCount
             slots={{
               toolbar: CustomToolbar,
               noRowsOverlay: CustomNoRowsOverlay,
@@ -3910,34 +3207,44 @@ const Page = () => {
                 }),
               },
               toolbar: {
-                // setFilterButtonEl,
+                // Search props
+                showSearchBar: true,
+                searchPlaceholder: 'Search assets...',
+                enableRealTimeFiltering: false,
+                onSearchSubmit: handleSearchSubmitDebounced,
+                // Filter props
+                setFilterButtonEl,
                 setColumnsButtonEl,
                 setFilterActive,
                 loadingState: loading,
                 RowSelectionModel: rowSelectionModel,
-                onCustomFilterButtonClick,
-                showCustomFilterButton: true,
+                // onCustomFilterButtonClick,
+                showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
                 resetFilters,
                 //showCreateButton: false,
-                showFilterButton: false,
+                showFilterButton: true,
                 // buttonText: 'Create',
                 showCustomGroupButton: true,
                 showCustomMenuButton: true,
+                // Export options configuration
+                excelOptions: {
+                  fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
+                  sheetName: 'Asset',
+                },
                 customGroupButtonProps: {
                   buttonText: 'Create',
                   startIcon: faPlus,
                   buttonVariant: 'contained',
                   onButtonClick: () => {
-                    createDrawerOpen();
+                    triggerCreateNewAsset();
                   },
                   menuItems: [
                     {
                       icon: faBallotCheck,
                       title: 'Create Asset',
                       onClick: () => {
-                        createDrawerOpen();
-                        handleClose();
+                        triggerCreateNewAsset();
                       },
                     },
                     {
@@ -3950,98 +3257,12 @@ const Page = () => {
                     },
                   ],
                 },
-                customMenuButtonProps: {
-                  buttonText: 'Asset Movement',
-                  disabledButton: !rowSelectionModel,
-                  endIcon: faChevronDown,
-                  buttonVariant: 'outlined',
-                  buttonColor: 'primary',
-                  menuItems: [
-                    {
-                      icon: faCartFlatbedBoxes,
-                      title: 'Create New Request',
-                      text: 'Create a request to relocate an asset',
-                      onClick: () => {
-                        handleOpen();
-                      },
-                    },
-                    {
-                      icon: faListCheck,
-                      title: 'Update to Existing',
-                      text: 'Modify an existing asset relocation request',
-                      onClick: () => {
-                        AssetAssignDialog.handleOpen();
-                      },
-                    },
-                  ],
-                },
-
-                // showCustomChecklistButton: true,
-                // customMenuButtonProps2: {
-                //   endIcon: faAngleDown,
-                //   buttonColor: 'inherit',
-                //   buttonText: (
-                //     <>
-                //       <Stack direction="row">
-                //         <Typography variant="body2">View:&nbsp;</Typography>
-                //         <Typography
-                //           variant="body2"
-                //           sx={{ fontWeight: 600 }}
-                //         >
-                //           {isMenuButtonText}
-                //         </Typography>
-                //       </Stack>
-                //     </>
-                //   ),
-                //   buttonVariant: 'text',
-                //   menuItems: [
-                //     {
-                //       icon: faMemoCircleCheck,
-                //       title: isMenuButtonText === 'All' ? 'Completed' : 'All',
-                //       text:
-                //         isMenuButtonText === 'All'
-                //           ? 'View completed projects'
-                //           : 'View all projects',
-                //       onClick: () => {
-                //         ButtonText();
-                //       },
-                //     },
-                //   ],
-                // },
                 showEllipsisMenuButton: true,
                 showTrashButton: true,
                 onTrashButtonClick: () => {
-                  // setDialogOpen(true);
                   setDeleteAsset(true);
                 },
                 showEllipsisButton: false,
-                menuButton1: () => {
-                  setActivateDialogOpen(true);
-                },
-                menuButton2: () => {
-                  setDeactivateDialogOpen(true);
-                },
-                menuButton3: () => {
-                  setInventoryDialogOpen(true);
-                },
-                menuButton4: () => {
-                  setDeployedDialogOpen(true);
-                },
-                menuButton5: () => {
-                  setReturnDialogOpen(true);
-                },
-                menuButton6: () => {
-                  setFaultDialogOpen(true);
-                },
-                menuButton7: () => {
-                  setDismantledDialogOpen(true);
-                },
-                menuButton8: () => {
-                  setDeleteAsset(true);
-                },
-                onCustomButtonClick: () => {
-                  setDialogOpen(true);
-                },
                 menuItems: [
                   {
                     text: 'Delete',
@@ -4060,12 +3281,37 @@ const Page = () => {
                     },
                 },
               },
+              // filterPanel: {
+              //   sx: {
+              //     // Ensure filter panel headers are visible
+              //     '& .MuiDataGrid-filterForm': {
+              //       display: 'flex',
+              //       flexDirection: 'column',
+              //       gap: 1,
+              //     },
+              //   },
+              // },
             }}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
+            localeText={{
+              filterPanelColumns: 'Columns',
+              filterPanelOperator: 'Operator',
+              filterPanelInputLabel: 'Value',
+              filterPanelInputPlaceholder: 'Filter value',
+            }}
+            loading={isLoadingAssets}
+            filterModel={filterModelApi}
+            onFilterModelChange={onFilterChange}
+            sortModel={sortModel}
+            onSortModelChange={newSortModel => setSortModel(newSortModel as AssetSortModel[])}
+            paginationModel={paginationModel}
+            onPaginationModelChange={handlePaginationModelChange}
+            paginationMode='server'
+            sortingMode='server'
+            filterMode='server'
+            rowCount={totalCount}
+            onRowSelectionModelChange={newRowSelectionModel => {
               {
-                newRowSelectionModel.length > 0
-                  ? setRowSelectionModel(true)
-                  : setRowSelectionModel(false);
+                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                 setMainGridSelectedRows(newRowSelectionModel);
               }
             }}
@@ -4073,7 +3319,7 @@ const Page = () => {
         </div>
       </Card>
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -4083,30 +3329,32 @@ const Page = () => {
           'aria-labelledby': 'project-menu',
         }}
       >
-        <MenuItem
+        {/* <MenuItem
           onClick={() => {
             console.log('De-activate clicked');
             setDeactivateDialogOpen(true);
           }}
         >
           De-activate
-        </MenuItem>
+        </MenuItem> */}
         <MenuItem
           onClick={() => {
-            // setDraweropen(true);
+            if (selectedAssetIdForEdit) {
+              setAssetCreationDrawerOpen(true);
+            }
             handleClose();
           }}
         >
           Edit
         </MenuItem>
-        <MenuItem
+        {/* <MenuItem
           onClick={() => {
             console.log('Clone clicked');
             handleClose();
           }}
         >
           Clone
-        </MenuItem>
+        </MenuItem> */}
         <MenuItem
           onClick={() => {
             console.log('Delete clicked');
@@ -4116,368 +3364,314 @@ const Page = () => {
           Delete
         </MenuItem>
       </Menu>
-      <CustomDrawer
-        isOpen={createDrawer}
-        onClose={createDrawerCloseByMistake}
-        title={'Assets'}
-        subTitle={'Create Asset'}
-        drawerWidth={'50vw'}
-        actionButton={
-          <>
-            <Button
-              onClick={() => {
-                setCancelDialogOpen(true);
-              }}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                // createDrawerClose();
-                setSuccessDialogOpen(true);
-              }}
-              disabled={
-                !(
-                  selectedLocation.length > 0 &&
-                  selectedLocation[0] !== '' &&
-                  selectedCategory.length > 0 &&
-                  selectedCategory[0] !== '' &&
-                  partSelected != null &&
-                  partNameSelected != null &&
-                  manufacturerValue !== '' &&
-                  serializedValue != null
-                )
-              }
-              color="primary"
-              variant="contained"
-            >
-              Create
-            </Button>
-          </>
-        }
-        content={
-          <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
-            <Stack mt={1}>
-              <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
-                sx={{
-                  minWidth: 700,
-                  '& .MuiTableCell-body:first-child': {
-                    width: '226px',
-                    color: 'text.secondary',
-                  },
-                }}
-              >
-                <TableBody>
-                  {/* <TableRow>
-                    <TableCell>Project</TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="Project"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={Project.map((type) => type.name).concat(selectedProject)}
-                        onChange={handleProjectChange}
-                        value={
-                          selectedProject.length > 0 && selectedProject[0] !== ''
-                            ? selectedProject[0]
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Project"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow> */}
-                  <TableRow>
-                    <TableCell>
-                      Location <sup className="required-asterisk">*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="Location"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={Location.map(
-                          (type) => `${type.name} - <em>${type.label}</em>`
-                        ).concat(selectedLocation)}
-                        getOptionLabel={(option) => {
-                          // Extract plain text for filtering and display
-                          const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
-                          //return match ? `${match[1]} - ${match[2]}` : option;
-                          return match ? `${match[1]}` : option;
-                        }}
-                        renderOption={renderLocationOption}
-                        // onChange={(_, newValue) => {
-                        //   setSelectedTicketType([(newValue ?? '') as string]);
-                        // }}
-                        // value={selectedTicketType[0]}
-                        onChange={handleLocationChange}
-                        value={
-                          selectedLocation.length > 0 && selectedLocation[0] !== ''
-                            ? getFormattedLocationValue(selectedLocation[0])
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Location"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
-                      Category <sup className="required-asterisk">*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <Autocomplete
-                        id="category"
-                        className="no-label-autocomplete-field"
-                        fullWidth
-                        options={Category.map((type) => type.name).concat(selectedCategory)}
-                        onChange={handleCategoryChange}
-                        value={
-                          selectedCategory.length > 0 && selectedCategory[0] !== ''
-                            ? selectedCategory[0]
-                            : null
-                        }
-                        filterSelectedOptions
-                        sx={{
-                          '& .MuiFilledInput-root': {
-                            pt: 1,
-                            pb: 0,
-                          },
-                          '& .MuiInputBase-input': { marginTop: '8px' },
-                        }}
-                        ChipProps={{
-                          size: 'small',
-                        }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Category"
-                            required
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  {/* Render dynamic fields based on selected category */}
-                  {selectedCategory.length > 0 &&
-                    selectedCategory[0] !== '' &&
-                    renderDynamicFields()}
-                </TableBody>
-              </Table>
-            </Stack>
-          </Scrollbar>
-        }
-      />
-      <CustomDrawer
-        isOpen={openDrawer}
-        onClose={manufacturerDrawerClose}
-        title={'Manufacturer'}
-        subTitle={'Add Manufacturer'}
-        contentPadding={0}
-        drawerWidth="50vw"
-        actionButton={
-          <>
-            <Button
-              onClick={manufacturerDrawerClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleAddManufacturer}
-              variant="contained"
-              disabled={isAddButtonDisabled}
-            >
-              Add
-            </Button>
-          </>
-        }
-        content={
-          <Stack
-            spacing={2}
-            sx={{ p: 5 }}
-          >
-            <TextField
-              label="Name"
-              required
-              fullWidth
-              value={newManufacturerName} // Bind the input value to the state
-              onChange={(e) => {
-                setNewManufacturerName(e.target.value);
-                setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched
-              }}
-              error={touchedFields.name && !newManufacturerName.trim()}
-            />
-            <TextField
-              label="Identity #"
-              fullWidth
-            />
-            <TextField
-              label="Phone Number"
-              required
-              fullWidth
-              value={phoneNumber}
-              onChange={(e) => {
-                setPhoneNumber(e.target.value);
-                setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched
-              }}
-              error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <img
-                      src="https://flagcdn.com/us.svg"
-                      alt="US flag"
-                      style={{ width: 20, height: 14 }}
-                    />
-                  </InputAdornment>
-                ),
-              }}
-            />
-            <TextField
-              label="Email"
-              fullWidth
-            />
-            <TextField
-              label="Address"
-              multiline
-              rows={4}
-              fullWidth
-              helperText="0 / 500"
-            />
-          </Stack>
-        }
-      />
+      {/*<CustomDrawer*/}
+      {/*  isOpen={createDrawer}*/}
+      {/*  onClose={createDrawerCloseByMistake}*/}
+      {/*  title={'Assets'}*/}
+      {/*  subTitle={'Create Asset'}*/}
+      {/*  drawerWidth={'50vw'}*/}
+      {/*  actionButton={*/}
+      {/*    <>*/}
+      {/*      <Button*/}
+      {/*        onClick={() => {*/}
+      {/*          setCancelDialogOpen(true);*/}
+      {/*        }}*/}
+      {/*        variant="text"*/}
+      {/*        sx={{ color: 'inherit' }}*/}
+      {/*      >*/}
+      {/*        Cancel*/}
+      {/*      </Button>*/}
+      {/*      <Button*/}
+      {/*        onClick={() => {*/}
+      {/*          // createDrawerClose();*/}
+      {/*          setSuccessDialogOpen(true);*/}
+      {/*        }}*/}
+      {/*        disabled={*/}
+      {/*          !(*/}
+      {/*            selectedLocation.length > 0 &&*/}
+      {/*            selectedLocation[0] !== '' &&*/}
+      {/*            selectedCategory.length > 0 &&*/}
+      {/*            selectedCategory[0] !== '' &&*/}
+      {/*            partSelected != null &&*/}
+      {/*            partNameSelected != null &&*/}
+      {/*            manufacturerValue !== '' &&*/}
+      {/*            serializedValue != null*/}
+      {/*          )*/}
+      {/*        }*/}
+      {/*        color="primary"*/}
+      {/*        variant="contained"*/}
+      {/*      >*/}
+      {/*        Create*/}
+      {/*      </Button>*/}
+      {/*    </>*/}
+      {/*  }*/}
+      {/*  content={*/}
+      {/*    <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>*/}
+      {/*      <Stack mt={1}>*/}
+      {/*        <Table*/}
+      {/*          className="editable-tasks-drawer noRowBorders standardPadding"*/}
+      {/*          sx={{*/}
+      {/*            minWidth: 700,*/}
+      {/*            '& .MuiTableCell-body:first-child': {*/}
+      {/*              width: '226px',*/}
+      {/*              color: 'text.secondary',*/}
+      {/*            },*/}
+      {/*          }}*/}
+      {/*        >*/}
+      {/*          <TableBody>*/}
+      {/*            /!* <TableRow>*/}
+      {/*              <TableCell>Project</TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="Project"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={Project.map((type) => type.name).concat(selectedProject)}*/}
+      {/*                  onChange={handleProjectChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedProject.length > 0 && selectedProject[0] !== ''*/}
+      {/*                      ? selectedProject[0]*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Project"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow> *!/*/}
+      {/*            <TableRow>*/}
+      {/*              <TableCell>*/}
+      {/*                Location <sup className="required-asterisk">*</sup>*/}
+      {/*              </TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="Location"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={locationList.map(*/}
+      {/*                    (type) => `${type.name} - <em>${type.label}</em>`*/}
+      {/*                  ).concat(selectedLocation)}*/}
+      {/*                  getOptionLabel={(option) => {*/}
+      {/*                    // Extract plain text for filtering and display*/}
+      {/*                    const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);*/}
+      {/*                    //return match ? `${match[1]} - ${match[2]}` : option;*/}
+      {/*                    return match ? `${match[1]}` : option;*/}
+      {/*                  }}*/}
+      {/*                  renderOption={renderLocationOption}*/}
+      {/*                  // onChange={(_, newValue) => {*/}
+      {/*                  //   setSelectedTicketType([(newValue ?? '') as string]);*/}
+      {/*                  // }}*/}
+      {/*                  // value={selectedTicketType[0]}*/}
+      {/*                  onChange={handleLocationChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedLocation.length > 0 && selectedLocation[0] !== ''*/}
+      {/*                      ? getFormattedLocationValue(selectedLocation[0])*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Location"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow>*/}
+      {/*            <TableRow>*/}
+      {/*              <TableCell>*/}
+      {/*                Category <sup className="required-asterisk">*</sup>*/}
+      {/*              </TableCell>*/}
+      {/*              <TableCell>*/}
+      {/*                <Autocomplete*/}
+      {/*                  id="category"*/}
+      {/*                  className="no-label-autocomplete-field"*/}
+      {/*                  fullWidth*/}
+      {/*                  options={categoryList.map((type) => type.name).concat(selectedCategory)}*/}
+      {/*                  onChange={handleCategoryChange}*/}
+      {/*                  value={*/}
+      {/*                    selectedCategory.length > 0 && selectedCategory[0] !== ''*/}
+      {/*                      ? selectedCategory[0]*/}
+      {/*                      : null*/}
+      {/*                  }*/}
+      {/*                  filterSelectedOptions*/}
+      {/*                  sx={{*/}
+      {/*                    '& .MuiFilledInput-root': {*/}
+      {/*                      pt: 1,*/}
+      {/*                      pb: 0,*/}
+      {/*                    },*/}
+      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
+      {/*                  }}*/}
+      {/*                  ChipProps={{*/}
+      {/*                    size: 'small',*/}
+      {/*                  }}*/}
+      {/*                  renderInput={(params) => (*/}
+      {/*                    <TextField*/}
+      {/*                      {...params}*/}
+      {/*                      fullWidth*/}
+      {/*                      placeholder="Select Category"*/}
+      {/*                      required*/}
+      {/*                    />*/}
+      {/*                  )}*/}
+      {/*                />*/}
+      {/*              </TableCell>*/}
+      {/*            </TableRow>*/}
+      {/*            /!* Render dynamic fields based on selected category *!/*/}
+      {/*            {selectedCategory.length > 0 &&*/}
+      {/*              selectedCategory[0] !== '' &&*/}
+      {/*              renderDynamicFields()}*/}
+      {/*          </TableBody>*/}
+      {/*        </Table>*/}
+      {/*      </Stack>*/}
+      {/*    </Scrollbar>*/}
+      {/*  }*/}
+      {/*/>*/}
+      {/*<CustomDrawer*/}
+      {/*  isOpen={openDrawer}*/}
+      {/*  onClose={manufacturerDrawerClose}*/}
+      {/*  title={'Manufacturer'}*/}
+      {/*  subTitle={'Add Manufacturer'}*/}
+      {/*  contentPadding={0}*/}
+      {/*  drawerWidth='50vw'*/}
+      {/*  actionButton={*/}
+      {/*    <>*/}
+      {/*      <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>*/}
+      {/*        Cancel*/}
+      {/*      </Button>*/}
+      {/*      <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>*/}
+      {/*        Add*/}
+      {/*      </Button>*/}
+      {/*    </>*/}
+      {/*  }*/}
+      {/*  content={*/}
+      {/*    <Stack spacing={2} sx={{ p: 5 }}>*/}
+      {/*      <TextField*/}
+      {/*        label='Name'*/}
+      {/*        required*/}
+      {/*        fullWidth*/}
+      {/*        value={newManufacturerName} // Bind the input value to the state*/}
+      {/*        onChange={e => {*/}
+      {/*          setNewManufacturerName(e.target.value);*/}
+      {/*          setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched*/}
+      {/*        }}*/}
+      {/*        error={touchedFields.name && !newManufacturerName.trim()}*/}
+      {/*      />*/}
+      {/*      <TextField label='Identity #' fullWidth />*/}
+      {/*      <TextField*/}
+      {/*        label='Phone Number'*/}
+      {/*        required*/}
+      {/*        fullWidth*/}
+      {/*        value={phoneNumber}*/}
+      {/*        onChange={e => {*/}
+      {/*          setPhoneNumber(e.target.value);*/}
+      {/*          setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched*/}
+      {/*        }}*/}
+      {/*        error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty*/}
+      {/*        InputProps={{*/}
+      {/*          startAdornment: (*/}
+      {/*            <InputAdornment position='start'>*/}
+      {/*              <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />*/}
+      {/*            </InputAdornment>*/}
+      {/*          ),*/}
+      {/*        }}*/}
+      {/*      />*/}
+      {/*      <TextField label='Email' fullWidth />*/}
+      {/*      <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />*/}
+      {/*    </Stack>*/}
+      {/*  }*/}
+      {/*/>*/}
       <CustomDrawer
         isOpen={openLogisticsProviderDrawer}
         onClose={logisticsProviderDrawerClose}
         title={'Logistics Provider'}
         subTitle={'Add Logistics Provider'}
         contentPadding={0}
-        drawerWidth="50vw"
+        drawerWidth='50vw'
         actionButton={
           <>
-            <Button
-              onClick={logisticsProviderDrawerClose}
-              variant="text"
-              sx={{ color: 'inherit' }}
-            >
+            <Button onClick={logisticsProviderDrawerClose} variant='text' sx={{ color: 'inherit' }}>
               Cancel
             </Button>
-            <Button
-              onClick={handleAddLogisticsProvider}
-              variant="contained"
-              disabled={isLogisticsProviderAddButtonDisabled}
-            >
+            <Button onClick={handleAddLogisticsProvider} variant='contained' disabled={isLogisticsProviderAddButtonDisabled}>
               Add
             </Button>
           </>
         }
         content={
-          <Stack
-            spacing={2}
-            sx={{ p: 5 }}
-          >
+          <Stack spacing={2} sx={{ p: 5 }}>
             <TextField
-              label="Name"
+              label='Name'
               required
               fullWidth
               value={newLogisticsProviderName} // Bind the input value to the state
-              onChange={(e) => {
+              onChange={e => {
                 setNewLogisticsProviderName(e.target.value);
                 setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched
               }}
               error={touchedFields.name && !newLogisticsProviderName.trim()}
             />
+            <TextField label='Identity #' fullWidth />
             <TextField
-              label="Identity #"
-              fullWidth
-            />
-            <TextField
-              label="Phone Number"
+              label='Phone Number'
               required
               fullWidth
               value={phoneNumberLogisticsProvider}
-              onChange={(e) => {
+              onChange={e => {
                 setPhoneNumberLogisticsProvider(e.target.value);
                 setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched
               }}
               error={touchedFields.phoneNumber && !phoneNumberLogisticsProvider.trim()} // Red border if touched and empty
               InputProps={{
                 startAdornment: (
-                  <InputAdornment position="start">
-                    <img
-                      src="https://flagcdn.com/us.svg"
-                      alt="US flag"
-                      style={{ width: 20, height: 14 }}
-                    />
+                  <InputAdornment position='start'>
+                    <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />
                   </InputAdornment>
                 ),
               }}
             />
-            <TextField
-              label="Email"
-              fullWidth
-            />
-            <TextField
-              label="Address"
-              multiline
-              rows={4}
-              fullWidth
-              helperText="0 / 500"
-            />
+            <TextField label='Email' fullWidth />
+            <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />
           </Stack>
         }
       />
 
-      <AssetsAssignDrawer
-        onClose={AssetAssignDialog.handleClose}
-        onUpdate={() => {
-          AssetAssignDialog.handleClose();
-          showSnackbar('success', 'The asset has been updated successfully.');
-        }}
-        open={AssetAssignDialog.open}
-        title="Assets"
-      />
+      {/*<AssetsAssignDrawer*/}
+      {/*  onClose={AssetAssignDialog.handleClose}*/}
+      {/*  onUpdate={() => {*/}
+      {/*    AssetAssignDialog.handleClose();*/}
+      {/*    showSnackbar('success', 'The asset has been updated successfully.');*/}
+      {/*  }}*/}
+      {/*  open={AssetAssignDialog.open}*/}
+      {/*  title='Assets'*/}
+      {/*/>*/}
       {/* Use the AdvancedFiltersPanel component */}
       <AdvancedFiltersPanel
         ref={advancedFiltersPanelRef}
@@ -4488,36 +3682,34 @@ const Page = () => {
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
       />
-      <CustomDialog
-        isOpen={isSuccessDialogOpen}
-        onClose={handleSuccessDialogClose}
-        icon={faCircleCheck}
-        iconBackgroundColor="success.main"
-        title={'Success'}
-        content={'The asset has been successfully created.'}
-        button1Text={'Create Another Asset'}
-        button2Text={'OK'}
-        Button1={() => {
-          resetTheForm();
-          // showSnackbar('success', 'The asset has been created successfully.');
-          localStorage.setItem('createAsset', 'false');
-        }}
-        Button2={() => {
-          setCreateDrawer(false);
-          handleSuccessDialogClose();
-          resetTheForm();
-          localStorage.setItem('createAsset', 'false');
-        }}
-      />
+      {/*<CustomDialog*/}
+      {/*  isOpen={isSuccessDialogOpen}*/}
+      {/*  onClose={handleSuccessDialogClose}*/}
+      {/*  icon={faCircleCheck}*/}
+      {/*  iconBackgroundColor='success.main'*/}
+      {/*  title={'Success'}*/}
+      {/*  content={'The asset has been successfully created.'}*/}
+      {/*  button1Text={'Create Another Asset'}*/}
+      {/*  button2Text={'OK'}*/}
+      {/*  Button1={() => {*/}
+      {/*    resetTheForm();*/}
+      {/*    // showSnackbar('success', 'The asset has been created successfully.');*/}
+      {/*    localStorage.setItem('createAsset', 'false');*/}
+      {/*  }}*/}
+      {/*  Button2={() => {*/}
+      {/*    setCreateDrawer(false);*/}
+      {/*    handleSuccessDialogClose();*/}
+      {/*    resetTheForm();*/}
+      {/*    localStorage.setItem('createAsset', 'false');*/}
+      {/*  }}*/}
+      {/*/>*/}
       <CustomDialog
         isOpen={isMoveRequestSuccessDialogOpen}
         onClose={handleMoveRequestSuccessDialogClose}
         icon={faCircleCheck}
-        iconBackgroundColor="success.main"
+        iconBackgroundColor='success.main'
         title={'Success'}
-        content={
-          'Move Request MR00072 created successfully. Click on the given ID to view the details or review them later'
-        }
+        content={'Move Request MR00072 created successfully. Click on the given ID to view the details or review them later'}
         button1Text={'Create Another Request'}
         button2Text={'OK'}
         Button1={() => {
@@ -4544,20 +3736,10 @@ const Page = () => {
         contentPadding={0}
         component={
           <>
-            <Stepper
-              sx={{ minWidth: '750px' }}
-              nonLinear
-              activeStep={activeStep}
-            >
+            <Stepper sx={{ minWidth: '750px' }} nonLinear activeStep={activeStep}>
               {steps1.map((label, index) => (
-                <Step
-                  key={label}
-                  completed={completed[index]}
-                >
-                  <StepButton
-                    color="inherit"
-                    onClick={handleStep(index)}
-                  >
+                <Step key={label} completed={completed[index]}>
+                  <StepButton color='inherit' onClick={handleStep(index)}>
                     {label}
                   </StepButton>
                 </Step>
@@ -4572,7 +3754,7 @@ const Page = () => {
                 onClick={() => {
                   setBulkDiscardDialogOpen(true);
                 }}
-                variant="text"
+                variant='text'
                 sx={{ color: 'inherit' }}
               >
                 Cancel
@@ -4585,7 +3767,7 @@ const Page = () => {
                   setErrorEditable(false); // Reset error editable state
                   setReviewDone(false);
                 }}
-                variant="text"
+                variant='text'
                 sx={{ color: 'inherit' }}
               >
                 Back
@@ -4593,7 +3775,7 @@ const Page = () => {
             )}
             {activeStep === 1 && isReviewDone && !isValidateDone && (
               <Button
-                variant="contained"
+                variant='contained'
                 onClick={() => {
                   if (rowWithErrors.length === 0) {
                     setValidateDone(true);
@@ -4613,7 +3795,7 @@ const Page = () => {
                 onClick={() => {
                   handleNext();
                 }}
-                variant="contained"
+                variant='contained'
               >
                 Next
               </Button>
@@ -4648,11 +3830,7 @@ const Page = () => {
             )} */}
 
             {activeStep === 1 && isImportSuccessful && (
-              <Button
-                onClick={BulkCreationDrawerClose}
-                variant="text"
-                sx={{ color: 'inherit' }}
-              >
+              <Button onClick={BulkCreationDrawerClose} variant='text' sx={{ color: 'inherit' }}>
                 Close
               </Button>
             )}
@@ -4684,24 +3862,22 @@ const Page = () => {
         isOpen={isOpen}
         onClose={handleDialogClose}
         icon={faCartFlatbedBoxes}
-        iconBackgroundColor="#10b981"
+        iconBackgroundColor='#10b981'
         title={'Move Asset'}
         content={
           <>
             <Stack>
-              <Typography variant="subtitle1">Instructions</Typography>
+              <Typography variant='subtitle1'>Instructions</Typography>
               <Stack pl={2.3}>
                 <List sx={{ listStyleType: 'disc', pt: 0 }}>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                    To move assets between locations, the assets selected should be from a single
-                    source location
+                    To move assets between locations, the assets selected should be from a single source location
                   </ListItem>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
                     A maximum of 100 assets can be moved per single move request
                   </ListItem>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
-                    Asset attributes, status and state cannot be edited if an asset is
-                    &quot;In-Transit&quot; between locations
+                    Asset attributes, status and state cannot be edited if an asset is &quot;In-Transit&quot; between locations
                   </ListItem>
                   <ListItem sx={{ display: 'list-item', paddingLeft: '0px', paddingBottom: '0px' }}>
                     Move request cannot be created for assets already &quot;In-Transit&quot;
@@ -4712,13 +3888,9 @@ const Page = () => {
                 </List>
               </Stack>
             </Stack>
-            <Stack
-              direction="row"
-              alignItems="center"
-              px={0.5}
-            >
+            <Stack direction='row' alignItems='center' px={0.5}>
               <Checkbox sx={{ margin: '0px !important' }} />
-              <Typography variant="body2">Don&apos;t show this message again</Typography>
+              <Typography variant='body2'>Don&apos;t show this message again</Typography>
             </Stack>
           </>
         }
@@ -4745,7 +3917,7 @@ const Page = () => {
               onClick={() => {
                 setMoveRequestCancelDialogOpen(true);
               }}
-              variant="text"
+              variant='text'
               sx={{ color: 'inherit' }}
             >
               Cancel
@@ -4764,8 +3936,8 @@ const Page = () => {
                   reasonForMovement.length > 0
                 )
               }
-              color="primary"
-              variant="contained"
+              color='primary'
+              variant='contained'
             >
               Create
             </Button>
@@ -4775,7 +3947,7 @@ const Page = () => {
           <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>
             <Stack>
               <Table
-                className="editable-tasks-drawer noRowBorders standardPadding"
+                className='editable-tasks-drawer noRowBorders standardPadding'
                 sx={{
                   minWidth: 700,
                   '& .MuiTableCell-body:first-child': {
@@ -4787,20 +3959,16 @@ const Page = () => {
                 <TableBody>
                   <TableRow>
                     <TableCell>
-                      Move Request Form <sup className="required-asterisk">*</sup>
+                      Move Request Form <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <Autocomplete
-                        id="Project"
-                        className="no-label-autocomplete-field"
+                        id='Project'
+                        className='no-label-autocomplete-field'
                         fullWidth
                         options={['Asset Movement Form']}
                         onChange={handleMoveRequestFormChange}
-                        value={
-                          selectedMoveRequestForm.length > 0 && selectedMoveRequestForm[0] !== ''
-                            ? selectedMoveRequestForm[0]
-                            : null
-                        }
+                        value={selectedMoveRequestForm.length > 0 && selectedMoveRequestForm[0] !== '' ? selectedMoveRequestForm[0] : null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -4812,36 +3980,21 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Move Request Form"
-                            required
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Move Request Form' required />}
                       />
                     </TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>Assignee(s)</TableCell>
                     <TableCell>
-                      <Stack
-                        direction="row"
-                        gap={2}
-                        className="autocompleteStack"
-                      >
-                        <Stack
-                          direction="row"
-                          alignItems="center"
-                          gap={1}
-                        >
+                      <Stack direction='row' gap={2} className='autocompleteStack'>
+                        <Stack direction='row' alignItems='center' gap={1}>
                           <Autocomplete
-                            className="selectAssigneeAutocomplete"
+                            className='selectAssigneeAutocomplete'
                             multiple
-                            options={users}
+                            options={usersList}
                             sx={{ width: '100%' }}
-                            getOptionLabel={(user) => user.name}
+                            getOptionLabel={user => user.name}
                             value={assigneeCount}
                             onChange={(event: any, newValue: any | null) => {
                               if (newValue.length <= 5) {
@@ -4850,35 +4003,26 @@ const Page = () => {
                             }}
                             isOptionEqualToValue={(option, value) => option.id === value.id}
                             renderOption={renderOption}
-                            renderInput={(params) => (
+                            renderInput={params => (
                               <TextField
                                 {...params}
                                 placeholder={assigneeCount.length == 0 ? 'Select Assignee' : ''}
-                                helperText="Persons responsible for moving asset(s) between locations. Max 5 Assignees"
+                                helperText='Persons responsible for moving asset(s) between locations. Max 5 Assignees'
                               />
                             )}
                             renderTags={(value, getTagProps) => (
-                              <div
-                                style={{ display: 'flex', alignItems: 'center' }}
-                                className="avatarContainer"
-                              >
+                              <div style={{ display: 'flex', alignItems: 'center' }} className='avatarContainer'>
                                 {assigneeCount.length > 3 ? (
                                   <AvatarGroup max={6}>
                                     {value.map((user, index) => (
-                                      <Tooltip
-                                        title={user.name}
-                                        key={index}
-                                      >
+                                      <Tooltip title={user.name} key={index}>
                                         <Avatar
                                           key={index}
                                           sx={{
                                             width: 24,
                                             height: 24,
                                             marginRight: '0 !important',
-                                            backgroundColor:
-                                              avatarBackgroundColors.find(
-                                                (color) => color.id === user.id
-                                              )?.color || '#FFFFFF',
+                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
                                           }}
                                         >
                                           {generateAvatarInitials(user.name)}
@@ -4889,21 +4033,14 @@ const Page = () => {
                                 ) : (
                                   value.map((user, index) => (
                                     <>
-                                      <Stack
-                                        mr={2}
-                                        flexDirection={'row'}
-                                        alignItems={'center'}
-                                      >
+                                      <Stack mr={2} flexDirection={'row'} alignItems={'center'}>
                                         <Avatar
                                           key={index}
                                           sx={{
                                             width: 24,
                                             height: 24,
                                             marginRight: '6px !important',
-                                            backgroundColor:
-                                              avatarBackgroundColors.find(
-                                                (color) => color.id === user.id
-                                              )?.color || '#FFFFFF',
+                                            backgroundColor: avatarBackgroundColors.find(color => color.id === user.id)?.color || '#FFFFFF',
                                           }}
                                         >
                                           {generateAvatarInitials(user.name)}
@@ -4922,14 +4059,14 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Origin Location <sup className="required-asterisk">*</sup>
+                      Origin Location <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <TextField
-                        placeholder="Origin Location"
+                        placeholder='Origin Location'
                         fullWidth
                         disabled={true}
-                        value="FL04A"
+                        value='FL04A'
                         sx={{
                           flexGrow: 1,
                           '&.MuiTextField-root .MuiInputBase-root:hover': {
@@ -4952,17 +4089,15 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Destination Location <sup className="required-asterisk">*</sup>
+                      Destination Location <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <Autocomplete
-                        id="Location"
-                        className="no-label-autocomplete-field"
+                        id='Location'
+                        className='no-label-autocomplete-field'
                         fullWidth
-                        options={Location.map(
-                          (type) => `${type.name} - <em>${type.label}</em>`
-                        ).concat(selectedLocation)}
-                        getOptionLabel={(option) => {
+                        options={locationList.map(type => `${type.name} - <em>${type.label}</em>`).concat(selectedLocation)}
+                        getOptionLabel={option => {
                           // Extract plain text for filtering and display
                           const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);
                           //return match ? `${match[1]} - ${match[2]}` : option;
@@ -4970,11 +4105,7 @@ const Page = () => {
                         }}
                         renderOption={renderLocationOption}
                         onChange={handleLocationChange}
-                        value={
-                          selectedLocation.length > 0 && selectedLocation[0] !== ''
-                            ? getFormattedLocationValue(selectedLocation[0])
-                            : null
-                        }
+                        value={selectedLocation.length > 0 && selectedLocation[0] !== '' ? getFormattedLocationValue(selectedLocation[0]) : null}
                         filterSelectedOptions
                         sx={{
                           '& .MuiFilledInput-root': {
@@ -4986,14 +4117,7 @@ const Page = () => {
                         ChipProps={{
                           size: 'small',
                         }}
-                        renderInput={(params) => (
-                          <TextField
-                            {...params}
-                            fullWidth
-                            placeholder="Select Location"
-                            required
-                          />
-                        )}
+                        renderInput={params => <TextField {...params} fullWidth placeholder='Select Location' required />}
                       />
                     </TableCell>
                   </TableRow>
@@ -5002,11 +4126,11 @@ const Page = () => {
                     <TableCell>
                       <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DatePicker
-                          className="no-label-date-field"
+                          className='no-label-date-field'
                           sx={{ width: '100%' }}
                           slotProps={{ textField: { placeholder: 'Estimated Arrival' } }}
                           value={selectedDate}
-                          onChange={(newValue) => setSelectedDate(newValue)}
+                          onChange={newValue => setSelectedDate(newValue)}
                         />
                       </LocalizationProvider>
                     </TableCell>
@@ -5015,24 +4139,24 @@ const Page = () => {
                     <TableCell>Logistics Provider</TableCell>
                     <TableCell>
                       <Stack
-                        direction="row"
+                        direction='row'
                         spacing={2} // Adjust spacing as needed
-                        alignItems="center"
+                        alignItems='center'
                         sx={{
                           width: '100%', // Adjust width to fit the content appropriately
                         }}
                       >
                         {/* Autocomplete Input */}
                         <Autocomplete
-                          options={logisticsProviderList.map((type) => type.name)}
-                          className="no-label-autocomplete-field"
+                          options={logisticsProviderList.map(type => type.name)}
+                          className='no-label-autocomplete-field'
                           value={logisticsProviderValue}
                           onChange={handleLogisticsProviderChange}
                           sx={{ flexGrow: 1 }} // Ensures Autocomplete uses available space
-                          renderInput={(params) => (
+                          renderInput={params => (
                             <TextField
                               {...params}
-                              placeholder="Logistics Provider"
+                              placeholder='Logistics Provider'
                               sx={{ flexGrow: 1 }} // Ensures the text field stretches if needed
                             />
                           )}
@@ -5040,8 +4164,12 @@ const Page = () => {
 
                         {/* Link Component */}
                         <Link
-                          color="primary"
-                          sx={{ cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '30px' }} // Prevents the link text from wrapping
+                          color='primary'
+                          sx={{
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            fontSize: '30px',
+                          }} // Prevents the link text from wrapping
                           onClick={logisticsProviderDrawerOpen}
                         >
                           <FontAwesomeIcon icon={faCirclePlus} />
@@ -5051,13 +4179,13 @@ const Page = () => {
                   </TableRow>
                   <TableRow>
                     <TableCell>
-                      Reason For Movement <sup className="required-asterisk">*</sup>
+                      Reason For Movement <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
                       <TextField
                         fullWidth
-                        placeholder="Description"
-                        className="no-label-textarea-field"
+                        placeholder='Description'
+                        className='no-label-textarea-field'
                         value={reasonForMovement}
                         onChange={handleReasonForMovementChange}
                         multiline={true}
@@ -5089,11 +4217,11 @@ const Page = () => {
                     </TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell className="longHeight-Attachmentlabel">Pictures</TableCell>
+                    <TableCell className='longHeight-Attachmentlabel'>Pictures</TableCell>
                     <TableCell>
                       <FileDropzone
                         accept={{ 'image/*, document/*': [] }}
-                        caption="Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB"
+                        caption='Upload files (PDF, DOCX, XLS, CSV, PNG, JPG) – Max size: 10MB'
                         files={files}
                         onDrop={handleFilesDrop}
                         onRemove={handleFileRemove}
@@ -5102,23 +4230,12 @@ const Page = () => {
                         uploadDone={isUploadDocumentComplete}
                       />
                       {showProgress && (
-                        <Stack
-                          mt={1}
-                          gap={0.5}
-                          flexDirection={'row'}
-                          alignItems={'center'}
-                        >
+                        <Stack mt={1} gap={0.5} flexDirection={'row'} alignItems={'center'}>
                           <Box sx={{ width: '100%', mr: 1 }}>
-                            <LinearProgress
-                              variant="determinate"
-                              value={progress}
-                            />
+                            <LinearProgress variant='determinate' value={progress} />
                           </Box>
                           <Box sx={{ minWidth: 35 }}>
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                            >{`${Math.round(progress)}%`}</Typography>
+                            <Typography variant='body2' color='text.secondary'>{`${Math.round(progress)}%`}</Typography>
                           </Box>
                         </Stack>
                       )}
@@ -5134,153 +4251,24 @@ const Page = () => {
         isOpen={isDeleteAsset}
         onClose={handleDialogClose}
         icon={faTrash}
-        iconBackgroundColor="#FF1100"
+        iconBackgroundColor='#FF1100'
         title={'Delete Asset(s)'}
         content={'Are you sure you want to delete the selected asset(s)?'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
           setDeleteAsset(false);
+          setSelectedAssetIdForDelete(null);
         }}
-        Button2={() => {
-          showSnackbar('error', 'Asset(s) deleted successfully.');
-          setDeleteAsset(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isDeactivateDialogOpen}
-        onClose={handleDialogClose}
-        icon={faDoNotEnter}
-        iconBackgroundColor="#F79009"
-        title={'Deactivate Asset(s)'}
-        content={'Are you sure you want to deactivate the selected asset(s)?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setDeactivateDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Asset(s) deactivated successfully.');
-          setDeactivateDialogOpen(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isActivateDialogOpen}
-        onClose={handleDialogClose}
-        icon={faCircleCheck}
-        iconBackgroundColor="success.main"
-        title={'Activate Asset(s)'}
-        content={'Are you sure you want to activate the selected asset(s)?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setActivateDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Asset(s) activated successfully.');
-          setActivateDialogOpen(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isInventoryDialogOpen}
-        onClose={handleDialogClose}
-        icon={faBoxes}
-        iconBackgroundColor="#FFA726"
-        title={'Confirm Status Change'}
-        content={
-          'Are you sure you want to change the status to Inventory for the selected asset(s)?'
-        }
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setInventoryDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Status updated to Inventory successfully.');
-          setInventoryDialogOpen(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isDeployedDialogOpen}
-        onClose={handleDialogClose}
-        icon={faLaptopCode}
-        iconBackgroundColor="#0288D1"
-        title={'Confirm Status Change'}
-        content={
-          'Are you sure you want to change the status to Deployed for the selected asset(s)?'
-        }
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setDeployedDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Status updated to Deployed successfully.');
-          setDeployedDialogOpen(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isReturnDialogOpen}
-        onClose={handleDialogClose}
-        icon={faArrowRotateLeft}
-        iconBackgroundColor="#FFC107"
-        title={'Confirm Status Change'}
-        content={'Are you sure you want to change the status to Returns for the selected asset(s)?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setReturnDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Status updated to Returns successfully.');
-          setReturnDialogOpen(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isFaultDialogOpen}
-        onClose={handleDialogClose}
-        icon={faTriangleExclamation}
-        iconBackgroundColor="#F44336"
-        title={'Confirm Status Change'}
-        content={'Are you sure you want to change the status to Faulty for the selected asset(s)?'}
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setFaultDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Status updated to Faulty successfully.');
-          setFaultDialogOpen(false);
-        }}
-      />
-      <CustomDialog
-        isOpen={isDismantledDialogOpen}
-        onClose={handleDialogClose}
-        icon={faWrench}
-        iconBackgroundColor="#8E44AD"
-        title={'Confirm Status Change'}
-        content={
-          'Are you sure you want to change the status to Dismantled for the selected asset(s)?'
-        }
-        button1Text={'No'}
-        button2Text={'Yes'}
-        Button1={() => {
-          setDismantledDialogOpen(false);
-        }}
-        Button2={() => {
-          showSnackbar('success', 'Status updated to Dismantled successfully.');
-          setDismantledDialogOpen(false);
-        }}
+        Button2={handleDeleteAssets}
       />
       <CustomDialog
         isOpen={isCancelDialogOpen}
         onClose={handleCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this asset creation. All entered information will be lost.'
-        }
+        content={'Are you sure you want to discard this asset creation. All entered information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -5299,11 +4287,9 @@ const Page = () => {
         isOpen={isMoveRequestCancelDialogOpen}
         onClose={handleMoveRequestCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this move request creation. All entered information will be lost.'
-        }
+        content={'Are you sure you want to discard this move request creation. All entered information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -5320,11 +4306,9 @@ const Page = () => {
         isOpen={isBulkDiscardDialogOpen}
         onClose={handleCancelDialogClose}
         icon={faTriangleExclamation}
-        iconBackgroundColor="warning.main"
+        iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={
-          'Are you sure you want to discard this bulk creation. All the information will be lost.'
-        }
+        content={'Are you sure you want to discard this bulk creation. All the information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
@@ -5338,6 +4322,34 @@ const Page = () => {
           //resetTheForm();
         }}
       />
+
+      {/* Asset Creation Drawer */}
+      <CreationEditPage
+        isDrawerOpen={isAssetCreationDrawerOpen}
+        onDrawerClose={() => {
+          handleAssetCreationDrawerClose();
+          setSelectedAssetIdForEdit(null);
+        }}
+        assetId={selectedAssetIdForEdit || undefined}
+        onAssetCreated={assetId => {
+          refreshAssetList();
+        }}
+        onAssetUpdated={assetId => {
+          refreshAssetList();
+        }}
+      />
+
+      {/* Light Gallery for Asset Images */}
+      <LightGallery
+        onInit={onInitLightGallery}
+        onAfterClose={() => setSelectedAssetIdForGallery(null)}
+        addClass='lightGallery-Wrapper'
+        dynamic={true}
+        plugins={[lgZoom, lgThumbnail]}
+        download={true}
+        dynamicEl={dynamicEl}
+      ></LightGallery>
+      
     </>
   );
 };

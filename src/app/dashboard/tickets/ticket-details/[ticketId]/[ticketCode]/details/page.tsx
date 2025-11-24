@@ -46,18 +46,11 @@ import {
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
 import { TaskDetailsDrawer } from 'src/sections/dashboard/tickets/task-details-drawer';
-import {
-  AvatarBackgroundColor,
-  getColorByIndex,
-  getLighterColorByIndex,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { faChevronDown } from '@fortawesome/pro-regular-svg-icons';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
-import {
-  CustomGridTreeDataGroupingCell,
-  CompletedCount,
-} from 'src/custom-components/custom-grid-tree/customGridTreeDataGroupingCell';
+import { CustomGridTreeDataGroupingCell, CompletedCount } from 'src/custom-components/custom-grid-tree/customGridTreeDataGroupingCell';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { FileDropzone } from 'src/components/file-dropzone';
@@ -68,13 +61,7 @@ import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
 import { ticketDetailsApi } from '@/app/api/tickets/details';
 import { storageApi } from '@/app/api/storage';
-import type {
-  GetTicketFormDetailsResponse,
-  FormSection,
-  FormSectionInstance,
-  FormFieldResponse,
-  InputConfig,
-} from 'src/types/ticket-details';
+import type { GetTicketFormDetailsResponse, FormSection, FormSectionInstance, FormFieldResponse, InputConfig } from 'src/types/ticket-details';
 import type { UpdateTicketFormDataRequest } from 'src/types/ticket-details';
 import { uuidv7 } from 'uuidv7';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
@@ -88,36 +75,26 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
   // Create a set to store unique parents
   const parentNodes = new Set();
   // Loop through each node and identify the parents
-  data.forEach((node) => {
+  data.forEach(node => {
     const parentHierarchy = node.hierarchy[0];
     const subChildParentHierarchy = node.hierarchy[1]?.trim() || ''; // Second-level hierarchy, with default value
 
-    if (
-      (parentHierarchy && !parentNodes.has(parentHierarchy)) ||
-      !parentNodes.has(subChildParentHierarchy)
-    ) {
+    if ((parentHierarchy && !parentNodes.has(parentHierarchy)) || !parentNodes.has(subChildParentHierarchy)) {
       // Filter the immediate children of the parent (fields in the section)
       // For sections: count fields where hierarchy[0] matches and hierarchy.length === 2 (non-repeatable) or hierarchy.length === 3 (repeatable)
-      const childNodes = data.filter(
-        (child) => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3)
-      );
+      const childNodes = data.filter(child => child.hierarchy[0] === parentHierarchy && (child.hierarchy.length === 2 || child.hierarchy.length === 3));
 
       // Calculate completed count for immediate children (fields)
-      const completedCount = childNodes.filter((child) => child.responseState === ResponseState.Completed).length;
+      const completedCount = childNodes.filter(child => child.responseState === ResponseState.Completed).length;
       // Calculate total count of fields in the section
       const totalCount = childNodes.length;
 
       // Filter the immediate children of the parent
-      const immediateChildNodes: any = data.filter(
-        (child) =>
-          child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2
-      );
+      const immediateChildNodes: any = data.filter(child => child.hierarchy[1]?.trim() === subChildParentHierarchy && child.hierarchy.length > 2);
 
       // Calculate completed count for immediate children
-      const subChildCompletedCount = immediateChildNodes.filter(
-        (child: any) => child.responseState === ResponseState.Completed
-      ).length;
-      
+      const subChildCompletedCount = immediateChildNodes.filter((child: any) => child.responseState === ResponseState.Completed).length;
+
       // Calculate total count for sub-child (instance-level)
       const subChildTotalCount = immediateChildNodes.length;
 
@@ -141,7 +118,7 @@ const calculateCompletedCounts = (data: any[]): CompletedCount[] => {
   return result;
 };
 
-const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = (row) => row.hierarchy;
+const getTreeDataPath: DataGridPremiumProps['getTreeDataPath'] = row => row.hierarchy;
 
 const Page = () => {
   const isMounted = useMounted();
@@ -160,7 +137,7 @@ const Page = () => {
   const [isNotesSwitch, setNotesSwitch] = React.useState<boolean>(true);
   const [isCommentSwitch, setCommentSwitch] = React.useState<boolean>(false);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  
+
   const [density, setDensity] = React.useState<GridDensity>('standard');
 
   const storedDateFormat = localStorage.getItem('dateFormat') || 'USA (MM/DD/YYYY)';
@@ -187,7 +164,7 @@ const Page = () => {
     comments: true,
   });
   const params = useParams<{ ticketId: string }>();
-  
+
   const mediaDrawerField = React.useMemo(() => {
     if (!mediaEditRowId) return 'Field';
     const row = ticketsData.find((r: any) => String(r.id) === String(mediaEditRowId));
@@ -201,7 +178,7 @@ const Page = () => {
     const h = Array.isArray(row?.hierarchy) ? row?.hierarchy : [];
     return h[0] || 'Section';
   }, [ticketsData, mediaEditRowId]);
-  
+
   // Formik baseline and helpers
   // It acts as a snapshot of the last known "clean" state of the form data.
   const baselineRef = useRef<any>({});
@@ -223,7 +200,7 @@ const Page = () => {
   const formik = useFormik<{ [rowId: string]: { value: any; optionChoice: any; comments: any; media: any[] } }>({
     initialValues: baselineRef.current,
     enableReinitialize: false,
-    validate: (values) => {
+    validate: values => {
       const errors: any = {};
       (ticketsData || []).forEach((row: any) => {
         const key = row.id;
@@ -265,18 +242,16 @@ const Page = () => {
       const byInstance = new Map<string, any[]>();
       sectionRows.forEach((r: any) => {
         // For repeatable: instance label at hierarchy[1]; for non-repeatable: fall back to sectionInstanceId or a default
-        const instLabel = r.hierarchy.length === 3
-          ? (r.hierarchy[1] as string)
-          : (r.sectionInstanceId || 'Instance 0');
+        const instLabel = r.hierarchy.length === 3 ? (r.hierarchy[1] as string) : r.sectionInstanceId || 'Instance 0';
         if (!byInstance.has(instLabel)) byInstance.set(instLabel, []);
         byInstance.get(instLabel)!.push(r);
       });
 
       byInstance.forEach((instanceRows, instLabel) => {
-        const instanceId = (instanceRows?.[0]?.instanceIdOriginal) || null;
+        const instanceId = instanceRows?.[0]?.instanceIdOriginal || null;
         // Check if the instance should be marked as deleted (all rows have isDeleted: true)
         const isInstanceDeleted = instanceRows.length > 0 && instanceRows.every((r: any) => r.isDeleted === true);
-        
+
         const fields = instanceRows.map((r: any) => {
           // Resolve OPTION_CHOICE -> optionGroupValueId from current options list
           const optionId = (() => {
@@ -298,12 +273,12 @@ const Page = () => {
               return optVal === sel;
             });
             if (!match?.id) return [] as any[];
-            
+
             // Try to find existing dropdownResponseId from original dropdown selections
             const existingSelection = Array.isArray(r.originalDropdownSelections)
               ? r.originalDropdownSelections.find((ds: any) => ds.dropdownGroupValueId === match.id)
               : null;
-            
+
             return [
               {
                 dropdownResponseId: existingSelection?.dropdownResponseId || null,
@@ -343,7 +318,7 @@ const Page = () => {
               // Backward-compat: handle string values (objectName or URL)
               const raw = String(m);
               const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
-              const fileName = looksLikeUrl ? (raw.split('/').pop() || raw) : raw;
+              const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
               const objectName = looksLikeUrl ? fileName : raw;
               const fileUrl = looksLikeUrl ? raw : '';
               return {
@@ -360,20 +335,18 @@ const Page = () => {
             });
           })();
 
-          const isDropdownValue =
-            (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') ||
-            r.dataTypeId === 4;
+          const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
 
           return {
             fieldResponseId: r.fieldResponseId || null,
             formFieldId: r.formFieldId,
-            valueData: isDropdownValue ? null : (r.value === '' ? null : r.value),
+            valueData: isDropdownValue ? null : r.value === '' ? null : r.value,
             optionGroupValueId: optionId,
             notesData: r.comments || null,
             dropdownSelections,
             responseTags: [],
             mediaFiles,
-            
+
             isDeleted: false,
           };
         });
@@ -394,33 +367,27 @@ const Page = () => {
   };
 
   // Map API response (FormSection -> instances -> fields) to flat DataGrid rows
-  const mapTicketFormDetailsToRows = (
-    resp: GetTicketFormDetailsResponse
-  ): any[] => {
+  const mapTicketFormDetailsToRows = (resp: GetTicketFormDetailsResponse): any[] => {
     const rows: any[] = [];
     let autoId = 1;
 
     const getRequirement = (field: FormFieldResponse, group: InputConfig['inputTypeGroup']) => {
-      const cfg = field.inputConfigs?.find((c) => c.inputTypeGroup === group);
+      const cfg = field.inputConfigs?.find(c => c.inputTypeGroup === group);
       if (!cfg) return false;
       // Prefer config-level requirement; fallback to dropdownGroup requirement (if present)
       const cfgRequired = cfg.requirementLevel === 'required';
-      const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues)
-        ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required'
-        : false;
+      const groupRequired = Array.isArray((cfg as any)?.dropdownGroupValues) ? (cfg as any)?.dropdownGroupValues?.[0]?.requirementLevel === 'required' : false;
       return cfgRequired || groupRequired;
     };
 
     const getFieldType = (field: FormFieldResponse) => {
-      const valueCfg = field.inputConfigs?.find((c) => c.inputTypeGroup === 'VALUE');
+      const valueCfg = field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
       return valueCfg?.dataTypeName || 'Alphanumeric';
     };
 
-    const getValueConfig = (field: FormFieldResponse) =>
-      field.inputConfigs?.find((c) => c.inputTypeGroup === 'VALUE');
+    const getValueConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'VALUE');
 
-    const getOptionChoiceConfig = (field: FormFieldResponse) =>
-      field.inputConfigs?.find((c) => c.inputTypeGroup === 'OPTION_CHOICE');
+    const getOptionChoiceConfig = (field: FormFieldResponse) => field.inputConfigs?.find(c => c.inputTypeGroup === 'OPTION_CHOICE');
 
     const extractDropdownValues = (cfg: any) => {
       if (!cfg) return [];
@@ -460,11 +427,11 @@ const Page = () => {
       const dataTypeId = valueCfg?.dataTypeId ?? null;
       const hasValueConfig = !!valueCfg;
       const hasOptionChoice = !!optionCfg;
-      const hasNotesConfig = !!field.inputConfigs?.some((c) => c.inputTypeGroup === 'NOTES');
-      const hasMediaConfig = !!field.inputConfigs?.some((c) => c.inputTypeGroup === 'MEDIA');
+      const hasNotesConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'NOTES');
+      const hasMediaConfig = !!field.inputConfigs?.some(c => c.inputTypeGroup === 'MEDIA');
       const valueDropdownOptions = dataTypeId === 4 ? extractDropdownValues(valueCfg) : [];
       const optionChoiceOptions = extractDropdownValues(optionCfg);
-      
+
       // Map media files from API response to the format expected by the grid
       const media = (field.mediaFiles || []).map((mediaFile: any) => ({
         objectName: mediaFile.objectName || '',
@@ -476,7 +443,7 @@ const Page = () => {
         mediaFileId: mediaFile.mediaFileId || null,
         description: mediaFile.description || '',
       }));
-      
+
       // Store original dropdown selections from API response (preserve dropdownResponseId if it exists)
       const originalDropdownSelections = (field.dropdownSelections || []).map((ds: any) => ({
         dropdownResponseId: ds.dropdownResponseId || null,
@@ -485,7 +452,7 @@ const Page = () => {
         displayText: ds.displayText || '',
         selectionOrder: ds.selectionOrder || 0,
       }));
-      
+
       // For dropdown fields (dataTypeId === 4), extract value from dropdownSelections if valueData is null
       let initialValue = field.valueData ?? '';
       if (dataTypeId === 4 && (!field.valueData || field.valueData === null)) {
@@ -493,12 +460,12 @@ const Page = () => {
           // Sort by selectionOrder and get the first selection
           const sortedSelections = [...originalDropdownSelections].sort((a, b) => a.selectionOrder - b.selectionOrder);
           const firstSelection = sortedSelections[0];
-          
+
           // Try to find the matching option by valueId (dropdownGroupValueId)
           const matchingOption = firstSelection.dropdownGroupValueId
             ? valueDropdownOptions.find((opt: any) => opt.id === firstSelection.dropdownGroupValueId)
             : null;
-          
+
           if (matchingOption) {
             // Use the same priority as renderEditCell: optionValue ?? value ?? displayText
             initialValue = matchingOption.optionValue ?? matchingOption.value ?? matchingOption.displayText ?? '';
@@ -513,7 +480,7 @@ const Page = () => {
           initialValue = firstSelection.value || firstSelection.displayText || '';
         }
       }
-      
+
       rows.push({
         id: makeId(sectionId, sectionInstanceId, field),
         hierarchy,
@@ -524,7 +491,7 @@ const Page = () => {
         fieldResponseId: field.fieldResponseId || null,
         value: initialValue,
         optionChoice: field.optionGroupValueText ?? '-',
-        tags: (field.responseTags || []).map((t) => t.tagValue),
+        tags: (field.responseTags || []).map(t => t.tagValue),
         comments: field.notesData ?? '',
         fieldType: getFieldType(field),
         dataTypeId,
@@ -560,13 +527,7 @@ const Page = () => {
         fields.forEach((field: FormFieldResponse) => {
           const fieldLabel = field.displayName || field.fieldName || 'Field';
           // Non-repeatable -> [Section, Field]
-          pushField(
-            [sectionLabel, fieldLabel],
-            sectionId,
-            firstInstance?.sectionInstanceId || null,
-            firstInstance?.instanceId || null,
-            field
-          );
+          pushField([sectionLabel, fieldLabel], sectionId, firstInstance?.sectionInstanceId || null, firstInstance?.instanceId || null, field);
         });
         return;
       }
@@ -577,13 +538,7 @@ const Page = () => {
         const instanceLabel = `${sectionLabel} ${idx + 1}`;
         (instance.fields || []).forEach((field: FormFieldResponse) => {
           const fieldLabel = field.displayName || field.fieldName || 'Field';
-          pushField(
-            [sectionLabel, instanceLabel, fieldLabel],
-            sectionId,
-            instance.sectionInstanceId,
-            instance.instanceId,
-            field
-          );
+          pushField([sectionLabel, instanceLabel, fieldLabel], sectionId, instance.sectionInstanceId, instance.instanceId, field);
         });
       });
     });
@@ -597,9 +552,7 @@ const Page = () => {
     const label = params?.formattedValue;
     if (!label || !Array.isArray(rows)) return false;
     if (depth !== 0) return false;
-    return rows.some(
-      (r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === label
-    );
+    return rows.some((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === label);
   };
 
   // API call
@@ -683,7 +636,7 @@ const Page = () => {
   const filteredTicketsData = React.useMemo(() => {
     // Filter out deleted rows from display
     const visibleRows = ticketsData.filter((row: any) => !row.isDeleted);
-    
+
     if (!searchValue.trim()) {
       return visibleRows;
     }
@@ -699,11 +652,8 @@ const Page = () => {
 
       const sectionLc = (row.hierarchy[0] || '').toLowerCase();
       const instanceLc = row.hierarchy.length === 3 ? (row.hierarchy[1] || '').toLowerCase() : '';
-      const fieldLc = row.hierarchy.length === 2
-        ? (row.hierarchy[1] || '').toLowerCase()
-        : row.hierarchy.length === 3
-        ? (row.hierarchy[2] || '').toLowerCase()
-        : '';
+      const fieldLc =
+        row.hierarchy.length === 2 ? (row.hierarchy[1] || '').toLowerCase() : row.hierarchy.length === 3 ? (row.hierarchy[2] || '').toLowerCase() : '';
 
       if (fieldLc && fieldLc.includes(searchTerm)) {
         matchedRowIds.add(row.id);
@@ -747,7 +697,7 @@ const Page = () => {
   }, [ticketsData]);
 
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    setFiles(prevFiles => [...prevFiles, ...newFiles]);
     // Optimistically enable the Save button upon any drop
     setUploadFileStatus(true);
     try {
@@ -763,9 +713,9 @@ const Page = () => {
           }
         })
       );
-      const successful = uploads.filter((u) => u !== null && u !== undefined);
+      const successful = uploads.filter(u => u !== null && u !== undefined);
       if (successful.length > 0) {
-        setUploadedMediaUrls((prev) => [...prev, ...successful]);
+        setUploadedMediaUrls(prev => [...prev, ...successful]);
         setUploadFileStatus(true);
       } else {
         // If none uploaded successfully, disable Save again
@@ -777,7 +727,7 @@ const Page = () => {
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
-    setFiles((prevFiles) => prevFiles.filter((_file) => _file.path !== file.path));
+    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
@@ -790,7 +740,7 @@ const Page = () => {
     setAnchorEl(null);
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -815,13 +765,40 @@ const Page = () => {
     if (item?.contentType) {
       return item.contentType.startsWith('image/');
     }
-    
+
     // Check file extension from fileName or objectName
     const fileName = item?.fileName || item?.objectName || (typeof item === 'string' ? item : '');
     if (!fileName) return false;
-    
+
     const extension = fileName.split('.').pop()?.toLowerCase() || '';
-    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'heic', 'heif', 'avif', 'tiff', 'tif', 'raw', 'arw', 'cr2', 'nef', 'orf', 'rw2', 'sr2', 'srw', 'webp', 'jfif', 'jpe', 'jif', 'jfi'];
+    const imageExtensions = [
+      'jpg',
+      'jpeg',
+      'png',
+      'gif',
+      'webp',
+      'svg',
+      'bmp',
+      'ico',
+      'heic',
+      'heif',
+      'avif',
+      'tiff',
+      'tif',
+      'raw',
+      'arw',
+      'cr2',
+      'nef',
+      'orf',
+      'rw2',
+      'sr2',
+      'srw',
+      'webp',
+      'jfif',
+      'jpe',
+      'jif',
+      'jfi',
+    ];
     return imageExtensions.includes(extension);
   }, []);
 
@@ -833,25 +810,30 @@ const Page = () => {
   }, []);
 
   // Function to update dynamicEl based on row.media - only include images for lightGallery
-  const updateDynamicEl = useCallback((media: any) => {
-    // Filter to only include images for lightGallery
-    const imageItems = (Array.isArray(media) ? media : []).filter((item: any) => isImageFile(item));
-    
-    const updatedDynamicEl = imageItems.map((item: any) => {
-      // Extract URL string from item (handle both string URLs and storage API objects)
-      let url = '';
-      if (typeof item === 'string') {
-        url = item;
-      } else if (item && typeof item === 'object') {
-        // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
-        url = item.objectName || '';
-      }
-      // Use proxy URL for authentication
-      const proxyUrl = url ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : '';
-      return { src: proxyUrl, thumb: proxyUrl };
-    }).filter((item: any) => item.src && item.src.trim() !== ''); // Filter out empty URLs
-    setDynamicEl(updatedDynamicEl);
-  }, [isImageFile]);
+  const updateDynamicEl = useCallback(
+    (media: any) => {
+      // Filter to only include images for lightGallery
+      const imageItems = (Array.isArray(media) ? media : []).filter((item: any) => isImageFile(item));
+
+      const updatedDynamicEl = imageItems
+        .map((item: any) => {
+          // Extract URL string from item (handle both string URLs and storage API objects)
+          let url = '';
+          if (typeof item === 'string') {
+            url = item;
+          } else if (item && typeof item === 'object') {
+            // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+            url = item.objectName || '';
+          }
+          // Use proxy URL for authentication
+          const proxyUrl = url ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : '';
+          return { src: proxyUrl, thumb: proxyUrl };
+        })
+        .filter((item: any) => item.src && item.src.trim() !== ''); // Filter out empty URLs
+      setDynamicEl(updatedDynamicEl);
+    },
+    [isImageFile]
+  );
 
   // Function to download a file
   const downloadFile = useCallback(async (item: any) => {
@@ -859,7 +841,7 @@ const Page = () => {
       console.error('No URL available for download');
       return;
     }
-    
+
     try {
       // storageApi.downloadFile returns a data URL string (base64 encoded)
       const dataUrl = await storageApi.downloadFile(item.objectName);
@@ -914,7 +896,7 @@ const Page = () => {
         return (
           <TextField
             value={params.value}
-            onChange={(e) => {
+            onChange={e => {
               params.api.setEditCellValue({
                 id: params.id,
                 field: params.field,
@@ -930,7 +912,7 @@ const Page = () => {
         return (
           <Select
             value={params.value}
-            onChange={(e) => {
+            onChange={e => {
               params.api.setEditCellValue({
                 id: params.id,
                 field: params.field,
@@ -940,15 +922,12 @@ const Page = () => {
             }}
             fullWidth
             autoFocus
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-            onClose={(e) => e.stopPropagation()}
+            onMouseDown={e => e.stopPropagation()}
+            onClick={e => e.stopPropagation()}
+            onClose={e => e.stopPropagation()}
           >
-            <MenuItem value="-">-</MenuItem>
-            {(Array.isArray(params?.row?.valueDropdownOptions)
-              ? params.row.valueDropdownOptions
-              : []
-            ).map((opt: any) => {
+            <MenuItem value='-'>-</MenuItem>
+            {(Array.isArray(params?.row?.valueDropdownOptions) ? params.row.valueDropdownOptions : []).map((opt: any) => {
               const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
               const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
               return (
@@ -961,48 +940,48 @@ const Page = () => {
         );
 
       // case 'Assignee Dropdown':
-        // return (
-        //   <Autocomplete
-        //     className="selectAssigneeAutocomplete"
-        //     options={users}
-        //     sx={{ width: '100%' }}
-        //     getOptionLabel={(user) => user.name}
-        //     value={assigneeCount || null}
-        //     onChange={(event: any, newValue: any | null) => {
-        //       setAssigneeCount(newValue);
-        //       params.api.setEditCellValue({
-        //         id: params.id,
-        //         field: params.field,
-        //         value: newValue ? newValue.name : '',
-        //       });
-        //       formik.setFieldValue(`${params.id}.value`, newValue ? newValue.name : '', true);
-        //     }}
-        //     isOptionEqualToValue={(option, value) => option.id === value?.id}
-        //     renderOption={renderOption}
-        //     renderInput={(params) => (
-        //       <TextField
-        //         {...params}
-        //         InputProps={{
-        //           ...params.InputProps,
-        //           startAdornment: assigneeCount ? (
-        //             <Avatar
-        //               sx={{
-        //                 width: 24,
-        //                 height: 24,
-        //                 backgroundColor:
-        //                   avatarBackgroundColors.find((color) => color.id === assigneeCount.id)
-        //                     ?.color || '#FFFFFF',
-        //               }}
-        //             >
-        //               {generateAvatarInitials(assigneeCount.name)}
-        //             </Avatar>
-        //           ) : null,
-        //         }}
-        //         placeholder="Select Assignee"
-        //       />
-        //     )}
-        //   />
-        // );
+      // return (
+      //   <Autocomplete
+      //     className="selectAssigneeAutocomplete"
+      //     options={users}
+      //     sx={{ width: '100%' }}
+      //     getOptionLabel={(user) => user.name}
+      //     value={assigneeCount || null}
+      //     onChange={(event: any, newValue: any | null) => {
+      //       setAssigneeCount(newValue);
+      //       params.api.setEditCellValue({
+      //         id: params.id,
+      //         field: params.field,
+      //         value: newValue ? newValue.name : '',
+      //       });
+      //       formik.setFieldValue(`${params.id}.value`, newValue ? newValue.name : '', true);
+      //     }}
+      //     isOptionEqualToValue={(option, value) => option.id === value?.id}
+      //     renderOption={renderOption}
+      //     renderInput={(params) => (
+      //       <TextField
+      //         {...params}
+      //         InputProps={{
+      //           ...params.InputProps,
+      //           startAdornment: assigneeCount ? (
+      //             <Avatar
+      //               sx={{
+      //                 width: 24,
+      //                 height: 24,
+      //                 backgroundColor:
+      //                   avatarBackgroundColors.find((color) => color.id === assigneeCount.id)
+      //                     ?.color || '#FFFFFF',
+      //               }}
+      //             >
+      //               {generateAvatarInitials(assigneeCount.name)}
+      //             </Avatar>
+      //           ) : null,
+      //         }}
+      //         placeholder="Select Assignee"
+      //       />
+      //     )}
+      //   />
+      // );
 
       case DataTypeEnum.Date:
         return (
@@ -1071,21 +1050,21 @@ const Page = () => {
         );
 
       // case DataTypeEnum.WholeNumber:
-        // return (
-        //   <TextField
-        //     type="number"
-        //     value={params.value}
-        //     onChange={(e) => {
-        //       params.api.setEditCellValue({
-        //         id: params.id,
-        //         field: params.field,
-        //         value: e.target.value,
-        //       });
-        //       formik.setFieldValue(`${params.id}.value`, e.target.value, true);
-        //     }}
-        //     fullWidth
-        //   />
-        // );
+      // return (
+      //   <TextField
+      //     type="number"
+      //     value={params.value}
+      //     onChange={(e) => {
+      //       params.api.setEditCellValue({
+      //         id: params.id,
+      //         field: params.field,
+      //         value: e.target.value,
+      //       });
+      //       formik.setFieldValue(`${params.id}.value`, e.target.value, true);
+      //     }}
+      //     fullWidth
+      //   />
+      // );
 
       // case DataTypeEnum.Email:
       //   return (
@@ -1107,9 +1086,9 @@ const Page = () => {
       case DataTypeEnum.Decimal: // New case for decimal numbers
         return (
           <TextField
-            type="number"
+            type='number'
             value={params.value}
-            onChange={(e) => {
+            onChange={e => {
               params.api.setEditCellValue({
                 id: params.id,
                 field: params.field,
@@ -1126,7 +1105,7 @@ const Page = () => {
         return (
           <TextField
             value={params.value}
-            onChange={(e) => {
+            onChange={e => {
               params.api.setEditCellValue({
                 id: params.id,
                 field: params.field,
@@ -1147,8 +1126,8 @@ const Page = () => {
     if (params.field === 'value' && !params?.row?.hasValueConfig) {
       if (!isLeaf) return null;
       return (
-        <Tooltip title="Not configured">
-          <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+        <Tooltip title='Not configured'>
+          <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
             Not configured
           </Typography>
         </Tooltip>
@@ -1165,27 +1144,18 @@ const Page = () => {
     // For "Assignee Dropdown" case
     if (params.row.fieldType === 'Assignee Dropdown' && params.value) {
       return (
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1}
-        >
+        <Stack direction='row' alignItems='center' spacing={1}>
           <>
             <Avatar
               sx={{
                 width: 24,
                 height: 24,
-                backgroundColor:
-                  avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                  '#F9EBB2',
+                backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#F9EBB2',
               }}
             >
               {generateAvatarInitials(params.value)}
             </Avatar>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 500 }}
-            >
+            <Typography variant='body2' sx={{ fontWeight: 500 }}>
               {params.value}
             </Typography>
           </>
@@ -1199,16 +1169,15 @@ const Page = () => {
           <Skeleton width={130} />
         ) : (
           <Typography
-            variant="body2"
+            variant='body2'
             color={
-              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
-              params.row.valueMandatory === false
+              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === false
                 ? 'text.secondary'
                 : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
-                  params.row.valueMandatory === true &&
-                  isMilestoneView === true
-                ? 'error.main'
-                : 'text.primary'
+                    params.row.valueMandatory === true &&
+                    isMilestoneView === true
+                  ? 'error.main'
+                  : 'text.primary'
             }
             sx={{
               fontWeight:
@@ -1222,24 +1191,19 @@ const Page = () => {
             {/* Display 'Select Value' if no value is present */}
             {/* Display 'N/A' if no Date | Date-Time type filed value is present */}
             {
-              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
-              params.row.valueMandatory === false
+              (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === false
                 ? 'Select Value'
-                : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) &&
-                  params.row.valueMandatory === true
-                ? 'Select Value *'
-                : params.row.fieldType === 'Date' && (params.value === '' || params.value === null || params.value === undefined)
-                ? ''
-                : params.row.fieldType === 'Date' && params.value
-                ? formatCustomCompleteDate(params.value, storedDateFormat) // Format the date if a valid date value is present
-                : params.row.fieldType === 'Date-Time' && (params.value === '' || params.value === null || params.value === undefined)
-                ? ''
-                : params.row.fieldType === 'Date-Time' && params.value
-                ? `${formatCustomCompleteDate(params.value, storedDateFormat)} - ${formatCustomTime(
-                    time,
-                    storedTimeFormat
-                  )}` // Format both date and time for 'Date-Time'
-                : params.value // Default case, just return the value
+                : (params.value === '-' || params.value === '' || params.value === null || params.value === undefined) && params.row.valueMandatory === true
+                  ? 'Select Value *'
+                  : params.row.fieldType === 'Date' && (params.value === '' || params.value === null || params.value === undefined)
+                    ? ''
+                    : params.row.fieldType === 'Date' && params.value
+                      ? formatCustomCompleteDate(params.value, storedDateFormat) // Format the date if a valid date value is present
+                      : params.row.fieldType === 'Date-Time' && (params.value === '' || params.value === null || params.value === undefined)
+                        ? ''
+                        : params.row.fieldType === 'Date-Time' && params.value
+                          ? `${formatCustomCompleteDate(params.value, storedDateFormat)} - ${formatCustomTime(time, storedTimeFormat)}` // Format both date and time for 'Date-Time'
+                          : params.value // Default case, just return the value
             }
             {/* {params.value === '-'
               ? 'Select Value'
@@ -1257,16 +1221,12 @@ const Page = () => {
     );
   };
 
-
   // Itinerary functionality
 
   // Add a new itinerary by cloning the first instance under the given section
   const addNewItinerary = (sectionLabel: string) => {
-    debugger;
     // Gather all rows for this section by label
-    const sectionRows = ticketsData.filter(
-      (r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel
-    );
+    const sectionRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel);
     if (sectionRows.length === 0) return;
 
     // Determine the source (first) instance label in order of appearance
@@ -1307,15 +1267,12 @@ const Page = () => {
     }));
 
     // Append new cleared rows without resetting existing unsaved changes
-    setTicketsData((prev) => [...prev, ...clonedRows]);
+    setTicketsData(prev => [...prev, ...clonedRows]);
 
     // Update itineraries helper state for UI consumers
-    setItineraries((prev) => [
-      ...prev,
-      { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows },
-    ]);
+    setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
 
-    setDynamicItineraries((prev) => [...prev, newInstanceLabel]);
+    setDynamicItineraries(prev => [...prev, newInstanceLabel]);
 
     // Preserve existing unsaved changes and add empty entries for new rows
     try {
@@ -1328,7 +1285,7 @@ const Page = () => {
 
     showSnackbar('success', `${newInstanceLabel} added successfully.`);
   };
-  
+
   // Function to handle instance cloning
   // Clone an existing itinerary (instance) identified by its instance label (groupingKey)
   const cloneItinerary = (groupingKey: string) => {
@@ -1336,20 +1293,18 @@ const Page = () => {
     const instanceRows = ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[1] === groupingKey);
     if (instanceRows.length === 0) return;
     const sectionLabel = instanceRows[0].hierarchy[0];
-    
+
     // Find all existing copies to determine the next index
     // Extract base name by removing " - Copy" or " - Copy N" suffix
     const baseName = groupingKey.replace(/\s*-\s*Copy(\s+\d+)?$/, '');
     const escapedBaseName = baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const copyPattern = new RegExp(`^${escapedBaseName}\\s*-\\s*Copy(\\s+(\\d+))?$`);
-    
+
     // Get all instance labels in the same section
     const allInstanceLabels = new Set(
-      ticketsData
-        .filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel)
-        .map((r: any) => r.hierarchy[1])
+      ticketsData.filter((r: any) => Array.isArray(r.hierarchy) && r.hierarchy.length === 3 && r.hierarchy[0] === sectionLabel).map((r: any) => r.hierarchy[1])
     );
-    
+
     // Find the highest copy index
     let maxIndex = 0;
     allInstanceLabels.forEach((label: string) => {
@@ -1361,13 +1316,11 @@ const Page = () => {
         maxIndex = Math.max(maxIndex, index);
       }
     });
-    
+
     // Determine the new instance label
     const nextIndex = maxIndex + 1;
-    const newInstanceLabel = nextIndex === 1 
-      ? `${baseName} - Copy` 
-      : `${baseName} - Copy ${nextIndex}`;
-    
+    const newInstanceLabel = nextIndex === 1 ? `${baseName} - Copy` : `${baseName} - Copy ${nextIndex}`;
+
     // Generate a brand new backend instanceId for this cloned instance
     const newInstanceId = uuidv7();
     // Produce cleared clones
@@ -1388,11 +1341,8 @@ const Page = () => {
     }));
 
     // Append new cleared rows without resetting existing unsaved changes
-    setTicketsData((prev) => [...prev, ...clonedRows]);
-    setItineraries((prev) => [
-      ...prev,
-      { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows },
-    ]);
+    setTicketsData(prev => [...prev, ...clonedRows]);
+    setItineraries(prev => [...prev, { id: uuidv7(), hierarchy: [newInstanceLabel], children: clonedRows }]);
 
     // Preserve existing unsaved changes and add empty entries for new rows
     try {
@@ -1405,12 +1355,12 @@ const Page = () => {
       console.error('Error cloning itinerary', _);
     }
   };
-  
+
   // Function to delete instance
   // Delete an existing itinerary (instance) by its instance label
   const deleteItinerary = (groupingKey: string) => {
     // Mark rows as deleted instead of removing them
-    setTicketsData((prev) =>
+    setTicketsData(prev =>
       prev.map((row: any) => {
         if (Array.isArray(row.hierarchy) && row.hierarchy.length === 3 && row.hierarchy[1] === groupingKey) {
           return { ...row, isDeleted: true };
@@ -1418,23 +1368,19 @@ const Page = () => {
         return row;
       })
     );
-    setItineraries((prev) => prev.filter((it) => it.hierarchy[0] !== groupingKey));
-    setDynamicItineraries((prev) => prev.filter((k) => k !== groupingKey));
+    setItineraries(prev => prev.filter(it => it.hierarchy[0] !== groupingKey));
+    setDynamicItineraries(prev => prev.filter(k => k !== groupingKey));
   };
-  
+
   // Function to handle save callback
   const handleSaveCallback = (updatedItineraries: any[]) => {
-    setTicketsData((prevData) =>
-      prevData.map((itinerary) => {
+    setTicketsData(prevData =>
+      prevData.map(itinerary => {
         // Check if there’s a matching updated itinerary containing a child with the same ID as `itinerary`
-        const updatedItinerary = updatedItineraries.find((updated) =>
-          updated.children.some((child: any) => child.id === itinerary.id)
-        );
+        const updatedItinerary = updatedItineraries.find(updated => updated.children.some((child: any) => child.id === itinerary.id));
         if (updatedItinerary) {
           // Find the updated child that matches the current itinerary item
-          const updatedChild = updatedItinerary.children.find(
-            (child: any) => child.id === itinerary.id
-          );
+          const updatedChild = updatedItinerary.children.find((child: any) => child.id === itinerary.id);
           // Replace the itinerary item with the updated child if a match is found
           return updatedChild ? updatedChild : itinerary;
         }
@@ -1446,7 +1392,7 @@ const Page = () => {
   };
 
   useEffect(() => {
-    const updatedDynamicItineraries = itineraries.map((itinerary) => itinerary.hierarchy[0]);
+    const updatedDynamicItineraries = itineraries.map(itinerary => itinerary.hierarchy[0]);
     setDynamicItineraries(updatedDynamicItineraries);
   }, [itineraries]);
 
@@ -1455,7 +1401,7 @@ const Page = () => {
     headerName: 'Task',
     minWidth: 750,
     flex: 0.3,
-    renderCell: (params) => (
+    renderCell: params => (
       <CustomGridTreeDataGroupingCell
         {...params}
         isTreeWithQuestions={true}
@@ -1497,9 +1443,7 @@ const Page = () => {
         getFileExtension={getFileExtension}
         onSaveNote={(rowId: string, note: string) => {
           // Update grid rows state
-          setTicketsData((prev) =>
-            prev.map((r: any) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r))
-          );
+          setTicketsData(prev => prev.map((r: any) => (String(r.id) === String(rowId) ? { ...r, comments: note } : r)));
           // Update Formik in sync so UI reflects immediately
           formik.setFieldValue(`${rowId}.comments`, note, false);
         }}
@@ -1974,16 +1918,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 VALUE
               </Typography>
             )}
@@ -2005,26 +1942,19 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 OPTION CHOICE
               </Typography>
             )}
           </>
         );
       },
-      renderEditCell: (params) => (
+      renderEditCell: params => (
         <Select
           value={params.value}
-          onChange={(e) => {
+          onChange={e => {
             params.api.setEditCellValue({
               id: params.id,
               field: params.field,
@@ -2034,15 +1964,12 @@ const Page = () => {
           }}
           fullWidth
           autoFocus
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          onClose={(e) => e.stopPropagation()}
+          onMouseDown={e => e.stopPropagation()}
+          onClick={e => e.stopPropagation()}
+          onClose={e => e.stopPropagation()}
         >
-          <MenuItem value="-">-</MenuItem>
-          {(Array.isArray(params?.row?.optionChoiceOptions)
-            ? params.row.optionChoiceOptions
-            : []
-          ).map((opt: any) => {
+          <MenuItem value='-'>-</MenuItem>
+          {(Array.isArray(params?.row?.optionChoiceOptions) ? params.row.optionChoiceOptions : []).map((opt: any) => {
             const optVal = opt?.optionValue ?? opt?.value ?? opt?.displayText;
             const optLabel = opt?.optionValue ?? opt?.displayText ?? opt?.value;
             return (
@@ -2060,24 +1987,22 @@ const Page = () => {
           ) : (
             <>
               {!params?.row?.hasOptionChoice ? (
-                (Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3)) ? (
-                  <Tooltip title="Not configured">
-                    <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+                  <Tooltip title='Not configured'>
+                    <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
                       Not configured
                     </Typography>
                   </Tooltip>
                 ) : null
               ) : (
                 <Typography
-                  variant="body2"
+                  variant='body2'
                   color={
                     params.value === '-' && params.row.optionChoiceMandatory === false
                       ? 'text.secondary'
-                      : params.value === '-' &&
-                        params.row.optionChoiceMandatory === true &&
-                        isMilestoneView === true
-                      ? 'error.main'
-                      : 'text.primary'
+                      : params.value === '-' && params.row.optionChoiceMandatory === true && isMilestoneView === true
+                        ? 'error.main'
+                        : 'text.primary'
                   }
                   sx={{
                     fontWeight: params.value === '-' ? (isMilestoneView === true ? 600 : 300) : 500,
@@ -2086,8 +2011,8 @@ const Page = () => {
                   {params.value === '-' && params.row.optionChoiceMandatory === false
                     ? 'Select Option'
                     : params.value === '-' && params.row.optionChoiceMandatory === true
-                    ? 'Select Option *'
-                    : params.value}
+                      ? 'Select Option *'
+                      : params.value}
                 </Typography>
               )}
             </>
@@ -2138,16 +2063,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 NOTES
               </Typography>
             )}
@@ -2159,9 +2077,9 @@ const Page = () => {
           {loading ? (
             <Skeleton width={130} />
           ) : !params?.row?.hasNotesConfig ? (
-            (Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3)) ? (
-              <Tooltip title="Not configured">
-                <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+            Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3) ? (
+              <Tooltip title='Not configured'>
+                <Typography variant='body2' color='text.secondary' sx={{ fontStyle: 'italic' }}>
                   Not configured
                 </Typography>
               </Tooltip>
@@ -2169,18 +2087,14 @@ const Page = () => {
           ) : (
             <>
               <Typography
-                variant="body2"
+                variant='body2'
                 sx={{
                   maxWidth: '100%',
                   textOverflow: 'ellipsis',
                   overflow: 'hidden',
                 }}
               >
-                {params.value && params.value.length > 54 ? (
-                  <Tooltip title={params.value}>{params.value}</Tooltip>
-                ) : (
-                  params.value
-                )}
+                {params.value && params.value.length > 54 ? <Tooltip title={params.value}>{params.value}</Tooltip> : params.value}
               </Typography>
             </>
           )}
@@ -2189,7 +2103,7 @@ const Page = () => {
       renderEditCell: (params: any) => (
         <TextField
           value={params.value}
-          onChange={(e) => {
+          onChange={e => {
             params.api.setEditCellValue({
               id: params.id,
               field: params.field,
@@ -2202,8 +2116,7 @@ const Page = () => {
           multiline
           minRows={2}
           disabled={
-            !params?.row?.hasNotesConfig ||
-            !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
+            !params?.row?.hasNotesConfig || !(Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3))
           }
         />
       ),
@@ -2356,8 +2269,7 @@ const Page = () => {
     //     );
     //   },
     // },
-  ,
-  // AA-extended columns (visible when present in row data)
+    // AA-extended columns (visible when present in row data)
     // {
     //   field: 'partNumber',
     //   headerName: 'Part No.',
@@ -2524,6 +2436,7 @@ const Page = () => {
     //   renderEditCell: renderEditCell,
     //   renderCell: renderCell,
     // },
+    ,
   ];
 
   useEffect(() => {
@@ -2538,26 +2451,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                alignItems="center"
-                gap={1}
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.tickets.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' alignItems='center' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.tickets.index} variant='h2'>
                     Tickets
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 500,
@@ -2579,22 +2480,14 @@ const Page = () => {
   return (
     <>
       <Stack>
-        <Grid
-          container
-          spacing={2}
-        >
-          <Grid
-            lg={12}
-            md={12}
-            xl={12}
-            sm={12}
-          >
+        <Grid container spacing={2}>
+          <Grid lg={12} md={12} xl={12} sm={12}>
             <Card>
-              <div style={{ height: 'calc(100vh - 184px)' }}>
+              <div style={{ height: 'calc(100vh - 186px)' }}>
                 {isMilestoneView && (
                   <StyledDataGrid
                     treeData
-                    className="editableDrawerTables"
+                    className='editableDrawerTables'
                     getTreeDataPath={getTreeDataPath}
                     loading={loading}
                     rows={filteredTicketsData}
@@ -2602,12 +2495,12 @@ const Page = () => {
                     groupingColDef={groupingColDefUnified}
                     getRowId={(row: any) => row.id}
                     density={density}
-                    onDensityChange={(newDensity) => setDensity(newDensity)}
+                    onDensityChange={newDensity => setDensity(newDensity)}
                     sx={dataGridStylesListView}
                     pagination
                     hideFooter={true}
                     columnVisibilityModel={columnVisibilityModel}
-                    onColumnVisibilityModelChange={(newModel) => setColumnVisibilityModel(newModel)}
+                    onColumnVisibilityModelChange={newModel => setColumnVisibilityModel(newModel)}
                     initialState={{
                       pagination: {
                         paginationModel: {
@@ -2621,11 +2514,11 @@ const Page = () => {
                       if (!params.field || !['value', 'optionChoice', 'comments'].includes(params.field)) {
                         return;
                       }
-                      
+
                       // Check if cell is editable
                       const isLeaf = Array.isArray(params?.row?.hierarchy) && (params.row.hierarchy.length === 2 || params.row.hierarchy.length === 3);
                       if (!isLeaf) return;
-                      
+
                       let isEditable = false;
                       if (params.field === 'optionChoice') {
                         isEditable = !!params?.row?.hasOptionChoice;
@@ -2634,7 +2527,7 @@ const Page = () => {
                       } else if (params.field === 'comments') {
                         isEditable = !!params?.row?.hasNotesConfig;
                       }
-                      
+
                       // Start edit mode on single click for editable cells
                       if (isEditable && params.api) {
                         event.defaultMuiPrevented = true;
@@ -2767,59 +2660,52 @@ const Page = () => {
                           ],
                         },
                         showCustomIconButtons: false,
-                        customIconButtons:
-                          [
-                                <Stack
-                                  alignItems="center"
-                                  direction="row"
-                                  flexWrap="wrap"
-                                  ml={1}
-                                  key={0}
-                                >
-                                  <FormControlLabel
-                                    value="start"
-                                    sx={{
-                                      '&.MuiFormControlLabel-root': {
-                                        marginLeft: 0,
-                                        '& .MuiTypography-root': {
-                                          fontSize: '14px',
-                                          fontWeight: 600,
-                                        },
-                                      },
-                                    }}
-                                    control={
-                                      <Switch
-                                        checked={isCommentSwitch}
-                                        onClick={() => {
-                                          console.log('Switch Previous value:', isNotesSwitch);
-                                          setCommentSwitch(!isCommentSwitch);
-                                          console.log('Switch (after setState):', !isNotesSwitch);
-                                        }}
-                                        size="medium"
-                                        sx={{
-                                          marginX: '4px',
-                                          '&.MuiSwitch-root': {
-                                            height: '40px !important',
-                                            width: '60px !important',
-                                          },
-                                          '& .MuiSwitch-track': {
-                                            borderRadius: '12px',
-                                          },
-                                          '& .MuiSwitch-thumb': {
-                                            marginLeft: '-4px',
-                                            marginBottom: '2px',
-                                            height: '20px',
-                                            width: '20px',
-                                          },
-                                        }}
-                                        color="primary"
-                                      />
-                                    }
-                                    label={isCommentSwitch ? 'Hide Notes' : 'Show Notes'}
-                                    labelPlacement="start"
-                                  />
-                                </Stack>,
-                              ],
+                        customIconButtons: [
+                          <Stack alignItems='center' direction='row' flexWrap='wrap' ml={1} key={0}>
+                            <FormControlLabel
+                              value='start'
+                              sx={{
+                                '&.MuiFormControlLabel-root': {
+                                  marginLeft: 0,
+                                  '& .MuiTypography-root': {
+                                    fontSize: '14px',
+                                    fontWeight: 600,
+                                  },
+                                },
+                              }}
+                              control={
+                                <Switch
+                                  checked={isCommentSwitch}
+                                  onClick={() => {
+                                    console.log('Switch Previous value:', isNotesSwitch);
+                                    setCommentSwitch(!isCommentSwitch);
+                                    console.log('Switch (after setState):', !isNotesSwitch);
+                                  }}
+                                  size='medium'
+                                  sx={{
+                                    marginX: '4px',
+                                    '&.MuiSwitch-root': {
+                                      height: '40px !important',
+                                      width: '60px !important',
+                                    },
+                                    '& .MuiSwitch-track': {
+                                      borderRadius: '12px',
+                                    },
+                                    '& .MuiSwitch-thumb': {
+                                      marginLeft: '-4px',
+                                      marginBottom: '2px',
+                                      height: '20px',
+                                      width: '20px',
+                                    },
+                                  }}
+                                  color='primary'
+                                />
+                              }
+                              label={isCommentSwitch ? 'Hide Notes' : 'Show Notes'}
+                              labelPlacement='start'
+                            />
+                          </Stack>,
+                        ],
                         RowSelectionModel: rowSelectionModel,
                         showDensitySelector: false,
                         showColumnsButton: true,
@@ -2832,11 +2718,9 @@ const Page = () => {
                         },
                       },
                     }}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                    onRowSelectionModelChange={newRowSelectionModel => {
                       {
-                        newRowSelectionModel.length > 0
-                          ? setRowSelectionModel(true)
-                          : setRowSelectionModel(false);
+                        newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
                       }
                     }}
                     isCellEditable={(params: any) => {
@@ -3031,69 +2915,69 @@ const Page = () => {
           </Grid>
         </Grid>
         <Grid container spacing={0} mt={'16px !important'}>
-        <Grid
-          xl={12}
-          md={12}
-          sx={{
-            margin: '0 auto',
-          }}
-        >
-          <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
-            {/* <Button
+          <Grid
+            xl={12}
+            md={12}
+            sx={{
+              margin: '0 auto',
+            }}
+          >
+            <Stack display={'flex'} flexDirection={'row'} justifyContent={'flex-end'} gap={2}>
+              {/* <Button
               variant='text'
               color='inherit'
             >
               Cancel
             </Button> */}
-            <Button
-              type='button'
-              variant='contained'
-              color='primary'
-              disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving}
-              onClick={async () => {
-                try {
-                  setIsSaving(true);
-                  // Merge current Formik values back into rows so we send latest edits
-                  const mergedRows = (ticketsData || []).map((r: any) => {
-                    const fv = (formik.values as any)?.[r.id] || {};
-                    return {
-                      ...r,
-                      value: fv.value !== undefined ? fv.value : r.value,
-                      optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
-                      comments: fv.comments !== undefined ? fv.comments : r.comments,
-                      media: Array.isArray(fv.media) ? fv.media : r.media,
-                    };
-                  });
-                  const req = buildUpdateRequestFromRows(mergedRows);
-                  const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
-                  showSnackbar('success', res.message || 'Form data saved');
-                  // Refresh latest details from backend
-                  if (params?.ticketId) {
-                    await getTicketFormDetails(params.ticketId);
+              <Button
+                type='button'
+                variant='contained'
+                color='primary'
+                disabled={(!formik.dirty && !hasDeletedRows) || loading || isSaving}
+                onClick={async () => {
+                  try {
+                    setIsSaving(true);
+                    // Merge current Formik values back into rows so we send latest edits
+                    const mergedRows = (ticketsData || []).map((r: any) => {
+                      const fv = (formik.values as any)?.[r.id] || {};
+                      return {
+                        ...r,
+                        value: fv.value !== undefined ? fv.value : r.value,
+                        optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
+                        comments: fv.comments !== undefined ? fv.comments : r.comments,
+                        media: Array.isArray(fv.media) ? fv.media : r.media,
+                      };
+                    });
+                    const req = buildUpdateRequestFromRows(mergedRows);
+                    const res = await ticketDetailsApi.updateTicketFormData(params?.ticketId, req);
+                    showSnackbar('success', res.message || 'Form data saved');
+                    // Refresh latest details from backend
+                    if (params?.ticketId) {
+                      await getTicketFormDetails(params.ticketId);
+                    }
+                    // After successful save, reset baseline so form becomes pristine
+                    baselineRef.current = formik.values as any;
+                    formik.resetForm({ values: baselineRef.current });
+                  } catch (e) {
+                    console.error(e);
+                    showSnackbar('error', 'Failed to save form data');
+                  } finally {
+                    setIsSaving(false);
                   }
-                  // After successful save, reset baseline so form becomes pristine
-                  baselineRef.current = (formik.values as any);
-                  formik.resetForm({ values: baselineRef.current });
-                } catch (e) {
-                  console.error(e);
-                  showSnackbar('error', 'Failed to save form data');
-                } finally {
-                  setIsSaving(false);
-                }
-              }}
-            >
-              {isSaving ? (
-                <Stack direction="row" alignItems="center" gap={1}>
-                  <CircularProgress size={18} color="inherit" />
-                  <span>Saving...</span>
-                </Stack>
-              ) : (
-                'Save'
-              )}
-            </Button>
-          </Stack>
+                }}
+              >
+                {isSaving ? (
+                  <Stack direction='row' alignItems='center' gap={1}>
+                    <CircularProgress size={18} color='inherit' />
+                    <span>Saving...</span>
+                  </Stack>
+                ) : (
+                  'Save'
+                )}
+              </Button>
+            </Stack>
+          </Grid>
         </Grid>
-      </Grid>
       </Stack>
       <TaskDetailsDrawer
         onClose={() => {
@@ -3113,14 +2997,10 @@ const Page = () => {
         contentPadding={1}
         drawerWidth={'30vw'}
         actionButton={
-          <Stack
-            direction="row"
-            alignItems="center"
-            gap={1}
-          >
+          <Stack direction='row' alignItems='center' gap={1}>
             <Button
-              variant="text"
-              color="inherit"
+              variant='text'
+              color='inherit'
               onClick={() => {
                 handleClose();
                 handleFilesRemoveAll();
@@ -3131,12 +3011,12 @@ const Page = () => {
             </Button>
             <Button
               disabled={!uploadFileStatus}
-              variant="contained"
+              variant='contained'
               onClick={() => {
                 // Persist uploaded (already stored) media URLs to the selected row (if any)
                 if (mediaEditRowId && uploadedMediaUrls.length > 0) {
                   const newMediaItems = [...uploadedMediaUrls];
-                  setTicketsData((prev) =>
+                  setTicketsData(prev =>
                     prev.map((r: any) => {
                       if (String(r.id) !== String(mediaEditRowId)) return r;
                       const updatedMedia = [...(Array.isArray(r.media) ? r.media : []), ...newMediaItems];
@@ -3166,7 +3046,7 @@ const Page = () => {
           <Stack p={1}>
             <FileDropzone
               accept={{ 'image/*, document/*': [] }}
-              caption="(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)"
+              caption='(PDF, Doc, XLS, JPG, or PNG, maximum 2MB)'
               files={files}
               onDrop={handleFilesDrop}
               onRemove={handleFileRemove}
@@ -3179,13 +3059,7 @@ const Page = () => {
           </Stack>
         }
       />
-      <LightGallery
-        onInit={onInit}
-        addClass="lightGallery-Wrapper"
-        dynamic={true}
-        plugins={[lgZoom, lgThumbnail]}
-        dynamicEl={dynamicEl}
-      />
+      <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl} />
     </>
   );
 };
