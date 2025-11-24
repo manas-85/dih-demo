@@ -23,22 +23,9 @@ import React, { useCallback, useState, useEffect, useRef, useMemo } from 'react'
 import { Scrollbar } from 'src/components/scrollbar';
 import { useParams } from 'next/navigation';
 import Link from '@mui/material/Link';
-import {
-  GridColDef,
-  GridDensity,
-  GridPaginationModel,
-  GridSortModel,
-  GridFilterModel,
-} from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridPaginationModel, GridSortModel, GridFilterModel } from '@mui/x-data-grid-pro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faArrowDownToLine,
-  faEllipsisStrokeVertical,
-  faXmark,
-  faMagnifyingGlass,
-  faList,
-  faGrid,
-} from '@fortawesome/pro-light-svg-icons';
+import { faArrowDownToLine, faEllipsisStrokeVertical, faXmark, faMagnifyingGlass, faList, faGrid } from '@fortawesome/pro-light-svg-icons';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import { paths } from 'src/paths';
@@ -49,7 +36,8 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
 import LightGallery from 'lightgallery/react';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
+// import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
+import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
 
 // LightGallery styles
 import 'lightgallery/css/lightgallery.css';
@@ -59,11 +47,7 @@ import 'lightgallery/css/lg-thumbnail.css';
 // LightGallery plugins
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
-import {
-  AvatarBackgroundColor,
-  getColorByIndex,
-  getLighterColorByIndex,
-} from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { dataGridStylesMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
   CustomNoResultOverlay,
@@ -82,11 +66,7 @@ import AdvancedFiltersPanel, {
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
 import { assetsMainApi } from '@/app/api/assets';
-import {
-  AssetMediaFile,
-  GetAssetMediaGridRequest,
-  GetAssetMediaGridResponse,
-} from '@/types/assets';
+import { AssetMediaFile, GetAssetMediaGridRequest, GetAssetMediaGridResponse } from '@/types/assets';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 
 /**
@@ -246,13 +226,12 @@ const Page = () => {
    * Handler for date filter changes
    * Returns a function that updates the date filter for a specific category
    */
-  const handleDateChange =
-    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-      setDateFilters((prevFilters) => ({
-        ...prevFilters,
-        [categoryName]: date,
-      }));
-    };
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters(prevFilters => ({
+      ...prevFilters,
+      [categoryName]: date,
+    }));
+  };
 
   /**
    * Debounced filter change handler to prevent excessive API calls
@@ -288,9 +267,7 @@ const Page = () => {
       setFilterModelApi(newFilterModel);
 
       // Filter out items with empty values (null, undefined, or empty string)
-      const itemsWithValues = newFilterModel.items.filter(
-        (item) => item.value !== undefined && item.value !== null && item.value !== ''
-      );
+      const itemsWithValues = newFilterModel.items.filter(item => item.value !== undefined && item.value !== null && item.value !== '');
 
       const hasFilterValues = itemsWithValues.length > 0;
       const hasFiltersChanged = JSON.stringify(newFilterModel) !== JSON.stringify(filterModel);
@@ -314,7 +291,7 @@ const Page = () => {
     },
     [debouncedFilterChange, filterModel]
   );
-      
+
   /**
    * Category mapping for advanced filters panel
    * Maps filter categories to their configuration
@@ -349,15 +326,14 @@ const Page = () => {
   const transformedMediaData = useMemo(() => {
     return mediaData.map((item, index) => {
       // Use standard document icon for documents, or file-type specific icon
-      const iconPath = item.fileTypeDisplay === 'Document'
-        ? '/assets/icons/icon-document.svg'
-        : `/assets/icons/icon-${item.fileType?.toLowerCase() || 'file'}.svg`;
+      const iconPath =
+        item.fileTypeDisplay === 'Document' ? '/assets/icons/icon-document.svg' : `/assets/icons/icon-${item.fileType?.toLowerCase() || 'file'}.svg`;
 
       // For documents, show icon; for images/videos, show preview
       const galleryImgPath =
         item.fileTypeDisplay === 'Document'
           ? iconPath
-          : (item.downloadUrl || item.previewUrl)
+          : item.downloadUrl || item.previewUrl
             ? getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl)
             : iconPath;
 
@@ -392,13 +368,12 @@ const Page = () => {
    * - Upload Date & Time (exact match on date and time)
    */
   const customFilteredRows = useMemo(() => {
-    return transformedMediaData.filter((row) => {
+    return transformedMediaData.filter(row => {
       let matches = true;
 
       // Filter by Uploaded By
       if (appliedFilters?.uploadedBy?.length > 0) {
-        matches =
-          matches && appliedFilters.uploadedBy?.some((uploadedBy) => row.uploaded === uploadedBy);
+        matches = matches && appliedFilters.uploadedBy?.some(uploadedBy => row.uploaded === uploadedBy);
       }
 
       // Filter by Upload Date & Time
@@ -444,25 +419,25 @@ const Page = () => {
         const request: GetAssetMediaGridRequest = {
           page: paginationModel.page + 1, // API uses 1-based indexing
           pageSize: paginationModel.pageSize,
-          sortModel: sortModel.map((s) => ({
+          sortModel: sortModel.map(s => ({
             field: s.field,
             sort: s.sort || 'asc',
           })),
-          filterModel: filterModel.items.length > 0 ? {
-            items: filterModel.items.map((item) => ({
-              field: item.field || '',
-              operator: item.operator || '',
-              value: item.value,
-            })),
-            linkOperator: filterModel.logicOperator === 'or' ? 'Or' : 'And',
-          } : undefined,
+          filterModel:
+            filterModel.items.length > 0
+              ? {
+                  items: filterModel.items.map(item => ({
+                    field: item.field || '',
+                    operator: item.operator || '',
+                    value: item.value,
+                  })),
+                  linkOperator: filterModel.logicOperator === 'or' ? 'Or' : 'And',
+                }
+              : undefined,
           globalSearch: globalSearch || undefined,
         };
 
-        const response: GetAssetMediaGridResponse = await assetsMainApi.getAssetMediaGrid(
-          assetId,
-          request
-        );
+        const response: GetAssetMediaGridResponse = await assetsMainApi.getAssetMediaGrid(assetId, request);
 
         // Only update state if request wasn't aborted
         if (!signal?.aborted) {
@@ -505,7 +480,7 @@ const Page = () => {
   const handleDownloadSingleFile = useCallback(
     async (fileApiId: string, fileName: string) => {
       try {
-        const item = mediaData.find((m) => m.id === fileApiId);
+        const item = mediaData.find(m => m.id === fileApiId);
         if (!item) return;
 
         const link = document.createElement('a');
@@ -534,9 +509,7 @@ const Page = () => {
     async (selectedIds: number[]) => {
       try {
         // Map display IDs to API IDs
-        const selectedApiIds = selectedIds
-          .map((id) => transformedMediaData.find((data) => data.id === id)?.apiId)
-          .filter(Boolean) as string[];
+        const selectedApiIds = selectedIds.map(id => transformedMediaData.find(data => data.id === id)?.apiId).filter(Boolean) as string[];
 
         if (selectedApiIds.length === 0) {
           showSnackbar('warning', 'No files selected');
@@ -590,7 +563,7 @@ const Page = () => {
   const handleClose = () => {
     setAnchorProjectBtn(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
-    hoveredRow.forEach((row) => {
+    hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
     });
   };
@@ -620,7 +593,7 @@ const Page = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -649,7 +622,6 @@ const Page = () => {
     setAppliedFilters(filters);
   };
 
-
   // ========================================
   // LightGallery Configuration
   // ========================================
@@ -662,9 +634,7 @@ const Page = () => {
     .map((item: any) => ({
       src: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl),
       thumb: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl),
-      subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${
-        item.time || 'N/A'
-      }</span>`,
+      subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
       id: item.id,
     }));
 
@@ -685,7 +655,7 @@ const Page = () => {
    */
   const getGalleryIndex = useCallback(
     (id: number) => {
-      return dynamicEl.findIndex((el) => el.id === id);
+      return dynamicEl.findIndex(el => el.id === id);
     },
     [dynamicEl]
   );
@@ -710,9 +680,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={150} />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Title
               </Typography>
             )}
@@ -722,7 +692,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={150} height={40} />
+            <Skeleton animation='wave' variant='rounded' width={150} height={40} />
           ) : (
             <Box
               sx={{
@@ -737,14 +707,14 @@ const Page = () => {
               }}
             >
               {params.row.type === 'Document' && (
-                <a href={params.row.downloadUrl} target="_blank" rel="noreferrer">
-                  <Stack alignItems="center" direction="row" spacing={2}>
+                <a href={params.row.downloadUrl} target='_blank' rel='noreferrer'>
+                  <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} alt="" />
+                      <img style={{ maxHeight: '40px' }} src={params.row.img} alt='' />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography noWrap variant="subtitle2">
+                        <Typography noWrap variant='subtitle2'>
                           {params.value}
                         </Typography>
                       </Tooltip>
@@ -768,7 +738,7 @@ const Page = () => {
                     }
                   }}
                 >
-                  <Stack alignItems="center" direction="row" spacing={2}>
+                  <Stack alignItems='center' direction='row' spacing={2}>
                     <Box
                       sx={{
                         minWidth: '40px',
@@ -779,8 +749,7 @@ const Page = () => {
                     >
                       <Stack
                         sx={{
-                          backgroundColor: (theme) =>
-                            theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
                           padding: '5px',
                           borderRadius: '5px',
                           width: '45px',
@@ -789,16 +758,12 @@ const Page = () => {
                           justifyItems: 'center',
                         }}
                       >
-                        <img
-                          style={{ minHeight: '26px' }}
-                          src={params.row.galleryImg}
-                          alt="Preview"
-                        />
+                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Preview' />
                       </Stack>
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
-                        <Typography noWrap variant="subtitle2">
+                        <Typography noWrap variant='subtitle2'>
                           {params.value}
                         </Typography>
                       </Tooltip>
@@ -827,9 +792,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={150} />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Field
               </Typography>
             )}
@@ -839,7 +804,7 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={150} />
+            <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box>
               <Tooltip title={params.value}>{params.value}</Tooltip>
@@ -859,9 +824,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={100} />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Uploaded By
               </Typography>
             )}
@@ -871,18 +836,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={100} />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box>
-              <Stack direction="row" gap={0.5} alignItems="center">
+              <Stack direction='row' gap={0.5} alignItems='center'>
                 <Avatar
                   sx={{
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.row.id)?.color ||
-                      '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -905,9 +868,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={150} />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant='subtitle2' fontWeight={600}>
                 Upload Date & Time
               </Typography>
             )}
@@ -917,11 +880,10 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={150} />
+            <Skeleton animation='wave' variant='rounded' width={150} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-              {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
             </Box>
           )}
         </>
@@ -944,16 +906,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton animation="wave" variant="rounded" width={30} height={30} />
+            <Skeleton animation='wave' variant='rounded' width={30} height={30} />
           ) : (
             <IconButton
-              aria-label="project-menu"
+              aria-label='project-menu'
               sx={{ width: '34px' }}
-              onClick={(e) => {
+              onClick={e => {
                 handleProjectBtn(e, params.row.id);
               }}
             >
-              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize="18px" />
+              <FontAwesomeIcon icon={faEllipsisStrokeVertical} fontSize='18px' />
             </IconButton>
           )}
         </>
@@ -965,7 +927,7 @@ const Page = () => {
    * Map column configurations to filter categories for advanced filter panel
    */
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
       if (category) {
         return {
@@ -992,10 +954,7 @@ const Page = () => {
   /**
    * Filter data by selected chip (media type)
    */
-  const filteredData =
-    selectedChip === 'All'
-      ? customFilteredRows
-      : customFilteredRows.filter((item) => item.type === selectedChip);
+  const filteredData = selectedChip === 'All' ? customFilteredRows : customFilteredRows.filter(item => item.type === selectedChip);
 
   /**
    * Handle media type chip click
@@ -1007,9 +966,9 @@ const Page = () => {
   /**
    * Count media files by type for badge display
    */
-  const imageDocs = transformedMediaData.filter((doc) => doc.type === 'Image');
-  const documentDocs = transformedMediaData.filter((doc) => doc.type === 'Document');
-  const videosDocs = transformedMediaData.filter((doc) => doc.type === 'Video');
+  const imageDocs = transformedMediaData.filter(doc => doc.type === 'Image');
+  const documentDocs = transformedMediaData.filter(doc => doc.type === 'Document');
+  const videosDocs = transformedMediaData.filter(doc => doc.type === 'Video');
 
   /**
    * Generate avatar initials from name
@@ -1061,7 +1020,7 @@ const Page = () => {
    * Select all items in gallery view
    */
   const handleSelectAll = () => {
-    const allIds = cardFilteredItems.map((item) => item.id);
+    const allIds = cardFilteredItems.map(item => item.id);
     setSelectedGalleryItems(allIds);
     setAllSelected(true);
   };
@@ -1079,7 +1038,7 @@ const Page = () => {
    */
   const handleCheckClick = (id: number) => {
     setGalleryViewCheck(true);
-    setSelectedGalleryItems((prev) => {
+    setSelectedGalleryItems(prev => {
       const currentIndex = prev.indexOf(id);
       const newChecked = [...prev];
 
@@ -1122,14 +1081,8 @@ const Page = () => {
    */
   const cardFilteredItems =
     selectedChip === 'All'
-      ? customFilteredRows.filter((item) =>
-          item.title.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-      : customFilteredRows.filter(
-          (item) =>
-            item.type === selectedChip &&
-            item.title.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+      ? customFilteredRows.filter(item => item.title.toLowerCase().includes(searchTerm.toLowerCase()))
+      : customFilteredRows.filter(item => item.type === selectedChip && item.title.toLowerCase().includes(searchTerm.toLowerCase()));
 
   // ========================================
   // Effects
@@ -1141,7 +1094,7 @@ const Page = () => {
   useEffect(() => {
     const uploadedByCountMap: { [key: string]: number } = {};
 
-    transformedMediaData.forEach((media) => {
+    transformedMediaData.forEach(media => {
       const { uploaded } = media;
 
       if (uploadedByCountMap[uploaded]) {
@@ -1184,19 +1137,14 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack direction="row" alignItems="center" gap={1}>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize="small" />}>
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.assets.assetManagement.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' alignItems='center' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.assets.assetManagement.index} variant='h2'>
                     Assets
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
@@ -1221,11 +1169,11 @@ const Page = () => {
   // Check if any filters/search are applied
   const hasFiltersApplied = Boolean(
     globalSearch ||
-    searchInputValue ||
-    filterModelApi.items.length > 0 ||
-    appliedFilters.uploadedBy.length > 0 ||
-    appliedFilters['uploadDate&Time'] !== null ||
-    selectedChip !== 'All'
+      searchInputValue ||
+      filterModelApi.items.length > 0 ||
+      appliedFilters.uploadedBy.length > 0 ||
+      appliedFilters['uploadDate&Time'] !== null ||
+      selectedChip !== 'All'
   );
 
   // Determine which overlay to show based on current state
@@ -1245,16 +1193,24 @@ const Page = () => {
     mediaDataLength: mediaData.length,
     totalCount,
     filteredDataLength: filteredData.length,
-    shouldShowNoResults
+    shouldShowNoResults,
   });
 
   // Custom overlay component that shows different messages based on filter state
   function CustomOverlay() {
     // Show different messages based on whether it's filtered or no data at all
-    if (searchTerm || globalSearch || searchInputValue || selectedChip !== 'All' || filterModelApi.items.length > 0 || appliedFilters.uploadedBy.length > 0 || appliedFilters['uploadDate&Time'] !== null) {
+    if (
+      searchTerm ||
+      globalSearch ||
+      searchInputValue ||
+      selectedChip !== 'All' ||
+      filterModelApi.items.length > 0 ||
+      appliedFilters.uploadedBy.length > 0 ||
+      appliedFilters['uploadDate&Time'] !== null
+    ) {
       return <CustomNoResultOverlay />;
     }
-    return <CustomNoRowsOverlay text="No files available" description="Files uploaded through the form fields will appear here automatically." />;
+    return <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />;
   }
 
   // ========================================
@@ -1265,17 +1221,17 @@ const Page = () => {
       {/* Media Type Filter Pills (All, Documents, Images, Videos) */}
       <Grid container>
         <Grid lg={12}>
-          <Stack direction="row" spacing={1.5} mb={2}>
+          <Stack direction='row' spacing={1.5} mb={2}>
             {loading ? (
-              <Skeleton animation="wave" variant="rounded" width={40} height={32} />
+              <Skeleton animation='wave' variant='rounded' width={40} height={32} />
             ) : (
               <Chip
-                label="All"
+                label='All'
                 style={{
                   backgroundColor: selectedChip === 'All' ? theme.palette.primary.main : '',
                   color: selectedChip === 'All' ? theme.palette.primary.contrastText : '',
                 }}
-                onClick={(e) => {
+                onClick={e => {
                   handleChipClick('All');
                 }}
               />
@@ -1283,18 +1239,16 @@ const Page = () => {
             {documentDocs.length > 0 && (
               <>
                 {loading ? (
-                  <Skeleton animation="wave" variant="rounded" width={95} height={32} />
+                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={documentDocs.length} color="primary">
+                  <Badge badgeContent={documentDocs.length} color='primary'>
                     <Chip
-                      label="Documents"
+                      label='Documents'
                       style={{
-                        backgroundColor:
-                          selectedChip === 'Document' ? theme.palette.primary.main : '',
-                        color:
-                          selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
+                        backgroundColor: selectedChip === 'Document' ? theme.palette.primary.main : '',
+                        color: selectedChip === 'Document' ? theme.palette.primary.contrastText : '',
                       }}
-                      onClick={(e) => {
+                      onClick={e => {
                         handleChipClick('Document');
                       }}
                     />
@@ -1305,16 +1259,16 @@ const Page = () => {
             {imageDocs.length > 0 && (
               <>
                 {loading ? (
-                  <Skeleton animation="wave" variant="rounded" width={95} height={32} />
+                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={imageDocs.length} color="primary">
+                  <Badge badgeContent={imageDocs.length} color='primary'>
                     <Chip
-                      label="Images"
+                      label='Images'
                       style={{
                         backgroundColor: selectedChip === 'Image' ? theme.palette.primary.main : '',
                         color: selectedChip === 'Image' ? theme.palette.primary.contrastText : '',
                       }}
-                      onClick={(e) => {
+                      onClick={e => {
                         handleChipClick('Image');
                       }}
                     />
@@ -1325,16 +1279,16 @@ const Page = () => {
             {videosDocs.length > 0 && (
               <>
                 {loading ? (
-                  <Skeleton animation="wave" variant="rounded" width={95} height={32} />
+                  <Skeleton animation='wave' variant='rounded' width={95} height={32} />
                 ) : (
-                  <Badge badgeContent={videosDocs.length} color="primary">
+                  <Badge badgeContent={videosDocs.length} color='primary'>
                     <Chip
-                      label="Videos"
+                      label='Videos'
                       style={{
                         backgroundColor: selectedChip === 'Video' ? theme.palette.primary.main : '',
                         color: selectedChip === 'Video' ? theme.palette.primary.contrastText : '',
                       }}
-                      onClick={(e) => {
+                      onClick={e => {
                         handleChipClick('Video');
                       }}
                     />
@@ -1357,11 +1311,11 @@ const Page = () => {
               rows={filteredData}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
+              onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesMediaView}
-              paginationMode="server"
-              sortingMode="server"
-              filterMode="server"
+              paginationMode='server'
+              sortingMode='server'
+              filterMode='server'
               rowCount={filteredData.length}
               paginationModel={paginationModel}
               onPaginationModelChange={setPaginationModel}
@@ -1403,7 +1357,7 @@ const Page = () => {
                     handleBulkDownload(rowSelectionModel);
                   },
                   showSearchBar: true,
-                //  searchPlaceholder: 'Search media files...',
+                  //  searchPlaceholder: 'Search media files...',
                   searchValue: searchInputValue,
                   enableRealTimeFiltering: false,
                   onSearchSubmit: handleSearchSubmit,
@@ -1416,7 +1370,7 @@ const Page = () => {
                             display: 'flex',
                           }}
                         >
-                          <Tooltip title="Grid View">
+                          <Tooltip title='Grid View'>
                             <IconButton
                               sx={{
                                 color: switchView ? 'common.black' : 'common.white',
@@ -1426,7 +1380,7 @@ const Page = () => {
                                 setSwitchView(false);
                               }}
                             >
-                              <SvgIcon fontSize="small">
+                              <SvgIcon fontSize='small'>
                                 <FontAwesomeIcon icon={faList} />
                               </SvgIcon>
                             </IconButton>
@@ -1438,7 +1392,7 @@ const Page = () => {
                             display: 'flex',
                           }}
                         >
-                          <Tooltip title="Gallery View">
+                          <Tooltip title='Gallery View'>
                             <IconButton
                               sx={{
                                 color: switchView ? 'common.white' : 'common.black',
@@ -1446,7 +1400,7 @@ const Page = () => {
                               }}
                               onClick={() => handleGridClick()}
                             >
-                              <SvgIcon fontSize="small">
+                              <SvgIcon fontSize='small'>
                                 <FontAwesomeIcon icon={faGrid} />
                               </SvgIcon>
                             </IconButton>
@@ -1458,14 +1412,13 @@ const Page = () => {
                 },
                 columnsPanel: {
                   sx: {
-                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]:
-                      {
-                        display: 'none',
-                      },
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
+                      display: 'none',
+                    },
                   },
                 },
               }}
-              onRowSelectionModelChange={(newRowSelectionModel) => {
+              onRowSelectionModelChange={newRowSelectionModel => {
                 setRowSelectionModel(newRowSelectionModel as any[]);
               }}
             />
@@ -1485,62 +1438,48 @@ const Page = () => {
             }}
           >
             <Grid xs={9} md={9} lg={9} xl={9} padding={0}>
-              <Stack
-                alignItems={{ xs: 'flex-start', lg: 'center' }}
-                direction={{ xs: 'column', lg: 'row' }}
-                flexWrap="wrap"
-                spacing={2}
-              >
+              <Stack alignItems={{ xs: 'flex-start', lg: 'center' }} direction={{ xs: 'column', lg: 'row' }} flexWrap='wrap' spacing={2}>
                 {loading ? (
-                  <Skeleton animation="wave" variant="rounded" width={285} height={40} />
+                  <Skeleton animation='wave' variant='rounded' width={285} height={40} />
                 ) : (
                   <Box
-                    component="form"
+                    component='form'
                     onSubmit={(e: React.FormEvent) => e.preventDefault()}
                     sx={{
                       borderRadius: '8px',
                     }}
                   >
-                    <Stack direction="row" alignItems="center" gap={2}>
+                    <Stack direction='row' alignItems='center' gap={2}>
                       <OutlinedInput
                         sx={{
                           width: '100%',
                           maxWidth: '300px',
                           minWidth: '285px',
                         }}
-                        defaultValue=""
+                        defaultValue=''
                         fullWidth
                         inputProps={{ ref: queryRef, sx: { py: 1.375, ml: '4px' } }}
                         onChange={handleSearchChange}
-                        placeholder="Search"
+                        placeholder='Search'
                         startAdornment={
-                          <InputAdornment position="start">
-                            <FontAwesomeIcon
-                              icon={faMagnifyingGlass}
-                              color="palette.neutral[500]"
-                            />
+                          <InputAdornment position='start'>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} color='palette.neutral[500]' />
                           </InputAdornment>
                         }
                         endAdornment={
-                          <InputAdornment position="end">
-                            {searchTerm && (
-                              <FontAwesomeIcon
-                                icon={faXmark}
-                                style={{ cursor: 'pointer' }}
-                                onClick={() => setSearchTerm('')}
-                              />
-                            )}
+                          <InputAdornment position='end'>
+                            {searchTerm && <FontAwesomeIcon icon={faXmark} style={{ cursor: 'pointer' }} onClick={() => setSearchTerm('')} />}
                           </InputAdornment>
                         }
                         value={searchTerm}
                       />
                       {selectedGalleryItems.length > 0 && (
                         <>
-                          <Stack direction="row" alignItems="center" gap={2} sx={{ width: '100%' }}>
-                            <Button variant="outlined" onClick={handleSelectAll}>
+                          <Stack direction='row' alignItems='center' gap={2} sx={{ width: '100%' }}>
+                            <Button variant='outlined' onClick={handleSelectAll}>
                               Select All
                             </Button>
-                            <Button variant="outlined" onClick={handleUnselectAll}>
+                            <Button variant='outlined' onClick={handleUnselectAll}>
                               Unselect All
                             </Button>
                           </Stack>
@@ -1552,18 +1491,17 @@ const Page = () => {
                 {galleryViewCheck && selectedGalleryItems.length > 0 && (
                   <>
                     {loading ? (
-                      <Skeleton animation="wave" variant="rounded" width={40} height={40} />
+                      <Skeleton animation='wave' variant='rounded' width={40} height={40} />
                     ) : (
                       <IconButton
                         sx={{
-                          color: (theme) =>
-                            theme.palette.mode === 'dark' ? 'common.white' : 'common.black',
+                          color: theme => (theme.palette.mode === 'dark' ? 'common.white' : 'common.black'),
                         }}
                         onClick={() => {
                           handleBulkDownload(selectedGalleryItems);
                         }}
                       >
-                        <FontAwesomeIcon icon={faArrowDownToLine} fontSize="18px" />
+                        <FontAwesomeIcon icon={faArrowDownToLine} fontSize='18px' />
                       </IconButton>
                     )}
                   </>
@@ -1586,7 +1524,7 @@ const Page = () => {
                     borderBottomLeftRadius: '8px',
                   }}
                 >
-                  <Tooltip title="Grid View">
+                  <Tooltip title='Grid View'>
                     <IconButton
                       sx={{
                         color: switchView ? 'common.black' : 'common.white',
@@ -1596,7 +1534,7 @@ const Page = () => {
                         setSwitchView(false);
                       }}
                     >
-                      <SvgIcon fontSize="small">
+                      <SvgIcon fontSize='small'>
                         <FontAwesomeIcon icon={faList} />
                       </SvgIcon>
                     </IconButton>
@@ -1611,7 +1549,7 @@ const Page = () => {
                     borderBottomRightRadius: '8px',
                   }}
                 >
-                  <Tooltip title="Gallery View">
+                  <Tooltip title='Gallery View'>
                     <IconButton
                       sx={{
                         color: switchView ? 'common.white' : 'common.black',
@@ -1621,7 +1559,7 @@ const Page = () => {
                         setSwitchView(true);
                       }}
                     >
-                      <SvgIcon fontSize="small">
+                      <SvgIcon fontSize='small'>
                         <FontAwesomeIcon icon={faGrid} />
                       </SvgIcon>
                     </IconButton>
@@ -1648,10 +1586,10 @@ const Page = () => {
                   gridTemplateColumns: 'repeat(6, 1fr)',
                 }}
               >
-                {cardFilteredItems.map((data) => (
+                {cardFilteredItems.map(data => (
                   <React.Fragment key={data.id}>
                     {loading ? (
-                      <Skeleton animation="wave" variant="rounded" width={240} height={200} />
+                      <Skeleton animation='wave' variant='rounded' width={240} height={200} />
                     ) : (
                       <>
                         <GalleryCard
@@ -1665,7 +1603,7 @@ const Page = () => {
                           time={data.time}
                           size={data.size}
                           tooltip={data.title}
-                          onMenuClick={(e) => cardMenuClick(e, data.apiId)}
+                          onMenuClick={e => cardMenuClick(e, data.apiId)}
                           onImageClick={() => {
                             const galleryIndex = getGalleryIndex(data.id);
                             if (galleryIndex !== -1) {
@@ -1690,17 +1628,23 @@ const Page = () => {
               }}
             >
               {/* Show different messages based on whether it's filtered or no data at all */}
-              {searchTerm || globalSearch || searchInputValue || selectedChip !== 'All' || filterModelApi.items.length > 0 || appliedFilters.uploadedBy.length > 0 || appliedFilters['uploadDate&Time'] !== null ? (
+              {searchTerm ||
+              globalSearch ||
+              searchInputValue ||
+              selectedChip !== 'All' ||
+              filterModelApi.items.length > 0 ||
+              appliedFilters.uploadedBy.length > 0 ||
+              appliedFilters['uploadDate&Time'] !== null ? (
                 <CustomNoResultOverlay />
               ) : (
-                <CustomNoRowsOverlay text="No files available" description="Files uploaded through the form fields will appear here automatically." />
+                <CustomNoRowsOverlay text='No files available' description='Files uploaded through the form fields will appear here automatically.' />
               )}
             </Stack>
           )}
         </Card>
       )}
       <Menu
-        id="project-menu"
+        id='project-menu'
         anchorEl={anchorProjectBtn}
         open={openProjectBtn}
         onClose={() => {
@@ -1713,7 +1657,7 @@ const Page = () => {
         <MenuItem
           onClick={() => {
             handleClose();
-            const selectedRow = transformedMediaData.find((row) => row.id === parseInt(anchorProjectBtn?.getAttribute('data-id') || '0'));
+            const selectedRow = transformedMediaData.find(row => row.id === parseInt(anchorProjectBtn?.getAttribute('data-id') || '0'));
             if (selectedRow) {
               handleDownloadSingleFile(selectedRow.apiId, selectedRow.fileName);
             }
@@ -1723,18 +1667,12 @@ const Page = () => {
         </MenuItem>
       </Menu>
 
-      <Menu
-        id="card-menu"
-        aria-labelledby="card-menu"
-        anchorEl={cardanchorEl}
-        open={cardMenuOpen}
-        onClose={cardMenuClose}
-      >
+      <Menu id='card-menu' aria-labelledby='card-menu' anchorEl={cardanchorEl} open={cardMenuOpen} onClose={cardMenuClose}>
         <MenuItem
           onClick={() => {
             cardMenuClose();
             if (currentMenuItemId) {
-              const item = mediaData.find((m) => m.id === currentMenuItemId);
+              const item = mediaData.find(m => m.id === currentMenuItemId);
               if (item) {
                 handleDownloadSingleFile(item.id, item.fileName);
               }
@@ -1756,13 +1694,7 @@ const Page = () => {
         appliedFilters={appliedFilters}
       />
 
-      <LightGallery
-        onInit={onInit}
-        addClass="lightGallery-Wrapper"
-        dynamic={true}
-        plugins={[lgZoom, lgThumbnail]}
-        dynamicEl={dynamicEl}
-      ></LightGallery>
+      <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl}></LightGallery>
     </>
   );
 };

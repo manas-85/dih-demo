@@ -81,7 +81,7 @@ const FavIcon: React.FC<FavIconProps> = ({ onEditSuccess }) => {
   const handleEditSuccess = async () => {
     // Show success message
     showSnackbar('success', 'Ticket updated successfully');
-    
+
     // Call the refresh callback if provided (e.g., from summary page)
     if (onEditSuccess) {
       await onEditSuccess();
