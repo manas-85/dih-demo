@@ -83,7 +83,7 @@ export const useManufacturers = (options: UseManufacturersOptions = {}): UseManu
                 showSnackbar('success', 'Manufacturer created successfully');
                 return newManufacturer;
             } catch (err: any) {
-                const errorMessage = err?.message || 'Failed to create manufacturer';
+                const errorMessage = err?.error?.message || 'Failed to create manufacturer';
                 setError(errorMessage);
                 console.error('Error creating manufacturer:', err);
                 showSnackbar('error', errorMessage);
