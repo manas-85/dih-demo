@@ -106,6 +106,48 @@ const ThemeWrapper: FC<ThemeWrapperProps> = ({ settings, auth, children }) => {
     root.style.setProperty('--primary-color', theme.palette.primary.main);
     root.style.setProperty('--secondary-color', theme.palette.text.secondary);
     root.style.setProperty('--contrast-mode', settings.contrast || 'high');
+    // Add primary color variants CSS variables if available
+    if (theme.palette.primary.lightest) {
+      root.style.setProperty('--mui-palette-primary-lightest', theme.palette.primary.lightest);
+    }
+    if (theme.palette.primary.light) {
+      root.style.setProperty('--mui-palette-primary-light', theme.palette.primary.light);
+    }
+    if (theme.palette.primary.dark) {
+      root.style.setProperty('--mui-palette-primary-dark', theme.palette.primary.dark);
+    }
+    if (theme.palette.primary.darkest) {
+      root.style.setProperty('--mui-palette-primary-darkest', theme.palette.primary.darkest);
+    }
+    // Add light mode hover color with opacity (using primary.light with 31.5% opacity)
+    if (theme.palette.primary.light) {
+      // Convert hex to rgb for rgba usage
+      const hex = theme.palette.primary.light.replace('#', '');
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      root.style.setProperty('--mui-palette-primary-light-hover', `rgba(${r}, ${g}, ${b}, 0.315)`);
+    }
+    // Add dark mode hover color with opacity (using primary.dark with 12% opacity)
+    if (theme.palette.primary.dark) {
+      // Convert hex to rgb for rgba usage
+      const hex = theme.palette.primary.dark.replace('#', '');
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      root.style.setProperty('--mui-palette-primary-dark-hover', `rgba(${r}, ${g}, ${b}, 0.12)`);
+    }
+    // Add primary.alpha12 if available (for light mode hover)
+    if ((theme.palette.primary as any).alpha12) {
+      root.style.setProperty('--mui-palette-primary-alpha12', (theme.palette.primary as any).alpha12);
+    }
+    // Add theme mode CSS variable
+    root.style.setProperty('--theme-mode', theme.palette.mode);
+    // Add background and text colors for tables
+    root.style.setProperty('--table-background', theme.palette.background.paper);
+    root.style.setProperty('--table-header-background', theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#fafafa');
+    root.style.setProperty('--table-text-color', theme.palette.text.primary);
+    root.style.setProperty('--table-border-color', theme.palette.divider);
 
     // Add smooth transitions for theme changes
     root.style.setProperty('--theme-transition', 'all 0.2s ease-in-out');

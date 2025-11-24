@@ -7,6 +7,7 @@ import 'src/custom-components/custom-dialog/dialog.css';
 import { Scrollbar } from 'src/components/scrollbar';
 
 interface CustomDialogProps {
+  isAISearchDialog?: boolean;
   isOpen: boolean;
   onClose: () => void;
   icon?: IconProp;
@@ -36,6 +37,7 @@ interface CustomDialogProps {
 }
 
 const CustomDialog: FC<CustomDialogProps> = ({
+  isAISearchDialog = false,
   isOpen,
   onClose,
   icon = undefined,
@@ -67,7 +69,8 @@ const CustomDialog: FC<CustomDialogProps> = ({
           },
         }}
       >
-        <Stack alignItems='center' gap={2} justifyContent='space-between' sx={{ margin: 'auto', padding: 3, width: '100%' }}>
+        {!isAISearchDialog ? (
+          <Stack alignItems='center' gap={2} justifyContent='space-between' sx={{ margin: 'auto', padding: 3, width: '100%' }}>
           {icon && iconBackgroundColor && (
             <Stack className='iconBg' sx={{ backgroundColor: iconBackgroundColor }}>
               <SvgIcon sx={{ color: 'white', fontSize: '55px', margin: 'auto' }}>
@@ -134,6 +137,12 @@ const CustomDialog: FC<CustomDialogProps> = ({
             </Stack>
           </DialogActions>
         </Stack>
+        ) : (
+          <Stack padding={0}>
+            <DialogContent sx={{ width: '100%', padding: 0 }}>{content}</DialogContent>
+          </Stack>
+        )}
+        
       </Dialog>
     </>
   );

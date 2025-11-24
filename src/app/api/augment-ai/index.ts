@@ -1,0 +1,462 @@
+/**
+ * Augment AI API Service
+ * Handles session management and authentication for Augment AI platform
+ */
+
+interface SessionDataResponse {
+  authenticated: boolean;
+  [key: string]: any;
+}
+
+interface AuthTokenLoginRequest {
+  token: string;
+}
+
+interface AuthTokenLoginResponse {
+  [key: string]: any;
+}
+
+interface ChatHistoryRequest {
+  model: string;
+  limit?: number;
+  summary?: boolean;
+}
+
+interface ChatItem {
+  chat_id: string;
+  title: string;
+  timestamp: string;
+  pinned: string | null;
+}
+
+interface ChatHistoryResponse {
+  chats: ChatItem[];
+}
+
+class AugmentAiApi {
+  private getBaseUrl(): string {
+    const baseUrl = process.env.NEXT_PUBLIC_AUGMENT_CHATBOT_URL;
+    if (!baseUrl) {
+      throw new Error('NEXT_PUBLIC_AUGMENT_CHATBOT_URL is not configured');
+    }
+    return baseUrl;
+  }
+
+  /**
+   * Check if session exists and is authenticated
+   * GET /session-data
+   * @returns {Promise<SessionDataResponse>}
+   */
+  async checkSession(): Promise<SessionDataResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const baseUrl = this.getBaseUrl();
+        const sessionResponse = await fetch(`${baseUrl}/session-data`, {
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (sessionResponse.ok) {
+          const sessionData = await sessionResponse.json();
+          resolve(sessionData);
+        } else {
+          // If session check fails, return unauthenticated
+          resolve({ authenticated: false });
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
+        // On error, assume no session exists
+        resolve({ authenticated: false });
+      }
+    });
+  }
+
+  /**
+   * Authenticate with token login
+   * POST /auth-token-login
+   * @param {AuthTokenLoginRequest} request - The request payload containing JWT token
+   * @returns {Promise<AuthTokenLoginResponse>}
+   */
+  async authTokenLogin(request: AuthTokenLoginRequest): Promise<AuthTokenLoginResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.token) {
+          reject(new Error('Token is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const oauthResponse = await fetch(`${baseUrl}/auth-token-login`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ token: request.token }),
+        });
+
+        if (!oauthResponse.ok) {
+          let errorData;
+          try {
+            errorData = await oauthResponse.json();
+          } catch (e) {
+            errorData = { detail: await oauthResponse.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to establish session (${oauthResponse.status})`));
+          return;
+        }
+
+        const oauthData = await oauthResponse.json();
+        resolve(oauthData);
+      } catch (error) {
+        console.error('Error authenticating with token:', error);
+        reject(error instanceof Error ? error : new Error('Authentication failed'));
+      }
+    });
+  }
+
+  /**
+   * Get chat history
+   * POST /chat-history
+   * @param {ChatHistoryRequest} request - The request payload containing model, limit, and summary
+   * @returns {Promise<ChatHistoryResponse>}
+   */
+  async getChatHistory(request: ChatHistoryRequest): Promise<ChatHistoryResponse> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.model) {
+          reject(new Error('Model is required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/chat-history`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: request.model,
+            limit: request.limit || 20,
+            summary: request.summary !== undefined ? request.summary : true,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to fetch chat history (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error fetching chat history:', error);
+        reject(error instanceof Error ? error : new Error('Failed to fetch chat history'));
+      }
+    });
+  }
+
+  /**
+   * Ask Hub (M1) - Stream response
+   * POST /m1/ask
+   * @param {Object} request - The request payload
+   * @returns {Promise<ReadableStream>}
+   */
+  async askHub(request: {
+    question: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+  }): Promise<Response> {
+    const baseUrl = this.getBaseUrl();
+    
+    // First, ensure we have a valid session
+    let sessionData = await this.checkSession();
+    
+    // If not authenticated, try to re-authenticate
+    if (!sessionData.authenticated) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Session expired, re-authenticating...');
+          await this.authTokenLogin({ token: jwtToken });
+          // Re-check session after authentication
+          sessionData = await this.checkSession();
+        } else {
+          throw new Error('No authentication token available');
+        }
+      } catch (authError) {
+        console.error('❌ Failed to re-authenticate:', authError);
+        throw new Error('Authentication failed. Please log in again.');
+      }
+    }
+    
+    const response = await fetch(`${baseUrl}/m1/ask`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+
+    // If we get a 401, try to re-authenticate once and retry
+    if (response.status === 401) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Got 401, re-authenticating and retrying...');
+          await this.authTokenLogin({ token: jwtToken });
+          
+          // Retry the request
+          const retryResponse = await fetch(`${baseUrl}/m1/ask`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(request),
+          });
+          
+          if (!retryResponse.ok) {
+            const errorData = await retryResponse.json().catch(() => ({ detail: 'Authentication failed' }));
+            throw new Error(errorData.detail || `Hub API error: ${retryResponse.status}`);
+          }
+          
+          return retryResponse;
+        } else {
+          const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+          throw new Error(errorData.detail || 'Authentication failed. Please log in again.');
+        }
+      } catch (authError) {
+        const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+        throw new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed'));
+      }
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ detail: `Hub API error: ${response.status}` }));
+      throw new Error(errorData.detail || `Hub API error: ${response.status}`);
+    }
+
+    return response;
+  }
+
+  /**
+   * Query Insight (M2) - Stream response with visualizations
+   * POST /m2/query
+   * @param {Object} request - The request payload
+   * @returns {Promise<Response>}
+   */
+  async queryInsight(request: {
+    message: string;
+    chat_id?: string;
+    history_context?: any;
+    is_follow_up?: boolean;
+    is_regeneration?: boolean;
+    timestamp?: string;
+    description_enabled?: boolean;
+  }): Promise<Response> {
+    const baseUrl = this.getBaseUrl();
+    
+    // First, ensure we have a valid session
+    let sessionData = await this.checkSession();
+    
+    // If not authenticated, try to re-authenticate
+    if (!sessionData.authenticated) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Session expired, re-authenticating...');
+          await this.authTokenLogin({ token: jwtToken });
+          // Re-check session after authentication
+          sessionData = await this.checkSession();
+        } else {
+          throw new Error('No authentication token available');
+        }
+      } catch (authError) {
+        console.error('❌ Failed to re-authenticate:', authError);
+        throw new Error('Authentication failed. Please log in again.');
+      }
+    }
+    
+    const response = await fetch(`${baseUrl}/m2/query`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+    });
+
+    // If we get a 401, try to re-authenticate once and retry
+    if (response.status === 401) {
+      try {
+        const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+        const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+        
+        if (jwtToken) {
+          console.log('🔄 Got 401, re-authenticating and retrying...');
+          await this.authTokenLogin({ token: jwtToken });
+          
+          // Retry the request
+          const retryResponse = await fetch(`${baseUrl}/m2/query`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(request),
+          });
+          
+          if (!retryResponse.ok) {
+            const errorData = await retryResponse.json().catch(() => ({ detail: 'Authentication failed' }));
+            throw new Error(errorData.detail || `Insight API error: ${retryResponse.status}`);
+          }
+          
+          return retryResponse;
+        } else {
+          const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+          throw new Error(errorData.detail || 'Authentication failed. Please log in again.');
+        }
+      } catch (authError) {
+        const errorData = await response.json().catch(() => ({ detail: 'Could not validate credentials' }));
+        throw new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed'));
+      }
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ detail: `Insight API error: ${response.status}` }));
+      throw new Error(errorData.detail || `Insight API error: ${response.status}`);
+    }
+
+    return response;
+  }
+
+  /**
+   * Get chat details
+   * GET /chat-details
+   * @param {Object} request - The request parameters containing chat_id and model
+   * @returns {Promise<any>}
+   */
+  async getChatDetails(request: {
+    chat_id: string;
+    model: string;
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.chat_id || !request.model) {
+          reject(new Error('chat_id and model are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(
+          `${baseUrl}/chat-details?chat_id=${encodeURIComponent(request.chat_id)}&model=${encodeURIComponent(request.model)}`,
+          {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to fetch chat details (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error fetching chat details:', error);
+        reject(error instanceof Error ? error : new Error('Failed to fetch chat details'));
+      }
+    });
+  }
+
+  /**
+   * Update chat comment (like/dislike)
+   * POST /update-chat-comment
+   * @param {Object} request - The request payload containing chat_id, comment, isPositiveResponse, model, and platform
+   * @returns {Promise<any>}
+   */
+  async updateChatComment(request: {
+    chat_id: string;
+    comment?: string;
+    isPositiveResponse: boolean;
+    model: string;
+    platform?: number;
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.chat_id || !request.model) {
+          reject(new Error('chat_id and model are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/update-chat-comment`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            chat_id: request.chat_id,
+            comment: request.comment || '',
+            isPositiveResponse: request.isPositiveResponse,
+            model: request.model,
+            platform: request.platform || 1,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to update chat comment (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error updating chat comment:', error);
+        reject(error instanceof Error ? error : new Error('Failed to update chat comment'));
+      }
+    });
+  }
+}
+
+export const augmentAiApi = new AugmentAiApi();

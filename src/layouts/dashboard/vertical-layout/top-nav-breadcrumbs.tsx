@@ -38,21 +38,26 @@ import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 
 const TOP_NAV_HEIGHT = 60;
 const SIDE_NAV_WIDTH = 280;
+const SIDE_NAV_WIDTH_COLLAPSED = 64;
 
 interface TopNavProps {
   onMobileNavOpen?: () => void;
   open?: boolean;
 }
 
-export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
+export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const { onMobileNavOpen, open, ...other } = props;
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const { navComponent } = useUI<UiContextType>();
   const { enableNotification } = useUI();
   const paths = usePathname();
-  const pathNames = paths.split('/').filter((path) => path);
+  const pathNames = paths.split('/').filter(path => path);
   const isDashboard = paths === pathSchema.dashboard.index;
   const isAipage = paths === pathSchema.dashboard.aiPage.index;
+  const isAugmentAi =
+    paths === pathSchema.dashboard.augmentAi.index ||
+    paths === `${pathSchema.dashboard.augmentAi.index}/` ||
+    paths.startsWith(`${pathSchema.dashboard.augmentAi.index}/`);
   const settings = useSettings();
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(false);
@@ -77,33 +82,121 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
   const handleClose = () => {
     setplusEl(null);
   };
+  // Get augment-ai sidebar state from localStorage
+  const [augmentAiSidebarExpanded, setAugmentAiSidebarExpanded] = React.useState(true);
+  
+  // Get system sidebar state from localStorage (openDrawer)
+  const [systemSidebarExpanded, setSystemSidebarExpanded] = React.useState(() => {
+    if (typeof window !== 'undefined') {
+      const storedOpenDrawer = localStorage.getItem('openDrawer');
+      return storedOpenDrawer ? JSON.parse(storedOpenDrawer) : true;
+    }
+    return true;
+  });
+
+  React.useEffect(() => {
+    const stored = localStorage.getItem('augmentAiSidebarExpanded');
+    if (stored !== null) {
+      setAugmentAiSidebarExpanded(JSON.parse(stored));
+    }
+  }, []);
+
+  // Sync with open prop (which comes from openDrawer in vertical-layout)
+  React.useEffect(() => {
+    if (open !== undefined) {
+      setSystemSidebarExpanded(open);
+    }
+  }, [open]);
+
+  // Listen for openDrawer changes from localStorage
+  React.useEffect(() => {
+    const handleStorageChange = () => {
+      const storedOpenDrawer = localStorage.getItem('openDrawer');
+      if (storedOpenDrawer !== null) {
+        setSystemSidebarExpanded(JSON.parse(storedOpenDrawer));
+      }
+    };
+
+    // Listen for storage events (when localStorage changes in other tabs/windows)
+    window.addEventListener('storage', handleStorageChange);
+
+    // Poll localStorage periodically to catch changes in same tab
+    const interval = setInterval(() => {
+      const storedOpenDrawer = localStorage.getItem('openDrawer');
+      if (storedOpenDrawer !== null) {
+        const value = JSON.parse(storedOpenDrawer);
+        setSystemSidebarExpanded((prev: boolean) => {
+          if (prev !== value) {
+            return value;
+          }
+          return prev;
+        });
+      }
+    }, 100);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Listen for sidebar state changes
+  React.useEffect(() => {
+    const handleSidebarChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{ expanded: boolean }>;
+      setAugmentAiSidebarExpanded(customEvent.detail.expanded);
+    };
+    window.addEventListener('augmentAiSidebarToggle', handleSidebarChange);
+    return () => {
+      window.removeEventListener('augmentAiSidebarToggle', handleSidebarChange);
+    };
+  }, []);
+  const AUGMENT_AI_SIDEBAR_WIDTH = 280;
+  const AUGMENT_AI_SIDEBAR_COLLAPSED_WIDTH = 0;
+  const augmentAiSidebarWidth = augmentAiSidebarExpanded ? AUGMENT_AI_SIDEBAR_WIDTH : AUGMENT_AI_SIDEBAR_COLLAPSED_WIDTH;
+
+  const systemSidebarWidth = systemSidebarExpanded ? SIDE_NAV_WIDTH : SIDE_NAV_WIDTH_COLLAPSED;
 
   return (
     <Box
-      component="header"
+      component='header'
       sx={{
         backdropFilter: 'blur(6px)',
-        backgroundColor: (theme) => alpha(theme.palette.background.default, 0.8),
+        backgroundColor: theme => alpha(theme.palette.background.default, 0.8),
         position: 'sticky',
         top: enableNotification ? 60 : 0,
         left: {
-          lg: isAipage ? 0 : open ? `${SIDE_NAV_WIDTH}px` : 64,
+          lg: isAipage
+            ? 0
+            : isAugmentAi
+            ? `${systemSidebarWidth + augmentAiSidebarWidth}px`
+            : open
+            ? `${systemSidebarWidth}px`
+            : 64,
         },
         width: {
-          lg: isAipage ? '100%' : open ? `calc(100% - ${SIDE_NAV_WIDTH}px)` : `calc(100% - 64px)`,
+          lg: isAipage
+            ? '100%'
+            : isAugmentAi
+            ? `calc(100% - ${systemSidebarWidth}px - ${augmentAiSidebarWidth}px)`
+            : open
+            ? `calc(100% - ${SIDE_NAV_WIDTH}px)`
+            : `calc(100% - 64px)`,
         },
-        zIndex: (theme) => theme.zIndex.appBar,
+        zIndex: theme => theme.zIndex.appBar,
         pt: 2,
         px: 2,
-        pb: 0,
+        pb: isAugmentAi ? 2 : 0,
+        borderBottom: isAugmentAi
+          ? (theme) =>
+              theme.palette.mode === 'dark'
+                ? '1px solid #2D3748'
+                : '1px solid rgba(159, 159, 159, 0.2)'
+          : 'none',
       }}
       {...other}
     >
-      <Stack
-        alignItems="center"
-        direction="row"
-        justifyContent="space-between"
-      >
+      <Stack alignItems='center' direction='row' justifyContent='space-between'>
         {!lgUp && (
           <IconButton onClick={onMobileNavOpen}>
             <SvgIcon>
@@ -112,13 +205,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
           </IconButton>
         )}
         {lgUp && <Stack gap={2}>{navComponent}</Stack>}
-        <Stack
-          alignItems="center"
-          direction="row"
-          spacing={{ xs: 1.5, lg: 2 }}
-          flex={1}
-          justifyContent="flex-end"
-        >
+        <Stack alignItems='center' direction='row' spacing={{ xs: 1.5, lg: 2 }} flex={1} justifyContent='flex-end'>
           {!isAipage && (
             <>
               {/* <Stack>
@@ -153,12 +240,12 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
                   Ask Athena
                 </Button>
               </Stack> */}
-              <Tooltip title="Create">
+              <Tooltip title='Create'>
                 <CustomMenuButton
                   isIconButton={true}
                   buttonIcon={faCirclePlus}
-                  iconButtonColor="success"
-                  menuIconColor="success"
+                  iconButtonColor='success'
+                  menuIconColor='success'
                   menuIconSizeLG={16}
                   menuIconSizeXS={16}
                   menuItems={[
@@ -201,7 +288,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
             </>
           )}
           {isAipage && (
-            <Tooltip title="Home">
+            <Tooltip title='Home'>
               <IconButton onClick={() => router.push('/dashboard')}>
                 <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                   <FontAwesomeIcon icon={faHouse} />
@@ -209,7 +296,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip title="Settings">
+          <Tooltip title='Settings'>
             <IconButton onClick={settings.handleDrawerOpen}>
               <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                 <FontAwesomeIcon icon={faSlidersSimple} />
@@ -218,7 +305,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = (props) => {
           </Tooltip>
           {!isAipage && (
             <>
-              <Tooltip title="Information">
+              <Tooltip title='Information'>
                 <IconButton>
                   <SvgIcon sx={{ fontSize: { xs: 20, lg: 24 } }}>
                     <FontAwesomeIcon icon={faCircleInfo} />
