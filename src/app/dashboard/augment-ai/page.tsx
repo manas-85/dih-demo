@@ -4047,11 +4047,29 @@ const Page = () => {
                           <ListItem
                             key={chat.chat_id}
                             button
+                            onClick={() => {
+                              // Dispatch event to load chat details
+                              if (typeof window !== 'undefined') {
+                                const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                                window.dispatchEvent(
+                                  new CustomEvent('augmentAiLoadChatDetails', {
+                                    detail: {
+                                      chat_id: chat.chat_id,
+                                      model: model,
+                                      title: chat.title,
+                                    },
+                                  })
+                                );
+                                // Close the search dialog
+                                setSearchDialogOpen(false);
+                              }
+                            }}
                             sx={{
                               px: 1,
                               py: searchQuery.trim() ? 1.5 : 0.5,
                               borderRadius: 1,
                               mb: 0.5,
+                              cursor: 'pointer',
                               '&:hover': {
                                 backgroundColor: 'action.hover',
                               },
