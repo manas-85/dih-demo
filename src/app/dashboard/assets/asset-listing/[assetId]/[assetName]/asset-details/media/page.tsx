@@ -748,9 +748,11 @@ const Page = () => {
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color="text.secondary" noWrap variant="body2">
-                        {params.row.size}
-                      </Typography>
+                      {density !== 'compact' && (
+                        <Typography color="text.secondary" noWrap variant="body2">
+                          {params.row.size}
+                        </Typography>
+                      )}
                     </div>
                   </Stack>
                 </a>
@@ -800,9 +802,11 @@ const Page = () => {
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color="text.secondary" noWrap variant="body2">
-                        {params.row.size}
-                      </Typography>
+                      {density !== 'compact' && (
+                        <Typography color="text.secondary" noWrap variant="body2">
+                          {params.row.size}
+                        </Typography>
+                      )}
                     </div>
                   </Stack>
                 </a>
