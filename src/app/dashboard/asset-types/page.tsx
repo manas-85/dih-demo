@@ -569,23 +569,28 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {isLoading ? (
-            <Skeleton width={170} />
-          ) : (
-            <Typography variant='body2' color='text.secondary'>
-              {new Date(params.value).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Typography>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        const dateValue = params.value || params.row.createdAt;
+        return (
+          <>
+            {isLoading ? (
+              <Skeleton width={170} />
+            ) : (
+              <Typography variant='body2' color='text.secondary'>
+                {dateValue
+                  ? `${new Date(dateValue).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}${params.row.updatedBy ? ` | ${params.row.updatedBy}` : ''}`
+                  : '--'}
+              </Typography>
+            )}
+          </>
+        );
+      },
     },
     {
       field: 'actions',
@@ -645,7 +650,7 @@ const Page = () => {
   useEffect(() => {
     if (isMounted()) {
       setComponent(
-        <NavInfo title='Asset Types' showProjectInfo={false} subTitle='Fundamental infrastructure components configured and managed within the platform' />
+        <NavInfo title='Asset Types' showProjectInfo={true} subTitle='Categories of assets that define their characteristics and management within the platform.' />
       );
     }
   }, [isMounted, setComponent]);
@@ -662,6 +667,13 @@ const Page = () => {
   return (
     <>
       <AdminPermissionGuard>
+        <Divider
+          sx={{
+            mb: 2,
+            marginLeft: 2,
+            marginRight: 2,
+          }}
+        />
         <Box
           sx={theme => ({
             borderBottom: '1px solid',
@@ -699,13 +711,13 @@ const Page = () => {
         </Box>
         <Card
           sx={{
-            minHeight: 'calc(100vh - 138px)',
+            minHeight: 'calc(100vh - 158px)',
             position: 'relative',
             marginLeft: 2,
             marginRight: 2,
           }}
         >
-          <div style={{ height: 'calc(100vh - 132px)' }}>
+          <div style={{ height: 'calc(100vh - 153px)' }}>
             <StyledDataGrid
               apiRef={apiRef}
               rows={filteredAssetTypes}
@@ -974,7 +986,7 @@ const Page = () => {
                           </MenuItem>
                           <MenuItem value='createnew'>
                             <Stack direction='row' alignItems='center' spacing={1}>
-                              <Typography>Create New Form</Typography>
+                              <Typography>Create New Type</Typography>
                             </Stack>
                           </MenuItem>
                           {assetTypes.map(type => (
@@ -1072,7 +1084,7 @@ const Page = () => {
                       <TableCell>
                         <TextField
                           fullWidth
-                          placeholder='Add prefix, auto-generated if not provided.'
+                          placeholder='Custom prefix for Asset IDs, auto-generated if not provided'
                           value={prefix}
                           onChange={e => {
                             // Convert input to uppercase and filter to only allow capital letters, numbers, and hyphens

@@ -40,15 +40,15 @@ export const useSectionsAdmin = () => {
             ),
             items: [
               {
-                title: 'Location Types',
+                title: 'Location Type',
                 path: paths.dashboard.locationTypes,
               },
               {
-                title: 'Ticket Types',
+                title: 'Ticket Type',
                 path: paths.dashboard.ticketTypes.index,
               },
               {
-                title: 'Asset Types',
+                title: 'Asset Type',
                 path: paths.dashboard.assetTypes.index,
               },
             ],
