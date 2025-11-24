@@ -19,14 +19,14 @@ import { augmentAiApi } from 'src/app/api/augment-ai';
 const DataTable = dynamic(() => import('./data-table'), { ssr: false });
 
 interface ResponseProps {
-  // Original props (for backward compatibility)
+  
   fullResponse?: string;
   shouldStart?: boolean;
   title?: string;
   onRelatedClick?: (query: string) => void;
   onStreamingComplete?: () => void;
   
-  // Module-specific props (Hub and Insight)
+  
   moduleType?: 'Hub' | 'Insight';
   submittedQuery?: string;
   currentChatId?: string | null;
@@ -38,12 +38,12 @@ interface ResponseProps {
   onContextUpdate?: (context: any[]) => void;
   onAssistantComplete?: () => void;
   onPendingQuestionClear?: () => void;
-  onThinkingStart?: () => void; // Callback when thinking starts
-  assistantStepsExpanded?: boolean; // Control visibility of thinking section
-  onResponseUpdate?: (response: string) => void; // Callback to update parent with response
-  onThinkingUpdate?: (thinking: string) => void; // Callback to update parent with thinking content
-  onVisualDataUpdate?: (visualData: any) => void; // Callback to update parent with visual data
-  showLikeDislike?: boolean; // Show like/dislike buttons only for last question
+  onThinkingStart?: () => void; 
+  assistantStepsExpanded?: boolean;
+  onResponseUpdate?: (response: string) => void; 
+  onThinkingUpdate?: (thinking: string) => void; 
+  onVisualDataUpdate?: (visualData: any) => void; 
+  showLikeDislike?: boolean; 
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -66,11 +66,11 @@ const Response: React.FC<ResponseProps> = ({
   onAssistantComplete,
   onPendingQuestionClear,
   onThinkingStart,
-  assistantStepsExpanded = true, // Default to expanded
+  assistantStepsExpanded = true,
   onResponseUpdate,
   onThinkingUpdate,
   onVisualDataUpdate,
-  showLikeDislike = false, // Default to false - only show for last question
+  showLikeDislike = false, 
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -158,20 +158,20 @@ const Response: React.FC<ResponseProps> = ({
           const { done, value } = await reader.read();
           if (done) break;
 
-          // Decode the chunk and add to buffer
+          
           buffer += decoder.decode(value, { stream: true });
           
-          // Split by double newlines to get complete events
+      
           const events = buffer.split('\n\n');
           
-          // Keep the last incomplete event in the buffer
+        
           buffer = events.pop() || '';
           
-          // Process each complete event
+         
           for (const event of events) {
             if (!event.trim()) continue;
             
-            // Parse SSE format
+            
             const lines = event.split('\n');
             let eventType = '';
             let eventData = '';
@@ -184,9 +184,9 @@ const Response: React.FC<ResponseProps> = ({
               }
             }
             
-            // Handle different event types
+            
             if (eventType === 'message_start') {
-              // Message started - show thinking loading
+             
               setIsThinkingStreaming(true);
               setThinkingContent('');
               setThinkingComplete(false);
@@ -194,7 +194,7 @@ const Response: React.FC<ResponseProps> = ({
               if (!thinkingStartTime) {
                 setThinkingStartTime(Date.now());
               }
-              // Notify parent that thinking started (stop loader)
+              
               if (onThinkingStart) {
                 onThinkingStart();
               }
@@ -202,12 +202,12 @@ const Response: React.FC<ResponseProps> = ({
               // Set thinking start time if not already set
               if (!thinkingStartTime) {
                 setThinkingStartTime(Date.now());
-                // Notify parent that thinking started (stop loader)
+               
                 if (onThinkingStart) {
                   onThinkingStart();
                 }
               }
-              // Handle thinking process
+              
               try {
                 const data = JSON.parse(eventData);
                 const text = data.delta?.text || '';
@@ -221,11 +221,11 @@ const Response: React.FC<ResponseProps> = ({
                       onThinkingUpdate(updated);
                     }
                     
-                  // Check if thinking section is closing
+           
                   if (text.includes('</pre></div></div>')) {
                     setIsThinkingStreaming(false);
                     setThinkingComplete(true);
-                    // Notify parent that thinking is complete
+                 
                     if (onAssistantComplete) {
                       onAssistantComplete();
                     }
@@ -238,7 +238,7 @@ const Response: React.FC<ResponseProps> = ({
                 console.error('Error parsing thinking event data:', error);
               }
             } else if (eventType === 'content_block_delta' && eventData) {
-              // Handle response content
+             
               try {
                 const data = JSON.parse(eventData);
                 const text = data.delta?.text || '';
@@ -252,13 +252,13 @@ const Response: React.FC<ResponseProps> = ({
                     onResponseUpdate(completeResponse);
                   }
                   
-                  // Keep loader visible until API call is completely finished (in finally block)
+                 
                 }
               } catch (error) {
                 console.error('Error parsing content event data:', error);
               }
             } else if (eventType === 'content_block_stop') {
-              // Content block stopped
+             
               setThinkingComplete(true);
               setIsThinkingStreaming(false);
             } else if (eventType === 'message_stop') {
@@ -282,7 +282,7 @@ const Response: React.FC<ResponseProps> = ({
         }
       }
 
-      // Update conversation context for future follow-ups
+
       const updatedContext = [
         ...conversationContext,
         { role: 'user', content: question },
@@ -295,7 +295,7 @@ const Response: React.FC<ResponseProps> = ({
       console.log('✅ Hub API response complete');
       console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
       
-      // Call streaming complete callback to show history (both questions together)
+      
       if (onStreamingComplete && completeResponse) {
         setTimeout(() => {
           onStreamingComplete();
@@ -305,7 +305,7 @@ const Response: React.FC<ResponseProps> = ({
       console.error('❌ Error calling Hub API:', error);
       const errorMessage = error?.message || 'Error loading response. Please try again.';
       
-      // Show more specific error messages
+    
       if (errorMessage.includes('Could not validate credentials') || errorMessage.includes('Authentication failed')) {
         setInternalFullResponse('⚠️ Authentication failed. Please refresh the page and try again. If the problem persists, please log out and log back in.');
       } else if (errorMessage.includes('401')) {
@@ -319,7 +319,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   };
 
-  // Function to handle Insight API streaming with chat_id management (SSE format)
+  
   const handleInsightQuery = async (question: string, isFollowUp: boolean = false) => {
     try {
       setInternalFullResponse('');
@@ -329,7 +329,7 @@ const Response: React.FC<ResponseProps> = ({
       setThinkingComplete(false);
       setIsLoading(true);
 
-      // Abort any ongoing fetch
+  
       if (fetchControllerRef.current) {
         fetchControllerRef.current.abort();
       }
@@ -337,16 +337,16 @@ const Response: React.FC<ResponseProps> = ({
       const controller = new AbortController();
       fetchControllerRef.current = controller;
 
-      // Determine if this is a follow-up question
+      
       const isActualFollowUp = isFollowUp || (currentChatId !== null && conversationHistory.length > 0);
 
-      // Generate chat_id if new conversation
+   
       const chat_id = currentChatId || generateUUID();
       if (!currentChatId && onChatIdUpdate) {
         onChatIdUpdate(chat_id);
       }
 
-      // Prepare history context
+ 
       const history_context = conversationContext.length > 0 ? {
         title: conversationContext[0].content,
         messages: conversationContext.map((item, idx) => ({
@@ -391,13 +391,13 @@ const Response: React.FC<ResponseProps> = ({
         const { done, value } = await reader.read();
         if (done) break;
 
-        // Decode the chunk and add to buffer
+       
         buffer += decoder.decode(value, { stream: true });
         
-        // Split by double newlines to get complete events
+       
         const events = buffer.split('\n\n');
         
-        // Keep the last incomplete event in the buffer
+       
         buffer = events.pop() || '';
         
         // Process each complete event
@@ -419,7 +419,7 @@ const Response: React.FC<ResponseProps> = ({
           
           // Handle different event types
           if (eventType === 'message_start') {
-            // Message started - show thinking loading
+          
             setIsThinkingStreaming(true);
             setThinkingContent('');
             setThinkingComplete(false);
@@ -427,20 +427,20 @@ const Response: React.FC<ResponseProps> = ({
             if (!thinkingStartTime) {
               setThinkingStartTime(Date.now());
             }
-            // Notify parent that thinking started (stop loader)
+           
             if (onThinkingStart) {
               onThinkingStart();
             }
           } else if (eventType === 'thinking_block_delta' && eventData) {
-            // Set thinking start time if not already set
+           
             if (!thinkingStartTime) {
               setThinkingStartTime(Date.now());
-              // Notify parent that thinking started (stop loader)
+          
               if (onThinkingStart) {
                 onThinkingStart();
               }
             }
-            // Handle thinking process
+           
             try {
               const data = JSON.parse(eventData);
               const text = data.delta?.text || '';
@@ -454,31 +454,31 @@ const Response: React.FC<ResponseProps> = ({
                     onThinkingUpdate(updated);
                   }
                   
-                  // Check if thinking section is closing
+         
                   if (text.includes('</pre></div></div>')) {
                     setIsThinkingStreaming(false);
                     setThinkingComplete(true);
                     
-                    // Validate thinking content
+              
                     const tempDiv = document.createElement('div');
                     tempDiv.innerHTML = updated;
                     const textContent = tempDiv.textContent || tempDiv.innerText || '';
                     const cleanText = textContent.replace(/\s+/g, ' ').trim();
                     const contentOnly = cleanText.replace('View Thinking Process', '').trim();
                     
-                    // If thinking is empty or invalid, clear it
+                    
                     if (!contentOnly || contentOnly.length < 5 || 
                         contentOnly === 'Final' || 
                         contentOnly.match(/^Final\s*$/i)) {
                       setIsThinkingStreaming(false);
                       setThinkingComplete(true);
-                      // Still notify parent even if thinking is empty
+                 
                       if (onAssistantComplete) {
                         onAssistantComplete();
                       }
                       return '';
                     }
-                    // Notify parent that thinking is complete
+                    
                     if (onAssistantComplete) {
                       onAssistantComplete();
                     }
@@ -491,7 +491,7 @@ const Response: React.FC<ResponseProps> = ({
               console.error('Error parsing thinking event data:', error);
             }
           } else if (eventType === 'content_block_delta' && eventData) {
-            // Handle response content
+           
             try {
               const data = JSON.parse(eventData);
               const text = data.delta?.text || '';
@@ -505,33 +505,31 @@ const Response: React.FC<ResponseProps> = ({
                     
                     while ((match = scriptRegex.exec(text)) !== null) {
                       const scriptContent = match[1].trim();
-                      console.log('📊 Script content found, length:', scriptContent.length);
+                      
                       const parsedVisuals = JSON.parse(scriptContent);
-                      console.log('📊 Parsed visuals:', parsedVisuals);
-                      console.log('📊 KPIs count:', parsedVisuals.kpis?.length || 0);
-                      console.log('📊 Charts count:', parsedVisuals.charts?.length || 0);
+                     
                       setVisualData(parsedVisuals);
                       // Update parent with visual data
                       if (onVisualDataUpdate) {
                         onVisualDataUpdate(parsedVisuals);
                       }
-                      console.log('✅ Visual data SET in state');
+                     
                     }
                   } catch (error) {
                     console.error('Error parsing visual data:', error);
                   }
                 } else {
-                  // Accumulate text response (excluding __description__ markers)
+             
                   if (!text.includes('"__description__"')) {
                     completeResponse += text;
                     setInternalFullResponse(completeResponse);
                     
-                    // Update parent with response
+                 
                     if (onResponseUpdate) {
                       onResponseUpdate(completeResponse);
                     }
                     
-                    // Keep loader visible until API call is completely finished (in finally block)
+                  
                   }
                 }
               }
@@ -554,7 +552,7 @@ const Response: React.FC<ResponseProps> = ({
             }
           }
           
-          // Try to extract chat_id from response if it's a new conversation
+        
           if (!isActualFollowUp && !extractedChatId && completeResponse) {
             const chatIdMatch = completeResponse.match(/"chat_id":\s*"([^"]+)"/);
             if (chatIdMatch) {
@@ -568,7 +566,7 @@ const Response: React.FC<ResponseProps> = ({
         }
       }
 
-      // Parse and remove usage data if present
+   
       if (completeResponse.includes('<usage_data>')) {
         const usageMatch = completeResponse.match(/<usage_data>([\s\S]*?)<\/usage_data>/);
         if (usageMatch) {
@@ -577,7 +575,7 @@ const Response: React.FC<ResponseProps> = ({
         }
       }
 
-      // Update conversation context for future follow-ups
+  
       const updatedContext = [
         ...conversationContext,
         { role: 'user', content: question },
@@ -587,10 +585,9 @@ const Response: React.FC<ResponseProps> = ({
         onContextUpdate(updatedContext);
       }
 
-      console.log('✅ Insight API response complete');
-      console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
+     
       
-      // Call streaming complete callback to show history (both questions together)
+ 
       if (onStreamingComplete && completeResponse) {
         setTimeout(() => {
           onStreamingComplete();
@@ -618,7 +615,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   };
 
-  // Reset thinking state when new question starts
+  
   useEffect(() => {
     if (pendingQuestion) {
       setThinkingStartTime(null);
@@ -629,7 +626,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   }, [pendingQuestion]);
 
-  // Calculate thinking time dynamically
+
   useEffect(() => {
     if (!thinkingStartTime || thinkingComplete) return;
 
@@ -641,7 +638,7 @@ const Response: React.FC<ResponseProps> = ({
     return () => clearInterval(interval);
   }, [thinkingStartTime, thinkingComplete]);
 
-  // Handle pending question - call API immediately (thinking comes from API now)
+
   useEffect(() => {
     console.log('🔍 Hub useEffect triggered:', { 
       moduleType, 
@@ -666,14 +663,9 @@ const Response: React.FC<ResponseProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleType, pendingQuestion, currentChatId, conversationHistory.length]);
 
-  // Handle pending question - call API immediately (thinking comes from API now)
+ 
   useEffect(() => {
-    console.log('🔍 Insight useEffect triggered:', { 
-      moduleType, 
-      pendingQuestion, 
-      currentChatId, 
-      historyLength: conversationHistory.length 
-    });
+    
     
     if (moduleType === 'Insight' && pendingQuestion) {
       const isFollowUp = currentChatId !== null && conversationHistory.length > 0;
@@ -691,7 +683,7 @@ const Response: React.FC<ResponseProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moduleType, pendingQuestion, currentChatId, conversationHistory.length]);
 
-  // Remove UI-side streaming - just display fullResponse directly
+  
   useEffect(() => {
     // Set streamedResponse to fullResponse directly (no animation)
     setStreamedResponse(fullResponse);
@@ -700,9 +692,9 @@ const Response: React.FC<ResponseProps> = ({
     const hasChanged = prevResponseRef.current !== fullResponse;
     prevResponseRef.current = fullResponse;
     
-    // Call completion callback ONCE when response is complete and has content
+  
     if (fullResponse && hasChanged && onStreamingComplete && !completionCalledRef.current) {
-      // Set a small delay to ensure the response is truly complete
+     
       const timer = setTimeout(() => {
         onStreamingComplete();
         completionCalledRef.current = true;
@@ -712,7 +704,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   }, [fullResponse]);
   
-  // Reset completion flag when fullResponse is cleared (new query)
+  
   useEffect(() => {
     if (!fullResponse) {
       completionCalledRef.current = false;
@@ -720,7 +712,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   }, [fullResponse]);
 
-  // Parse response to extract headings, paragraphs, tables, and hyperlinks
+
   const parseResponse = (text: string) => {
     const parsed: Array<{
       type: 'heading' | 'paragraph' | 'bullet' | 'equation' | 'table' | 'datagrid' | 'table-loading';
@@ -728,20 +720,20 @@ const Response: React.FC<ResponseProps> = ({
       data?: { columns: string[]; rows: string[][]; title?: string };
     }> = [];
 
-    // Check for incomplete table data (streaming in progress)
+    
     const incompleteTableMatch = text.match(/<TABLE_DATA>(?![\s\S]*<\/TABLE_DATA>)/);
     
     if (incompleteTableMatch) {
-      // Table is being streamed - split at the incomplete tag
+   
       const beforeTable = text.substring(0, incompleteTableMatch.index);
       
-      // Parse text before the incomplete table
+      
       if (beforeTable.trim()) {
         const textParsed = parseTextContent(beforeTable);
         parsed.push(...textParsed);
       }
       
-      // Add loading placeholder for the streaming table
+  
       parsed.push({
         type: 'table-loading',
         content: '',
@@ -750,12 +742,12 @@ const Response: React.FC<ResponseProps> = ({
       return parsed;
     }
 
-    // Check for complete JSON table data format: <TABLE_DATA>...</TABLE_DATA>
+   
     const tableDataRegex = /<TABLE_DATA>([\s\S]*?)<\/TABLE_DATA>/gi;
     const hasTableData = tableDataRegex.test(text);
     
     if (hasTableData) {
-      // Split by TABLE_DATA tags
+   
       const parts = text.split(/(<TABLE_DATA>[\s\S]*?<\/TABLE_DATA>)/gi);
       
       parts.forEach((part) => {
@@ -777,34 +769,34 @@ const Response: React.FC<ResponseProps> = ({
         }
       });
     }
-    // Check for HTML tables (for streaming support)
+   
     else if (text.includes('<table')) {
-      // Check for incomplete table (streaming in progress)
+     
       const incompleteHtmlTableMatch = text.match(/<table(?![\s\S]*<\/table>)/i);
       
       if (incompleteHtmlTableMatch) {
-        // Table is being streamed - render what we have so far
+       
         const beforeTable = text.substring(0, incompleteHtmlTableMatch.index);
         const tableContent = text.substring(incompleteHtmlTableMatch.index!);
         
-        // Parse text before the incomplete table
+    
         if (beforeTable.trim()) {
           const textParsed = parseTextContent(beforeTable);
           parsed.push(...textParsed);
         }
         
-        // Render the incomplete table as-is (will update as more data streams)
+      
         parsed.push({
           type: 'table',
           content: tableContent,
         });
       } else {
-        // Complete table(s) - split and render
+   
         const parts = text.split(/(<table[\s\S]*?<\/table>)/gi);
         
         parts.forEach((part) => {
           if (part.trim().startsWith('<table')) {
-            // Render HTML table directly (no DataGrid conversion)
+           
             parsed.push({
               type: 'table',
               content: part.trim(),
@@ -824,7 +816,7 @@ const Response: React.FC<ResponseProps> = ({
     return parsed;
   };
 
-  // Helper function to parse HTML table into DataGrid format
+  
   const parseHTMLTable = (htmlTable: string): { columns: string[]; rows: string[][]; title?: string } | null => {
     try {
       const parser = new DOMParser();
@@ -833,11 +825,11 @@ const Response: React.FC<ResponseProps> = ({
       
       if (!table) return null;
       
-      // Extract columns from thead
+      
       const headerCells = table.querySelectorAll('thead th');
       const columns = Array.from(headerCells).map(th => th.textContent?.trim() || '');
       
-      // Extract rows from tbody
+      
       const bodyRows = table.querySelectorAll('tbody tr');
       const rows = Array.from(bodyRows).map(tr => {
         const cells = tr.querySelectorAll('td');
@@ -851,7 +843,7 @@ const Response: React.FC<ResponseProps> = ({
     }
   };
 
-  // Helper function to parse plain text content
+  
   const parseTextContent = (text: string) => {
     const lines = text.split('\n');
     const parsed: Array<{
@@ -860,7 +852,7 @@ const Response: React.FC<ResponseProps> = ({
     }> = [];
     let currentParagraph = '';
 
-    // Known headings
+   
     const knownHeadings = ['Predictive Equation', 'Fault Forecast by Asset Category'];
 
     lines.forEach((line) => {
@@ -873,7 +865,7 @@ const Response: React.FC<ResponseProps> = ({
         return;
       }
 
-      // Check if it's a known heading
+      
       if (knownHeadings.includes(trimmed)) {
         if (currentParagraph) {
           parsed.push({ type: 'paragraph', content: currentParagraph });
@@ -881,7 +873,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         parsed.push({ type: 'heading', content: trimmed });
       }
-      // Check if it's a bullet point
+ 
       else if (trimmed.startsWith('•')) {
         if (currentParagraph) {
           parsed.push({ type: 'paragraph', content: currentParagraph });
@@ -889,7 +881,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         parsed.push({ type: 'bullet', content: trimmed.substring(1).trim() });
       }
-      // Check if it's an equation (contains = and is relatively short)
+      
       else if (trimmed.includes('=') && trimmed.length < 100) {
         if (currentParagraph) {
           parsed.push({ type: 'paragraph', content: currentParagraph });
@@ -897,7 +889,7 @@ const Response: React.FC<ResponseProps> = ({
         }
         parsed.push({ type: 'equation', content: trimmed });
       }
-      // Regular paragraph text
+  
       else {
         if (currentParagraph) {
           currentParagraph += ' ' + trimmed;
@@ -914,9 +906,9 @@ const Response: React.FC<ResponseProps> = ({
     return parsed;
   };
 
-  // Extract hyperlinks from text - only "Baseband Unit Processors" should be a hyperlink
+  
   const extractHyperlinks = (text: string) => {
-    // Only "Baseband Unit Processors" should be a hyperlink
+   
     const hyperlinkName = 'Baseband Unit Processors';
     const regex = new RegExp(`(${hyperlinkName})`, 'gi');
     return text.replace(regex, (match) => {
@@ -924,27 +916,27 @@ const Response: React.FC<ResponseProps> = ({
     });
   };
 
-  // Extract tags from text (e.g., "Sp1", "p1")
+ 
   const extractTags = (text: string) => {
-    // Check for "11 faults" pattern and add Sp1 tag
+ 
     let result = text.replace(/(\d+)\s*faults/gi, (match, num) => {
       if (num === '11') {
         return `${match} [[TAG:Sp1]]`;
       }
       return match;
     });
-    // Check for "100" in equation and add p1 tag
+    
     result = result.replace(/\*\s*100\b/gi, (match) => {
       return `${match} [[TAG:p1]]`;
     });
     return result;
   };
 
-  // Render text with hyperlinks and tags
+
   const renderTextWithHyperlinks = (text: string) => {
-    // First extract tags
+  
     const textWithTags = extractTags(text);
-    // Then extract hyperlinks
+  
     const textWithLinks = extractHyperlinks(textWithTags);
 
     const parts = textWithLinks.split(/(\[\[HYPERLINK:.*?\]\]|\[\[TAG:.*?\]\])/);
@@ -957,10 +949,10 @@ const Response: React.FC<ResponseProps> = ({
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              // Handle hyperlink click
+              
             }}
             sx={{
-              color: '#1976d2', // Blue color for hyperlink
+              color: '#1976d2',
               textDecoration: 'underline',
               fontWeight: 400,
               '&:hover': {
@@ -1000,7 +992,7 @@ const Response: React.FC<ResponseProps> = ({
 
   const displayContent = streamedResponse || fullResponse;
 
-  // Show loading skeleton while waiting for initial response (original behavior)
+
   if (!displayContent && !moduleType) {
     return (
       <Box sx={{ width: '100%', mt: 2 }}>
@@ -1018,7 +1010,7 @@ const Response: React.FC<ResponseProps> = ({
     );
   }
 
-  // Extract clean thinking text from HTML
+ 
   const getCleanThinkingText = () => {
     if (!thinkingContent) return '';
     const tempDiv = document.createElement('div');
@@ -1033,21 +1025,21 @@ const Response: React.FC<ResponseProps> = ({
 
   return (
     <Box>
-      {/* Dynamic Thinking Content - Show first (same design as assistant.tsx) - only when expanded */}
+  
       {moduleType && assistantStepsExpanded && (isThinkingStreaming || hasValidThinking) && (
         <Stack
           direction="column"
           spacing={2}
           sx={{ mb: 3 }}
         >
-          {/* Dynamic "Thought for X seconds" */}
+         
           {thinkingTimeSeconds > 0 && (
             <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontSize: '16px' }}>
               Thought for {thinkingTimeSeconds} {thinkingTimeSeconds === 1 ? 'second' : 'seconds'}
             </Typography>
           )}
 
-          {/* Thinking content - shown directly (like assistant.tsx) */}
+         
           {hasValidThinking && (
             <Stack
               sx={{ pl: 2.5, py: 0.5, borderLeft: '1px solid #9AA4B2' }}
@@ -1079,7 +1071,7 @@ const Response: React.FC<ResponseProps> = ({
         </Stack>
       )}
 
-      {/* Main Content - Render HTML directly (show as it streams, but thinking is shown first) */}
+      
       {displayContent && (
       <Box 
         sx={{ 
@@ -1166,7 +1158,7 @@ const Response: React.FC<ResponseProps> = ({
       />
       )}
 
-      {/* Action Buttons - Show only for last question when response is fully loaded */}
+      
       {displayContent && showLikeDislike && (!moduleType || !isLoading) && (
         <Stack
           direction="row"
