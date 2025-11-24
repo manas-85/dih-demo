@@ -341,16 +341,13 @@ const Page = () => {
     try {
       setIsLoadingTicketsDrawer(true);
 
-      // Get linked ticket IDs to exclude from the drawer
-      const linkedTicketIds = linkedTickets.map(ticket => ticket.ticketId).filter(Boolean);
-      
-      // Create filter to exclude linked tickets
-      const excludeLinkedTicketsFilter = linkedTicketIds.length > 0 ? {
+      // Create filter to exclude linked tickets using assetId
+      const excludeLinkedTicketsFilter = assetId ? {
         items: [
           {
             field: 'Id', // API field name for ticket ID (capital T and I)
             operator: 'notLinkedWithAsset',
-            value: linkedTicketIds,
+            value: assetId,
           },
         ],
         linkOperator: 'And' as const,
@@ -491,8 +488,6 @@ const Page = () => {
 
   // ---------------------------------------------------------------------------------------------
 
-  let statusPillColor: 'primary' | 'secondary' | 'error' | 'info' | 'warning' | 'success';
-
   const linkedTicketsColumns: GridColDef[] = [
     {
       field: 'ticketDisplayId',
@@ -544,7 +539,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'locationName',
+      field: 'locationCode',
       headerName: 'Location ID',
       minWidth: 160,
       flex: 0.5,
@@ -586,7 +581,7 @@ const Page = () => {
       renderCell: (params: any) => <>{isLoadingTickets ? <Skeleton width={130} /> : params.value || '-'}</>,
     },
     {
-      field: 'ticketFormConfiguration',
+      field: 'ticketFormName',
       headerName: 'Ticket Form',
       minWidth: 160,
       flex: 0.5,
@@ -607,7 +602,7 @@ const Page = () => {
       renderCell: (params: any) => <>{isLoadingTickets ? <Skeleton width={130} /> : params.value || '-'}</>,
     },
     {
-      field: 'ticketStatus',
+      field: 'currentStatusName',
       headerName: 'Status',
       minWidth: 160,
       flex: 0.5,
@@ -633,9 +628,9 @@ const Page = () => {
             ) : (
               <SeverityPill
                 sx={theme => ({
-                  color: params.row.ticketStatusColor || '#1269BA',
-                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row.ticketStatusColor || '#1269BA', 0.2),
-                  borderColor: convertHexToRGBA(params.row.ticketStatusColor || '#1269BA', 0.2),
+                  color: params.row?.statusColor || '#1269BA',
+                  backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : convertHexToRGBA(params.row?.statusColor || '#1269BA', 0.2),
+                  borderColor: convertHexToRGBA(params.row?.statusColor || '#1269BA', 0.2),
                   borderStyle: 'solid',
                   borderWidth: theme.palette.mode === 'dark' ? 1 : 0,
                 })}
@@ -984,7 +979,7 @@ const Page = () => {
         ticketsDrawerAbortControllerRef.current.abort();
       }
     };
-  }, [openLink, linkDrawerText, ticketsDrawerPagination.page, ticketsDrawerPagination.pageSize, ticketsDrawerSortModel, ticketsDrawerSearchQuery, linkedTickets]);
+  }, [openLink, linkDrawerText, ticketsDrawerPagination.page, ticketsDrawerPagination.pageSize, ticketsDrawerSortModel, ticketsDrawerSearchQuery, assetId]);
 
   // ---------------------------------------------------------------------------------------------
   useEffect(() => {
