@@ -72,6 +72,7 @@ import { ChangeAssetStatusRequest } from 'src/types/assets';
 import { googleMapConfig } from '@/config';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
+import { formatNumber } from 'src/lib/utils/helpers';
 
 type TimelineItemProps = {
   item: AssetSummaryTimelineItem;
@@ -1414,7 +1415,8 @@ const Page = () => {
               )}
 
               {/* // --------------------------------------------- Maps View ------------------------------------------------ */}
-
+              {/* Map View section hidden per AUG-317 */}
+              {/* 
               <Card>
                 <Accordion
                   expanded={isMapViewExpanded === true}
@@ -1500,6 +1502,7 @@ const Page = () => {
                   </AccordionDetails>
                 </Accordion>
               </Card>
+              */}
 
               {/* // --------------------------------------------- Linked Tickets ------------------------------------------------ */}
               <Card>
@@ -1545,7 +1548,7 @@ const Page = () => {
                                 color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
                               }}
                             >
-                              {linkedTickets.length > 0 ? linkedTicketsTotalCount : assetSummary?.linkedTicketsCount}
+                              {formatNumber(linkedTickets.length > 0 ? linkedTicketsTotalCount : (assetSummary?.linkedTicketsCount || 0))}
                             </Typography>
                           }
                           size='small'
