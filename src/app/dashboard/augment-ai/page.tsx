@@ -3308,6 +3308,7 @@ const Page = () => {
                                       setHideHistory(false);
                                     }}
                                     onPendingQuestionClear={() => setPendingHubQuestion(null)}
+                                    showLikeDislike={true}
                                   />
                                 </>
                               ) : (
@@ -3365,7 +3366,7 @@ const Page = () => {
                                         </Box>
                                       )}
 
-                                      <Response fullResponse={fullResponse} shouldStart={shouldStartStreaming} title={submittedQuery} />
+                                      <Response fullResponse={fullResponse} shouldStart={shouldStartStreaming} title={submittedQuery} showLikeDislike={true} />
                                     </>
                                   )}
                                 </>

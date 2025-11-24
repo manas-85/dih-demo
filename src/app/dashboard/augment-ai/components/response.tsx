@@ -43,6 +43,7 @@ interface ResponseProps {
   onResponseUpdate?: (response: string) => void; // Callback to update parent with response
   onThinkingUpdate?: (thinking: string) => void; // Callback to update parent with thinking content
   onVisualDataUpdate?: (visualData: any) => void; // Callback to update parent with visual data
+  showLikeDislike?: boolean; // Show like/dislike buttons only for last question
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -69,6 +70,7 @@ const Response: React.FC<ResponseProps> = ({
   onResponseUpdate,
   onThinkingUpdate,
   onVisualDataUpdate,
+  showLikeDislike = false, // Default to false - only show for last question
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -1164,39 +1166,14 @@ const Response: React.FC<ResponseProps> = ({
       />
       )}
 
-      {/* Action Buttons - Commented out for now */}
-      {/* {displayContent && (
+      {/* Action Buttons - Show only for last question when response is fully loaded */}
+      {displayContent && showLikeDislike && (!moduleType || !isLoading) && (
         <Stack
           direction="row"
           spacing={1.5}
           alignItems="center"
           sx={{ mb: 2, mt: 1 }}
         >
-          <Tooltip
-            title="Share"
-            arrow
-          >
-            <IconButton
-              onClick={() => {
-                // Handle share
-              }}
-              size="small"
-              sx={{
-                color: theme.palette.text.secondary,
-                width: 32,
-                height: 32,
-                '&:hover': {
-                  backgroundColor: theme.palette.action.hover,
-                },
-              }}
-            >
-              <LiShare
-                color={theme.palette.text.secondary}
-                width={18}
-                height={18}
-              />
-            </IconButton>
-          </Tooltip>
           <Tooltip
             title="Like"
             arrow
@@ -1250,7 +1227,7 @@ const Response: React.FC<ResponseProps> = ({
             </IconButton>
           </Tooltip>
         </Stack>
-      )} */}
+      )}
 
       {/* Sources - Commented out for now */}
       {/* {displayContent && (
