@@ -524,9 +524,11 @@ const Page = () => {
                             {params.value || 'Folder'}
                           </Typography>
                         </Tooltip>
+                        {density !== 'compact' && (
                         <Typography color='text.secondary' noWrap variant='body2'>
-                          {params.row.formattedSize || '--'}
-                        </Typography>
+                            {params.row.formattedSize || '--'}
+                          </Typography>
+                        )}
                       </div>
                     </Stack>
                   </NextLink>
@@ -574,9 +576,11 @@ const Page = () => {
                             {params.value}
                           </Typography>
                         </Tooltip>
+                        {density !== 'compact' && (
                         <Typography color='text.secondary' noWrap variant='body2'>
-                          {params.row.formattedSize || params.row.size + ' KB' || '--'}
-                        </Typography>
+                            {params.row.formattedSize || params.row.size + ' KB' || '--'}
+                          </Typography>
+                        )}
                       </div>
                     </Stack>
                   </a>
@@ -587,7 +591,7 @@ const Page = () => {
                         {params.row.thumbnailUrl ? (
                           <img
                             style={{
-                              maxHeight: '40px',
+                              maxHeight: density !== 'compact' ? '40px' : '30px',
                               maxWidth: '40px',
                               objectFit: 'cover',
                             }}
@@ -604,9 +608,11 @@ const Page = () => {
                             {params.value || 'File'}
                           </Typography>
                         </Tooltip>
+                        {density !== 'compact' && ( 
                         <Typography color='text.secondary' noWrap variant='body2'>
-                          {params.row.formattedSize || '--'}
-                        </Typography>
+                            {params.row.formattedSize || '--'}
+                          </Typography>
+                        )}
                       </div>
                     </Stack>
                   </NextLink>
