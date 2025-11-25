@@ -25,6 +25,7 @@ import type { NavColor } from 'src/types/settings';
 import type { Section } from '../config';
 import { MobileNavSection } from './mobile-nav-section';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const MOBILE_NAV_WIDTH = 280;
 
@@ -129,6 +130,9 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
   const pathname = usePathname();
   const cssVars = useCssVars(color);
   const { changeMenu, toggleMenu } = useUI();
+  const user = useAuthStore((state) => state.user);
+  const uiMode = user?.uiMode;
+  const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
   const [navMenu, setNavMenu] = useState<Boolean>(false);
   const [toggleButton, setToggleButton] = useState(true);
 
@@ -230,7 +234,7 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
                 subheader={section.subheader}
               />
             ))}
-            {!changeMenu && (
+            {!changeMenu && !isAIModeOnly && (
               <Box>
                 <Typography
                   variant="overline"
