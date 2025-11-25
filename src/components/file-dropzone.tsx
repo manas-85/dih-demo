@@ -167,7 +167,7 @@ export const FileDropzone: FC<FileDropzoneProps> = props => {
                         // height: '75px',
                       }}
                     >
-                      {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+                      {extension !== 'jpg' && extension !== 'png' && extension !== 'jpeg' && extension !== 'gif' && extension !== 'svg' ? (
                         <Box sx={{ p: 1, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <FileIcon extension={extension} />
                           <Typography variant='caption' sx={{ fontWeight: 700 }}>

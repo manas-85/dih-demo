@@ -1660,7 +1660,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       }
 
       // Map upload responses to MediaFile format
-      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+      // Include a temporary blob URL for preview
+      const mediaFiles: MediaFile[] = uploadResponses.map((response, index) => ({
         fileName: response.fileName,
         fileUrl: response.objectPath,
         mediaType: response.contentType,
@@ -1672,6 +1673,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         fileSizeBytes: response.fileSizeBytes,
         contentType: response.contentType,
         uploadedAt: new Date(response.uploadedAt),
+        // Store a temporary blob URL for immediate preview
+        tempBlobUrl: URL.createObjectURL(acceptedFiles[index]),
       }));
 
       // Update the field's mediaFiles array
@@ -2553,7 +2556,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
                 Object.defineProperty(file, 'path', { value: mf.fileName });
                 // Add existingUrl so FileDropzone can display existing files from API
-                Object.defineProperty(file, 'existingUrl', { value: mf.fileUrl || mf.objectPath || '' });
+                // Prioritize tempBlobUrl (for newly uploaded files) over fileUrl/objectPath (for existing files from API)
+                const existingUrl = (mf as any).tempBlobUrl || mf.fileUrl || mf.objectPath || '';
+                Object.defineProperty(file, 'existingUrl', { value: existingUrl });
                 // Preserve file size if available
                 if (mf.fileSizeBytes || mf.fileSize) {
                   Object.defineProperty(file, 'size', { value: mf.fileSizeBytes || mf.fileSize || 0 });
