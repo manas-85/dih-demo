@@ -95,6 +95,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const theme = useTheme();
   const { showSnackbar } = useUI();
 
+  // Constants
+  const MAX_FILE_SIZE_MB = 10;
+  const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024; // 10MB in bytes
+
   // Drawer state - use prop if provided, otherwise use internal state
   const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
   const drawerOpen = isDrawerOpen !== undefined ? isDrawerOpen : internalDrawerOpen;
@@ -138,6 +142,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const [partDefinitions, setPartDefinitions] = useState<PartDefinition[]>([]);
   const [partDefinitionsLoading, setPartDefinitionsLoading] = useState(false);
   const [filteredPartNameOptions, setFilteredPartNameOptions] = useState<PartDefinition[]>([]);
+  const [filteredPartNumberOptions, setFilteredPartNumberOptions] = useState<PartDefinition[]>([]);
 
   // File upload states
   const [partNameFiles, setPartNameFiles] = useState<File[]>([]);
@@ -407,6 +412,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   const matchingParts = loadedPartDefinitions.filter(pd => pd.partNumber === fieldValue);
                   setFilteredPartNameOptions(matchingParts);
                   console.log('🔍 Filtered part name options for edit mode:', matchingParts);
+                  // Clear filtered Part Number options when Part Number is loaded (Part Number takes precedence)
+                  setFilteredPartNumberOptions([]);
                 }
 
                 // Convert mediaFiles to File objects for Part Number field, filtering out deleted files
@@ -428,6 +435,25 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 setPartNameSelected(fieldValue);
                 setPartNameInputValue(fieldValue || '');
                 setFormFieldValues(prev => ({ ...prev, part_name: fieldValue }));
+
+                // Filter part number options based on loaded Part Name (for edit mode)
+                // Only filter if Part Number is not already selected (Part Number takes precedence)
+                // Use loadedPartDefinitions directly since state may not be updated yet
+                if (fieldValue && loadedPartDefinitions.length > 0) {
+                  // Check if Part Number is already set (it would be set earlier in the loop)
+                  const partNumberField = assetData.fieldResponses.find(
+                    (fr: DetailedFieldResponse) => fr.defaultFieldId === AssetDefaultQuestionsType.part_number || fr.fieldName === 'part_number'
+                  );
+                  const partNumberValue = partNumberField?.value || null;
+
+                  // Only filter Part Number options if Part Number is not already selected
+                  if (!partNumberValue) {
+                    const matchingParts = loadedPartDefinitions.filter(pd => pd.partName === fieldValue);
+                    setFilteredPartNumberOptions(matchingParts);
+                    console.log('🔍 Filtered part number options for edit mode (Part Name loaded first):', matchingParts);
+                  }
+                }
+
                 // Convert mediaFiles to File objects for Part Name field, filtering out deleted files
                 if (fieldResponse.mediaFiles && fieldResponse.mediaFiles.length > 0) {
                   const partNameFilesFromAPI = fieldResponse.mediaFiles
@@ -637,6 +663,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setDomainNameSelected(null);
     setDescription('');
     setAssetLabel(null);
+    // Clear filtered options when category changes
+    setFilteredPartNameOptions([]);
+    setFilteredPartNumberOptions([]);
   };
 
   // Helper function to check if Part Number and Part Name match a part definition and set description & manufacturer
@@ -746,6 +775,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       setFilteredPartNameOptions(matchingParts);
       console.log('🔍 Filtered part name options based on part number:', matchingParts);
 
+      // Clear filtered Part Number options when Part Number is selected (since Part Number takes precedence)
+      setFilteredPartNumberOptions([]);
+
       // If there's exactly one Part Name option, automatically set it
       if (matchingParts.length === 1) {
         const singlePartName = matchingParts[0].partName;
@@ -768,6 +800,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     } else {
       // If it's a custom string value or no value (including when Part Number is cleared), clear filtered options
       setFilteredPartNameOptions([]);
+      // Also clear filtered Part Number options when Part Number is cleared
+      setFilteredPartNumberOptions([]);
 
       // When Part Number is cleared (null/empty), explicitly ensure Part Name field.value is cleared
       // This is a safety check to ensure field.value is definitely cleared, even if the first update didn't work
@@ -845,6 +879,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       });
       // Clear filtered options for custom Part Numbers
       setFilteredPartNameOptions([]);
+      setFilteredPartNumberOptions([]);
     }
   };
 
@@ -855,14 +890,48 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setPartNameSelected(partNameValue);
     setPartNameInputValue(partNameValue || '');
 
-    // If Part Name is cleared, also clear Manufacturer and Description
+    // If Part Name is cleared, also clear Part Number, Manufacturer and Description
     if (!partNameValue) {
+      // Clear Part Number when Part Name is cleared
+      setPartSelected(null);
       setManufacturerValue(null);
       setManufacturerInputValue('');
       setDescription('');
-      setFormFieldValues(prev => ({ ...prev, part_name: null, manufacturer: null, description: null }));
+      setFormFieldValues(prev => ({ ...prev, part_name: null, part_number: null, manufacturer: null, description: null }));
+      // Clear filtered Part Number options when Part Name is cleared
+      setFilteredPartNumberOptions([]);
     } else {
       setFormFieldValues(prev => ({ ...prev, part_name: partNameValue }));
+
+      // Filter Part Number options based on selected Part Name (only if Part Number is not already selected)
+      // This enables bidirectional filtering when Part Name is selected first
+      if (!partSelected) {
+        const matchingParts = partDefinitions.filter(pd => pd.partName === partNameValue);
+        setFilteredPartNumberOptions(matchingParts);
+        console.log('🔍 Filtered part number options based on part name:', matchingParts);
+
+        // If there's exactly one Part Number option, automatically set it
+        if (matchingParts.length === 1) {
+          const singlePartNumber = matchingParts[0].partNumber;
+          setPartSelected(singlePartNumber);
+          setFormFieldValues(prev => ({ ...prev, part_number: singlePartNumber }));
+
+          // Update the Part Number field value in assetDefinedQuestion
+          setAssetDefinedQuestion(prev => {
+            const updatedFieldResponses = prev.fieldResponses?.map(field =>
+              field.defaultFieldId === AssetDefaultQuestionsType.part_number ? { ...field, value: singlePartNumber || '' } : field
+            );
+            return { ...prev, fieldResponses: updatedFieldResponses };
+          });
+
+          // Check if Part Number and Part Name match and update Description & Manufacturer
+          updateDescriptionFromPartDefinition(singlePartNumber, partNameValue);
+          console.log('✅ Auto-selected Part Number:', singlePartNumber);
+        }
+      } else {
+        // If Part Number is already selected, clear filtered Part Number options (Part Number takes precedence)
+        setFilteredPartNumberOptions([]);
+      }
     }
 
     // Update the field value in assetDefinedQuestion (always update, even if null/empty)
@@ -872,8 +941,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           // Use null when clearing, otherwise use the value
           return { ...field, value: partNameValue };
         }
-        // When Part Name is cleared, explicitly clear Manufacturer and Description fields
+        // When Part Name is cleared, explicitly clear Part Number, Manufacturer and Description fields
         if (!partNameValue) {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+            // Mark part_number as dirty in edit mode
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
+            return { ...field, value: null };
+          }
           if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
             return { ...field, value: null, dropdownSelections: [] };
           }
@@ -916,6 +990,35 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       setManufacturerInputValue('');
       setDescription('');
 
+      // Filter Part Number options based on typed Part Name (only if Part Number is not already selected)
+      if (!partSelected) {
+        const matchingParts = partDefinitions.filter(pd => pd.partName === newInputValue);
+        setFilteredPartNumberOptions(matchingParts);
+        console.log('🔍 Filtered part number options based on custom part name:', matchingParts);
+
+        // If there's exactly one Part Number option, automatically set it
+        if (matchingParts.length === 1) {
+          const singlePartNumber = matchingParts[0].partNumber;
+          setPartSelected(singlePartNumber);
+          setFormFieldValues(prev => ({ ...prev, part_number: singlePartNumber }));
+
+          // Update the Part Number field value in assetDefinedQuestion
+          setAssetDefinedQuestion(prev => {
+            const updatedFieldResponses = prev.fieldResponses?.map(field =>
+              field.defaultFieldId === AssetDefaultQuestionsType.part_number ? { ...field, value: singlePartNumber || '' } : field
+            );
+            return { ...prev, fieldResponses: updatedFieldResponses };
+          });
+
+          // Check if Part Number and Part Name match and update Description & Manufacturer
+          updateDescriptionFromPartDefinition(singlePartNumber, newInputValue);
+          console.log('✅ Auto-selected Part Number from custom Part Name:', singlePartNumber);
+        }
+      } else {
+        // If Part Number is already selected, clear filtered Part Number options
+        setFilteredPartNumberOptions([]);
+      }
+
       setAssetDefinedQuestion(prev => {
         const updatedFieldResponses = prev.fieldResponses?.map(field => {
           if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
@@ -941,288 +1044,356 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     }
   };
 
+  // Helper function to mark a field as dirty (for edit mode)
+  const markFieldAsDirty = useCallback(
+    (fieldTemplateId: string) => {
+      if (assetId) {
+        // Only track dirty fields in edit mode
+        setDirtyFields(prev => new Set(prev).add(fieldTemplateId));
+      }
+    },
+    [assetId]
+  );
+
   // File upload handlers
-  const handlePartNameFilesDrop = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length === 0) return;
+  const handlePartNameFilesDrop = useCallback(
+    async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
 
-    setFileUploadLoading(true);
-    try {
-      const uploadResponses: UploadFileResponse[] = [];
-
-      // Upload each file sequentially
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        try {
-          const response = await storageApi.uploadFile(file);
-          uploadResponses.push(response);
-          console.log(`✅ Part name file uploaded (${i + 1}/${files.length}):`, response);
-        } catch (error) {
-          console.error(`❌ Error uploading file ${file.name}:`, error);
-          throw error;
-        }
+      // Validate file sizes before upload
+      const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
+      if (oversizedFiles.length > 0) {
+        const fileNames = oversizedFiles.map(f => f.name).join(', ');
+        showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
+        return;
       }
 
-      // Map upload responses to MediaFile format
-      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-        fileName: response.fileName,
-        fileUrl: response.objectPath,
-        mediaType: response.contentType,
-        fileSize: response.fileSizeBytes,
-        objectName: response.objectName,
-        objectPath: response.objectPath,
-        extension: response.fileName.split('.').pop(),
-        version: response.version,
-        fileSizeBytes: response.fileSizeBytes,
-        contentType: response.contentType,
-        uploadedAt: new Date(response.uploadedAt),
-      }));
+      setFileUploadLoading(true);
+      try {
+        const uploadResponses: UploadFileResponse[] = [];
 
-      // Update part name files state (for display purposes)
-      const filesWithPaths: FileWithPath[] = files.map(file => {
-        const enhancedFile = file as FileWithPath;
-        enhancedFile.path = `${file.name}`;
-        return enhancedFile;
-      });
-      setPartNameFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+        // Upload each file sequentially
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          try {
+            const response = await storageApi.uploadFile(file);
+            uploadResponses.push(response);
+            console.log(`✅ Part name file uploaded (${i + 1}/${files.length}):`, response);
+          } catch (error) {
+            console.error(`❌ Error uploading file ${file.name}:`, error);
+            throw error;
+          }
+        }
 
-      // Update the field's mediaFiles in assetDefinedQuestion
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.defaultFieldId === AssetDefaultQuestionsType.part_name
-            ? {
+        // Map upload responses to MediaFile format
+        const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+          fileName: response.fileName,
+          fileUrl: response.objectPath,
+          mediaType: response.contentType,
+          fileSize: response.fileSizeBytes,
+          objectName: response.objectName,
+          objectPath: response.objectPath,
+          extension: response.fileName.split('.').pop(),
+          version: response.version,
+          fileSizeBytes: response.fileSizeBytes,
+          contentType: response.contentType,
+          uploadedAt: new Date(response.uploadedAt),
+        }));
+
+        // Update part name files state (for display purposes)
+        const filesWithPaths: FileWithPath[] = files.map(file => {
+          const enhancedFile = file as FileWithPath;
+          enhancedFile.path = `${file.name}`;
+          return enhancedFile;
+        });
+        setPartNameFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+        // Update the field's mediaFiles in assetDefinedQuestion
+        setAssetDefinedQuestion(prev => {
+          const updatedFieldResponses = prev.fieldResponses?.map(field => {
+            if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+              // Mark field as dirty in edit mode
+              if (assetId) markFieldAsDirty(field.fieldTemplateId);
+              return {
                 ...field,
                 mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
-              }
-            : field
-        );
-        return { ...prev, fieldResponses: updatedFieldResponses };
-      });
+              };
+            }
+            return field;
+          });
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
 
-      console.log('✅ Part name files uploaded successfully');
-    } catch (error) {
-      console.error('❌ Error uploading part name files:', error);
-      // You can add error handling UI here
-    } finally {
-      setFileUploadLoading(false);
-    }
-  }, []);
+        console.log('✅ Part name files uploaded successfully');
+      } catch (error) {
+        console.error('❌ Error uploading part name files:', error);
+        // You can add error handling UI here
+      } finally {
+        setFileUploadLoading(false);
+      }
+    },
+    [assetId, markFieldAsDirty, showSnackbar]
+  );
 
-  const handlePartNumberFilesDrop = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length === 0) return;
+  const handlePartNumberFilesDrop = useCallback(
+    async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
 
-    setFileUploadLoading(true);
-    try {
-      const uploadResponses: UploadFileResponse[] = [];
-
-      // Upload each file sequentially
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        try {
-          const response = await storageApi.uploadFile(file);
-          uploadResponses.push(response);
-          console.log(`✅ Part number file uploaded (${i + 1}/${files.length}):`, response);
-        } catch (error) {
-          console.error(`❌ Error uploading file ${file.name}:`, error);
-          throw error;
-        }
+      // Validate file sizes before upload
+      const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
+      if (oversizedFiles.length > 0) {
+        const fileNames = oversizedFiles.map(f => f.name).join(', ');
+        showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
+        return;
       }
 
-      // Map upload responses to MediaFile format
-      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-        fileName: response.fileName,
-        fileUrl: response.objectPath,
-        mediaType: response.contentType,
-        fileSize: response.fileSizeBytes,
-        objectName: response.objectName,
-        objectPath: response.objectPath,
-        extension: response.fileName.split('.').pop(),
-        version: response.version,
-        fileSizeBytes: response.fileSizeBytes,
-        contentType: response.contentType,
-        uploadedAt: new Date(response.uploadedAt),
-      }));
+      setFileUploadLoading(true);
+      try {
+        const uploadResponses: UploadFileResponse[] = [];
 
-      // Update part number files state (for display purposes)
-      const filesWithPaths = files.map(file => {
-        return Object.assign(file, {
-          path: file.name,
-        }) as FileWithPath;
-      });
-      setPartNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+        // Upload each file sequentially
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          try {
+            const response = await storageApi.uploadFile(file);
+            uploadResponses.push(response);
+            console.log(`✅ Part number file uploaded (${i + 1}/${files.length}):`, response);
+          } catch (error) {
+            console.error(`❌ Error uploading file ${file.name}:`, error);
+            throw error;
+          }
+        }
 
-      // Update the field's mediaFiles in assetDefinedQuestion
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.defaultFieldId === AssetDefaultQuestionsType.part_number
-            ? {
+        // Map upload responses to MediaFile format
+        const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+          fileName: response.fileName,
+          fileUrl: response.objectPath,
+          mediaType: response.contentType,
+          fileSize: response.fileSizeBytes,
+          objectName: response.objectName,
+          objectPath: response.objectPath,
+          extension: response.fileName.split('.').pop(),
+          version: response.version,
+          fileSizeBytes: response.fileSizeBytes,
+          contentType: response.contentType,
+          uploadedAt: new Date(response.uploadedAt),
+        }));
+
+        // Update part number files state (for display purposes)
+        const filesWithPaths = files.map(file => {
+          return Object.assign(file, {
+            path: file.name,
+          }) as FileWithPath;
+        });
+        setPartNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+        // Update the field's mediaFiles in assetDefinedQuestion
+        setAssetDefinedQuestion(prev => {
+          const updatedFieldResponses = prev.fieldResponses?.map(field => {
+            if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+              // Mark field as dirty in edit mode
+              if (assetId) markFieldAsDirty(field.fieldTemplateId);
+              return {
                 ...field,
                 mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
-              }
-            : field
-        );
-        return { ...prev, fieldResponses: updatedFieldResponses };
-      });
+              };
+            }
+            return field;
+          });
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
 
-      console.log('✅ Part number files uploaded successfully');
-    } catch (error) {
-      console.error('❌ Error uploading part number files:', error);
-      // You can add error handling UI here
-    } finally {
-      setFileUploadLoading(false);
-    }
-  }, []);
+        console.log('✅ Part number files uploaded successfully');
+      } catch (error) {
+        console.error('❌ Error uploading part number files:', error);
+        // You can add error handling UI here
+      } finally {
+        setFileUploadLoading(false);
+      }
+    },
+    [assetId, markFieldAsDirty, showSnackbar]
+  );
 
-  const handleSerialNumberFilesDrop = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length === 0) return;
+  const handleSerialNumberFilesDrop = useCallback(
+    async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
 
-    setFileUploadLoading(true);
-    try {
-      const uploadResponses: UploadFileResponse[] = [];
-
-      // Upload each file sequentially
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        try {
-          const response = await storageApi.uploadFile(file);
-          uploadResponses.push(response);
-          console.log(`✅ Serial number file uploaded (${i + 1}/${files.length}):`, response);
-        } catch (error) {
-          console.error(`❌ Error uploading file ${file.name}:`, error);
-          throw error;
-        }
+      // Validate file sizes before upload
+      const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
+      if (oversizedFiles.length > 0) {
+        const fileNames = oversizedFiles.map(f => f.name).join(', ');
+        showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
+        return;
       }
 
-      // Map upload responses to MediaFile format
-      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-        fileName: response.fileName,
-        fileUrl: response.objectPath,
-        mediaType: response.contentType,
-        fileSize: response.fileSizeBytes,
-        objectName: response.objectName,
-        objectPath: response.objectPath,
-        extension: response.fileName.split('.').pop(),
-        version: response.version,
-        fileSizeBytes: response.fileSizeBytes,
-        contentType: response.contentType,
-        uploadedAt: new Date(response.uploadedAt),
-      }));
+      setFileUploadLoading(true);
+      try {
+        const uploadResponses: UploadFileResponse[] = [];
 
-      // Update serial number files state (for display purposes)
-      const filesWithPaths: FileWithPath[] = files.map(file => {
-        const enhancedFile = file as FileWithPath;
-        enhancedFile.path = `${file.name}`;
-        return enhancedFile;
-      });
-      setSerialNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+        // Upload each file sequentially
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          try {
+            const response = await storageApi.uploadFile(file);
+            uploadResponses.push(response);
+            console.log(`✅ Serial number file uploaded (${i + 1}/${files.length}):`, response);
+          } catch (error) {
+            console.error(`❌ Error uploading file ${file.name}:`, error);
+            throw error;
+          }
+        }
 
-      // Update the field's mediaFiles in assetDefinedQuestion
-      setAssetDefinedQuestion(prev => {
-        const updatedFieldResponses = prev.fieldResponses?.map(field =>
-          field.defaultFieldId === AssetDefaultQuestionsType.serial_number
-            ? {
+        // Map upload responses to MediaFile format
+        const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+          fileName: response.fileName,
+          fileUrl: response.objectPath,
+          mediaType: response.contentType,
+          fileSize: response.fileSizeBytes,
+          objectName: response.objectName,
+          objectPath: response.objectPath,
+          extension: response.fileName.split('.').pop(),
+          version: response.version,
+          fileSizeBytes: response.fileSizeBytes,
+          contentType: response.contentType,
+          uploadedAt: new Date(response.uploadedAt),
+        }));
+
+        // Update serial number files state (for display purposes)
+        const filesWithPaths: FileWithPath[] = files.map(file => {
+          const enhancedFile = file as FileWithPath;
+          enhancedFile.path = `${file.name}`;
+          return enhancedFile;
+        });
+        setSerialNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+        // Update the field's mediaFiles in assetDefinedQuestion
+        setAssetDefinedQuestion(prev => {
+          const updatedFieldResponses = prev.fieldResponses?.map(field => {
+            if (field.defaultFieldId === AssetDefaultQuestionsType.serial_number) {
+              // Mark field as dirty in edit mode
+              if (assetId) markFieldAsDirty(field.fieldTemplateId);
+              return {
                 ...field,
                 mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
-              }
-            : field
-        );
+              };
+            }
+            return field;
+          });
+          return { ...prev, fieldResponses: updatedFieldResponses };
+        });
+
+        console.log('✅ Serial number files uploaded successfully');
+      } catch (error) {
+        console.error('❌ Error uploading serial number files:', error);
+        // You can add error handling UI here
+      } finally {
+        setFileUploadLoading(false);
+      }
+    },
+    [assetId, markFieldAsDirty, showSnackbar]
+  );
+
+  const handlePartNumberFileRemove = useCallback(
+    (file: FileWithPath): void => {
+      // Update local state
+      setPartNumberFiles(prevFiles => {
+        const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
+        setFormFieldValues(prev => ({ ...prev, part_number_files: newFiles }));
+        return newFiles;
+      });
+      // Mark file as deleted in assetDefinedQuestion
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field => {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
+            // Mark field as dirty in edit mode
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
+            const updatedMediaFiles =
+              field.mediaFiles?.map(f =>
+                f.fileName === file.name
+                  ? {
+                      ...f,
+                      isDeleted: true,
+                    }
+                  : f
+              ) || [];
+            return { ...field, mediaFiles: updatedMediaFiles };
+          }
+          return field;
+        });
         return { ...prev, fieldResponses: updatedFieldResponses };
       });
+    },
+    [assetId, markFieldAsDirty]
+  );
 
-      console.log('✅ Serial number files uploaded successfully');
-    } catch (error) {
-      console.error('❌ Error uploading serial number files:', error);
-      // You can add error handling UI here
-    } finally {
-      setFileUploadLoading(false);
-    }
-  }, []);
-
-  const handlePartNumberFileRemove = useCallback((file: FileWithPath): void => {
-    // Update local state
-    setPartNumberFiles(prevFiles => {
-      const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
-      setFormFieldValues(prev => ({ ...prev, part_number_files: newFiles }));
-      return newFiles;
-    });
-    // Mark file as deleted in assetDefinedQuestion
-    setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field => {
-        if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
-          const updatedMediaFiles =
-            field.mediaFiles?.map(f =>
-              f.fileName === file.name
-                ? {
-                    ...f,
-                    isDeleted: true,
-                  }
-                : f
-            ) || [];
-          return { ...field, mediaFiles: updatedMediaFiles };
-        }
-        return field;
+  const handlePartNameFileRemove = useCallback(
+    (file: FileWithPath): void => {
+      // Update local state
+      setPartNameFiles(prevFiles => {
+        const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
+        setFormFieldValues(prev => ({ ...prev, part_name_files: newFiles }));
+        return newFiles;
       });
-      return { ...prev, fieldResponses: updatedFieldResponses };
-    });
-  }, []);
-
-  const handlePartNameFileRemove = useCallback((file: FileWithPath): void => {
-    // Update local state
-    setPartNameFiles(prevFiles => {
-      const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
-      setFormFieldValues(prev => ({ ...prev, part_name_files: newFiles }));
-      return newFiles;
-    });
-    // Mark file as deleted in assetDefinedQuestion
-    setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field => {
-        if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
-          const updatedMediaFiles =
-            field.mediaFiles?.map(f =>
-              f.fileName === file.name
-                ? {
-                    ...f,
-                    isDeleted: true,
-                  }
-                : f
-            ) || [];
-          return { ...field, mediaFiles: updatedMediaFiles };
-        }
-        return field;
+      // Mark file as deleted in assetDefinedQuestion
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field => {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
+            // Mark field as dirty in edit mode
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
+            const updatedMediaFiles =
+              field.mediaFiles?.map(f =>
+                f.fileName === file.name
+                  ? {
+                      ...f,
+                      isDeleted: true,
+                    }
+                  : f
+              ) || [];
+            return { ...field, mediaFiles: updatedMediaFiles };
+          }
+          return field;
+        });
+        return { ...prev, fieldResponses: updatedFieldResponses };
       });
-      return { ...prev, fieldResponses: updatedFieldResponses };
-    });
-  }, []);
+    },
+    [assetId, markFieldAsDirty]
+  );
 
-  const handleSerialNumberFileRemove = useCallback((file: FileWithPath): void => {
-    // Update local state
-    setSerialNumberFiles(prevFiles => {
-      const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
-      setFormFieldValues(prev => ({ ...prev, serial_number_files: newFiles }));
-      return newFiles;
-    });
-    // Mark file as deleted in assetDefinedQuestion
-    setAssetDefinedQuestion(prev => {
-      const updatedFieldResponses = prev.fieldResponses?.map(field => {
-        if (field.dataTypeId === AssetDefaultQuestionsType.serial_number) {
-          const updatedMediaFiles =
-            field.mediaFiles?.map(f =>
-              f.fileName === file.name
-                ? {
-                    ...f,
-                    isDeleted: true,
-                  }
-                : f
-            ) || [];
-          return { ...field, mediaFiles: updatedMediaFiles };
-        }
-        return field;
+  const handleSerialNumberFileRemove = useCallback(
+    (file: FileWithPath): void => {
+      // Update local state
+      setSerialNumberFiles(prevFiles => {
+        const newFiles = prevFiles.filter(_file => (_file as FileWithPath).path !== file.path);
+        setFormFieldValues(prev => ({ ...prev, serial_number_files: newFiles }));
+        return newFiles;
       });
-      return { ...prev, fieldResponses: updatedFieldResponses };
-    });
-  }, []);
+      // Mark file as deleted in assetDefinedQuestion
+      setAssetDefinedQuestion(prev => {
+        const updatedFieldResponses = prev.fieldResponses?.map(field => {
+          if (field.defaultFieldId === AssetDefaultQuestionsType.serial_number) {
+            // Mark field as dirty in edit mode
+            if (assetId) markFieldAsDirty(field.fieldTemplateId);
+            const updatedMediaFiles =
+              field.mediaFiles?.map(f =>
+                f.fileName === file.name
+                  ? {
+                      ...f,
+                      isDeleted: true,
+                    }
+                  : f
+              ) || [];
+            return { ...field, mediaFiles: updatedMediaFiles };
+          }
+          return field;
+        });
+        return { ...prev, fieldResponses: updatedFieldResponses };
+      });
+    },
+    [assetId, markFieldAsDirty]
+  );
 
   const handlePartNameFileClick = () => {
     partNamefileInputRef.current?.click();
@@ -1342,6 +1513,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setFormFieldValues({});
     setAssetDefinedQuestion({});
     setFormFieldValues({});
+    // Clear filtered options
+    setFilteredPartNameOptions([]);
+    setFilteredPartNumberOptions([]);
     // Reset dirty field tracking
     setOriginalFieldResponses([]);
     setDirtyFields(new Set());
@@ -1533,17 +1707,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     );
   };
 
-  // Helper function to mark a field as dirty (for edit mode)
-  const markFieldAsDirty = useCallback(
-    (fieldTemplateId: string) => {
-      if (assetId) {
-        // Only track dirty fields in edit mode
-        setDirtyFields(prev => new Set(prev).add(fieldTemplateId));
-      }
-    },
-    [assetId]
-  );
-
   // Handler to update field response values
   const handleFieldValueChange = (fieldTemplateId: string, value: any) => {
     // Mark field as dirty in edit mode
@@ -1649,6 +1812,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Helper functions for FileDropzone
   const handleFilesDrop = async (fieldTemplateId: string, acceptedFiles: File[]) => {
     if (acceptedFiles.length === 0) return;
+
+    // Validate file sizes before upload
+    const oversizedFiles = acceptedFiles.filter(file => file.size > MAX_FILE_SIZE_BYTES);
+    if (oversizedFiles.length > 0) {
+      const fileNames = oversizedFiles.map(f => f.name).join(', ');
+      showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
+      return;
+    }
 
     // Mark field as dirty in edit mode
     markFieldAsDirty(fieldTemplateId);
@@ -1805,7 +1976,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             <TableCell>
               <Box display='flex' alignItems='center'>
                 <Autocomplete
-                  options={partDefinitions}
+                  options={
+                    // Use filtered Part Number options if Part Name is selected first and Part Number is not selected
+                    // Otherwise use all part definitions
+                    filteredPartNumberOptions.length > 0 && !partSelected ? filteredPartNumberOptions : partDefinitions
+                  }
                   freeSolo
                   getOptionLabel={option => (typeof option === 'string' ? option : option.partNumber || '')}
                   isOptionEqualToValue={(option, value) => {
@@ -1816,8 +1991,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   }}
                   className='no-label-autocomplete-field'
                   value={
-                    partDefinitions.find(pd => pd.partNumber === (partSelected || field.value)) ||
-                    (partSelected || field.value ? ((partSelected || field.value) as string) : null)
+                    // Check both filtered and all part definitions for value matching
+                    (filteredPartNumberOptions.length > 0 && !partSelected ? filteredPartNumberOptions : partDefinitions).find(
+                      pd => pd.partNumber === (partSelected || field.value)
+                    ) || (partSelected || field.value ? ((partSelected || field.value) as string) : null)
                   }
                   onChange={handlePartChange}
                   onInputChange={(event, newInputValue, reason) => handlePartInputChange(event, newInputValue, reason)}
@@ -1940,7 +2117,11 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             <TableCell>
               <Box display='flex' alignItems='center'>
                 <Autocomplete
-                  options={filteredPartNameOptions}
+                  options={
+                    // Use filtered Part Name options if Part Number is selected
+                    // Otherwise use all part definitions
+                    filteredPartNameOptions.length > 0 && partSelected ? filteredPartNameOptions : partDefinitions
+                  }
                   getOptionLabel={option => (typeof option === 'string' ? option : option.partName || '')}
                   isOptionEqualToValue={(option, value) => {
                     if (typeof option === 'string' && typeof value === 'string') {
@@ -1955,9 +2136,14 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   className='no-label-autocomplete-field'
                   value={
                     partNameSelected !== null
-                      ? filteredPartNameOptions.find(pd => pd.partName === partNameSelected) || partNameSelected
+                      ? // Check both filtered and all part definitions for value matching
+                        (filteredPartNameOptions.length > 0 && partSelected ? filteredPartNameOptions : partDefinitions).find(
+                          pd => pd.partName === partNameSelected
+                        ) || partNameSelected
                       : field.value
-                        ? filteredPartNameOptions.find(pd => pd.partName === field.value) || field.value
+                        ? (filteredPartNameOptions.length > 0 && partSelected ? filteredPartNameOptions : partDefinitions).find(
+                            pd => pd.partName === field.value
+                          ) || field.value
                         : null
                   }
                   inputValue={partNameInputValue}
