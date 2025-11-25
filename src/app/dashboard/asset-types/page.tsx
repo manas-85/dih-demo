@@ -571,22 +571,45 @@ const Page = () => {
       },
       renderCell: (params: any) => {
         const dateValue = params.value || params.row.createdAt;
+        const updatedBy = params.row.updatedBy || '';
+        
+        // Format date as YYYY-MM-DD HH:mm
+        const formatDate = (date: Date) => {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          const hours = String(date.getHours()).padStart(2, '0');
+          const minutes = String(date.getMinutes()).padStart(2, '0');
+          return `${year}-${month}-${day} ${hours}:${minutes}`;
+        };
+        
         return (
           <>
             {isLoading ? (
               <Skeleton width={170} />
             ) : (
-              <Typography variant='body2' color='text.secondary'>
-                {dateValue
-                  ? `${new Date(dateValue).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}${params.row.updatedBy ? ` | ${params.row.updatedBy}` : ''}`
-                  : '--'}
-              </Typography>
+              <Box>
+                <Stack direction='row' gap={1} alignItems='center'>
+                  {updatedBy && (
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(updatedBy || '')}
+                    />
+                  )}
+                  <Typography variant='body2' color='text.secondary'>
+                    {updatedBy && dateValue
+                      ? `${updatedBy} – ${formatDate(new Date(dateValue))}`
+                      : dateValue
+                      ? formatDate(new Date(dateValue))
+                      : '--'}
+                  </Typography>
+                </Stack>
+              </Box>
             )}
           </>
         );

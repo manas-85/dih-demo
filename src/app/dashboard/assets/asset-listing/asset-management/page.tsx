@@ -127,7 +127,9 @@ import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { FileIcon } from 'src/components/file-icon';
 import { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
+import { assetTypesApi } from 'src/app/api/assets/asset-types';
 import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
+import { AssetType } from '@/types/asset-types';
 import { GridLogicOperator } from '@mui/x-data-grid-pro';
 
 // ==========================================
@@ -390,6 +392,11 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // Asset Types state for quick filter dropdown
+  const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
+  const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
+  const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string>('');
+
   const dynamicEl = assetsData
     .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
     .map((item: any) => ({
@@ -640,6 +647,23 @@ const Page = () => {
     }
   };
 
+  /**
+   * Fetches all asset types from the API for the quick filter dropdown
+   */
+  const fetchAssetTypes = async () => {
+    try {
+      setIsLoadingAssetTypes(true);
+      const response = await assetTypesApi.getAllAssetTypes();
+      console.log('Asset types response:', response);
+      setAssetTypes(response);
+    } catch (error) {
+      console.error('Error fetching asset types:', error);
+      setAssetTypes([]);
+    } finally {
+      setIsLoadingAssetTypes(false);
+    }
+  };
+
   // Helper function to get filter options for a column (similar to tickets page)
   const getFilterOptions = (fieldName: string) => {
     const filterData = gridFilterOptions?.columns?.find(
@@ -662,6 +686,7 @@ const Page = () => {
     description: 'Description',
     status: 'CurrentStatusName',
     serialNumber: 'SerialNumber',
+    AssetTypeId: 'AssetTypeId',
   };
 
   // Helper function to get API field name from column field
@@ -701,10 +726,10 @@ const Page = () => {
     return {
       items: gridFilter.items.map(item => ({
         field: getApiFieldName(item.field),
-        operator: item.operator || 'contains',
+        operator: item.operator || 'is',
         value: getApiValue(item.field, item.value),
       })),
-      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
+      linkOperator: gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And',
     };
   };
 
@@ -876,6 +901,36 @@ const Page = () => {
   // ==========================================
   // EVENT HANDLERS
   // ==========================================
+
+  /**
+   * Creates a filter model for asset type filtering
+   * @param assetTypeId - The asset type ID to filter by
+   */
+  const getFilterModelForAssetType = (assetTypeId: string): GridFilterModel => {
+    return {
+      items: [{ field: 'AssetTypeId', operator: 'is', value: assetTypeId }],
+      logicOperator: GridLogicOperator.And,
+    };
+  };
+
+  /**
+   * Handles asset type filter selection from the dropdown
+   * @param assetTypeId - The selected asset type ID
+   */
+  const handleAssetTypeFilter = (assetTypeId: string) => {
+    setSelectedAssetTypeId(assetTypeId);
+    setCurrentPage(1); // Reset to first page
+    setFilterModel(getFilterModelForAssetType(assetTypeId));
+  };
+
+  /**
+   * Clears all filters including asset type filter
+   */
+  const clearAllFilters = () => {
+    setSelectedAssetTypeId('');
+    setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
 
   /** Handler for filter panel dock state change */
   const handleDockChange = (isDockedToLeft: boolean) => {
@@ -2996,6 +3051,8 @@ const Page = () => {
   useEffect(() => {
     // Fetch grid filter options on component mount (runs once)
     fetchGridFilterOptions();
+    // Fetch asset types for the quick filter dropdown
+    fetchAssetTypes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -3003,7 +3060,8 @@ const Page = () => {
   useEffect(() => {
     // Only fetch if gridFilterOptions have been loaded
     if (gridFilterOptions) {
-      const initializeAssetsData = async () => {
+      // Use a small timeout to debounce multiple rapid state changes
+      const timeoutId = setTimeout(async () => {
         try {
           await fetchAssetsData({
             page: currentPage,
@@ -3014,17 +3072,16 @@ const Page = () => {
         } catch (error) {
           console.error('Error initializing assets data:', error);
         }
+      }, 50); // Small debounce to batch rapid state changes
+
+      // Cleanup: clear timeout and abort any pending requests
+      return () => {
+        clearTimeout(timeoutId);
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
       };
-
-      initializeAssetsData();
     }
-
-    // Cleanup: abort any pending requests when dependencies change or component unmounts
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize, sortModel, filterModel, searchQuery, gridFilterOptions]);
 
@@ -3110,6 +3167,32 @@ const Page = () => {
     });
   }
 
+  // Empty state: No asset types configured
+  if (!isLoadingAssetTypes && assetTypes.length === 0) {
+    return (
+      <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ textAlign: 'center', p: 4 }}>
+          <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
+          <Typography variant="h5" sx={{ mb: 1 }}>
+            No asset types configured
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            You need to create at least one Asset Type before you can create assets.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => router.push(paths.dashboard.assetTypes.index)}
+          >
+            Assets Configuration
+          </Button>
+        </Box>
+      </Card>
+    );
+  }
+
+  // Empty state: Asset types exist but no assets created yet
+  const showNoAssetsEmptyState = !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
+
   return (
     <>
       {/* <Box
@@ -3120,6 +3203,26 @@ const Page = () => {
         })}
       ></Box> */}
 
+      {showNoAssetsEmptyState ? (
+        <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ textAlign: 'center', p: 4 }}>
+            <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
+            <Typography variant="h5" sx={{ mb: 1 }}>
+              No assets have been created yet
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              Use the + Create button to create the first asset in the system.
+            </Typography>
+            <Button
+              variant="contained"
+              startIcon={<FontAwesomeIcon icon={faPlus} />}
+              onClick={() => triggerCreateNewAsset()}
+            >
+              Create Asset
+            </Button>
+          </Box>
+        </Card>
+      ) : (
       <Card>
         <div
           style={{
@@ -3195,7 +3298,7 @@ const Page = () => {
                 },
               },
               pinnedColumns: {
-                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'partName', 'partNumber', 'ticket'],
+                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'icons', 'Asset Image', 'partName', 'partNumber', 'ticket'],
                 right: ['Actions'],
               },
             }}
@@ -3237,12 +3340,36 @@ const Page = () => {
                 // onCustomFilterButtonClick,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
-                resetFilters,
+                resetFilters: clearAllFilters,
                 //showCreateButton: false,
                 showFilterButton: true,
                 // buttonText: 'Create',
                 showCustomGroupButton: true,
                 showCustomMenuButton: true,
+                // Asset Type quick filter dropdown
+                showCustomChecklistButton: true,
+                customChecklistButtonProps: {
+                  buttonText: 'Asset Type',
+                  endIcon: faAngleDown,
+                  buttonColor: 'inherit',
+                  buttonVariant: 'text',
+                  selectedValue: selectedAssetTypeId,
+                  menuItems: [
+                    {
+                      title: 'All',
+                      value: '',
+                      onClick: () => {
+                        setSelectedAssetTypeId('');
+                        setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+                      },
+                    },
+                    ...assetTypes.map(type => ({
+                      title: type.typeName,
+                      value: type.id,
+                      onClick: () => handleAssetTypeFilter(type.id),
+                    })),
+                  ],
+                },
                 // Export options configuration
                 excelOptions: {
                   fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
@@ -3338,6 +3465,7 @@ const Page = () => {
           />
         </div>
       </Card>
+      )}
       <Menu
         id='project-menu'
         anchorEl={anchorProjectBtn}

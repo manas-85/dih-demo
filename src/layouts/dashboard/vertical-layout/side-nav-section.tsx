@@ -111,6 +111,10 @@ const reduceChildRoutes = ({
       parentMatch = true;
       break;
     }
+    case pathname?.split('/')[2] === 'augment-ai' && item.title === 'Augment AI': {
+      parentMatch = true;
+      break;
+    }
     case pathname?.split('/')[2] === 'locations' && item.title === 'Locations': {
       parentMatch = true;
       break;

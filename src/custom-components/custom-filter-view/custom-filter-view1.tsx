@@ -64,6 +64,7 @@ import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDa
 import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
 import Calendar from '@mui/icons-material/Event';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { formatNumber } from 'src/lib/utils/helpers';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -2470,7 +2471,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                           {/* <Stack sx={{ position: 'absolute', right: '8px', top: '10px' }}>
                                       <Chip
                                         label={
-                                          <Typography variant="caption">{item.count}</Typography>
+                                          <Typography variant="caption">{formatNumber(item.count)}</Typography>
                                         }
                                         variant="outlined"
                                         color="primary"
@@ -2490,7 +2491,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                   variant="caption"
                                                   sx={{ color: 'primary.main', fontSize: '12px' }}
                                                 >
-                                                  {item.count}
+                                                  {formatNumber(item.count)}
                                                 </Typography>
                                               }
                                               variant="outlined"
@@ -2628,7 +2629,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                   variant="caption"
                                                   sx={{ color: 'primary.main', fontSize: '12px' }}
                                                 >
-                                                  {item.count}
+                                                  {formatNumber(item.count)}
                                                 </Typography>
                                               }
                                               variant="outlined"
@@ -2765,7 +2766,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                   variant="caption"
                                                   sx={{ color: 'primary.main', fontSize: '12px' }}
                                                 >
-                                                  {item.count}
+                                                  {formatNumber(item.count)}
                                                 </Typography>
                                               }
                                               variant="outlined"
@@ -2905,7 +2906,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                 variant="caption"
                                                 sx={{ color: 'primary.main', fontSize: '12px' }}
                                               >
-                                                {item.count}
+                                                {formatNumber(item.count)}
                                               </Typography>
                                             }
                                             variant="outlined"
@@ -3042,7 +3043,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                   variant="caption"
                                                   sx={{ color: 'primary.main', fontSize: '12px' }}
                                                 >
-                                                  {item.count}
+                                                  {formatNumber(item.count)}
                                                 </Typography>
                                               }
                                               variant="outlined"
@@ -3180,7 +3181,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                   variant="caption"
                                                   sx={{ color: 'primary.main', fontSize: '12px' }}
                                                 >
-                                                  {item.count}
+                                                  {formatNumber(item.count)}
                                                 </Typography>
                                               }
                                               variant="outlined"
@@ -3568,7 +3569,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -3710,7 +3711,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -3851,7 +3852,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -3991,7 +3992,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                   variant="caption"
                                                   sx={{ color: 'primary.main', fontSize: '12px' }}
                                                 >
-                                                  {item.count}
+                                                  {formatNumber(item.count)}
                                                 </Typography>
                                               }
                                               variant="outlined"
@@ -4132,7 +4133,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -4274,7 +4275,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -4615,7 +4616,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -4758,7 +4759,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -4901,7 +4902,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -5048,7 +5049,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -5191,7 +5192,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
@@ -5334,7 +5335,7 @@ const AdvancedFiltersPanel1 = forwardRef<AdvancedFiltersPanelRef1, AdvancedFilte
                                                     variant="caption"
                                                     sx={{ color: 'primary.main', fontSize: '12px' }}
                                                   >
-                                                    {item.count}
+                                                    {formatNumber(item.count)}
                                                   </Typography>
                                                 }
                                                 variant="outlined"
