@@ -525,25 +525,42 @@ const Page = () => {
   };
 
   // Dynamic suggestions based on selected module (Hub or Insight)
-  const suggestions =
-    toggleOption === 'Hub'
-      ? [
-          'How do I configure asset categories within the platform?',
-          'How do I add part definitions to asset records?',
-          'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
-          'How can I create and assign tasks in the Task Management system?',
-          'How do I track task statuses, approvals, and manage task details and comments?',
-          'What are the steps to create a new work order in the Work Order Listing Page?',
-        ]
-      : [
-          'Which assets are likely to fail in the next six months?',
-          'Generate a comprehensive performance report for each installation vendor by year.',
-          'Provide comprehensive report on assets for year 2022-2023.',
-          'Which teams have installed assets with the highest installer experience across all regions?',
-          'Which assets require our attention based on their status and fault date?',
-          'Identify installers with the highest number of asset failures',
-          'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
-        ];
+  const allSuggestions = useMemo(
+    () =>
+      toggleOption === 'Hub'
+        ? [
+            'How do I configure asset categories within the platform?',
+            'How do I add part definitions to asset records?',
+            'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
+            'How can I create and assign tasks in the Task Management system?',
+            'How do I track task statuses, approvals, and manage task details and comments?',
+            'What are the steps to create a new work order in the Work Order Listing Page?',
+          ]
+        : [
+            'Which assets are likely to fail in the next six months?',
+            'Generate a comprehensive performance report for each installation vendor by year.',
+            'Provide comprehensive report on assets for year 2022-2023.',
+            'Which teams have installed assets with the highest installer experience across all regions?',
+            'Which assets require our attention based on their status and fault date?',
+            'Identify installers with the highest number of asset failures',
+            'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
+          ],
+    [toggleOption]
+  );
+
+  // Filter suggestions based on input value - only show matching suggestions
+  const filteredSuggestions = useMemo(() => {
+    if (!searchInput.trim()) {
+      return [];
+    }
+    const query = searchInput.toLowerCase().trim();
+    return allSuggestions.filter(suggestion =>
+      suggestion.toLowerCase().includes(query)
+    );
+  }, [searchInput, allSuggestions]);
+
+  // Use filtered suggestions for display
+  const suggestions = filteredSuggestions;
   const fullDemoResponse =
     'Fault Forecast by Asset Category\n' +
     'Based on the provided data, we can forecast the following trends for asset faults in the upcoming months:\n' +
@@ -2041,12 +2058,20 @@ const Page = () => {
                       onChange={e => {
                         const value = e.target.value;
                         setSearchInput(value);
-                        setShowSuggestions(!!value.trim());
+                        // Only show suggestions if there are matching filtered suggestions
+                        const query = value.toLowerCase().trim();
+                        const hasMatches = query.length > 0 && allSuggestions.some(suggestion =>
+                          suggestion.toLowerCase().includes(query)
+                        );
+                        setShowSuggestions(hasMatches);
                       }}
                       onFocus={() => {
-                        if (searchInput.trim()) {
-                          setShowSuggestions(true);
-                        }
+                        // Only show suggestions on focus if there are matching filtered suggestions
+                        const query = searchInput.toLowerCase().trim();
+                        const hasMatches = query.length > 0 && allSuggestions.some(suggestion =>
+                          suggestion.toLowerCase().includes(query)
+                        );
+                        setShowSuggestions(hasMatches);
                       }}
                       onKeyDown={e => {
                         if (e.key === 'Enter' && !e.shiftKey) {
@@ -2217,7 +2242,7 @@ const Page = () => {
                     }}
                   >
                     <Collapse
-                      in={showSuggestions}
+                      in={showSuggestions && filteredSuggestions.length > 0}
                       timeout={300}
                     >
                       <Box
