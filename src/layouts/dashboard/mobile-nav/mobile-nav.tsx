@@ -121,10 +121,11 @@ interface MobileNavProps {
   onClose?: () => void;
   open?: boolean;
   sections?: Section[];
+  userSystemAdmin?: boolean;
 }
 
 export const MobileNav: FC<MobileNavProps> = (props) => {
-  const { color = 'evident', open, onClose, sections = [] } = props;
+  const { color = 'evident', open, onClose, sections = [], userSystemAdmin } = props;
   const pathname = usePathname();
   const cssVars = useCssVars(color);
   const { changeMenu, toggleMenu } = useUI();
@@ -192,7 +193,7 @@ export const MobileNav: FC<MobileNavProps> = (props) => {
               px: 2,
             }}
           >
-            {changeMenu && (
+            {changeMenu && userSystemAdmin && (
               <Box
                 display="flex"
                 alignItems="center"
