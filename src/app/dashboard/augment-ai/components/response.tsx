@@ -1,15 +1,16 @@
 'use client';
 
-import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton, CircularProgress } from '@mui/material';
+import { Typography, Box, Stack, IconButton, Avatar, Link, Divider, Tooltip, Skeleton, CircularProgress, SvgIcon } from '@mui/material';
 import React, { useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight } from '@fortawesome/pro-regular-svg-icons';
+import { faArrowRight, faBookmark } from '@fortawesome/pro-regular-svg-icons';
 import { useTheme } from '@mui/material/styles';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import Source from './source';
 import AICharts from './charts';
 import DynamicGraphs from './dynamic-graphs';
 import { LiThumbsUp, LiThumbsDown, LiShare } from 'src/icons/li-icons';
+import { yellow } from '@mui/material/colors';
 import './styles/data-table.css';
 import './styles/copied-graph2.css';
 import dynamic from 'next/dynamic';
@@ -88,6 +89,7 @@ const Response: React.FC<ResponseProps> = ({
   const theme = useTheme();
   const [isLiked, setIsLiked] = useState(false);
   const [isDisliked, setIsDisliked] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
   const [sourcesDrawerOpen, setSourcesDrawerOpen] = useState(false);
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
   const completionCalledRef = useRef(false);
@@ -1332,7 +1334,7 @@ const Response: React.FC<ResponseProps> = ({
         </Box>
       )}
 
-      {/* Like/Dislike buttons - Show at the end of the whole response (after graphs) */}
+      {/* Share, Bookmark, Like/Dislike buttons - Show at the end of the whole response (after graphs) */}
       {displayContent && showLikeDislike && (!moduleType || !isLoading) && (
         <Stack
           direction="row"
@@ -1340,6 +1342,57 @@ const Response: React.FC<ResponseProps> = ({
           alignItems="center"
           sx={{ mb: 2, mt: 3 }}
         >
+          <Tooltip
+            title="Share"
+            arrow
+          >
+            <IconButton
+              onClick={() => {
+                // Handle share
+              }}
+              size="small"
+              sx={{
+                color: theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <LiShare
+                color={theme.palette.text.secondary}
+                width={18}
+                height={18}
+              />
+            </IconButton>
+          </Tooltip>
+          <Tooltip
+            title="Bookmark"
+            arrow
+          >
+            <IconButton
+              onClick={() => {
+                setIsBookmarked(!isBookmarked);
+              }}
+              size="small"
+              sx={{
+                color: theme.palette.text.secondary,
+                width: 32,
+                height: 32,
+                '&:hover': {
+                  backgroundColor: theme.palette.action.hover,
+                },
+              }}
+            >
+              <SvgIcon sx={{ fontSize: '18px' }}>
+                <FontAwesomeIcon
+                  color={isBookmarked ? yellow[800] : theme.palette.text.secondary}
+                  icon={faBookmark}
+                />
+              </SvgIcon>
+            </IconButton>
+          </Tooltip>
           <Tooltip
             title="Like"
             arrow
