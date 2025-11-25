@@ -92,7 +92,7 @@ export const useSectionsManager = () => {
       },
       {
         title: 'Assets',
-        path: paths.dashboard.assets.dashboard,
+        path: paths.dashboard.assets.assetManagement.index,
         icon: (
           <SvgIcon fontSize="small">
             <FontAwesomeIcon icon={faBoxesStacked} />
