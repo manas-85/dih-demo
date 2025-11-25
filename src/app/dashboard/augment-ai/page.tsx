@@ -192,6 +192,7 @@ const Page = () => {
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [conversationContext, setConversationContext] = useState<any[]>([]);
   const [hubInsightResponse, setHubInsightResponse] = useState<string>(''); // Track response for Hub/Insight modules
+  const [isViewingLoadedHistory, setIsViewingLoadedHistory] = useState<boolean>(false); // Track if viewing loaded chat history
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
@@ -525,25 +526,42 @@ const Page = () => {
   };
 
   // Dynamic suggestions based on selected module (Hub or Insight)
-  const suggestions =
-    toggleOption === 'Hub'
-      ? [
-          'How do I configure asset categories within the platform?',
-          'How do I add part definitions to asset records?',
-          'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
-          'How can I create and assign tasks in the Task Management system?',
-          'How do I track task statuses, approvals, and manage task details and comments?',
-          'What are the steps to create a new work order in the Work Order Listing Page?',
-        ]
-      : [
-          'Which assets are likely to fail in the next six months?',
-          'Generate a comprehensive performance report for each installation vendor by year.',
-          'Provide comprehensive report on assets for year 2022-2023.',
-          'Which teams have installed assets with the highest installer experience across all regions?',
-          'Which assets require our attention based on their status and fault date?',
-          'Identify installers with the highest number of asset failures',
-          'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
-        ];
+  const allSuggestions = useMemo(
+    () =>
+      toggleOption === 'Hub'
+        ? [
+            'How do I configure asset categories within the platform?',
+            'How do I add part definitions to asset records?',
+            'What are the steps to manage and configure asset statuses, including transitions and access permissions?',
+            'How can I create and assign tasks in the Task Management system?',
+            'How do I track task statuses, approvals, and manage task details and comments?',
+            'What are the steps to create a new work order in the Work Order Listing Page?',
+          ]
+        : [
+            'Which assets are likely to fail in the next six months?',
+            'Generate a comprehensive performance report for each installation vendor by year.',
+            'Provide comprehensive report on assets for year 2022-2023.',
+            'Which teams have installed assets with the highest installer experience across all regions?',
+            'Which assets require our attention based on their status and fault date?',
+            'Identify installers with the highest number of asset failures',
+            'How many assets are currently marked as Inventory, Faulty, RMA, In Transit, Scrap, Consumable?',
+          ],
+    [toggleOption]
+  );
+
+  // Filter suggestions based on input value - only show matching suggestions
+  const filteredSuggestions = useMemo(() => {
+    if (!searchInput.trim()) {
+      return [];
+    }
+    const query = searchInput.toLowerCase().trim();
+    return allSuggestions.filter(suggestion =>
+      suggestion.toLowerCase().includes(query)
+    );
+  }, [searchInput, allSuggestions]);
+
+  // Use filtered suggestions for display
+  const suggestions = filteredSuggestions;
   const fullDemoResponse =
     'Fault Forecast by Asset Category\n' +
     'Based on the provided data, we can forecast the following trends for asset faults in the upcoming months:\n' +
@@ -975,6 +993,7 @@ const Page = () => {
       // Reset chat_id and conversation context for new conversation
       setCurrentChatId(null);
       setConversationContext([]);
+      setIsViewingLoadedHistory(false); // Reset flag when starting new chat
       console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
@@ -1029,6 +1048,7 @@ const Page = () => {
         setQuestionExpanded(false);
         setShowQuestionMore(false);
         setEditingQuestionId(null);
+        setIsViewingLoadedHistory(true); // Mark that we're viewing loaded history
         
         // Fetch chat details
         const chatDetails = await augmentAiApi.getChatDetails({
@@ -2041,12 +2061,20 @@ const Page = () => {
                       onChange={e => {
                         const value = e.target.value;
                         setSearchInput(value);
-                        setShowSuggestions(!!value.trim());
+                        // Only show suggestions if there are matching filtered suggestions
+                        const query = value.toLowerCase().trim();
+                        const hasMatches = query.length > 0 && allSuggestions.some(suggestion =>
+                          suggestion.toLowerCase().includes(query)
+                        );
+                        setShowSuggestions(hasMatches);
                       }}
                       onFocus={() => {
-                        if (searchInput.trim()) {
-                          setShowSuggestions(true);
-                        }
+                        // Only show suggestions on focus if there are matching filtered suggestions
+                        const query = searchInput.toLowerCase().trim();
+                        const hasMatches = query.length > 0 && allSuggestions.some(suggestion =>
+                          suggestion.toLowerCase().includes(query)
+                        );
+                        setShowSuggestions(hasMatches);
                       }}
                       onKeyDown={e => {
                         if (e.key === 'Enter' && !e.shiftKey) {
@@ -2077,6 +2105,7 @@ const Page = () => {
                           setAssistantStepsDelayComplete(false);
                           setLoadingProgress(0);
                           setQuestionExpanded(false);
+                          setIsViewingLoadedHistory(false); // Reset flag when asking new question
                           // Reset state first, then set new question
                           setTimeout(() => {
                             setSubmittedQuery(q);
@@ -2158,6 +2187,7 @@ const Page = () => {
                           setHideHistory(true);
                           setShouldStartStreaming(false);
                           setFullResponse('');
+                          setIsViewingLoadedHistory(false); // Reset flag when asking new question
                           // Reset state first, then set new question
                           setTimeout(() => {
                             setSubmittedQuery(q);
@@ -2217,7 +2247,7 @@ const Page = () => {
                     }}
                   >
                     <Collapse
-                      in={showSuggestions}
+                      in={showSuggestions && filteredSuggestions.length > 0}
                       timeout={300}
                     >
                       <Box
@@ -2871,52 +2901,56 @@ const Page = () => {
 
                           {/* Render response directly like first question */}
                           <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
-                          {/* Show Assistant Steps button for history items */}
-                          <Box
-                            onClick={() => {
-                              // Toggle assistant steps for this history item
-                              setConversationHistory(prev =>
-                                prev.map(prevItem =>
-                                  prevItem.id === item.id
-                                    ? {
-                                        ...prevItem,
-                                        assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
-                                      }
-                                    : prevItem
-                                )
-                              );
-                            }}
-                            sx={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              cursor: 'pointer',
-                              my: 1,
-                              '&:hover': {
-                                opacity: 0.8,
-                              },
-                            }}
-                          >
-                            <Typography
-                              variant='body1'
-                              sx={{
-                                fontSize: '16px',
-                                fontWeight: 500,
-                                color: theme.palette.text.secondary,
-                                mr: 1,
-                              }}
-                            >
-                              Assistant steps
-                            </Typography>
-                            <FontAwesomeIcon
-                              icon={faChevronDown}
-                              style={{
-                                fontSize: '16px',
-                                transform: (item.assistantStepsExpanded ?? false) ? 'rotate(180deg)' : 'rotate(0deg)',
-                                transition: 'transform 0.2s ease',
-                              }}
-                            />
-                          </Box>
-                          <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                          {/* Show Assistant Steps button for history items - Hide when viewing loaded history */}
+                          {!isViewingLoadedHistory && (
+                            <>
+                              <Box
+                                onClick={() => {
+                                  // Toggle assistant steps for this history item
+                                  setConversationHistory(prev =>
+                                    prev.map(prevItem =>
+                                      prevItem.id === item.id
+                                        ? {
+                                            ...prevItem,
+                                            assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
+                                          }
+                                        : prevItem
+                                    )
+                                  );
+                                }}
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  cursor: 'pointer',
+                                  my: 1,
+                                  '&:hover': {
+                                    opacity: 0.8,
+                                  },
+                                }}
+                              >
+                                <Typography
+                                  variant='body1'
+                                  sx={{
+                                    fontSize: '16px',
+                                    fontWeight: 500,
+                                    color: theme.palette.text.secondary,
+                                    mr: 1,
+                                  }}
+                                >
+                                  Assistant steps
+                                </Typography>
+                                <FontAwesomeIcon
+                                  icon={faChevronDown}
+                                  style={{
+                                    fontSize: '16px',
+                                    transform: (item.assistantStepsExpanded ?? false) ? 'rotate(180deg)' : 'rotate(0deg)',
+                                    transition: 'transform 0.2s ease',
+                                  }}
+                                />
+                              </Box>
+                              <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                            </>
+                          )}
                             {(item.assistantStepsExpanded ?? false) && (
                               <Box sx={{ mb: 2 }}>
                                 {/* Show stored thinking content for Hub/Insight, otherwise static Assistant */}
@@ -3224,40 +3258,44 @@ const Page = () => {
                               {/* For Hub and Insight: Thinking comes from API, no static Assistant needed */}
                               {toggleOption === 'Hub' || toggleOption === 'Insight' ? (
                                 <>
-                                  {/* Assistant steps with arrow - collapsible */}
-                                  <Box
-                                    onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
-                                    sx={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      cursor: 'pointer',
-                                      my: 1,
-                                      '&:hover': {
-                                        opacity: 0.8,
-                                      },
-                                    }}
-                                  >
-                                    <Typography
-                                      variant='body1'
-                                      sx={{
-                                        fontSize: '16px',
-                                        fontWeight: 500,
-                                        color: theme.palette.text.secondary,
-                                        mr: 1,
-                                      }}
-                                    >
-                                      Assistant steps
-                                    </Typography>
-                                    <FontAwesomeIcon
-                                      icon={faChevronDown}
-                                      style={{
-                                        fontSize: '16px',
-                                        transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                                        transition: 'transform 0.2s ease',
-                                      }}
-                                    />
-                                  </Box>
-                                  <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                                  {/* Assistant steps with arrow - collapsible - Hide when viewing loaded history */}
+                                  {!isViewingLoadedHistory && (
+                                    <>
+                                      <Box
+                                        onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                        sx={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          cursor: 'pointer',
+                                          my: 1,
+                                          '&:hover': {
+                                            opacity: 0.8,
+                                          },
+                                        }}
+                                      >
+                                        <Typography
+                                          variant='body1'
+                                          sx={{
+                                            fontSize: '16px',
+                                            fontWeight: 500,
+                                            color: theme.palette.text.secondary,
+                                            mr: 1,
+                                          }}
+                                        >
+                                          Assistant steps
+                                        </Typography>
+                                        <FontAwesomeIcon
+                                          icon={faChevronDown}
+                                          style={{
+                                            fontSize: '16px',
+                                            transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                                            transition: 'transform 0.2s ease',
+                                          }}
+                                        />
+                                      </Box>
+                                      <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                                    </>
+                                  )}
                                   <Response
                                     moduleType={toggleOption}
                                     submittedQuery={submittedQuery}
