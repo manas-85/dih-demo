@@ -192,6 +192,7 @@ const Page = () => {
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [conversationContext, setConversationContext] = useState<any[]>([]);
   const [hubInsightResponse, setHubInsightResponse] = useState<string>(''); // Track response for Hub/Insight modules
+  const [isViewingLoadedHistory, setIsViewingLoadedHistory] = useState<boolean>(false); // Track if viewing loaded chat history
   const [hubInsightThinking, setHubInsightThinking] = useState<string>(''); // Track thinking content for Hub/Insight modules
   const [hubInsightVisualData, setHubInsightVisualData] = useState<any>(null); // Track visual data for Insight modules
   const [isLoadingChatDetails, setIsLoadingChatDetails] = useState<boolean>(false); // Track loading state for chat details
@@ -992,6 +993,7 @@ const Page = () => {
       // Reset chat_id and conversation context for new conversation
       setCurrentChatId(null);
       setConversationContext([]);
+      setIsViewingLoadedHistory(false); // Reset flag when starting new chat
       console.log('🆕 New Chat: Reset chat_id and conversation context');
     };
     window.addEventListener('augmentAiNewChat', handleNewChat);
@@ -1046,6 +1048,7 @@ const Page = () => {
         setQuestionExpanded(false);
         setShowQuestionMore(false);
         setEditingQuestionId(null);
+        setIsViewingLoadedHistory(true); // Mark that we're viewing loaded history
         
         // Fetch chat details
         const chatDetails = await augmentAiApi.getChatDetails({
@@ -2102,6 +2105,7 @@ const Page = () => {
                           setAssistantStepsDelayComplete(false);
                           setLoadingProgress(0);
                           setQuestionExpanded(false);
+                          setIsViewingLoadedHistory(false); // Reset flag when asking new question
                           // Reset state first, then set new question
                           setTimeout(() => {
                             setSubmittedQuery(q);
@@ -2183,6 +2187,7 @@ const Page = () => {
                           setHideHistory(true);
                           setShouldStartStreaming(false);
                           setFullResponse('');
+                          setIsViewingLoadedHistory(false); // Reset flag when asking new question
                           // Reset state first, then set new question
                           setTimeout(() => {
                             setSubmittedQuery(q);
@@ -2896,52 +2901,56 @@ const Page = () => {
 
                           {/* Render response directly like first question */}
                           <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
-                          {/* Show Assistant Steps button for history items */}
-                          <Box
-                            onClick={() => {
-                              // Toggle assistant steps for this history item
-                              setConversationHistory(prev =>
-                                prev.map(prevItem =>
-                                  prevItem.id === item.id
-                                    ? {
-                                        ...prevItem,
-                                        assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
-                                      }
-                                    : prevItem
-                                )
-                              );
-                            }}
-                            sx={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              cursor: 'pointer',
-                              my: 1,
-                              '&:hover': {
-                                opacity: 0.8,
-                              },
-                            }}
-                          >
-                            <Typography
-                              variant='body1'
-                              sx={{
-                                fontSize: '16px',
-                                fontWeight: 500,
-                                color: theme.palette.text.secondary,
-                                mr: 1,
-                              }}
-                            >
-                              Assistant steps
-                            </Typography>
-                            <FontAwesomeIcon
-                              icon={faChevronDown}
-                              style={{
-                                fontSize: '16px',
-                                transform: (item.assistantStepsExpanded ?? false) ? 'rotate(180deg)' : 'rotate(0deg)',
-                                transition: 'transform 0.2s ease',
-                              }}
-                            />
-                          </Box>
-                          <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                          {/* Show Assistant Steps button for history items - Hide when viewing loaded history */}
+                          {!isViewingLoadedHistory && (
+                            <>
+                              <Box
+                                onClick={() => {
+                                  // Toggle assistant steps for this history item
+                                  setConversationHistory(prev =>
+                                    prev.map(prevItem =>
+                                      prevItem.id === item.id
+                                        ? {
+                                            ...prevItem,
+                                            assistantStepsExpanded: !(prevItem.assistantStepsExpanded ?? false),
+                                          }
+                                        : prevItem
+                                    )
+                                  );
+                                }}
+                                sx={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  cursor: 'pointer',
+                                  my: 1,
+                                  '&:hover': {
+                                    opacity: 0.8,
+                                  },
+                                }}
+                              >
+                                <Typography
+                                  variant='body1'
+                                  sx={{
+                                    fontSize: '16px',
+                                    fontWeight: 500,
+                                    color: theme.palette.text.secondary,
+                                    mr: 1,
+                                  }}
+                                >
+                                  Assistant steps
+                                </Typography>
+                                <FontAwesomeIcon
+                                  icon={faChevronDown}
+                                  style={{
+                                    fontSize: '16px',
+                                    transform: (item.assistantStepsExpanded ?? false) ? 'rotate(180deg)' : 'rotate(0deg)',
+                                    transition: 'transform 0.2s ease',
+                                  }}
+                                />
+                              </Box>
+                              <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                            </>
+                          )}
                             {(item.assistantStepsExpanded ?? false) && (
                               <Box sx={{ mb: 2 }}>
                                 {/* Show stored thinking content for Hub/Insight, otherwise static Assistant */}
@@ -3249,40 +3258,44 @@ const Page = () => {
                               {/* For Hub and Insight: Thinking comes from API, no static Assistant needed */}
                               {toggleOption === 'Hub' || toggleOption === 'Insight' ? (
                                 <>
-                                  {/* Assistant steps with arrow - collapsible */}
-                                  <Box
-                                    onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
-                                    sx={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      cursor: 'pointer',
-                                      my: 1,
-                                      '&:hover': {
-                                        opacity: 0.8,
-                                      },
-                                    }}
-                                  >
-                                    <Typography
-                                      variant='body1'
-                                      sx={{
-                                        fontSize: '16px',
-                                        fontWeight: 500,
-                                        color: theme.palette.text.secondary,
-                                        mr: 1,
-                                      }}
-                                    >
-                                      Assistant steps
-                                    </Typography>
-                                    <FontAwesomeIcon
-                                      icon={faChevronDown}
-                                      style={{
-                                        fontSize: '16px',
-                                        transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                                        transition: 'transform 0.2s ease',
-                                      }}
-                                    />
-                                  </Box>
-                                  <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                                  {/* Assistant steps with arrow - collapsible - Hide when viewing loaded history */}
+                                  {!isViewingLoadedHistory && (
+                                    <>
+                                      <Box
+                                        onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                        sx={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          cursor: 'pointer',
+                                          my: 1,
+                                          '&:hover': {
+                                            opacity: 0.8,
+                                          },
+                                        }}
+                                      >
+                                        <Typography
+                                          variant='body1'
+                                          sx={{
+                                            fontSize: '16px',
+                                            fontWeight: 500,
+                                            color: theme.palette.text.secondary,
+                                            mr: 1,
+                                          }}
+                                        >
+                                          Assistant steps
+                                        </Typography>
+                                        <FontAwesomeIcon
+                                          icon={faChevronDown}
+                                          style={{
+                                            fontSize: '16px',
+                                            transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                                            transition: 'transform 0.2s ease',
+                                          }}
+                                        />
+                                      </Box>
+                                      <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                                    </>
+                                  )}
                                   <Response
                                     moduleType={toggleOption}
                                     submittedQuery={submittedQuery}
