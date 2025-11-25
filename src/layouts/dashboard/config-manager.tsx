@@ -49,9 +49,7 @@ export const useSectionsManager = () => {
 
     // Case-insensitive check for uiMode
     const showBaseFeatures = uiMode?.toLowerCase() === 'all' || uiMode === 'standard' || !uiMode;
-    const showAIFeatures = uiMode?.toLowerCase() === 'all' || uiMode === 'AI';
-
-    
+    const showAIFeatures = uiMode?.toLowerCase() === 'all' || uiMode?.toLowerCase() === 'ai';
     if (showBaseFeatures) {
       items.push(
       {
@@ -134,15 +132,15 @@ export const useSectionsManager = () => {
             </SvgIcon>
           ),
         },
-        {
-          title: 'AI Agents',
-          path: paths.dashboard.aiAugment,
-          icon: (
-            <SvgIcon fontSize='small'>
-              <FontAwesomeIcon icon={faBrain} />
-            </SvgIcon>
-          ),
-        }
+        // {
+        //   title: 'AI Agents',
+        //   path: paths.dashboard.aiAugment,
+        //   icon: (
+        //     <SvgIcon fontSize='small'>
+        //       <FontAwesomeIcon icon={faBrain} />
+        //     </SvgIcon>
+        //   ),
+        // }
         
 
         // {

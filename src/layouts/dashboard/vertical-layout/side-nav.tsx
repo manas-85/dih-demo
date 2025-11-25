@@ -24,6 +24,7 @@ import { IconButton, InputAdornment, List, ListItem, OutlinedInput, Typography }
 import Link from 'next/link';
 import { Roles } from 'src/providers/auth/jwt/auth-context';
 import { useAuth } from 'src/lib/hooks/use-auth';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 
 const SIDE_NAV_WIDTH = 280;
 
@@ -260,6 +261,10 @@ export const SideNav: FC<SideNavProps> = props => {
   const pathname = usePathname();
   const theme = useTheme();
   const macSize = useMediaQuery(theme.breakpoints.down(1601));
+  const user = useAuthStore((state) => state.user);
+  const uiMode = user?.uiMode;
+  const isAIModeOnly = uiMode?.toLowerCase() === 'ai';
+  console.log('isAIModeOnly in side-nav', isAIModeOnly);
   const cssVars = useCssVars(color);
   const { changeMenu, toggleMenu } = useUI();
   const [navMenu, setNavMenu] = useState<Boolean>(true);
@@ -439,7 +444,7 @@ export const SideNav: FC<SideNavProps> = props => {
                 handleHoverToggle={handleHoverToggle}
               />
             ))}
-            {!changeMenu && (
+            {!changeMenu && !isAIModeOnly && (
               <>
                 {openDrawer || hovered ? (
                   <Box>
