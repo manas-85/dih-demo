@@ -1717,6 +1717,8 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
           return 'email';
         case 'Phone':
           return 'phone';
+        case 'Notes':
+          return 'notes';
         default:
           return 'alphanumeric';
       }

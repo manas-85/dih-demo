@@ -791,7 +791,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   // Handle input change for freeSolo to capture custom typed values
-  const handlePartInputChange = (event: React.SyntheticEvent, newInputValue: string) => {
+  const handlePartInputChange = (event: React.SyntheticEvent, newInputValue: string, reason: string) => {
+    // Skip programmatic resets triggered when value/inputValue props change (e.g., during initial load)
+    if (reason === 'reset') {
+      return;
+    }
+
     // If input is cleared manually, trigger the change handler with null to clear dependent fields
     if (newInputValue === '') {
       handlePartChange(event, null);
@@ -886,7 +891,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   // Handle input change for freeSolo to capture custom typed values for Part Name
-  const handlePartNameInputChange = (event: React.SyntheticEvent, newInputValue: string) => {
+  const handlePartNameInputChange = (event: React.SyntheticEvent, newInputValue: string, reason: string) => {
+    // Ignore programmatic resets to prevent wiping pre-filled descriptions while loading
+    if (reason === 'reset') {
+      return;
+    }
+
     // If input is cleared manually, trigger the change handler with null to clear dependent fields
     if (newInputValue === '') {
       handlePartNameChange(event, null);
@@ -1810,7 +1820,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                     (partSelected || field.value ? ((partSelected || field.value) as string) : null)
                   }
                   onChange={handlePartChange}
-                  onInputChange={handlePartInputChange}
+                  onInputChange={(event, newInputValue, reason) => handlePartInputChange(event, newInputValue, reason)}
                   loading={partDefinitionsLoading}
                   sx={{ flexGrow: 1 }}
                   renderInput={params => (
@@ -1956,7 +1966,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                     // Always update the input value for display
                     setPartNameInputValue(newInputValue);
                     // Call the original handler for business logic
-                    handlePartNameInputChange(event, newInputValue);
+                    handlePartNameInputChange(event, newInputValue, reason);
                   }}
                   sx={{ flexGrow: 1 }}
                   renderInput={params => <TextField {...params} placeholder='Part Name' />}

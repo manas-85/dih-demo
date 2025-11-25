@@ -14,6 +14,7 @@ export interface State {
     top?: string | null;
   };
   enableNotification: boolean;
+  showAssetDetailsToggle: boolean;
 }
 
 // const theme = useTheme();
@@ -40,6 +41,7 @@ export const initialState: State = {
     open: false,
   },
   enableNotification: getLocalStorageItem('enableNotification', 'true') === 'true',
+  showAssetDetailsToggle: false,
 };
 
 export interface UiContextType extends State {

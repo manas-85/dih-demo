@@ -1048,7 +1048,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                             ? fieldErrors.partName
                             : touchedFields.partName && !partName?.trim()
                               ? 'Part name is required'
-                              : `${partName.length}/${partNameMaxLength}`
+                              : ''
                         }
                         sx={{
                           flexGrow: 1,
