@@ -134,15 +134,15 @@ export const useSectionsManager = () => {
             </SvgIcon>
           ),
         },
-        {
-          title: 'AI Agents',
-          path: paths.dashboard.aiAugment,
-          icon: (
-            <SvgIcon fontSize='small'>
-              <FontAwesomeIcon icon={faBrain} />
-            </SvgIcon>
-          ),
-        }
+        // {
+        //   title: 'AI Agents',
+        //   path: paths.dashboard.aiAugment,
+        //   icon: (
+        //     <SvgIcon fontSize='small'>
+        //       <FontAwesomeIcon icon={faBrain} />
+        //     </SvgIcon>
+        //   ),
+        // }
         
 
         // {
