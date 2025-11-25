@@ -2924,7 +2924,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         icon={faTriangleExclamation}
         iconBackgroundColor='warning.main'
         title={'Discard'}
-        content={'Are you sure you want to discard this asset creation. All entered information will be lost.'}
+        content={'Are you sure you want to discard this asset draft? All entered information will be lost.'}
         button1Text={'No'}
         button2Text={'Yes'}
         Button1={() => {
