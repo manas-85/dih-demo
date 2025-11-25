@@ -29,6 +29,8 @@ import {
   faBallotCheck,
   faTowerObservation,
   faUser,
+  faChevronDown,
+  faChevronUp,
 } from '@fortawesome/pro-light-svg-icons';
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
 import { useSettings } from 'src/lib/hooks/use-settings';
@@ -49,7 +51,7 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
   const { onMobileNavOpen, open, ...other } = props;
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const { navComponent } = useUI<UiContextType>();
-  const { enableNotification } = useUI();
+  const { enableNotification, showAssetDetailsToggle } = useUI();
   const paths = usePathname();
   const pathNames = paths.split('/').filter(path => path);
   const isDashboard = paths === pathSchema.dashboard.index;
@@ -157,6 +159,46 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
 
   const systemSidebarWidth = systemSidebarExpanded ? SIDE_NAV_WIDTH : SIDE_NAV_WIDTH_COLLAPSED;
 
+  // Collapse/Expand All functionality for asset details summary page
+  const [arePanelsCollapsed, setArePanelsCollapsed] = React.useState<boolean>(false);
+
+  // Listen for panel state changes from summary page
+  useEffect(() => {
+    if (!showAssetDetailsToggle) return;
+
+    const handlePanelStateChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{ hasAnyExpanded: boolean }>;
+      // If any panel is expanded, button should show "Collapse All"
+      // If all panels are collapsed, button should show "Expand All"
+      setArePanelsCollapsed(!customEvent.detail.hasAnyExpanded);
+    };
+
+    window.addEventListener('assetPanelsStateChange', handlePanelStateChange);
+
+    // Initialize state on mount - default to false (showing "Collapse All") since panels start expanded
+    if (showAssetDetailsToggle) {
+      setArePanelsCollapsed(false);
+    }
+
+    return () => {
+      window.removeEventListener('assetPanelsStateChange', handlePanelStateChange);
+    };
+  }, [showAssetDetailsToggle]);
+
+  const handleToggleCollapseAll = () => {
+    const newCollapsedState = !arePanelsCollapsed;
+    setArePanelsCollapsed(newCollapsedState);
+
+    // Dispatch custom event to communicate with summary page
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('toggleAssetPanels', {
+          detail: { collapsed: newCollapsedState },
+        })
+      );
+    }
+  };
+
   return (
     <Box
       component='header'
@@ -208,6 +250,20 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
         <Stack alignItems='center' direction='row' spacing={{ xs: 1.5, lg: 2 }} flex={1} justifyContent='flex-end'>
           {!isAipage && (
             <>
+              {showAssetDetailsToggle && (
+                <Button
+                  variant='outlined'
+                  size='small'
+                  onClick={handleToggleCollapseAll}
+                  endIcon={
+                    <SvgIcon sx={{ fontSize: '16px !important' }}>
+                      <FontAwesomeIcon icon={arePanelsCollapsed ? faChevronDown : faChevronUp} />
+                    </SvgIcon>
+                  }
+                >
+                  {arePanelsCollapsed ? 'Expand All' : 'Collapse All'}
+                </Button>
+              )}
               {/* <Stack>
                 <Button
                   variant="outlined"
