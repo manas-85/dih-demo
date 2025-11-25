@@ -61,10 +61,11 @@ interface VerticalLayoutProps {
   children?: ReactNode;
   navColor?: NavColor;
   sections?: Section[];
+  userSystemAdmin?: boolean;
 }
 
 export const VerticalLayout: FC<VerticalLayoutProps> = props => {
-  const { children, sections, navColor } = props;
+  const { children, sections, navColor, userSystemAdmin } = props;
   const lgUp = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
   const mobileNav = useMobileNav();
   const [open, setOpen] = React.useState(true);
@@ -238,6 +239,7 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
           onMouseLeave={onMouseLeave}
           color={navColor}
           sections={sections}
+          userSystemAdmin={userSystemAdmin}
         />
       )}
       {lgUp && isAugmentAi && (
@@ -258,7 +260,7 @@ export const VerticalLayout: FC<VerticalLayoutProps> = props => {
           }}
         />
       )}
-      {!lgUp && <MobileNav color={navColor} onClose={mobileNav.handleClose} open={mobileNav.open} sections={sections} />}
+      {!lgUp && <MobileNav color={navColor} onClose={mobileNav.handleClose} open={mobileNav.open} sections={sections} userSystemAdmin={userSystemAdmin} />}
       <VerticalLayoutRoot open={openDrawer} isAipage={isAipage} isAugmentAi={isAugmentAi} augmentAiSidebarExpanded={augmentAiSidebarExpanded}>
         <VerticalLayoutContainer>{children}</VerticalLayoutContainer>
       </VerticalLayoutRoot>

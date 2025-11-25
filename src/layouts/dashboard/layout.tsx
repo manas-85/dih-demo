@@ -51,7 +51,7 @@ export const Layout: FC<LayoutProps> = withAuthGuard((props) => {
 
     return (
         <VerticalLayout
-            // userSystemAdmin={userSystemAdmin}
+            userSystemAdmin={userSystemAdmin}
             sections={(changeMenu) ? sectionsAdmin : isManager ? sectionsManager : sections}
             navColor={settings.navColor}
             {...props}

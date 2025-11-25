@@ -21,6 +21,9 @@ import {
   LinearProgress,
   Skeleton,
   Switch,
+  Backdrop,
+  Dialog,
+  DialogContent,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage } from '@fortawesome/pro-light-svg-icons';
@@ -150,6 +153,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Dialog states
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   // Manufacturer drawer states
   const [manufacturerDrawer, setManufacturerDrawer] = useState(false);
@@ -1376,6 +1380,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   const handleCreate = async () => {
+    setIsSaving(true);
     try {
       const request = buildCreateAssetRequest();
 
@@ -1400,6 +1405,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Show error snackbar
       showSnackbar('error', errorMessage);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -1439,6 +1446,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       return;
     }
 
+    setIsSaving(true);
     try {
       const request = buildUpdateAssetRequest();
 
@@ -1459,9 +1467,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Reset the form and close drawer after a short delay to show the success message
       setTimeout(() => {
-        resetTheForm();
         handleCloseDrawer();
-      }, 1000);
+        resetTheForm();
+      }, 250);
     } catch (error: any) {
       console.error('❌ Error updating asset:', error);
 
@@ -1470,6 +1478,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Show error snackbar
       showSnackbar('error', errorMessage);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -1660,7 +1670,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       }
 
       // Map upload responses to MediaFile format
-      const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+      // Include a temporary blob URL for preview
+      const mediaFiles: MediaFile[] = uploadResponses.map((response, index) => ({
         fileName: response.fileName,
         fileUrl: response.objectPath,
         mediaType: response.contentType,
@@ -1672,6 +1683,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         fileSizeBytes: response.fileSizeBytes,
         contentType: response.contentType,
         uploadedAt: new Date(response.uploadedAt),
+        // Store a temporary blob URL for immediate preview
+        tempBlobUrl: URL.createObjectURL(acceptedFiles[index]),
       }));
 
       // Update the field's mediaFiles array
@@ -2553,7 +2566,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                 const file = new File([], mf.fileName, { type: mf.contentType || mf.mediaType });
                 Object.defineProperty(file, 'path', { value: mf.fileName });
                 // Add existingUrl so FileDropzone can display existing files from API
-                Object.defineProperty(file, 'existingUrl', { value: mf.fileUrl || mf.objectPath || '' });
+                // Prioritize tempBlobUrl (for newly uploaded files) over fileUrl/objectPath (for existing files from API)
+                const existingUrl = (mf as any).tempBlobUrl || mf.fileUrl || mf.objectPath || '';
+                Object.defineProperty(file, 'existingUrl', { value: existingUrl });
                 // Preserve file size if available
                 if (mf.fileSizeBytes || mf.fileSize) {
                   Object.defineProperty(file, 'size', { value: mf.fileSizeBytes || mf.fileSize || 0 });
@@ -2911,6 +2926,26 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           resetTheForm();
         }}
       />
+
+      {/* Saving Dialog */}
+      <Dialog
+        open={isSaving}
+        PaperProps={{
+          sx: {
+            borderRadius: '12px',
+            minWidth: '300px',
+          },
+        }}
+      >
+        <DialogContent>
+          <Stack direction='row' spacing={2} alignItems='center' sx={{ py: 2, px: 1 }}>
+            <CircularProgress size={40} />
+            <Typography variant='h6' sx={{ fontWeight: 500 }}>
+              Saving...
+            </Typography>
+          </Stack>
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 };
