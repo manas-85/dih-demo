@@ -1093,25 +1093,27 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack direction='row' gap={1} alignItems='center'>
-                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
-                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.assets.assetManagement.index} variant='h2'>
-                    Assets
-                  </Link>
-                  <Link
-                    color='text.primary'
-                    variant='h2'
-                    sx={{
-                      textDecoration: 'none !important',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
-                      <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{assetName}</Typography>
-                    </Stack>
-                  </Link>
-                </Breadcrumbs>
-                <FavIcon />
+              <Stack direction='row' gap={1} alignItems='center' sx={{ width: '100%' }}>
+                <Stack direction='row' gap={1} alignItems='center' sx={{ flex: 1 }}>
+                  <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                    <Link color='text.primary' component={RouterLink} href={paths.dashboard.assets.assetManagement.index} variant='h2'>
+                      Assets
+                    </Link>
+                    <Link
+                      color='text.primary'
+                      variant='h2'
+                      sx={{
+                        textDecoration: 'none !important',
+                        fontWeight: 'bold',
+                      }}
+                    >
+                      <Stack direction='row' justifyItems='center' alignItems='center' gap={2}>
+                        <Typography sx={{ fontWeight: 700, fontSize: '20px' }}>{assetName}</Typography>
+                      </Stack>
+                    </Link>
+                  </Breadcrumbs>
+                  <FavIcon />
+                </Stack>
               </Stack>
             </>
           }
@@ -1119,7 +1121,7 @@ const Page = () => {
         />
       );
     }
-  }, [isMounted, setComponent, assetSummary, assetName]);
+  }, [isMounted, setComponent, assetSummary, assetName, isLoadingSummary]);
 
   // Enable/disable the toggle button in the top navigation
   useEffect(() => {
@@ -1296,10 +1298,64 @@ const Page = () => {
                                   </SvgIcon>
                                 </IconButton>
                                 <Typography variant='h6'>{section.displayName || section.sectionName}</Typography>
-                              </Stack>
-                              {section.showPill && (
-                                <Stack>
+                                {section.showPill && (
                                   <Chip label='Section' size='small' color='warning' variant='outlined' sx={{ fontSize: '0.875rem', height: '20px' }} />
+                                )}
+                              </Stack>
+                              {sectionIndex === 0 && (
+                                <Stack direction='row' gap={0} alignItems='center'>
+                                  {dynamicStatusMenuItems.length > 0 ? (
+                                    <CustomMenuButton
+                                      buttonText={
+                                        <>
+                                          <Chip
+                                            label={
+                                              <Typography
+                                                variant='caption'
+                                                sx={{
+                                                  color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
+                                                  fontSize: '16px',
+                                                }}
+                                              >
+                                                {assetSummary?.currentStatusName}
+                                              </Typography>
+                                            }
+                                            size='small'
+                                            sx={{
+                                              backgroundColor:
+                                                theme.palette.mode === 'dark'
+                                                  ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
+                                                  : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
+                                            }}
+                                          />
+                                        </>
+                                      }
+                                      buttonVariant='text'
+                                      endIcon={faChevronDown}
+                                      menuItems={dynamicStatusMenuItems}
+                                    />
+                                  ) : (
+                                    <Chip
+                                      label={
+                                        <Typography
+                                          variant='caption'
+                                          sx={{
+                                            color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
+                                            fontSize: '16px',
+                                          }}
+                                        >
+                                          {assetSummary?.currentStatusName}
+                                        </Typography>
+                                      }
+                                      size='small'
+                                      sx={{
+                                        backgroundColor:
+                                          theme.palette.mode === 'dark'
+                                            ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
+                                            : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
+                                      }}
+                                    />
+                                  )}
                                 </Stack>
                               )}
                             </Stack>
@@ -1792,111 +1848,8 @@ const Page = () => {
           sm={timelineOpen ? 0 : !laptopSize ? 3 : isFeatureEnabled && laptopSmallSize ? 4 : 3.5}
         >
           <Stack gap={2} sx={{ width: '100%' }}>
-            {/* // --------------------------------------------- Asset Status Card ------------------------------------------------ */}
-            <Card sx={{ width: '100%', padding: '0px !important' }}>
-              <Accordion
-                expanded={true}
-                sx={{
-                  borderRadius: '10px !important',
-                }}
-              >
-                <AccordionSummary
-                  aria-controls='header-content'
-                  id='header-header'
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    height: isFeatureEnabled && laptopSize ? '104px' : '70px',
-                    pr: 2,
-                    cursor: 'default !important',
-                  }}
-                >
-                  <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2} sx={{ width: '100%' }}>
-                    {isLoadingSummary ? (
-                      <>
-                        <Skeleton variant='rounded' width={100} height={24} />
-                        <Skeleton variant='rounded' width={90} height={36} />
-                      </>
-                    ) : (
-                      <>
-                        <Stack direction='row' gap={0} alignItems='center'>
-                          {dynamicStatusMenuItems.length > 0 ? (
-                            <CustomMenuButton
-                              buttonText={
-                                <>
-                                  <Chip
-                                    label={
-                                      <Typography
-                                        variant='caption'
-                                        sx={{
-                                          color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
-                                        }}
-                                      >
-                                        {assetSummary?.currentStatusName}
-                                      </Typography>
-                                    }
-                                    size='small'
-                                    sx={{
-                                      backgroundColor:
-                                        theme.palette.mode === 'dark'
-                                          ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
-                                          : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
-                                    }}
-                                  />
-                                </>
-                              }
-                              buttonVariant='text'
-                              endIcon={faChevronDown}
-                              menuItems={dynamicStatusMenuItems}
-                            />
-                          ) : (
-                            <Chip
-                              label={
-                                <Typography
-                                  variant='caption'
-                                  sx={{
-                                    color: theme.palette.mode === 'dark' ? 'inherit' : assetSummary?.statusColor,
-                                  }}
-                                >
-                                  {assetSummary?.currentStatusName}
-                                </Typography>
-                              }
-                              size='small'
-                              sx={{
-                                backgroundColor:
-                                  theme.palette.mode === 'dark'
-                                    ? convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.2)
-                                    : convertHexToRGBA(assetSummary?.statusColor || '#1269BA', 0.1),
-                              }}
-                            />
-                          )}
-                        </Stack>
-                        <CustomMenuButton
-                          buttonText='Actions'
-                          endIcon={faChevronDown}
-                          buttonColor='primary'
-                          buttonVariant='outlined'
-                          menuItems={[
-                            {
-                              title: 'Expand all',
-                              onClick: handleExpandAll,
-                            },
-                            {
-                              title: 'Collapse all',
-                              onClick: handleCollapseAll,
-                            },
-                          ]}
-                        />
-                      </>
-                    )}
-                  </Stack>
-                </AccordionSummary>
-              </Accordion>
-            </Card>
-
             {/* // --------------------------------------------- Timeline Card ------------------------------------------------ */}
-            <Card sx={{ width: '100%', padding: '0px !important', height: isFeatureEnabled && laptopSize ? 'calc(100vh - 252px)' : 'calc(100vh - 218px)' }}>
+            <Card sx={{ width: '100%', padding: '0px !important', height: isFeatureEnabled && laptopSize ? 'calc(100vh - 172px)' : 'calc(100vh - 138px)' }}>
             <Box
               mt={1}
               mx={1}
@@ -1939,7 +1892,7 @@ const Page = () => {
             <CardContent sx={{ width: '100%', padding: '16px !important' }}>
               {currentTab === 0 && (
                 <>
-                  <Stack spacing={1} sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100vh - 320px)' : 'calc(100vh - 286px)', width: '100%' }} justifyContent='flex-start'>
+                  <Stack spacing={1} sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100vh - 240px)' : 'calc(100vh - 206px)', width: '100%' }} justifyContent='flex-start'>
                     {isLoadingSummary ? (
                       <>
                         {[1, 2, 3, 4].map(index => (
