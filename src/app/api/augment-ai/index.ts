@@ -457,6 +457,59 @@ class AugmentAiApi {
       }
     });
   }
+
+  /**
+   * Pin/Unpin chat
+   * POST /pin-chat
+   * @param {Object} request - The request payload containing chat_id, pinned, and model
+   * @returns {Promise<any>}
+   */
+  async pinChat(request: {
+    chat_id: string;
+    pinned: boolean;
+    model: string;
+  }): Promise<any> {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (!request.chat_id || !request.model) {
+          reject(new Error('chat_id and model are required'));
+          return;
+        }
+
+        const baseUrl = this.getBaseUrl();
+        const response = await fetch(`${baseUrl}/pin-chat`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            chat_id: request.chat_id,
+            pinned: request.pinned,
+            model: request.model,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorData;
+          try {
+            errorData = await response.json();
+          } catch (e) {
+            errorData = { detail: await response.text() };
+          }
+
+          reject(new Error(errorData.detail || `Failed to pin chat (${response.status})`));
+          return;
+        }
+
+        const data = await response.json();
+        resolve(data);
+      } catch (error) {
+        console.error('Error pinning chat:', error);
+        reject(error instanceof Error ? error : new Error('Failed to pin chat'));
+      }
+    });
+  }
 }
 
 export const augmentAiApi = new AugmentAiApi();
