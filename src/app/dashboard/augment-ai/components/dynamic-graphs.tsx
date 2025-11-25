@@ -6,40 +6,40 @@ import 'leaflet/dist/leaflet.css';
 import { Card, CardContent, Typography, Divider, Stack, Box, useTheme } from '@mui/material';
 import './styles/copied-graph2.css';
 
-// Light mode color palette (original colors)
+// Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
-  '#1982c4', // Deep Pink
-  '#4cb140', // Deep Purple
-  '#f77f00', // Dark Purple
-  '#f4c145', // Blue
-  '#ef476f', // Bright Purple
-  '#9b5de5', // Light Gray
-  '#6366f1', // Bright Pink
-  '#06aed4', // Maroon
-  '#EEF2F6', // Light Blue
-  '#2d2850', // Dark Purple (repeat for larger datasets)
-  '#4664f0', // Blue (repeat)
-  '#730ab4', // Bright Purple (repeat)
-  '#3c0aa0', // Deep Purple (repeat)
-  '#9b5de5', // Light Gray (repeat)
+  '#b62b6e', // bc-creative-commons
+  '#9628c6', // bc-creative-commons-2
+  '#4374b7', // bc-creative-commons-3
+  '#abb8af', // bc-creative-commons-4
+  '#98c807', // bc-creative-commons-5
+  '#b1a24a', // bc-creative-commons-6
+  '#edd812', // bc-creative-commons-7
+  '#ef9421', // bc-creative-commons-8
+  '#d13814', // bc-creative-commons-9
+  '#b62b6e', // Repeat for larger datasets
+  '#9628c6',
+  '#4374b7',
+  '#abb8af',
+  '#98c807',
 ];
 
-// Dark mode color palette (highly vibrant, aesthetic neon-like colors that pop on dark backgrounds)
+// Dark mode color palette (brand colors)
 const COLOR_PALETTE_DARK = [
-  '#1982c4', // Vivid Red
-  '#4cb140', // Vibrant Green
-  '#f77f00', // Electric Purple
-  '#f4c145', // Bright Blue
-  '#ef476f', // Magenta Pink
-  '#9b5de5', // Golden Orange
-  '#6366f1', // Deep Purple
-  '#06aed4', // Bright Cyan
-  '#0D9488', // Teal
-  '#EA580C', // Orange
-  '#65A30D', // Lime
-  '#4F46E5', // Indigo
-  '#9333EA', // Electric Purple (repeat)
-  '#2563EB', // Bright Blue (repeat)
+  '#b62b6e', // bc-creative-commons
+  '#9628c6', // bc-creative-commons-2
+  '#4374b7', // bc-creative-commons-3
+  '#abb8af', // bc-creative-commons-4
+  '#98c807', // bc-creative-commons-5
+  '#b1a24a', // bc-creative-commons-6
+  '#edd812', // bc-creative-commons-7
+  '#ef9421', // bc-creative-commons-8
+  '#d13814', // bc-creative-commons-9
+  '#b62b6e', // Repeat for larger datasets
+  '#9628c6',
+  '#4374b7',
+  '#abb8af',
+  '#98c807',
 ];
 
 // Bar chart specific colors - Light mode
@@ -717,9 +717,6 @@ const getEChartOption = (chart: any, theme: any): any => {
       };
 
     case 'pie':
-    case 'donut':
-      const totalValue = chart.data.values.reduce((a: number, b: number) => a + b, 0);
-      const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
       const pieColors = getColorPalette(isDark);
       return {
         backgroundColor,
@@ -744,44 +741,147 @@ const getEChartOption = (chart: any, theme: any): any => {
             color: textColor,
             fontSize: 14,
           },
+          itemGap: 12,
         },
-        title:
-          chart.type === 'donut'
-            ? {
-                text: 'Total',
-                subtext: totalValue.toLocaleString(),
-                left: 'center',
-                top: 'center',
-                textStyle: {
-                  fontSize: 16,
-                  color: primaryColor,
-                  fontWeight: 'normal',
-                },
-                subtextStyle: {
-                  fontSize: 32,
-                  color: primaryColor,
-                  fontWeight: 'bold',
-                },
-              }
-            : undefined,
         series: [
           {
             name: chart.title,
             type: 'pie',
-            radius: chart.type === 'donut' ? ['45%', '70%'] : '60%',
+            legendHoverLink: true,
+            radius: '60%',
             center: ['50%', '55%'],
             data: chart.data.labels.map((label: string, i: number) => ({
               value: chart.data.values[i],
               name: label,
             })),
             label: {
-              show: true,
+              show: false,
               color: textColor,
               fontSize: 14,
               formatter: function (params: any) {
                 const name = params.name.length > 10 ? params.name.substring(0, 10) + '...' : params.name;
                 return `${name}\n${params.percent.toFixed(1)}%`;
               },
+
+            },
+            labelLine: {
+              show: true,
+            },
+            emphasis: {
+              label: {
+                show: true,
+                fontSize: 14,
+                formatter: function (params: any) {
+                  return `${params.name} ${params.percent.toFixed(1)}%`;
+                },
+              },
+              labelLine: {
+                show: true,
+                length: 20,
+                length2: 15,
+              },
+            },
+          },
+        ],
+      };
+
+    case 'donut':
+      const totalValue = chart.data.values.reduce((a: number, b: number) => a + b, 0);
+      const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
+      const donutColors = getColorPalette(isDark);
+      // Border color for segments - white color
+      const segmentBorderColor = isDark ? theme.palette.common.white : theme.palette.common.white;
+      return {
+        backgroundColor,
+        color: donutColors.slice(0, 8), // Use first 8 colors from palette
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: isDark ? theme.palette.background.paper : '#fff',
+          borderColor: gridColor,
+          textStyle: {
+            color: textColor,
+          },
+          formatter: function (params: any) {
+            const percent = params.percent.toFixed(1);
+            return `${params.name}<br/>Value: ${params.value} (${percent}%)`;
+          },
+        },
+        legend: {
+          top: 0,
+          left: 'center',
+          type: 'scroll',
+          textStyle: {
+            color: textColor,
+            fontSize: 14,
+          },
+          itemGap: 12,
+          itemStyle: {
+            borderColor: 'transparent',
+          },
+        },
+        title: {
+          text: 'Total',
+          subtext: totalValue.toLocaleString(),
+          left: 'center',
+          top: 'center',
+          textStyle: {
+            fontSize: 16,
+            color: primaryColor,
+            fontWeight: 'normal',
+          },
+          subtextStyle: {
+            fontSize: 32,
+            color: primaryColor,
+            fontWeight: 'bold',
+          },
+        },
+        series: [
+          {
+            name: chart.title,
+            type: 'pie',
+            legendHoverLink: true,
+            // Make donut chart thinner - increased inner radius and outer radius to create thinner ring
+            radius: ['55%', '70%'],
+            center: ['50%', '55%'],
+            data: chart.data.labels.map((label: string, i: number) => ({
+              value: chart.data.values[i],
+              name: label,
+              itemStyle: {
+                // Add border around each segment for clear separation
+                borderWidth: 2,
+                borderColor: segmentBorderColor,
+              },
+            })),
+            label: {
+              show: false,
+              color: textColor,
+              fontSize: 14,
+              formatter: function (params: any) {
+                const name = params.name.length > 10 ? params.name.substring(0, 10) + '...' : params.name;
+                return `${name}\n${params.percent.toFixed(1)}%`;
+              },
+            },
+            labelLine: {
+              show: true,
+            },
+            emphasis: {
+              label: {
+                show: true,
+                // position: 'outside',
+                fontSize: 14,
+                formatter: function (params: any) {
+                  return `${params.name} ${params.percent.toFixed(1)}%`;
+                },
+              },
+              labelLine: {
+                show: true,
+                length: 20,
+                length2: 15,
+              },
+              // itemStyle: {
+              //   shadowBlur: 10,
+              //   shadowOffsetX: 0,
+              // },
             },
           },
         ],

@@ -83,6 +83,7 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import { ticketsApi } from 'src/app/api/tickets';
 import { TicketMediaFile, GetTicketMediaGridResponse } from '@/types/tickets';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import { bindImageApiUrl as imageApiBinderUrl } from '@/lib/utils/image-api-binder';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -212,7 +213,7 @@ const Page = () => {
 
       // For Documents, use icon instead of preview/download URL for gallery display
       // For Images and Videos, use the actual preview/download URL
-      const galleryImgPath = item.fileTypeDisplay === 'Document' ? iconPath : getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+      const galleryImgPath = item.fileTypeDisplay === 'Document' ? iconPath : imageApiBinderUrl(item.downloadUrl || item.previewUrl);
 
       return {
         id: index + 1, // Generate sequential ID for grid
@@ -231,8 +232,8 @@ const Page = () => {
         size: item.fileSizeBytes,
         formattedSize: item.formattedSize,
         contentType: item.contentType,
-        downloadUrl: getProxyImageUrlFromParts(item.downloadUrl), // Wrap with proxy for auth
-        previewUrl: getProxyImageUrlFromParts(item.previewUrl), // Wrap with proxy for auth (fallback)
+        downloadUrl: imageApiBinderUrl(item.downloadUrl), // Wrap with proxy for auth
+        previewUrl: imageApiBinderUrl(item.previewUrl), // Wrap with proxy for auth (fallback)
         objectName: item.objectName,
       };
     });
@@ -351,7 +352,7 @@ const Page = () => {
   const handleDownloadSingleFile = useCallback(
     async (fileId: string): Promise<void> => {
       // Find the file in transformed data
-      const item = transformedMediaData.find(item => String(item.apiId) === String(fileId));
+      const item = transformedMediaData.find(item => String(item.apiId) == String(fileId));
 
       if (!item) {
         showSnackbar('error', 'File not found');
@@ -685,7 +686,7 @@ const Page = () => {
                 <NextLink href={paths.dashboard.tickets.media.ticketDocuments}>
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                      <img style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }} src={params.row.img} />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -693,9 +694,11 @@ const Page = () => {
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.formattedSize || params.row.size + ' MB'} • {params.row.items} items
-                      </Typography>
+                      {density !== 'compact' && (
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || params.row.size + ' MB'} • {params.row.items} items
+                        </Typography>
+                      )}
                     </div>
                   </Stack>
                 </NextLink>
@@ -710,7 +713,7 @@ const Page = () => {
                 >
                   <Stack alignItems='center' direction='row' spacing={2}>
                     <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: '40px' }} src={params.row.img} />
+                      <img style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }} src={params.row.img} />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -718,9 +721,11 @@ const Page = () => {
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.formattedSize || '--'}
-                      </Typography>
+                      {density !== 'compact' && (
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
+                        </Typography>
+                      )}
                     </div>
                   </Stack>
                 </a>
@@ -765,9 +770,11 @@ const Page = () => {
                           {params.value}
                         </Typography>
                       </Tooltip>
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.formattedSize || '--'}
-                      </Typography>
+                      {density !== 'compact' && (
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
+                        </Typography>
+                      )}
                     </div>
                   </Stack>
                 </a>

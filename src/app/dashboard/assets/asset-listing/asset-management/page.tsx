@@ -127,7 +127,9 @@ import { bytesToSize } from 'src/lib/utils/bytes-to-size';
 import { FileIcon } from 'src/components/file-icon';
 import { TaskRow } from './asset-bulk-creation/customBulkCreation';
 import { assetsMainApi } from 'src/app/api/assets';
+import { assetTypesApi } from 'src/app/api/assets/asset-types';
 import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
+import { AssetType } from '@/types/asset-types';
 import { GridLogicOperator } from '@mui/x-data-grid-pro';
 
 // ==========================================
@@ -390,15 +392,19 @@ const Page = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // Asset Types state for quick filter dropdown
+  const [assetTypes, setAssetTypes] = useState<AssetType[]>([]);
+  const [isLoadingAssetTypes, setIsLoadingAssetTypes] = useState<boolean>(true);
+  const [selectedAssetTypeId, setSelectedAssetTypeId] = useState<string>('');
 
-   const dynamicEl = assetsData
-      .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
-      .map((item: any) => ({
-        src: `${env.api().baseUrl}${item.thumbnailUrl}`,
-        thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
-        subHtml: `<div><h4>${item.partName || 'Asset'}</h4><p>${item.partNumber || ''}</p></div>`,
-        id: item.id,
-      }));
+  const dynamicEl = assetsData
+    .filter((item: any) => item.thumbnailUrl && (!selectedAssetIdForGallery || item.id === selectedAssetIdForGallery))
+    .map((item: any) => ({
+      src: `${env.api().baseUrl}${item.thumbnailUrl}`,
+      thumb: `${env.api().baseUrl}${item.thumbnailUrl}`,
+      subHtml: `<div><h4>${item.partName || 'Asset'}</h4><p>${item.partNumber || ''}</p></div>`,
+      id: item.id,
+    }));
 
   // Setup custom download handler for LightGallery
   useEffect(() => {
@@ -456,11 +462,7 @@ const Page = () => {
     }
   }, [assetsData, selectedAssetIdForGallery]);
 
-  const getDrawerOpenWidth = (
-    macSize: boolean,
-    laptopSize: boolean,
-    laptopSmallSize: boolean
-  ): number => {
+  const getDrawerOpenWidth = (macSize: boolean, laptopSize: boolean, laptopSmallSize: boolean): number => {
     if (macSize && !laptopSize) {
       return 190;
     } else if (laptopSize && !laptopSmallSize) {
@@ -526,8 +528,8 @@ const Page = () => {
     //   isExpanded: true,
     //   fieldType: 'text',
     // },
-    Category: {
-      name: 'Category',
+    Type: {
+      name: 'Type',
       items: category,
       onChange: setCategory,
       isExpanded: true,
@@ -596,9 +598,69 @@ const Page = () => {
         // Note: users and logistics providers might come from different endpoints
         // For now, initialize with empty arrays - they can be populated from other APIs if needed
       }
+
+      // Helper function to populate filter category items from column filterOptions
+      const populateFilterItemsFromColumn = (
+        fieldNames: string[],
+        setter: React.Dispatch<React.SetStateAction<filterHeaderType[]>>,
+        initialSetter?: React.Dispatch<React.SetStateAction<filterHeaderType[]>>
+      ) => {
+        for (const fieldName of fieldNames) {
+          const column = response.columns?.find(
+            col => col.field?.toLowerCase() === fieldName.toLowerCase() || col.filterField?.toLowerCase() === fieldName.toLowerCase()
+          );
+          if (column?.filterOptions && column.filterOptions.length > 0) {
+            const items: filterHeaderType[] = column.filterOptions.map((opt, index) => ({
+              id: index,
+              label: opt.label,
+              checked: false,
+            }));
+            setter(items);
+            if (initialSetter) {
+              initialSetter(items);
+            }
+            break; // Found it, no need to check other field names
+          }
+        }
+      };
+
+      // Populate filter category items from API response
+      if (response.columns) {
+        // Location filter - mapped from LocationCode column
+        populateFilterItemsFromColumn(['LocationCode', 'locationCode'], setLocation, setInitialLocation);
+
+        // Status filter - mapped from CurrentStatusName column
+        populateFilterItemsFromColumn(['CurrentStatusName', 'currentStatusName'], setStatus, setInitialStatus);
+
+        // Category filter - mapped from AssetTypeName column
+        populateFilterItemsFromColumn(['AssetTypeName', 'assetTypeName'], setCategory, setInitialCategory);
+
+        // Serialized filter - mapped from SerializedTypeName column
+        populateFilterItemsFromColumn(['SerializedTypeName', 'serializedTypeName'], setSerialized, setInitialSerialized);
+
+        // Manufacturer filter - mapped from ManufacturerName column
+        populateFilterItemsFromColumn(['ManufacturerName', 'manufacturerName'], setManufacturer, setInitialManufacturer);
+      }
     } catch (error) {
       console.error('Error fetching filter options:', error);
       showSnackbar('error', 'Failed to load filter options');
+    }
+  };
+
+  /**
+   * Fetches all asset types from the API for the quick filter dropdown
+   */
+  const fetchAssetTypes = async () => {
+    try {
+      setIsLoadingAssetTypes(true);
+      const response = await assetTypesApi.getAllAssetTypes();
+      console.log('Asset types response:', response);
+      setAssetTypes(response);
+    } catch (error) {
+      console.error('Error fetching asset types:', error);
+      setAssetTypes([]);
+    } finally {
+      setIsLoadingAssetTypes(false);
     }
   };
 
@@ -610,8 +672,33 @@ const Page = () => {
     return filterData?.filterOptions;
   };
 
+  // Mapping from local column field names to API field names
+  const localToApiFieldMap: { [key: string]: string } = {
+    partName: 'PartName',
+    partNumber: 'PartNumber',
+    location: 'LocationCode',
+    serialNo: 'SerialNumber',
+    category: 'AssetTypeName',
+    manufacturer: 'ManufacturerName',
+    serialized: 'SerializedTypeName',
+    assetId: 'AssetId',
+    quantity: 'Quantity',
+    description: 'Description',
+    status: 'CurrentStatusName',
+    serialNumber: 'SerialNumber',
+    AssetTypeId: 'AssetTypeId',
+  };
+
   // Helper function to get API field name from column field
   const getApiFieldName = (columnField: string): string => {
+    // First check the local to API mapping
+    const mappedField = localToApiFieldMap[columnField];
+    if (mappedField) {
+      const filterData = gridFilterOptions?.columns?.find(col => col.field === mappedField);
+      return filterData?.filterField || mappedField;
+    }
+
+    // Fallback to original logic
     const filterData = gridFilterOptions?.columns?.find(
       col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
     );
@@ -620,11 +707,15 @@ const Page = () => {
 
   // Helper function to get API value from filter options
   const getApiValue = (columnField: string, itemValue: any): any => {
+    // First check the local to API mapping
+    const mappedField = localToApiFieldMap[columnField];
+    const searchField = mappedField || columnField;
+
     const filterData = gridFilterOptions?.columns?.find(
-      col => col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
+      col => col.field === searchField || col.field?.toLowerCase() === columnField.toLowerCase() || col.filterField?.toLowerCase() === columnField.toLowerCase()
     );
 
-    // Find the matching filter option value
+    // Find the matching filter option value (by label since we use labels in valueOptions)
     const matchingOption = filterData?.filterOptions?.find(option => option.value === itemValue || option.label === itemValue);
 
     return matchingOption?.value || itemValue || '';
@@ -635,10 +726,10 @@ const Page = () => {
     return {
       items: gridFilter.items.map(item => ({
         field: getApiFieldName(item.field),
-        operator: item.operator || 'contains',
+        operator: item.operator || 'is',
         value: getApiValue(item.field, item.value),
       })),
-      linkOperator: (gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And') as 'And' | 'Or',
+      linkOperator: gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And',
     };
   };
 
@@ -810,6 +901,36 @@ const Page = () => {
   // ==========================================
   // EVENT HANDLERS
   // ==========================================
+
+  /**
+   * Creates a filter model for asset type filtering
+   * @param assetTypeId - The asset type ID to filter by
+   */
+  const getFilterModelForAssetType = (assetTypeId: string): GridFilterModel => {
+    return {
+      items: [{ field: 'AssetTypeId', operator: 'is', value: assetTypeId }],
+      logicOperator: GridLogicOperator.And,
+    };
+  };
+
+  /**
+   * Handles asset type filter selection from the dropdown
+   * @param assetTypeId - The selected asset type ID
+   */
+  const handleAssetTypeFilter = (assetTypeId: string) => {
+    setSelectedAssetTypeId(assetTypeId);
+    setCurrentPage(1); // Reset to first page
+    setFilterModel(getFilterModelForAssetType(assetTypeId));
+  };
+
+  /**
+   * Clears all filters including asset type filter
+   */
+  const clearAllFilters = () => {
+    setSelectedAssetTypeId('');
+    setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+    setPaginationModel(prev => ({ ...prev, page: 0 }));
+  };
 
   /** Handler for filter panel dock state change */
   const handleDockChange = (isDockedToLeft: boolean) => {
@@ -1127,7 +1248,7 @@ const Page = () => {
     },
     {
       field: 'partNumber',
-      headerName: 'PART No.',
+      headerName: 'Part #',
       hideable: false,
       width: 150,
       minWidth: 100,
@@ -1138,7 +1259,7 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Part No.
+              Part #
             </Typography>
           )}
         </>
@@ -1167,7 +1288,7 @@ const Page = () => {
     },
     {
       field: 'serialNo',
-      headerName: 'Serial No.',
+      headerName: 'Serial #',
       width: 150,
       minWidth: 100,
       hideable: false,
@@ -1178,7 +1299,27 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Serial No.
+              Serial #
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 150,
+      minWidth: 100,
+      flex: 0.2,
+      hideable: false,
+      renderHeader: () => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={80} />
+          ) : (
+            <Typography variant='subtitle2' fontWeight={600}>
+              Status
             </Typography>
           )}
         </>
@@ -1187,18 +1328,26 @@ const Page = () => {
     },
     {
       field: 'category',
-      headerName: 'Category',
+      headerName: 'Type',
       width: 150,
       minWidth: 100,
       flex: 0.2,
       hideable: false,
+      type: 'singleSelect',
+      valueOptions:
+        gridFilterOptions?.columns
+          ?.find(col => col.field === 'AssetTypeName')
+          ?.filterOptions?.map(opt => ({
+            value: opt.label,
+            label: opt.label,
+          })) || [],
       renderHeader: () => (
         <>
           {loading ? (
             <Skeleton animation='wave' variant='rounded' width={80} />
           ) : (
             <Typography variant='subtitle2' fontWeight={600}>
-              Category
+              Type
             </Typography>
           )}
         </>
@@ -1212,6 +1361,14 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       hideable: true,
+      type: 'singleSelect',
+      valueOptions:
+        gridFilterOptions?.columns
+          ?.find(col => col.field === 'ManufacturerName')
+          ?.filterOptions?.map(opt => ({
+            value: opt.label,
+            label: opt.label,
+          })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -1232,6 +1389,14 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       hideable: true,
+      type: 'singleSelect',
+      valueOptions:
+        gridFilterOptions?.columns
+          ?.find(col => col.field === 'SerializedTypeName')
+          ?.filterOptions?.map(opt => ({
+            value: opt.label,
+            label: opt.label,
+          })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -1288,26 +1453,6 @@ const Page = () => {
       ),
     },
     {
-      field: 'serialNumber',
-      headerName: 'Serial Number',
-      width: 150,
-      minWidth: 100,
-      flex: 0.2,
-      hideable: true,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={80} />
-          ) : (
-            <Typography variant='subtitle2' fontWeight={600}>
-              Serial Number
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value || '-'}</>,
-    },
-    {
       field: 'description',
       headerName: 'Description',
       width: 200,
@@ -1353,6 +1498,14 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       hideable: true,
+      type: 'singleSelect',
+      valueOptions:
+        gridFilterOptions?.columns
+          ?.find(col => col.field === 'CurrentStatusName')
+          ?.filterOptions?.map(opt => ({
+            value: opt.label,
+            label: opt.label,
+          })) || [],
       renderHeader: () => (
         <>
           {loading ? (
@@ -2898,6 +3051,8 @@ const Page = () => {
   useEffect(() => {
     // Fetch grid filter options on component mount (runs once)
     fetchGridFilterOptions();
+    // Fetch asset types for the quick filter dropdown
+    fetchAssetTypes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2905,7 +3060,8 @@ const Page = () => {
   useEffect(() => {
     // Only fetch if gridFilterOptions have been loaded
     if (gridFilterOptions) {
-      const initializeAssetsData = async () => {
+      // Use a small timeout to debounce multiple rapid state changes
+      const timeoutId = setTimeout(async () => {
         try {
           await fetchAssetsData({
             page: currentPage,
@@ -2916,17 +3072,16 @@ const Page = () => {
         } catch (error) {
           console.error('Error initializing assets data:', error);
         }
+      }, 50); // Small debounce to batch rapid state changes
+
+      // Cleanup: clear timeout and abort any pending requests
+      return () => {
+        clearTimeout(timeoutId);
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
       };
-
-      initializeAssetsData();
     }
-
-    // Cleanup: abort any pending requests when dependencies change or component unmounts
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, pageSize, sortModel, filterModel, searchQuery, gridFilterOptions]);
 
@@ -3012,6 +3167,32 @@ const Page = () => {
     });
   }
 
+  // Empty state: No asset types configured
+  if (!isLoadingAssetTypes && assetTypes.length === 0) {
+    return (
+      <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ textAlign: 'center', p: 4 }}>
+          <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
+          <Typography variant="h5" sx={{ mb: 1 }}>
+            No asset types configured
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            You need to create at least one Asset Type before you can create assets.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => router.push(paths.dashboard.assetTypes.index)}
+          >
+            Assets Configuration
+          </Button>
+        </Box>
+      </Card>
+    );
+  }
+
+  // Empty state: Asset types exist but no assets created yet
+  const showNoAssetsEmptyState = !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
+
   return (
     <>
       {/* <Box
@@ -3021,94 +3202,31 @@ const Page = () => {
           marginTop: '8px',
         })}
       ></Box> */}
-      {/* <Stack
-        pb={2}
-        //  mt={2}
-      >
-        <Grid container columnSpacing={2} rowSpacing={0}>
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showTitleAndValue={true}
-              showAmount={true}
-              title='Warehouse'
-              amount='08'
-              avatarIcon={faWarehouseFull}
-              showAvatarLeft={true}
-              cardHeight='88px'
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showCardContent={false}
-            />
-          </Grid>
 
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIcon={faWineGlassCrack}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showTitleAndValue={true}
-              showCardContent={false}
-              title='Damaged'
-              showAmount={true}
-              amount='11'
-              cardHeight='88px'
-            />
-          </Grid>
-
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIcon={faTruckFast}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showTitleAndValue={true}
-              showCardContent={false}
-              title='Assets in Transit'
-              showAmount={true}
-              amount='10'
-              cardHeight='88px'
-            />
-          </Grid>
-
-          <Grid xs={12} md={6} lg={3} xl={3} sx={{ mb: 0, flex: '0 0 auto' }}>
-            <CustomWidgetCard
-              widgetSize={macSize && !laptopSize ? 'small' : laptopSize ? 'small' : 'large'}
-              showAvatarLeft={true}
-              avatarColor={theme => (theme.palette.mode === 'dark' ? 'neutral.900' : '#FFFFFF')}
-              avatarIcon={faCheckToSlot}
-              avatarIconHeight={30}
-              avatarIconWidth={30}
-              iconColor='primary.main'
-              showTitleAndValue={true}
-              showCardContent={false}
-              title='Deployed'
-              showAmount={true}
-              amount='12'
-              cardHeight='88px'
-            />
-          </Grid>
-        </Grid>
-      </Stack> */}
+      {showNoAssetsEmptyState ? (
+        <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ textAlign: 'center', p: 4 }}>
+            <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
+            <Typography variant="h5" sx={{ mb: 1 }}>
+              No assets have been created yet
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              Use the + Create button to create the first asset in the system.
+            </Typography>
+            <Button
+              variant="contained"
+              startIcon={<FontAwesomeIcon icon={faPlus} />}
+              onClick={() => triggerCreateNewAsset()}
+            >
+              Create Asset
+            </Button>
+          </Box>
+        </Card>
+      ) : (
       <Card>
-        {/* <div
-          style={{
-            height: tabletSize ? 'calc(100vh - 338px)' : 'calc(100vh - 222px)',
-            width: '100%',
-          }}
-        > */}
         <div
           style={{
-            height: tabletSize ? 'calc(100vh - 348px)' : 'calc(100vh - 236px)',
+            height: tabletSize ? 'calc(100vh - 238px)' : 'calc(100vh - 126px)',
             width: '100%',
           }}
         >
@@ -3161,25 +3279,26 @@ const Page = () => {
               },
               columns: {
                 columnVisibilityModel: {
-                  // Default visible columns: Part Name, Part #, Location, Serial #, Category
+                  // Default visible columns: Part Name, Part #, Location, Serial #, Status, Type
                   // partName: true (default visible)
                   // partNumber: true (default visible)
                   // location: true (default visible)
                   // serialNo: true (default visible)
-                  // category: true (default visible)
+                  // status: true (default visible)
+                  // category: true (default visible, renamed to Type)
 
                   // All other columns hidden by default
                   manufacturer: false,
                   serialized: false,
                   assetId: false,
                   quantity: false,
-                  serialNumber: false,
                   description: false,
-                  status: false,
+                  // Status is locked and always visible
+                  status: true,
                 },
               },
               pinnedColumns: {
-                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'ticket'],
+                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'icons', 'Asset Image', 'partName', 'partNumber', 'ticket'],
                 right: ['Actions'],
               },
             }}
@@ -3221,12 +3340,36 @@ const Page = () => {
                 // onCustomFilterButtonClick,
                 showCustomFilterButton: false,
                 appliedFilterCount, // Use memoized filter count here
-                resetFilters,
+                resetFilters: clearAllFilters,
                 //showCreateButton: false,
                 showFilterButton: true,
                 // buttonText: 'Create',
                 showCustomGroupButton: true,
                 showCustomMenuButton: true,
+                // Asset Type quick filter dropdown
+                showCustomChecklistButton: true,
+                customChecklistButtonProps: {
+                  buttonText: 'Asset Type',
+                  endIcon: faAngleDown,
+                  buttonColor: 'inherit',
+                  buttonVariant: 'text',
+                  selectedValue: selectedAssetTypeId,
+                  menuItems: [
+                    {
+                      title: 'All',
+                      value: '',
+                      onClick: () => {
+                        setSelectedAssetTypeId('');
+                        setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+                      },
+                    },
+                    ...assetTypes.map(type => ({
+                      title: type.typeName,
+                      value: type.id,
+                      onClick: () => handleAssetTypeFilter(type.id),
+                    })),
+                  ],
+                },
                 // Export options configuration
                 excelOptions: {
                   fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
@@ -3297,6 +3440,10 @@ const Page = () => {
               filterPanelOperator: 'Operator',
               filterPanelInputLabel: 'Value',
               filterPanelInputPlaceholder: 'Filter value',
+              MuiTablePagination: {
+                labelDisplayedRows: ({ from, to, count }) =>
+                  `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
+              },
             }}
             loading={isLoadingAssets}
             filterModel={filterModelApi}
@@ -3318,6 +3465,7 @@ const Page = () => {
           />
         </div>
       </Card>
+      )}
       <Menu
         id='project-menu'
         anchorEl={anchorProjectBtn}
@@ -3364,250 +3512,7 @@ const Page = () => {
           Delete
         </MenuItem>
       </Menu>
-      {/*<CustomDrawer*/}
-      {/*  isOpen={createDrawer}*/}
-      {/*  onClose={createDrawerCloseByMistake}*/}
-      {/*  title={'Assets'}*/}
-      {/*  subTitle={'Create Asset'}*/}
-      {/*  drawerWidth={'50vw'}*/}
-      {/*  actionButton={*/}
-      {/*    <>*/}
-      {/*      <Button*/}
-      {/*        onClick={() => {*/}
-      {/*          setCancelDialogOpen(true);*/}
-      {/*        }}*/}
-      {/*        variant="text"*/}
-      {/*        sx={{ color: 'inherit' }}*/}
-      {/*      >*/}
-      {/*        Cancel*/}
-      {/*      </Button>*/}
-      {/*      <Button*/}
-      {/*        onClick={() => {*/}
-      {/*          // createDrawerClose();*/}
-      {/*          setSuccessDialogOpen(true);*/}
-      {/*        }}*/}
-      {/*        disabled={*/}
-      {/*          !(*/}
-      {/*            selectedLocation.length > 0 &&*/}
-      {/*            selectedLocation[0] !== '' &&*/}
-      {/*            selectedCategory.length > 0 &&*/}
-      {/*            selectedCategory[0] !== '' &&*/}
-      {/*            partSelected != null &&*/}
-      {/*            partNameSelected != null &&*/}
-      {/*            manufacturerValue !== '' &&*/}
-      {/*            serializedValue != null*/}
-      {/*          )*/}
-      {/*        }*/}
-      {/*        color="primary"*/}
-      {/*        variant="contained"*/}
-      {/*      >*/}
-      {/*        Create*/}
-      {/*      </Button>*/}
-      {/*    </>*/}
-      {/*  }*/}
-      {/*  content={*/}
-      {/*    <Scrollbar sx={{ maxHeight: 'calc(100vh - 116px)' }}>*/}
-      {/*      <Stack mt={1}>*/}
-      {/*        <Table*/}
-      {/*          className="editable-tasks-drawer noRowBorders standardPadding"*/}
-      {/*          sx={{*/}
-      {/*            minWidth: 700,*/}
-      {/*            '& .MuiTableCell-body:first-child': {*/}
-      {/*              width: '226px',*/}
-      {/*              color: 'text.secondary',*/}
-      {/*            },*/}
-      {/*          }}*/}
-      {/*        >*/}
-      {/*          <TableBody>*/}
-      {/*            /!* <TableRow>*/}
-      {/*              <TableCell>Project</TableCell>*/}
-      {/*              <TableCell>*/}
-      {/*                <Autocomplete*/}
-      {/*                  id="Project"*/}
-      {/*                  className="no-label-autocomplete-field"*/}
-      {/*                  fullWidth*/}
-      {/*                  options={Project.map((type) => type.name).concat(selectedProject)}*/}
-      {/*                  onChange={handleProjectChange}*/}
-      {/*                  value={*/}
-      {/*                    selectedProject.length > 0 && selectedProject[0] !== ''*/}
-      {/*                      ? selectedProject[0]*/}
-      {/*                      : null*/}
-      {/*                  }*/}
-      {/*                  filterSelectedOptions*/}
-      {/*                  sx={{*/}
-      {/*                    '& .MuiFilledInput-root': {*/}
-      {/*                      pt: 1,*/}
-      {/*                      pb: 0,*/}
-      {/*                    },*/}
-      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
-      {/*                  }}*/}
-      {/*                  ChipProps={{*/}
-      {/*                    size: 'small',*/}
-      {/*                  }}*/}
-      {/*                  renderInput={(params) => (*/}
-      {/*                    <TextField*/}
-      {/*                      {...params}*/}
-      {/*                      fullWidth*/}
-      {/*                      placeholder="Select Project"*/}
-      {/*                      required*/}
-      {/*                    />*/}
-      {/*                  )}*/}
-      {/*                />*/}
-      {/*              </TableCell>*/}
-      {/*            </TableRow> *!/*/}
-      {/*            <TableRow>*/}
-      {/*              <TableCell>*/}
-      {/*                Location <sup className="required-asterisk">*</sup>*/}
-      {/*              </TableCell>*/}
-      {/*              <TableCell>*/}
-      {/*                <Autocomplete*/}
-      {/*                  id="Location"*/}
-      {/*                  className="no-label-autocomplete-field"*/}
-      {/*                  fullWidth*/}
-      {/*                  options={locationList.map(*/}
-      {/*                    (type) => `${type.name} - <em>${type.label}</em>`*/}
-      {/*                  ).concat(selectedLocation)}*/}
-      {/*                  getOptionLabel={(option) => {*/}
-      {/*                    // Extract plain text for filtering and display*/}
-      {/*                    const match = option.match(/^(.+?)\s*-\s*<em>(.+?)<\/em>$/);*/}
-      {/*                    //return match ? `${match[1]} - ${match[2]}` : option;*/}
-      {/*                    return match ? `${match[1]}` : option;*/}
-      {/*                  }}*/}
-      {/*                  renderOption={renderLocationOption}*/}
-      {/*                  // onChange={(_, newValue) => {*/}
-      {/*                  //   setSelectedTicketType([(newValue ?? '') as string]);*/}
-      {/*                  // }}*/}
-      {/*                  // value={selectedTicketType[0]}*/}
-      {/*                  onChange={handleLocationChange}*/}
-      {/*                  value={*/}
-      {/*                    selectedLocation.length > 0 && selectedLocation[0] !== ''*/}
-      {/*                      ? getFormattedLocationValue(selectedLocation[0])*/}
-      {/*                      : null*/}
-      {/*                  }*/}
-      {/*                  filterSelectedOptions*/}
-      {/*                  sx={{*/}
-      {/*                    '& .MuiFilledInput-root': {*/}
-      {/*                      pt: 1,*/}
-      {/*                      pb: 0,*/}
-      {/*                    },*/}
-      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
-      {/*                  }}*/}
-      {/*                  ChipProps={{*/}
-      {/*                    size: 'small',*/}
-      {/*                  }}*/}
-      {/*                  renderInput={(params) => (*/}
-      {/*                    <TextField*/}
-      {/*                      {...params}*/}
-      {/*                      fullWidth*/}
-      {/*                      placeholder="Select Location"*/}
-      {/*                      required*/}
-      {/*                    />*/}
-      {/*                  )}*/}
-      {/*                />*/}
-      {/*              </TableCell>*/}
-      {/*            </TableRow>*/}
-      {/*            <TableRow>*/}
-      {/*              <TableCell>*/}
-      {/*                Category <sup className="required-asterisk">*</sup>*/}
-      {/*              </TableCell>*/}
-      {/*              <TableCell>*/}
-      {/*                <Autocomplete*/}
-      {/*                  id="category"*/}
-      {/*                  className="no-label-autocomplete-field"*/}
-      {/*                  fullWidth*/}
-      {/*                  options={categoryList.map((type) => type.name).concat(selectedCategory)}*/}
-      {/*                  onChange={handleCategoryChange}*/}
-      {/*                  value={*/}
-      {/*                    selectedCategory.length > 0 && selectedCategory[0] !== ''*/}
-      {/*                      ? selectedCategory[0]*/}
-      {/*                      : null*/}
-      {/*                  }*/}
-      {/*                  filterSelectedOptions*/}
-      {/*                  sx={{*/}
-      {/*                    '& .MuiFilledInput-root': {*/}
-      {/*                      pt: 1,*/}
-      {/*                      pb: 0,*/}
-      {/*                    },*/}
-      {/*                    '& .MuiInputBase-input': { marginTop: '8px' },*/}
-      {/*                  }}*/}
-      {/*                  ChipProps={{*/}
-      {/*                    size: 'small',*/}
-      {/*                  }}*/}
-      {/*                  renderInput={(params) => (*/}
-      {/*                    <TextField*/}
-      {/*                      {...params}*/}
-      {/*                      fullWidth*/}
-      {/*                      placeholder="Select Category"*/}
-      {/*                      required*/}
-      {/*                    />*/}
-      {/*                  )}*/}
-      {/*                />*/}
-      {/*              </TableCell>*/}
-      {/*            </TableRow>*/}
-      {/*            /!* Render dynamic fields based on selected category *!/*/}
-      {/*            {selectedCategory.length > 0 &&*/}
-      {/*              selectedCategory[0] !== '' &&*/}
-      {/*              renderDynamicFields()}*/}
-      {/*          </TableBody>*/}
-      {/*        </Table>*/}
-      {/*      </Stack>*/}
-      {/*    </Scrollbar>*/}
-      {/*  }*/}
-      {/*/>*/}
-      {/*<CustomDrawer*/}
-      {/*  isOpen={openDrawer}*/}
-      {/*  onClose={manufacturerDrawerClose}*/}
-      {/*  title={'Manufacturer'}*/}
-      {/*  subTitle={'Add Manufacturer'}*/}
-      {/*  contentPadding={0}*/}
-      {/*  drawerWidth='50vw'*/}
-      {/*  actionButton={*/}
-      {/*    <>*/}
-      {/*      <Button onClick={manufacturerDrawerClose} variant='text' sx={{ color: 'inherit' }}>*/}
-      {/*        Cancel*/}
-      {/*      </Button>*/}
-      {/*      <Button onClick={handleAddManufacturer} variant='contained' disabled={isAddButtonDisabled}>*/}
-      {/*        Add*/}
-      {/*      </Button>*/}
-      {/*    </>*/}
-      {/*  }*/}
-      {/*  content={*/}
-      {/*    <Stack spacing={2} sx={{ p: 5 }}>*/}
-      {/*      <TextField*/}
-      {/*        label='Name'*/}
-      {/*        required*/}
-      {/*        fullWidth*/}
-      {/*        value={newManufacturerName} // Bind the input value to the state*/}
-      {/*        onChange={e => {*/}
-      {/*          setNewManufacturerName(e.target.value);*/}
-      {/*          setTouchedFields({ ...touchedFields, name: true }); // Mark the field as touched*/}
-      {/*        }}*/}
-      {/*        error={touchedFields.name && !newManufacturerName.trim()}*/}
-      {/*      />*/}
-      {/*      <TextField label='Identity #' fullWidth />*/}
-      {/*      <TextField*/}
-      {/*        label='Phone Number'*/}
-      {/*        required*/}
-      {/*        fullWidth*/}
-      {/*        value={phoneNumber}*/}
-      {/*        onChange={e => {*/}
-      {/*          setPhoneNumber(e.target.value);*/}
-      {/*          setTouchedFields({ ...touchedFields, phoneNumber: true }); // Mark the field as touched*/}
-      {/*        }}*/}
-      {/*        error={touchedFields.phoneNumber && !phoneNumber.trim()} // Red border if touched and empty*/}
-      {/*        InputProps={{*/}
-      {/*          startAdornment: (*/}
-      {/*            <InputAdornment position='start'>*/}
-      {/*              <img src='https://flagcdn.com/us.svg' alt='US flag' style={{ width: 20, height: 14 }} />*/}
-      {/*            </InputAdornment>*/}
-      {/*          ),*/}
-      {/*        }}*/}
-      {/*      />*/}
-      {/*      <TextField label='Email' fullWidth />*/}
-      {/*      <TextField label='Address' multiline rows={4} fullWidth helperText='0 / 500' />*/}
-      {/*    </Stack>*/}
-      {/*  }*/}
-      {/*/>*/}
+
       <CustomDrawer
         isOpen={openLogisticsProviderDrawer}
         onClose={logisticsProviderDrawerClose}
@@ -3663,16 +3568,6 @@ const Page = () => {
         }
       />
 
-      {/*<AssetsAssignDrawer*/}
-      {/*  onClose={AssetAssignDialog.handleClose}*/}
-      {/*  onUpdate={() => {*/}
-      {/*    AssetAssignDialog.handleClose();*/}
-      {/*    showSnackbar('success', 'The asset has been updated successfully.');*/}
-      {/*  }}*/}
-      {/*  open={AssetAssignDialog.open}*/}
-      {/*  title='Assets'*/}
-      {/*/>*/}
-      {/* Use the AdvancedFiltersPanel component */}
       <AdvancedFiltersPanel
         ref={advancedFiltersPanelRef}
         open={openAdvanceFilters}
@@ -3682,27 +3577,7 @@ const Page = () => {
         onDockChange={handleDockChange}
         appliedFilters={appliedFilters}
       />
-      {/*<CustomDialog*/}
-      {/*  isOpen={isSuccessDialogOpen}*/}
-      {/*  onClose={handleSuccessDialogClose}*/}
-      {/*  icon={faCircleCheck}*/}
-      {/*  iconBackgroundColor='success.main'*/}
-      {/*  title={'Success'}*/}
-      {/*  content={'The asset has been successfully created.'}*/}
-      {/*  button1Text={'Create Another Asset'}*/}
-      {/*  button2Text={'OK'}*/}
-      {/*  Button1={() => {*/}
-      {/*    resetTheForm();*/}
-      {/*    // showSnackbar('success', 'The asset has been created successfully.');*/}
-      {/*    localStorage.setItem('createAsset', 'false');*/}
-      {/*  }}*/}
-      {/*  Button2={() => {*/}
-      {/*    setCreateDrawer(false);*/}
-      {/*    handleSuccessDialogClose();*/}
-      {/*    resetTheForm();*/}
-      {/*    localStorage.setItem('createAsset', 'false');*/}
-      {/*  }}*/}
-      {/*/>*/}
+
       <CustomDialog
         isOpen={isMoveRequestSuccessDialogOpen}
         onClose={handleMoveRequestSuccessDialogClose}
@@ -4349,7 +4224,6 @@ const Page = () => {
         download={true}
         dynamicEl={dynamicEl}
       ></LightGallery>
-      
     </>
   );
 };

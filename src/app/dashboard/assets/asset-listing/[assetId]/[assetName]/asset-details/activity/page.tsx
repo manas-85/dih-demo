@@ -1,20 +1,9 @@
 'use client';
 
-import {
-  Box,
-  Card,
-  Stack,
-  Avatar,
-  Skeleton,
-  Typography,
-} from '@mui/material';
+import { Box, Card, Stack, Avatar, Skeleton, Typography } from '@mui/material';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams } from 'next/navigation';
-import {
-  GridColDef,
-  GridDensity,
-  GridSortModel,
-} from '@mui/x-data-grid-pro';
+import { GridColDef, GridDensity, GridSortModel } from '@mui/x-data-grid-pro';
 import { faDownload } from '@fortawesome/pro-light-svg-icons';
 import Breadcrumbs from '@mui/material/Breadcrumbs';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -37,7 +26,9 @@ import {
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
-import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
+// import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-tickets';
+import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
+
 import BannerComponent from 'src/components/bannercomponent/banner-component';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -69,9 +60,7 @@ const Page = () => {
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
-  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<
-    AvatarBackgroundColor[]
-  >([]);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = React.useState<AvatarBackgroundColor[]>([]);
 
   // API state management
   const [activityData, setActivityData] = useState<GetAssetHistoryResponse | null>(null);
@@ -112,15 +101,14 @@ const Page = () => {
   const [initialPerformedBy, setInitialPerformedBy] = useState<filterHeaderType[]>([]);
 
   // This function updates the specific date filter in the state
-  const handleDateChange =
-    (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
-      setDateFilters((prevFilters) => ({
-        ...prevFilters,
-        [categoryName]: date, // Update the date or date range in the filters
-      }));
-    };
+  const handleDateChange = (categoryName: string) => (date: Date | [Date | null, Date | null] | null) => {
+    setDateFilters(prevFilters => ({
+      ...prevFilters,
+      [categoryName]: date, // Update the date or date range in the filters
+    }));
+  };
   const handleDropdownValueChange = (categoryName: string) => (newValue: filterHeaderType[]) => {
-    setSelectedDropdownValue((prevValues) => ({
+    setSelectedDropdownValue(prevValues => ({
       ...prevValues,
       [categoryName]: newValue, // Update the selectedValue for the specific category
     }));
@@ -224,7 +212,7 @@ const Page = () => {
   const appliedFilterCount = useMemo(() => {
     let count = 0;
 
-    Object.keys(appliedFilters).forEach((key) => {
+    Object.keys(appliedFilters).forEach(key => {
       const filterValue = appliedFilters[key as keyof AppliedFilters];
 
       if (Array.isArray(filterValue) && filterValue.length > 0) {
@@ -262,7 +250,7 @@ const Page = () => {
     try {
       setApiLoading(true);
       const timezoneOffsetMinutes = -new Date().getTimezoneOffset();
-      
+
       const excelBlob = await assetActivityLogApi.exportAssetHistory({
         assetId,
         searchTerm: searchValue,
@@ -274,7 +262,7 @@ const Page = () => {
       const url = window.URL.createObjectURL(excelBlob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Asset ${decodeURIComponent(assetName)} - Activity Log.xlsx`;
+      link.download = `Asset ${atob(decodeURIComponent(assetName))} - Activity Log.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -297,35 +285,16 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Category
               </Typography>
             )}
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
-          ) : (
-            params.value
-          )}
-        </>
-      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={100} /> : params.value}</>,
     },
     {
       field: 'action',
@@ -337,16 +306,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={150}
-              />
+              <Skeleton animation='wave' variant='rounded' width={150} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Action
               </Typography>
             )}
@@ -357,11 +319,7 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={300}
-              />
+              <Skeleton animation='wave' variant='rounded' width={300} />
             ) : (
               <Box
                 sx={{
@@ -392,16 +350,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={100}
-              />
+              <Skeleton animation='wave' variant='rounded' width={100} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Performed By
               </Typography>
             )}
@@ -411,26 +362,16 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={100}
-            />
+            <Skeleton animation='wave' variant='rounded' width={100} />
           ) : (
             <Box>
-              <Stack
-                direction="row"
-                gap={0.5}
-                alignItems="center"
-              >
+              <Stack direction='row' gap={0.5} alignItems='center'>
                 <Avatar
                   sx={{
                     width: '25px',
                     height: '25px',
                     fontSize: '12px',
-                    backgroundColor:
-                      avatarBackgroundColors.find((color) => color.id === params.value)?.color ||
-                      '#FFFFFF',
+                    backgroundColor: avatarBackgroundColors.find(color => color.id === params.value)?.color || '#FFFFFF',
                   }}
                   {...stringAvatar(params.value)}
                 />
@@ -451,16 +392,9 @@ const Page = () => {
         return (
           <>
             {loading ? (
-              <Skeleton
-                animation="wave"
-                variant="rounded"
-                width={160}
-              />
+              <Skeleton animation='wave' variant='rounded' width={160} />
             ) : (
-              <Typography
-                variant="subtitle2"
-                fontWeight={600}
-              >
+              <Typography variant='subtitle2' fontWeight={600}>
                 Date & Time
               </Typography>
             )}
@@ -470,15 +404,10 @@ const Page = () => {
       renderCell: (params: any) => (
         <>
           {loading ? (
-            <Skeleton
-              animation="wave"
-              variant="rounded"
-              width={160}
-            />
+            <Skeleton animation='wave' variant='rounded' width={160} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} -{' '}
-              {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
             </Box>
           )}
         </>
@@ -488,7 +417,7 @@ const Page = () => {
 
   // Function to create filterCategories based on columns order
   const filterCategories: FilterCategoryMapping[] = columns
-    .map((column) => {
+    .map(column => {
       const category = categoryMapping[column.headerName as keyof typeof categoryMapping];
       if (category) {
         return {
@@ -519,7 +448,7 @@ const Page = () => {
     const categoryCountMap: { [key: string]: number } = {};
     const performedByCountMap: { [key: string]: number } = {};
 
-    activityData.items.forEach((activityLog) => {
+    activityData.items.forEach(activityLog => {
       const { category, performedBy } = activityLog;
 
       if (categoryCountMap[category]) {
@@ -565,7 +494,7 @@ const Page = () => {
     if (!transformedRows || transformedRows.length === 0) return;
 
     const uniqueUsernames = new Set<string>();
-    transformedRows.forEach((row) => {
+    transformedRows.forEach(row => {
       if (row.createdBy) {
         uniqueUsernames.add(row.createdBy);
       }
@@ -587,32 +516,28 @@ const Page = () => {
         <NavInfo
           title={
             <>
-              <Stack
-                direction="row"
-                alignItems="center"
-                gap={1}
-              >
-                <Breadcrumbs
-                  maxItems={2}
-                  separator={<NavigateNextIcon fontSize="small" />}
-                >
-                  <Link
-                    color="text.primary"
-                    component={RouterLink}
-                    href={paths.dashboard.assets.assetManagement.index}
-                    variant="h2"
-                  >
+              <Stack direction='row' alignItems='center' gap={1}>
+                <Breadcrumbs maxItems={2} separator={<NavigateNextIcon fontSize='small' />}>
+                  <Link color='text.primary' component={RouterLink} href={paths.dashboard.assets.assetManagement.index} variant='h2'>
                     Assets
                   </Link>
                   <Link
-                    color="text.primary"
-                    variant="h2"
+                    color='text.primary'
+                    variant='h2'
                     sx={{
                       textDecoration: 'none !important',
                       fontWeight: 'bold',
                     }}
                   >
-                    {atob(decodeURIComponent(assetName)) || 'Asset'}
+                    {(() => {
+                      if (!assetName) return 'Asset';
+                      try {
+                        return atob(decodeURIComponent(assetName)) || 'Asset';
+                      } catch (error) {
+                        console.error('Error decoding asset name:', error);
+                        return assetName || 'Asset';
+                      }
+                    })()}
                   </Link>
                 </Breadcrumbs>
                 <FavIcon />
@@ -630,8 +555,11 @@ const Page = () => {
       <Stack mt={2}>
         <BannerComponent
           isButtonsVisible={false}
-          bannerText={activityData?.hintText || 'The page below displays the last 100 historical transactions performed on this asset. To view all historical transactions, download the Export.'}
-          title="Hint"
+          bannerText={
+            activityData?.hintText ||
+            'The page below displays the last 100 historical transactions performed on this asset. To view all historical transactions, download the Export.'
+          }
+          title='Hint'
           onBannerStateChange={handleBannerStateChange}
         />
         <Card>
@@ -643,22 +571,22 @@ const Page = () => {
                     ? 'calc(100vh - 216px)'
                     : 'calc(100vh - 142px)'
                   : tabletSize
-                  ? 'calc(100vh - 340px)'
-                  : 'calc(100vh - 247px)',
+                    ? 'calc(100vh - 340px)'
+                    : 'calc(100vh - 247px)',
             }}
           >
             <StyledDataGrid
               rows={customFilteredRows}
               columns={columns}
               density={density}
-              onDensityChange={(newDensity) => setDensity(newDensity)}
+              onDensityChange={newDensity => setDensity(newDensity)}
               sx={dataGridStylesListView}
               pagination={true}
-              paginationMode="server"
+              paginationMode='server'
               rowCount={activityData?.totalCount || 0}
               paginationModel={paginationModel}
               onPaginationModelChange={setPaginationModel}
-              sortingMode="server"
+              sortingMode='server'
               sortModel={sortModel}
               onSortModelChange={setSortModel}
               loading={apiLoading || loading}
@@ -670,7 +598,7 @@ const Page = () => {
                 },
                 sorting: { sortModel: [{ field: 'dateTime', sort: 'desc' }] },
               }}
-              getRowClassName={(params) => `super-app-theme--${params.row.status}`}
+              getRowClassName={params => `super-app-theme--${params.row.status}`}
               pageSizeOptions={[25, 50, 100]}
               disableRowSelectionOnClick
               disableAggregation
@@ -678,12 +606,7 @@ const Page = () => {
               disableVirtualization
               slots={{
                 toolbar: CustomToolbar,
-                noRowsOverlay: () =>
-                  searchValue.trim() ? (
-                    <CustomNoResultOverlay />
-                  ) : (
-                    <CustomNoRowsOverlay/>
-                  ),
+                noRowsOverlay: () => (searchValue.trim() ? <CustomNoResultOverlay /> : <CustomNoRowsOverlay />),
                 noResultsOverlay: CustomNoResultOverlay,
               }}
               slotProps={{
@@ -731,7 +654,7 @@ const Page = () => {
                   },
                 },
               }}
-              onRowSelectionModelChange={(newRowSelectionModel) => {
+              onRowSelectionModelChange={newRowSelectionModel => {
                 setRowSelectionModel(newRowSelectionModel.length > 0);
               }}
             />

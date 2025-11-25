@@ -433,7 +433,7 @@ const Page = () => {
 
   const columns: GridColDef[] = [
     {
-      field: 'Template',
+      field: 'typeName',
       headerName: 'Types',
       minWidth: 200,
       flex: 0.3,
@@ -488,7 +488,7 @@ const Page = () => {
       ),
     },
     {
-      field: 'Description',
+      field: 'description',
       headerName: 'Description',
       minWidth: 450,
       flex: 0.7,
@@ -506,10 +506,10 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{loading ? <Skeleton width={170} /> : params.value}</>,
+      renderCell: (params: any) => <>{loading ? <Skeleton width={170} /> : params.value || '--'}</>,
     },
     {
-      field: 'CreatedBy',
+      field: 'createdByFullName',
       headerName: 'Created By',
       minWidth: 120,
       flex: 0.3,
@@ -541,9 +541,9 @@ const Page = () => {
                     fontSize: '12px',
                     backgroundColor: avatarBackgroundColors.find(color => color.id === params.value)?.color || '#FFFFFF',
                   }}
-                  {...stringAvatar(params.value)}
+                  {...stringAvatar(params.value || '--')}
                 />
-                {params.value}
+                {params.value || '--'}
               </Stack>
             </Box>
           )}
@@ -569,18 +569,51 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {loading ? (
-            <Skeleton width={170} />
-          ) : (
-            <Typography variant='body2' color='text.secondary'>
-              {params.value}
-              {params.row.updatedByName && ` | ${params.row.updatedByName}`}
-            </Typography>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        const dateValue = params.value || params.row.createdAt;
+        const updatedByFullName = params.row?.updatedByFullName || '';
+        
+        // Format date as YYYY-MM-DD HH:mm
+        const formatDate = (date: Date) => {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          const hours = String(date.getHours()).padStart(2, '0');
+          const minutes = String(date.getMinutes()).padStart(2, '0');
+          return `${year}-${month}-${day} ${hours}:${minutes}`;
+        };
+        
+        return (
+          <>
+            {loading ? (
+              <Skeleton width={170} />
+            ) : (
+              <Box>
+                <Stack direction='row' gap={1} alignItems='center'>
+                  {updatedByFullName && (
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === updatedByFullName)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(updatedByFullName || '--')}
+                    />
+                  )}
+                  <Typography variant='body2' color='text.secondary'>
+                    {updatedByFullName && dateValue
+                      ? `${updatedByFullName} – ${formatDate(new Date(dateValue))}`
+                      : dateValue
+                      ? formatDate(new Date(dateValue))
+                      : '--'}
+                  </Typography>
+                </Stack>
+              </Box>
+            )}
+          </>
+        );
+      },
     },
     {
       field: 'Action',
@@ -616,21 +649,8 @@ const Page = () => {
     },
   ];
 
-  // Transform ticket types data for the grid
-  const filteredTicketTypes = getFilteredTicketTypes();
-  const rows = filteredTicketTypes.map((ticketType) => {
-    // Try different possible field names for created by
-    const createdBy = ticketType.createdByFullName || '--';
-    return {
-      id: ticketType.id,
-      Template: ticketType.typeName,
-      Description: ticketType.description || '--',
-      CreatedBy: createdBy,
-      LastUpdate: ticketType.updatedAt ? new Date(ticketType.updatedAt).toLocaleString() : new Date(ticketType.createdAt).toLocaleString(),
-      status: ticketType.isActive ? 'Active' : 'Inactive',
-      ticketType: ticketType, // Store the full object for actions
-    };
-  });
+  // Use filtered ticket types directly
+  const rows = getFilteredTicketTypes();
 
   const [rowSelectionModel, setRowSelectionModel] = React.useState<boolean>(false);
   const showPagination = rows.length >= 100; // Determine if pagination should be shown
@@ -859,14 +879,14 @@ const Page = () => {
           }}
         >
           <MenuItem onClick={() => {
-            const ticketType = rows.find(row => row.id === anchorProjectBtn?.getAttribute('data-row-id'))?.ticketType;
+            const ticketType = rows.find(row => row.id === anchorProjectBtn?.getAttribute('data-row-id'));
             if (ticketType) {
               handleEditTicketType(ticketType);
             }
             handleClose();
           }}>Edit</MenuItem>
           <MenuItem onClick={() => {
-            const ticketType = rows.find(row => row.id === anchorProjectBtn?.getAttribute('data-row-id'))?.ticketType;
+            const ticketType = rows.find(row => row.id === anchorProjectBtn?.getAttribute('data-row-id'));
             if (ticketType) {
               setDialogOpen(true);
               setEditingTicketType(ticketType);

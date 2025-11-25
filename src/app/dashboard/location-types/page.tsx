@@ -50,7 +50,8 @@ import NavInfo from 'src/sections/dashboard/templates/nav-info';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
-import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, StyledGridOverlay } from 'src/custom-components/reusable-functions/functions';
+import { StyledDataGrid, CustomNoRowsOverlay, CustomNoResultOverlay, StyledGridOverlay, stringAvatar } from 'src/custom-components/reusable-functions/functions';
+import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import { paths } from 'src/paths';
@@ -99,6 +100,7 @@ const Page = () => {
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [isCreating, setIsCreating] = useState<boolean>(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
+  const [avatarBackgroundColors, setAvatarBackgroundColors] = useState<AvatarBackgroundColor[]>([]);
 
   // Export dropdown state
   const [exportAnchorEl, setExportAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -115,6 +117,14 @@ const Page = () => {
       const data = await locationsApi.getAllLocationTypes();
       setLocationTypes(data);
       setFilteredLocationTypes(data);
+      
+      // Set avatar colors
+      const initialColors = data.map((row, index) => ({
+        id: row.id,
+        color: getColorByIndex(index),
+        lighterColor: getLighterColorByIndex(index),
+      }));
+      setAvatarBackgroundColors(initialColors);
     } catch (error) {
       console.error('Error fetching location types:', error);
       showSnackbar('error', 'Failed to fetch location types');
@@ -632,24 +642,51 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => (
-        <>
-          {isLoading ? (
-            <Skeleton width={170} />
-          ) : (
-            <Typography variant='body2' color='text.secondary'>
-              {new Date(params.value).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-              {params.row.updatedByName && ` | ${params.row.updatedByName}`}
-            </Typography>
-          )}
-        </>
-      ),
+      renderCell: (params: any) => {
+        const dateValue = params.value || params.row.createdAt;
+        const updatedByName = params.row.updatedByName || '';
+        
+        // Format date as YYYY-MM-DD HH:mm
+        const formatDate = (date: Date) => {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          const hours = String(date.getHours()).padStart(2, '0');
+          const minutes = String(date.getMinutes()).padStart(2, '0');
+          return `${year}-${month}-${day} ${hours}:${minutes}`;
+        };
+        
+        return (
+          <>
+            {isLoading ? (
+              <Skeleton width={170} />
+            ) : (
+              <Box>
+                <Stack direction='row' gap={1} alignItems='center'>
+                  {updatedByName && (
+                    <Avatar
+                      sx={{
+                        width: '25px',
+                        height: '25px',
+                        fontSize: '12px',
+                        backgroundColor: avatarBackgroundColors.find(color => color.id === params.row.id)?.color || '#FFFFFF',
+                      }}
+                      {...stringAvatar(updatedByName)}
+                    />
+                  )}
+                  <Typography variant='body2' color='text.secondary'>
+                    {updatedByName && dateValue
+                      ? `${updatedByName} – ${formatDate(new Date(dateValue))}`
+                      : dateValue
+                      ? formatDate(new Date(dateValue))
+                      : '--'}
+                  </Typography>
+                </Stack>
+              </Box>
+            )}
+          </>
+        );
+      },
     },
     {
       field: 'actions',

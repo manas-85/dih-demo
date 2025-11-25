@@ -111,6 +111,7 @@ export class CreateAssetRequest {
   assetTypeId?: string;
   locationId?: string | null;
   fieldResponses?: FieldResponse[];
+  allowTicketLinking?: boolean;
 }
 
 export interface CreateAssetResponse {
@@ -122,6 +123,7 @@ export interface CreateAssetResponse {
 }
 
 export interface UpdateAssetRequest {
+  allowTicketLinking?: boolean;
   fieldResponses: FieldResponse[];
   assetTypeId?: string;
   locationId?: string | null;
@@ -147,6 +149,7 @@ export interface GetAssetResponse {
   updatedAt?: string | null;
   createdBy?: string | null;
   updatedBy?: string | null;
+  allowTicketLinking?: boolean;
   fieldResponses: DetailedFieldResponse[];
 }
 
@@ -367,25 +370,17 @@ export interface AssetSummaryField {
   defaultFieldId: number | null;
   isSystemField: boolean;
   isEditable: boolean;
-  dataType: string;
-  dataTypeName: string;
   dataTypeId: number;
+  dataTypeName: string;
   sortOrder: number;
-  value: string | null;
+  value: any;
   formattedValue: string | null;
   unit: string | null;
   dropdownSelections: Array<{
     value: string;
     label: string;
   }>;
-  mediaFiles: Array<{
-    id: string;
-    fileName: string;
-    fileUrl: string;
-    mediaType: string;
-    fileSize: number;
-    objectName: string;
-  }>;
+  mediaFiles: MediaFile[];
 }
 
 export interface AssetSummarySection {
@@ -426,7 +421,7 @@ export interface AssetSummaryLinkedTicket {
 
 export interface AssetSummaryLocationMap {
   locationId: string;
-  locationName: string;
+  locationCode: string;
   latitude: number;
   longitude: number;
   address: string;
@@ -448,20 +443,22 @@ export interface AssetSummaryResponse {
   assetId: string;
   assetDisplayId: string;
   partName: string;
-  assetTypeName: string;
+  primaryImageObjectName: string | null;
   assetTypeId: string;
+  assetTypeName: string;
   currentStatusId: string;
   currentStatusName: string;
   statusColor: string;
-  linkedTicketsCount: number;
-  availableStatusTransitions: AssetSummaryStatusTransition[];
   sections: AssetSummarySection[];
   timeline: AssetSummaryTimelineItem[];
   location: AssetSummaryLocationMap | null;
+  linkedTicketsCount: number;
+  availableStatusTransitions: AssetSummaryStatusTransition[];
   createdAt: string;
+  updatedAt: string | null;
   createdByName: string;
-  updatedAt: string;
   updatedByName: string | null;
+  allowTicketLinking?: boolean;
 }
 
 export interface AssetSummaryStatusTransition {
@@ -581,8 +578,6 @@ export interface UnlinkTicketsFromAssetResponse {
   failedUnlinks: number;
   unlinks: UnlinkTicketsFromAssetUnlinkResult[];
 }
-
-
 
 /**
  * Asset Media Types

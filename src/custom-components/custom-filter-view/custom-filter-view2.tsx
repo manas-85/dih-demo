@@ -62,6 +62,7 @@ import { SingleInputDateRangeField } from '@mui/x-date-pickers-pro/SingleInputDa
 import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
 import Calendar from '@mui/icons-material/Event';
 import { useUI } from 'src/lib/hooks/use-ui';
+import { formatNumber } from 'src/lib/utils/helpers';
 
 export interface filterHeaderType {
   id: number;
@@ -1548,7 +1549,7 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
                                                           fontSize: '12px',
                                                         }}
                                                       >
-                                                        {item.count}
+                                                        {formatNumber(item.count || 0)}
                                                       </Typography>
                                                     }
                                                     variant="outlined"
@@ -2014,7 +2015,7 @@ const AdvancedFiltersPanel2 = forwardRef<AdvancedFiltersPanelRef2, AdvancedFilte
                                                           fontSize: '12px',
                                                         }}
                                                       >
-                                                        {item.count}
+                                                        {formatNumber(item.count || 0)}
                                                       </Typography>
                                                     }
                                                     variant="outlined"

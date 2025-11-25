@@ -184,7 +184,7 @@ const Page = () => {
               <NextLink href={location.href + '/' + params.row.id}>
                 <Stack alignItems='center' direction='row' spacing={2}>
                   <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                    <img style={{ maxHeight: '40px' }} src='/assets/icons/icon-folder.svg' alt='Folder Image' />
+                    <img style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }} src='/assets/icons/icon-folder.svg' alt='Folder Image' />
                   </Box>
                   <div>
                     <Tooltip title={params?.value}>
@@ -192,9 +192,11 @@ const Page = () => {
                         {params?.value}
                       </Typography>
                     </Tooltip>
+                    {density !== 'compact' && ( 
                     <Typography color='text.secondary' noWrap variant='body2'>
                       {params?.row?.formattedSize} • {params?.row?.fileCount} items
                     </Typography>
+                    )}
                   </div>
                 </Stack>
               </NextLink>
