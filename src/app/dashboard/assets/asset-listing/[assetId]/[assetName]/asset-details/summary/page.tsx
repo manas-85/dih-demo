@@ -1397,13 +1397,26 @@ const Page = () => {
                                 return false;
                               });
                               
-                              // Use formattedValue if available, otherwise for dropdown fields (dataTypeId === 4), use dropdownSelections[0].label, else use value
-                              const displayValue =
-                                field.formattedValue !== null && field.formattedValue !== undefined
+                              // For dropdown fields (dataTypeId === 4), prioritize label from dropdownSelections
+                              // Find the matching selection by value, otherwise use formattedValue or value
+                              const displayValue = (() => {
+                                // For dropdown fields, find the matching selection and use its label
+                                if (field.dataTypeId === 4 && field.dropdownSelections && field.dropdownSelections.length > 0) {
+                                  const fieldValue = field.value || field.formattedValue;
+                                  const matchingSelection = field.dropdownSelections.find(
+                                    (selection: any) => selection.value === fieldValue || selection.value === field.value
+                                  );
+                                  if (matchingSelection?.label) {
+                                    return matchingSelection.label;
+                                  }
+                                  // If no match found, use the first selection's label as fallback
+                                  return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
+                                }
+                                // For non-dropdown fields, use formattedValue if available, otherwise value
+                                return field.formattedValue !== null && field.formattedValue !== undefined
                                   ? field.formattedValue
-                                  : field.dataTypeId === 4 && field.dropdownSelections && field.dropdownSelections.length > 0
-                                    ? field.dropdownSelections[0].label
-                                    : field.value || '-';
+                                  : field.value || '-';
+                              })();
                               return (
                                 <React.Fragment key={field.fieldTemplateId || index}>
                                   <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
