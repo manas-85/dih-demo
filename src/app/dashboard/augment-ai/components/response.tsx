@@ -1372,16 +1372,39 @@ const Response: React.FC<ResponseProps> = ({
             arrow
           >
             <IconButton
-              onClick={() => {
-                setIsBookmarked(!isBookmarked);
+              onClick={async () => {
+                if (!currentChatId || !moduleType) return;
+                
+                const newBookmarkedState = !isBookmarked;
+                setIsBookmarked(newBookmarkedState);
+                
+                // Determine model name based on moduleType
+                const model = moduleType === 'Hub' ? 'Athenahub' : 'Athena Insight';
+                
+                try {
+                  await augmentAiApi.pinChat({
+                    chat_id: currentChatId,
+                    pinned: newBookmarkedState,
+                    model: model,
+                  });
+                  console.log('✅ Bookmark/pin updated successfully');
+                } catch (error) {
+                  console.error('❌ Error updating bookmark/pin:', error);
+                  // Revert state on error
+                  setIsBookmarked(!newBookmarkedState);
+                }
               }}
               size="small"
+              disabled={!currentChatId || !moduleType}
               sx={{
                 color: theme.palette.text.secondary,
                 width: 32,
                 height: 32,
                 '&:hover': {
                   backgroundColor: theme.palette.action.hover,
+                },
+                '&:disabled': {
+                  opacity: 0.5,
                 },
               }}
             >
