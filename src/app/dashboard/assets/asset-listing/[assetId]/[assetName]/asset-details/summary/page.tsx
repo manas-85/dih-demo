@@ -582,7 +582,87 @@ const Page = () => {
           </>
         );
       },
-      renderCell: (params: any) => <>{isLoadingTickets ? <Skeleton width={130} /> : params.value || '-'}</>,
+      renderCell: (params: any) => {
+        // Check if there's a locations field (array format) or use locationCode
+        const locationsData = params.row.locations || (params.row.locationCode ? [{ value: params.row.locationId, label: params.row.locationCode }] : null);
+        
+        // Parse and normalize the locations data
+        const items = (() => {
+          if (!locationsData) return [];
+          try {
+            const parsed = typeof locationsData === 'string' ? JSON.parse(locationsData) : locationsData;
+            const array = Array.isArray(parsed) ? parsed : [];
+            // Normalize items to have both value and label fields
+            return array.map((item: any) => ({
+              value: item.value || item.locationId || item.id,
+              label: item.label || item.locationCode || item.name || item.code || '',
+            }));
+          } catch {
+            const array = Array.isArray(locationsData) ? locationsData : [];
+            // Normalize items to have both value and label fields
+            return array.map((item: any) => ({
+              value: item.value || item.locationId || item.id,
+              label: item.label || item.locationCode || item.name || item.code || '',
+            }));
+          }
+        })();
+        
+        if (isLoadingTickets) {
+          return <Skeleton animation='wave' variant='rounded' width={150} />;
+        }
+        
+        if (!items.length || !items[0]?.label) {
+          return <Typography variant='body2'>-</Typography>;
+        }
+        
+        // If only one location, show just the name
+        if (items.length === 1) {
+          const first = items[0];
+          const displayLabel = first.label || '-';
+          return (
+            <NextLink
+              title={displayLabel}
+              key={first.value}
+              href={`/dashboard/locations/location-details/${first.value}/${encodeURIComponent(displayLabel)}/summary`}
+              target='_blank'
+              rel='noopener noreferrer'
+              passHref
+              style={{ textDecoration: 'none' }}
+            >
+              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
+              </Typography>
+            </NextLink>
+          );
+        }
+        
+        // If multiple locations, show first location name and "+X" chip with tooltip showing all locations
+        const first = items[0];
+        const remaining = items.length - 1;
+        const allLocationLabels = items.map((x: any) => x.label).filter(Boolean);
+        const displayLabel = first.label || '-';
+        
+        return (
+          <Stack direction='row' gap={0.5} alignItems='center'>
+            <NextLink
+              title={displayLabel}
+              key={first.value}
+              href={`/dashboard/locations/location-details/${first.value}/${encodeURIComponent(displayLabel)}/summary`}
+              target='_blank'
+              rel='noopener noreferrer'
+              passHref
+              style={{ textDecoration: 'none' }}
+            >
+              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
+              </Typography>
+            </NextLink>
+            <Tooltip title={allLocationLabels.join(', ')} placement='top' arrow>
+              <Chip label={`+${remaining}`} size='small' variant='outlined' sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }} />
+            </Tooltip>
+          </Stack>
+        );
+      },
     },
     {
       field: 'ticketTypeName',
