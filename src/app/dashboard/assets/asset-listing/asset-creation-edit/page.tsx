@@ -2832,6 +2832,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     setAllowTicketLinking(event.target.checked);
   }
 
+  // Check if any file upload is in progress
+  const isUploadInProgress = fileUploadLoading || Object.values(showProgress).some(isUploading => isUploading === true);
+
   return (
     <Box
       component='main'
@@ -2854,7 +2857,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             </Button>
 
             {assetId && (
-              <Button onClick={handleUpdate} color='primary' variant='contained'>
+              <Button onClick={handleUpdate} color='primary' variant='contained' disabled={isUploadInProgress}>
                 Update
               </Button>
             )}
@@ -2864,7 +2867,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             </Button> */}
 
             {!assetId && (
-              <Button onClick={handleCreate} color='primary' variant='contained'>
+              <Button onClick={handleCreate} color='primary' variant='contained' disabled={isUploadInProgress}>
                 Create
               </Button>
             )}
@@ -2960,7 +2963,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   ) : (
                     <TableRow>
                       <TableCell>
-                        Category <sup className='required-asterisk'>*</sup>
+                        Type <sup className='required-asterisk'>*</sup>
                       </TableCell>
                       <TableCell>
                         <Autocomplete
@@ -2987,7 +2990,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                             <TextField
                               {...params}
                               fullWidth
-                              placeholder='Select Category'
+                              placeholder='Select Type'
                               required
                               InputProps={{
                                 ...params.InputProps,
