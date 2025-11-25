@@ -1698,7 +1698,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       <li key={key} {...otherProps}>
         {option.name}
         {option.address && (
-          <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px' }}>
+          <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px', whiteSpace:'nowrap', textOverflow:'ellipsis', overflow:'hidden' }}>
             {' - '}
             {option.address}
           </em>
@@ -2912,6 +2912,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                           isOptionEqualToValue={(option, value) => option.id === value.id}
                           renderOption={renderLocationOption}
                           onChange={handleLocationChange}
+                          /* blurOnSelect={false}
+                          disableCloseOnSelect={true}
+                          onBlurCapture={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }} */
                           onInputChange={handleLocationInputChange}
                           inputValue={locationInputValue}
                           value={selectedLocation}

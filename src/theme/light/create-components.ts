@@ -221,7 +221,12 @@ export const createComponents = ({ palette }: Config): Components => {
             },
           },
           '& .MuiDataGrid-filler--pinnedLeft': {
-            backgroundColor: palette.neutral![50],
+            //backgroundColor: palette.neutral![50],
+            backgroundColor: 'transparent',
+          },
+          '& .MuiDataGrid-filler--pinnedRight': {
+            //backgroundColor: palette.neutral![50],
+            backgroundColor: 'transparent',
           },
           '& .MuiDataGrid-virtualScrollerContent': {
             '& .MuiDataGrid-row': {
