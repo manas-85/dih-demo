@@ -212,7 +212,7 @@ const Page = () => {
 
       // For Documents, use icon instead of preview/download URL for gallery display
       // For Images and Videos, use the actual preview/download URL
-      const galleryImgPath = item.fileTypeDisplay === 'Document' ? iconPath : getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+      const galleryImgPath = item.fileTypeDisplay === 'Document' ? iconPath : imageApiBinderUrl(item.downloadUrl || item.previewUrl);
 
       return {
         id: index + 1, // Generate sequential ID for grid
@@ -231,8 +231,8 @@ const Page = () => {
         size: item.fileSizeBytes,
         formattedSize: item.formattedSize,
         contentType: item.contentType,
-        downloadUrl: getProxyImageUrlFromParts(item.downloadUrl), // Wrap with proxy for auth
-        previewUrl: getProxyImageUrlFromParts(item.previewUrl), // Wrap with proxy for auth (fallback)
+        downloadUrl: imageApiBinderUrl(item.downloadUrl), // Wrap with proxy for auth
+        previewUrl: imageApiBinderUrl(item.previewUrl), // Wrap with proxy for auth (fallback)
         objectName: item.objectName,
       };
     });
@@ -694,7 +694,7 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       {density !== 'compact' && (
-                      <Typography color='text.secondary' noWrap variant='body2'>
+                        <Typography color='text.secondary' noWrap variant='body2'>
                           {params.row.formattedSize || params.row.size + ' MB'} • {params.row.items} items
                         </Typography>
                       )}
@@ -721,8 +721,8 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       {density !== 'compact' && (
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.formattedSize || '--'}
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
                         </Typography>
                       )}
                     </div>
@@ -770,8 +770,8 @@ const Page = () => {
                         </Typography>
                       </Tooltip>
                       {density !== 'compact' && (
-                      <Typography color='text.secondary' noWrap variant='body2'>
-                        {params.row.formattedSize || '--'}
+                        <Typography color='text.secondary' noWrap variant='body2'>
+                          {params.row.formattedSize || '--'}
                         </Typography>
                       )}
                     </div>
@@ -2007,3 +2007,6 @@ const Page = () => {
 };
 
 export default Page;
+function imageApiBinderUrl(arg0: string) {
+  throw new Error('Function not implemented.');
+}
