@@ -74,6 +74,27 @@ export const formatTimestampForExport = (date?: Date | string): string => {
   return `${day}-${month}-${year} ${formattedHours} ${minutes} ${ampm}`;
 };
 
+/**
+ * Formats a date as "November 25, 2025 - HH:mm:ss AM/PM" for Last Modified columns
+ * @param date - Date object or date string
+ * @returns Formatted date string (e.g., "November 25, 2025 - 11:35:30 AM")
+ */
+export const formatLastModifiedDate = (date: Date | string): string => {
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const year = dateObj.getFullYear();
+  const month = monthNames[dateObj.getMonth()];
+  const day = dateObj.getDate();
+  let hours = dateObj.getHours();
+  const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+  const seconds = String(dateObj.getSeconds()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12; // the hour '0' should be '12'
+  const hours12 = String(hours).padStart(2, '0');
+  return `${month} ${day}, ${year} - ${hours12}:${minutes}:${seconds} ${ampm}`;
+};
+
 // Number utilities
 export const formatNumber = (num: number, options?: Intl.NumberFormatOptions): string => {
   return new Intl.NumberFormat('en-US', options).format(num);

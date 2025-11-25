@@ -63,6 +63,7 @@ import { paths } from 'src/paths';
 import { AdminPermissionGuard } from '@/components/guards/admin-permission-guard';
 import { assetTypesApi } from '@/app/api/assets/asset-types';
 import { AssetType, CreateAssetTypeRequest, UpdateAssetTypeRequest } from 'src/types/asset-types';
+import { formatLastModifiedDate } from '@/lib/utils/helpers';
 
 const Page = () => {
   const isMounted = useMounted();
@@ -573,20 +574,6 @@ const Page = () => {
         const dateValue = params.value || params.row.createdAt;
         const updatedBy = params.row.updatedBy || '';
         
-        // Format date as YYYY-MM-DD HH:mm AM/PM (12-hour format)
-        const formatDate = (date: Date) => {
-          const year = date.getFullYear();
-          const month = String(date.getMonth() + 1).padStart(2, '0');
-          const day = String(date.getDate()).padStart(2, '0');
-          let hours = date.getHours();
-          const minutes = String(date.getMinutes()).padStart(2, '0');
-          const ampm = hours >= 12 ? 'PM' : 'AM';
-          hours = hours % 12;
-          hours = hours ? hours : 12; // the hour '0' should be '12'
-          const hours12 = String(hours).padStart(2, '0');
-          return `${year}-${month}-${day} ${hours12}:${minutes} ${ampm}`;
-        };
-        
         return (
           <>
             {isLoading ? (
@@ -607,9 +594,9 @@ const Page = () => {
                   )}
                   <Typography variant='body2' color='text.secondary'>
                     {updatedBy && dateValue
-                      ? `${updatedBy} | ${formatDate(new Date(dateValue))}`
+                      ? `${updatedBy} | ${formatLastModifiedDate(dateValue)}`
                       : dateValue
-                      ? formatDate(new Date(dateValue))
+                      ? formatLastModifiedDate(dateValue)
                       : '--'}
                   </Typography>
                 </Stack>
@@ -761,7 +748,7 @@ const Page = () => {
                   },
                 },
                 sorting: {
-                  sortModel: [{ field: 'createdAt', sort: 'desc' }],
+                  sortModel: [{ field: 'updatedAt', sort: 'desc' }],
                 },
                 pinnedColumns: {
                   left: ['__check__', 'typeName'],
