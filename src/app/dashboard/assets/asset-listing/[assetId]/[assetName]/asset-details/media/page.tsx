@@ -176,6 +176,7 @@ const Page = () => {
   // Menu & Dialog State
   // ========================================
   const [anchorProjectBtn, setAnchorProjectBtn] = useState<null | HTMLElement>(null);
+  const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
   const openProjectBtn = Boolean(anchorProjectBtn);
 
   // ========================================
@@ -479,12 +480,15 @@ const Page = () => {
    */
   const handleDownloadSingleFile = useCallback(
     async (fileApiId: string, fileName: string) => {
+     
       try {
         const item = mediaData.find(m => m.id === fileApiId);
         if (!item) return;
 
+        const downloadUrl = getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+
         const link = document.createElement('a');
-        link.href = item.downloadUrl;
+        link.href = downloadUrl;
         link.download = fileName || 'download';
         link.target = '_blank';
         document.body.appendChild(link);
@@ -548,6 +552,7 @@ const Page = () => {
    */
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number) => {
     setAnchorProjectBtn(event.currentTarget);
+    setSelectedRowId(rowId);
     const currentRow = document.querySelector('[data-id="' + rowId + '"]');
     setTimeout(() => {
       if (currentRow) {
@@ -562,6 +567,7 @@ const Page = () => {
    */
   const handleClose = () => {
     setAnchorProjectBtn(null);
+    setSelectedRowId(null);
     const hoveredRow = document.querySelectorAll('.Mui-hovered');
     hoveredRow.forEach(row => {
       row.classList.remove('Mui-hovered');
@@ -1656,8 +1662,8 @@ const Page = () => {
       >
         <MenuItem
           onClick={() => {
+            const selectedRow = transformedMediaData.find(row => row.id === selectedRowId);
             handleClose();
-            const selectedRow = transformedMediaData.find(row => row.id === parseInt(anchorProjectBtn?.getAttribute('data-id') || '0'));
             if (selectedRow) {
               handleDownloadSingleFile(selectedRow.apiId, selectedRow.fileName);
             }
