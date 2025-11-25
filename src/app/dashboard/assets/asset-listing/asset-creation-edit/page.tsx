@@ -723,22 +723,30 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   const handlePartChange = (event: React.SyntheticEvent, newValue: PartDefinition | string | null) => {
     // Handle both PartDefinition object and string (when user types custom value with freeSolo)
     const partNumberValue = typeof newValue === 'string' ? newValue : newValue?.partNumber || null;
+    const isPartDefinitionObject = typeof newValue === 'object' && newValue !== null;
 
     setPartSelected(partNumberValue);
     setFormFieldValues(prev => ({ ...prev, part_number: partNumberValue }));
 
-    // Clear Part Name field when Part Number changes (for both option selected and freeSolo text)
-    setPartNameSelected(null);
-    setPartNameInputValue('');
-    setManufacturerValue(null);
-    setManufacturerInputValue('');
-    setDescription('');
-    setFormFieldValues(prev => ({ ...prev, part_name: null, manufacturer: null, description: null }));
-
-    // Always clear Part Name field value in assetDefinedQuestion when Part Number changes
-    // This ensures Part Name is cleared when Part Number is cleared or changed
-    // If Part Number is being cleared (null/empty), explicitly clear Part Name field.value
-    const shouldClearPartName = !partNumberValue;
+    // Only clear Part Name when:
+    // 1. Part Number is cleared (null)
+    // 2. Part Number is selected from dropdown (PartDefinition object) - to allow filtering
+    // Preserve Part Name when Part Number is a custom typed string value
+    if (!partNumberValue || isPartDefinitionObject) {
+      // Clear Part Name field when Part Number is cleared or selected from dropdown
+      setPartNameSelected(null);
+      setPartNameInputValue('');
+      setManufacturerValue(null);
+      setManufacturerInputValue('');
+      setDescription('');
+      setFormFieldValues(prev => ({ ...prev, part_name: null, manufacturer: null, description: null }));
+    } else {
+      // For custom Part Number strings, only clear Manufacturer and Description
+      setManufacturerValue(null);
+      setManufacturerInputValue('');
+      setDescription('');
+      setFormFieldValues(prev => ({ ...prev, manufacturer: null, description: null }));
+    }
 
     setAssetDefinedQuestion(prev => {
       const updatedFieldResponses = prev.fieldResponses?.map(field => {
@@ -750,8 +758,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
         if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
           // Mark part_name as dirty in edit mode
           if (assetId) markFieldAsDirty(field.fieldTemplateId);
-          // Always clear Part Name when Part Number changes, especially when Part Number is cleared
-          return { ...field, value: null };
+          // Only clear Part Name when Part Number is cleared or selected from dropdown
+          // Preserve Part Name when Part Number is a custom typed string
+          if (!partNumberValue || isPartDefinitionObject) {
+            return { ...field, value: null };
+          }
+          // Keep existing Part Name value when Part Number is a custom string
+          return field;
         }
         if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
           // Mark manufacturer as dirty in edit mode
@@ -850,11 +863,12 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     // This is a custom value (doesn't match any part definition), update it immediately
     if (newInputValue) {
       setPartSelected(newInputValue);
-      setFormFieldValues(prev => ({ ...prev, part_number: newInputValue, part_name: null, manufacturer: null, description: null }));
+      // Preserve Part Name if it's already set (especially if it's a custom value)
+      // Only clear Manufacturer and Description when typing a custom Part Number
+      setFormFieldValues(prev => ({ ...prev, part_number: newInputValue, manufacturer: null, description: null }));
 
-      // Clear Part Name, Manufacturer, Description when typing a custom Part Number
-      setPartNameSelected(null);
-      setPartNameInputValue('');
+      // Only clear Manufacturer and Description when typing a custom Part Number
+      // Preserve Part Name if it was already set
       setManufacturerValue(null);
       setManufacturerInputValue('');
       setDescription('');
@@ -864,9 +878,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
             return { ...field, value: newInputValue };
           }
-          if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
-            return { ...field, value: null };
-          }
+          // Don't clear Part Name when typing custom Part Number - preserve existing Part Name
+          // Only clear Manufacturer and Description
           if (field.defaultFieldId === AssetDefaultQuestionsType.manufacturer) {
             return { ...field, value: null, dropdownSelections: [] };
           }
