@@ -94,6 +94,27 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
   }, [assetTypeId, fetchPartDefinitions, fetchManufacturers]);
 
   const columns: GridColDef[] = [
+      {
+      field: 'partName',
+      headerName: 'Part Name',
+      minWidth: 400,
+      flex: 0.6,
+      display: 'flex',
+      renderHeader: () => {
+        return (
+          <>
+            {loading || isLoading ? (
+              <Skeleton animation='wave' variant='rounded' width={200} />
+            ) : (
+              <Typography variant='subtitle2' fontWeight={600}>
+                Part Name
+              </Typography>
+            )}
+          </>
+        );
+      },
+      renderCell: (params: any) => <>{loading || isLoading ? <Skeleton width={170} /> : params.value}</>,
+    },
     {
       field: 'partNumber',
       headerName: 'Part Number',
@@ -136,27 +157,7 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
         </>
       ),
     },
-    {
-      field: 'partName',
-      headerName: 'Part Name',
-      minWidth: 400,
-      flex: 0.6,
-      display: 'flex',
-      renderHeader: () => {
-        return (
-          <>
-            {loading || isLoading ? (
-              <Skeleton animation='wave' variant='rounded' width={200} />
-            ) : (
-              <Typography variant='subtitle2' fontWeight={600}>
-                Part Name
-              </Typography>
-            )}
-          </>
-        );
-      },
-      renderCell: (params: any) => <>{loading || isLoading ? <Skeleton width={170} /> : params.value}</>,
-    },
+
     {
       field: 'manufacturerName',
       headerName: 'Manufacturer',
@@ -1030,44 +1031,6 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                 <TableBody>
                   <TableRow>
                     <TableCell>
-                      Part # <sup className='required-asterisk'>*</sup>
-                    </TableCell>
-                    <TableCell>
-                      <TextField
-                        placeholder='Part Number'
-                        fullWidth
-                        value={partNumber}
-                        onChange={handlePartNumberChange}
-                        error={touchedFields.partNumber && (!!fieldErrors.partNumber || !partNumber?.trim())}
-                        helperText={
-                          touchedFields.partNumber && fieldErrors.partNumber
-                            ? fieldErrors.partNumber
-                            : touchedFields.partNumber && !partNumber?.trim()
-                              ? 'Part number is required'
-                              : ''
-                        }
-                        sx={{
-                          flexGrow: 1,
-                          '&.MuiTextField-root .MuiInputBase-root:hover': {
-                            borderColor: 'neutral.200',
-                          },
-                          '& .MuiFormLabel-asterisk': {
-                            color: 'error.main',
-                          },
-                          '& .MuiInputBase-root': {
-                            overflow: 'hidden',
-                          },
-                          '& .MuiFilledInput-input': {
-                            paddingTop: '16px !important',
-                            paddingBottom: '14px !important',
-                          },
-                          mb: 1,
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>
                       Part Name <sup className='required-asterisk'>*</sup>
                     </TableCell>
                     <TableCell>
@@ -1106,6 +1069,44 @@ export const PartDefination = ({ assetTypeId }: PartDefinationProps) => {
                             textAlign: 'right',
                             fontSize: '0.75rem',
                             marginTop: '4px',
+                          },
+                          mb: 1,
+                        }}
+                      />
+                    </TableCell>
+                  </TableRow>
+                   <TableRow>
+                    <TableCell>
+                      Part # <sup className='required-asterisk'>*</sup>
+                    </TableCell>
+                    <TableCell>
+                      <TextField
+                        placeholder='Part Number'
+                        fullWidth
+                        value={partNumber}
+                        onChange={handlePartNumberChange}
+                        error={touchedFields.partNumber && (!!fieldErrors.partNumber || !partNumber?.trim())}
+                        helperText={
+                          touchedFields.partNumber && fieldErrors.partNumber
+                            ? fieldErrors.partNumber
+                            : touchedFields.partNumber && !partNumber?.trim()
+                              ? 'Part number is required'
+                              : ''
+                        }
+                        sx={{
+                          flexGrow: 1,
+                          '&.MuiTextField-root .MuiInputBase-root:hover': {
+                            borderColor: 'neutral.200',
+                          },
+                          '& .MuiFormLabel-asterisk': {
+                            color: 'error.main',
+                          },
+                          '& .MuiInputBase-root': {
+                            overflow: 'hidden',
+                          },
+                          '& .MuiFilledInput-input': {
+                            paddingTop: '16px !important',
+                            paddingBottom: '14px !important',
                           },
                           mb: 1,
                         }}
