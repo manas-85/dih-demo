@@ -21,6 +21,9 @@ import {
   LinearProgress,
   Skeleton,
   Switch,
+  Backdrop,
+  Dialog,
+  DialogContent,
 } from '@mui/material';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileImage } from '@fortawesome/pro-light-svg-icons';
@@ -150,6 +153,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Dialog states
   const [isSuccessDialogOpen, setSuccessDialogOpen] = useState<boolean>(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   // Manufacturer drawer states
   const [manufacturerDrawer, setManufacturerDrawer] = useState(false);
@@ -1376,6 +1380,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   };
 
   const handleCreate = async () => {
+    setIsSaving(true);
     try {
       const request = buildCreateAssetRequest();
 
@@ -1400,6 +1405,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Show error snackbar
       showSnackbar('error', errorMessage);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -1439,6 +1446,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       return;
     }
 
+    setIsSaving(true);
     try {
       const request = buildUpdateAssetRequest();
 
@@ -1459,9 +1467,9 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Reset the form and close drawer after a short delay to show the success message
       setTimeout(() => {
-        resetTheForm();
         handleCloseDrawer();
-      }, 1000);
+        resetTheForm();
+      }, 250);
     } catch (error: any) {
       console.error('❌ Error updating asset:', error);
 
@@ -1470,6 +1478,8 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
       // Show error snackbar
       showSnackbar('error', errorMessage);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -2916,6 +2926,26 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
           resetTheForm();
         }}
       />
+
+      {/* Saving Dialog */}
+      <Dialog
+        open={isSaving}
+        PaperProps={{
+          sx: {
+            borderRadius: '12px',
+            minWidth: '300px',
+          },
+        }}
+      >
+        <DialogContent>
+          <Stack direction='row' spacing={2} alignItems='center' sx={{ py: 2, px: 1 }}>
+            <CircularProgress size={40} />
+            <Typography variant='h6' sx={{ fontWeight: 500 }}>
+              Saving...
+            </Typography>
+          </Stack>
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 };
