@@ -49,9 +49,7 @@ export const useSectionsManager = () => {
 
     // Case-insensitive check for uiMode
     const showBaseFeatures = uiMode?.toLowerCase() === 'all' || uiMode === 'standard' || !uiMode;
-    const showAIFeatures = uiMode?.toLowerCase() === 'all' || uiMode === 'AI';
-
-    
+    const showAIFeatures = uiMode?.toLowerCase() === 'all' || uiMode?.toLowerCase() === 'ai';
     if (showBaseFeatures) {
       items.push(
       {
