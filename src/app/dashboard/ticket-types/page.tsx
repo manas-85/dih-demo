@@ -573,14 +573,18 @@ const Page = () => {
         const dateValue = params.value || params.row.createdAt;
         const updatedByFullName = params.row?.updatedByFullName || '';
         
-        // Format date as YYYY-MM-DD HH:mm
+        // Format date as YYYY-MM-DD HH:mm AM/PM (12-hour format)
         const formatDate = (date: Date) => {
           const year = date.getFullYear();
           const month = String(date.getMonth() + 1).padStart(2, '0');
           const day = String(date.getDate()).padStart(2, '0');
-          const hours = String(date.getHours()).padStart(2, '0');
+          let hours = date.getHours();
           const minutes = String(date.getMinutes()).padStart(2, '0');
-          return `${year}-${month}-${day} ${hours}:${minutes}`;
+          const ampm = hours >= 12 ? 'PM' : 'AM';
+          hours = hours % 12;
+          hours = hours ? hours : 12; // the hour '0' should be '12'
+          const hours12 = String(hours).padStart(2, '0');
+          return `${year}-${month}-${day} ${hours12}:${minutes} ${ampm}`;
         };
         
         return (
@@ -603,7 +607,7 @@ const Page = () => {
                   )}
                   <Typography variant='body2' color='text.secondary'>
                     {updatedByFullName && dateValue
-                      ? `${updatedByFullName} – ${formatDate(new Date(dateValue))}`
+                      ? `${updatedByFullName} | ${formatDate(new Date(dateValue))}`
                       : dateValue
                       ? formatDate(new Date(dateValue))
                       : '--'}
