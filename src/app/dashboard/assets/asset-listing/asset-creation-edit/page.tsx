@@ -2465,7 +2465,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                     min: '0',
                   }}
                   sx={{
-                    width: '75%',
+                    width: '100%',
 
                     '&.MuiTextField-root .MuiInputBase-root:hover': {
                       borderColor: 'neutral.200',
@@ -2483,13 +2483,13 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   }}
                 />
 
-                <Autocomplete
+                {/* <Autocomplete
                   options={['Meters', 'Units']}
                   className='no-label-autocomplete-field'
                   defaultValue='Units'
                   sx={{ width: '25%' }}
                   renderInput={params => <TextField {...params} placeholder='Unit' />}
-                />
+                /> */}
               </Box>
             </TableCell>
           </TableRow>
@@ -2579,6 +2579,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   value={field.value || ''} // Static value when auto-generated
                   sx={{
                     flexGrow: 1,
+                    height: '72px',
                     '&.MuiTextField-root .MuiInputBase-root:hover': {
                       borderColor: 'neutral.200',
                     },

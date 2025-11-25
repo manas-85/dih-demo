@@ -531,11 +531,11 @@ export const WorkflowStatus = () => {
                     },
                   },
                 }}
-                action={
-                  <Button disabled={true} variant='contained' onClick={handleDurationTrackingOpen}>
-                    Duration Tracking
-                  </Button>
-                }
+                // action={
+                //   <Button disabled={true} variant='contained' onClick={handleDurationTrackingOpen}>
+                //     Duration Tracking
+                //   </Button>
+                // }
                 title='Asset Lifecycle Stages'
                 subheader='Configure, organize, and customize statuses within system-defined categories to align with operational workflows.'
                 titleTypographyProps={{
