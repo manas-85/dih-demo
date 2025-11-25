@@ -996,7 +996,7 @@ const Page = () => {
                               color: 'text.secondary',
                             }}
                           >
-                            Select create from
+                            Select Type
                           </MenuItem>
                           <MenuItem value='createnew'>
                             <Stack direction='row' alignItems='center' spacing={1}>

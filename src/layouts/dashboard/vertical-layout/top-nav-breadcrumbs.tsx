@@ -255,8 +255,9 @@ export const TopNavBreadcrumbs: FC<TopNavProps> = props => {
                   variant='outlined'
                   size='small'
                   onClick={handleToggleCollapseAll}
+                  sx={{ fontSize: '14px' }}
                   endIcon={
-                    <SvgIcon sx={{ fontSize: '16px !important' }}>
+                    <SvgIcon sx={{ fontSize: '14px !important' }}>
                       <FontAwesomeIcon icon={arePanelsCollapsed ? faChevronDown : faChevronUp} />
                     </SvgIcon>
                   }
