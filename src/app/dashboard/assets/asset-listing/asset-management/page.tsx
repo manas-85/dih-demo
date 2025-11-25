@@ -1307,26 +1307,6 @@ const Page = () => {
       renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
-      field: 'status',
-      headerName: 'Status',
-      width: 150,
-      minWidth: 100,
-      flex: 0.2,
-      hideable: false,
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={80} />
-          ) : (
-            <Typography variant='subtitle2' fontWeight={600}>
-              Status
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
-    },
-    {
       field: 'category',
       headerName: 'Type',
       width: 150,
