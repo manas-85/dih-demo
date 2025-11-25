@@ -448,7 +448,7 @@ const Page = () => {
           const pinnedChats = (response.chats || [])
             .filter(chat => {
               const pinned = chat.pinned as any; // API can return boolean or string
-              return pinned === true || pinned === 'true' || pinned === 'True';
+              return pinned === true;
             })
             .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
           
