@@ -61,7 +61,7 @@ export interface DropdownSelection {
 export interface MediaFile {
   id?: string;
   fileName: string;
-  fileUrl: string;
+  fileUrl?: string;
   mediaType: string;
   fileSize: number;
   objectName?: string;
@@ -72,6 +72,7 @@ export interface MediaFile {
   fileSizeBytes?: number;
   contentType?: string;
   uploadedAt?: Date;
+  tempBlobUrl?: string; // Temporary blob URL for newly uploaded files (client-side only)
 }
 
 export interface FieldResponse {
