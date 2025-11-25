@@ -67,6 +67,7 @@ import { ticketsApi } from 'src/app/api/tickets';
 import { SeverityPill } from 'src/components/severity-pill';
 import NextLink from 'next/link';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getAvatarColorForUsername } from '@/lib/utils/avatar-utils';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { ChangeAssetStatusRequest } from 'src/types/assets';
 import { googleMapConfig } from '@/config';
@@ -465,7 +466,7 @@ const Page = () => {
                 marginLeft: '8px',
                 width: '32px',
                 height: '32px',
-                backgroundColor: item.statusColor || '#F8EDEB',
+                backgroundColor: getAvatarColorForUsername(item.changedByName || ''),
               }}
             >
               {item.changedByInitials}
