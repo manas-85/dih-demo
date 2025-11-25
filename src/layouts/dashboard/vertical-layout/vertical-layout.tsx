@@ -60,7 +60,7 @@ const VerticalLayoutContainer = styled('div')({
 interface VerticalLayoutProps {
   children?: ReactNode;
   navColor?: NavColor;
-  sections?: Section[]; 
+  sections?: Section[];
   userSystemAdmin?: boolean;
 }
 
