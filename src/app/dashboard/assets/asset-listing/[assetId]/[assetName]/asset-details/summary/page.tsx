@@ -73,7 +73,7 @@ import { ChangeAssetStatusRequest } from 'src/types/assets';
 import { googleMapConfig } from '@/config';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import { formatNumber } from 'src/lib/utils/helpers';
+import { formatNumber, formatLastModifiedDate } from 'src/lib/utils/helpers';
 
 type TimelineItemProps = {
   item: AssetSummaryTimelineItem;
@@ -105,6 +105,57 @@ const TimelineButton = styled('div')(({ theme }) => ({
     right: '-60px',
   },
 }));
+
+// Component to show tooltip only when text is truncated
+const EllipsisTooltip: React.FC<{ text: string; children: React.ReactElement }> = ({ text, children }) => {
+  const textRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const checkOverflow = () => {
+      if (textRef.current) {
+        // Find the Typography element inside
+        const typographyElement = textRef.current.querySelector('p, span, div') as HTMLElement;
+        if (typographyElement) {
+          // Check if text is actually truncated by comparing scrollWidth with clientWidth
+          const hasHorizontalOverflow = typographyElement.scrollWidth > typographyElement.clientWidth;
+          // For multi-line text, we check vertical overflow
+          const hasVerticalOverflow = typographyElement.scrollHeight > typographyElement.clientHeight;
+          setIsOverflowing(hasHorizontalOverflow || hasVerticalOverflow);
+        } else {
+          // Fallback: check the container itself
+          const element = textRef.current;
+          setIsOverflowing(element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight);
+        }
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkOverflow, 0);
+    // Also check after a short delay to account for any layout shifts
+    const delayId = setTimeout(checkOverflow, 100);
+    // Check on resize
+    window.addEventListener('resize', checkOverflow);
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(delayId);
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [text]);
+
+  const content = (
+    <Box ref={textRef} sx={{ display: 'inline-block', width: '100%', maxWidth: '100%' }}>
+      {children}
+    </Box>
+  );
+
+  // Only show tooltip if text is actually overflowing
+  if (isOverflowing && text && String(text).trim()) {
+    return <Tooltip title={text}>{content}</Tooltip>;
+  }
+
+  return content;
+};
 
 const Page = () => {
   const params = useParams();
@@ -630,9 +681,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
-              </Typography>
+              {displayLabel.length > 15 ? (
+                <Tooltip title={displayLabel}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${displayLabel.slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {displayLabel}
+                </Typography>
+              )}
             </NextLink>
           );
         }
@@ -654,9 +713,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
-              </Typography>
+              {displayLabel.length > 15 ? (
+                <Tooltip title={displayLabel}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${displayLabel.slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {displayLabel}
+                </Typography>
+              )}
             </NextLink>
             <Tooltip title={allLocationLabels.join(', ')} placement='top' arrow>
               <Chip label={`+${remaining}`} size='small' variant='outlined' sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }} />
@@ -879,9 +946,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {(first?.label || '').length > 15 ? `${(first?.label || '').slice(0, 15)}...` : first?.label || ''}
-              </Typography>
+              {(first?.label || '').length > 15 ? (
+                <Tooltip title={first?.label || ''}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${(first?.label || '').slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {first?.label || ''}
+                </Typography>
+              )}
             </NextLink>
             {remaining > 0 && (
               <Tooltip title={remainingLabels.join(', ')} placement='top' arrow>
@@ -1469,6 +1544,20 @@ const Page = () => {
                                   // If no match found, use the first selection's label as fallback
                                   return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
                                 }
+                                // For DateTime fields (dataTypeId === 8), parse and format with timezone handling
+                                if (field.dataTypeId === 8 && field.value) {
+                                  try {
+                                    const dateValue = new Date(field.value);
+                                    // Check if date is valid
+                                    if (!isNaN(dateValue.getTime())) {
+                                      return formatLastModifiedDate(dateValue);
+                                    }
+                                  } catch (error) {
+                                    console.error('Error parsing DateTime value:', error);
+                                  }
+                                  // Fallback to value if parsing fails
+                                  return field.value || '-';
+                                }
                                 // For non-dropdown fields, use formattedValue if available, otherwise value
                                 return field.formattedValue !== null && field.formattedValue !== undefined
                                   ? field.formattedValue
@@ -1537,19 +1626,21 @@ const Page = () => {
                                           })}
                                       </Stack>
                                     ) : (
-                                      <Typography
-                                        variant='body2'
-                                        sx={{
-                                          fontWeight: 500,
-                                          maxWidth: isDescription ? '100%' : '18ch',
-                                          textOverflow: isDescription ? 'clip' : 'ellipsis',
-                                          overflow: isDescription ? 'auto' : 'hidden',
-                                          whiteSpace: isDescription ? 'wrap' : 'nowrap',
-                                        }}
-                                        color={'text.primary'}
-                                      >
-                                        {displayValue}
-                                      </Typography>
+                                      <EllipsisTooltip text={String(displayValue)}>
+                                        <Typography
+                                          variant='body2'
+                                          sx={{
+                                            fontWeight: 500,
+                                            maxWidth: isDescription ? '100%' : '18ch',
+                                            textOverflow: isDescription ? 'clip' : 'ellipsis',
+                                            overflow: isDescription ? 'auto' : 'hidden',
+                                            whiteSpace: isDescription ? 'wrap' : 'nowrap',
+                                          }}
+                                          color={'text.primary'}
+                                        >
+                                          {displayValue}
+                                        </Typography>
+                                      </EllipsisTooltip>
                                     )}
                                   </Stack>
                                 </React.Fragment>
