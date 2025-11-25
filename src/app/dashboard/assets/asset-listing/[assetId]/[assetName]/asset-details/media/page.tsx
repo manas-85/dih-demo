@@ -1312,7 +1312,6 @@ const Page = () => {
         <Card>
           <div style={{ height: 'calc(100vh - 176px)' }}>
             <StyledDataGrid
-              key={`grid-${shouldShowNoResults}-${globalSearch}-${filterModelApi.items.length}-${selectedChip}-${mediaData.length}-${filteredData.length}`}
               loading={isLoadingMedia}
               rows={filteredData}
               columns={columns}
