@@ -1655,13 +1655,14 @@ const Page = () => {
               */}
 
               {/* // --------------------------------------------- Linked Tickets ------------------------------------------------ */}
-              <Card>
-                <Accordion
-                  expanded={isLinkedTicketsExpanded === true}
-                  sx={{
-                    borderRadius: '10px !important',
-                  }}
-                >
+              {assetSummary?.allowTicketLinking && (
+                <Card>
+                  <Accordion
+                    expanded={isLinkedTicketsExpanded === true}
+                    sx={{
+                      borderRadius: '10px !important',
+                    }}
+                  >
                   <AccordionSummary
                     aria-controls='panel1d-content'
                     id='panel1d-header'
@@ -1833,6 +1834,7 @@ const Page = () => {
                   </AccordionDetails>
                 </Accordion>
               </Card>
+              )}
             </Stack>
           </Scrollbar>
         </Grid>
