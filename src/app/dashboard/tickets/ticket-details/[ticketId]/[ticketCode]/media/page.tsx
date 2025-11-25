@@ -83,6 +83,7 @@ import { FileDropzone } from 'src/components/file-dropzone';
 import { ticketsApi } from 'src/app/api/tickets';
 import { TicketMediaFile, GetTicketMediaGridResponse } from '@/types/tickets';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
+import { bindImageApiUrl as imageApiBinderUrl } from '@/lib/utils/image-api-binder';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -351,7 +352,7 @@ const Page = () => {
   const handleDownloadSingleFile = useCallback(
     async (fileId: string): Promise<void> => {
       // Find the file in transformed data
-      const item = transformedMediaData.find(item => String(item.apiId) === String(fileId));
+      const item = transformedMediaData.find(item => String(item.apiId) == String(fileId));
 
       if (!item) {
         showSnackbar('error', 'File not found');
@@ -2007,6 +2008,3 @@ const Page = () => {
 };
 
 export default Page;
-function imageApiBinderUrl(arg0: string) {
-  throw new Error('Function not implemented.');
-}
