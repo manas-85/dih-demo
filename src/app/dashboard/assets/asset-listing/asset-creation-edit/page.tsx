@@ -1711,7 +1711,16 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       <li key={key} {...otherProps}>
         {option.name}
         {option.address && (
-          <em style={{ color: theme.palette.text.secondary, marginLeft: '4px', fontSize: '14px', whiteSpace:'nowrap', textOverflow:'ellipsis', overflow:'hidden' }}>
+          <em
+            style={{
+              color: theme.palette.text.secondary,
+              marginLeft: '4px',
+              fontSize: '14px',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+              overflow: 'hidden',
+            }}
+          >
             {' - '}
             {option.address}
           </em>
@@ -2072,7 +2081,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                             position: 'relative',
                           }}
                         >
-                          {extension !== 'jpg' && extension !== 'png' && extension !== 'gif' && extension !== 'svg' ? (
+                          {extension !== 'jpg' && extension !== 'png' && extension !== 'jpeg' && extension !== 'gif' && extension !== 'svg' ? (
                             <Box sx={{ p: 1 }}>
                               <FileIcon extension={extension} />
                             </Box>
