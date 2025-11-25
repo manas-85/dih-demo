@@ -2575,11 +2575,10 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   fullWidth
                   onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
                   multiline={field.dataTypeId === DataTypeEnum.Notes}
-                  rows={field.dataTypeId === DataTypeEnum.Notes ? 3 : 1}
+                  rows={field.dataTypeId === DataTypeEnum.Notes ? 1 : 1}
                   value={field.value || ''} // Static value when auto-generated
                   sx={{
                     flexGrow: 1,
-                    height: '72px',
                     '&.MuiTextField-root .MuiInputBase-root:hover': {
                       borderColor: 'neutral.200',
                     },
