@@ -8,49 +8,51 @@ import './styles/copied-graph2.css';
 
 // Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
+  '#2970FF', // Blue
   '#16B364', // Green
   '#ffd200', // Gold
-  '#F79009', // Orange
   '#06AED4', // Cyan
-  '#2970FF', // Blue
   '#875BF7', // Violet
+  '#F79009', // Orange
   '#D444F1', // Fuchsia
-  '#F63D68', // Rose
-  '#16B364', // Repeat for larger datasets
+  '#F63D68', // Rosé
+  '#fff0af', // Vanilla
+  '#ebdcdc', // Timberwolf
+  '#2970FF', // Repeat for larger datasets
+  '#16B364',
   '#ffd200',
-  '#F79009',
   '#06AED4',
-  '#2970FF',
   '#875BF7',
 ];
 
 // Dark mode color palette (brand colors)
 const COLOR_PALETTE_DARK = [
+  '#2970FF', // Blue
   '#16B364', // Green
   '#ffd200', // Gold
-  '#F79009', // Orange
   '#06AED4', // Cyan
-  '#2970FF', // Blue
   '#875BF7', // Violet
+  '#F79009', // Orange
   '#D444F1', // Fuchsia
-  '#F63D68', // Rose
-  '#16B364', // Repeat for larger datasets
+  '#F63D68', // Rosé
+  '#fff0af', // Vanilla
+  '#ebdcdc', // Timberwolf
+  '#2970FF', // Repeat for larger datasets
+  '#16B364',
   '#ffd200',
-  '#F79009',
   '#06AED4',
-  '#2970FF',
   '#875BF7',
 ];
 
 // Bar chart specific colors - Light mode
 const BAR_COLORS_LIGHT = {
   vertical: [
-    '#16B364', // Green
     '#2970FF', // Blue
+    '#16B364', // Green
     '#ffd200', // Gold
     '#F79009', // Orange
     '#875BF7', // Violet
-    '#F63D68', // Rose
+    '#F63D68', // Rosé
   ],
   horizontal: [
     '#2970FF', // Blue
@@ -65,12 +67,12 @@ const BAR_COLORS_LIGHT = {
 // Bar chart specific colors - Dark mode
 const BAR_COLORS_DARK = {
   vertical: [
-    '#16B364', // Green
     '#2970FF', // Blue
+    '#16B364', // Green
     '#ffd200', // Gold
     '#F79009', // Orange
     '#875BF7', // Violet
-    '#F63D68', // Rose
+    '#F63D68', // Rosé
   ],
   horizontal: [
     '#2970FF', // Blue
