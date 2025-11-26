@@ -1068,246 +1068,110 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     [assetId]
   );
 
-  // File upload handlers
-  const handlePartNameFilesDrop = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files || []);
-      if (files.length === 0) return;
+  // Generic file upload handler for Part Name, Part Number, and Serial Number fields
+  const handleFilesDrop = useCallback(
+    (fieldType: AssetDefaultQuestionsType.part_name | AssetDefaultQuestionsType.part_number | AssetDefaultQuestionsType.serial_number) =>
+      async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(event.target.files || []);
+        if (files.length === 0) return;
 
-      // Validate file sizes before upload
-      const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
-      if (oversizedFiles.length > 0) {
-        const fileNames = oversizedFiles.map(f => f.name).join(', ');
-        showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
-        return;
-      }
-
-      setFileUploadLoading(true);
-      try {
-        const uploadResponses: UploadFileResponse[] = [];
-
-        // Upload each file sequentially
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          try {
-            const response = await storageApi.uploadFile(file);
-            uploadResponses.push(response);
-            console.log(`✅ Part name file uploaded (${i + 1}/${files.length}):`, response);
-          } catch (error) {
-            console.error(`❌ Error uploading file ${file.name}:`, error);
-            throw error;
-          }
+        // Validate file sizes before upload
+        const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
+        if (oversizedFiles.length > 0) {
+          const fileNames = oversizedFiles.map(f => f.name).join(', ');
+          showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
+          return;
         }
 
-        // Map upload responses to MediaFile format
-        const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-          fileName: response.fileName,
-          fileUrl: response.objectPath,
-          mediaType: response.contentType,
-          fileSize: response.fileSizeBytes,
-          objectName: response.objectName,
-          objectPath: response.objectPath,
-          extension: response.fileName.split('.').pop(),
-          version: response.version,
-          fileSizeBytes: response.fileSizeBytes,
-          contentType: response.contentType,
-          uploadedAt: new Date(response.uploadedAt),
-        }));
+        // Map field types to their display names and state setters
+        const fieldConfig = {
+          [AssetDefaultQuestionsType.part_name]: {
+            displayName: 'Part name',
+            setFiles: setPartNameFiles,
+          },
+          [AssetDefaultQuestionsType.part_number]: {
+            displayName: 'Part number',
+            setFiles: setPartNumberFiles,
+          },
+          [AssetDefaultQuestionsType.serial_number]: {
+            displayName: 'Serial number',
+            setFiles: setSerialNumberFiles,
+          },
+        };
 
-        // Update part name files state (for display purposes)
-        const filesWithPaths: FileWithPath[] = files.map(file => {
-          const enhancedFile = file as FileWithPath;
-          enhancedFile.path = `${file.name}`;
-          return enhancedFile;
-        });
-        setPartNameFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+        const config = fieldConfig[fieldType];
 
-        // Update the field's mediaFiles in assetDefinedQuestion
-        setAssetDefinedQuestion(prev => {
-          const updatedFieldResponses = prev.fieldResponses?.map(field => {
-            if (field.defaultFieldId === AssetDefaultQuestionsType.part_name) {
-              // Mark field as dirty in edit mode
-              if (assetId) markFieldAsDirty(field.fieldTemplateId);
-              return {
-                ...field,
-                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
-              };
+        setFileUploadLoading(true);
+        try {
+          const uploadResponses: UploadFileResponse[] = [];
+
+          // Upload each file sequentially
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            try {
+              const response = await storageApi.uploadFile(file);
+              uploadResponses.push(response);
+              console.log(`✅ ${config.displayName} file uploaded (${i + 1}/${files.length}):`, response);
+            } catch (error) {
+              console.error(`❌ Error uploading file ${file.name}:`, error);
+              throw error;
             }
-            return field;
-          });
-          return { ...prev, fieldResponses: updatedFieldResponses };
-        });
+          }
 
-        console.log('✅ Part name files uploaded successfully');
-      } catch (error) {
-        console.error('❌ Error uploading part name files:', error);
-        // You can add error handling UI here
-      } finally {
-        setFileUploadLoading(false);
-      }
-    },
+          // Map upload responses to MediaFile format
+          const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
+            fileName: response.fileName,
+            fileUrl: response.objectPath,
+            mediaType: response.contentType,
+            fileSize: response.fileSizeBytes,
+            objectName: response.objectName,
+            objectPath: response.objectPath,
+            extension: response.fileName.split('.').pop(),
+            version: response.version,
+            fileSizeBytes: response.fileSizeBytes,
+            contentType: response.contentType,
+            uploadedAt: new Date(response.uploadedAt),
+          }));
+
+          // Update files state (for display purposes)
+          const filesWithPaths: FileWithPath[] = files.map(file => {
+            const enhancedFile = file as FileWithPath;
+            enhancedFile.path = `${file.name}`;
+            return enhancedFile;
+          });
+          config.setFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
+
+          // Update the field's mediaFiles in assetDefinedQuestion
+          setAssetDefinedQuestion(prev => {
+            const updatedFieldResponses = prev.fieldResponses?.map(field => {
+              if (field.defaultFieldId === fieldType) {
+                // Mark field as dirty in edit mode
+                if (assetId) markFieldAsDirty(field.fieldTemplateId);
+                return {
+                  ...field,
+                  mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
+                };
+              }
+              return field;
+            });
+            return { ...prev, fieldResponses: updatedFieldResponses };
+          });
+
+          console.log(`✅ ${config.displayName} files uploaded successfully`);
+        } catch (error) {
+          console.error(`❌ Error uploading ${config.displayName} files:`, error);
+          showSnackbar('error', `Failed to upload ${config.displayName} files. Please try again.`);
+        } finally {
+          setFileUploadLoading(false);
+        }
+      },
     [assetId, markFieldAsDirty, showSnackbar]
   );
 
-  const handlePartNumberFilesDrop = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files || []);
-      if (files.length === 0) return;
-
-      // Validate file sizes before upload
-      const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
-      if (oversizedFiles.length > 0) {
-        const fileNames = oversizedFiles.map(f => f.name).join(', ');
-        showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
-        return;
-      }
-
-      setFileUploadLoading(true);
-      try {
-        const uploadResponses: UploadFileResponse[] = [];
-
-        // Upload each file sequentially
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          try {
-            const response = await storageApi.uploadFile(file);
-            uploadResponses.push(response);
-            console.log(`✅ Part number file uploaded (${i + 1}/${files.length}):`, response);
-          } catch (error) {
-            console.error(`❌ Error uploading file ${file.name}:`, error);
-            throw error;
-          }
-        }
-
-        // Map upload responses to MediaFile format
-        const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-          fileName: response.fileName,
-          fileUrl: response.objectPath,
-          mediaType: response.contentType,
-          fileSize: response.fileSizeBytes,
-          objectName: response.objectName,
-          objectPath: response.objectPath,
-          extension: response.fileName.split('.').pop(),
-          version: response.version,
-          fileSizeBytes: response.fileSizeBytes,
-          contentType: response.contentType,
-          uploadedAt: new Date(response.uploadedAt),
-        }));
-
-        // Update part number files state (for display purposes)
-        const filesWithPaths = files.map(file => {
-          return Object.assign(file, {
-            path: file.name,
-          }) as FileWithPath;
-        });
-        setPartNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
-
-        // Update the field's mediaFiles in assetDefinedQuestion
-        setAssetDefinedQuestion(prev => {
-          const updatedFieldResponses = prev.fieldResponses?.map(field => {
-            if (field.defaultFieldId === AssetDefaultQuestionsType.part_number) {
-              // Mark field as dirty in edit mode
-              if (assetId) markFieldAsDirty(field.fieldTemplateId);
-              return {
-                ...field,
-                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
-              };
-            }
-            return field;
-          });
-          return { ...prev, fieldResponses: updatedFieldResponses };
-        });
-
-        console.log('✅ Part number files uploaded successfully');
-      } catch (error) {
-        console.error('❌ Error uploading part number files:', error);
-        // You can add error handling UI here
-      } finally {
-        setFileUploadLoading(false);
-      }
-    },
-    [assetId, markFieldAsDirty, showSnackbar]
-  );
-
-  const handleSerialNumberFilesDrop = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files || []);
-      if (files.length === 0) return;
-
-      // Validate file sizes before upload
-      const oversizedFiles = files.filter(file => file.size > MAX_FILE_SIZE_BYTES);
-      if (oversizedFiles.length > 0) {
-        const fileNames = oversizedFiles.map(f => f.name).join(', ');
-        showSnackbar('error', `File size exceeds ${MAX_FILE_SIZE_MB}MB limit: ${fileNames}`);
-        return;
-      }
-
-      setFileUploadLoading(true);
-      try {
-        const uploadResponses: UploadFileResponse[] = [];
-
-        // Upload each file sequentially
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          try {
-            const response = await storageApi.uploadFile(file);
-            uploadResponses.push(response);
-            console.log(`✅ Serial number file uploaded (${i + 1}/${files.length}):`, response);
-          } catch (error) {
-            console.error(`❌ Error uploading file ${file.name}:`, error);
-            throw error;
-          }
-        }
-
-        // Map upload responses to MediaFile format
-        const mediaFiles: MediaFile[] = uploadResponses.map(response => ({
-          fileName: response.fileName,
-          fileUrl: response.objectPath,
-          mediaType: response.contentType,
-          fileSize: response.fileSizeBytes,
-          objectName: response.objectName,
-          objectPath: response.objectPath,
-          extension: response.fileName.split('.').pop(),
-          version: response.version,
-          fileSizeBytes: response.fileSizeBytes,
-          contentType: response.contentType,
-          uploadedAt: new Date(response.uploadedAt),
-        }));
-
-        // Update serial number files state (for display purposes)
-        const filesWithPaths: FileWithPath[] = files.map(file => {
-          const enhancedFile = file as FileWithPath;
-          enhancedFile.path = `${file.name}`;
-          return enhancedFile;
-        });
-        setSerialNumberFiles(prevFiles => [...prevFiles, ...filesWithPaths]);
-
-        // Update the field's mediaFiles in assetDefinedQuestion
-        setAssetDefinedQuestion(prev => {
-          const updatedFieldResponses = prev.fieldResponses?.map(field => {
-            if (field.defaultFieldId === AssetDefaultQuestionsType.serial_number) {
-              // Mark field as dirty in edit mode
-              if (assetId) markFieldAsDirty(field.fieldTemplateId);
-              return {
-                ...field,
-                mediaFiles: [...(field.mediaFiles || []), ...mediaFiles],
-              };
-            }
-            return field;
-          });
-          return { ...prev, fieldResponses: updatedFieldResponses };
-        });
-
-        console.log('✅ Serial number files uploaded successfully');
-      } catch (error) {
-        console.error('❌ Error uploading serial number files:', error);
-        // You can add error handling UI here
-      } finally {
-        setFileUploadLoading(false);
-      }
-    },
-    [assetId, markFieldAsDirty, showSnackbar]
-  );
+  // Individual handlers using the generic function
+  const handlePartNameFilesDrop = useCallback(handleFilesDrop(AssetDefaultQuestionsType.part_name), [handleFilesDrop]);
+  const handlePartNumberFilesDrop = useCallback(handleFilesDrop(AssetDefaultQuestionsType.part_number), [handleFilesDrop]);
+  const handleSerialNumberFilesDrop = useCallback(handleFilesDrop(AssetDefaultQuestionsType.serial_number), [handleFilesDrop]);
 
   const handlePartNumberFileRemove = useCallback(
     (file: FileWithPath): void => {
@@ -2462,7 +2326,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
                   inputProps={{
                     step: '1',
-                    min: '0',
+                    min: '1',
                   }}
                   sx={{
                     width: '100%',
@@ -2575,7 +2439,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
                   fullWidth
                   onChange={e => handleFieldValueChange(field.fieldTemplateId, e.target.value)}
                   multiline={field.dataTypeId === DataTypeEnum.Notes}
-                  rows={field.dataTypeId === DataTypeEnum.Notes ? 1 : 1}
+                  rows={field.dataTypeId === DataTypeEnum.Notes ? 2 : 1}
                   value={field.value || ''} // Static value when auto-generated
                   sx={{
                     flexGrow: 1,
