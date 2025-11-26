@@ -3,6 +3,7 @@
 import {
   Box,
   Card,
+  CircularProgress,
   IconButton,
   MenuItem,
   Stack,
@@ -1222,6 +1223,22 @@ const Page = () => {
   // ========================================
   // Render
   // ========================================
+  // Show initial loader while fetching data for the first time
+  if (isLoadingMedia && mediaData.length === 0) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          height: 'calc(100vh - 146px)',
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
     <>
       {/* Media Type Filter Pills (All, Documents, Images, Videos) */}
