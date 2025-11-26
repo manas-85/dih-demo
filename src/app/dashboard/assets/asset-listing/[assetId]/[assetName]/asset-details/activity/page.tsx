@@ -408,7 +408,7 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={160} />
           ) : (
             <Box>
-              {formatLastModifiedDate(params.row.dateTime)} - {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatLastModifiedDate(params.row.dateTime)}
             </Box>
           )}
         </>
