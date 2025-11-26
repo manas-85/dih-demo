@@ -311,6 +311,27 @@ export const downloadFileWithExtension = (blob: Blob, fileName: string, contentT
   downloadFileFromBlob(blob, finalFileName);
 };
 
+/**
+ * Extracts filename from Content-Disposition header
+ * @param response - The fetch Response object
+ * @returns The filename or null if not found
+ */
+export const getFilenameFromResponse = (response: Response): string | null => {
+  const disposition = response.headers.get('Content-Disposition');
+  if (disposition && disposition.includes('filename=')) {
+    return disposition.split('filename=')[1].replace(/"/g, '');
+  }
+  return null;
+};
+
+/**
+ * Gets the user's timezone offset in minutes
+ * @returns The timezone offset in minutes (e.g., -300 for EST, 330 for IST)
+ */
+export const getTimezoneOffsetMinutes = (): number => {
+  return new Date().getTimezoneOffset() * -1;
+};
+
 // Storage utilities
 export const storage = {
   get: <T>(key: string, defaultValue?: T): T | null => {
