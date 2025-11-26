@@ -136,7 +136,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
       console.log(`📋 Side nav: Received toggle option change event: ${newToggleOption}`);
       
-      // Only fetch chat history for Hub and Insight (not Vision)
+      // Only fetch chat history for Hub and Insight (not Vision, Safety, or Asset Detection)
       if (newToggleOption === 'Hub' || newToggleOption === 'Insight') {
         if (newToggleOption !== currentToggleOption) {
           setCurrentToggleOption(newToggleOption);
@@ -147,6 +147,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         }
       } else {
         console.log(`📋 Side nav: Skipping chat history fetch for: ${newToggleOption}`);
+        // Clear chat history for Safety/Asset Detection
+        if (newToggleOption === 'Safety' || newToggleOption === 'Asset') {
+          setCurrentToggleOption(newToggleOption);
+          setChatHistory([]);
+        }
       }
     };
 
@@ -405,141 +410,146 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             >
               Agents
             </Button>
-            <Button
-              variant="text"
-              color="inherit"
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
-                }
-              }}
-              sx={{
-                fontSize: '16px',
-                justifyContent: 'flex-start',
-                mb: 3,
-                '&:hover': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
-                },
-              }}
-              startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
-            >
-              Search Chats
-            </Button>
+            {/* Hide Search Chats, Recent, and Chat History for Safety and Asset Detection */}
+            {(currentToggleOption === 'Hub' || currentToggleOption === 'Insight') && (
+              <>
+                <Button
+                  variant="text"
+                  color="inherit"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
+                    }
+                  }}
+                  sx={{
+                    fontSize: '16px',
+                    justifyContent: 'flex-start',
+                    mb: 3,
+                    '&:hover': {
+                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                    },
+                  }}
+                  startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
+                >
+                  Search Chats
+                </Button>
+              </>
+            )}
           </>
         )}
 
-        {/* Recent Section */}
-        {open && (
-          <Typography
-            variant="subtitle2"
-            sx={{
-              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-              mb: 1.5,
-              textTransform: 'uppercase',
-              fontSize: '14px',
-              fontWeight: 600,
-              ml: '12px',
-            }}
-          >
-            RECENT
-          </Typography>
-        )}
+        {/* Recent Section and Chat History - Hide for Safety and Asset Detection */}
+        {open && (currentToggleOption === 'Hub' || currentToggleOption === 'Insight') && (
+          <>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                mb: 1.5,
+                textTransform: 'uppercase',
+                fontSize: '14px',
+                fontWeight: 600,
+                ml: '12px',
+              }}
+            >
+              RECENT
+            </Typography>
 
-        {open && (
-          <Scrollbar sx={{ flex: 1 }}>
-            <Stack gap={0}>
-              {isLoadingChatHistory ? (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-                    fontSize: '14px',
-                    textAlign: 'center',
-                    py: 2,
-                  }}
-                >
-                  Loading...
-                </Typography>
-              ) : filteredRecentItems.length > 0 ? (
-                filteredRecentItems.map((item, index) => (
-                  <Link
-                    key={item.chat_id}
-                    onClick={() => {
-                      // Dispatch event to load chat details
-                      if (typeof window !== 'undefined') {
-                        const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-                        window.dispatchEvent(
-                          new CustomEvent('augmentAiLoadChatDetails', {
-                            detail: {
-                              chat_id: item.chat_id,
-                              model: model,
-                              title: item.title,
-                            },
-                          })
-                        );
-                      }
-                    }}
+            <Scrollbar sx={{ flex: 1 }}>
+              <Stack gap={0}>
+                {isLoadingChatHistory ? (
+                  <Typography
+                    variant="body2"
                     sx={{
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                      textDecoration: 'none',
-                      padding: '4px 12px',
-                      borderRadius: '12px',
-                      transition: 'background-color 0.3s ease',
-                      '& .MuiIconButton-root': {
-                        opacity: 0,
-                        transition: 'all 0.3s ease',
-                      },
-                      '&:hover': {
-                        backgroundColor: 'grey.200',
-                        textDecoration: 'none',
-                        '& .MuiIconButton-root': {
-                          opacity: 1,
-                        },
-                      },
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                      fontSize: '14px',
+                      textAlign: 'center',
+                      py: 2,
                     }}
                   >
-                    <Typography
-                      variant="body2"
+                    Loading...
+                  </Typography>
+                ) : filteredRecentItems.length > 0 ? (
+                  filteredRecentItems.map((item, index) => (
+                    <Link
+                      key={item.chat_id}
+                      onClick={() => {
+                        // Dispatch event to load chat details
+                        if (typeof window !== 'undefined') {
+                          const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                          window.dispatchEvent(
+                            new CustomEvent('augmentAiLoadChatDetails', {
+                              detail: {
+                                chat_id: item.chat_id,
+                                model: model,
+                                title: item.title,
+                              },
+                            })
+                          );
+                        }
+                      }}
                       sx={{
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
                         color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        fontSize: '16px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        width: '100%',
+                        textDecoration: 'none',
+                        padding: '4px 12px',
+                        borderRadius: '12px',
+                        transition: 'background-color 0.3s ease',
+                        '& .MuiIconButton-root': {
+                          opacity: 0,
+                          transition: 'all 0.3s ease',
+                        },
+                        '&:hover': {
+                          backgroundColor: 'grey.200',
+                          textDecoration: 'none',
+                          '& .MuiIconButton-root': {
+                            opacity: 1,
+                          },
+                        },
                       }}
                     >
-                      {item.title}
-                    </Typography>
-                    <IconButton
-                      onClick={(e) => handleMenuOpen(e, index)}
-                      aria-label="more options"
-                    >
-                      <SvgIcon sx={{ fontSize: '16px' }}>
-                        <FontAwesomeIcon icon={faEllipsisVertical} />
-                      </SvgIcon>
-                    </IconButton>
-                  </Link>
-                ))
-              ) : (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-                    fontSize: '14px',
-                    textAlign: 'center',
-                    py: 2,
-                  }}
-                >
-                  {searchQuery ? 'No results found' : 'No chat history'}
-                </Typography>
-              )}
-            </Stack>
-          </Scrollbar>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                          fontSize: '16px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          width: '100%',
+                        }}
+                      >
+                        {item.title}
+                      </Typography>
+                      <IconButton
+                        onClick={(e) => handleMenuOpen(e, index)}
+                        aria-label="more options"
+                      >
+                        <SvgIcon sx={{ fontSize: '16px' }}>
+                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                        </SvgIcon>
+                      </IconButton>
+                    </Link>
+                  ))
+                ) : (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                      fontSize: '14px',
+                      textAlign: 'center',
+                      py: 2,
+                    }}
+                  >
+                    {searchQuery ? 'No results found' : 'No chat history'}
+                  </Typography>
+                )}
+              </Stack>
+            </Scrollbar>
+          </>
         )}
       </Stack>
       <Menu
