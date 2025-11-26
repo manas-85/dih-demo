@@ -307,6 +307,7 @@ export interface FilterOperator {
 export interface FilterOption {
   value: string;
   label: string;
+  sortOrder?: number;
 }
 
 /**
