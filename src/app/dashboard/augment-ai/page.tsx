@@ -87,6 +87,8 @@ import NavInfo from 'src/sections/dashboard/augment-ai/nav-info';
 import Source from './components/source';
 import Assistant from './components/assistant';
 import Response from './components/response';
+import AssetsResponse from './components/asset-response';
+import SafetyResponse from './components/safety-response';
 import DynamicGraphs from './components/dynamic-graphs';
 import { Scrollbar } from 'src/components/scrollbar';
 import { LiPanelLeft } from 'src/icons/li-icons';
@@ -1103,6 +1105,7 @@ const Page = () => {
   // Start loading bar when any question is submitted
   useEffect(() => {
     if (!assistantStepsDelayComplete && submittedQuery) {
+      console.log('⏳ Starting progress bar - submittedQuery:', submittedQuery, 'toggleOption:', toggleOption);
       // Start 2-second delay with loading bar
       const delayDuration = 2000; // 2 seconds
       const intervalDuration = 50; // Update every 50ms for smooth animation
@@ -1120,6 +1123,7 @@ const Page = () => {
 
         if (currentStep >= totalSteps) {
           clearInterval(progressInterval);
+          console.log('✅ Progress bar complete - setting assistantStepsDelayComplete to true');
           setAssistantStepsDelayComplete(true);
           setLoadingProgress(100);
           progressBarStartTimeRef.current = null;
@@ -1359,6 +1363,64 @@ const Page = () => {
   const { getRootProps, getInputProps } = useDropzone({
     onDrop: acceptedFiles => {
       setFiles(acceptedFiles);
+      // If Safety or Asset is selected and files are uploaded, show response screen
+      if (
+        (toggleOption === 'Safety' || toggleOption === 'Asset') &&
+        acceptedFiles.length > 0
+      ) {
+        // Move current question to history if it exists
+        if (submittedQuery && fullResponse) {
+          const newId = `conv-${Date.now()}-${Math.random()}`;
+          setConversationHistory(prev => [
+            {
+              id: newId,
+              query: submittedQuery,
+              response: fullResponse,
+              activeTab: activeTab,
+              shouldStart: false,
+              assistantStepsExpanded: false,
+              questionExpanded: false,
+              showQuestionMore: false,
+            },
+            ...prev,
+          ]);
+        }
+        // Hide history and reset streaming state
+        setHideHistory(true);
+        setShouldStartStreaming(false);
+        setFullResponse('');
+        setAssistantStepsDone(false);
+        setAssistantStepsExpanded(true);
+        setAssistantStepsDelayComplete(false);
+        setLoadingProgress(0);
+        setQuestionExpanded(false);
+        progressBarStartTimeRef.current = null;
+        // Reset state first, then set new question
+        setTimeout(() => {
+          console.log('🔍 File uploaded - toggleOption:', toggleOption);
+          setSelectedAugmentOption(toggleOption);
+          const query = toggleOption === 'Safety'
+            ? 'Safety Equipment Detection'
+            : toggleOption === 'Asset'
+            ? 'Intelligent Asset Analysis'
+            : `File upload: ${acceptedFiles.map((f) => f.name).join(', ')}`;
+          console.log('🔍 Setting submittedQuery:', query);
+          setSubmittedQuery(query);
+          setViewMode('results');
+          setActiveTab('response');
+          console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
+          // Scroll to top
+          setTimeout(() => {
+            const scrollElement = getScrollableElement();
+            if (scrollElement) {
+              scrollElement.scrollTo({
+                top: 0,
+                behavior: 'smooth',
+              });
+            }
+          }, 50);
+        }, 50);
+      }
     },
     noClick: true,
     noKeyboard: true,
@@ -2190,7 +2252,67 @@ const Page = () => {
                     >
                       <FileDropzone
                         files={files}
-                        onDrop={(accepted: File[]) => setFiles(accepted)}
+                        onDrop={(accepted: File[]) => {
+                          setFiles(accepted);
+                          // If Safety or Asset is selected and files are uploaded, show response screen
+                          if (
+                            (toggleOption === 'Safety' || toggleOption === 'Asset') &&
+                            accepted.length > 0
+                          ) {
+                            // Move current question to history if it exists
+                            if (submittedQuery && fullResponse) {
+                              const newId = `conv-${Date.now()}-${Math.random()}`;
+                              setConversationHistory(prev => [
+                                {
+                                  id: newId,
+                                  query: submittedQuery,
+                                  response: fullResponse,
+                                  activeTab: activeTab,
+                                  shouldStart: false,
+                                  assistantStepsExpanded: false,
+                                  questionExpanded: false,
+                                  showQuestionMore: false,
+                                },
+                                ...prev,
+                              ]);
+                            }
+                            // Hide history and reset streaming state
+                            setHideHistory(true);
+                            setShouldStartStreaming(false);
+                            setFullResponse('');
+                            setAssistantStepsDone(false);
+                            setAssistantStepsExpanded(true);
+                            setAssistantStepsDelayComplete(false);
+                            setLoadingProgress(0);
+                            setQuestionExpanded(false);
+                            progressBarStartTimeRef.current = null;
+                            // Reset state first, then set new question
+                            setTimeout(() => {
+                              console.log('🔍 File uploaded - toggleOption:', toggleOption);
+                              setSelectedAugmentOption(toggleOption);
+                              const query = toggleOption === 'Safety'
+                                ? 'Safety Equipment Detection'
+                                : toggleOption === 'Asset'
+                                ? 'Intelligent Asset Analysis'
+                                : `File upload: ${accepted.map((f) => f.name).join(', ')}`;
+                              console.log('🔍 Setting submittedQuery:', query);
+                              setSubmittedQuery(query);
+                              setViewMode('results');
+                              setActiveTab('response');
+                              console.log('🔍 View mode set to results, assistantStepsDelayComplete:', false);
+                              // Scroll to top
+                              setTimeout(() => {
+                                const scrollElement = getScrollableElement();
+                                if (scrollElement) {
+                                  scrollElement.scrollTo({
+                                    top: 0,
+                                    behavior: 'smooth',
+                                  });
+                                }
+                              }, 50);
+                            }, 50);
+                          }
+                        }}
                         onRemove={(fileToRemove) => {
                           setFiles((prevFiles) => {
                             // Use a more reliable comparison method
@@ -2207,7 +2329,7 @@ const Page = () => {
                             });
                           });
                         }}
-                        maxFiles={10}
+                        maxFiles={toggleOption === 'Safety' || toggleOption === 'Asset' ? 1 : 10}
                         width='100%'
                         uploaderText={toggleOption === 'Safety' ? 'Detect Safety with Augment' : 'Detect Assets with Augment'}
                         caption="Drop in an image and let our AI identify hazards, violations, and protective gear gaps. (JPG or PNG, Max file size is 10 MB)"
@@ -3174,62 +3296,66 @@ const Page = () => {
                                 )}
                               </Box>
                             )}
-                          <Response
-                            fullResponse={item.response}
-                            shouldStart={item.shouldStart}
-                            title={item.query}
-                            onRelatedClick={query => {
-                              // Move current question to history if it exists
-                              if (submittedQuery && fullResponse) {
-                                const newId = `conv-${Date.now()}-${Math.random()}`;
-                                setConversationHistory(prev => [
-                                  ...prev,
-                                  {
-                                    id: newId,
-                                    query: submittedQuery,
-                                    response: fullResponse,
-                                    activeTab: activeTab,
-                                    shouldStart: false,
-                                  },
-                                ]);
-                              }
-                              // Hide history and reset streaming state
-                              setHideHistory(true);
-                              setShouldStartStreaming(false);
-                              setFullResponse('');
-                              setAssistantStepsDone(false);
-                              setAssistantStepsExpanded(true);
-                              setAssistantStepsDelayComplete(false);
-                              setLoadingProgress(0);
-                              setQuestionExpanded(false);
-                              // Reset state first, then set new question
-                              setTimeout(() => {
-                                setSubmittedQuery(query);
-                                // Store question for Hub API call after assistant steps
-                                if (toggleOption === 'Hub') {
-                                  setPendingHubQuestion(query);
-                                } else {
-                                  // For Insight, you can add API call here or leave empty
-                                  setFullResponse(''); // Clear for now
+                          {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
+                            <Response
+                              fullResponse={item.response}
+                              shouldStart={item.shouldStart}
+                              title={item.query}
+                              onRelatedClick={query => {
+                                // Move current question to history if it exists
+                                if (submittedQuery && fullResponse) {
+                                  const newId = `conv-${Date.now()}-${Math.random()}`;
+                                  setConversationHistory(prev => [
+                                    ...prev,
+                                    {
+                                      id: newId,
+                                      query: submittedQuery,
+                                      response: fullResponse,
+                                      activeTab: activeTab,
+                                      shouldStart: false,
+                                    },
+                                  ]);
                                 }
-                                setActiveTab('response');
-                                // Scroll to top
+                                // Hide history and reset streaming state
+                                setHideHistory(true);
+                                setShouldStartStreaming(false);
+                                setFullResponse('');
+                                setAssistantStepsDone(false);
+                                setAssistantStepsExpanded(true);
+                                setAssistantStepsDelayComplete(false);
+                                setLoadingProgress(0);
+                                setQuestionExpanded(false);
+                                // Reset state first, then set new question
                                 setTimeout(() => {
-                                  const scrollElement = getScrollableElement();
-                                  if (scrollElement) {
-                                    scrollElement.scrollTo({
-                                      top: 0,
-                                      behavior: 'smooth',
-                                    });
+                                  setSubmittedQuery(query);
+                                  // Store question for Hub API call after assistant steps
+                                  if (toggleOption === 'Hub') {
+                                    setPendingHubQuestion(query);
+                                  } else {
+                                    // For Insight, you can add API call here or leave empty
+                                    setFullResponse(''); // Clear for now
                                   }
+                                  setActiveTab('response');
+                                  // Scroll to top
+                                  setTimeout(() => {
+                                    const scrollElement = getScrollableElement();
+                                    if (scrollElement) {
+                                      scrollElement.scrollTo({
+                                        top: 0,
+                                        behavior: 'smooth',
+                                      });
+                                    }
+                                  }, 50);
                                 }, 50);
-                              }, 50);
-                            }}
-                            onStreamingComplete={() => {
-                              // Show history when streaming completes
-                              setHideHistory(false);
-                            }}
-                          />
+                              }}
+                              onStreamingComplete={() => {
+                                // Show history when streaming completes
+                                setHideHistory(false);
+                              }}
+                            />
+                          )}
+                          {toggleOption === 'Safety' && <SafetyResponse />}
+                          {toggleOption === 'Asset' && <AssetsResponse />}
                           {/* Display visual data for Insight history items */}
                           {item.visualData && toggleOption === 'Insight' && (
                             <Box sx={{ mt: 3, width: '100%' }}>
@@ -3293,6 +3419,10 @@ const Page = () => {
                           firstResponseRef.current = el as HTMLDivElement | null;
                         }}
                       >
+                        {(() => {
+                          console.log('📋 First response section rendering - submittedQuery:', submittedQuery, 'toggleOption:', toggleOption, 'assistantStepsDelayComplete:', assistantStepsDelayComplete);
+                          return null;
+                        })()}
                         {/* Heading */}
                         <Box
                           sx={{
@@ -3412,7 +3542,7 @@ const Page = () => {
                         <>
                           <Divider sx={{ pb: 1, mb: 1, borderColor: theme.palette.grey[300] }} />
                           {!assistantStepsDelayComplete ? (
-                            // Show loading bar during 10-second delay
+                            // Show loading bar during 2-second delay
                             <Box sx={{ mb: 2, position: 'relative', mt: -1 }}>
                               <Box
                                 sx={{
@@ -3436,8 +3566,22 @@ const Page = () => {
                             </Box>
                           ) : (
                             <>
-                              {/* For Hub and Insight: Thinking comes from API, no static Assistant needed */}
-                              {toggleOption === 'Hub' || toggleOption === 'Insight' ? (
+                              {/* For Safety/Asset: Show response directly when file is uploaded */}
+                              {(() => {
+                                console.log('🎯 Rendering after progress bar - toggleOption:', toggleOption, 'submittedQuery:', submittedQuery);
+                                return null;
+                              })()}
+                              {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
+                                <>
+                                  {(() => {
+                                    console.log('✅ Rendering Safety/Asset response for:', toggleOption);
+                                    return null;
+                                  })()}
+                                  {toggleOption === 'Safety' && <SafetyResponse />}
+                                  {toggleOption === 'Asset' && <AssetsResponse />}
+                                </>
+                              ) : toggleOption === 'Hub' || toggleOption === 'Insight' ? (
+                                // For Hub and Insight: Thinking comes from API, no static Assistant needed
                                 <>
                                   {/* Assistant steps with arrow - collapsible - Hide when viewing loaded history */}
                                   {!isViewingLoadedHistory && (
@@ -3539,66 +3683,66 @@ const Page = () => {
                                 <>
                                   {/* For other modules: Keep static Assistant */}
                                   {!assistantStepsDone ? (
-                                    // Show assistant steps directly while typing (no button)
-                                    <Box sx={{ mb: 2 }}>
-                                      <Assistant
-                                        onTypingComplete={() => {
-                                          setAssistantStepsDone(true);
-                                          setAssistantStepsExpanded(false); // Collapse by default when response starts
-                                        }}
-                                      />
-                                    </Box>
-                                  ) : (
-                                    // After assistant steps are done, show button before response
-                                    <>
-                                      <Box
-                                        onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
-                                        sx={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          cursor: 'pointer',
-                                          my: 1,
-                                          '&:hover': {
-                                            opacity: 0.8,
-                                            '& .assistant-steps-text': {
-                                              textDecoration: 'underline',
-                                            },
-                                          },
-                                        }}
-                                      >
-                                        <Typography
-                                          variant='body1'
-                                          className='assistant-steps-text'
-                                          sx={{
-                                            fontSize: '16px',
-                                            fontWeight: 500,
-                                            color: theme.palette.text.secondary,
-                                            mr: 1,
-                                          }}
-                                        >
-                                          Assistant steps
-                                        </Typography>
-                                        <FontAwesomeIcon
-                                          icon={faChevronDown}
-                                          style={{
-                                            fontSize: '16px',
-                                            transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                                            transition: 'transform 0.2s ease',
-                                          }}
-                                        />
-                                      </Box>
-                                      <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
-                                      {assistantStepsExpanded && (
+                                        // Show assistant steps directly while typing (no button)
                                         <Box sx={{ mb: 2 }}>
-                                          <Assistant skipAnimation={true} />
+                                          <Assistant
+                                            onTypingComplete={() => {
+                                              setAssistantStepsDone(true);
+                                              setAssistantStepsExpanded(false); // Collapse by default when response starts
+                                            }}
+                                          />
                                         </Box>
-                                      )}
+                                      ) : (
+                                        // After assistant steps are done, show button before response
+                                        <>
+                                          <Box
+                                            onClick={() => setAssistantStepsExpanded(!assistantStepsExpanded)}
+                                            sx={{
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              cursor: 'pointer',
+                                              my: 1,
+                                              '&:hover': {
+                                                opacity: 0.8,
+                                                '& .assistant-steps-text': {
+                                                  textDecoration: 'underline',
+                                                },
+                                              },
+                                            }}
+                                          >
+                                            <Typography
+                                              variant='body1'
+                                              className='assistant-steps-text'
+                                              sx={{
+                                                fontSize: '16px',
+                                                fontWeight: 500,
+                                                color: theme.palette.text.secondary,
+                                                mr: 1,
+                                              }}
+                                            >
+                                              Assistant steps
+                                            </Typography>
+                                            <FontAwesomeIcon
+                                              icon={faChevronDown}
+                                              style={{
+                                                fontSize: '16px',
+                                                transform: assistantStepsExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                transition: 'transform 0.2s ease',
+                                              }}
+                                            />
+                                          </Box>
+                                          <Divider sx={{ mb: 2, borderColor: theme.palette.grey[300] }} />
+                                          {assistantStepsExpanded && (
+                                            <Box sx={{ mb: 2 }}>
+                                              <Assistant skipAnimation={true} />
+                                            </Box>
+                                          )}
 
-                                      <Response fullResponse={fullResponse} shouldStart={shouldStartStreaming} title={submittedQuery} showLikeDislike={true} />
+                                          <Response fullResponse={fullResponse} shouldStart={shouldStartStreaming} title={submittedQuery} showLikeDislike={true} />
+                                        </>
+                                      )}
                                     </>
                                   )}
-                                </>
-                              )}
                             </>
                           )}
                         </>
