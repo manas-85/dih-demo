@@ -1128,7 +1128,7 @@ const Page = () => {
                 }}
               >
                 <Link
-                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + encodeURIComponent(params.row.ticketId)  + '/' + 'summary'}
+                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + encodeURIComponent(params.row.ticketId) + '/' + 'summary'}
                   onClick={() => {
                     setLocalStorageValues(params);
                   }}
@@ -1214,7 +1214,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'string',
-     
+
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1348,7 +1348,7 @@ const Page = () => {
           case 1:
             color = 'info';
             break;
-          case 2:            
+          case 2:
             color = 'primary';
             break;
           case 3:
@@ -1891,7 +1891,7 @@ const Page = () => {
     setSelectedTravelTo([]);
     handleStepperUpdate('', '');
     setImportSuccessful(false);
-    
+
     // Reset the ticket creation form state (managed by useTicketCreation hook)
     if (resetTicketCreationFormRef.current) {
       resetTicketCreationFormRef.current();
@@ -3134,7 +3134,7 @@ const Page = () => {
             <LinearProgress sx={{ width: '200px' }} />
           </Box>
         </Card>
-      ) : ticketTypes?.length === 0 && isLoadingTickets==false ? (
+      ) : ticketTypes?.length === 0 && isLoadingTickets == false ? (
         // Empty state when no ticket types exist
         <Card>
           <Box
@@ -3407,7 +3407,7 @@ const Page = () => {
                         },
                       },
                       ...ticketTypes.map(type => ({
-                        title: type.name,
+                        title: type.name || type.typeName,
                         value: type.id,
                         onClick: () => handleTicketTypeFilter(type.id),
                       })),
@@ -3578,7 +3578,7 @@ const Page = () => {
       />
       {createDrawer && (
         <TicketCreationDrawer
-          key="create-ticket-drawer"
+          key='create-ticket-drawer'
           isOpen={createDrawer}
           onClose={() => setCreateDrawer(false)}
           onCloseByMistake={createDrawerCloseByMistake}
@@ -3594,7 +3594,7 @@ const Page = () => {
             });
           }}
           showSnackbar={showSnackbar}
-          onResetFormRef={(resetFn) => {
+          onResetFormRef={resetFn => {
             resetTicketCreationFormRef.current = resetFn;
           }}
         />
@@ -4067,9 +4067,9 @@ const Page = () => {
                 sortModel: sortModel,
                 searchQuery: searchQuery,
               };
-            fetchTicketsData(request);
-          }
-        }}
+              fetchTicketsData(request);
+            }
+          }}
           ticketId={editingTicketId}
           ticketNumber={editingTicketNumber || undefined}
           showSnackbar={showSnackbar}

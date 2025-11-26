@@ -219,7 +219,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       if (drawerOpen && !previousDrawerOpenRef.current) {
         setLocationLoading(true);
         try {
-          debugger;
           const response = await locationsApi.FetchLocationBySearch();
           if (response && Array.isArray(response)) {
             const mappedLocations: LocationOption[] = response
@@ -334,7 +333,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             // Fetch part definitions for the asset type and store for immediate use
             const loadedPartDefinitions = await fetchPartDefinitions(assetData.assetTypeId);
 
-            debugger;
             // Fetch form configuration to get configuredFields with initialOptions
             const config = await assetsCreationAPI.getAssetTypeFormConfiguration(assetData.assetTypeId);
             setFormConfiguration(config);
@@ -345,7 +343,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             questionForm.assetTypeId = assetData.assetTypeId;
             questionForm.locationId = assetData.locationId || null;
             questionForm.fieldResponses = mapperConfigurationFields(config.configuredFields);
-            debugger;
 
             // Now merge values from assetData.fieldResponses into the form structure
             // Match by comparing fieldTemplateId from assetData with fieldTemplateId (which is mapped from id) in configuredFields
@@ -1474,7 +1471,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Build UpdateAssetRequest from form configuration and user inputs
   // Only includes fields that have been modified (dirty fields)
   const buildUpdateAssetRequest = (): UpdateAssetRequest => {
-    debugger;
     // Filter fieldResponses to only include dirty fields
     const allFieldResponses = assetDefinedQuestion.fieldResponses || [];
     const dirtyFieldResponses = allFieldResponses.filter(field => dirtyFields.has(field.fieldTemplateId));
@@ -1833,7 +1829,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Render dynamic fields based on assetDefinedQuestion
   const renderDynamicFields = () => {
-    debugger;
     console.log('🎨 renderDynamicFields called');
     console.log('📦 assetDefinedQuestion:', assetDefinedQuestion);
     console.log('📋 fieldResponses:', assetDefinedQuestion.fieldResponses);

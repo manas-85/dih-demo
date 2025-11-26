@@ -395,7 +395,6 @@ const mapApiSectionToComponentSection = (apiSection: LocationSection): Section =
     });
   }
 
-  debugger;
   return {
     id: sectionId,
     defaultSectionId: apiSection.defaultSectionId,
@@ -442,7 +441,6 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
 
       // Handle system sections (isSystemDefined: true) - this is the General section
       if (apiSection.isSystemDefined || apiSection.isSystemSection) {
-        debugger;
         // Map the system-defined section as the General section
         const generalSection = mapApiSectionToComponentSection(apiSection);
         generalSection.isSystemDefined = true;
@@ -473,7 +471,7 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
         }
       } else {
         // Handle user-defined sections
-        debugger;
+
         const mappedSection = mapApiSectionToComponentSection(apiSection);
         sections.push(mappedSection);
 
@@ -885,7 +883,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
-      debugger;
 
       if (configurationData) {
         setCategoryConfigurationData(configurationData);

@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+import { FC, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import Box from '@mui/material/Box';
@@ -14,6 +14,7 @@ import {
   faPlus,
   faEllipsisVertical,
   faGrid2,
+  faTrash,
 } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import {
@@ -31,6 +32,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
@@ -107,6 +109,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(true);
   const [currentToggleOption, setCurrentToggleOption] = useState<string>('Hub');
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
+  const [chatToDelete, setChatToDelete] = useState<{ chat_id: string; model: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const isRefreshingRef = useRef<boolean>(false);
 
   // Fetch chat history function
   const fetchChatHistory = async (modelName: string) => {
@@ -136,7 +142,7 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       const newToggleOption = customEvent.detail?.toggleOption || 'Hub';
       console.log(`📋 Side nav: Received toggle option change event: ${newToggleOption}`);
       
-      // Only fetch chat history for Hub and Insight (not Vision)
+      // Only fetch chat history for Hub and Insight (not Vision, Safety, or Asset Detection)
       if (newToggleOption === 'Hub' || newToggleOption === 'Insight') {
         if (newToggleOption !== currentToggleOption) {
           setCurrentToggleOption(newToggleOption);
@@ -147,6 +153,11 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         }
       } else {
         console.log(`📋 Side nav: Skipping chat history fetch for: ${newToggleOption}`);
+        // Clear chat history for Safety/Asset Detection
+        if (newToggleOption === 'Safety' || newToggleOption === 'Asset') {
+          setCurrentToggleOption(newToggleOption);
+          setChatHistory([]);
+        }
       }
     };
 
@@ -156,6 +167,44 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
       
       return () => {
         window.removeEventListener('augmentAiToggleOptionChanged', handleToggleOptionChange);
+      };
+    }
+  }, [currentToggleOption]);
+
+  // Listen for chat history refresh events
+  useEffect(() => {
+    const handleRefreshChatHistory = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const model = customEvent.detail?.model;
+      
+      if (model && (model === 'Athenahub' || model === 'Athena Insight')) {
+        // Determine expected toggle option based on model
+        const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+        
+        // Only refresh if the model matches the current toggle option
+        if (expectedToggleOption === currentToggleOption) {
+          // Prevent duplicate calls
+          if (isRefreshingRef.current) {
+            console.log(`📋 Side nav: Already refreshing, skipping duplicate call`);
+            return;
+          }
+          
+          isRefreshingRef.current = true;
+          console.log(`📋 Side nav: Refreshing chat history for model: ${model}`);
+          fetchChatHistory(model).finally(() => {
+            isRefreshingRef.current = false;
+          });
+        } else {
+          console.log(`📋 Side nav: Refresh requested but model (${model}) doesn't match current toggle (${currentToggleOption}), skipping`);
+        }
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
+      
+      return () => {
+        window.removeEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
       };
     }
   }, [currentToggleOption]);
@@ -195,9 +244,43 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   };
 
   const handleDelete = (index: number) => {
-    // TODO: Implement delete functionality
-    console.log('Delete item at index:', index);
+    if (index !== null && filteredRecentItems[index]) {
+      const chat = filteredRecentItems[index];
+      const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+      setChatToDelete({ chat_id: chat.chat_id, model: model });
+      setIsDeleteDialogOpen(true);
+    }
     handleMenuClose();
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!chatToDelete) return;
+
+    try {
+      setIsDeleting(true);
+      await augmentAiApi.deleteChat(chatToDelete);
+      
+      // Dispatch event to refresh chat history (both side nav and search dialog will listen)
+      // This prevents duplicate calls - the event listener will handle the refresh
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('augmentAiRefreshChatHistory', {
+          detail: { model: chatToDelete.model }
+        }));
+      }
+
+      setIsDeleteDialogOpen(false);
+      setChatToDelete(null);
+    } catch (error) {
+      console.error('Error deleting chat:', error);
+      // You might want to show an error snackbar here
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteDialogClose = () => {
+    setIsDeleteDialogOpen(false);
+    setChatToDelete(null);
   };
 
   return (
@@ -376,141 +459,153 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
             >
               Agents
             </Button>
-            <Button
-              variant="text"
-              color="inherit"
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
-                }
-              }}
-              sx={{
-                fontSize: '16px',
-                justifyContent: 'flex-start',
-                mb: 3,
-                '&:hover': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
-                },
-              }}
-              startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
-            >
-              Search Chats
-            </Button>
+            {/* Hide Search Chats, Recent, and Chat History for Safety and Asset Detection */}
+            {(currentToggleOption === 'Hub' || currentToggleOption === 'Insight') && (
+              <>
+                <Button
+                  variant="text"
+                  color="inherit"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('augmentAiSearchDialog'));
+                    }
+                  }}
+                  sx={{
+                    fontSize: '16px',
+                    justifyContent: 'flex-start',
+                    mb: 3,
+                    '&:hover': {
+                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'rgba(0, 0, 0, 0.1)',
+                    },
+                  }}
+                  startIcon={<FontAwesomeIcon icon={faMagnifyingGlass} />}
+                >
+                  Search Chats
+                </Button>
+              </>
+            )}
           </>
         )}
 
-        {/* Recent Section */}
-        {open && (
-          <Typography
-            variant="subtitle2"
-            sx={{
-              color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-              mb: 1.5,
-              textTransform: 'uppercase',
-              fontSize: '14px',
-              fontWeight: 600,
-              ml: '12px',
-            }}
-          >
-            RECENT
-          </Typography>
-        )}
+        {/* Recent Section and Chat History - Hide for Safety and Asset Detection */}
+        {open && (currentToggleOption === 'Hub' || currentToggleOption === 'Insight') && (
+          <>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                mb: 1.5,
+                textTransform: 'uppercase',
+                fontSize: '14px',
+                fontWeight: 600,
+                ml: '12px',
+              }}
+            >
+              RECENT
+            </Typography>
 
-        {open && (
-          <Scrollbar sx={{ flex: 1 }}>
-            <Stack gap={0}>
-              {isLoadingChatHistory ? (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-                    fontSize: '14px',
-                    textAlign: 'center',
-                    py: 2,
-                  }}
-                >
-                  Loading...
-                </Typography>
-              ) : filteredRecentItems.length > 0 ? (
-                filteredRecentItems.map((item, index) => (
-                  <Link
-                    key={item.chat_id}
-                    onClick={() => {
-                      // Dispatch event to load chat details
-                      if (typeof window !== 'undefined') {
-                        const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-                        window.dispatchEvent(
-                          new CustomEvent('augmentAiLoadChatDetails', {
-                            detail: {
-                              chat_id: item.chat_id,
-                              model: model,
-                              title: item.title,
-                            },
-                          })
-                        );
-                      }
-                    }}
+            <Scrollbar 
+              sx={{ 
+                flex: 1,
+                maxHeight: 'calc(100vh - 238px)',
+                overflowY: 'auto',
+                overflowX: 'hidden',
+              }}
+            >
+              <Stack gap={0}>
+                {isLoadingChatHistory ? (
+                  <Typography
+                    variant="body2"
                     sx={{
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                      textDecoration: 'none',
-                      padding: '4px 12px',
-                      borderRadius: '12px',
-                      transition: 'background-color 0.3s ease',
-                      '& .MuiIconButton-root': {
-                        opacity: 0,
-                        transition: 'all 0.3s ease',
-                      },
-                      '&:hover': {
-                        backgroundColor: 'grey.200',
-                        textDecoration: 'none',
-                        '& .MuiIconButton-root': {
-                          opacity: 1,
-                        },
-                      },
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                      fontSize: '14px',
+                      textAlign: 'center',
+                      py: 2,
                     }}
                   >
-                    <Typography
-                      variant="body2"
+                    Loading...
+                  </Typography>
+                ) : filteredRecentItems.length > 0 ? (
+                  filteredRecentItems.map((item, index) => (
+                    <Link
+                      key={item.chat_id}
+                      onClick={() => {
+                        // Dispatch event to load chat details
+                        if (typeof window !== 'undefined') {
+                          const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                          window.dispatchEvent(
+                            new CustomEvent('augmentAiLoadChatDetails', {
+                              detail: {
+                                chat_id: item.chat_id,
+                                model: model,
+                                title: item.title,
+                              },
+                            })
+                          );
+                        }
+                      }}
                       sx={{
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
                         color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
-                        fontSize: '16px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        width: '100%',
+                        textDecoration: 'none',
+                        padding: '4px 12px',
+                        borderRadius: '12px',
+                        transition: 'background-color 0.3s ease',
+                        '& .MuiIconButton-root': {
+                          opacity: 0,
+                          transition: 'all 0.3s ease',
+                        },
+                        '&:hover': {
+                          backgroundColor: 'grey.200',
+                          textDecoration: 'none',
+                          '& .MuiIconButton-root': {
+                            opacity: 1,
+                          },
+                        },
                       }}
                     >
-                      {item.title}
-                    </Typography>
-                    <IconButton
-                      onClick={(e) => handleMenuOpen(e, index)}
-                      aria-label="more options"
-                    >
-                      <SvgIcon sx={{ fontSize: '16px' }}>
-                        <FontAwesomeIcon icon={faEllipsisVertical} />
-                      </SvgIcon>
-                    </IconButton>
-                  </Link>
-                ))
-              ) : (
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
-                    fontSize: '14px',
-                    textAlign: 'center',
-                    py: 2,
-                  }}
-                >
-                  {searchQuery ? 'No results found' : 'No chat history'}
-                </Typography>
-              )}
-            </Stack>
-          </Scrollbar>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: theme.palette.mode === 'dark' ? 'common.white' : 'inherit',
+                          fontSize: '16px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          width: '100%',
+                        }}
+                      >
+                        {item.title}
+                      </Typography>
+                      <IconButton
+                        onClick={(e) => handleMenuOpen(e, index)}
+                        aria-label="more options"
+                      >
+                        <SvgIcon sx={{ fontSize: '16px' }}>
+                          <FontAwesomeIcon icon={faEllipsisVertical} />
+                        </SvgIcon>
+                      </IconButton>
+                    </Link>
+                  ))
+                ) : (
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : 'text.secondary',
+                      fontSize: '14px',
+                      textAlign: 'center',
+                      py: 2,
+                    }}
+                  >
+                    {searchQuery ? 'No results found' : 'No chat history'}
+                  </Typography>
+                )}
+              </Stack>
+            </Scrollbar>
+          </>
         )}
       </Stack>
       <Menu
@@ -537,6 +632,21 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           Delete
         </MenuItem>
       </Menu>
+
+      {/* Delete Chat Dialog */}
+      <CustomDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={handleDeleteDialogClose}
+        icon={faTrash}
+        iconBackgroundColor='#ff1100'
+        title='Delete Chat'
+        content='Are you sure you want to delete this chat? This action cannot be undone.'
+        button1Text='Cancel'
+        button2Text='Delete'
+        Button1={handleDeleteDialogClose}
+        Button2={handleDeleteConfirm}
+        button2Disabled={isDeleting}
+      />
     </Drawer>
   );
 };

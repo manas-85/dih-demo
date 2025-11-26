@@ -979,7 +979,6 @@ const Page = () => {
    * - Adds hover class to the row for visual feedback
    */
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number | string, assetId?: string) => {
-    debugger;
     setAnchorProjectBtn(event.currentTarget);
     setSelectedAssetIdForDelete(String(rowId));
     if (assetId) {
@@ -3153,16 +3152,13 @@ const Page = () => {
       <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ textAlign: 'center', p: 4 }}>
           <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
-          <Typography variant="h5" sx={{ mb: 1 }}>
+          <Typography variant='h5' sx={{ mb: 1 }}>
             No asset types configured
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
             You need to create at least one Asset Type before you can create assets.
           </Typography>
-          <Button
-            variant="contained"
-            onClick={() => router.push(paths.dashboard.assetTypes.index)}
-          >
+          <Button variant='contained' onClick={() => router.push(paths.dashboard.assetTypes.index)}>
             Assets Configuration
           </Button>
         </Box>
@@ -3171,7 +3167,8 @@ const Page = () => {
   }
 
   // Empty state: Asset types exist but no assets created yet
-  const showNoAssetsEmptyState = !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
+  const showNoAssetsEmptyState =
+    !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
 
   return (
     <>
@@ -3187,264 +3184,260 @@ const Page = () => {
         <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Box sx={{ textAlign: 'center', p: 4 }}>
             <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
-            <Typography variant="h5" sx={{ mb: 1 }}>
+            <Typography variant='h5' sx={{ mb: 1 }}>
               No assets have been created yet
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
               Use the + Create button to create the first asset in the system.
             </Typography>
-            <Button
-              variant="contained"
-              startIcon={<FontAwesomeIcon icon={faPlus} />}
-              onClick={() => triggerCreateNewAsset()}
-            >
+            <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => triggerCreateNewAsset()}>
               Create Asset
             </Button>
           </Box>
         </Card>
       ) : (
-      <Card>
-        <div
-          style={{
-            height: tabletSize ? 'calc(100vh - 238px)' : 'calc(100vh - 126px)',
-            width: '100%',
-          }}
-        >
-          <StyledDataGrid
-            rows={customFilteredRows}
-            columns={columns}
-            density={density}
-            onDensityChange={newDensity => setDensity(newDensity)}
-            disableVirtualization
-            sx={{
-              ...dataGridStylesListView,
-              '& .row-in-transit': {
-                backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9', // Darker background in dark mode
-                color: theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900', // Darker text in dark mode
-                '& .MuiDataGrid-cell--pinnedRight': {
-                  backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9 !important', // Match the in-transit background
+        <Card>
+          <div
+            style={{
+              height: tabletSize ? 'calc(100vh - 238px)' : 'calc(100vh - 126px)',
+              width: '100%',
+            }}
+          >
+            <StyledDataGrid
+              rows={customFilteredRows}
+              columns={columns}
+              density={density}
+              onDensityChange={newDensity => setDensity(newDensity)}
+              disableVirtualization
+              sx={{
+                ...dataGridStylesListView,
+                '& .row-in-transit': {
+                  backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9', // Darker background in dark mode
+                  color: theme.palette.mode === 'dark' ? 'primary.white' : 'neutral.900', // Darker text in dark mode
+                  '& .MuiDataGrid-cell--pinnedRight': {
+                    backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9 !important', // Match the in-transit background
 
+                    outline: 'transparent',
+                  },
+                  // // '&:hover': {
+                  //   backgroundColor: '#f9f2e2', // Slightly darker on hover
+                  // },
+                },
+                '& .MuiDataGrid-cell--pinnedRight': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
                   outline: 'transparent',
                 },
-                // // '&:hover': {
-                //   backgroundColor: '#f9f2e2', // Slightly darker on hover
-                // },
-              },
-              '& .MuiDataGrid-cell--pinnedRight': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
-                outline: 'transparent',
-              },
-              // Add these new styles for row hover effects
-              '& .MuiDataGrid-row:hover': {
-                // backgroundColor: '#F5F7FF !important',
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
-                '& .MuiDataGrid-cell--pinnedRight': {
+                // Add these new styles for row hover effects
+                '& .MuiDataGrid-row:hover': {
                   // backgroundColor: '#F5F7FF !important',
                   backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-                },
-              },
-              '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                // backgroundColor: '#f3f4f6',
-                backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
-                outline: 'transparent',
-              },
-            }}
-            pagination={showPagination}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 100,
-                },
-              },
-              columns: {
-                columnVisibilityModel: {
-                  // Default visible columns: Part Name, Part #, Location, Serial #, Status, Type
-                  // partName: true (default visible)
-                  // partNumber: true (default visible)
-                  // location: true (default visible)
-                  // serialNo: true (default visible)
-                  // status: true (default visible)
-                  // category: true (default visible, renamed to Type)
 
-                  // All other columns hidden by default
-                  manufacturer: false,
-                  serialized: false,
-                  assetId: false,
-                  quantity: false,
-                  description: false,
-                  // Status is locked and always visible
-                  status: true,
-                },
-              },
-              pinnedColumns: {
-                left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'icons', 'Asset Image', 'partName', 'partNumber', 'ticket'],
-                right: ['Actions'],
-              },
-            }}
-            getRowClassName={params => {
-              const statusClass = `super-app-theme--${params.row.status}`;
-              const inTransitClass = params.row.inTransit !== 'No' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'No'
-              return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            checkboxSelection
-            isRowSelectable={params => params.row.inTransit === 'No'}
-            disableRowSelectionOnClick
-            disableAggregation
-            disableRowGrouping
-            slots={{
-              toolbar: CustomToolbar,
-              noRowsOverlay: CustomNoRowsOverlay,
-              noResultsOverlay: CustomNoResultOverlay,
-            }}
-            slotProps={{
-              panel: {
-                anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
-                ...(isFilterActive === false && {
-                  placement: 'bottom-end',
-                }),
-              },
-              toolbar: {
-                // Search props
-                showSearchBar: true,
-                searchPlaceholder: 'Search assets...',
-                enableRealTimeFiltering: false,
-                onSearchSubmit: handleSearchSubmitDebounced,
-                // Filter props
-                setFilterButtonEl,
-                setColumnsButtonEl,
-                setFilterActive,
-                loadingState: loading,
-                RowSelectionModel: rowSelectionModel,
-                // onCustomFilterButtonClick,
-                showCustomFilterButton: false,
-                appliedFilterCount, // Use memoized filter count here
-                resetFilters: clearAllFilters,
-                //showCreateButton: false,
-                showFilterButton: true,
-                // buttonText: 'Create',
-                showCustomGroupButton: true,
-                showCustomMenuButton: true,
-                // Asset Type quick filter dropdown
-                showCustomChecklistButton: true,
-                customChecklistButtonProps: {
-                  buttonText: 'Asset Type',
-                  endIcon: faAngleDown,
-                  buttonColor: 'inherit',
-                  buttonVariant: 'text',
-                  selectedValue: selectedAssetTypeId,
-                  menuItems: [
-                    {
-                      title: 'All',
-                      value: '',
-                      onClick: () => {
-                        setSelectedAssetTypeId('');
-                        setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
-                      },
-                    },
-                    ...assetTypes.map(type => ({
-                      title: type.typeName,
-                      value: type.id,
-                      onClick: () => handleAssetTypeFilter(type.id),
-                    })),
-                  ],
-                },
-                // Export options configuration
-                excelOptions: {
-                  fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
-                  sheetName: 'Asset',
-                },
-                customGroupButtonProps: {
-                  buttonText: 'Create',
-                  startIcon: faPlus,
-                  buttonVariant: 'contained',
-                  onButtonClick: () => {
-                    triggerCreateNewAsset();
+                  '& .MuiDataGrid-cell--pinnedRight': {
+                    // backgroundColor: '#F5F7FF !important',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
                   },
+                },
+                '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
+                  // backgroundColor: '#f3f4f6',
+                  backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
+                  outline: 'transparent',
+                },
+              }}
+              pagination={showPagination}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
+                },
+                columns: {
+                  columnVisibilityModel: {
+                    // Default visible columns: Part Name, Part #, Location, Serial #, Status, Type
+                    // partName: true (default visible)
+                    // partNumber: true (default visible)
+                    // location: true (default visible)
+                    // serialNo: true (default visible)
+                    // status: true (default visible)
+                    // category: true (default visible, renamed to Type)
+
+                    // All other columns hidden by default
+                    manufacturer: false,
+                    serialized: false,
+                    assetId: false,
+                    quantity: false,
+                    description: false,
+                    // Status is locked and always visible
+                    status: true,
+                  },
+                },
+                pinnedColumns: {
+                  left: [GRID_CHECKBOX_SELECTION_COL_DEF.field, 'icons', 'Asset Image', 'partName', 'partNumber', 'ticket'],
+                  right: ['Actions'],
+                },
+              }}
+              getRowClassName={params => {
+                const statusClass = `super-app-theme--${params.row.status}`;
+                const inTransitClass = params.row.inTransit !== 'No' ? 'row-in-transit' : ''; // Apply 'light-orange' class if inTransit is not 'No'
+                return `${statusClass} ${inTransitClass}`.trim(); // Combine both classes
+              }}
+              pageSizeOptions={[25, 50, 100]}
+              checkboxSelection
+              isRowSelectable={params => params.row.inTransit === 'No'}
+              disableRowSelectionOnClick
+              disableAggregation
+              disableRowGrouping
+              slots={{
+                toolbar: CustomToolbar,
+                noRowsOverlay: CustomNoRowsOverlay,
+                noResultsOverlay: CustomNoResultOverlay,
+              }}
+              slotProps={{
+                panel: {
+                  anchorEl: isFilterActive ? filterButtonEl : columnsButtonEl,
+                  ...(isFilterActive === false && {
+                    placement: 'bottom-end',
+                  }),
+                },
+                toolbar: {
+                  // Search props
+                  showSearchBar: true,
+                  searchPlaceholder: 'Search assets...',
+                  enableRealTimeFiltering: false,
+                  onSearchSubmit: handleSearchSubmitDebounced,
+                  // Filter props
+                  setFilterButtonEl,
+                  setColumnsButtonEl,
+                  setFilterActive,
+                  loadingState: loading,
+                  RowSelectionModel: rowSelectionModel,
+                  // onCustomFilterButtonClick,
+                  showCustomFilterButton: false,
+                  appliedFilterCount, // Use memoized filter count here
+                  resetFilters: clearAllFilters,
+                  //showCreateButton: false,
+                  showFilterButton: true,
+                  // buttonText: 'Create',
+                  showCustomGroupButton: true,
+                  showCustomMenuButton: true,
+                  // Asset Type quick filter dropdown
+                  showCustomChecklistButton: true,
+                  customChecklistButtonProps: {
+                    buttonText: 'Asset Type',
+                    endIcon: faAngleDown,
+                    buttonColor: 'inherit',
+                    buttonVariant: 'text',
+                    selectedValue: selectedAssetTypeId,
+                    menuItems: [
+                      {
+                        title: 'All',
+                        value: '',
+                        onClick: () => {
+                          setSelectedAssetTypeId('');
+                          setFilterModel({ items: [], logicOperator: GridLogicOperator.And });
+                        },
+                      },
+                      ...assetTypes.map(type => ({
+                        title: type.typeName,
+                        value: type.id,
+                        onClick: () => handleAssetTypeFilter(type.id),
+                      })),
+                    ],
+                  },
+                  // Export options configuration
+                  excelOptions: {
+                    fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
+                    sheetName: 'Asset',
+                  },
+                  customGroupButtonProps: {
+                    buttonText: 'Create',
+                    startIcon: faPlus,
+                    buttonVariant: 'contained',
+                    onButtonClick: () => {
+                      triggerCreateNewAsset();
+                    },
+                    menuItems: [
+                      {
+                        icon: faBallotCheck,
+                        title: 'Create Asset',
+                        onClick: () => {
+                          triggerCreateNewAsset();
+                        },
+                      },
+                      {
+                        icon: faRectangleVerticalHistory,
+                        title: 'Create Bulk Assets',
+                        onClick: () => {
+                          BulkCreationDrawerOpen();
+                          handleClose();
+                        },
+                      },
+                    ],
+                  },
+                  showEllipsisMenuButton: true,
+                  showTrashButton: true,
+                  onTrashButtonClick: () => {
+                    setDeleteAsset(true);
+                  },
+                  showEllipsisButton: false,
                   menuItems: [
                     {
-                      icon: faBallotCheck,
-                      title: 'Create Asset',
+                      text: 'Delete',
                       onClick: () => {
-                        triggerCreateNewAsset();
-                      },
-                    },
-                    {
-                      icon: faRectangleVerticalHistory,
-                      title: 'Create Bulk Assets',
-                      onClick: () => {
-                        BulkCreationDrawerOpen();
                         handleClose();
+                        setDeleteAsset(true);
                       },
                     },
                   ],
                 },
-                showEllipsisMenuButton: true,
-                showTrashButton: true,
-                onTrashButtonClick: () => {
-                  setDeleteAsset(true);
-                },
-                showEllipsisButton: false,
-                menuItems: [
-                  {
-                    text: 'Delete',
-                    onClick: () => {
-                      handleClose();
-                      setDeleteAsset(true);
-                    },
+                columnsPanel: {
+                  sx: {
+                    [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:nth-child(2), & .MuiDataGrid-columnsManagement > label:last-child`]:
+                      {
+                        display: 'none',
+                      },
                   },
-                ],
-              },
-              columnsPanel: {
-                sx: {
-                  [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:nth-child(2), & .MuiDataGrid-columnsManagement > label:last-child`]:
-                    {
-                      display: 'none',
-                    },
                 },
-              },
-              // filterPanel: {
-              //   sx: {
-              //     // Ensure filter panel headers are visible
-              //     '& .MuiDataGrid-filterForm': {
-              //       display: 'flex',
-              //       flexDirection: 'column',
-              //       gap: 1,
-              //     },
-              //   },
-              // },
-            }}
-            localeText={{
-              filterPanelColumns: 'Columns',
-              filterPanelOperator: 'Operator',
-              filterPanelInputLabel: 'Value',
-              filterPanelInputPlaceholder: 'Filter value',
-              MuiTablePagination: {
-                labelDisplayedRows: ({ from, to, count }) =>
-                  `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
-              },
-            }}
-            loading={isLoadingAssets}
-            filterModel={filterModelApi}
-            onFilterModelChange={onFilterChange}
-            sortModel={sortModel}
-            onSortModelChange={newSortModel => setSortModel(newSortModel as AssetSortModel[])}
-            paginationModel={paginationModel}
-            onPaginationModelChange={handlePaginationModelChange}
-            paginationMode='server'
-            sortingMode='server'
-            filterMode='server'
-            rowCount={totalCount}
-            onRowSelectionModelChange={newRowSelectionModel => {
-              {
-                newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
-                setMainGridSelectedRows(newRowSelectionModel);
-              }
-            }}
-          />
-        </div>
-      </Card>
+                // filterPanel: {
+                //   sx: {
+                //     // Ensure filter panel headers are visible
+                //     '& .MuiDataGrid-filterForm': {
+                //       display: 'flex',
+                //       flexDirection: 'column',
+                //       gap: 1,
+                //     },
+                //   },
+                // },
+              }}
+              localeText={{
+                filterPanelColumns: 'Columns',
+                filterPanelOperator: 'Operator',
+                filterPanelInputLabel: 'Value',
+                filterPanelInputPlaceholder: 'Filter value',
+                MuiTablePagination: {
+                  labelDisplayedRows: ({ from, to, count }) =>
+                    `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
+                },
+              }}
+              loading={isLoadingAssets}
+              filterModel={filterModelApi}
+              onFilterModelChange={onFilterChange}
+              sortModel={sortModel}
+              onSortModelChange={newSortModel => setSortModel(newSortModel as AssetSortModel[])}
+              paginationModel={paginationModel}
+              onPaginationModelChange={handlePaginationModelChange}
+              paginationMode='server'
+              sortingMode='server'
+              filterMode='server'
+              rowCount={totalCount}
+              onRowSelectionModelChange={newRowSelectionModel => {
+                {
+                  newRowSelectionModel.length > 0 ? setRowSelectionModel(true) : setRowSelectionModel(false);
+                  setMainGridSelectedRows(newRowSelectionModel);
+                }
+              }}
+            />
+          </div>
+        </Card>
       )}
       <Menu
         id='project-menu'
