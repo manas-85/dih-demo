@@ -44,10 +44,13 @@ import FavIcon from 'src/custom-components/topnav-fav-icon/fav-icon-assets';
 import 'lightgallery/css/lightgallery.css';
 import 'lightgallery/css/lg-zoom.css';
 import 'lightgallery/css/lg-thumbnail.css';
+import 'lightgallery/css/lg-video.css';
 
 // LightGallery plugins
 import lgThumbnail from 'lightgallery/plugins/thumbnail';
 import lgZoom from 'lightgallery/plugins/zoom';
+import lgVideo from 'lightgallery/plugins/video';
+import { assetsMainApi } from '@/app/api/assets';
 import { AvatarBackgroundColor, getColorByIndex, getLighterColorByIndex } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { dataGridStylesMediaView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import {
@@ -67,7 +70,6 @@ import AdvancedFiltersPanel, {
   FilterCategoryMapping,
   filterHeaderType,
 } from 'src/custom-components/custom-filter-view/custom-filter-view';
-import { assetsMainApi } from '@/app/api/assets';
 import { AssetMediaFile, GetAssetMediaGridRequest, GetAssetMediaGridResponse } from '@/types/assets';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 
@@ -638,14 +640,67 @@ const Page = () => {
    */
   const dynamicEl = transformedMediaData
     .filter((item: any) => (item.type === 'Image' || item.type === 'Video') && (item.downloadUrl || item.previewUrl))
-    .map((item: any) => ({
-      src: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl),
-      thumb: getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl),
-      subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
-      id: item.id,
-    }));
+    .map((item: any) => {
+      const mediaUrl = getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl);
+      const isVideo = item.type === 'Video';
+
+      if (isVideo) {
+        return {
+          src: '',
+          thumb: '/assets/icons/icon-mp4.svg',
+          subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
+          id: item.id,
+          apiId: item.apiId,
+          fileName: item.title,
+          downloadUrl: mediaUrl,
+          video: {
+            source: [{ src: mediaUrl, type: 'video/mp4' }],
+            attributes: { preload: 'none', controls: true } as unknown as HTMLVideoElement,
+            tracks: [],
+          },
+        };
+      }
+
+      return {
+        src: mediaUrl,
+        thumb: mediaUrl,
+        subHtml: `<span>${item.field || 'N/A'} Date: ${item.date ? item.date.toLocaleDateString('en-US') : 'N/A'} - ${item.time || 'N/A'}</span>`,
+        id: item.id,
+        apiId: item.apiId,
+        fileName: item.title,
+        downloadUrl: mediaUrl,
+      };
+    });
 
   const lightGallery = useRef<any>(null);
+
+  /**
+   * Custom download handler for LightGallery
+   * Fetches the file via API and triggers download
+   */
+  const handleLightGalleryDownload = useCallback(
+    async (index: number) => {
+      const item = dynamicEl[index];
+      if (!item) return;
+
+      try {
+        const blob = await assetsMainApi.assetMediaDownload(item.apiId, assetId);
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = item.fileName || 'download';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+        showSnackbar('success', 'File downloaded successfully');
+      } catch (error) {
+        console.error('Error downloading file:', error);
+        showSnackbar('error', 'Failed to download file');
+      }
+    },
+    [dynamicEl, assetId, showSnackbar]
+  );
 
   /**
    * Initialize LightGallery instance
@@ -1722,7 +1777,28 @@ const Page = () => {
         appliedFilters={appliedFilters}
       />
 
-      <LightGallery onInit={onInit} addClass='lightGallery-Wrapper' dynamic={true} plugins={[lgZoom, lgThumbnail]} dynamicEl={dynamicEl}></LightGallery>
+      <LightGallery
+        onInit={onInit}
+        addClass='lightGallery-Wrapper'
+        dynamic={true}
+        plugins={[lgZoom, lgThumbnail, lgVideo]}
+        dynamicEl={dynamicEl}
+        download={true}
+        onAfterOpen={() => {
+          // Override default download behavior with custom handler
+          const downloadBtn = document.querySelector('.lg-download');
+          if (downloadBtn) {
+            const newDownloadBtn = downloadBtn.cloneNode(true);
+            downloadBtn.parentNode?.replaceChild(newDownloadBtn, downloadBtn);
+            newDownloadBtn.addEventListener('click', e => {
+              e.preventDefault();
+              e.stopPropagation();
+              const currentIndex = lightGallery.current?.index || 0;
+              handleLightGalleryDownload(currentIndex);
+            });
+          }
+        }}
+      ></LightGallery>
     </>
   );
 };

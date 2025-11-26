@@ -51,7 +51,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
   };
   return (
     <>
-        {type !== 'Image' ? (
+      {type !== 'Image' && type !== 'Video' ? (
         /* Document Card - Shows icon and direct download link */
         <Card
           key={id}
