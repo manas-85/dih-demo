@@ -390,7 +390,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['typeName', 'description', 'createdBy', 'createdAt'],
+          fields: ['typeName', 'description', 'createdBy', 'createdAt', 'updatedAt'],
           delimiter: ',',
           utf8WithBom: true,
         });
@@ -399,7 +399,7 @@ const Page = () => {
         apiRef.current.exportDataAsPrint({
           fileName: fileName,
           allColumns: false,
-          fields: ['typeName', 'description', 'createdBy', 'createdAt'],
+          fields: ['typeName', 'description', 'createdBy', 'createdAt', 'updatedAt'],
         });
         showSnackbar('success', 'Print preview opened successfully');
       } else if (format === 'Excel') {
@@ -408,7 +408,7 @@ const Page = () => {
           includeHeaders: true,
           includeColumnGroupsHeaders: false,
           allColumns: false,
-          fields: ['typeName', 'description', 'createdBy', 'createdAt'],
+          fields: ['typeName', 'description', 'createdBy', 'createdAt', 'updatedAt'],
           delimiter: ',',
           utf8WithBom: true,
         });

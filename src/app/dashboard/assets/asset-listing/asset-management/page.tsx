@@ -687,6 +687,8 @@ const Page = () => {
     status: 'CurrentStatusName',
     serialNumber: 'SerialNumber',
     AssetTypeId: 'AssetTypeId',
+    createdAt: 'CreatedAt',
+    updatedAt: 'UpdatedAt',
   };
 
   // Helper function to get API field name from column field
@@ -731,6 +733,14 @@ const Page = () => {
       })),
       linkOperator: gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And',
     };
+  };
+
+  // Convert MUI Grid sort model to API sort model format (map local field names to API field names)
+  const convertSortModelToApi = (gridSortModel: AssetSortModel[]): AssetSortModel[] => {
+    return gridSortModel.map(sortItem => ({
+      field: localToApiFieldMap[sortItem.field] || sortItem.field,
+      sort: sortItem.sort,
+    }));
   };
 
   /**
@@ -1047,7 +1057,7 @@ const Page = () => {
       await fetchAssetsData({
         page: currentPage,
         pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
         filterModel: convertGridFilterToApiFilter(filterModel),
       });
     } catch (error) {
@@ -1318,7 +1328,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'AssetTypeName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -1346,7 +1356,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'ManufacturerName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -1374,7 +1384,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'SerializedTypeName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -1483,7 +1493,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'CurrentStatusName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -3046,7 +3056,7 @@ const Page = () => {
           await fetchAssetsData({
             page: currentPage,
             pageSize: pageSize,
-            sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+            sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
             filterModel: convertGridFilterToApiFilter(filterModel),
           });
         } catch (error) {
@@ -3142,7 +3152,7 @@ const Page = () => {
     await fetchAssetsData({
       page: currentPage,
       pageSize: pageSize,
-      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
       filterModel: convertGridFilterToApiFilter(filterModel),
     });
   }
