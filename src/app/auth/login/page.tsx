@@ -120,8 +120,7 @@ const Page = () => {
           try {
             let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
             let uiMode = signInResponse?.LoginResponseDTO.uiMode;
-           
-            console.log('uiMode:', uiMode);
+
             let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
             let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
             let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
