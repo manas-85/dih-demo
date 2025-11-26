@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -94,6 +94,148 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+
+// Component to conditionally show tooltip only when text is truncated
+const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [key: string]: any }) => {
+  const [isTruncated, setIsTruncated] = useState(false);
+  const textRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const checkTruncation = () => {
+      if (textRef.current) {
+        const element = textRef.current;
+        // Check if text is truncated by comparing scrollHeight with clientHeight
+        setIsTruncated(element.scrollHeight > element.clientHeight);
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkTruncation, 0);
+    
+    // Recheck on window resize
+    window.addEventListener('resize', checkTruncation);
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', checkTruncation);
+    };
+  }, [text]);
+
+  const typography = (
+    <Typography
+      ref={textRef}
+      {...props}
+      sx={{
+        ...sx,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        lineHeight: '1.4',
+      }}
+    >
+      {text}
+    </Typography>
+  );
+
+  if (isTruncated) {
+    return (
+      <Tooltip 
+        title={text} 
+        placement="right" 
+        arrow
+        componentsProps={{
+          tooltip: {
+            sx: {
+              maxWidth: '400px',
+              fontSize: '14px',
+            },
+          },
+        }}
+      >
+        <Box component="span" sx={{ display: 'inline-block', width: '100%' }}>
+          {typography}
+        </Box>
+      </Tooltip>
+    );
+  }
+
+  return typography;
+};
+
+// Component for ListItemText with conditional tooltip
+const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { text: string; primaryTypographyProps?: any; [key: string]: any }) => {
+  const [isTruncated, setIsTruncated] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const checkTruncation = () => {
+      if (containerRef.current) {
+        // Find the Typography element inside ListItemText
+        const typographyElement = containerRef.current.querySelector('.MuiTypography-root') as HTMLElement;
+        if (typographyElement) {
+          // Check if text is truncated by comparing scrollHeight with clientHeight
+          setIsTruncated(typographyElement.scrollHeight > typographyElement.clientHeight);
+        }
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkTruncation, 0);
+    
+    // Recheck on window resize
+    window.addEventListener('resize', checkTruncation);
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', checkTruncation);
+    };
+  }, [text]);
+
+  const listItemText = (
+    <Box ref={containerRef} sx={{ width: '100%' }}>
+      <ListItemText
+        {...props}
+        primary={text}
+        primaryTypographyProps={{
+          ...primaryTypographyProps,
+          sx: {
+            ...primaryTypographyProps?.sx,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            lineHeight: '1.4',
+          },
+        }}
+      />
+    </Box>
+  );
+
+  if (isTruncated) {
+    return (
+      <Tooltip 
+        title={text} 
+        placement="right" 
+        arrow
+        componentsProps={{
+          tooltip: {
+            sx: {
+              maxWidth: '400px',
+              fontSize: '14px',
+            },
+          },
+        }}
+      >
+        <Box component="span" sx={{ display: 'block', width: '100%' }}>
+          {listItemText}
+        </Box>
+      </Tooltip>
+    );
+  }
+
+  return listItemText;
+};
 
 const Page = () => {
   const router = useRouter();
@@ -4046,6 +4188,10 @@ const Page = () => {
               <Stack direction='column' justifyContent='center' alignItems='center' gap={2} sx={{ p: 2, pb: 0 }}>
                 <ListItem
                   button
+                  onClick={() => {
+                    handleNewChatClick();
+                    setSearchDialogOpen(false);
+                  }}
                   sx={{
                     px: 1,
                     py: 0.5,
@@ -4062,7 +4208,6 @@ const Page = () => {
                   </ListItemIcon>
                   <ListItemText
                     primary='New chat'
-                    onClick={handleNewChatClick}
                     primaryTypographyProps={{
                       variant: 'body1',
                       sx: {
@@ -4158,7 +4303,8 @@ const Page = () => {
                             {searchQuery.trim() ? (
                               <>
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                                  <Typography
+                                  <TruncatedTypography
+                                    text={chat.title}
                                     variant='body1'
                                     sx={{
                                       color: 'text.primary',
@@ -4166,9 +4312,7 @@ const Page = () => {
                                       mb: 0.5,
                                       fontSize: '14px',
                                     }}
-                                  >
-                                    {chat.title}
-                                  </Typography>
+                                  />
                                 </Box>
                                 <Typography
                                   variant='caption'
@@ -4184,8 +4328,8 @@ const Page = () => {
                                 </Typography>
                               </>
                             ) : (
-                              <ListItemText
-                                primary={chat.title}
+                              <TruncatedListItemText
+                                text={chat.title}
                                 primaryTypographyProps={{
                                   variant: 'body1',
                                   sx: {
