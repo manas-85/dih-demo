@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -94,6 +94,148 @@ import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
+
+// Component to conditionally show tooltip only when text is truncated
+const TruncatedTypography = ({ text, sx, ...props }: { text: string; sx?: any; [key: string]: any }) => {
+  const [isTruncated, setIsTruncated] = useState(false);
+  const textRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const checkTruncation = () => {
+      if (textRef.current) {
+        const element = textRef.current;
+        // Check if text is truncated by comparing scrollHeight with clientHeight
+        setIsTruncated(element.scrollHeight > element.clientHeight);
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkTruncation, 0);
+    
+    // Recheck on window resize
+    window.addEventListener('resize', checkTruncation);
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', checkTruncation);
+    };
+  }, [text]);
+
+  const typography = (
+    <Typography
+      ref={textRef}
+      {...props}
+      sx={{
+        ...sx,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        display: '-webkit-box',
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: 'vertical',
+        lineHeight: '1.4',
+      }}
+    >
+      {text}
+    </Typography>
+  );
+
+  if (isTruncated) {
+    return (
+      <Tooltip 
+        title={text} 
+        placement="right" 
+        arrow
+        componentsProps={{
+          tooltip: {
+            sx: {
+              maxWidth: '400px',
+              fontSize: '14px',
+            },
+          },
+        }}
+      >
+        <Box component="span" sx={{ display: 'inline-block', width: '100%' }}>
+          {typography}
+        </Box>
+      </Tooltip>
+    );
+  }
+
+  return typography;
+};
+
+// Component for ListItemText with conditional tooltip
+const TruncatedListItemText = ({ text, primaryTypographyProps, ...props }: { text: string; primaryTypographyProps?: any; [key: string]: any }) => {
+  const [isTruncated, setIsTruncated] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const checkTruncation = () => {
+      if (containerRef.current) {
+        // Find the Typography element inside ListItemText
+        const typographyElement = containerRef.current.querySelector('.MuiTypography-root') as HTMLElement;
+        if (typographyElement) {
+          // Check if text is truncated by comparing scrollHeight with clientHeight
+          setIsTruncated(typographyElement.scrollHeight > typographyElement.clientHeight);
+        }
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkTruncation, 0);
+    
+    // Recheck on window resize
+    window.addEventListener('resize', checkTruncation);
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', checkTruncation);
+    };
+  }, [text]);
+
+  const listItemText = (
+    <Box ref={containerRef} sx={{ width: '100%' }}>
+      <ListItemText
+        {...props}
+        primary={text}
+        primaryTypographyProps={{
+          ...primaryTypographyProps,
+          sx: {
+            ...primaryTypographyProps?.sx,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            lineHeight: '1.4',
+          },
+        }}
+      />
+    </Box>
+  );
+
+  if (isTruncated) {
+    return (
+      <Tooltip 
+        title={text} 
+        placement="right" 
+        arrow
+        componentsProps={{
+          tooltip: {
+            sx: {
+              maxWidth: '400px',
+              fontSize: '14px',
+            },
+          },
+        }}
+      >
+        <Box component="span" sx={{ display: 'block', width: '100%' }}>
+          {listItemText}
+        </Box>
+      </Tooltip>
+    );
+  }
+
+  return listItemText;
+};
 
 const Page = () => {
   const router = useRouter();
@@ -273,34 +415,60 @@ const Page = () => {
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(false);
   const [isBottomInputMultiLine, setIsBottomInputMultiLine] = useState<boolean>(false);
 
+  // Fetch chat history function (reusable for search dialog)
+  const fetchChatHistoryForSearch = async (model?: string) => {
+    try {
+      setIsLoadingChatHistory(true);
+      // Use provided model or determine based on toggleOption
+      const modelToUse = model || (toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub');
+      console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
+
+      const response = await augmentAiApi.getChatHistory({
+        model: modelToUse,
+        limit: 20,
+        summary: true,
+      });
+      setChatHistory(response.chats || []);
+      console.log(`✅ Search dialog: Chat history loaded: ${response.chats?.length || 0} chats`);
+    } catch (error) {
+      console.error('Error fetching chat history:', error);
+      setChatHistory([]);
+    } finally {
+      setIsLoadingChatHistory(false);
+    }
+  };
+
   // Fetch chat history when search dialog opens or toggleOption changes
   useEffect(() => {
     if (searchDialogOpen) {
-      const fetchChatHistory = async () => {
-        try {
-          setIsLoadingChatHistory(true);
-          // Determine model based on toggleOption
-          const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-          console.log(`📋 Search dialog: Fetching chat history for model: ${model}`);
-
-          const response = await augmentAiApi.getChatHistory({
-            model: model,
-            limit: 20,
-            summary: true,
-          });
-          setChatHistory(response.chats || []);
-          console.log(`✅ Search dialog: Chat history loaded: ${response.chats?.length || 0} chats`);
-        } catch (error) {
-          console.error('Error fetching chat history:', error);
-          setChatHistory([]);
-        } finally {
-          setIsLoadingChatHistory(false);
-        }
-      };
-
-      fetchChatHistory();
+      fetchChatHistoryForSearch();
     }
   }, [searchDialogOpen, toggleOption]); // Refetch when toggleOption changes
+
+  // Handle new chat created - refresh chat history
+  const handleNewChatCreated = useCallback((model: string) => {
+    console.log(`📋 New chat created for model: ${model}, refreshing chat history...`);
+    
+    // Determine expected toggle option based on model
+    const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+    
+    // Only refresh if the model matches the current toggle option
+    if (expectedToggleOption === toggleOption) {
+      // Refresh search dialog chat history
+      fetchChatHistoryForSearch(model);
+      
+      // Dispatch event to refresh side nav chat history
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('augmentAiRefreshChatHistory', {
+            detail: { model },
+          })
+        );
+      }
+    } else {
+      console.log(`📋 New chat created but model (${model}) doesn't match current toggle (${toggleOption}), skipping refresh`);
+    }
+  }, [toggleOption]);
 
   // Format date to "DD MMM" format (e.g., "30 Oct")
   const formatDate = (timestamp: string): string => {
@@ -1000,16 +1168,19 @@ const Page = () => {
     };
   }, []);
 
-  // Listen for search dialog event to open the dialog
+  // Listen for search dialog event to open the dialog (only for Hub and Insight)
   useEffect(() => {
     const handleSearchDialog = () => {
-      setSearchDialogOpen(true);
+      // Only open search dialog for Hub and Insight, not for Safety or Asset Detection
+      if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+        setSearchDialogOpen(true);
+      }
     };
     window.addEventListener('augmentAiSearchDialog', handleSearchDialog);
     return () => {
       window.removeEventListener('augmentAiSearchDialog', handleSearchDialog);
     };
-  }, []);
+  }, [toggleOption]);
 
   // Listen for chat details load event
   useEffect(() => {
@@ -2001,46 +2172,52 @@ const Page = () => {
                     boxShadow: theme.shadows[2],
                   }}
                 >
-                  {/* FileDropzone - always visible */}
-                  <Box
-                    sx={{
-                      minHeight: (toggleOption === 'Safety' || toggleOption === 'Asset') ? '170px' : 'auto',
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      '& > *': {
+                  {/* FileDropzone - hidden for Insight and Hub */}
+                  {(toggleOption !== 'Insight' && toggleOption !== 'Hub') && (
+                    <Box
+                      sx={{
+                        minHeight: (toggleOption === 'Safety' || toggleOption === 'Asset') ? '120px' : 'auto',
                         width: '100%',
-                      },
-                    }}
-                  >
-                    <FileDropzone
-                      files={files}
-                      onDrop={(accepted: File[]) => setFiles(accepted)}
-                      onRemove={(fileToRemove) => {
-                        setFiles((prevFiles) => {
-                          // Use a more reliable comparison method
-                          return prevFiles.filter((file) => {
-                            // Compare by path if available, otherwise by name + size + lastModified
-                            if (file.path && fileToRemove.path) {
-                              return file.path !== fileToRemove.path;
-                            }
-                            return (
-                              file.name !== fileToRemove.name ||
-                              file.size !== fileToRemove.size ||
-                              file.lastModified !== fileToRemove.lastModified
-                            );
+                        display: 'flex',
+                        alignItems: 'center',
+                        backgroundColor: (toggleOption === 'Safety' || toggleOption === 'Asset')
+                          ? (theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white')
+                          : 'transparent',
+                        '& > *': {
+                          width: '100%',
+                        },
+                      }}
+                    >
+                      <FileDropzone
+                        files={files}
+                        onDrop={(accepted: File[]) => setFiles(accepted)}
+                        onRemove={(fileToRemove) => {
+                          setFiles((prevFiles) => {
+                            // Use a more reliable comparison method
+                            return prevFiles.filter((file) => {
+                              // Compare by path if available, otherwise by name + size + lastModified
+                              if (file.path && fileToRemove.path) {
+                                return file.path !== fileToRemove.path;
+                              }
+                              return (
+                                file.name !== fileToRemove.name ||
+                                file.size !== fileToRemove.size ||
+                                file.lastModified !== fileToRemove.lastModified
+                              );
+                            });
                           });
-                        });
-                      }}
-                      maxFiles={10}
-                      width='100%'
-                      uploaderText='Drag Image or PDF here'
-                      accept={{
-                        'image/*': [],
-                        'application/pdf': ['.pdf'],
-                      }}
-                    />
-                  </Box>
+                        }}
+                        maxFiles={10}
+                        width='100%'
+                        uploaderText={toggleOption === 'Safety' ? 'Detect Safety with Augment' : 'Detect Assets with Augment'}
+                        caption="Drop in an image and let our AI identify hazards, violations, and protective gear gaps. (JPG or PNG, Max file size is 10 MB)"
+                        accept={{
+                          'image/*': [],
+                          'application/pdf': ['.pdf'],
+                        }}
+                      />
+                    </Box>
+                  )}
 
                   {/* Ask Anything Input - hidden for Safety and Asset */}
                   {(toggleOption !== 'Safety' && toggleOption !== 'Asset') && (
@@ -2048,9 +2225,11 @@ const Page = () => {
                     sx={{
                       position: 'relative',
                       width: '100%',
-                      minHeight: '60px',
+                      minHeight: '120px',
                       display: 'flex',
                       flexDirection: 'column',
+                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                      borderRadius: '18px 18px 0 0',
                     }}
                   >
                     <OutlinedInput
@@ -2349,7 +2528,7 @@ const Page = () => {
                 direction='column'
                 gap={3}
                 sx={{
-                  mt: 6,
+                  mt: 4,
                   mb: 4,
                   width: '100%',
                   maxWidth: '1200px',
@@ -2923,11 +3102,15 @@ const Page = () => {
                                   my: 1,
                                   '&:hover': {
                                     opacity: 0.8,
+                                    '& .assistant-steps-text': {
+                                      textDecoration: 'underline',
+                                    },
                                   },
                                 }}
                               >
                                 <Typography
                                   variant='body1'
+                                  className='assistant-steps-text'
                                   sx={{
                                     fontSize: '16px',
                                     fontWeight: 500,
@@ -3268,11 +3451,15 @@ const Page = () => {
                                           my: 1,
                                           '&:hover': {
                                             opacity: 0.8,
+                                            '& .assistant-steps-text': {
+                                              textDecoration: 'underline',
+                                            },
                                           },
                                         }}
                                       >
                                         <Typography
                                           variant='body1'
+                                          className='assistant-steps-text'
                                           sx={{
                                             fontSize: '16px',
                                             fontWeight: 500,
@@ -3339,6 +3526,7 @@ const Page = () => {
                                       setAssistantStepsExpanded(false);
                                       console.log(`${toggleOption} assistant complete`);
                                     }}
+                                    onNewChatCreated={handleNewChatCreated}
                                     onStreamingComplete={() => {
                                       // Show history when streaming completes (so both questions are visible together)
                                       setHideHistory(false);
@@ -3372,11 +3560,15 @@ const Page = () => {
                                           my: 1,
                                           '&:hover': {
                                             opacity: 0.8,
+                                            '& .assistant-steps-text': {
+                                              textDecoration: 'underline',
+                                            },
                                           },
                                         }}
                                       >
                                         <Typography
                                           variant='body1'
+                                          className='assistant-steps-text'
                                           sx={{
                                             fontSize: '16px',
                                             fontWeight: 500,
@@ -3931,11 +4123,13 @@ const Page = () => {
         </Stack>
       </Box>
 
-      <CustomDialog
-        isOpen={searchDialogOpen}
-        onClose={() => setSearchDialogOpen(false)}
-        isAISearchDialog={true}
-        title='Search Chats'
+      {/* Hide Search Dialog for Safety and Asset Detection */}
+      {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
+        <CustomDialog
+          isOpen={searchDialogOpen}
+          onClose={() => setSearchDialogOpen(false)}
+          isAISearchDialog={true}
+          title='Search Chats'
         content={
           <>
             <Stack
@@ -4007,6 +4201,10 @@ const Page = () => {
               <Stack direction='column' justifyContent='center' alignItems='center' gap={2} sx={{ p: 2, pb: 0 }}>
                 <ListItem
                   button
+                  onClick={() => {
+                    handleNewChatClick();
+                    setSearchDialogOpen(false);
+                  }}
                   sx={{
                     px: 1,
                     py: 0.5,
@@ -4023,7 +4221,6 @@ const Page = () => {
                   </ListItemIcon>
                   <ListItemText
                     primary='New chat'
-                    onClick={handleNewChatClick}
                     primaryTypographyProps={{
                       variant: 'body1',
                       sx: {
@@ -4119,7 +4316,8 @@ const Page = () => {
                             {searchQuery.trim() ? (
                               <>
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                                  <Typography
+                                  <TruncatedTypography
+                                    text={chat.title}
                                     variant='body1'
                                     sx={{
                                       color: 'text.primary',
@@ -4127,9 +4325,7 @@ const Page = () => {
                                       mb: 0.5,
                                       fontSize: '14px',
                                     }}
-                                  >
-                                    {chat.title}
-                                  </Typography>
+                                  />
                                 </Box>
                                 <Typography
                                   variant='caption'
@@ -4145,8 +4341,8 @@ const Page = () => {
                                 </Typography>
                               </>
                             ) : (
-                              <ListItemText
-                                primary={chat.title}
+                              <TruncatedListItemText
+                                text={chat.title}
                                 primaryTypographyProps={{
                                   variant: 'body1',
                                   sx: {
@@ -4170,7 +4366,8 @@ const Page = () => {
         button2Text='Search'
         Button1={() => setSearchDialogOpen(false)}
         Button2={() => console.log('Search')}
-      />
+        />
+      )}
 
       <CustomDialog
         isOpen={bookmarkDialogOpen}

@@ -695,6 +695,8 @@ const Page = () => {
     status: 'CurrentStatusName',
     serialNumber: 'SerialNumber',
     AssetTypeId: 'AssetTypeId',
+    createdAt: 'CreatedAt',
+    updatedAt: 'UpdatedAt',
   };
 
   // Helper function to get API field name from column field
@@ -739,6 +741,14 @@ const Page = () => {
       })),
       linkOperator: gridFilter.logicOperator === GridLogicOperator.Or ? 'Or' : 'And',
     };
+  };
+
+  // Convert MUI Grid sort model to API sort model format (map local field names to API field names)
+  const convertSortModelToApi = (gridSortModel: AssetSortModel[]): AssetSortModel[] => {
+    return gridSortModel.map(sortItem => ({
+      field: localToApiFieldMap[sortItem.field] || sortItem.field,
+      sort: sortItem.sort,
+    }));
   };
 
   /**
@@ -987,7 +997,6 @@ const Page = () => {
    * - Adds hover class to the row for visual feedback
    */
   const handleProjectBtn = (event: React.MouseEvent<HTMLButtonElement>, rowId: number | string, assetId?: string) => {
-    debugger;
     setAnchorProjectBtn(event.currentTarget);
     setSelectedAssetIdForDelete(String(rowId));
     if (assetId) {
@@ -1055,7 +1064,7 @@ const Page = () => {
       await fetchAssetsData({
         page: currentPage,
         pageSize: pageSize,
-        sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+        sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
         filterModel: convertGridFilterToApiFilter(filterModel),
       });
     } catch (error) {
@@ -1437,7 +1446,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'AssetTypeName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -1465,7 +1474,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'ManufacturerName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -1493,7 +1502,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'SerializedTypeName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -1602,7 +1611,7 @@ const Page = () => {
         gridFilterOptions?.columns
           ?.find(col => col.field === 'CurrentStatusName')
           ?.filterOptions?.map(opt => ({
-            value: opt.label,
+            value: opt.value,
             label: opt.label,
           })) || [],
       renderHeader: () => (
@@ -3165,7 +3174,7 @@ const Page = () => {
           await fetchAssetsData({
             page: currentPage,
             pageSize: pageSize,
-            sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+            sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
             filterModel: convertGridFilterToApiFilter(filterModel),
           });
         } catch (error) {
@@ -3261,7 +3270,7 @@ const Page = () => {
     await fetchAssetsData({
       page: currentPage,
       pageSize: pageSize,
-      sortModel: sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }],
+      sortModel: convertSortModelToApi(sortModel.length > 0 ? [...sortModel] : [{ field: 'createdAt', sort: 'desc' }]),
       filterModel: convertGridFilterToApiFilter(filterModel),
     });
   }
@@ -3272,16 +3281,13 @@ const Page = () => {
       <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ textAlign: 'center', p: 4 }}>
           <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
-          <Typography variant="h5" sx={{ mb: 1 }}>
+          <Typography variant='h5' sx={{ mb: 1 }}>
             No asset types configured
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
             You need to create at least one Asset Type before you can create assets.
           </Typography>
-          <Button
-            variant="contained"
-            onClick={() => router.push(paths.dashboard.assetTypes.index)}
-          >
+          <Button variant='contained' onClick={() => router.push(paths.dashboard.assetTypes.index)}>
             Assets Configuration
           </Button>
         </Box>
@@ -3290,7 +3296,8 @@ const Page = () => {
   }
 
   // Empty state: Asset types exist but no assets created yet
-  const showNoAssetsEmptyState = !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
+  const showNoAssetsEmptyState =
+    !isLoadingAssets && !isLoadingAssetTypes && assetTypes.length > 0 && totalCount === 0 && filterModel.items.length === 0 && !searchQuery;
 
   return (
     <>
@@ -3306,17 +3313,13 @@ const Page = () => {
         <Card sx={{ height: 'calc(100vh - 126px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Box sx={{ textAlign: 'center', p: 4 }}>
             <FontAwesomeIcon icon={faCartFlatbedBoxes} style={{ fontSize: 64, color: theme.palette.text.secondary, marginBottom: 16 }} />
-            <Typography variant="h5" sx={{ mb: 1 }}>
+            <Typography variant='h5' sx={{ mb: 1 }}>
               No assets have been created yet
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            <Typography variant='body2' color='text.secondary' sx={{ mb: 3 }}>
               Use the + Create button to create the first asset in the system.
             </Typography>
-            <Button
-              variant="contained"
-              startIcon={<FontAwesomeIcon icon={faPlus} />}
-              onClick={() => triggerCreateNewAsset()}
-            >
+            <Button variant='contained' startIcon={<FontAwesomeIcon icon={faPlus} />} onClick={() => triggerCreateNewAsset()}>
               Create Asset
             </Button>
           </Box>
@@ -3344,48 +3347,48 @@ const Page = () => {
                 '& .MuiDataGrid-cell--pinnedRight': {
                   backgroundColor: theme.palette.mode === 'dark' ? '#de9e1d' : '#fef8e9 !important', // Match the in-transit background
 
+                    outline: 'transparent',
+                  },
+                  // // '&:hover': {
+                  //   backgroundColor: '#f9f2e2', // Slightly darker on hover
+                  // },
+                },
+                '& .MuiDataGrid-cell--pinnedRight': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
                   outline: 'transparent',
                 },
-                // // '&:hover': {
-                //   backgroundColor: '#f9f2e2', // Slightly darker on hover
-                // },
-              },
-              '& .MuiDataGrid-cell--pinnedRight': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#fff !important',
-                outline: 'transparent',
-              },
-              // Add these new styles for row hover effects
-              '& .MuiDataGrid-row:hover': {
-                // backgroundColor: '#F5F7FF !important',
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
-
-                '& .MuiDataGrid-cell--pinnedRight': {
+                // Add these new styles for row hover effects
+                '& .MuiDataGrid-row:hover': {
                   // backgroundColor: '#F5F7FF !important',
                   backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+
+                  '& .MuiDataGrid-cell--pinnedRight': {
+                    // backgroundColor: '#F5F7FF !important',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgb(28, 37, 54)' : '#F5F7FF !important',
+                  },
                 },
-              },
-              '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
-                // backgroundColor: '#f3f4f6',
-                backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
-                outline: 'transparent',
-              },
-            }}
-            pagination={showPagination}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: 100,
+                '& .MuiDataGrid-columnHeaders .MuiDataGrid-columnHeader--pinnedRight': {
+                  // backgroundColor: '#f3f4f6',
+                  backgroundColor: theme.palette.mode === 'dark' ? '#0b0f19' : '#f3f4f6', // Darker background in dark mode
+                  outline: 'transparent',
                 },
-              },
-              columns: {
-                columnVisibilityModel: {
-                  // Default visible columns: Part Name, Part #, Location, Serial #, Status, Type
-                  // partName: true (default visible)
-                  // partNumber: true (default visible)
-                  // location: true (default visible)
-                  // serialNo: true (default visible)
-                  // status: true (default visible)
-                  // category: true (default visible, renamed to Type)
+              }}
+              pagination={showPagination}
+              initialState={{
+                pagination: {
+                  paginationModel: {
+                    pageSize: 100,
+                  },
+                },
+                columns: {
+                  columnVisibilityModel: {
+                    // Default visible columns: Part Name, Part #, Location, Serial #, Status, Type
+                    // partName: true (default visible)
+                    // partNumber: true (default visible)
+                    // location: true (default visible)
+                    // serialNo: true (default visible)
+                    // status: true (default visible)
+                    // category: true (default visible, renamed to Type)
 
                   // All other columns hidden by default
                   manufacturer: false,

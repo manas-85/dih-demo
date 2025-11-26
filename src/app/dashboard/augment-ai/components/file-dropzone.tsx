@@ -45,7 +45,7 @@ interface FileDropzoneProps extends DropzoneOptions {
   uploadProgress?: { [key: string]: number }; // Progress per file (0-100)
 }
 
-export const FileDropzone: FC<FileDropzoneProps> = (props) => {
+export const FileDropzone: FC<FileDropzoneProps> = props => {
   const {
     caption,
     files = [],
@@ -109,7 +109,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
   };
 
   useEffect(() => {
-    const isError = files.some((item) => item.name.includes('error'));
+    const isError = files.some(item => item.name.includes('error'));
     setErrorFile(isError);
   }, [files]);
 
@@ -179,8 +179,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
         disableEnforceFocus
         BackdropProps={{
           sx: {
-            backgroundColor:
-              theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.5)',
+            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.75)' : 'rgba(0, 0, 0, 0.5)',
           },
         }}
       >
@@ -195,11 +194,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
             boxShadow: 'none',
           }}
         >
-          <Stack
-            spacing={3}
-            alignItems="center"
-            justifyContent="center"
-          >
+          <Stack spacing={3} alignItems='center' justifyContent='center'>
             <Box
               sx={{
                 width: 80,
@@ -222,7 +217,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               </SvgIcon>
             </Box>
             <Typography
-              variant="h5"
+              variant='h5'
               sx={{
                 fontWeight: 600,
                 color: 'common.white',
@@ -231,7 +226,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               Add anything
             </Typography>
             <Typography
-              variant="body1"
+              variant='body1'
               sx={{
                 color: 'common.white',
                 textAlign: 'center',
@@ -279,38 +274,32 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
           className={files.length === maxFiles ? 'exceed-file-limit' : ''}
         >
           <input {...getInputProps()} />
-          <Stack
-            alignItems="center"
-            direction="row"
-            spacing={1.5}
-          >
-            <SvgIcon sx={{fontSize: '20px'}}>
-              <Upload01Icon  />
-            </SvgIcon>
-
-            <Stack spacing={1}>
-              <Typography
-                sx={{
-                  '& span': {
-                    textDecoration: 'underline',
-                  },
-                }}
-                variant="body1"
-              >
-                {uploaderText === '' ? (
-                  <>
-                    {' '}
-                    <span>Click to upload</span> or drag and drop
-                  </>
-                ) : (
-                  <>{uploaderText}</>
-                )}
-              </Typography>
-              {caption && (
+          <Stack alignItems='center' direction='row' spacing={1.5}>
+            <Stack direction='column' alignItems='center' spacing={1}>
+              <Stack direction='row' spacing={1.5}>
+                <SvgIcon sx={{ fontSize: '20px' }}>
+                  <Upload01Icon />
+                </SvgIcon>
                 <Typography
-                  color="text.secondary"
-                  variant="caption"
+                  sx={{
+                    '& span': {
+                      textDecoration: 'underline',
+                    },
+                  }}
+                  variant='body1'
                 >
+                  {uploaderText === '' ? (
+                    <>
+                      {' '}
+                      <span>Click to upload</span> or drag and drop
+                    </>
+                  ) : (
+                    <>{uploaderText}</>
+                  )}
+                </Typography>
+              </Stack>
+              {caption && (
+                <Typography color='text.secondary' variant='caption' sx={{ textAlign: 'center' }}>
                   {caption}
                 </Typography>
               )}
@@ -336,12 +325,10 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
               },
             }}
           >
-            {files.map((file) => {
+            {files.map(file => {
               const extension = file.name.split('.').pop()?.toUpperCase();
               const fileURL = URL.createObjectURL(file);
-              const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg'].includes(
-                file.name.split('.').pop()?.toLowerCase() || ''
-              );
+              const isImage = ['jpg', 'jpeg', 'png', 'gif', 'svg'].includes(file.name.split('.').pop()?.toLowerCase() || '');
 
               return (
                 <>
@@ -365,13 +352,8 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                             px: 1,
                             py: 1,
                             borderRadius: 2,
-                            backgroundColor:
-                              theme.palette.mode === 'dark' ? 'neutral.900' : 'rgba(92, 92, 92, 0.08)',
-                            border: `1px solid ${
-                              theme.palette.mode === 'dark'
-                                ? 'rgba(255, 255, 255, 0.1)'
-                                : 'rgba(0, 0, 0, 0.1)'
-                            }`,
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'rgba(92, 92, 92, 0.08)',
+                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                             width: 280,
                             minWidth: 300,
                             maxWidth: 280,
@@ -401,34 +383,33 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                           >
                             <FileIcon extension={extension?.toLowerCase() || ''} />
                             {/* Upload Progress Indicator - Circular Progress Ring */}
-                            {uploadProgress[file.path || file.name] !== undefined &&
-                              uploadProgress[file.path || file.name] < 100 && (
-                                <Box
+                            {uploadProgress[file.path || file.name] !== undefined && uploadProgress[file.path || file.name] < 100 && (
+                              <Box
+                                sx={{
+                                  position: 'absolute',
+                                  top: -2,
+                                  left: -2,
+                                  width: 40,
+                                  height: 40,
+                                }}
+                              >
+                                <CircularProgress
+                                  size={44}
+                                  thickness={3}
+                                  variant='determinate'
+                                  value={uploadProgress[file.path || file.name]}
                                   sx={{
                                     position: 'absolute',
-                                    top: -2,
-                                    left: -2,
-                                    width: 40,
-                                    height: 40,
+                                    color: theme.palette.primary.main,
+                                    top: 0,
+                                    left: 0,
+                                    '& .MuiCircularProgress-circle': {
+                                      strokeLinecap: 'round',
+                                    },
                                   }}
-                                >
-                                  <CircularProgress
-                                    size={44}
-                                    thickness={3}
-                                    variant="determinate"
-                                    value={uploadProgress[file.path || file.name]}
-                                    sx={{
-                                      position: 'absolute',
-                                      color: theme.palette.primary.main,
-                                      top: 0,
-                                      left: 0,
-                                      '& .MuiCircularProgress-circle': {
-                                        strokeLinecap: 'round',
-                                      },
-                                    }}
-                                  />
-                                </Box>
-                              )}
+                                />
+                              </Box>
+                            )}
                             {/* Upload Complete - Green Circular Ring with Checkmark */}
                             {uploadProgress[file.path || file.name] === 100 && (
                               <>
@@ -442,10 +423,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                                     height: 40,
                                     borderRadius: '50%',
                                     border: `2px solid ${theme.palette.success.main}`,
-                                    boxShadow: `0 0 8px ${alpha(
-                                      theme.palette.success.main,
-                                      0.4
-                                    )}, 0 0 12px ${alpha(theme.palette.success.main, 0.2)}`,
+                                    boxShadow: `0 0 8px ${alpha(theme.palette.success.main, 0.4)}, 0 0 12px ${alpha(theme.palette.success.main, 0.2)}`,
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -483,7 +461,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                           {/* File Info */}
                           <Box sx={{ flexGrow: 1, maxWidth: 216 }}>
                             <Typography
-                              variant="body2"
+                              variant='body2'
                               sx={{
                                 fontWeight: 500,
                                 color: theme.palette.text.primary,
@@ -495,7 +473,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                               {file.name}
                             </Typography>
                             <Typography
-                              variant="caption"
+                              variant='caption'
                               sx={{
                                 color: theme.palette.text.secondary,
                                 textTransform: 'uppercase',
@@ -507,8 +485,8 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
 
                           {/* Remove Button */}
                           <IconButton
-                            size="small"
-                            onClick={(e) => {
+                            size='small'
+                            onClick={e => {
                               e.stopPropagation();
                               onRemove?.(file);
                             }}
@@ -518,26 +496,18 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                               right: 4,
                               width: 20,
                               height: 20,
-                              backgroundColor:
-                                theme.palette.mode === 'dark' ? 'neutral.700' : 'common.white',
+                              backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'common.white',
                               color: theme.palette.text.primary,
                               '&:hover': {
-                                backgroundColor:
-                                  theme.palette.mode === 'dark' ? 'neutral.600' : 'grey.300',
+                                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.600' : 'grey.300',
                               },
                               flexShrink: 0,
                             }}
                           >
                             {uploadDone ? (
-                              <FontAwesomeIcon
-                                icon={faTrash}
-                                style={{ fontSize: '12px' }}
-                              />
+                              <FontAwesomeIcon icon={faTrash} style={{ fontSize: '12px' }} />
                             ) : (
-                              <FontAwesomeIcon
-                                icon={faTimes}
-                                style={{ fontSize: '14px' }}
-                              />
+                              <FontAwesomeIcon icon={faTimes} style={{ fontSize: '14px' }} />
                             )}
                           </IconButton>
                         </Box>
@@ -550,13 +520,8 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                             px: 1,
                             py: 1,
                             borderRadius: 2,
-                            backgroundColor:
-                              theme.palette.mode === 'dark' ? 'neutral.900' : 'rgba(92, 92, 92, 0.08)',
-                            border: `1px solid ${
-                              theme.palette.mode === 'dark'
-                                ? 'rgba(255, 255, 255, 0.1)'
-                                : 'rgba(0, 0, 0, 0.1)'
-                            }`,
+                            backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : 'rgba(92, 92, 92, 0.08)',
+                            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
                             width: 64,
                             height: 64,
                             position: 'relative',
@@ -582,10 +547,10 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                               }}
                             />
                           </Box>
-                          <Tooltip title="Remove">
+                          <Tooltip title='Remove'>
                             <IconButton
-                              size="small"
-                              onClick={(e) => {
+                              size='small'
+                              onClick={e => {
                                 e.stopPropagation();
                                 onRemove?.(file);
                               }}
@@ -595,25 +560,17 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                                 right: 4,
                                 width: 20,
                                 height: 20,
-                                backgroundColor:
-                                  theme.palette.mode === 'dark' ? 'neutral.700' : 'common.white',
+                                backgroundColor: theme.palette.mode === 'dark' ? 'neutral.700' : 'common.white',
                                 color: theme.palette.text.primary,
                                 '&:hover': {
-                                  backgroundColor:
-                                    theme.palette.mode === 'dark' ? 'neutral.600' : 'grey.300',
+                                  backgroundColor: theme.palette.mode === 'dark' ? 'neutral.600' : 'grey.300',
                                 },
                               }}
                             >
                               {uploadDone ? (
-                                <FontAwesomeIcon
-                                  icon={faTrash}
-                                  style={{ fontSize: '12px' }}
-                                />
+                                <FontAwesomeIcon icon={faTrash} style={{ fontSize: '12px' }} />
                               ) : (
-                                <FontAwesomeIcon
-                                  icon={faTimes}
-                                  style={{ fontSize: '14px' }}
-                                />
+                                <FontAwesomeIcon icon={faTimes} style={{ fontSize: '14px' }} />
                               )}
                             </IconButton>
                           </Tooltip>
@@ -622,10 +579,7 @@ export const FileDropzone: FC<FileDropzoneProps> = (props) => {
                     </ListItem>
                   ) : (
                     <>
-                      <Alert
-                        severity="error"
-                        sx={{ flexGrow: 1 }}
-                      >
+                      <Alert severity='error' sx={{ flexGrow: 1 }}>
                         File upload failed. Ensure the file is in the correct format and try again
                       </Alert>
                     </>
