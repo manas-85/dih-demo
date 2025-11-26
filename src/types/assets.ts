@@ -407,6 +407,12 @@ export interface AssetSummaryTimelineItem {
   statusName: string;
 }
 
+export interface SectionDetailsLite {
+  sectionId: string | null;
+  sectionName: string | null;
+  displayName: string | null;
+}
+
 export interface AssetSummaryLinkedTicket {
   linkId: string;
   ticketId: string;
