@@ -73,7 +73,7 @@ import { ChangeAssetStatusRequest } from 'src/types/assets';
 import { googleMapConfig } from '@/config';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import { formatNumber } from 'src/lib/utils/helpers';
+import { formatNumber, formatLastModifiedDate } from 'src/lib/utils/helpers';
 
 type TimelineItemProps = {
   item: AssetSummaryTimelineItem;
@@ -105,6 +105,57 @@ const TimelineButton = styled('div')(({ theme }) => ({
     right: '-60px',
   },
 }));
+
+// Component to show tooltip only when text is truncated
+const EllipsisTooltip: React.FC<{ text: string; children: React.ReactElement }> = ({ text, children }) => {
+  const textRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const checkOverflow = () => {
+      if (textRef.current) {
+        // Find the Typography element inside
+        const typographyElement = textRef.current.querySelector('p, span, div') as HTMLElement;
+        if (typographyElement) {
+          // Check if text is actually truncated by comparing scrollWidth with clientWidth
+          const hasHorizontalOverflow = typographyElement.scrollWidth > typographyElement.clientWidth;
+          // For multi-line text, we check vertical overflow
+          const hasVerticalOverflow = typographyElement.scrollHeight > typographyElement.clientHeight;
+          setIsOverflowing(hasHorizontalOverflow || hasVerticalOverflow);
+        } else {
+          // Fallback: check the container itself
+          const element = textRef.current;
+          setIsOverflowing(element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight);
+        }
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkOverflow, 0);
+    // Also check after a short delay to account for any layout shifts
+    const delayId = setTimeout(checkOverflow, 100);
+    // Check on resize
+    window.addEventListener('resize', checkOverflow);
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(delayId);
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [text]);
+
+  const content = (
+    <Box ref={textRef} sx={{ display: 'inline-block', width: '100%', maxWidth: '100%' }}>
+      {children}
+    </Box>
+  );
+
+  // Only show tooltip if text is actually overflowing
+  if (isOverflowing && text && String(text).trim()) {
+    return <Tooltip title={text}>{content}</Tooltip>;
+  }
+
+  return content;
+};
 
 const Page = () => {
   const params = useParams();
@@ -632,9 +683,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
-              </Typography>
+              {displayLabel.length > 15 ? (
+                <Tooltip title={displayLabel}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${displayLabel.slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {displayLabel}
+                </Typography>
+              )}
             </NextLink>
           );
         }
@@ -656,9 +715,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
-              </Typography>
+              {displayLabel.length > 15 ? (
+                <Tooltip title={displayLabel}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${displayLabel.slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {displayLabel}
+                </Typography>
+              )}
             </NextLink>
             <Tooltip title={allLocationLabels.join(', ')} placement='top' arrow>
               <Chip label={`+${remaining}`} size='small' variant='outlined' sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }} />
@@ -881,9 +948,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {(first?.label || '').length > 15 ? `${(first?.label || '').slice(0, 15)}...` : first?.label || ''}
-              </Typography>
+              {(first?.label || '').length > 15 ? (
+                <Tooltip title={first?.label || ''}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${(first?.label || '').slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {first?.label || ''}
+                </Typography>
+              )}
             </NextLink>
             {remaining > 0 && (
               <Tooltip title={remainingLabels.join(', ')} placement='top' arrow>
@@ -1433,117 +1508,132 @@ const Page = () => {
                                       display: 'none',
                                     },
 
-                                    '&::after': {
-                                      display: 'none',
-                                    },
-                                  },
-                                  '&:last-child': {
-                                    '&::after': {
-                                      display: 'none',
-                                    },
+                                  '&::after': {
+                                    display: 'none',
                                   },
                                 },
-                              }}
-                            >
-                              {section.fields?.map((field: AssetSummaryField, index: number) => {
-                                const isDescription = field.displayName?.toLowerCase().includes('description');
-                                const hasMediaFiles = field.mediaFiles && field.mediaFiles.length > 0;
-                                const isImageField = field.dataTypeId === DataTypeEnum.Image; // Image data type
-                                // Check if mediaFiles contain images (by mediaType or file extension)
-                                const hasImageFiles =
-                                  hasMediaFiles &&
-                                  field.mediaFiles.some((file: any) => {
-                                    if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
-                                      return true;
-                                    }
-                                    if (file.fileName) {
-                                      const ext = file.fileName.split('.').pop()?.toLowerCase();
-                                      return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
-                                    }
-                                    return false;
-                                  });
-
-                                // For dropdown fields (dataTypeId === 4), prioritize label from dropdownSelections
-                                // Find the matching selection by value, otherwise use formattedValue or value
-                                const displayValue = (() => {
-                                  // For dropdown fields, find the matching selection and use its label
-                                  if (field.dataTypeId === 4 && field.dropdownSelections && field.dropdownSelections.length > 0) {
-                                    const fieldValue = field.value || field.formattedValue;
-                                    const matchingSelection = field.dropdownSelections.find(
-                                      (selection: any) => selection.value === fieldValue || selection.value === field.value
-                                    );
-                                    if (matchingSelection?.label) {
-                                      return matchingSelection.label;
-                                    }
-                                    // If no match found, use the first selection's label as fallback
-                                    return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
+                                '&:last-child': {
+                                  '&::after': {
+                                    display: 'none',
+                                  },
+                                },
+                              },
+                            }}
+                          >
+                            {section.fields?.map((field: AssetSummaryField, index: number) => {
+                              const isDescription = field.displayName?.toLowerCase().includes('description');
+                              const hasMediaFiles = field.mediaFiles && field.mediaFiles.length > 0;
+                              const isImageField = field.dataTypeId === DataTypeEnum.Image; // Image data type
+                              // Check if mediaFiles contain images (by mediaType or file extension)
+                              const hasImageFiles = hasMediaFiles && field.mediaFiles.some((file: any) => {
+                                if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
+                                  return true;
+                                }
+                                if (file.fileName) {
+                                  const ext = file.fileName.split('.').pop()?.toLowerCase();
+                                  return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
+                                }
+                                return false;
+                              });
+                              
+                              // For dropdown fields (dataTypeId === 4), prioritize label from dropdownSelections
+                              // Find the matching selection by value, otherwise use formattedValue or value
+                              const displayValue = (() => {
+                                // For dropdown fields, find the matching selection and use its label
+                                if (field.dataTypeId === 4 && field.dropdownSelections && field.dropdownSelections.length > 0) {
+                                  const fieldValue = field.value || field.formattedValue;
+                                  const matchingSelection = field.dropdownSelections.find(
+                                    (selection: any) => selection.value === fieldValue || selection.value === field.value
+                                  );
+                                  if (matchingSelection?.label) {
+                                    return matchingSelection.label;
                                   }
-                                  // For non-dropdown fields, use formattedValue if available, otherwise value
-                                  return field.formattedValue !== null && field.formattedValue !== undefined ? field.formattedValue : field.value || '-';
-                                })();
-                                return (
-                                  <React.Fragment key={field.fieldTemplateId || index}>
-                                    <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-                                      <Typography variant='body2' color={'text.secondary'}>
-                                        {field.displayName}
-                                      </Typography>
-                                    </Stack>
-                                    <Stack
-                                      p={1.5}
-                                      direction='row'
-                                      gap={1}
-                                      alignItems={hasImageFiles ? 'flex-start' : 'center'}
-                                      sx={{
-                                        borderBottom: `1px solid ${theme.palette.divider}`,
-                                        ...(isDescription && {
-                                          gridColumn: isCompactView ? 'span 5' : 'span 3',
-                                        }),
-                                      }}
-                                    >
-                                      {hasImageFiles ? (
-                                        <Stack direction='row' gap={1} flexWrap='wrap'>
-                                          {field.mediaFiles
-                                            .filter((file: any) => {
-                                              if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
-                                                return true;
-                                              }
-                                              if (file.fileName) {
-                                                const ext = file.fileName.split('.').pop()?.toLowerCase();
-                                                return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
-                                              }
-                                              return false;
-                                            })
-                                            .map((mediaFile, mediaIndex) => {
-                                              const imageUrl = mediaFile.objectName
-                                                ? getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.objectName}`)
-                                                : mediaFile.fileUrl
-                                                  ? getProxyImageUrlFromParts(mediaFile.fileUrl)
-                                                  : '';
-                                              return imageUrl ? (
-                                                <Box
-                                                  key={mediaFile.id || mediaIndex}
-                                                  sx={{
-                                                    width: '80px',
-                                                    height: '80px',
-                                                    borderRadius: '8px',
-                                                    overflow: 'hidden',
-                                                    flexShrink: 0,
+                                  // If no match found, use the first selection's label as fallback
+                                  return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
+                                }
+                                // For DateTime fields (dataTypeId === 8), parse and format with timezone handling
+                                if (field.dataTypeId === 8 && field.value) {
+                                  try {
+                                    const dateValue = new Date(field.value);
+                                    // Check if date is valid
+                                    if (!isNaN(dateValue.getTime())) {
+                                      return formatLastModifiedDate(dateValue);
+                                    }
+                                  } catch (error) {
+                                    console.error('Error parsing DateTime value:', error);
+                                  }
+                                  // Fallback to value if parsing fails
+                                  return field.value || '-';
+                                }
+                                // For non-dropdown fields, use formattedValue if available, otherwise value
+                                return field.formattedValue !== null && field.formattedValue !== undefined
+                                  ? field.formattedValue
+                                  : field.value || '-';
+                              })();
+                              return (
+                                <React.Fragment key={field.fieldTemplateId || index}>
+                                  <Stack p={1.5} sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
+                                    <Typography variant='body2' color={'text.secondary'}>
+                                      {field.displayName}
+                                    </Typography>
+                                  </Stack>
+                                  <Stack
+                                    p={1.5}
+                                    direction='row'
+                                    gap={1}
+                                    alignItems={hasImageFiles ? 'flex-start' : 'center'}
+                                    sx={{
+                                      borderBottom: `1px solid ${theme.palette.divider}`,
+                                      ...(isDescription && {
+                                        gridColumn: isCompactView ? 'span 5' : 'span 3',
+                                      }),
+                                    }}
+                                  >
+                                    {hasImageFiles ? (
+                                      <Stack direction='row' gap={1} flexWrap='wrap'>
+                                        {field.mediaFiles
+                                          .filter((file: any) => {
+                                            if (file.mediaType && typeof file.mediaType === 'string' && file.mediaType.startsWith('image/')) {
+                                              return true;
+                                            }
+                                            if (file.fileName) {
+                                              const ext = file.fileName.split('.').pop()?.toLowerCase();
+                                              return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'].includes(ext || '');
+                                            }
+                                            return false;
+                                          })
+                                          .map((mediaFile, mediaIndex) => {
+                                            const imageUrl = mediaFile.objectName
+                                              ? getProxyImageUrlFromParts(`/api/v1/storage/${mediaFile.objectName}`)
+                                              : mediaFile.fileUrl
+                                                ? getProxyImageUrlFromParts(mediaFile.fileUrl)
+                                                : '';
+                                            return imageUrl ? (
+                                              <Box
+                                                key={mediaFile.id || mediaIndex}
+                                                sx={{
+                                                  width: '80px',
+                                                  height: '80px',
+                                                  borderRadius: '8px',
+                                                  overflow: 'hidden',
+                                                  flexShrink: 0,
+                                                }}
+                                              >
+                                                <img
+                                                  src={imageUrl}
+                                                  alt={mediaFile.fileName || 'Image'}
+                                                  style={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover',
                                                   }}
-                                                >
-                                                  <img
-                                                    src={imageUrl}
-                                                    alt={mediaFile.fileName || 'Image'}
-                                                    style={{
-                                                      width: '100%',
-                                                      height: '100%',
-                                                      objectFit: 'cover',
-                                                    }}
-                                                  />
-                                                </Box>
-                                              ) : null;
-                                            })}
-                                        </Stack>
-                                      ) : (
+                                                />
+                                              </Box>
+                                            ) : null;
+                                          })}
+                                      </Stack>
+                                    ) : (
+                                      <EllipsisTooltip text={String(displayValue)}>
                                         <Typography
                                           variant='body2'
                                           sx={{
@@ -1557,11 +1647,12 @@ const Page = () => {
                                         >
                                           {displayValue}
                                         </Typography>
-                                      )}
-                                    </Stack>
-                                  </React.Fragment>
-                                );
-                              })}
+                                      </EllipsisTooltip>
+                                    )}
+                                  </Stack>
+                                </React.Fragment>
+                              );
+                            })}
                             </Stack>
                           </Stack>
                         </AccordionDetails>
@@ -2475,6 +2566,7 @@ const Page = () => {
                 }}
               />
             </div>
+            
           </>
         }
       />
