@@ -56,7 +56,6 @@ import { UploadFileResponse } from '@/types/storage';
 import { MediaFile } from '@/types/assets';
 import { useUI } from '@/lib/hooks/use-ui';
 import { useAssetFormValidation } from '@/lib/hooks/use-asset-form-validation';
-import { ManufacturerAutocomplete } from '@/custom-components/manufacturer-management/ManufacturerAutocomplete';
 import { ManufacturerDrawer } from '@/custom-components/manufacturer-management/ManufacturerDrawer';
 import type { Manufacturer } from '@/types/manufacturer-management';
 import { Link } from '@mui/material';
