@@ -160,6 +160,35 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
     }
   }, [currentToggleOption]);
 
+  // Listen for chat history refresh events
+  useEffect(() => {
+    const handleRefreshChatHistory = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      const model = customEvent.detail?.model;
+      
+      if (model && (model === 'Athenahub' || model === 'Athena Insight')) {
+        // Determine expected toggle option based on model
+        const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+        
+        // Only refresh if the model matches the current toggle option
+        if (expectedToggleOption === currentToggleOption) {
+          console.log(`📋 Side nav: Refreshing chat history for model: ${model}`);
+          fetchChatHistory(model);
+        } else {
+          console.log(`📋 Side nav: Refresh requested but model (${model}) doesn't match current toggle (${currentToggleOption}), skipping`);
+        }
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
+      
+      return () => {
+        window.removeEventListener('augmentAiRefreshChatHistory', handleRefreshChatHistory);
+      };
+    }
+  }, [currentToggleOption]);
+
   // Initial fetch on mount
   useEffect(() => {
     const initialModel = 'Athenahub'; // Default to Hub

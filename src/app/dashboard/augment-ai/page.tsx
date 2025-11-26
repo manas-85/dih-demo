@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useMounted } from 'src/lib/hooks/use-mounted';
 import { useUI } from 'src/lib/hooks/use-ui';
 import { UiContextType } from 'src/providers/ui';
@@ -273,34 +273,60 @@ const Page = () => {
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(false);
   const [isBottomInputMultiLine, setIsBottomInputMultiLine] = useState<boolean>(false);
 
+  // Fetch chat history function (reusable for search dialog)
+  const fetchChatHistoryForSearch = async (model?: string) => {
+    try {
+      setIsLoadingChatHistory(true);
+      // Use provided model or determine based on toggleOption
+      const modelToUse = model || (toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub');
+      console.log(`📋 Search dialog: Fetching chat history for model: ${modelToUse}`);
+
+      const response = await augmentAiApi.getChatHistory({
+        model: modelToUse,
+        limit: 20,
+        summary: true,
+      });
+      setChatHistory(response.chats || []);
+      console.log(`✅ Search dialog: Chat history loaded: ${response.chats?.length || 0} chats`);
+    } catch (error) {
+      console.error('Error fetching chat history:', error);
+      setChatHistory([]);
+    } finally {
+      setIsLoadingChatHistory(false);
+    }
+  };
+
   // Fetch chat history when search dialog opens or toggleOption changes
   useEffect(() => {
     if (searchDialogOpen) {
-      const fetchChatHistory = async () => {
-        try {
-          setIsLoadingChatHistory(true);
-          // Determine model based on toggleOption
-          const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
-          console.log(`📋 Search dialog: Fetching chat history for model: ${model}`);
-
-          const response = await augmentAiApi.getChatHistory({
-            model: model,
-            limit: 20,
-            summary: true,
-          });
-          setChatHistory(response.chats || []);
-          console.log(`✅ Search dialog: Chat history loaded: ${response.chats?.length || 0} chats`);
-        } catch (error) {
-          console.error('Error fetching chat history:', error);
-          setChatHistory([]);
-        } finally {
-          setIsLoadingChatHistory(false);
-        }
-      };
-
-      fetchChatHistory();
+      fetchChatHistoryForSearch();
     }
   }, [searchDialogOpen, toggleOption]); // Refetch when toggleOption changes
+
+  // Handle new chat created - refresh chat history
+  const handleNewChatCreated = useCallback((model: string) => {
+    console.log(`📋 New chat created for model: ${model}, refreshing chat history...`);
+    
+    // Determine expected toggle option based on model
+    const expectedToggleOption = model === 'Athena Insight' ? 'Insight' : 'Hub';
+    
+    // Only refresh if the model matches the current toggle option
+    if (expectedToggleOption === toggleOption) {
+      // Refresh search dialog chat history
+      fetchChatHistoryForSearch(model);
+      
+      // Dispatch event to refresh side nav chat history
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('augmentAiRefreshChatHistory', {
+            detail: { model },
+          })
+        );
+      }
+    } else {
+      console.log(`📋 New chat created but model (${model}) doesn't match current toggle (${toggleOption}), skipping refresh`);
+    }
+  }, [toggleOption]);
 
   // Format date to "DD MMM" format (e.g., "30 Oct")
   const formatDate = (timestamp: string): string => {
@@ -3339,6 +3365,7 @@ const Page = () => {
                                       setAssistantStepsExpanded(false);
                                       console.log(`${toggleOption} assistant complete`);
                                     }}
+                                    onNewChatCreated={handleNewChatCreated}
                                     onStreamingComplete={() => {
                                       // Show history when streaming completes (so both questions are visible together)
                                       setHideHistory(false);
