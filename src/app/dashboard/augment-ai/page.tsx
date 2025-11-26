@@ -425,75 +425,73 @@ const Page = () => {
   /* Start Bookmark Dialog */
   const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState<boolean>(false);
   const [bookmarkSearchQuery, setBookmarkSearchQuery] = useState<string>('');
+  const [bookmarkChatHistory, setBookmarkChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: boolean | string | null }>>([]);
+  const [isLoadingBookmarkHistory, setIsLoadingBookmarkHistory] = useState<boolean>(false);
 
-  type ChatItem = {
-    title: string;
-    description: string;
-    date: Date;
-  };
+  // Fetch pinned chat history when bookmark dialog opens
+  useEffect(() => {
+    if (bookmarkDialogOpen) {
+      const fetchPinnedChatHistory = async () => {
+        try {
+          setIsLoadingBookmarkHistory(true);
+          // Determine model based on toggleOption
+          const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+          console.log(`📋 Bookmark dialog: Fetching pinned chat history for model: ${model}`);
 
-  type ChatHistorySection = {
-    period: string;
-    chats: ChatItem[];
-  };
+          const response = await augmentAiApi.getChatHistory({
+            model: model,
+            limit: 100, // Get more chats to find all pinned ones
+            summary: true,
+          });
+          
+          // Filter only pinned chats and sort by date (newest first)
+          const pinnedChats = (response.chats || [])
+            .filter(chat => {
+              const pinned = chat.pinned as any; // API can return boolean or string
+              return pinned === true;
+            })
+            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+          
+          setBookmarkChatHistory(pinnedChats);
+          console.log(`✅ Bookmark dialog: Pinned chat history loaded: ${pinnedChats.length} pinned chats`);
+        } catch (error) {
+          console.error('❌ Bookmark dialog: Error fetching pinned chat history:', error);
+          setBookmarkChatHistory([]);
+        } finally {
+          setIsLoadingBookmarkHistory(false);
+        }
+      };
 
-  const bookmarkChatHistory: ChatHistorySection[] = [
-    {
-      period: 'Previous 30 Days',
-      chats: [
-        {
-          title:
-            'we have develop our web application in MUI react, now would like to develop our mobile application in React native, recommend me development framework and componant library',
-          description:
-            'For developing your mobile application in React Native after using MUI in your web app, the recommended development framework and component libraries are as follows....',
-          date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
-        },
-      ],
-    },
-    {
-      period: 'September',
-      chats: [
-        {
-          title:
-            'I would like to design a ux design system for Figma for our organisation ibex, I would like to set some principles for this design system, please suggest me 4 slides contents ideally main principles n',
-          description:
-            'Below are suggested contents for four slide principles to guide your UX design system. Each slide includes the principle name, a tagline, a brief description, and a list of core values....',
-          date: new Date(Date.now() - 3 * 30 * 24 * 60 * 60 * 1000), // 3 months ago
-        },
-      ],
-    },
-    {
-      period: 'August',
-      chats: [
-        {
-          title:
-            "i would like to create a chat to rephrase and rewrite email and chat messages with my team and clients, and internal stakeholders. My name is Tahir Ahmad, and I'm working in ibex as a product designer",
-          description:
-            "Certainly, Tahir! Creating a chat-based tool or workflow to help you rephrase and rewrite emails and messages in a natural, human, and soft tone is a great idea. Below, I'll outline a practical approach and some tips to achieve this, along with an exampl...",
-          date: new Date(Date.now() - 4 * 30 * 24 * 60 * 60 * 1000), // 4 months ago
-        },
-      ],
-    },
-  ];
+      fetchPinnedChatHistory();
+    }
+  }, [bookmarkDialogOpen, toggleOption]);
+
+  // Group pinned chats by date periods
+  const groupedBookmarkChatHistory = useMemo(() => {
+    // Convert pinned type to match groupChatsByPeriod signature
+    const chatsWithStringPinned = bookmarkChatHistory.map(chat => ({
+      ...chat,
+      pinned: chat.pinned === true ? 'true' : (chat.pinned || null),
+    }));
+    return groupChatsByPeriod(chatsWithStringPinned);
+  }, [bookmarkChatHistory]);
 
   // Filter bookmark chat history by search query
   const filteredBookmarkChatHistory = useMemo(() => {
     if (!bookmarkSearchQuery.trim()) {
-      return bookmarkChatHistory;
+      return groupedBookmarkChatHistory;
     }
 
     const query = bookmarkSearchQuery.toLowerCase();
-    return bookmarkChatHistory
+    return groupedBookmarkChatHistory
       .map((section) => ({
         period: section.period,
         chats: section.chats.filter(
-          (chat: ChatItem) =>
-            chat.title.toLowerCase().includes(query) ||
-            chat.description.toLowerCase().includes(query)
+          (chat) => chat.title.toLowerCase().includes(query)
         ),
       }))
       .filter((section) => section.chats.length > 0);
-  }, [bookmarkSearchQuery]);
+  }, [bookmarkSearchQuery, groupedBookmarkChatHistory]);
 
   /* End Bookmark Dialog */
 
@@ -4252,7 +4250,15 @@ const Page = () => {
                   spacing={1}
                   sx={{ p: 2 }}
                 >
-                  {filteredBookmarkChatHistory.length === 0 ? (
+                  {isLoadingBookmarkHistory ? (
+                    <Stack
+                      justifyContent="center"
+                      alignItems="center"
+                      sx={{ height: 'calc(60vh - 150px)' }}
+                    >
+                      <CircularProgress />
+                    </Stack>
+                  ) : filteredBookmarkChatHistory.length === 0 ? (
                     <Stack
                       justifyContent="center"
                       alignItems="center"
@@ -4268,7 +4274,7 @@ const Page = () => {
                           fontSize: '22px',
                         }}
                       >
-                        No result found
+                        No pinned chats found
                       </Typography>
                     </Stack>
                   ) : (
@@ -4289,15 +4295,33 @@ const Page = () => {
                         >
                           {section.period}
                         </Typography>
-                        {section.chats.map((chat: ChatItem, chatIndex: number) => (
+                        {section.chats.map((chat, chatIndex: number) => (
                           <ListItem
-                            key={chatIndex}
+                            key={chat.chat_id || chatIndex}
                             button
+                            onClick={() => {
+                              // Dispatch event to load chat details
+                              if (typeof window !== 'undefined') {
+                                const model = toggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+                                window.dispatchEvent(
+                                  new CustomEvent('augmentAiLoadChatDetails', {
+                                    detail: {
+                                      chat_id: chat.chat_id,
+                                      model: model,
+                                      title: chat.title,
+                                    },
+                                  })
+                                );
+                                // Close the bookmark dialog
+                                setBookmarkDialogOpen(false);
+                              }
+                            }}
                             sx={{
                               px: 1,
                               py: 1.5,
                               borderRadius: 1,
                               mb: 0.5,
+                              cursor: 'pointer',
                               '&:hover': {
                                 backgroundColor: 'action.hover',
                               },
@@ -4314,26 +4338,10 @@ const Page = () => {
                                 sx={{
                                   color: 'text.primary',
                                   fontWeight: 600,
-                                  mb: 0.5,
                                   fontSize: '14px',
                                 }}
                               >
                                 {chat.title}
-                              </Typography>
-                              <Typography
-                                variant="body2"
-                                sx={{
-                                  color: 'text.secondary',
-                                  fontSize: '13px',
-                                  lineHeight: 1.4,
-                                  display: '-webkit-box',
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: 'vertical',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                }}
-                              >
-                                {chat.description}
                               </Typography>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -4357,10 +4365,7 @@ const Page = () => {
                                 >
                                   <FontAwesomeIcon icon={faCalendarDay} />
                                 </SvgIcon>
-                                {(() => {
-                                  const dateStr = chat.date instanceof Date ? chat.date.toISOString() : (chat.date as any).toString();
-                                  return formatDate(dateStr);
-                                })()}
+                                {formatDate(chat.timestamp)}
                               </Typography>
                               <Tooltip title="Open in new tab">
                                 <IconButton
