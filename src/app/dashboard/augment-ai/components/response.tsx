@@ -44,7 +44,8 @@ interface ResponseProps {
   onResponseUpdate?: (response: string) => void; 
   onThinkingUpdate?: (thinking: string) => void; 
   onVisualDataUpdate?: (visualData: any) => void; 
-  showLikeDislike?: boolean; 
+  showLikeDislike?: boolean;
+  onNewChatCreated?: (model: string) => void; // Callback when a new chat is created (not follow-up)
 }
 
 const Response: React.FC<ResponseProps> = ({
@@ -71,7 +72,8 @@ const Response: React.FC<ResponseProps> = ({
   onResponseUpdate,
   onThinkingUpdate,
   onVisualDataUpdate,
-  showLikeDislike = false, 
+  showLikeDislike = false,
+  onNewChatCreated,
 }) => {
   // Internal state for module functionality
   const [internalFullResponse, setInternalFullResponse] = useState<string>('');
@@ -323,6 +325,10 @@ const Response: React.FC<ResponseProps> = ({
       console.log('✅ Hub API response complete');
       console.log('📝 Conversation context updated:', updatedContext.length, 'messages');
       
+      // Refresh chat history for new conversations (not follow-ups)
+      if (!isActualFollowUp && completeResponse && onNewChatCreated) {
+        onNewChatCreated('Athenahub');
+      }
       
       if (onStreamingComplete && completeResponse) {
         setTimeout(() => {
@@ -622,9 +628,11 @@ const Response: React.FC<ResponseProps> = ({
         onContextUpdate(updatedContext);
       }
 
-     
-      
- 
+      // Refresh chat history for new conversations (not follow-ups)
+      if (!isActualFollowUp && completeResponse && onNewChatCreated) {
+        onNewChatCreated('Athena Insight');
+      }
+
       if (onStreamingComplete && completeResponse) {
         setTimeout(() => {
           onStreamingComplete();
