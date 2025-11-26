@@ -52,6 +52,8 @@ import {
   GridRenderEditCellParams,
   useGridApiContext,
   GridPaginationModel,
+  getGridNumericOperators,
+  GridFilterOperator,
 } from '@mui/x-data-grid-pro';
 import NavInfo from 'src/sections/dashboard/my-projects/nav-info';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -1082,6 +1084,24 @@ const Page = () => {
     setMoveRequestCancelDialogOpen(true);
   };
 
+  // Custom numeric filter operators with proper labels (display label) and values (sent to API)
+  const numericFilterOperators: GridFilterOperator[] = getGridNumericOperators().map(operator => {
+    const labelMap: Record<string, string> = {
+      '=': 'Equals',
+      '!=': 'Not equals',
+      '>': 'Greater than',
+      '>=': 'Greater than or equal',
+      '<': 'Less than',
+      '<=': 'Less than or equal',
+      isEmpty: 'Is empty',
+      isNotEmpty: 'Is not empty',
+    };
+    return {
+      ...operator,
+      label: labelMap[operator.value] || operator.label,
+    };
+  });
+
   // Export functionality
   const handleExport = async (format: 'Export' | 'Print' = 'Export') => {
     try {
@@ -1545,6 +1565,10 @@ const Page = () => {
       minWidth: 100,
       flex: 0.2,
       hideable: true,
+      type: 'number',
+      align: 'left',
+      headerAlign: 'left',
+      filterOperators: numericFilterOperators,
       renderHeader: () => (
         <>
           {loading ? (
