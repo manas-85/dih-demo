@@ -91,6 +91,8 @@ export interface FieldResponse {
 
   isCore?: boolean;
   defaultFieldId: number | null;
+  sectionId?: string | null;
+  sectionName?: string | null;
 }
 
 export interface DetailedFieldResponse {
@@ -176,6 +178,7 @@ export interface ConfiguredField {
   dropdownGroupId?: string | null;
   maxDropdownSelections?: number | null;
   sectionId?: string | null;
+  sectionName?:string | null;
   sortOrder: number;
   initialOptions?: DropdownSelection[] | null;
   hasMoreOptions?: boolean | null;
@@ -187,6 +190,7 @@ export interface AssetTypeFormConfiguration {
   assetIdPrefix: string;
   defaultStatusId: string;
   defaultStatusName: string;
+  sectionSet:SectionDetailsLite[] | any[];
   configuredFields: ConfiguredField[];
 }
 
@@ -303,6 +307,7 @@ export interface FilterOperator {
 export interface FilterOption {
   value: string;
   label: string;
+  sortOrder?: number;
 }
 
 /**
@@ -393,6 +398,13 @@ export interface AssetSummarySection {
   isExpandedByDefault: boolean;
   showPill: boolean;
   fields: AssetSummaryField[];
+}
+
+export interface SectionDetailsLite
+{
+  sectionId: string | null;
+  sectionName: string | null;
+  displayName: string | null;
 }
 
 export interface AssetSummaryTimelineItem {

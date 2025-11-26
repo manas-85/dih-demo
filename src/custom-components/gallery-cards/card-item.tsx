@@ -48,7 +48,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
   };
   return (
     <>
-        {type !== 'Image' ? (
+      {type !== 'Image' ? (
         /* Document Card - Shows icon and direct download link */
         <Card
           key={id}
@@ -186,7 +186,7 @@ const GalleryCard: FC<GalleryCardProps> = ({
                 '& img': {
                   width: '100%',
                   height: '100%',
-                  objectFit: 'fill',
+                  objectFit: 'cover',
                   display: 'block',
                   position: 'absolute',
                 },
