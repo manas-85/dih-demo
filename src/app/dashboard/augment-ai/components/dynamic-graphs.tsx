@@ -8,77 +8,77 @@ import './styles/copied-graph2.css';
 
 // Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
-  '#b62b6e', // bc-creative-commons
-  '#9628c6', // bc-creative-commons-2
-  '#4374b7', // bc-creative-commons-3
-  '#abb8af', // bc-creative-commons-4
-  '#98c807', // bc-creative-commons-5
-  '#b1a24a', // bc-creative-commons-6
-  '#edd812', // bc-creative-commons-7
-  '#ef9421', // bc-creative-commons-8
-  '#d13814', // bc-creative-commons-9
-  '#b62b6e', // Repeat for larger datasets
-  '#9628c6',
-  '#4374b7',
-  '#abb8af',
-  '#98c807',
+  '#16B364', // Green
+  '#ffd200', // Gold
+  '#F79009', // Orange
+  '#06AED4', // Cyan
+  '#2970FF', // Blue
+  '#875BF7', // Violet
+  '#D444F1', // Fuchsia
+  '#F63D68', // Rose
+  '#16B364', // Repeat for larger datasets
+  '#ffd200',
+  '#F79009',
+  '#06AED4',
+  '#2970FF',
+  '#875BF7',
 ];
 
 // Dark mode color palette (brand colors)
 const COLOR_PALETTE_DARK = [
-  '#b62b6e', // bc-creative-commons
-  '#9628c6', // bc-creative-commons-2
-  '#4374b7', // bc-creative-commons-3
-  '#abb8af', // bc-creative-commons-4
-  '#98c807', // bc-creative-commons-5
-  '#b1a24a', // bc-creative-commons-6
-  '#edd812', // bc-creative-commons-7
-  '#ef9421', // bc-creative-commons-8
-  '#d13814', // bc-creative-commons-9
-  '#b62b6e', // Repeat for larger datasets
-  '#9628c6',
-  '#4374b7',
-  '#abb8af',
-  '#98c807',
+  '#16B364', // Green
+  '#ffd200', // Gold
+  '#F79009', // Orange
+  '#06AED4', // Cyan
+  '#2970FF', // Blue
+  '#875BF7', // Violet
+  '#D444F1', // Fuchsia
+  '#F63D68', // Rose
+  '#16B364', // Repeat for larger datasets
+  '#ffd200',
+  '#F79009',
+  '#06AED4',
+  '#2970FF',
+  '#875BF7',
 ];
 
 // Bar chart specific colors - Light mode
 const BAR_COLORS_LIGHT = {
   vertical: [
-    '#2d2850', // Dark Purple
-    '#4664f0', // Blue
-    '#730ab4', // Bright Purple
-    '#3c0aa0', // Deep Purple
-    '#dc0069', // Bright Pink
-    '#820064', // Deep Pink
+    '#16B364', // Green
+    '#2970FF', // Blue
+    '#ffd200', // Gold
+    '#F79009', // Orange
+    '#875BF7', // Violet
+    '#F63D68', // Rose
   ],
   horizontal: [
-    '#4664f0', // Blue
-    '#2d2850', // Dark Purple
-    '#730ab4', // Bright Purple
-    '#dc0069', // Bright Pink
-    '#820064', // Deep Pink
-    '#6e0028', // Maroon
+    '#2970FF', // Blue
+    '#16B364', // Green
+    '#06AED4', // Cyan
+    '#F79009', // Orange
+    '#D444F1', // Fuchsia
+    '#875BF7', // Violet
   ],
 };
 
-// Bar chart specific colors - Dark mode (highly vibrant, aesthetic neon-like colors)
+// Bar chart specific colors - Dark mode
 const BAR_COLORS_DARK = {
   vertical: [
-    '#9333EA', // Electric Purple
-    '#2563EB', // Bright Blue
-    '#DB2777', // Magenta Pink
-    '#059669', // Vibrant Green
-    '#D97706', // Golden Orange
-    '#DC2626', // Vivid Red
+    '#16B364', // Green
+    '#2970FF', // Blue
+    '#ffd200', // Gold
+    '#F79009', // Orange
+    '#875BF7', // Violet
+    '#F63D68', // Rose
   ],
   horizontal: [
-    '#2563EB', // Bright Blue
-    '#9333EA', // Electric Purple
-    '#DB2777', // Magenta Pink
-    '#059669', // Vibrant Green
-    '#D97706', // Golden Orange
-    '#DC2626', // Vivid Red
+    '#2970FF', // Blue
+    '#16B364', // Green
+    '#06AED4', // Cyan
+    '#F79009', // Orange
+    '#D444F1', // Fuchsia
+    '#875BF7', // Violet
   ],
 };
 

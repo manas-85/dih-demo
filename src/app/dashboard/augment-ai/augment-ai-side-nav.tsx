@@ -417,7 +417,14 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         )}
 
         {open && (
-          <Scrollbar sx={{ flex: 1 }}>
+          <Scrollbar 
+            sx={{ 
+              flex: 1,
+              maxHeight: 'calc(100vh - 238px)',
+              overflowY: 'auto',
+              overflowX: 'hidden',
+            }}
+          >
             <Stack gap={0}>
               {isLoadingChatHistory ? (
                 <Typography
