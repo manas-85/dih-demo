@@ -72,6 +72,8 @@ import {
   faCartFlatbedBoxes,
   faCirclePlus,
   faFileImage,
+  faDownload,
+  faArrowsRotate,
 } from '@fortawesome/pro-light-svg-icons';
 import { SeverityPill } from 'src/components/severity-pill';
 import { paths } from 'src/paths';
@@ -80,6 +82,7 @@ import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from '
 import { CustomNoResultOverlay, CustomNoRowsOverlay, StyledDataGrid } from 'src/custom-components/reusable-functions/functions';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
+import type { CustomToolbarProps } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import { dataGridStylesListView } from 'src/custom-components/custom-datagridpro/dataGridStyles';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -131,6 +134,8 @@ import { assetTypesApi } from 'src/app/api/assets/asset-types';
 import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilterModel, SortModel as AssetSortModel } from '@/types/assets';
 import { AssetType } from '@/types/asset-types';
 import { GridLogicOperator } from '@mui/x-data-grid-pro';
+import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
+import { downloadFileFromBase64, downloadFileFromBlob } from '@/lib/utils/helpers';
 
 // ==========================================
 // TYPE DEFINITIONS
@@ -241,6 +246,7 @@ const Page = () => {
   const theme = useTheme();
   const AssetAssignDialog = useDialog();
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const apiRef = useGridApiRef();
 
   // ========== Responsive Breakpoints ==========
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
@@ -272,6 +278,8 @@ const Page = () => {
   const [columnsButtonEl, setColumnsButtonEl] = useState<HTMLElement | null>(null);
   const [isFilterActive, setFilterActive] = useState(true);
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
   const showPagination = true; // Always show pagination in server-side mode
 
   // ========== Advanced Filter States ==========
@@ -1063,6 +1071,117 @@ const Page = () => {
   // };
   const moveRequestCreateDrawerCloseByMistake = () => {
     setMoveRequestCancelDialogOpen(true);
+  };
+
+  // Export functionality
+  const handleExport = async (format: 'Export' | 'Print' = 'Export') => {
+    try {
+      // Generate filename with timestamp
+      const timestamp = formatExportTimestamp();
+      const fileName = `Assets Export - ${timestamp}`;
+
+      // Export based on selected format
+      if (format === 'Export') {
+        // Prepare export request with current grid state
+        const exportRequest = {
+          gridRequest: {
+            sortModel:
+              sortModel.length > 0
+                ? sortModel.map(sort => ({
+                    field: sort.field,
+                    sort: sort.sort,
+                  }))
+                : [{ field: 'createdAt', sort: 'desc' }],
+            filterModel: convertGridFilterToApiFilter(filterModel),
+          },
+          options: {
+            selectedColumns: null, // null = all columns
+          },
+        };
+
+        // Start the export job
+        const exportResponse = await assetsMainApi.exportAssetsGrid(exportRequest);
+        if (exportResponse.estimatedSeconds) {
+          showSnackbar('info', `Starting export process, estimated time left ${exportResponse.estimatedSeconds} seconds`);
+        } else {
+          showSnackbar('info', 'Starting export process...');
+        }
+
+        if (exportResponse.jobId) {
+          // Handle async export with job polling
+          const response = await pollExportJobStatus(exportResponse.jobId, fileName);
+          console.log('🔄 Export response:', response);
+        } else {
+          // Handle sync export (direct file download)
+          if (exportResponse.fileContents) {
+            try {
+              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
+              showSnackbar('success', 'Assets list exported successfully');
+            } catch (error) {
+              console.error('Error downloading file:', error);
+              showSnackbar('error', 'Failed to download export file');
+            }
+          }
+        }
+      } else if (format === 'Print') {
+        apiRef.current.exportDataAsPrint({
+          fileName: fileName,
+          allColumns: false,
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      }
+    } catch (error) {
+      console.error(`Error exporting ${format} file:`, error);
+      showSnackbar('error', `Failed to export ${format} file`);
+    }
+  };
+
+  // Poll export job status and download when complete
+  const pollExportJobStatus = async (jobId: string, fileName: string) => {
+    const maxAttempts = 60; // 2 minutes max (2 second intervals)
+    let attempts = 0;
+
+    const poll = async () => {
+      try {
+        attempts++;
+        const statusResponse = await assetsMainApi.pollExportStatus(jobId);
+
+        if (statusResponse.status === 'completed') {
+          // Download the completed file
+          showSnackbar('info', `Assets list export download started.`);
+          const fileBlob = await assetsMainApi.downloadExportFile(jobId);
+          try {
+            downloadFileFromBlob(fileBlob, fileName);
+            showSnackbar('success', 'Assets list exported successfully.');
+          } catch (error) {
+            console.error('Error downloading file:', error);
+            showSnackbar('error', 'Failed to download export file');
+          }
+        } else if (statusResponse.status === 'failed') {
+          showSnackbar('error', `Export failed: ${statusResponse.errorMessage || 'Unknown error'}`);
+        } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
+          // Update progress and continue polling
+          showSnackbar('info', `Export in progress...`);
+          setTimeout(poll, 2000); // Poll every 2 seconds
+        } else if (attempts >= maxAttempts) {
+          showSnackbar('error', 'Export timed out. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error polling export status:', error);
+        showSnackbar('error', 'Failed to check export status');
+      }
+    };
+
+    poll();
+  };
+
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
+  };
+
+  // Handle export menu close
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
   };
 
   const columns: GridColDef[] = [
@@ -3211,6 +3330,7 @@ const Page = () => {
           }}
         >
           <StyledDataGrid
+            apiRef={apiRef}
             rows={customFilteredRows}
             columns={columns}
             density={density}
@@ -3355,6 +3475,32 @@ const Page = () => {
                   fileName: `Assets Export ${new Date().toISOString().split('T')[0]}_${new Date().getTime()}`,
                   sheetName: 'Asset',
                 },
+                showExportButton: true,
+                onExportButtonClick: handleExportButtonClick,
+                exportButtonText: 'Export',
+                exportButtonIcon: faDownload,
+                exportAnchorEl: exportAnchorEl,
+                setExportAnchorEl: setExportAnchorEl,
+                openExportMenu: openExportMenu,
+                handleExportMenuClose: handleExportMenuClose,
+                exportMenuItems: [
+                  {
+                    label: 'Export',
+                    icon: faDownload,
+                    onClick: () => {
+                      handleExport('Export');
+                      handleExportMenuClose();
+                    },
+                  },
+                  {
+                    label: 'Print',
+                    icon: faArrowsRotate,
+                    onClick: () => {
+                      handleExport('Print');
+                      handleExportMenuClose();
+                    },
+                  },
+                ],
                 customGroupButtonProps: {
                   buttonText: 'Create',
                   startIcon: faPlus,
@@ -3395,7 +3541,7 @@ const Page = () => {
                     },
                   },
                 ],
-              },
+              } as unknown as CustomToolbarProps,
               columnsPanel: {
                 sx: {
                   [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:nth-child(2), & .MuiDataGrid-columnsManagement > label:last-child`]:
@@ -4204,6 +4350,36 @@ const Page = () => {
         download={true}
         dynamicEl={dynamicEl}
       ></LightGallery>
+
+      {/* Export Options Menu */}
+      <Menu
+        id='export-options-menu'
+        anchorEl={exportAnchorEl}
+        open={openExportMenu}
+        onClose={handleExportMenuClose}
+        MenuListProps={{
+          'aria-labelledby': 'export-options-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleExport('Export');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
+        </MenuItem>
+      </Menu>
     </>
   );
 };
