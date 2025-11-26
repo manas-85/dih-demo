@@ -81,6 +81,8 @@ import {
   faTriangleExclamation,
   faListCheck,
   faClock,
+  faDownload,
+  faArrowsRotate,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { SeverityPill } from 'src/components/severity-pill';
@@ -139,6 +141,7 @@ import { FilterModel } from '@/types/mui-grid-types';
 import dayjs from 'dayjs';
 import { useAuth } from 'src/lib/stores/auth-store';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
+import { downloadFileFromBase64, downloadFileFromBlob } from '@/lib/utils/helpers';
 
 const TicketType = [
   {
@@ -326,6 +329,7 @@ const Page = () => {
   const theme = useTheme();
   // const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef1>(null);
   const advancedFiltersPanelRef = useRef<AdvancedFiltersPanelRef>(null);
+  const apiRef = useGridApiRef();
   const laptopSmallSize = useMediaQuery(theme.breakpoints.down(1367));
   const tabletSize = useMediaQuery(theme.breakpoints.down(1025));
   const laptopSize = useMediaQuery(theme.breakpoints.down(1441));
@@ -359,6 +363,8 @@ const Page = () => {
   const [isFilterActive, setFilterActive] = useState(true);
 
   const [filterButtonEl, setFilterButtonEl] = useState<HTMLButtonElement | null>(null);
+  const [exportAnchorEl, setExportAnchorEl] = useState<null | HTMLElement>(null);
+  const openExportMenu = Boolean(exportAnchorEl);
   const showPagination = ticketRows.length >= 100; // Determine if pagination should be shown
 
   const [openAdvanceFilters, setOpenAdvanceFilters] = React.useState(false);
@@ -1038,24 +1044,117 @@ const Page = () => {
     });
   };
 
-  const getTicketFormOptions = (selectedTicketType: string) => {
-    switch (selectedTicketType) {
-      case 'Maintenance':
-        return maintenanceType.map(type => type.name);
-      case 'Assets':
-        return assetsType.map(type => type.name);
-      case 'Travel Expense':
-        return travelExpenseType.map(type => type.name);
-      case 'Deployment':
-        return deploymentType.map(type => type.name);
-      case 'Operations':
-        return operationType.map(type => type.name);
-      case 'Inspection':
-        return inspectionType.map(type => type.name);
-      default:
-        return [];
+  // Export functionality
+  const handleExport = async (format: 'Export' | 'Print' = 'Export') => {
+    try {
+      // Generate filename with timestamp
+      const timestamp = formatExportTimestamp();
+      const fileName = `Tickets Export - ${timestamp}`;
+
+      // Export based on selected format
+      if (format === 'Export') {
+        // Prepare export request with current grid state
+        const exportRequest = {
+          gridRequest: {
+            sortModel:
+              sortModel.length > 0
+                ? sortModel.map(sort => ({
+                    field: sort.field,
+                    sort: sort.sort,
+                  }))
+                : [{ field: 'createdAt', sort: 'desc' }],
+            filterModel: {
+              items: convertGridFilterToApiFilter(filterModel).items,
+              LinkOperator: convertGridFilterToApiFilter(filterModel).linkOperator,
+            },
+          },
+          options: {
+            selectedColumns: null, // null = all columns
+          },
+        };
+
+        // Start the export job
+        const exportResponse = await ticketsApi.exportTicketsGrid(exportRequest);
+        showSnackbar('info', `Starting export process, estimated time left ${exportResponse.estimatedSeconds} seconds`);
+
+        if (exportResponse.jobId) {
+          // Handle async export with job polling
+          const response = await pollExportJobStatus(exportResponse.jobId, fileName);
+          console.log('🔄 Export response:', response);
+        } else {
+          // Handle sync export (direct file download)
+          if (exportResponse.fileContents) {
+            try {
+              downloadFileFromBase64(exportResponse.fileContents, exportResponse.fileName || fileName, exportResponse.contentType);
+              showSnackbar('success', 'Tickets list exported successfully');
+            } catch (error) {
+              console.error('Error downloading file:', error);
+              showSnackbar('error', 'Failed to download export file');
+            }
+          }
+        }
+      } else if (format === 'Print') {
+        apiRef.current.exportDataAsPrint({
+          fileName: fileName,
+          allColumns: false,
+        });
+        showSnackbar('success', 'Print preview opened successfully');
+      }
+    } catch (error) {
+      console.error(`Error exporting ${format} file:`, error);
+      showSnackbar('error', `Failed to export ${format} file`);
     }
   };
+
+  // Poll export job status and download when complete
+  const pollExportJobStatus = async (jobId: string, fileName: string) => {
+    const maxAttempts = 60; // 2 minutes max (2 second intervals)
+    let attempts = 0;
+
+    const poll = async () => {
+      try {
+        attempts++;
+        const statusResponse = await ticketsApi.pollExportStatus(jobId);
+
+        if (statusResponse.status === 'completed') {
+          // Download the completed file
+          showSnackbar('info', `Tickets list export download started.`);
+          const fileBlob = await ticketsApi.downloadExportFile(jobId);
+          try {
+            downloadFileFromBlob(fileBlob, fileName);
+            showSnackbar('success', 'Tickets list exported successfully.');
+          } catch (error) {
+            console.error('Error downloading file:', error);
+            showSnackbar('error', 'Failed to download export file');
+          }
+        } else if (statusResponse.status === 'failed') {
+          showSnackbar('error', `Export failed: ${statusResponse.errorMessage || 'Unknown error'}`);
+        } else if ((statusResponse.status === 'queued' || statusResponse.status === 'processing') && attempts < maxAttempts) {
+          // Update progress and continue polling
+          showSnackbar('info', `Export in progress...`);
+          setTimeout(poll, 2000); // Poll every 2 seconds
+        } else if (attempts >= maxAttempts) {
+          showSnackbar('error', 'Export timed out. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error polling export status:', error);
+        showSnackbar('error', 'Failed to check export status');
+      }
+    };
+
+    poll();
+  };
+
+  const handleExportButtonClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setExportAnchorEl(event.currentTarget);
+  };
+
+  // Handle export menu close
+  const handleExportMenuClose = () => {
+    setExportAnchorEl(null);
+  };
+
+
 
   const setLocalStorageValues = (params: any) => {
     const ticketForm = params.row.ticketForm;
@@ -1128,7 +1227,7 @@ const Page = () => {
                 }}
               >
                 <Link
-                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + encodeURIComponent(params.row.ticketId)  + '/' + 'summary'}
+                  href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.id + '/' + encodeURIComponent(params.row.ticketId) + '/' + 'summary'}
                   onClick={() => {
                     setLocalStorageValues(params);
                   }}
@@ -1214,7 +1313,7 @@ const Page = () => {
       minWidth: isFeatureEnabled ? drawerOpenResponsiveWidth : drawerCloseResponsiveWidth,
       flex: 1,
       type: 'string',
-     
+
       display: 'flex',
       renderHeader: () => {
         return (
@@ -1348,7 +1447,7 @@ const Page = () => {
           case 1:
             color = 'info';
             break;
-          case 2:            
+          case 2:
             color = 'primary';
             break;
           case 3:
@@ -1891,7 +1990,7 @@ const Page = () => {
     setSelectedTravelTo([]);
     handleStepperUpdate('', '');
     setImportSuccessful(false);
-    
+
     // Reset the ticket creation form state (managed by useTicketCreation hook)
     if (resetTicketCreationFormRef.current) {
       resetTicketCreationFormRef.current();
@@ -3134,7 +3233,7 @@ const Page = () => {
             <LinearProgress sx={{ width: '200px' }} />
           </Box>
         </Card>
-      ) : ticketTypes?.length === 0 && isLoadingTickets==false ? (
+      ) : ticketTypes?.length === 0 && isLoadingTickets == false ? (
         // Empty state when no ticket types exist
         <Card>
           <Box
@@ -3231,6 +3330,7 @@ const Page = () => {
             }}
           >
             <StyledDataGrid
+              apiRef={apiRef}
               rows={ticketsData}
               columns={columns}
               density={density}
@@ -3327,6 +3427,32 @@ const Page = () => {
                   },
                   showTrashButton: true,
                   onTrashButtonClick: handleBulkDelete,
+                  showExportButton: true,
+                  onExportButtonClick: handleExportButtonClick,
+                  exportButtonText: 'Export',
+                  exportButtonIcon: faDownload,
+                  exportAnchorEl: exportAnchorEl,
+                  setExportAnchorEl: setExportAnchorEl,
+                  openExportMenu: openExportMenu,
+                  handleExportMenuClose: handleExportMenuClose,
+                  exportMenuItems: [
+                    {
+                      label: 'Export',
+                      icon: faDownload,
+                      onClick: () => {
+                        handleExport('Export');
+                        handleExportMenuClose();
+                      },
+                    },
+                    {
+                      label: 'Print',
+                      icon: faArrowsRotate,
+                      onClick: () => {
+                        handleExport('Print');
+                        handleExportMenuClose();
+                      },
+                    },
+                  ],
                   // Search functionality props
                   showSearchBar: true,
                   searchPlaceholder: 'Search tickets...',
@@ -3407,7 +3533,7 @@ const Page = () => {
                         },
                       },
                       ...ticketTypes.map(type => ({
-                        title: type.name,
+                        title: type.name || type.typeName,
                         value: type.id,
                         onClick: () => handleTicketTypeFilter(type.id),
                       })),
@@ -3456,7 +3582,7 @@ const Page = () => {
                       },
                     },
                   ],
-                } as CustomToolbarProps,
+                } as unknown as CustomToolbarProps,
                 columnsPanel: {
                   sx: {
                     [`& .MuiDataGrid-columnsManagement > label:first-child, & .MuiDataGrid-columnsManagement > label:last-child`]: {
@@ -3578,7 +3704,7 @@ const Page = () => {
       />
       {createDrawer && (
         <TicketCreationDrawer
-          key="create-ticket-drawer"
+          key='create-ticket-drawer'
           isOpen={createDrawer}
           onClose={() => setCreateDrawer(false)}
           onCloseByMistake={createDrawerCloseByMistake}
@@ -3594,7 +3720,7 @@ const Page = () => {
             });
           }}
           showSnackbar={showSnackbar}
-          onResetFormRef={(resetFn) => {
+          onResetFormRef={resetFn => {
             resetTicketCreationFormRef.current = resetFn;
           }}
         />
@@ -4067,9 +4193,9 @@ const Page = () => {
                 sortModel: sortModel,
                 searchQuery: searchQuery,
               };
-            fetchTicketsData(request);
-          }
-        }}
+              fetchTicketsData(request);
+            }
+          }}
           ticketId={editingTicketId}
           ticketNumber={editingTicketNumber || undefined}
           showSnackbar={showSnackbar}
@@ -4078,6 +4204,36 @@ const Page = () => {
 
       {/* Legacy TicketsEdit - can be removed if no longer needed */}
       <TicketsEdit title='Tickets' subTiile='T00585' openDrawer={drawerOpen} closeDrawer={handleDrawerClose} drawerWidth={1000} />
+
+      {/* Export Options Menu */}
+      <Menu
+        id='export-options-menu'
+        anchorEl={exportAnchorEl}
+        open={openExportMenu}
+        onClose={handleExportMenuClose}
+        MenuListProps={{
+          'aria-labelledby': 'export-options-menu',
+        }}
+      >
+        <MenuItem
+          onClick={() => {
+            handleExport('Export');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faDownload} style={{ marginRight: '8px' }} />
+          Export
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleExport('Print');
+            handleExportMenuClose();
+          }}
+        >
+          <FontAwesomeIcon icon={faArrowsRotate} style={{ marginRight: '8px' }} />
+          Print
+        </MenuItem>
+      </Menu>
     </>
   );
 };

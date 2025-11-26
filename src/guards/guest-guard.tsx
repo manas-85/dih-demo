@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { useAuth } from 'src/lib/stores/auth-store';
+import { useAuthStore } from 'src/lib/stores/auth-store';
 import { useRouter } from 'src/lib/hooks/use-router';
 import { usePathname } from 'src/lib/hooks/use-pathname';
 import { paths } from 'src/paths';
@@ -12,7 +12,7 @@ interface GuestGuardProps {
 
 export const GuestGuard: FC<GuestGuardProps> = props => {
   const { children } = props;
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
   const [checked, setChecked] = useState<boolean>(false);
@@ -20,11 +20,19 @@ export const GuestGuard: FC<GuestGuardProps> = props => {
   const check = useCallback(() => {
     // Allow /auth/verify even if authenticated (for account verification)
     if (isAuthenticated && !pathname.startsWith('/auth/verify')) {
-      router.replace(paths.dashboard.index);
+      // Determine redirect path based on uiMode
+      let redirectPath = paths.dashboard.index; // Default to dashboard
+      
+      // If uiMode is 'AI', redirect to augment-ai page
+      if (user?.uiMode && user.uiMode.toLowerCase() === 'ai') {
+        redirectPath = paths.dashboard.augmentAi.index;
+      }
+      
+      router.replace(redirectPath);
     } else {
       setChecked(true);
     }
-  }, [isAuthenticated, router, pathname]);
+  }, [isAuthenticated, router, pathname, user]);
 
   // Only check on mount, this allows us to redirect the user manually when auth state changes
   useEffect(

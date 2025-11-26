@@ -8,9 +8,7 @@ import Typography from '@mui/material/Typography';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
+
 import { paths } from 'src/paths';
 import { useRouter } from 'next/navigation';
 import {
@@ -121,12 +119,12 @@ const isFieldType = (fieldTypeId: string | undefined, fieldType: FieldType): boo
  * Falls back to fieldTypes array lookup if field type is not in enum
  */
 const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: any[]): string => {
-  if (!fieldTypeId) return 'Alphanumeric';
+  if (!fieldTypeId) return 'Text';
 
   // First, try to map using FieldType enum
   const fieldTypeMap: { [key in FieldType]: string } = {
-    [FieldType.Text]: 'Alphanumeric',
-    [FieldType.TextArea]: 'Alphanumeric',
+    [FieldType.Text]: 'Text',
+    [FieldType.TextArea]: 'Text',
     [FieldType.Date]: 'Date',
     [FieldType.DateTime]: 'Date',
     [FieldType.Dropdown]: 'Dropdown',
@@ -150,12 +148,12 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
     if (foundFieldType) {
       // Map typeName to display name
       const typeNameMap: { [key: string]: string } = {
-        text: 'Alphanumeric',
-        textarea: 'Alphanumeric',
-        alphanumeric: 'Alphanumeric',
+        text: 'Text',
+        textarea: 'Text',
+        alphanumeric: 'Text',
         date: 'Date',
         datetime: 'Date',
-        time: 'Time',
+        time: 'Date-Time',
         dropdown: 'Dropdown',
         picture: 'Image',
         image: 'Image',
@@ -167,11 +165,11 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
         phone: 'Phone',
       };
       const typeName = foundFieldType.typeName?.toLowerCase() || foundFieldType.value?.toLowerCase() || '';
-      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Alphanumeric';
+      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Text';
     }
   }
 
-  return 'Alphanumeric';
+  return 'Text';
 };
 
 /**
@@ -287,15 +285,15 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
       // Map API typeNames to component display format
       const typeMap: { [key: string]: string } = {
         // Text types - API uses 'text', 'textarea'
-        text: 'Alphanumeric',
-        textarea: 'Alphanumeric',
-        alphanumeric: 'Alphanumeric',
-        string: 'Alphanumeric',
+        text: 'Text',
+        textarea: 'Text',
+        alphanumeric: 'Text',
+        string: 'Text',
 
         // Date/Time types - API uses 'date', 'datetime'
         date: 'Date',
         datetime: 'Date',
-        time: 'Time',
+        time: 'Date-Time',
 
         // Dropdown types - API uses 'dropdown'
         dropdown: 'Dropdown',
@@ -332,9 +330,9 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     }
     if (dataTypeId) {
       // Fallback: try to infer from ID or use default
-      return 'Alphanumeric';
+      return 'Text';
     }
-    return 'Alphanumeric';
+    return 'Text';
   };
 
   // Extract data type name from API field
@@ -365,11 +363,14 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     type: fieldType,
     isSystemField: apiField.isSystemDefined || apiField.isCore || false,
     isCore: apiField.isCore || false, // Preserve isCore property
+    isSystemDefined: apiField.isSystemDefined || false, // Preserve isSystemDefined property
     isConfigurable: apiField.isConfigurable !== false, // Preserve isConfigurable, default to true if not specified
     sectionId: (sectionId as string) ?? null, // null = standalone field (not in form), non-null = in section (shown in form)
     isPreviewField: sectionId !== null, // Fields in sections are preview fields
     dropdownOptions: dropdownOptions.length > 0 ? dropdownOptions : undefined,
     dropdownGroupId: dropdownGroupId, // Store the original dropdownGroup.id from API
+    maxDropdownSelections: apiField.maxDropdownSelections ?? null, // Preserve maxDropdownSelections
+    defaultFieldId: apiField.defaultFieldId ?? null, // Preserve defaultFieldId
     order: apiField.sortOrder ?? 0, // Use API's sortOrder, fallback to 0 if not provided
   } as any;
 };
@@ -394,7 +395,6 @@ const mapApiSectionToComponentSection = (apiSection: LocationSection): Section =
     });
   }
 
-  debugger;
   return {
     id: sectionId,
     defaultSectionId: apiSection.defaultSectionId,
@@ -441,7 +441,6 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
 
       // Handle system sections (isSystemDefined: true) - this is the General section
       if (apiSection.isSystemDefined || apiSection.isSystemSection) {
-        debugger;
         // Map the system-defined section as the General section
         const generalSection = mapApiSectionToComponentSection(apiSection);
         generalSection.isSystemDefined = true;
@@ -472,7 +471,7 @@ const processApiConfigurationData = (configurationData: CategoryConfigurationDTO
         }
       } else {
         // Handle user-defined sections
-        debugger;
+
         const mappedSection = mapApiSectionToComponentSection(apiSection);
         sections.push(mappedSection);
 
@@ -884,7 +883,6 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
       }
 
       const configurationData = await APILocationTypeInstance.FetchCategoryConfigurationData(selectedCategoryId);
-      debugger;
 
       if (configurationData) {
         setCategoryConfigurationData(configurationData);
@@ -992,6 +990,81 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
   );
 
   /**
+   * Helper function to map field type display name to dataTypeId (ULID)
+   * Converts display names like "Alphanumeric", "Dropdown", "Date" to their corresponding ULID strings
+   */
+  const getDataTypeIdFromDisplayName = useCallback(
+    (displayName: string | undefined): string => {
+      if (!displayName) {
+        // Fallback to default alphanumeric type if display name is missing
+        const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, FieldType.Text));
+        return defaultAlphanumericType?.id || '';
+      }
+
+      // Map display names to typeName equivalents for lookup
+      const displayNameToTypeNameMap: { [key: string]: string } = {
+        Alphanumeric: 'alphanumeric',
+        Dropdown: 'dropdown',
+        Date: 'date',
+        Time: 'time',
+        Image: 'image',
+        Picture: 'picture',
+        Document: 'document',
+        User: 'user',
+        Location: 'location',
+        Number: 'number',
+        Email: 'email',
+        Phone: 'phone',
+      };
+
+      const normalizedDisplayName = displayName.trim();
+      const typeName = displayNameToTypeNameMap[normalizedDisplayName] || normalizedDisplayName.toLowerCase();
+
+      // Try to find field type by multiple strategies:
+      // 1. Match by label (displayName)
+      // 2. Match by value (typeName)
+      // 3. Match by typeName property
+      // 4. Match by displayName property
+      const foundFieldType = fieldTypes.find(
+        type =>
+          type.label?.toLowerCase() === normalizedDisplayName.toLowerCase() ||
+          type.value?.toLowerCase() === normalizedDisplayName.toLowerCase() ||
+          type.typeName?.toLowerCase() === typeName.toLowerCase() ||
+          type.displayName?.toLowerCase() === normalizedDisplayName.toLowerCase()
+      );
+
+      if (foundFieldType?.id) {
+        return foundFieldType.id;
+      }
+
+      // Fallback: try to find by FieldType enum if display name matches
+      const fieldTypeMap: { [key: string]: FieldType } = {
+        Alphanumeric: FieldType.Text,
+        Dropdown: FieldType.Dropdown,
+        Date: FieldType.Date,
+        Time: FieldType.DateTime,
+        Image: FieldType.Picture,
+        Number: FieldType.Number,
+        Email: FieldType.Email,
+        Phone: FieldType.Phone,
+      };
+
+      const fieldTypeEnum = fieldTypeMap[normalizedDisplayName];
+      if (fieldTypeEnum) {
+        const foundByEnum = fieldTypes.find(x => isFieldType(x.id, fieldTypeEnum));
+        if (foundByEnum?.id) {
+          return foundByEnum.id;
+        }
+      }
+
+      // Final fallback: default to alphanumeric (Text) type
+      const defaultAlphanumericType = fieldTypes.find(x => isFieldType(x.id, FieldType.Text));
+      return defaultAlphanumericType?.id || '';
+    },
+    [fieldTypes]
+  );
+
+  /**
    * Handle saving draft changes using the new updateDraftWithConfiguration API
    */
   const triggerDraftChanges = useCallback(
@@ -1010,12 +1083,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
             defaultSectionId: section.defaultSectionId ? section.defaultSectionId.toString() : null,
             sectionName: section.sectionName,
             displayName: section.displayName || section.sectionName,
-            isActive: true,
+            isActive: section.isActive !== false, // Use section.isActive instead of hardcoded true
             isSystemDefined: section.isSystemDefined || false,
             isRepeatable: section.isRepeatable || false,
             // If section is repeatable, set repeatLimit: use existing value if > 0, otherwise default to 1
-            repeatLimit: section.isRepeatable ? (section.repeatLimit && section.repeatLimit > 0 ? section.repeatLimit : 1) : undefined,
-            sortOrder: sectionIdx,
+            // If not repeatable, explicitly set to 0 (not undefined)
+            repeatLimit: section.isRepeatable ? (section.repeatLimit && section.repeatLimit > 0 ? section.repeatLimit : 1) : 0,
+            sortOrder: section.sortOrder ?? sectionIdx, // Use section.sortOrder instead of array index
             showOnSummaryPage: section.showOnSummaryPage || false,
             fields: fields
               .filter(field => field.sectionId === section.id)
@@ -1023,22 +1097,31 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                 id: field.id ? field.id.toString() : null,
                 fieldName: field.label,
                 displayName: field.label,
-                fieldAlias: field.alias || field.label,
-                dataTypeId: field.type || 'alphanumeric',
+                fieldAlias: field.alias ?? null, // Use null instead of falling back to field.label
+                dataTypeId: getDataTypeIdFromDisplayName(field.type),
+                dropdownGroupId: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null, // Add dropdownGroupId at field level
                 isRequired: field.mandatory || false,
-                isActive: field.isActive || true,
-                sortOrder: fieldIdx,
+                isActive: field.isActive !== false, // Use field.isActive instead of || true
+                sortOrder: field.order ?? fieldIdx, // Use field.order instead of array index
                 showOnSummaryPage: field.showInSummary || false,
-                dropdownGroup:
-                  field.dropdownOptions && field.dropdownOptions.length > 0
-                    ? {
+                maxDropdownSelections: (field as any).maxDropdownSelections ?? null, // Add maxDropdownSelections
+                defaultFieldId: (field as any).defaultFieldId ?? null, // Add defaultFieldId
+                // Conditionally include isCore only when truthy
+                ...((field as any).isCore ? { isCore: true } : {}),
+                // Conditionally include isSystemDefined only when truthy
+                ...((field as any).isSystemDefined ? { isSystemDefined: true } : {}),
+                // Conditionally include dropdownGroup only when dropdown options exist
+                ...(field.dropdownOptions && field.dropdownOptions.length > 0
+                  ? {
+                      dropdownGroup: {
                         groupName: `${field.label}_options`,
                         isGlobal: false,
                         allowMultiSelect: false,
                         id: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null,
                         values: field.dropdownOptions || [],
-                      }
-                    : undefined,
+                      },
+                    }
+                  : {}),
               })),
           })),
           standaloneFields: fields
@@ -1050,22 +1133,31 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
               id: field.id ? field.id.toString() : null,
               fieldName: field.label,
               displayName: field.label,
-              fieldAlias: field.alias || field.label,
-              dataTypeId: field.type || 'alphanumeric',
+              fieldAlias: field.alias ?? null, // Use null instead of falling back to field.label
+              dataTypeId: getDataTypeIdFromDisplayName(field.type),
+              dropdownGroupId: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null, // Add dropdownGroupId at field level
               isRequired: field.mandatory || false,
-              isActive: field.isActive || true,
-              sortOrder: fieldIdx,
+              isActive: false, // Standalone fields must always be false
+              sortOrder: field.order ?? fieldIdx, // Use field.order instead of array index
               showOnSummaryPage: field.showInSummary || false,
-              dropdownGroup:
-                field.dropdownOptions && field.dropdownOptions.length > 0
-                  ? {
+              maxDropdownSelections: (field as any).maxDropdownSelections ?? null, // Add maxDropdownSelections
+              defaultFieldId: (field as any).defaultFieldId ?? null, // Add defaultFieldId
+              // Conditionally include isCore only when truthy
+              ...((field as any).isCore ? { isCore: true } : {}),
+              // Conditionally include isSystemDefined only when truthy
+              ...((field as any).isSystemDefined ? { isSystemDefined: true } : {}),
+              // Conditionally include dropdownGroup only when dropdown options exist
+              ...(field.dropdownOptions && field.dropdownOptions.length > 0
+                ? {
+                    dropdownGroup: {
                       groupName: `${field.label}_options`,
                       isGlobal: false,
+                      allowMultiSelect: false,
                       id: (field as any).dropdownGroupId ? (field as any).dropdownGroupId.toString() : null,
                       values: field.dropdownOptions || [],
-                      allowMultiSelect: false,
-                    }
-                  : undefined,
+                    },
+                  }
+                : {}),
             })),
         };
 
@@ -1132,7 +1224,7 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
         setIsSavingDraft(false);
       }
     },
-    [locationTypeId, selectedCategoryId, sections, fields, showSnackbar]
+    [locationTypeId, selectedCategoryId, sections, fields, showSnackbar, getDataTypeIdFromDisplayName]
   );
 
   /**
@@ -3228,11 +3320,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 .map(field => {
                                   const getFieldIcon = (fieldType: string) => {
                                     switch (fieldType) {
-                                      case 'Alphanumeric':
+                                      case 'Text':
+                                      case 'Alphanumeric': // Backward compatibility
                                         return faUser;
                                       case 'Date':
                                         return faCalendar;
-                                      case 'Time':
+                                      case 'Date-Time':
+                                      case 'Time': // Backward compatibility
                                         return faClock;
                                       case 'Dropdown':
                                         return faList;
@@ -3385,11 +3479,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 .map(field => {
                                   const getFieldIcon = (fieldType: string) => {
                                     switch (fieldType) {
-                                      case 'Alphanumeric':
+                                      case 'Text':
+                                      case 'Alphanumeric': // Backward compatibility
                                         return faUser;
                                       case 'Date':
                                         return faCalendar;
-                                      case 'Time':
+                                      case 'Date-Time':
+                                      case 'Time': // Backward compatibility
                                         return faClock;
                                       case 'Dropdown':
                                         return faList;

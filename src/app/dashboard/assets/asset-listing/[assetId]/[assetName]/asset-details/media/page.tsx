@@ -57,6 +57,7 @@ import {
   formatCustomCompleteDate,
   formatCustomTime,
 } from 'src/custom-components/reusable-functions/functions';
+import { FileIcon } from 'src/components/file-icon';
 import { CustomToolbar } from 'src/custom-components/custom-datagridpro/custom-toolbar/custom-toolbar';
 import GalleryCard from 'src/custom-components/gallery-cards/card-item';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -327,24 +328,23 @@ const Page = () => {
    */
   const transformedMediaData = useMemo(() => {
     return mediaData.map((item, index) => {
-      // Use standard document icon for documents, or file-type specific icon
-      const iconPath =
-        item.fileTypeDisplay === 'Document' ? '/assets/icons/icon-document.svg' : `/assets/icons/icon-${item.fileType?.toLowerCase() || 'file'}.svg`;
+      // Extract file extension from fileName
+      const extension = item.fileName?.split('.').pop()?.toLowerCase() || null;
 
-      // For documents, show icon; for images/videos, show preview
+      // For documents and videos, show icon; for images, show preview
       const galleryImgPath =
-        item.fileTypeDisplay === 'Document'
-          ? iconPath
+        item.fileTypeDisplay === 'Document' || item.fileTypeDisplay === 'Video'
+          ? null // Will use FileIcon component
           : item.downloadUrl || item.previewUrl
           ? getProxyImageUrlFromParts(item.downloadUrl || item.previewUrl)
-          : iconPath;
+          : null; // Will use FileIcon component
 
       return {
         id: index + 1,
         apiId: item.id,
         title: item.fileName || '',
         galleryImg: galleryImgPath,
-        img: iconPath,
+        extension: extension, // Store extension for FileIcon component
         type: item.fileTypeDisplay,
         field: item.fieldName,
         uploaded: item.uploadedByName,
@@ -716,8 +716,8 @@ const Page = () => {
               {params.row.type === 'Document' && (
                 <a href={params.row.downloadUrl} target='_blank' rel='noreferrer'>
                   <Stack alignItems='center' direction='row' spacing={2}>
-                    <Box sx={{ minWidth: '40px', display: 'flex' }}>
-                      <img style={{ maxHeight: density !== 'compact' ? '40px' : '30px' }} src={params.row.img} alt='' />
+                    <Box sx={{ minWidth: '40px', display: 'flex', maxHeight: density !== 'compact' ? '40px' : '30px' }}>
+                      <FileIcon extension={params.row.extension} />
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -754,19 +754,25 @@ const Page = () => {
                         justifyContent: 'center',
                       }}
                     >
-                      <Stack
-                        sx={{
-                          backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
-                          padding: '5px',
-                          borderRadius: '5px',
-                          width: '45px',
-                          height: '30px',
-                          justifyContent: 'center',
-                          justifyItems: 'center',
-                        }}
-                      >
-                        <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Preview' />
-                      </Stack>
+                      {params.row.galleryImg ? (
+                        <Stack
+                          sx={{
+                            backgroundColor: theme => (theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50'),
+                            padding: '5px',
+                            borderRadius: '5px',
+                            width: '45px',
+                            height: '30px',
+                            justifyContent: 'center',
+                            justifyItems: 'center',
+                          }}
+                        >
+                          <img style={{ minHeight: '26px' }} src={params.row.galleryImg} alt='Preview' />
+                        </Stack>
+                      ) : (
+                        <Box sx={{ maxHeight: density !== 'compact' ? '40px' : '30px' }}>
+                          <FileIcon extension={params.row.extension} />
+                        </Box>
+                      )}
                     </Box>
                     <div>
                       <Tooltip title={params.value}>
@@ -1618,7 +1624,7 @@ const Page = () => {
                           key={data.id}
                           id={data.id}
                           title={data.title}
-                          iconImg={data.img}
+                          extension={data.extension}
                           type={data.type}
                           galleryImg={data.galleryImg}
                           date={data.date}

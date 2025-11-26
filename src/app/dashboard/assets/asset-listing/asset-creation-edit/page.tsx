@@ -56,7 +56,6 @@ import { UploadFileResponse } from '@/types/storage';
 import { MediaFile } from '@/types/assets';
 import { useUI } from '@/lib/hooks/use-ui';
 import { useAssetFormValidation } from '@/lib/hooks/use-asset-form-validation';
-import { ManufacturerAutocomplete } from '@/custom-components/manufacturer-management/ManufacturerAutocomplete';
 import { ManufacturerDrawer } from '@/custom-components/manufacturer-management/ManufacturerDrawer';
 import type { Manufacturer } from '@/types/manufacturer-management';
 import { Link } from '@mui/material';
@@ -220,7 +219,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
       if (drawerOpen && !previousDrawerOpenRef.current) {
         setLocationLoading(true);
         try {
-          debugger;
           const response = await locationsApi.FetchLocationBySearch();
           if (response && Array.isArray(response)) {
             const mappedLocations: LocationOption[] = response
@@ -336,7 +334,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             // Fetch part definitions for the asset type and store for immediate use
             const loadedPartDefinitions = await fetchPartDefinitions(assetData.assetTypeId);
 
-            debugger;
             // Fetch form configuration to get configuredFields with initialOptions
             const config = await assetsCreationAPI.getAssetTypeFormConfiguration(assetData.assetTypeId);
             config.sectionSet = prepareSectionSet(config.configuredFields);
@@ -348,7 +345,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
             questionForm.assetTypeId = assetData.assetTypeId;
             questionForm.locationId = assetData.locationId || null;
             questionForm.fieldResponses = mapperConfigurationFields(config.configuredFields);
-            debugger;
 
             // Now merge values from assetData.fieldResponses into the form structure
             // Match by comparing fieldTemplateId from assetData with fieldTemplateId (which is mapped from id) in configuredFields
@@ -1423,7 +1419,24 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     const request = new CreateAssetRequest();
     request.assetTypeId = selectedAssetTypeId;
     request.locationId = selectedLocation?.id || null;
-    request.fieldResponses = assetDefinedQuestion.fieldResponses;
+
+    // Filter media files: only include deleted files if they have an id
+    const filteredFieldResponses = assetDefinedQuestion.fieldResponses?.map(field => {
+      if (field.mediaFiles && field.mediaFiles.length > 0) {
+        const filteredMediaFiles = field.mediaFiles.filter(media => {
+          // If media is deleted, only include it if it has an id
+          if (media.isDeleted) {
+            return !!media.id;
+          }
+          // Include all non-deleted media
+          return true;
+        });
+        return { ...field, mediaFiles: filteredMediaFiles };
+      }
+      return field;
+    });
+
+    request.fieldResponses = filteredFieldResponses;
     request.allowTicketLinking = allowTicketLinking;
 
     return request;
@@ -1479,15 +1492,30 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
   // Build UpdateAssetRequest from form configuration and user inputs
   // Only includes fields that have been modified (dirty fields)
   const buildUpdateAssetRequest = (): UpdateAssetRequest => {
-    debugger;
     // Filter fieldResponses to only include dirty fields
     const allFieldResponses = assetDefinedQuestion.fieldResponses || [];
     const dirtyFieldResponses = allFieldResponses.filter(field => dirtyFields.has(field.fieldTemplateId));
 
+    // Filter media files: only include deleted files if they have an id
+    const filteredDirtyFieldResponses = dirtyFieldResponses.map(field => {
+      if (field.mediaFiles && field.mediaFiles.length > 0) {
+        const filteredMediaFiles = field.mediaFiles.filter(media => {
+          // If media is deleted, only include it if it has an id
+          if (media.isDeleted) {
+            return !!media.id;
+          }
+          // Include all non-deleted media
+          return true;
+        });
+        return { ...field, mediaFiles: filteredMediaFiles };
+      }
+      return field;
+    });
+
     console.log('📝 Dirty fields:', Array.from(dirtyFields));
     console.log(
       '📤 Sending only dirty field responses:',
-      dirtyFieldResponses.map(f => ({
+      filteredDirtyFieldResponses.map(f => ({
         fieldTemplateId: f.fieldTemplateId,
         fieldName: f.fieldName,
         value: f.value,
@@ -1495,7 +1523,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     );
 
     const request: UpdateAssetRequest = {
-      fieldResponses: dirtyFieldResponses,
+      fieldResponses: filteredDirtyFieldResponses,
       allowTicketLinking: allowTicketLinking,
       assetTypeId: assetDefinedQuestion.assetTypeId || selectedAssetTypeId || undefined,
       // Only include locationId if it has changed
@@ -2722,7 +2750,6 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
 
   // Render dynamic fields based on assetDefinedQuestion, grouped by section
   const renderDynamicFields = () => {
-    debugger;
     console.log('🎨 renderDynamicFields called');
     console.log('📦 assetDefinedQuestion:', assetDefinedQuestion);
     console.log('📋 fieldResponses:', assetDefinedQuestion.fieldResponses);

@@ -49,6 +49,8 @@ import Dashboard from './Dashboard';
 import TicketsApproval from './TicketsApproval';
 import useEnableNotification from 'src/lib/hooks/use-enable-notification';
 import { useAuth } from 'src/lib/hooks/use-auth';
+import { useRouter } from 'src/lib/hooks/use-router';
+import { paths } from 'src/paths';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -85,6 +87,7 @@ function CustomTabPanel(props: TabPanelProps) {
 
 const Page = () => {
   const isMounted = useMounted();
+  const router = useRouter();
   const { setComponent } = useUI<UiContextType>();
   const { enableNotification } = useUI();
   const theme = useTheme();
@@ -94,6 +97,14 @@ const Page = () => {
   const handleChange = (event: React.SyntheticEvent, newValue: number) => {
     setValue(newValue);
   };
+
+  // Redirect to augment-ai if user has uiMode='AI'
+  useEffect(() => {
+    if (isMounted() && user?.uiMode && user.uiMode.toLowerCase() === 'ai') {
+      router.replace(paths.dashboard.augmentAi.index);
+      return;
+    }
+  }, [isMounted, user, router]);
 
   useEffect(() => {
     if (isMounted() && user) {

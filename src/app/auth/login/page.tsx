@@ -120,7 +120,7 @@ const Page = () => {
           try {
             let signInResponse: LoginResponsePassBy = await authApi.login(formik.values);
             let uiMode = signInResponse?.LoginResponseDTO.uiMode;
-            // uiMode ='all';
+
             let profilePicture = signInResponse?.LoginResponseDTO.user?.profilePicture;
             let passingJWT = signInResponse?.LoginResponseDTO.accessToken;
             let passingJWTExpiry = new Date(signInResponse?.LoginResponseDTO.expiresAt);
@@ -200,7 +200,15 @@ const Page = () => {
             }
 
             if (isMounted()) {
-              router.push(returnTo || paths.dashboard.index);
+              // Determine redirect path based on uiMode
+              let redirectPath = paths.dashboard.index; // Default to dashboard
+              
+              // If uiMode is 'AI', redirect to augment-ai page
+              if (uiMode && uiMode.toLowerCase() === 'ai') {
+                redirectPath = paths.dashboard.augmentAi.index;
+              }
+              
+              router.push(returnTo || redirectPath);
             }
           } catch (err: any) {
             console.error(err);
