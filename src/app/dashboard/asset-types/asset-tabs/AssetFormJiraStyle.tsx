@@ -1177,7 +1177,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       if (excludeFieldId && f.id === excludeFieldId) return false;
       return f.displayName.trim().toLowerCase() === normalizedInput;
     });
-    return duplicate ? 'Field name already exists in this section' : '';
+    return duplicate ? 'Duplicate field detected. Remove or rename it.' : '';
   };
 
   // Section handlers
