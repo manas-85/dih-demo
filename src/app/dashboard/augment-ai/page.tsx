@@ -1168,16 +1168,19 @@ const Page = () => {
     };
   }, []);
 
-  // Listen for search dialog event to open the dialog
+  // Listen for search dialog event to open the dialog (only for Hub and Insight)
   useEffect(() => {
     const handleSearchDialog = () => {
-      setSearchDialogOpen(true);
+      // Only open search dialog for Hub and Insight, not for Safety or Asset Detection
+      if (toggleOption === 'Hub' || toggleOption === 'Insight') {
+        setSearchDialogOpen(true);
+      }
     };
     window.addEventListener('augmentAiSearchDialog', handleSearchDialog);
     return () => {
       window.removeEventListener('augmentAiSearchDialog', handleSearchDialog);
     };
-  }, []);
+  }, [toggleOption]);
 
   // Listen for chat details load event
   useEffect(() => {
@@ -4120,11 +4123,13 @@ const Page = () => {
         </Stack>
       </Box>
 
-      <CustomDialog
-        isOpen={searchDialogOpen}
-        onClose={() => setSearchDialogOpen(false)}
-        isAISearchDialog={true}
-        title='Search Chats'
+      {/* Hide Search Dialog for Safety and Asset Detection */}
+      {toggleOption !== 'Safety' && toggleOption !== 'Asset' && (
+        <CustomDialog
+          isOpen={searchDialogOpen}
+          onClose={() => setSearchDialogOpen(false)}
+          isAISearchDialog={true}
+          title='Search Chats'
         content={
           <>
             <Stack
@@ -4361,7 +4366,8 @@ const Page = () => {
         button2Text='Search'
         Button1={() => setSearchDialogOpen(false)}
         Button2={() => console.log('Search')}
-      />
+        />
+      )}
 
       <CustomDialog
         isOpen={bookmarkDialogOpen}
