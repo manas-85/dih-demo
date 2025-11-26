@@ -133,6 +133,31 @@ class AugmentAiApi {
         }
 
         const baseUrl = this.getBaseUrl();
+        
+        // First, ensure we have a valid session
+        let sessionData = await this.checkSession();
+        
+        // If not authenticated, try to re-authenticate
+        if (!sessionData.authenticated) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Session expired, re-authenticating for chat history...');
+              await this.authTokenLogin({ token: jwtToken });
+              // Re-check session after authentication
+              sessionData = await this.checkSession();
+            } else {
+              throw new Error('No authentication token available');
+            }
+          } catch (authError) {
+            console.error('❌ Failed to re-authenticate:', authError);
+            reject(new Error('Authentication failed. Please log in again.'));
+            return;
+          }
+        }
+        
         const response = await fetch(`${baseUrl}/chat-history`, {
           method: 'POST',
           credentials: 'include',
@@ -145,6 +170,66 @@ class AugmentAiApi {
             summary: request.summary !== undefined ? request.summary : true,
           }),
         });
+
+        // If we get a 401, try to re-authenticate once and retry
+        if (response.status === 401) {
+          try {
+            const authStore = typeof window !== 'undefined' ? localStorage.getItem('auth-store') : null;
+            const jwtToken = authStore ? JSON.parse(authStore || '{}').state?.token : null;
+            
+            if (jwtToken) {
+              console.log('🔄 Got 401 for chat history, re-authenticating and retrying...');
+              await this.authTokenLogin({ token: jwtToken });
+              
+              // Retry the request
+              const retryResponse = await fetch(`${baseUrl}/chat-history`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model: request.model,
+                  limit: request.limit || 20,
+                  summary: request.summary !== undefined ? request.summary : true,
+                }),
+              });
+              
+              if (!retryResponse.ok) {
+                let errorData;
+                try {
+                  errorData = await retryResponse.json();
+                } catch (e) {
+                  errorData = { detail: await retryResponse.text() };
+                }
+                reject(new Error(errorData.detail || `Failed to fetch chat history (${retryResponse.status})`));
+                return;
+              }
+              
+              const retryData = await retryResponse.json();
+              resolve(retryData);
+              return;
+            } else {
+              let errorData;
+              try {
+                errorData = await response.json();
+              } catch (e) {
+                errorData = { detail: await response.text() };
+              }
+              reject(new Error(errorData.detail || 'Authentication failed. Please log in again.'));
+              return;
+            }
+          } catch (authError) {
+            let errorData;
+            try {
+              errorData = await response.json();
+            } catch (e) {
+              errorData = { detail: await response.text() };
+            }
+            reject(new Error(errorData.detail || (authError instanceof Error ? authError.message : 'Authentication failed')));
+            return;
+          }
+        }
 
         if (!response.ok) {
           let errorData;
