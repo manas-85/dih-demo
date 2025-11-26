@@ -1415,7 +1415,24 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     const request = new CreateAssetRequest();
     request.assetTypeId = selectedAssetTypeId;
     request.locationId = selectedLocation?.id || null;
-    request.fieldResponses = assetDefinedQuestion.fieldResponses;
+
+    // Filter media files: only include deleted files if they have an id
+    const filteredFieldResponses = assetDefinedQuestion.fieldResponses?.map(field => {
+      if (field.mediaFiles && field.mediaFiles.length > 0) {
+        const filteredMediaFiles = field.mediaFiles.filter(media => {
+          // If media is deleted, only include it if it has an id
+          if (media.isDeleted) {
+            return !!media.id;
+          }
+          // Include all non-deleted media
+          return true;
+        });
+        return { ...field, mediaFiles: filteredMediaFiles };
+      }
+      return field;
+    });
+
+    request.fieldResponses = filteredFieldResponses;
     request.allowTicketLinking = allowTicketLinking;
 
     return request;
@@ -1475,10 +1492,26 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     const allFieldResponses = assetDefinedQuestion.fieldResponses || [];
     const dirtyFieldResponses = allFieldResponses.filter(field => dirtyFields.has(field.fieldTemplateId));
 
+    // Filter media files: only include deleted files if they have an id
+    const filteredDirtyFieldResponses = dirtyFieldResponses.map(field => {
+      if (field.mediaFiles && field.mediaFiles.length > 0) {
+        const filteredMediaFiles = field.mediaFiles.filter(media => {
+          // If media is deleted, only include it if it has an id
+          if (media.isDeleted) {
+            return !!media.id;
+          }
+          // Include all non-deleted media
+          return true;
+        });
+        return { ...field, mediaFiles: filteredMediaFiles };
+      }
+      return field;
+    });
+
     console.log('📝 Dirty fields:', Array.from(dirtyFields));
     console.log(
       '📤 Sending only dirty field responses:',
-      dirtyFieldResponses.map(f => ({
+      filteredDirtyFieldResponses.map(f => ({
         fieldTemplateId: f.fieldTemplateId,
         fieldName: f.fieldName,
         value: f.value,
@@ -1486,7 +1519,7 @@ const CreationEditPage = ({ isDrawerOpen, onDrawerClose, assetId, onAssetCreated
     );
 
     const request: UpdateAssetRequest = {
-      fieldResponses: dirtyFieldResponses,
+      fieldResponses: filteredDirtyFieldResponses,
       allowTicketLinking: allowTicketLinking,
       assetTypeId: assetDefinedQuestion.assetTypeId || selectedAssetTypeId || undefined,
       // Only include locationId if it has changed
