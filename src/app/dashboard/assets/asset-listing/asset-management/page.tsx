@@ -1477,7 +1477,7 @@ const Page = () => {
       width: 150,
       minWidth: 100,
       flex: 0.2,
-      hideable: true,
+      hideable: false,
       type: 'singleSelect',
       valueOptions:
         gridFilterOptions?.columns
