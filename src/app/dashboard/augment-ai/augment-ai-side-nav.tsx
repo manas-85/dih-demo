@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+import { FC, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { augmentAiApi } from 'src/app/api/augment-ai';
 import Box from '@mui/material/Box';
@@ -14,6 +14,7 @@ import {
   faPlus,
   faEllipsisVertical,
   faGrid2,
+  faTrash,
 } from '@fortawesome/pro-regular-svg-icons';
 import { Scrollbar } from 'src/components/scrollbar';
 import {
@@ -31,6 +32,7 @@ import { useUI } from 'src/lib/hooks/use-ui';
 import { faMessageLines } from '@fortawesome/pro-light-svg-icons';
 import { paths } from 'src/paths';
 import { LiMessageCircleDashed } from 'src/icons/li-icons';
+import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 
 const SIDE_NAV_WIDTH = 280;
 const SIDE_NAV_COLLAPSED_WIDTH = 0;
@@ -107,6 +109,10 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   const [chatHistory, setChatHistory] = useState<Array<{ chat_id: string; title: string; timestamp: string; pinned: string | null }>>([]);
   const [isLoadingChatHistory, setIsLoadingChatHistory] = useState<boolean>(true);
   const [currentToggleOption, setCurrentToggleOption] = useState<string>('Hub');
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
+  const [chatToDelete, setChatToDelete] = useState<{ chat_id: string; model: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const isRefreshingRef = useRef<boolean>(false);
 
   // Fetch chat history function
   const fetchChatHistory = async (modelName: string) => {
@@ -177,8 +183,17 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
         
         // Only refresh if the model matches the current toggle option
         if (expectedToggleOption === currentToggleOption) {
+          // Prevent duplicate calls
+          if (isRefreshingRef.current) {
+            console.log(`📋 Side nav: Already refreshing, skipping duplicate call`);
+            return;
+          }
+          
+          isRefreshingRef.current = true;
           console.log(`📋 Side nav: Refreshing chat history for model: ${model}`);
-          fetchChatHistory(model);
+          fetchChatHistory(model).finally(() => {
+            isRefreshingRef.current = false;
+          });
         } else {
           console.log(`📋 Side nav: Refresh requested but model (${model}) doesn't match current toggle (${currentToggleOption}), skipping`);
         }
@@ -229,9 +244,43 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
   };
 
   const handleDelete = (index: number) => {
-    // TODO: Implement delete functionality
-    console.log('Delete item at index:', index);
+    if (index !== null && filteredRecentItems[index]) {
+      const chat = filteredRecentItems[index];
+      const model = currentToggleOption === 'Insight' ? 'Athena Insight' : 'Athenahub';
+      setChatToDelete({ chat_id: chat.chat_id, model: model });
+      setIsDeleteDialogOpen(true);
+    }
     handleMenuClose();
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!chatToDelete) return;
+
+    try {
+      setIsDeleting(true);
+      await augmentAiApi.deleteChat(chatToDelete);
+      
+      // Dispatch event to refresh chat history (both side nav and search dialog will listen)
+      // This prevents duplicate calls - the event listener will handle the refresh
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('augmentAiRefreshChatHistory', {
+          detail: { model: chatToDelete.model }
+        }));
+      }
+
+      setIsDeleteDialogOpen(false);
+      setChatToDelete(null);
+    } catch (error) {
+      console.error('Error deleting chat:', error);
+      // You might want to show an error snackbar here
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteDialogClose = () => {
+    setIsDeleteDialogOpen(false);
+    setChatToDelete(null);
   };
 
   return (
@@ -583,6 +632,21 @@ export const AugmentAiSideNav: FC<AugmentAiSideNavProps> = ({
           Delete
         </MenuItem>
       </Menu>
+
+      {/* Delete Chat Dialog */}
+      <CustomDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={handleDeleteDialogClose}
+        icon={faTrash}
+        iconBackgroundColor='#ff1100'
+        title='Delete Chat'
+        content='Are you sure you want to delete this chat? This action cannot be undone.'
+        button1Text='Cancel'
+        button2Text='Delete'
+        Button1={handleDeleteDialogClose}
+        Button2={handleDeleteConfirm}
+        button2Disabled={isDeleting}
+      />
     </Drawer>
   );
 };
