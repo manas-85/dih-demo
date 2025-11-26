@@ -178,7 +178,7 @@ export interface ConfiguredField {
   dropdownGroupId?: string | null;
   maxDropdownSelections?: number | null;
   sectionId?: string | null;
-  sectionName?:string | null;
+  sectionName?: string | null;
   sortOrder: number;
   initialOptions?: DropdownSelection[] | null;
   hasMoreOptions?: boolean | null;
@@ -190,7 +190,7 @@ export interface AssetTypeFormConfiguration {
   assetIdPrefix: string;
   defaultStatusId: string;
   defaultStatusName: string;
-  sectionSet:SectionDetailsLite[] | any[];
+  sectionSet: SectionDetailsLite[] | any[];
   configuredFields: ConfiguredField[];
 }
 
@@ -400,8 +400,7 @@ export interface AssetSummarySection {
   fields: AssetSummaryField[];
 }
 
-export interface SectionDetailsLite
-{
+export interface SectionDetailsLite {
   sectionId: string | null;
   sectionName: string | null;
   displayName: string | null;

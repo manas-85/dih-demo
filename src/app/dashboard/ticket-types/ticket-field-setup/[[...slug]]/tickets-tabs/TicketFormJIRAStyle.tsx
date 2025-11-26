@@ -326,7 +326,6 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   });
   const [newDropdownOption, setNewDropdownOption] = useState('');
   const [editDropdownOption, setEditDropdownOption] = useState('');
-  const [fieldNameError, setFieldNameError] = useState<string>('');
   const [dropdownOptionMenuAnchor, setDropdownOptionMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedDropdownOptionForMenu, setSelectedDropdownOptionForMenu] = useState<{
     index: number;
@@ -707,7 +706,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
 
   const handleAddField = () => {
     if (!newField.label.trim()) {
-      setFieldNameError('Field label is required.');
+      showSnackbar('error', 'Field label is required.');
       return;
     }
 
@@ -717,12 +716,9 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     const isDuplicateLabel = existingFields.some(f => f.label.toLowerCase() === trimmedLabel.toLowerCase());
 
     if (isDuplicateLabel) {
-      setFieldNameError('A field with this label already exists. Please use a different label.');
+      showSnackbar('error', 'A field with this label already exists. Please use a different label.');
       return;
     }
-
-    // Clear error if validation passes
-    setFieldNameError('');
 
     // Validate dropdown options if type is Dropdown (only count non-deleted options)
     if (newField.type === DataTypeEnum.Dropdown) {
@@ -759,7 +755,6 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       dropdownOptions: [],
     });
     setNewDropdownOption('');
-    setFieldNameError('');
     setOpenAddField(false);
     showSnackbar('success', 'Field added successfully');
   };
@@ -773,7 +768,6 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       dropdownOptions: [],
     });
     setNewDropdownOption('');
-    setFieldNameError('');
     setOpenAddField(false);
   };
 
@@ -2425,10 +2419,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
       {/* Add Field Modal */}
       <CustomDrawer
         isOpen={openAddField}
-        onClose={() => {
-          setOpenAddField(false);
-          setFieldNameError('');
-        }}
+        onClose={() => setOpenAddField(false)}
         title='Add Field'
         subTitle='Add Field'
         showSubTitle={false}
@@ -2455,15 +2446,7 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
                     label='Field Name *'
                     fullWidth
                     value={newField.label}
-                    onChange={e => {
-                      setNewField({ ...newField, label: e.target.value });
-                      // Clear error when user starts typing
-                      if (fieldNameError) {
-                        setFieldNameError('');
-                      }
-                    }}
-                    error={!!fieldNameError}
-                    helperText={fieldNameError}
+                    onChange={e => setNewField({ ...newField, label: e.target.value })}
                     inputProps={{ maxLength: 50 }}
                   />
                   <Typography variant='caption' color='text.secondary' sx={{ mt: 0.5, display: 'block' }}>

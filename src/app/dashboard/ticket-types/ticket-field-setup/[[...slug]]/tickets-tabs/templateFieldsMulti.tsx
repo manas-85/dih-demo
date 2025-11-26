@@ -43,10 +43,8 @@ import {
   faPhotoFilmMusic,
   faTableList,
 } from '@fortawesome/pro-regular-svg-icons';
-import { faTriangleExclamation } from '@fortawesome/pro-light-svg-icons';
 import { faChevronDown, faChevronUp } from '@fortawesome/pro-light-svg-icons';
 import { SvgIcon, Tooltip, Menu, CardContent, useTheme, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, CircularProgress } from '@mui/material';
-import CustomDialog from '@/custom-components/custom-dialog/custom-dialog';
 import { useRouter } from 'next/navigation';
 import { paths } from 'src/paths';
 import { useUI } from '@/hooks/use-ui';
@@ -1337,10 +1335,6 @@ export const TemplateFieldsMulti = ({
 
   const [selectedChipView, setSelectedChipView] = useState<string>('default');
 
-  // Unsaved changes dialog state
-  const [isUnsavedChangesDialogOpen, setIsUnsavedChangesDialogOpen] = useState<boolean>(false);
-  const [pendingChipChange, setPendingChipChange] = useState<ChipView | null>(null);
-
   // Check sections length on mount and when sections change
   useEffect(() => {
     handleCheckSectionsLength();
@@ -2053,25 +2047,6 @@ export const TemplateFieldsMulti = ({
     if (isLoadingFormData) {
       return;
     }
-
-    // Check if there are unsaved changes
-    if (formik.dirty) {
-      // Find the chip view to get the form configuration
-      const selectedChip = chipViews.find(chip => chip.value === value);
-      if (selectedChip) {
-        // Store the pending chip change and show confirmation dialog
-        setPendingChipChange(selectedChip);
-        setIsUnsavedChangesDialogOpen(true);
-        return;
-      }
-    }
-
-    // No unsaved changes, proceed with the change
-    await performChipViewChange(value);
-  }, [chipViews, isLoadingFormData, formik.dirty]);
-
-  // Perform the actual chip view change
-  const performChipViewChange = useCallback(async (value: string): Promise<void> => {
     setSelectedChipView(value);
     
     // Find the chip view to get the form configuration ID
@@ -2127,57 +2102,7 @@ export const TemplateFieldsMulti = ({
         setIsLoadingFormData(false);
       }
     }
-  }, [chipViews, showSnackbar, formik]);
-
-  /**
-   * Handles saving changes before switching chip
-   */
-  const handleSaveAndSwitch = useCallback(async (): Promise<void> => {
-    if (!pendingChipChange) return;
-
-    console.log('🔄 handleSaveAndSwitch: Starting save before switching to', pendingChipChange.label);
-
-    try {
-      // Save the current changes as draft
-      await handleSave();
-
-      console.log('✅ handleSaveAndSwitch: Draft saved');
-
-      // Close the dialog
-      setIsUnsavedChangesDialogOpen(false);
-
-      // Now switch to the pending chip
-      await performChipViewChange(pendingChipChange.value);
-      setPendingChipChange(null);
-
-      showSnackbar('success', 'Changes saved successfully');
-    } catch (error) {
-      console.error('❌ handleSaveAndSwitch: Error saving changes:', error);
-      // Don't switch if save failed - error is already shown by handleSave
-    }
-  }, [pendingChipChange, handleSave, performChipViewChange, showSnackbar]);
-
-  /**
-   * Handles discarding changes and switching chip
-   */
-  const handleDiscardAndSwitch = useCallback(async (): Promise<void> => {
-    if (!pendingChipChange) return;
-
-    // Close the dialog
-    setIsUnsavedChangesDialogOpen(false);
-
-    // Switch to the pending chip without saving
-    await performChipViewChange(pendingChipChange.value);
-    setPendingChipChange(null);
-  }, [pendingChipChange, performChipViewChange]);
-
-  /**
-   * Handles canceling the chip switch
-   */
-  const handleCancelSwitch = useCallback((): void => {
-    setIsUnsavedChangesDialogOpen(false);
-    setPendingChipChange(null);
-  }, []);
+  }, [chipViews, isLoadingFormData, showSnackbar]);
 
   const handleMenuOpen = useCallback((event: React.MouseEvent<HTMLElement>, chip: any): void => {
     console.log('📋 Menu opened for chip:', chip);
@@ -3419,32 +3344,6 @@ export const TemplateFieldsMulti = ({
           </Button>
         </DialogActions>
       </Dialog>
-
-      {/* Unsaved Changes Dialog */}
-      <CustomDialog
-        id='unsaved-changes-dialog-title'
-        isOpen={isUnsavedChangesDialogOpen}
-        onClose={handleCancelSwitch}
-        icon={faTriangleExclamation}
-        iconBackgroundColor='warning.main'
-        title={'Unsaved Changes'}
-        content={'You have unsaved changes in the current form configuration. What would you like to do?'}
-        button1Text={'Cancel'}
-        button2Text={'Discard Changes'}
-        button3Text={isSaving ? 'Saving...' : 'Save as Draft'}
-        button1Disabled={isSaving}
-        button2Disabled={isSaving}
-        button3Disabled={isSaving}
-        Button1={() => {
-          handleCancelSwitch();
-        }}
-        Button2={async () => {
-          handleDiscardAndSwitch();
-        }}
-        Button3={() => {
-          handleSaveAndSwitch();
-        }}
-      />
     </>
   );
 };

@@ -984,18 +984,6 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
         const generalSection = sections.find((s) => s.isDefault);
         if (generalSection) {
-          // Validate field name before moving to General section or assigning unassigned field
-          // Only validate if field is not already in General section
-          if (draggedField.sectionId !== generalSection.id) {
-            const error = validateFieldNameInSection(draggedField.displayName, generalSection.id, draggedField.id);
-            if (error) {
-              showSnackbar('error', error);
-              setDragOverCoreFieldId(null);
-              setDragOverCoreField(null);
-              return;
-            }
-          }
-
           // Determine a reasonable insertion order inside General.
           // We don't have a matching entry in `fields` for core fields, so we
           // append after the last existing General field while keeping order stable.
@@ -1189,7 +1177,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
       if (excludeFieldId && f.id === excludeFieldId) return false;
       return f.displayName.trim().toLowerCase() === normalizedInput;
     });
-    return duplicate ? 'Duplicate field detected. Remove or rename it.' : '';
+    return duplicate ? 'Field name already exists in this section' : '';
   };
 
   // Section handlers
@@ -1682,10 +1670,10 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
   };
 
   // Preview field menu handlers
-  const handlePreviewFieldMenuOpen = (event: React.MouseEvent<HTMLElement>, fieldId: string) => {
+  const handlePreviewFieldMenuOpen = (event: React.MouseEvent<HTMLElement>, fieldName: string) => {
     event.stopPropagation();
     setPreviewFieldMenuAnchor(event.currentTarget);
-    setSelectedPreviewField(fieldId);
+    setSelectedPreviewField(fieldName);
   };
 
   const handlePreviewFieldMenuClose = () => {
@@ -1696,7 +1684,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
   const handleDeletePreviewField = () => {
     if (selectedPreviewField) {
-      const field = fields.find((f) => f.id === selectedPreviewField);
+      const field = fields.find((f) => f.displayName === selectedPreviewField);
       if (field) {
         // Instead of removing the field completely, just unassign it from section
         // This will remove it from preview panel but keep it in right panel (unchecked)
@@ -1792,14 +1780,6 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
     // If the dragged field is not yet assigned or is from another section, insert and normalize orders
     if (!draggedField.sectionId || draggedField.sectionId === '' || draggedField.sectionId !== targetField.sectionId) {
-      // Validate field name before moving to new section or assigning unassigned field
-      const error = validateFieldNameInSection(draggedField.displayName, targetField.sectionId, draggedField.id);
-      if (error) {
-        showSnackbar('error', error);
-        setDragOverField(null);
-        return;
-      }
-
       // Get all fields in the target section (excluding the dragged field)
       const targetSectionFields = fields
         .filter((f) => f.sectionId === targetField.sectionId && f.id !== draggedField.id)
@@ -1880,55 +1860,45 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
 
 
   const handleShowInFormToggle = (fieldId: string) => {
-    const fieldToAssign = fields.find((f) => f.id === fieldId);
-    if (!fieldToAssign) return;
+    setFields((prevFields) =>
+      prevFields.map((field) => {
+        if (field.id === fieldId) {
+          // Only assign to section if not already assigned
+          if (!field.sectionId || field.sectionId === '') {
+            // Always add to the last (newest) non-default section
+            let targetSectionId: string | null = null;
 
-    // Only assign to section if not already assigned
-    if (!fieldToAssign.sectionId || fieldToAssign.sectionId === '') {
-      // Always add to the last (newest) non-default section
-      let targetSectionId: string | null = null;
+            // Find the last non-default section (newest section)
+            const nonDefaultSections = sections.filter((s) => !s.isDefault);
+            if (nonDefaultSections.length > 0) {
+              // Get the section with the highest sortOrder (newest)
+              const lastSection = nonDefaultSections.reduce((latest, current) =>
+                (current.sortOrder || 0) > (latest.sortOrder || 0) ? current : latest
+              );
+              targetSectionId = lastSection.id;
+            } else {
+              // If no non-default section exists, use the default section
+              const defaultSection = sections.find((s) => s.isDefault);
+              targetSectionId = defaultSection?.id || null;
+            }
 
-      // Find the last non-default section (newest section)
-      const nonDefaultSections = sections.filter((s) => !s.isDefault);
-      if (nonDefaultSections.length > 0) {
-        // Get the section with the highest sortOrder (newest)
-        const lastSection = nonDefaultSections.reduce((latest, current) =>
-          (current.sortOrder || 0) > (latest.sortOrder || 0) ? current : latest
-        );
-        targetSectionId = lastSection.id;
-      } else {
-        // If no non-default section exists, use the default section
-        const defaultSection = sections.find((s) => s.isDefault);
-        targetSectionId = defaultSection?.id || null;
-      }
+            if (targetSectionId) {
+              const targetSectionFields = prevFields.filter((f) => f.sectionId === targetSectionId);
+              const maxSortOrder = targetSectionFields.length > 0
+                ? Math.max(...targetSectionFields.map((f) => f.sortOrder || 0))
+                : -1;
 
-      if (targetSectionId) {
-        // Validate field name before assigning to section
-        const error = validateFieldNameInSection(fieldToAssign.displayName, targetSectionId, fieldToAssign.id);
-        if (error) {
-          showSnackbar('error', error);
-          return;
-        }
-
-        const targetSectionFields = fields.filter((f) => f.sectionId === targetSectionId);
-        const maxSortOrder = targetSectionFields.length > 0
-          ? Math.max(...targetSectionFields.map((f) => f.sortOrder || 0))
-          : -1;
-
-        setFields((prevFields) =>
-          prevFields.map((field) => {
-            if (field.id === fieldId) {
               return {
                 ...field,
                 sectionId: targetSectionId,
                 sortOrder: maxSortOrder + 1,
               };
             }
-            return field;
-          })
-        );
-      }
-    }
+          }
+        }
+        return field;
+      })
+    );
   };
 
 
@@ -2472,7 +2442,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                           size="small"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handlePreviewFieldMenuOpen(e, field.id);
+                                            handlePreviewFieldMenuOpen(e, field.displayName);
                                           }}
                                           className="hover-button"
                                           sx={{
@@ -2731,7 +2701,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                           size="small"
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handlePreviewFieldMenuOpen(e, field.id);
+                                            handlePreviewFieldMenuOpen(e, field.displayName);
                                           }}
                                           className="hover-button"
                                           sx={{
@@ -3919,7 +3889,7 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
         <MenuItem
           onClick={() => {
             if (selectedPreviewField) {
-              const field = fields.find((f) => f.id === selectedPreviewField);
+              const field = fields.find((f) => f.displayName === selectedPreviewField);
               if (field) {
                 setIsEditFromPreviewFields(true);
                 handleDDOptionsOpen(field);
