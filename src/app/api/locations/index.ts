@@ -971,7 +971,6 @@ class LocationsApi {
         const apiVersion = env.config().apiVersion;
         let apiURL: string;
 
-        debugger;
         // -{{baseUrl}}/api/v1/locations?search={query}
         if (incomingSearchQuery) {
           apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `?search=${incomingSearchQuery}`, apiVersion);
