@@ -263,7 +263,7 @@ const Page = () => {
 
     try {
       setApiLoading(true);
-      const timezoneOffsetMinutes = -new Date().getTimezoneOffset();
+      const timezoneOffsetMinutes = new Date().getTimezoneOffset();
       const excelBlob = await locationsApi.exportLocationActivityHistoryToExcel(locationId, {
         searchTerm: searchValue,
         categoryFilter: appliedFilters.category.length > 0 ? appliedFilters.category.join(',') : undefined,
