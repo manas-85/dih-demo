@@ -498,7 +498,7 @@ export const WorkflowStatus = () => {
           
         } catch (error) {
           console.error('Error saving configuration:', error);
-          showSnackbar('error', 'Failed to save configuration. Please try again.');
+          showSnackbar('error', error?.error?.message || 'Failed to save configuration. Please try again.');
         } finally {
           setSubmitting(false);
         }
@@ -1083,7 +1083,7 @@ export const WorkflowStatus = () => {
         {(() => {
           const category = contextMenu ? values.statusCategories.find(cat => cat.categoryId === contextMenu.categoryId) : null;
           const status = category?.statuses.find(s => s.id === contextMenu?.statusId);
-          return contextMenu && status && !status.isDefault && status.isDeletable;
+          return contextMenu && status && !status.isDefault;
         })() && (
           <MenuItem onClick={() => contextMenu && handleDeleteStatus(contextMenu.statusId, contextMenu.categoryId, setFieldValue, values)} sx={{ color: 'error.main' }}>
             <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />

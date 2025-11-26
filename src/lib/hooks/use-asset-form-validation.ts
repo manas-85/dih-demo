@@ -53,23 +53,23 @@ function isFieldValueValid(field: FieldResponse, assetDefinedQuestion: CreateAss
   if (!isRequired) return true;
 
   // Check conditional fields visibility first
-  if (fieldTemplateId === String(AssetDefaultQuestionsType.serial_number)) {
+  if (field.defaultFieldId === AssetDefaultQuestionsType.serial_number) {
     // Serial Number is only required if Serialized = "Yes"
-    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === String(AssetDefaultQuestionsType.serialized));
+    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.defaultFieldId === AssetDefaultQuestionsType.serialized);
     const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
     const serializedLabel = serializedOption?.label || '';
     if (serializedLabel !== 'Yes') {
-      return true; // Field is not visible, so not required
+      return true; // Field is not required if serialized is not "Yes" (e.g., "No" or "Auto-generate")
     }
   }
 
-  if (fieldTemplateId === String(AssetDefaultQuestionsType.quantity)) {
+  if (field.defaultFieldId === AssetDefaultQuestionsType.quantity) {
     // Quantity is only required if Serialized = "No"
-    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.fieldTemplateId === String(AssetDefaultQuestionsType.serialized));
+    const serializedField = assetDefinedQuestion.fieldResponses?.find(f => f.defaultFieldId === AssetDefaultQuestionsType.serialized);
     const serializedOption = serializedField?.initialOptions?.find(opt => opt.value === serializedField.value);
     const serializedLabel = serializedOption?.label || '';
     if (serializedLabel !== 'No') {
-      return true; // Field is not visible, so not required
+      return true; // Field is not required if serialized is not "No" (e.g., "Yes" or "Auto-generate")
     }
   }
 
@@ -193,10 +193,24 @@ export function useAssetFormValidation({
     if (assetDefinedQuestion.fieldResponses && assetDefinedQuestion.fieldResponses.length > 0) {
       for (const field of assetDefinedQuestion.fieldResponses) {
         if (!isFieldValueValid(field, assetDefinedQuestion)) {
+          console.log('❌ Validation failed for field:', {
+            fieldName: field.fieldName,
+            displayName: field.displayName,
+            isRequired: field.isRequired,
+            dataTypeId: field.dataTypeId,
+            value: field.value,
+            dropdownSelections: field.dropdownSelections,
+            mediaFiles: field.mediaFiles,
+            defaultFieldId: field.defaultFieldId,
+          });
           isValid = false;
           break; // Early exit for performance
         }
       }
+    }
+
+    if (isValid) {
+      console.log('✅ Form validation passed');
     }
 
     return { isDirty, isValid };
