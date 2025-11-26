@@ -249,7 +249,7 @@ const Page = () => {
 
     try {
       setApiLoading(true);
-      const timezoneOffsetMinutes = -new Date().getTimezoneOffset();
+      const timezoneOffsetMinutes = new Date().getTimezoneOffset();
 
       const excelBlob = await assetActivityLogApi.exportAssetHistory({
         assetId,
