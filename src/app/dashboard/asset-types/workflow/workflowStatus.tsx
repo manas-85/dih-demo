@@ -1083,7 +1083,7 @@ export const WorkflowStatus = () => {
         {(() => {
           const category = contextMenu ? values.statusCategories.find(cat => cat.categoryId === contextMenu.categoryId) : null;
           const status = category?.statuses.find(s => s.id === contextMenu?.statusId);
-          return contextMenu && status && !status.isDefault && status.isDeletable;
+          return contextMenu && status && !status.isDefault;
         })() && (
           <MenuItem onClick={() => contextMenu && handleDeleteStatus(contextMenu.statusId, contextMenu.categoryId, setFieldValue, values)} sx={{ color: 'error.main' }}>
             <FontAwesomeIcon icon={faTrash} style={{ marginRight: '8px' }} />
