@@ -52,6 +52,7 @@ import {
   faInputNumeric,
   faEnvelope,
   faMobileScreen,
+  faFile,
 } from '@fortawesome/pro-light-svg-icons';
 
 import { faMagnifyingGlass } from '@fortawesome/pro-regular-svg-icons';
@@ -104,23 +105,23 @@ const initialCoreFields: any[] = [];
 const mapDataTypeIdToType = (dataTypeId: number): string => {
   switch (dataTypeId) {
     case DataTypeEnum.Text:
-      return 'Alphanumeric';
+      return 'Text';
     case DataTypeEnum.Date:
       return 'Date';
     case DataTypeEnum.DateTime:
-      return 'Time';
+      return 'Date-Time';
     case DataTypeEnum.Dropdown:
       return 'Dropdown';
     case DataTypeEnum.Image:
       return 'Image';
     case DataTypeEnum.Document:
-      return 'Image'; // Document/Attachment is treated as Image in the UI
+      return 'Document';
     case DataTypeEnum.WholeNumber:
       return 'Number';
     case DataTypeEnum.PhoneNumber:
       return 'Phone';
     default:
-      return 'Alphanumeric';
+      return 'Text';
   }
 };
 
@@ -251,7 +252,7 @@ const initialSections: Section[] = [
       {
         id: 1,
         label: 'Summary',
-        type: 'Alphanumeric',
+        type: 'Text',
         required: true,
         showInSummary: false,
       },
@@ -408,11 +409,12 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   const [dragStartTime, setDragStartTime] = useState<number | null>(null);
 
   const fieldTypes = [
-    { value: DataTypeEnum.Text, label: 'Alphanumeric Text', icon: faEdit },
+    { value: DataTypeEnum.Text, label: 'Text', icon: faEdit },
     { value: DataTypeEnum.Date, label: 'Date', icon: faCalendar },
-    { value: DataTypeEnum.DateTime, label: 'Time', icon: faClock },
+    { value: DataTypeEnum.DateTime, label: 'Date-Time', icon: faClock },
     { value: DataTypeEnum.Dropdown, label: 'Dropdown', icon: faList },
     { value: DataTypeEnum.Image, label: 'Image', icon: faImage },
+    { value: DataTypeEnum.Document, label: 'Document', icon: faFile },
     { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
     { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
   ];
@@ -420,16 +422,20 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
   // Helper function to map field type string back to dataTypeId
   const mapTypeToDataTypeId = (type: string): number => {
     switch (type) {
-      case 'Alphanumeric':
+      case 'Text':
+      case 'Alphanumeric': // Backward compatibility
         return DataTypeEnum.Text;
       case 'Date':
         return DataTypeEnum.Date;
-      case 'Time':
+      case 'Date-Time':
+      case 'Time': // Backward compatibility
         return DataTypeEnum.DateTime;
       case 'Dropdown':
         return DataTypeEnum.Dropdown;
       case 'Image':
         return DataTypeEnum.Image;
+      case 'Document':
+        return DataTypeEnum.Document;
       case 'Number':
         return DataTypeEnum.WholeNumber;
       case 'Phone':
@@ -1442,16 +1448,20 @@ export const TicketFormJiraStyle = ({ ticketTypeId }: EntityAdditionalFieldsProp
     // Map field type string to DataTypeEnum value for the dropdown
     const getFieldTypeValue = (fieldType: string): number => {
       switch (fieldType) {
-        case 'Alphanumeric':
+        case 'Text':
+        case 'Alphanumeric': // Backward compatibility
           return DataTypeEnum.Text;
         case 'Date':
           return DataTypeEnum.Date;
-        case 'Time':
+        case 'Date-Time':
+        case 'Time': // Backward compatibility
           return DataTypeEnum.DateTime;
         case 'Dropdown':
           return DataTypeEnum.Dropdown;
         case 'Image':
           return DataTypeEnum.Image;
+        case 'Document':
+          return DataTypeEnum.Document;
         case 'Number':
           return DataTypeEnum.WholeNumber;
         case 'Phone':
