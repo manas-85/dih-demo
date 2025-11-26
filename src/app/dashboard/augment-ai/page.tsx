@@ -2169,46 +2169,52 @@ const Page = () => {
                     boxShadow: theme.shadows[2],
                   }}
                 >
-                  {/* FileDropzone - always visible */}
-                  <Box
-                    sx={{
-                      minHeight: (toggleOption === 'Safety' || toggleOption === 'Asset') ? '170px' : 'auto',
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      '& > *': {
+                  {/* FileDropzone - hidden for Insight and Hub */}
+                  {(toggleOption !== 'Insight' && toggleOption !== 'Hub') && (
+                    <Box
+                      sx={{
+                        minHeight: (toggleOption === 'Safety' || toggleOption === 'Asset') ? '120px' : 'auto',
                         width: '100%',
-                      },
-                    }}
-                  >
-                    <FileDropzone
-                      files={files}
-                      onDrop={(accepted: File[]) => setFiles(accepted)}
-                      onRemove={(fileToRemove) => {
-                        setFiles((prevFiles) => {
-                          // Use a more reliable comparison method
-                          return prevFiles.filter((file) => {
-                            // Compare by path if available, otherwise by name + size + lastModified
-                            if (file.path && fileToRemove.path) {
-                              return file.path !== fileToRemove.path;
-                            }
-                            return (
-                              file.name !== fileToRemove.name ||
-                              file.size !== fileToRemove.size ||
-                              file.lastModified !== fileToRemove.lastModified
-                            );
+                        display: 'flex',
+                        alignItems: 'center',
+                        backgroundColor: (toggleOption === 'Safety' || toggleOption === 'Asset')
+                          ? (theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white')
+                          : 'transparent',
+                        '& > *': {
+                          width: '100%',
+                        },
+                      }}
+                    >
+                      <FileDropzone
+                        files={files}
+                        onDrop={(accepted: File[]) => setFiles(accepted)}
+                        onRemove={(fileToRemove) => {
+                          setFiles((prevFiles) => {
+                            // Use a more reliable comparison method
+                            return prevFiles.filter((file) => {
+                              // Compare by path if available, otherwise by name + size + lastModified
+                              if (file.path && fileToRemove.path) {
+                                return file.path !== fileToRemove.path;
+                              }
+                              return (
+                                file.name !== fileToRemove.name ||
+                                file.size !== fileToRemove.size ||
+                                file.lastModified !== fileToRemove.lastModified
+                              );
+                            });
                           });
-                        });
-                      }}
-                      maxFiles={10}
-                      width='100%'
-                      uploaderText='Drag Image or PDF here'
-                      accept={{
-                        'image/*': [],
-                        'application/pdf': ['.pdf'],
-                      }}
-                    />
-                  </Box>
+                        }}
+                        maxFiles={10}
+                        width='100%'
+                        uploaderText={toggleOption === 'Safety' ? 'Detect Safety with Augment' : 'Detect Assets with Augment'}
+                        caption="Drop in an image and let our AI identify hazards, violations, and protective gear gaps. (JPG or PNG, Max file size is 10 MB)"
+                        accept={{
+                          'image/*': [],
+                          'application/pdf': ['.pdf'],
+                        }}
+                      />
+                    </Box>
+                  )}
 
                   {/* Ask Anything Input - hidden for Safety and Asset */}
                   {(toggleOption !== 'Safety' && toggleOption !== 'Asset') && (
@@ -2216,9 +2222,11 @@ const Page = () => {
                     sx={{
                       position: 'relative',
                       width: '100%',
-                      minHeight: '60px',
+                      minHeight: '120px',
                       display: 'flex',
                       flexDirection: 'column',
+                      backgroundColor: theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                      borderRadius: '18px 18px 0 0',
                     }}
                   >
                     <OutlinedInput
@@ -2517,7 +2525,7 @@ const Page = () => {
                 direction='column'
                 gap={3}
                 sx={{
-                  mt: 6,
+                  mt: 4,
                   mb: 4,
                   width: '100%',
                   maxWidth: '1200px',
