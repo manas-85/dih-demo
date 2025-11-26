@@ -41,6 +41,7 @@ import { assetActivityLogApi } from 'src/app/api/assets/activity-log';
 import { GetAssetHistoryRequest, GetAssetHistoryResponse } from '@/types/assets';
 import { AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
 import { generateAvatarColorsFromUsernames } from '@/lib/utils/avatar-utils';
+import { formatLastModifiedDate } from '@/lib/utils/helpers';
 
 type AppliedFilters = {
   category: string[];
@@ -407,7 +408,7 @@ const Page = () => {
             <Skeleton animation='wave' variant='rounded' width={160} />
           ) : (
             <Box>
-              {formatCustomCompleteDate(params.value, storedDateFormat)} - {formatCustomTime(params.row.time, storedTimeFormat)}
+              {formatLastModifiedDate(params.row.dateTime)} - {formatCustomTime(params.row.time, storedTimeFormat)}
             </Box>
           )}
         </>
