@@ -36,6 +36,7 @@ import {
   faCheck,
   faMemoCircleInfo,
   faServer,
+  faFile,
 } from '@fortawesome/pro-regular-svg-icons';
 import { SvgIcon, Switch, Tooltip, Menu } from '@mui/material';
 import { TicketField } from '@/types/ticket-types';
@@ -44,11 +45,12 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 
 
 const fieldTypes = [
-  { value: DataTypeEnum.Text, label: 'Alphanumeric Text', icon: faEdit },
+  { value: DataTypeEnum.Text, label: 'Text', icon: faEdit },
   { value: DataTypeEnum.Date, label: 'Date', icon: faCalendar },
-  { value: DataTypeEnum.DateTime, label: 'Time', icon: faClock },
+  { value: DataTypeEnum.DateTime, label: 'Date-Time', icon: faClock },
   { value: DataTypeEnum.Dropdown, label: 'Dropdown', icon: faList },
   { value: DataTypeEnum.Image, label: 'Image', icon: faImage },
+  { value: DataTypeEnum.Document, label: 'Document', icon: faFile },
   { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
   { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
 ];

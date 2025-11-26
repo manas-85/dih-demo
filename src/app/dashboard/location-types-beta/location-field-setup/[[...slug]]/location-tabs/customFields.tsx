@@ -133,10 +133,10 @@ export const EntityCustomFields = ({ userDefinedOpenFields, onSectionsChange }: 
         hasFetchedDataTypes.current = true;
         const dataTypes = await LocationTypeAPI.fetchAllDataTypes();
         const fieldTypes2 = [
-          { value: 'alphanumeric', label: 'Alphanumeric Text', icon: faText },
+          { value: 'alphanumeric', label: 'Text', icon: faText },
           { value: 'date', label: 'Date', icon: faCalendar },
           { value: 'datetime', label: 'Date & Time', icon: faClock },
-          { value: 'time', label: 'Time', icon: faClock },
+          { value: 'time', label: 'Date-Time', icon: faClock },
           { value: 'dropdown', label: 'Dropdown', icon: faList },
           { value: 'image', label: 'Image', icon: faImage },
           { value: 'picture', label: 'Picture', icon: faImage },
