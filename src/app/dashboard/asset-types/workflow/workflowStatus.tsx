@@ -498,7 +498,7 @@ export const WorkflowStatus = () => {
           
         } catch (error) {
           console.error('Error saving configuration:', error);
-          showSnackbar('error', 'Failed to save configuration. Please try again.');
+          showSnackbar('error', error?.error?.message || 'Failed to save configuration. Please try again.');
         } finally {
           setSubmitting(false);
         }
