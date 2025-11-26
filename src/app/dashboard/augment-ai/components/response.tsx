@@ -1080,7 +1080,7 @@ const Response: React.FC<ResponseProps> = ({
         >
          
           {thinkingTimeSeconds > 0 && (
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontSize: '16px' }}>
+            <Typography variant="body2" sx={{ color: theme.palette.text.primary, fontSize: '16px' }}>
               Thought for {thinkingTimeSeconds} {thinkingTimeSeconds === 1 ? 'second' : 'seconds'}
             </Typography>
           )}

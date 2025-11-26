@@ -2952,11 +2952,15 @@ const Page = () => {
                                   my: 1,
                                   '&:hover': {
                                     opacity: 0.8,
+                                    '& .assistant-steps-text': {
+                                      textDecoration: 'underline',
+                                    },
                                   },
                                 }}
                               >
                                 <Typography
                                   variant='body1'
+                                  className='assistant-steps-text'
                                   sx={{
                                     fontSize: '16px',
                                     fontWeight: 500,
@@ -3297,11 +3301,15 @@ const Page = () => {
                                           my: 1,
                                           '&:hover': {
                                             opacity: 0.8,
+                                            '& .assistant-steps-text': {
+                                              textDecoration: 'underline',
+                                            },
                                           },
                                         }}
                                       >
                                         <Typography
                                           variant='body1'
+                                          className='assistant-steps-text'
                                           sx={{
                                             fontSize: '16px',
                                             fontWeight: 500,
@@ -3402,11 +3410,15 @@ const Page = () => {
                                           my: 1,
                                           '&:hover': {
                                             opacity: 0.8,
+                                            '& .assistant-steps-text': {
+                                              textDecoration: 'underline',
+                                            },
                                           },
                                         }}
                                       >
                                         <Typography
                                           variant='body1'
+                                          className='assistant-steps-text'
                                           sx={{
                                             fontSize: '16px',
                                             fontWeight: 500,

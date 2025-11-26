@@ -67,12 +67,13 @@ import { ticketsApi } from 'src/app/api/tickets';
 import { SeverityPill } from 'src/components/severity-pill';
 import NextLink from 'next/link';
 import { getColorByIndex, getLighterColorByIndex, AvatarBackgroundColor } from 'src/custom-components/avatar-background-color/avatarBgColor';
+import { getAvatarColorForUsername } from '@/lib/utils/avatar-utils';
 import CustomMenuButton from 'src/custom-components/custom-menu-button/custom-menu-button';
 import { ChangeAssetStatusRequest } from 'src/types/assets';
 import { googleMapConfig } from '@/config';
 import { getProxyImageUrlFromParts } from '@/lib/utils/image-proxy';
 import { DataTypeEnum } from '@/types/dataTypeEnum';
-import { formatNumber } from 'src/lib/utils/helpers';
+import { formatNumber, formatLastModifiedDate } from 'src/lib/utils/helpers';
 
 type TimelineItemProps = {
   item: AssetSummaryTimelineItem;
@@ -105,10 +106,61 @@ const TimelineButton = styled('div')(({ theme }) => ({
   },
 }));
 
+// Component to show tooltip only when text is truncated
+const EllipsisTooltip: React.FC<{ text: string; children: React.ReactElement }> = ({ text, children }) => {
+  const textRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const checkOverflow = () => {
+      if (textRef.current) {
+        // Find the Typography element inside
+        const typographyElement = textRef.current.querySelector('p, span, div') as HTMLElement;
+        if (typographyElement) {
+          // Check if text is actually truncated by comparing scrollWidth with clientWidth
+          const hasHorizontalOverflow = typographyElement.scrollWidth > typographyElement.clientWidth;
+          // For multi-line text, we check vertical overflow
+          const hasVerticalOverflow = typographyElement.scrollHeight > typographyElement.clientHeight;
+          setIsOverflowing(hasHorizontalOverflow || hasVerticalOverflow);
+        } else {
+          // Fallback: check the container itself
+          const element = textRef.current;
+          setIsOverflowing(element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight);
+        }
+      }
+    };
+
+    // Use setTimeout to ensure DOM is rendered
+    const timeoutId = setTimeout(checkOverflow, 0);
+    // Also check after a short delay to account for any layout shifts
+    const delayId = setTimeout(checkOverflow, 100);
+    // Check on resize
+    window.addEventListener('resize', checkOverflow);
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(delayId);
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [text]);
+
+  const content = (
+    <Box ref={textRef} sx={{ display: 'inline-block', width: '100%', maxWidth: '100%' }}>
+      {children}
+    </Box>
+  );
+
+  // Only show tooltip if text is actually overflowing
+  if (isOverflowing && text && String(text).trim()) {
+    return <Tooltip title={text}>{content}</Tooltip>;
+  }
+
+  return content;
+};
+
 const Page = () => {
   const params = useParams();
   const assetId = params?.assetId as string;
-  
+
   // Decode the base64 encoded asset name for display
   // The assetName is first base64-encoded, then URL-encoded in the URL
   // So we need to: 1) URL-decode first, 2) then base64-decode
@@ -347,6 +399,10 @@ const Page = () => {
     }
   };
 
+  // Handle asset edit success - refetch asset summary with updated data
+  const triggerFunctionEditing = async () => {
+    await fetchAssetSummary(true);
+  };
 
   // Fetch tickets data for drawer
   const fetchTicketsDrawerData = async (request: any) => {
@@ -363,24 +419,23 @@ const Page = () => {
       setIsLoadingTicketsDrawer(true);
 
       // Create filter to exclude linked tickets using assetId
-      const excludeLinkedTicketsFilter = assetId ? {
-        items: [
-          {
-            field: 'Id', // API field name for ticket ID (capital T and I)
-            operator: 'notLinkedWithAsset',
-            value: assetId,
-          },
-        ],
-        linkOperator: 'And' as const,
-      } : undefined;
-
-      // Merge with existing filterModel if present, or use the exclude filter
-      const filterModel = request.filterModel 
+      const excludeLinkedTicketsFilter = assetId
         ? {
             items: [
-              ...(request.filterModel.items || []),
-              ...(excludeLinkedTicketsFilter?.items || []),
+              {
+                field: 'Id', // API field name for ticket ID (capital T and I)
+                operator: 'notLinkedWithAsset',
+                value: assetId,
+              },
             ],
+            linkOperator: 'And' as const,
+          }
+        : undefined;
+
+      // Merge with existing filterModel if present, or use the exclude filter
+      const filterModel = request.filterModel
+        ? {
+            items: [...(request.filterModel.items || []), ...(excludeLinkedTicketsFilter?.items || [])],
             linkOperator: 'And' as const,
           }
         : excludeLinkedTicketsFilter;
@@ -426,15 +481,12 @@ const Page = () => {
     }
   };
 
-
-
   const TimelineItem: React.FC<TimelineItemProps> = ({ item, timelineLength, storedDateFormat, storedTimeFormat }) => {
     const changedDate = new Date(item.transitionedAt);
     const formattedDate = formatCustomCompleteDate(changedDate, storedDateFormat);
     // Always use 12-hour format for timeline - use 'USA (HH:MM AM/PM)' if storedTimeFormat doesn't support 12-hour
-    const timeFormatForDisplay = storedTimeFormat === 'USA (HH:MM AM/PM)' || storedTimeFormat === 'USA (HH:MM:SS AM/PM)' 
-      ? storedTimeFormat 
-      : 'USA (HH:MM AM/PM)';
+    const timeFormatForDisplay =
+      storedTimeFormat === 'USA (HH:MM AM/PM)' || storedTimeFormat === 'USA (HH:MM:SS AM/PM)' ? storedTimeFormat : 'USA (HH:MM AM/PM)';
     const formattedTime = formatCustomTime(changedDate.toLocaleTimeString('en-US', { hour12: true }), timeFormatForDisplay);
 
     return (
@@ -465,7 +517,7 @@ const Page = () => {
                 marginLeft: '8px',
                 width: '32px',
                 height: '32px',
-                backgroundColor: item.statusColor || '#F8EDEB',
+                backgroundColor: getAvatarColorForUsername(item.changedByName || ''),
               }}
             >
               {item.changedByInitials}
@@ -552,7 +604,9 @@ const Page = () => {
               }}
             >
               <Link
-                href={paths.dashboard.tickets.mainRouteDetail + '/' + params.row.ticketId + '/' + encodeURIComponent(params.row.ticketDisplayId) + '/' + 'summary'}
+                href={
+                  paths.dashboard.tickets.mainRouteDetail + '/' + params.row.ticketId + '/' + encodeURIComponent(params.row.ticketDisplayId) + '/' + 'summary'
+                }
                 target='_blank'
                 rel='noopener noreferrer'
               >
@@ -585,7 +639,7 @@ const Page = () => {
       renderCell: (params: any) => {
         // Check if there's a locations field (array format) or use locationCode
         const locationsData = params.row.locations || (params.row.locationCode ? [{ value: params.row.locationId, label: params.row.locationCode }] : null);
-        
+
         // Parse and normalize the locations data
         const items = (() => {
           if (!locationsData) return [];
@@ -606,15 +660,15 @@ const Page = () => {
             }));
           }
         })();
-        
+
         if (isLoadingTickets) {
           return <Skeleton animation='wave' variant='rounded' width={150} />;
         }
-        
+
         if (!items.length || !items[0]?.label) {
           return <Typography variant='body2'>-</Typography>;
         }
-        
+
         // If only one location, show just the name
         if (items.length === 1) {
           const first = items[0];
@@ -629,19 +683,27 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
-              </Typography>
+              {displayLabel.length > 15 ? (
+                <Tooltip title={displayLabel}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${displayLabel.slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {displayLabel}
+                </Typography>
+              )}
             </NextLink>
           );
         }
-        
+
         // If multiple locations, show first location name and "+X" chip with tooltip showing all locations
         const first = items[0];
         const remaining = items.length - 1;
         const allLocationLabels = items.map((x: any) => x.label).filter(Boolean);
         const displayLabel = first.label || '-';
-        
+
         return (
           <Stack direction='row' gap={0.5} alignItems='center'>
             <NextLink
@@ -653,9 +715,17 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}...` : displayLabel}
-              </Typography>
+              {displayLabel.length > 15 ? (
+                <Tooltip title={displayLabel}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${displayLabel.slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {displayLabel}
+                </Typography>
+              )}
             </NextLink>
             <Tooltip title={allLocationLabels.join(', ')} placement='top' arrow>
               <Chip label={`+${remaining}`} size='small' variant='outlined' sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }} />
@@ -878,13 +948,26 @@ const Page = () => {
               passHref
               style={{ textDecoration: 'none' }}
             >
-              <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
-                {(first?.label || '').length > 15 ? `${(first?.label || '').slice(0, 15)}...` : first?.label || ''}
-              </Typography>
+              {(first?.label || '').length > 15 ? (
+                <Tooltip title={first?.label || ''}>
+                  <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                    {`${(first?.label || '').slice(0, 15)}...`}
+                  </Typography>
+                </Tooltip>
+              ) : (
+                <Typography variant='body2' color='text.primary' sx={{ textDecoration: 'none !important', cursor: 'pointer' }}>
+                  {first?.label || ''}
+                </Typography>
+              )}
             </NextLink>
             {remaining > 0 && (
               <Tooltip title={remainingLabels.join(', ')} placement='top' arrow>
-                <Chip label={`+${remaining}`} size='small' variant='outlined' sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }} />
+                <Chip
+                  label={`+${remaining}`}
+                  size='small'
+                  variant='outlined'
+                  sx={{ height: 20, borderRadius: 1.5, fontSize: 12, px: 0.5, cursor: 'pointer' }}
+                />
               </Tooltip>
             )}
           </Stack>
@@ -1112,7 +1195,7 @@ const Page = () => {
                       </Stack>
                     </Link>
                   </Breadcrumbs>
-                  <FavIcon />
+                  <FavIcon onEditSuccess={triggerFunctionEditing} />
                 </Stack>
               </Stack>
             </>
@@ -1395,35 +1478,35 @@ const Page = () => {
                                 flex: 1,
                                 display: 'grid',
                                 gridTemplateColumns: isCompactView ? '11.66% 21.66% 11.66% 21.66% 11.66% 21.66%' : 'repeat(4, 1fr)',
-                              '& .MuiStack-root': {
-                                '&:nth-of-type(2n)': {
-                                  position: 'relative',
-                                  '&::before': {
-                                    content: '""',
-                                    position: 'absolute',
-                                    backgroundColor: 'white',
-                                    width: '20px',
-                                    height: 'calc(100% + 1px)',
-                                    zIndex: 1,
-                                    right: 0,
-                                    top: 0,
-                                  },
+                                '& .MuiStack-root': {
+                                  '&:nth-of-type(2n)': {
+                                    position: 'relative',
+                                    '&::before': {
+                                      content: '""',
+                                      position: 'absolute',
+                                      backgroundColor: 'white',
+                                      width: '20px',
+                                      height: 'calc(100% + 1px)',
+                                      zIndex: 1,
+                                      right: 0,
+                                      top: 0,
+                                    },
 
-                                  '&::after': {
-                                    content: '""',
-                                    position: 'absolute',
-                                    backgroundColor: theme.palette.divider,
-                                    width: '1px',
-                                    height: 'calc(100% + 1px)',
-                                    zIndex: 1,
-                                    right: '9px',
-                                    top: 0,
+                                    '&::after': {
+                                      content: '""',
+                                      position: 'absolute',
+                                      backgroundColor: theme.palette.divider,
+                                      width: '1px',
+                                      height: 'calc(100% + 1px)',
+                                      zIndex: 1,
+                                      right: '9px',
+                                      top: 0,
+                                    },
                                   },
-                                },
-                                [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
-                                  '&::before': {
-                                    display: 'none',
-                                  },
+                                  [isCompactView ? '&:nth-child(6n)' : '&:nth-child(4n)']: {
+                                    '&::before': {
+                                      display: 'none',
+                                    },
 
                                   '&::after': {
                                     display: 'none',
@@ -1467,6 +1550,20 @@ const Page = () => {
                                   }
                                   // If no match found, use the first selection's label as fallback
                                   return field.dropdownSelections[0]?.label || field.formattedValue || field.value || '-';
+                                }
+                                // For DateTime fields (dataTypeId === 8), parse and format with timezone handling
+                                if (field.dataTypeId === 8 && field.value) {
+                                  try {
+                                    const dateValue = new Date(field.value);
+                                    // Check if date is valid
+                                    if (!isNaN(dateValue.getTime())) {
+                                      return formatLastModifiedDate(dateValue);
+                                    }
+                                  } catch (error) {
+                                    console.error('Error parsing DateTime value:', error);
+                                  }
+                                  // Fallback to value if parsing fails
+                                  return field.value || '-';
                                 }
                                 // For non-dropdown fields, use formattedValue if available, otherwise value
                                 return field.formattedValue !== null && field.formattedValue !== undefined
@@ -1536,19 +1633,21 @@ const Page = () => {
                                           })}
                                       </Stack>
                                     ) : (
-                                      <Typography
-                                        variant='body2'
-                                        sx={{
-                                          fontWeight: 500,
-                                          maxWidth: isDescription ? '100%' : '18ch',
-                                          textOverflow: isDescription ? 'clip' : 'ellipsis',
-                                          overflow: isDescription ? 'auto' : 'hidden',
-                                          whiteSpace: isDescription ? 'wrap' : 'nowrap',
-                                        }}
-                                        color={'text.primary'}
-                                      >
-                                        {displayValue}
-                                      </Typography>
+                                      <EllipsisTooltip text={String(displayValue)}>
+                                        <Typography
+                                          variant='body2'
+                                          sx={{
+                                            fontWeight: 500,
+                                            maxWidth: isDescription ? '100%' : '18ch',
+                                            textOverflow: isDescription ? 'clip' : 'ellipsis',
+                                            overflow: isDescription ? 'auto' : 'hidden',
+                                            whiteSpace: isDescription ? 'wrap' : 'nowrap',
+                                          }}
+                                          color={'text.primary'}
+                                        >
+                                          {displayValue}
+                                        </Typography>
+                                      </EllipsisTooltip>
                                     )}
                                   </Stack>
                                 </React.Fragment>
@@ -1654,13 +1753,14 @@ const Page = () => {
               */}
 
               {/* // --------------------------------------------- Linked Tickets ------------------------------------------------ */}
-              <Card>
-                <Accordion
-                  expanded={isLinkedTicketsExpanded === true}
-                  sx={{
-                    borderRadius: '10px !important',
-                  }}
-                >
+              {assetSummary?.allowTicketLinking && (
+                <Card>
+                  <Accordion
+                    expanded={isLinkedTicketsExpanded === true}
+                    sx={{
+                      borderRadius: '10px !important',
+                    }}
+                  >
                   <AccordionSummary
                     aria-controls='panel1d-content'
                     id='panel1d-header'
@@ -1697,7 +1797,7 @@ const Page = () => {
                                 color: theme.palette.mode === 'dark' ? 'inherit' : 'primary.main',
                               }}
                             >
-                              {formatNumber(linkedTickets.length > 0 ? linkedTicketsTotalCount : (assetSummary?.linkedTicketsCount || 0))}
+                              {formatNumber(linkedTickets.length > 0 ? linkedTicketsTotalCount : assetSummary?.linkedTicketsCount || 0)}
                             </Typography>
                           }
                           size='small'
@@ -1820,10 +1920,7 @@ const Page = () => {
                           rowSelectionModel={selectedRows}
                           slots={{
                             noRowsOverlay: () => (
-                              <CustomNoRowsOverlay
-                                text='There are currently no linked tickets'
-                                description='Use Link Tickets to associate related tickets'
-                              />
+                              <CustomNoRowsOverlay text='There are currently no linked tickets' description='Use Link Tickets to associate related tickets' />
                             ),
                           }}
                         />
@@ -1832,6 +1929,7 @@ const Page = () => {
                   </AccordionDetails>
                 </Accordion>
               </Card>
+              )}
             </Stack>
           </Scrollbar>
         </Grid>
@@ -1850,73 +1948,77 @@ const Page = () => {
           <Stack gap={2} sx={{ width: '100%' }}>
             {/* // --------------------------------------------- Timeline Card ------------------------------------------------ */}
             <Card sx={{ width: '100%', padding: '0px !important', height: isFeatureEnabled && laptopSize ? 'calc(100vh - 172px)' : 'calc(100vh - 138px)' }}>
-            <Box
-              mt={1}
-              mx={1}
-              px={1}
-              sx={{
-                borderBottom: 1,
-                borderColor: 'divider',
-                display: 'flex',
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <Tabs
-                value={currentTab}
-                onChange={handleTabChange}
-                aria-label='tabs'
+              <Box
+                mt={1}
+                mx={1}
+                px={1}
                 sx={{
-                  '& .Mui-selected .MuiStack-root .MuiAvatar-root': {
-                    backgroundColor: 'primary.main',
-                    color: 'common.white',
-                  },
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
                 }}
               >
-                <Tab
-                  label='Timeline'
-                  onClick={() => {
-                    setCurrentTab(0);
+                <Tabs
+                  value={currentTab}
+                  onChange={handleTabChange}
+                  aria-label='tabs'
+                  sx={{
+                    '& .Mui-selected .MuiStack-root .MuiAvatar-root': {
+                      backgroundColor: 'primary.main',
+                      color: 'common.white',
+                    },
                   }}
-                />
-              </Tabs>
-              <Tooltip title='Hide Timeline & Status'>
-                <IconButton onClick={() => setTimelineOpen(!timelineOpen)} sx={{ height: '32px' }}>
-                  <SvgIcon sx={{ fontSize: '16px' }}>
-                    <FontAwesomeIcon icon={faAngleRight} />
-                  </SvgIcon>
-                </IconButton>
-              </Tooltip>
-            </Box>
-            <CardContent sx={{ width: '100%', padding: '16px !important' }}>
-              {currentTab === 0 && (
-                <>
-                  <Stack spacing={1} sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100vh - 240px)' : 'calc(100vh - 206px)', width: '100%' }} justifyContent='flex-start'>
-                    {isLoadingSummary ? (
-                      <>
-                        {[1, 2, 3, 4].map(index => (
-                          <Skeleton key={index} variant='rectangular' width='100%' height={60} sx={{ mb: 1 }} />
-                        ))}
-                      </>
-                    ) : (
-                      <>
-                        {assetSummary?.timeline?.map((item, index) => (
-                          <TimelineItem
-                            item={item}
-                            key={index}
-                            timelineLength={assetSummary.timeline?.length || 0}
-                            storedDateFormat={storedDateFormat}
-                            storedTimeFormat={storedTimeFormat}
-                          />
-                        ))}
-                      </>
-                    )}
-                  </Stack>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                >
+                  <Tab
+                    label='Timeline'
+                    onClick={() => {
+                      setCurrentTab(0);
+                    }}
+                  />
+                </Tabs>
+                <Tooltip title='Hide Timeline & Status'>
+                  <IconButton onClick={() => setTimelineOpen(!timelineOpen)} sx={{ height: '32px' }}>
+                    <SvgIcon sx={{ fontSize: '16px' }}>
+                      <FontAwesomeIcon icon={faAngleRight} />
+                    </SvgIcon>
+                  </IconButton>
+                </Tooltip>
+              </Box>
+              <CardContent sx={{ width: '100%', padding: '16px !important' }}>
+                {currentTab === 0 && (
+                  <>
+                    <Stack
+                      spacing={1}
+                      sx={{ height: isFeatureEnabled && laptopSize ? 'calc(100vh - 240px)' : 'calc(100vh - 206px)', width: '100%' }}
+                      justifyContent='flex-start'
+                    >
+                      {isLoadingSummary ? (
+                        <>
+                          {[1, 2, 3, 4].map(index => (
+                            <Skeleton key={index} variant='rectangular' width='100%' height={60} sx={{ mb: 1 }} />
+                          ))}
+                        </>
+                      ) : (
+                        <>
+                          {assetSummary?.timeline?.map((item, index) => (
+                            <TimelineItem
+                              item={item}
+                              key={index}
+                              timelineLength={assetSummary.timeline?.length || 0}
+                              storedDateFormat={storedDateFormat}
+                              storedTimeFormat={storedTimeFormat}
+                            />
+                          ))}
+                        </>
+                      )}
+                    </Stack>
+                  </>
+                )}
+              </CardContent>
+            </Card>
           </Stack>
         </Grid>
       </Grid>
@@ -2265,7 +2367,7 @@ const Page = () => {
                   // Get ticket IDs from selected rows (selectedDrawerRows contains ticket IDs from getRowId)
                   // The IDs are already strings, so we can use them directly
                   const ticketIds = selectedDrawerRows.filter(Boolean) as string[];
-                  
+
                   if (ticketIds.length > 0) {
                     await handleLinkTickets(ticketIds);
                     // Close drawer and clear selection after successful linking
@@ -2341,7 +2443,7 @@ const Page = () => {
             >
               <StyledDataGrid
                 columns={drawerColumn}
-                rows={showAllRows ? ticketsDrawerData : ticketsDrawerData.filter((row) => selectedDrawerRows.includes(String(row.id)))}
+                rows={showAllRows ? ticketsDrawerData : ticketsDrawerData.filter(row => selectedDrawerRows.includes(String(row.id)))}
                 sx={dataGridStylesListView}
                 density={density}
                 onDensityChange={newDensity => setDensity(newDensity)}
@@ -2446,13 +2548,11 @@ const Page = () => {
                 rowSelectionModel={selectedDrawerRows}
                 onRowSelectionModelChange={(newRowSelectionModel: any) => {
                   // Convert all IDs to strings for consistency with getRowId
-                  const stringIds = Array.isArray(newRowSelectionModel) 
-                    ? newRowSelectionModel.map((id: any) => String(id))
-                    : [];
-                  
+                  const stringIds = Array.isArray(newRowSelectionModel) ? newRowSelectionModel.map((id: any) => String(id)) : [];
+
                   // Update drawer-specific state immediately
                   setSelectedDrawerRows(stringIds);
-                  
+
                   if (stringIds.length === 0) {
                     setRowDrawerSelectionModel(false);
                     setAllRowDrawerSelection(false);
