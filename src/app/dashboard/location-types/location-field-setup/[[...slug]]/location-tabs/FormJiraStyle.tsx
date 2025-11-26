@@ -109,8 +109,8 @@ interface Field {
 }
 
 const initialCoreFields = [
-    {id: 0, label: 'ID', type: 'Alphanumeric', required: true},
-    {id: 1, label: 'Address', type: 'Alphanumeric', required: false},
+    {id: 0, label: 'ID', type: 'Text', required: true},
+    {id: 1, label: 'Address', type: 'Text', required: false},
 ];
 
 const initialFields = [
@@ -194,7 +194,7 @@ const initialFields = [
         enabled: true,
         showInForm: true,
         showInSummary: true,
-        type: 'Alphanumeric',
+        type: 'Text',
         isPreviewField: true,
         isSystemField: false,
         sectionId: 2,
@@ -240,14 +240,14 @@ const initialSections: Section[] = [
             {
                 id: 1,
                 label: 'ID',
-                type: 'Alphanumeric',
+                type: 'Text',
                 required: true,
                 showInSummary: false,
             },
             {
                 id: 2,
                 label: 'Address',
-                type: 'Alphanumeric',
+                type: 'Text',
                 required: true,
                 showInSummary: false,
             },
@@ -556,9 +556,9 @@ export const FormJiraStyle = () => {
     const [dragStartTime, setDragStartTime] = useState<number | null>(null);
 
     const fieldTypes = [
-        {value: 'alphanumeric', label: 'Alphanumeric', icon: faEdit},
+        {value: 'alphanumeric', label: 'Text', icon: faEdit},
         {value: 'date', label: 'Date', icon: faCalendar},
-        {value: 'time', label: 'Time', icon: faClock},
+        {value: 'time', label: 'Date-Time', icon: faClock},
         {value: 'dropdown', label: 'Dropdown', icon: faList},
         {value: 'image', label: 'Image', icon: faImage},
         {value: 'user', label: 'User picker', icon: faUser},
@@ -683,9 +683,9 @@ export const FormJiraStyle = () => {
         if (newField.label.trim()) {
             const newFieldId = Math.max(...fields.map((f) => f.id), 0) + 1;
             const fieldTypeMap: { [key: string]: string } = {
-                alphanumeric: 'Alphanumeric',
+                alphanumeric: 'Text',
                 date: 'Date',
-                time: 'Time',
+                time: 'Date-Time',
                 dropdown: 'Dropdown',
                 image: 'Image',
                 user: 'User',
@@ -703,7 +703,7 @@ export const FormJiraStyle = () => {
                 enabled: false,
                 showInForm: false,
                 showInSummary: newField.showInSummary,
-                type: fieldTypeMap[newField.type] || 'Alphanumeric',
+                type: fieldTypeMap[newField.type] || 'Text',
                 dropdownOptions: newField.type === 'dropdown' ? newField.dropdownOptions : [],
                 isSystemField: false,
                 isPreviewField: false,
@@ -1504,7 +1504,8 @@ export const FormJiraStyle = () => {
                     return 'image';
                 case 'Date':
                     return 'date';
-                case 'Time':
+                case 'Date-Time':
+                case 'Time': // Backward compatibility
                     return 'time';
                 case 'User':
                     return 'user';
@@ -2615,11 +2616,13 @@ export const FormJiraStyle = () => {
                                                             .map((field) => {
                                                                 const getFieldIcon = (fieldType: string) => {
                                                                     switch (fieldType) {
-                                                                        case 'Alphanumeric':
+                                                                        case 'Text':
+                                                                        case 'Alphanumeric': // Backward compatibility
                                                                             return faUser;
                                                                         case 'Date':
                                                                             return faCalendar;
-                                                                        case 'Time':
+                                                                        case 'Date-Time':
+                                                                        case 'Time': // Backward compatibility
                                                                             return faClock;
                                                                         case 'Dropdown':
                                                                             return faList;
@@ -2960,11 +2963,13 @@ export const FormJiraStyle = () => {
                                                             .map((field) => {
                                                                 const getFieldIcon = (fieldType: string) => {
                                                                     switch (fieldType) {
-                                                                        case 'Alphanumeric':
+                                                                        case 'Text':
+                                                                        case 'Alphanumeric': // Backward compatibility
                                                                             return faUser;
                                                                         case 'Date':
                                                                             return faCalendar;
-                                                                        case 'Time':
+                                                                        case 'Date-Time':
+                                                                        case 'Time': // Backward compatibility
                                                                             return faClock;
                                                                         case 'Dropdown':
                                                                             return faList;

@@ -76,9 +76,9 @@ interface Section {
 }
 
 const fieldTypes = [
-  { value: 'alphanumeric', label: 'Alphanumeric Text', icon: faEdit },
+  { value: 'alphanumeric', label: 'Text', icon: faEdit },
   { value: 'date', label: 'Date', icon: faCalendar },
-  { value: 'time', label: 'Time', icon: faClock },
+  { value: 'time', label: 'Date-Time', icon: faClock },
   { value: 'dropdown', label: 'Dropdown', icon: faList },
   { value: 'image', label: 'Image', icon: faImage },
   { value: 'user', label: 'User picker', icon: faUser },

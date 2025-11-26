@@ -121,12 +121,12 @@ const isFieldType = (fieldTypeId: string | undefined, fieldType: FieldType): boo
  * Falls back to fieldTypes array lookup if field type is not in enum
  */
 const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: any[]): string => {
-  if (!fieldTypeId) return 'Alphanumeric';
+  if (!fieldTypeId) return 'Text';
 
   // First, try to map using FieldType enum
   const fieldTypeMap: { [key in FieldType]: string } = {
-    [FieldType.Text]: 'Alphanumeric',
-    [FieldType.TextArea]: 'Alphanumeric',
+    [FieldType.Text]: 'Text',
+    [FieldType.TextArea]: 'Text',
     [FieldType.Date]: 'Date',
     [FieldType.DateTime]: 'Date',
     [FieldType.Dropdown]: 'Dropdown',
@@ -150,12 +150,12 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
     if (foundFieldType) {
       // Map typeName to display name
       const typeNameMap: { [key: string]: string } = {
-        text: 'Alphanumeric',
-        textarea: 'Alphanumeric',
-        alphanumeric: 'Alphanumeric',
+        text: 'Text',
+        textarea: 'Text',
+        alphanumeric: 'Text',
         date: 'Date',
         datetime: 'Date',
-        time: 'Time',
+        time: 'Date-Time',
         dropdown: 'Dropdown',
         picture: 'Image',
         image: 'Image',
@@ -167,11 +167,11 @@ const getFieldTypeDisplayName = (fieldTypeId: string | undefined, fieldTypes?: a
         phone: 'Phone',
       };
       const typeName = foundFieldType.typeName?.toLowerCase() || foundFieldType.value?.toLowerCase() || '';
-      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Alphanumeric';
+      return typeNameMap[typeName] || foundFieldType.displayName || foundFieldType.label || 'Text';
     }
   }
 
-  return 'Alphanumeric';
+  return 'Text';
 };
 
 /**
@@ -287,15 +287,15 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
       // Map API typeNames to component display format
       const typeMap: { [key: string]: string } = {
         // Text types - API uses 'text', 'textarea'
-        text: 'Alphanumeric',
-        textarea: 'Alphanumeric',
-        alphanumeric: 'Alphanumeric',
-        string: 'Alphanumeric',
+        text: 'Text',
+        textarea: 'Text',
+        alphanumeric: 'Text',
+        string: 'Text',
 
         // Date/Time types - API uses 'date', 'datetime'
         date: 'Date',
         datetime: 'Date',
-        time: 'Time',
+        time: 'Date-Time',
 
         // Dropdown types - API uses 'dropdown'
         dropdown: 'Dropdown',
@@ -332,9 +332,9 @@ const mapApiFieldToComponentField = (apiField: LocationField, sectionId: number 
     }
     if (dataTypeId) {
       // Fallback: try to infer from ID or use default
-      return 'Alphanumeric';
+      return 'Text';
     }
-    return 'Alphanumeric';
+    return 'Text';
   };
 
   // Extract data type name from API field
@@ -3228,11 +3228,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 .map(field => {
                                   const getFieldIcon = (fieldType: string) => {
                                     switch (fieldType) {
-                                      case 'Alphanumeric':
+                                      case 'Text':
+                                      case 'Alphanumeric': // Backward compatibility
                                         return faUser;
                                       case 'Date':
                                         return faCalendar;
-                                      case 'Time':
+                                      case 'Date-Time':
+                                      case 'Time': // Backward compatibility
                                         return faClock;
                                       case 'Dropdown':
                                         return faList;
@@ -3385,11 +3387,13 @@ export const FormJiraStyle = ({ routeParams }: EntityAdditionalFieldsProps) => {
                                 .map(field => {
                                   const getFieldIcon = (fieldType: string) => {
                                     switch (fieldType) {
-                                      case 'Alphanumeric':
+                                      case 'Text':
+                                      case 'Alphanumeric': // Backward compatibility
                                         return faUser;
                                       case 'Date':
                                         return faCalendar;
-                                      case 'Time':
+                                      case 'Date-Time':
+                                      case 'Time': // Backward compatibility
                                         return faClock;
                                       case 'Dropdown':
                                         return faList;

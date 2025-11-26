@@ -65,11 +65,11 @@ import { DataTypeEnum } from '@/types/dataTypeEnum';
 import { uuidv7 } from 'uuidv7';
 
 const fieldTypes = [
-  { value: 'alphanumeric', label: 'Alphanumeric', icon: faEdit },
+  { value: 'alphanumeric', label: 'Text', icon: faEdit },
   { value: 'number', label: 'Whole Number', icon: faInputNumeric },
   { value: 'dropdown', label: 'Dropdown', icon: faList },
   { value: 'date', label: 'Date', icon: faCalendar },
-  { value: 'time', label: 'Time', icon: faClock },
+  { value: 'time', label: 'Date-Time', icon: faClock },
   { value: 'document', label: 'Document', icon: faImage },
   { value: 'media', label: 'Media', icon: faImage },
   { value: 'notes', label: 'Notes', icon:  faEdit}
@@ -1717,7 +1717,8 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
           return 'image';
         case 'Date':
           return 'date';
-        case 'Time':
+        case 'Date-Time':
+        case 'Time': // Backward compatibility
           return 'time';
         case 'User':
           return 'user';
@@ -2343,7 +2344,8 @@ export const FormJiraStyle = ({ assetTypeId }: FormJiraStyleProps) => {
                                     case 'Date':
                                       return faCalendar;
                                     case 'DateTime':
-                                    case 'Time':
+                                    case 'Date-Time':
+                                    case 'Time': // Backward compatibility
                                       return faClock;
                                     case 'Dropdown':
                                       return faList;

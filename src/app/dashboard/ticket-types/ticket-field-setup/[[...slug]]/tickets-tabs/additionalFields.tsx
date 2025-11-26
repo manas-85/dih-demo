@@ -47,6 +47,7 @@ import {
   faInputNumeric,
   faEnvelope,
   faMobileScreen,
+  faFile,
 } from '@fortawesome/pro-light-svg-icons';
 import { faGripDotsVertical, faEllipsisVertical } from '@fortawesome/pro-regular-svg-icons';
 import CustomDrawer from 'src/custom-components/custom-drawer/custom-drawer';
@@ -106,11 +107,12 @@ export const EntityAdditionalFields = ({ ticketTypeId }: EntityAdditionalFieldsP
   const [editDropdownOptionError, setEditDropdownOptionError] = useState<string>('');
 
   const fieldTypes = [
-    { value: DataTypeEnum.Text, label: 'Alphanumeric Text', icon: faEdit },
+    { value: DataTypeEnum.Text, label: 'Text', icon: faEdit },
     { value: DataTypeEnum.Date, label: 'Date', icon: faCalendar },
-    { value: DataTypeEnum.DateTime, label: 'Time', icon: faClock },
+    { value: DataTypeEnum.DateTime, label: 'Date-Time', icon: faClock },
     { value: DataTypeEnum.Dropdown, label: 'Dropdown', icon: faList },
     { value: DataTypeEnum.Image, label: 'Image', icon: faImage },
+    { value: DataTypeEnum.Document, label: 'Document', icon: faFile },
     { value: DataTypeEnum.WholeNumber, label: 'Whole Number', icon: faInputNumeric },
     { value: DataTypeEnum.PhoneNumber, label: 'Phone Number', icon: faMobileScreen },
   ];
