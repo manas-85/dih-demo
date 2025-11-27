@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisStrokeVertical } from '@fortawesome/pro-light-svg-icons';
 import { formatCustomCompleteDate, formatCustomTime } from 'src/custom-components/reusable-functions/functions';
 import { FileIcon } from 'src/components/file-icon';
+import Image from 'next/image';
 
 interface GalleryCardProps {
   onLinkClick?: URL | string | (() => void);
@@ -109,7 +110,17 @@ const GalleryCard: FC<GalleryCardProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                {extension ? <FileIcon extension={extension} /> : <img src={iconImg} />}
+                {extension ? (
+                  <FileIcon extension={extension} />
+                ) : (
+                  <Image
+                    src={iconImg}
+                    alt={title || 'File icon'}
+                    width={48}
+                    height={48}
+                    style={{ objectFit: 'contain' }}
+                  />
+                )}
               </Box>
             </Box>
             <Typography sx={{ cursor: 'pointer' }} variant='subtitle2'>
@@ -219,7 +230,14 @@ const GalleryCard: FC<GalleryCardProps> = ({
                 sx={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
               >
                 {galleryImg ? (
-                  <img src={galleryImg} />
+                  <Image
+                    src={galleryImg}
+                    alt={title || 'Media preview'}
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 240px"
+                    style={{ objectFit: 'cover' }}
+                    unoptimized={galleryImg.startsWith('http')}
+                  />
                 ) : (
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', p: 4 }}>
                     <FileIcon extension={extension} />
