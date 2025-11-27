@@ -332,6 +332,61 @@ export const getTimezoneOffsetMinutes = (): number => {
   return new Date().getTimezoneOffset() * -1;
 };
 
+/**
+ * Creates a download progress tracker that shows periodic snackbar messages during file downloads
+ * @param showSnackbar - Function to show snackbar messages (e.g., showSnackbar('info', 'message'))
+ * @param intervalMs - Interval in milliseconds between progress messages (default: 10000 = 10 seconds)
+ * @returns Object with start() and stop() methods to control the progress messages
+ */
+export const createDownloadProgressTracker = (
+  showSnackbar: (severity: 'info' | 'success' | 'error' | 'warning', message: string) => void,
+  intervalMs: number = 10000
+): { start: () => void; stop: () => void } => {
+  let downloadProgressInterval: NodeJS.Timeout | null = null;
+  let elapsedSeconds = 0;
+
+  const formatTimeMessage = (seconds: number): string => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    let timeMessage = '';
+    if (minutes > 0) {
+      timeMessage = `${minutes} minute${minutes > 1 ? 's' : ''}`;
+      if (remainingSeconds > 0) {
+        timeMessage += ` ${remainingSeconds} second${remainingSeconds > 1 ? 's' : ''}`;
+      }
+    } else {
+      timeMessage = `${remainingSeconds} second${remainingSeconds > 1 ? 's' : ''}`;
+    }
+    return timeMessage;
+  };
+
+  const start = () => {
+    // Reset elapsed time when starting
+    elapsedSeconds = 0;
+    
+    // Clear any existing interval
+    if (downloadProgressInterval) {
+      clearInterval(downloadProgressInterval);
+    }
+
+    downloadProgressInterval = setInterval(() => {
+      elapsedSeconds += intervalMs / 1000; // Convert interval to seconds
+      const timeMessage = formatTimeMessage(elapsedSeconds);
+      showSnackbar('info', `Downloading file... (${timeMessage} elapsed)`);
+    }, intervalMs);
+  };
+
+  const stop = () => {
+    if (downloadProgressInterval) {
+      clearInterval(downloadProgressInterval);
+      downloadProgressInterval = null;
+    }
+    elapsedSeconds = 0;
+  };
+
+  return { start, stop };
+};
+
 // Storage utilities
 export const storage = {
   get: <T>(key: string, defaultValue?: T): T | null => {
