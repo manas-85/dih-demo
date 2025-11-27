@@ -892,7 +892,6 @@ class LocationsApi {
         const apiURL = createMultiOptionAPIString(environmentPassing, 'locations', `export/${jobId}/file`, apiVersion);
 
         const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
           headers: getHeaders(),
           responseType: 'blob', // Important for file downloads
         });
