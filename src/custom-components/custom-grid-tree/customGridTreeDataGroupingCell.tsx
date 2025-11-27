@@ -117,7 +117,7 @@ export interface CustomGridTreeDataGroupingCellProps extends GridRenderCellParam
   setCurrentQuestionIndex?: React.Dispatch<React.SetStateAction<number>>;
   setTabValue?: React.Dispatch<React.SetStateAction<number>>;
   rowData?: any;
-  onFieldRowClick?: (rowData: any) => void;
+  onFieldRowClick?: (rowData: any, tabIndex?: number) => void;
   completedCountsArray?: CompletedCount[];
   isExpandedAll?: boolean;
   isCommentsShow?: boolean;
@@ -595,25 +595,13 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
     }
   };
 
-  // Helper function to handle media item click (image opens gallery, non-image downloads)
+  // Helper function to handle media item click (image opens drawer with media tab, non-image downloads)
   const handleMediaItemClick = (item: any, originalIndex: number) => {
     if (isImageFile && isImageFile(item)) {
-      // It's an image, need to find the correct index in the filtered image array
-      if (updateDynamicEl && Array.isArray(row?.media) && row.media.length > 0) {
-        // Filter to only images and find the index of this item
-        const imageItems = row.media.filter((mediaItem: any) => isImageFile(mediaItem));
-        const imageIndex = imageItems.findIndex((img: any) => {
-          // Compare by objectName or URL to find the matching image
-          const itemId = typeof item === 'string' ? item : (item?.objectName || item?.objectPath || item?.fileUrl);
-          const imgId = typeof img === 'string' ? img : (img?.objectName || img?.objectPath || img?.fileUrl);
-          return itemId === imgId;
-        });
-        if (imageIndex !== -1) {
-          handleGalleryOpen(imageIndex);
-        }
-      } else {
-        // Fallback to original index if updateDynamicEl not available
-        handleGalleryOpen(originalIndex);
+      // It's an image, open the TaskDetailsDrawer with Media tab instead of light gallery
+      if (onFieldRowClick && row) {
+        // Open the drawer with the field row data and Media tab (index 1)
+        onFieldRowClick(row, 1);
       }
     } else if (downloadFile) {
       // It's not an image, download the file

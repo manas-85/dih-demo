@@ -144,6 +144,7 @@ const Page = () => {
   const storedTimeFormat = localStorage.getItem('timeFormat') || 'HH:MM XM';
 
   const [uploadFileStatus, setUploadFileStatus] = React.useState<boolean>(false);
+  const [isUploading, setIsUploading] = React.useState<boolean>(false);
 
   const [tabValue, setTabValue] = React.useState(0);
   const [openMediaDrawer, setOpenMediaDrawer] = React.useState<boolean>(false);
@@ -290,50 +291,94 @@ const Page = () => {
           })();
 
           // Map media from Formik (array of storage responses or strings)
-          const mediaFiles = (() => {
-            const items = Array.isArray(r.media) ? r.media : [];
-            return items.map((m: any) => {
-              // If m is an object from storage API, use its fields directly
+          // Compare original media with current media to find deleted items
+          const originalMedia = Array.isArray(r.originalMedia) ? r.originalMedia : [];
+          const currentMedia = Array.isArray(r.media) ? r.media : [];
+          
+          // Create a map of current media by mediaFileId or objectName for quick lookup
+          const currentMediaMap = new Map<string, any>();
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            if (key) currentMediaMap.set(String(key), m);
+          });
+
+          // Process all original media items - mark as deleted if not in current media
+          const mediaFiles = originalMedia.map((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const isDeleted = !currentMediaMap.has(String(key));
+            
+            // If m is an object from storage API, use its fields directly
+            if (m && typeof m === 'object') {
+              const objectName = m.objectName || '';
+              const fileUrl = m.objectPath || m.fileUrl || '';
+              const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
+              const fileSizeBytes = m.fileSizeBytes ?? 0;
+              const contentType = m.contentType || '';
+              // Use existing mediaFileId from API response if available, otherwise null
+              const mediaFileId = m.mediaFileId || null;
+              return {
+                mediaFileId,
+                fileName,
+                fileUrl,
+                objectName,
+                contentType,
+                fileSizeBytes,
+                description: m.description || '',
+                fileData: null,
+                isDeleted,
+              };
+            }
+
+            // Backward-compat: handle string values (objectName or URL)
+            const raw = String(m);
+            const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
+            const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
+            const objectName = looksLikeUrl ? fileName : raw;
+            const fileUrl = looksLikeUrl ? raw : '';
+            return {
+              mediaFileId: null,
+              fileName,
+              fileUrl,
+              objectName,
+              contentType: '',
+              fileSizeBytes: 0,
+              description: '',
+              fileData: null,
+              isDeleted,
+            };
+          });
+
+          // Also include any new media items that weren't in original (shouldn't be deleted)
+          currentMedia.forEach((m: any) => {
+            const key = m?.mediaFileId || m?.objectName || String(m);
+            const existsInOriginal = originalMedia.some((om: any) => {
+              const origKey = om?.mediaFileId || om?.objectName || String(om);
+              return String(origKey) === String(key);
+            });
+            
+            if (!existsInOriginal) {
+              // New media item - add it
               if (m && typeof m === 'object') {
                 const objectName = m.objectName || '';
-                const fileUrl = m.objectPath || '';
+                const fileUrl = m.objectPath || m.fileUrl || '';
                 const fileName = m.fileName || (objectName ? objectName.split('/').pop() : '');
                 const fileSizeBytes = m.fileSizeBytes ?? 0;
-                const contentType = m.contentType ?? '';
-                // Use existing mediaFileId from API response if available, otherwise null
+                const contentType = m.contentType || '';
                 const mediaFileId = m.mediaFileId || null;
-                return {
+                mediaFiles.push({
                   mediaFileId,
                   fileName,
                   fileUrl,
                   objectName,
                   contentType,
                   fileSizeBytes,
-                  description: '',
+                  description: m.description || '',
                   fileData: null,
                   isDeleted: false,
-                };
+                });
               }
-
-              // Backward-compat: handle string values (objectName or URL)
-              const raw = String(m);
-              const looksLikeUrl = raw.includes('/') || raw.startsWith('http');
-              const fileName = looksLikeUrl ? raw.split('/').pop() || raw : raw;
-              const objectName = looksLikeUrl ? fileName : raw;
-              const fileUrl = looksLikeUrl ? raw : '';
-              return {
-                mediaFileId: null,
-                fileName,
-                fileUrl,
-                objectName,
-                contentType: '',
-                fileSizeBytes: 0,
-                description: '',
-                fileData: null,
-                isDeleted: false,
-              };
-            });
-          })();
+            }
+          });
 
           const isDropdownValue = (typeof r.fieldType === 'string' && r.fieldType.toLowerCase() === 'dropdown') || r.dataTypeId === 4;
 
@@ -510,6 +555,7 @@ const Page = () => {
         documentCount: 0,
         audioCount: 0,
         media,
+        originalMedia: [...media], // Store original media array for comparison
         progress: '0',
         lastUpdated: [],
         ticketType: 'OV',
@@ -698,8 +744,8 @@ const Page = () => {
 
   const handleFilesDrop = useCallback(async (newFiles: File[]): Promise<void> => {
     setFiles(prevFiles => [...prevFiles, ...newFiles]);
-    // Optimistically enable the Save button upon any drop
-    setUploadFileStatus(true);
+    setIsUploading(true);
+    setUploadFileStatus(false); // Disable Add button while uploading
     try {
       // Upload all dropped files via storage API
       const uploads = await Promise.all(
@@ -723,11 +769,23 @@ const Page = () => {
       }
     } catch (_) {
       console.error('Error uploading files:', _);
+      setUploadFileStatus(false);
+    } finally {
+      setIsUploading(false);
     }
   }, []);
 
   const handleFileRemove = useCallback((file: File): void => {
-    setFiles(prevFiles => prevFiles.filter(_file => _file.path !== file.path));
+    setFiles(prevFiles => {
+      const remaining = prevFiles.filter(_file => _file.path !== file.path);
+      // If no files left, disable the Add button
+      if (remaining.length === 0) {
+        setUploadFileStatus(false);
+      }
+      return remaining;
+    });
+    // Also remove from uploadedMediaUrls if it exists there
+    setUploadedMediaUrls(prev => prev.filter(u => u.fileName !== file.name));
   }, []);
 
   const handleFilesRemoveAll = useCallback((): void => {
@@ -1420,9 +1478,9 @@ const Page = () => {
           setCurrentQuestionIndex(index);
           // Find the row based on the index if needed
         }}
-        onFieldRowClick={(rowData: any) => {
+        onFieldRowClick={(rowData: any, tabIndex?: number) => {
           setSelectedFieldRow(rowData);
-          setTabValue(0);
+          setTabValue(tabIndex !== undefined ? tabIndex : 0);
           TaskDetailsDialog.handleOpen();
         }}
         setTabValue={setTabValue}
@@ -2946,6 +3004,8 @@ const Page = () => {
                         optionChoice: fv.optionChoice !== undefined ? fv.optionChoice : r.optionChoice,
                         comments: fv.comments !== undefined ? fv.comments : r.comments,
                         media: Array.isArray(fv.media) ? fv.media : r.media,
+                        // Preserve originalMedia for comparison
+                        originalMedia: r.originalMedia || r.media || [],
                       };
                     });
                     const req = buildUpdateRequestFromRows(mergedRows);
@@ -2988,6 +3048,82 @@ const Page = () => {
         tabValue={tabValue}
         currentQuestionIndex={currentQuestionIndex}
         fieldRow={selectedFieldRow}
+        onOpenUploadDrawer={() => {
+          if (selectedFieldRow?.id) {
+            setMediaEditRowId(selectedFieldRow.id);
+            setOpenMediaDrawer(true);
+          }
+        }}
+        onMediaDelete={(rowId: string, deletedMediaId: string | number) => {
+          // Update formik to remove the deleted media item
+          // deletedMediaId is the row.id from the drawer (which is mediaFileId || index + 1)
+          // We need to find the media item by matching mediaFileId or by index
+          const currentMedia = (formik.values as any)?.[rowId]?.media || [];
+          const row = ticketsData.find((r: any) => String(r.id) === String(rowId));
+          const originalMedia = row?.originalMedia || row?.media || [];
+          
+          // Find the media item to delete by matching mediaFileId or index
+          const mediaToDelete = originalMedia.find((m: any, index: number) => {
+            const mediaFileId = m?.mediaFileId;
+            if (mediaFileId && String(mediaFileId) === String(deletedMediaId)) {
+              return true;
+            }
+            // If no mediaFileId, check if index matches (deletedMediaId might be index + 1)
+            if (!mediaFileId && String(index + 1) === String(deletedMediaId)) {
+              return true;
+            }
+            return false;
+          });
+
+          if (!mediaToDelete) {
+            console.warn('Media item not found for deletion:', deletedMediaId);
+            return;
+          }
+
+          // Remove the media item from formik by matching mediaFileId or objectName
+          const updatedMedia = currentMedia.filter((m: any) => {
+            const mMediaFileId = m?.mediaFileId;
+            const mObjectName = m?.objectName;
+            const deleteMediaFileId = mediaToDelete?.mediaFileId;
+            const deleteObjectName = mediaToDelete?.objectName;
+            
+            // Match by mediaFileId if both have it
+            if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
+              return false; // Exclude this item
+            }
+            // Match by objectName if both have it
+            if (mObjectName && deleteObjectName && String(mObjectName) === String(deleteObjectName)) {
+              return false; // Exclude this item
+            }
+            return true; // Keep this item
+          });
+          
+          formik.setFieldValue(`${rowId}.media`, updatedMedia, false);
+          
+          // Also update the row in ticketsData
+          setTicketsData(prev =>
+            prev.map((r: any) => {
+              if (String(r.id) === String(rowId)) {
+                const updatedRowMedia = (Array.isArray(r.media) ? r.media : []).filter((m: any) => {
+                  const mMediaFileId = m?.mediaFileId;
+                  const mObjectName = m?.objectName;
+                  const deleteMediaFileId = mediaToDelete?.mediaFileId;
+                  const deleteObjectName = mediaToDelete?.objectName;
+                  
+                  if (mMediaFileId && deleteMediaFileId && String(mMediaFileId) === String(deleteMediaFileId)) {
+                    return false;
+                  }
+                  if (mObjectName && deleteObjectName && String(mObjectName) === String(deleteObjectName)) {
+                    return false;
+                  }
+                  return true;
+                });
+                return { ...r, media: updatedRowMedia };
+              }
+              return r;
+            })
+          );
+        }}
       />
       <CustomDrawer
         isOpen={openMediaDrawer}
@@ -2995,7 +3131,7 @@ const Page = () => {
         title={mediaDrawerSection}
         subTitle={mediaDrawerField}
         contentPadding={1}
-        drawerWidth={'30vw'}
+        drawerWidth={800}
         actionButton={
           <Stack direction='row' alignItems='center' gap={1}>
             <Button
@@ -3010,7 +3146,7 @@ const Page = () => {
               {uploadFileStatus ? 'Discard' : 'Cancel'}
             </Button>
             <Button
-              disabled={!uploadFileStatus}
+              disabled={!uploadFileStatus || isUploading}
               variant='contained'
               onClick={() => {
                 // Persist uploaded (already stored) media URLs to the selected row (if any)
@@ -3023,6 +3159,7 @@ const Page = () => {
                       return {
                         ...r,
                         media: updatedMedia,
+                        originalMedia: [...(Array.isArray(r.originalMedia) ? r.originalMedia : r.media || []), ...newMediaItems],
                         imageCount: updatedMedia.length,
                       };
                     })
@@ -3030,6 +3167,18 @@ const Page = () => {
                   // Update Formik media as well
                   const existing = formik.values?.[mediaEditRowId]?.media || [];
                   formik.setFieldValue(`${mediaEditRowId}.media`, [...existing, ...newMediaItems], true);
+                  
+                  // Update selectedFieldRow if it's currently open to refresh the media slider
+                  if (selectedFieldRow && String(selectedFieldRow.id) === String(mediaEditRowId)) {
+                    setSelectedFieldRow(prev => {
+                      if (!prev) return prev;
+                      const updatedMedia = [...(Array.isArray(prev.media) ? prev.media : []), ...newMediaItems];
+                      return {
+                        ...prev,
+                        media: updatedMedia,
+                      };
+                    });
+                  }
                 }
                 handleClose();
                 handleFilesRemoveAll();
@@ -3038,7 +3187,7 @@ const Page = () => {
                 showSnackbar('success', 'Uploaded file(s) have been saved successfully');
               }}
             >
-              Add
+              {isUploading ? 'Uploading...' : 'Add'}
             </Button>
           </Stack>
         }
