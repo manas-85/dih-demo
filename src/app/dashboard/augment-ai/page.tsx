@@ -260,33 +260,33 @@ const Page = () => {
 
   const aiAgents = [
     {
-      name: 'Outage Intelligence',
+      name: 'Portfolio Compass',
       icon: faGear,
       avatar: '/assets/ai-images/agent-1.png',
       iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
     },
     {
-      name: 'Lease Intelligence',
+      name: 'Resource Intelligence',
       icon: faCircleNodes,
       avatar: '/assets/ai-images/agent-2.png',
       iconColor: '#3b82f6',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
     },
     {
-      name: 'SOP Assistant',
+      name: 'Market Pulse',
       icon: faStar,
       avatar: '/assets/ai-images/agent-3.png',
       iconColor: theme.palette.mode === 'dark' ? '#ffffff' : '#1a1a1a',
       iconBgColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5',
     },
-    {
-      name: 'Bot GPT 5.0',
-      icon: faMessage,
-      avatar: '/assets/ai-images/agent-4.png',
-      iconColor: '#3b82f6',
-      iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
-    },
+    // {
+    //   name: 'Bot GPT 5.0',
+    //   icon: faMessage,
+    //   avatar: '/assets/ai-images/agent-4.png',
+    //   iconColor: '#3b82f6',
+    //   iconBgColor: theme.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+    // },
   ];
   const [viewMode, setViewMode] = useState<'prompt' | 'results'>('prompt');
   const [activeTab, setActiveTab] = useState<'response' | 'sources' | 'steps'>('response');
