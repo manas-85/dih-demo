@@ -109,6 +109,30 @@ const nextConfig = {
     // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
+  // Image optimization configuration
+  images: {
+    // Enable modern formats for better compression
+    formats: ['image/avif', 'image/webp'],
+    // Allow remote images from these patterns
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '*.augmentgroup.ai',
+      },
+      {
+        protocol: 'https',
+        hostname: 'localhost',
+      },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+    ],
+    // Device sizes for responsive images
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    // Image sizes for smaller images (thumbnails, icons)
+    imageSizes: [16, 32, 48, 64, 96, 128, 256],
+  },
   webpack: (config, { isServer }) => {
     // Exclude test files from build
     config.module.rules.push({
