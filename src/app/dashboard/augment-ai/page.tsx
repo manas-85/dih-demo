@@ -3756,6 +3756,31 @@ const Page = () => {
                       backgroundColor: theme.palette.mode === 'dark' ? 'neutral.900' : '#f5f5f5',
                     }}
                   >
+                    {toggleOption === 'Safety' || toggleOption === 'Asset' ? (
+                      <Box
+                      sx={{
+                        fontSize: '16px',
+                        backgroundColor:
+                          theme.palette.mode === 'dark' ? 'neutral.800' : 'common.white',
+                        borderRadius: '16px',
+                        border: `1px solid ${
+                          theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E0E0E0'
+                        }`,
+                        '& .MuiBox-root': {
+                          py: 2,
+                        },
+                      }}
+                    >
+                      <FileDropzone
+                        onUpload={() => {}}
+                        onRemove={() => {}}
+                        maxFiles={10}
+                        width="100%"
+                        uploaderText={toggleOption === 'Safety' ? "Drag Image or Upload Image to Detect Safety" : "Drag Image or Upload Image to Detect Assets"}
+                      />
+                    </Box>
+                    ) : (
+                      <>
                     <OutlinedInput
                       inputRef={bottomInputRef}
                       placeholder='Ask anything'
@@ -4003,6 +4028,8 @@ const Page = () => {
                         },
                       }}
                     />
+                    </>
+                    )}
                     {bottomInput.trim() && (
                       <IconButton
                         size='small'
