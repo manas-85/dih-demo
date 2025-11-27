@@ -137,7 +137,7 @@ import { AssetGridItem, GetGridFilterOptionsResponse, FilterModel as AssetFilter
 import { AssetType } from '@/types/asset-types';
 import { GridLogicOperator } from '@mui/x-data-grid-pro';
 import { formatExportTimestamp } from 'src/custom-components/reusable-functions/functions';
-import { downloadFileFromBase64, downloadFileFromBlob } from '@/lib/utils/helpers';
+import { downloadFileFromBase64, downloadFileFromBlob, createDownloadProgressTracker } from '@/lib/utils/helpers';
 
 // ==========================================
 // TYPE DEFINITIONS
@@ -1178,11 +1178,27 @@ const Page = () => {
         if (statusResponse.status === 'completed') {
           // Download the completed file
           showSnackbar('info', `Assets list export download started.`);
-          const fileBlob = await assetsMainApi.downloadExportFile(jobId);
+          
+          // Set up periodic progress messages during download
+          const progressTracker = createDownloadProgressTracker(showSnackbar);
+          progressTracker.start();
+          
           try {
-            downloadFileFromBlob(fileBlob, fileName);
-            showSnackbar('success', 'Assets list exported successfully.');
+            const fileBlob = await assetsMainApi.downloadExportFile(jobId);
+            
+            // Stop the progress tracker once download completes
+            progressTracker.stop();
+            
+            try {
+              downloadFileFromBlob(fileBlob, fileName);
+              showSnackbar('success', 'Assets list exported successfully.');
+            } catch (error) {
+              console.error('Error downloading file:', error);
+              showSnackbar('error', 'Failed to download export file');
+            }
           } catch (error) {
+            // Stop the progress tracker on error
+            progressTracker.stop();
             console.error('Error downloading file:', error);
             showSnackbar('error', 'Failed to download export file');
           }
@@ -1483,6 +1499,34 @@ const Page = () => {
       renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
+      field: 'status',
+      headerName: 'Status',
+      width: 150,
+      minWidth: 100,
+      flex: 0.2,
+      hideable: false,
+      type: 'singleSelect',
+      valueOptions:
+        gridFilterOptions?.columns
+          ?.find(col => col.field === 'CurrentStatusName')
+          ?.filterOptions?.map(opt => ({
+            value: opt.value,
+            label: opt.label,
+          })) || [],
+      renderHeader: () => (
+        <>
+          {loading ? (
+            <Skeleton animation='wave' variant='rounded' width={80} />
+          ) : (
+            <Typography variant='subtitle2' fontWeight={600}>
+              Status
+            </Typography>
+          )}
+        </>
+      ),
+      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
+    },
+    {
       field: 'manufacturer',
       headerName: 'Manufacturer',
       width: 180,
@@ -1622,34 +1666,6 @@ const Page = () => {
           )}
         </>
       ),
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      width: 150,
-      minWidth: 100,
-      flex: 0.2,
-      hideable: false,
-      type: 'singleSelect',
-      valueOptions:
-        gridFilterOptions?.columns
-          ?.find(col => col.field === 'CurrentStatusName')
-          ?.filterOptions?.map(opt => ({
-            value: opt.value,
-            label: opt.label,
-          })) || [],
-      renderHeader: () => (
-        <>
-          {loading ? (
-            <Skeleton animation='wave' variant='rounded' width={80} />
-          ) : (
-            <Typography variant='subtitle2' fontWeight={600}>
-              Status
-            </Typography>
-          )}
-        </>
-      ),
-      renderCell: (params: any) => <>{loading ? <Skeleton animation='wave' variant='rounded' width={80} /> : params.value}</>,
     },
     {
       field: 'Actions',

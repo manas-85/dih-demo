@@ -759,7 +759,7 @@ class TicketsApi {
         );
 
         const response = await axios.get(apiURL, {
-          timeout: parseInt(environmentTimeout),
+          
           headers: getHeaders(),
           responseType: 'blob',
         });
