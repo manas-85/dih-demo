@@ -1546,6 +1546,47 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                       </Typography>
                     </Stack>
                   )} */}
+                       {(rowNode?.depth === 1 || rowNode?.depth === 2) && (
+                         <Stack
+                           direction="row"
+                           gap={1}
+                           alignItems="center"
+                         >
+                           {row.hasMediaConfig ? (
+                             <SvgIcon
+                               className="row-hover-icon"
+                               sx={{
+                                 color: 'text.secondary',
+                                 cursor: 'pointer',
+                                 opacity: 0,
+                                 transition: 'opacity 0.3s',
+                               }}
+                               fontSize="small"
+                               onClick={() => {
+                                 if (onOpenMediaDrawer) {
+                                   onOpenMediaDrawer(String(id));
+                                 } else {
+                                   handleDrawerOpen();
+                                 }
+                               }}
+                             >
+                               <FontAwesomeIcon icon={faCloudArrowUp} />
+                             </SvgIcon>
+                           ) : (
+                             <Tooltip title="Not configured">
+                               <SvgIcon
+                                 sx={{
+                                   color: 'action.disabled',
+                                   cursor: 'not-allowed',
+                                 }}
+                                 fontSize="small"
+                               >
+                                 <FontAwesomeIcon icon={faCloudArrowUp} />
+                               </SvgIcon>
+                             </Tooltip>
+                           )}
+                         </Stack>
+                       )}
 
                       {/* {row.videoCount != '0' && (
                     <Stack
@@ -1660,173 +1701,126 @@ export const CustomGridTreeDataGroupingCell: React.FC<CustomGridTreeDataGrouping
                     </Stack>
                   )} */}
                       <>
-                        {/* Only show media section if media is configured */}
-                        {(rowNode?.depth === 1 || rowNode?.depth === 2) && row.hasMediaConfig && (
-                          <Stack
-                            direction="row"
-                            alignItems="center"
-                            gap={1}
-                          >
-                            {/* Show "Add Media" message if no media is uploaded yet */}
-                            {(!row.media || row.media.length === 0) ? (
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          gap={1}
+                        >
+                          {row.media?.slice(0, 2).map((item: any, index: any) => {
+                            // Extract URL string from item (handle both string URLs and storage API objects)
+                            let url = '';
+                            if (typeof item === 'string') {
+                              url = item;
+                            } else if (item && typeof item === 'object') {
+                              // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+                              url = item.objectName || '';
+                            }
+                            
+                            const isImage = isImageFile ? isImageFile(item) : false;
+                            const fileExtension = getFileExtension ? getFileExtension(item) : '';
+                            
+                            return (
                               <Stack
+                                key={index}
                                 direction="row"
-                                alignItems="center"
-                                gap={0.5}
+                                onClick={() => handleMediaItemClick(item, index)}
+                                style={{ cursor: 'pointer' }}
                                 sx={{
-                                  cursor: 'pointer',
-                                  '&:hover': {
-                                    '& .MuiTypography-root': {
-                                      textDecoration: 'underline',
-                                    },
-                                  },
-                                }}
-                                onClick={() => {
-                                  if (onOpenMediaDrawer) {
-                                    onOpenMediaDrawer(String(id));
-                                  } else {
-                                    handleDrawerOpen();
-                                  }
+                                  backgroundColor: (theme) =>
+                                    theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  borderRadius: '10px',
+                                  width: '45px',
+                                  height: '40px',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  border: 'solid 1px #c9ccd0',
                                 }}
                               >
-                                <SvgIcon
-                                  sx={{
-                                    color: 'text.secondary',
-                                    fontSize: '18px',
-                                  }}
-                                  fontSize="small"
-                                >
-                                  <FontAwesomeIcon icon={faCloudArrowUp} />
-                                </SvgIcon>
-                                <Typography
-                                  variant="body2"
-                                  color="text.secondary"
-                                  sx={{ fontWeight: 500 }}
-                                >
-                                  Add Media
-                                </Typography>
+                                {isImage && url ? (
+                                  <img
+                                    src={getProxyImageUrlFromParts ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : url}
+                                    style={{
+                                      maxHeight: '40px',
+                                      maxWidth: '45px',
+                                      borderRadius: '5px',
+                                      objectFit: 'cover',
+                                    }}
+                                    alt="Media thumbnail"
+                                  />
+                                ) : (
+                                  <SvgIcon
+                                    sx={{
+                                      fontSize: '24px',
+                                      color: 'text.secondary',
+                                    }}
+                                  >
+                                    <FontAwesomeIcon icon={faFile} />
+                                  </SvgIcon>
+                                )}
                               </Stack>
-                            ) : (
-                              <>
-                                {/* Show media thumbnails */}
-                                {row.media.slice(0, 2).map((item: any, index: any) => {
-                                  // Extract URL string from item (handle both string URLs and storage API objects)
-                                  let url = '';
-                                  if (typeof item === 'string') {
-                                    url = item;
-                                  } else if (item && typeof item === 'object') {
-                                    // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
-                                    url = item.objectName || '';
-                                  }
+                            );
+                          })}
 
-                                  const isImage = isImageFile ? isImageFile(item) : false;
-                                  const fileExtension = getFileExtension ? getFileExtension(item) : '';
-
-                                  return (
-                                    <Stack
-                                      key={index}
-                                      direction="row"
-                                      onClick={() => handleMediaItemClick(item, index)}
-                                      style={{ cursor: 'pointer' }}
-                                      sx={{
-                                        backgroundColor: (theme) =>
-                                          theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                        borderRadius: '10px',
-                                        width: '45px',
-                                        height: '40px',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        border: 'solid 1px #c9ccd0',
-                                      }}
-                                    >
-                                      {isImage && url ? (
-                                        <img
-                                          src={getProxyImageUrlFromParts ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`) : url}
-                                          style={{
-                                            maxHeight: '40px',
-                                            maxWidth: '45px',
-                                            borderRadius: '5px',
-                                            objectFit: 'cover',
-                                          }}
-                                          alt="Media thumbnail"
-                                        />
-                                      ) : (
-                                        <SvgIcon
-                                          sx={{
-                                            fontSize: '24px',
-                                            color: 'text.secondary',
-                                          }}
-                                        >
-                                          <FontAwesomeIcon icon={faFile} />
-                                        </SvgIcon>
-                                      )}
-                                    </Stack>
-                                  );
-                                })}
-
-                                {row.media.length > 2 && (() => {
-                                  // Extract URL string from item (handle both string URLs and storage API objects)
-                                  const item = row.media[2];
-                                  let url = '';
-                                  if (typeof item === 'string') {
-                                    url = item;
-                                  } else if (item && typeof item === 'object') {
-                                    // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
-                                    url = item.objectName || '';
-                                  }
-
-                                  const isImage = isImageFile ? isImageFile(item) : false;
-                                  const backgroundImageUrl = (getProxyImageUrlFromParts && url && isImage)
-                                    ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
-                                    : '';
-
-                                  return (
-                                    <Stack
-                                      direction="row"
-                                      onClick={() => handleMediaItemClick(item, 2)}
-                                      style={{ cursor: 'pointer' }}
-                                      alignItems="center"
-                                      sx={{
-                                        backgroundColor: isImage && backgroundImageUrl
-                                          ? undefined
-                                          : (theme) => theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
-                                        backgroundImage: isImage && backgroundImageUrl
-                                          ? `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${backgroundImageUrl})`
-                                          : undefined,
-                                        backgroundSize: 'cover',
-                                        backgroundBlendMode: 'darken',
-                                        backdropFilter: 'blur(20px)',
-                                        padding: '0px',
-                                        borderRadius: '5px',
-                                        border: 'solid 1px #c9ccd0',
-                                        width: '45px',
-                                        height: '40px',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                      }}
-                                    >
-                                      {isImage && backgroundImageUrl ? (
-                                        <Typography
-                                          variant="body2"
-                                          sx={{ color: 'white' }}
-                                        >
-                                          +{row.media.length - 2}
-                                        </Typography>
-                                      ) : (
-                                        <Typography
-                                          variant="body2"
-                                          sx={{ color: 'text.primary' }}
-                                        >
-                                          +{row.media.length - 2}
-                                        </Typography>
-                                      )}
-                                    </Stack>
-                                  );
-                                })()}
-                              </>
-                            )}
-                          </Stack>
-                        )}
+                          {row.media?.length > 2 && (() => {
+                            // Extract URL string from item (handle both string URLs and storage API objects)
+                            const item = row.media[2];
+                            let url = '';
+                            if (typeof item === 'string') {
+                              url = item;
+                            } else if (item && typeof item === 'object') {
+                              // Storage API response object - prefer objectPath, fallback to fileUrl or objectName
+                              url = item.objectName || '';
+                            }
+                            
+                            const isImage = isImageFile ? isImageFile(item) : false;
+                            const backgroundImageUrl = (getProxyImageUrlFromParts && url && isImage)
+                              ? getProxyImageUrlFromParts(`/api/v1/storage/${url}`)
+                              : '';
+                            
+                            return (
+                              <Stack
+                                direction="row"
+                                onClick={() => handleMediaItemClick(item, 2)}
+                                style={{ cursor: 'pointer' }}
+                                alignItems="center"
+                                sx={{
+                                  backgroundColor: isImage && backgroundImageUrl
+                                    ? undefined
+                                    : (theme) => theme.palette.mode === 'dark' ? 'neutral.800' : 'neutral.50',
+                                  backgroundImage: isImage && backgroundImageUrl
+                                    ? `linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url(${backgroundImageUrl})`
+                                    : undefined,
+                                  backgroundSize: 'cover',
+                                  backgroundBlendMode: 'darken',
+                                  backdropFilter: 'blur(20px)',
+                                  padding: '0px',
+                                  borderRadius: '5px',
+                                  border: 'solid 1px #c9ccd0',
+                                  width: '45px',
+                                  height: '40px',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                {isImage && backgroundImageUrl ? (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: 'white' }}
+                                  >
+                                    +{row.media.length - 2}
+                                  </Typography>
+                                ) : (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: 'text.primary' }}
+                                  >
+                                    +{row.media.length - 2}
+                                  </Typography>
+                                )}
+                              </Stack>
+                            );
+                          })()}
+                        </Stack>
 
                         {/* <LightGallery
                           onInit={onInit}
