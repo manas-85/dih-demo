@@ -3,8 +3,9 @@ import ReactECharts from 'echarts-for-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent, Typography, Divider, Stack, Box, useTheme } from '@mui/material';
+import { Card, CardContent, Typography, Divider, Stack, Box, useTheme, useMediaQuery } from '@mui/material';
 import './styles/copied-graph2.css';
+import { Theme } from '@mui/system/createTheme/createTheme';
 
 // Light mode color palette (brand colors)
 const COLOR_PALETTE_LIGHT = [
@@ -244,6 +245,40 @@ interface DynamicGraphsProps {
 const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   const theme = useTheme();
   const [dashboardData, setDashboardData] = useState<{ kpis: any[]; charts: any[] }>({ kpis: [], charts: [] });
+  const baseLaptopSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1610));
+  const macDown = useMediaQuery((theme: Theme) => theme.breakpoints.down(1450));
+  const smallLaptop = useMediaQuery((theme: Theme) => theme.breakpoints.down(1370));
+  const TabletSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(1030));
+  const mobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(500));
+  const SmallMobileSize = useMediaQuery((theme: Theme) => theme.breakpoints.down(400));
+  
+  // Track side nav state for legend positioning
+  const [sideNavOpen, setSideNavOpen] = useState<boolean>(false);
+  
+  // Use existing media queries - screen < 1920px is when baseLaptopSize or smaller is true
+  // isLargeScreen = true when screen >= 1920px (i.e., NOT baseLaptopSize and NOT any smaller breakpoint)
+  const isLargeScreen = !baseLaptopSize;
+
+  // Listen for side nav toggle events
+  useEffect(() => {
+    const handleSidebarToggle = (event: Event) => {
+      const customEvent = event as CustomEvent<{ expanded: boolean }>;
+      setSideNavOpen(customEvent.detail.expanded);
+      console.log('📊 DynamicGraphs: Side nav state changed:', customEvent.detail.expanded);
+    };
+
+    // Get initial state from localStorage
+    if (typeof window !== 'undefined') {
+      const savedState = localStorage.getItem('augmentAiSidebarExpanded');
+      if (savedState !== null) {
+        setSideNavOpen(JSON.parse(savedState));
+      }
+      window.addEventListener('augmentAiSidebarToggle', handleSidebarToggle);
+      return () => {
+        window.removeEventListener('augmentAiSidebarToggle', handleSidebarToggle);
+      };
+    }
+  }, []);
 
   useEffect(() => {
     console.log('🎨 DynamicGraphs received visualData:', visualData);
@@ -449,7 +484,44 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
                   if (chart.type === 'map') {
                     return <LeafletMap data={chart.data} />;
                   } else {
-                    return <ReactECharts option={getEChartOption(chart, theme)} style={{ height: '100%', width: '100%' }} opts={{ renderer: 'canvas' }} />;
+                    const onEvents = (chart.type === 'pie' || chart.type === 'donut') ? {
+                      'mouseover': (params: any) => {
+                        if (params.componentType === 'series') {
+                          // This is handled by default ECharts behavior
+                        }
+                      },
+                    } : undefined;
+                    
+                    return <ReactECharts 
+                      option={getEChartOption(chart, theme, isLargeScreen, sideNavOpen)} 
+                      style={{ height: '100%', width: '100%' }} 
+                      opts={{ renderer: 'canvas' }}
+                      onEvents={onEvents}
+                      onChartReady={(echartInstance: any) => {
+                        if (chart.type === 'pie' || chart.type === 'donut') {
+                          // Listen for mouse events on legend
+                          echartInstance.on('mouseover', (params: any) => {
+                            if (params.componentType === 'legend') {
+                              // Show tooltip for the corresponding series data
+                              echartInstance.dispatchAction({
+                                type: 'showTip',
+                                seriesIndex: 0,
+                                name: params.name
+                              });
+                            }
+                          });
+                          
+                          echartInstance.on('mouseout', (params: any) => {
+                            if (params.componentType === 'legend') {
+                              // Hide tooltip
+                              echartInstance.dispatchAction({
+                                type: 'hideTip'
+                              });
+                            }
+                          });
+                        }
+                      }}
+                    />;
                   }
                 } catch (error) {
                   console.error(`Failed to render chart "${chart.title}":`, error);
@@ -586,7 +658,42 @@ const DynamicGraphs = React.memo(({ visualData }: DynamicGraphsProps) => {
   );
 });
 
-const getEChartOption = (chart: any, theme: any): any => {
+// Helper function to determine legend position for pie/donut charts
+const getLegendOrientation = (isLargeScreen: boolean, sideNavOpen: boolean) => {
+  // Screen >= 1920px: legends on the right (closer when side nav open)
+  if (isLargeScreen) {
+    return { 
+      orient: 'vertical' as const, 
+      left: sideNavOpen ? '65%' : '70%', 
+      right: 'auto', 
+      top: 'middle' 
+    };
+  }
+  
+  // Screen < 1920px AND side nav closed: legends on the right
+  if (!sideNavOpen) {
+    return { orient: 'vertical' as const, left: '70%', right: 'auto', top: 'middle' };
+  }
+  
+  // Screen < 1920px AND side nav open: legends on top
+  return { orient: 'horizontal' as const, left: 'center', top: 0 };
+};
+
+// Helper function for consistent axis name styling
+const getAxisNameStyle = (textColor: string) => ({
+  fontFamily: 'Inter',
+  fontSize: 14,
+  color: textColor,
+});
+
+// Helper function for consistent axis label styling
+const getAxisLabelStyle = (textColor: string) => ({
+  fontFamily: 'Inter',
+  fontSize: 14,
+  color: textColor,
+});
+
+const getEChartOption = (chart: any, theme: any, isLargeScreen: boolean = false, sideNavOpen: boolean = false): any => {
   // Normalize type: lower case, replace dashes with underscores, map aliases
   let type = (chart.type || '').toLowerCase().replace(/-/g, '_');
   if (type === 'heat') type = 'heatmap';
@@ -614,43 +721,34 @@ const getEChartOption = (chart: any, theme: any): any => {
           },
         },
         legend: {
-          top: 0,
+          bottom: 0,
+          type: 'scroll',
+          orient: 'horizontal',
           textStyle: {
             color: textColor,
+            fontSize: 12,
           },
+          itemGap: 15,
+          itemWidth: 14,
+          itemHeight: 14,
         },
         grid: {
-          left: 70,
+          left: 30,
           right: 20,
-          bottom: 40,
-          top: 70,
+          bottom: 80,
+          top: 40,
           containLabel: true,
           borderColor: gridColor,
         },
         xAxis: {
           type: 'category',
-          data: chart.data.x,
+          data: chart.data.x.map((_: any, i: number) => `Category ${i + 1}`),
           name: chart.x_axis,
           nameLocation: 'center',
-          nameGap: 120,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameGap: 30,
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
-            interval: 0,
-            rotate: 45,
-            color: textColor,
-            formatter: function (value: string) {
-              const maxLength = 20;
-              let lines = [];
-              while (value.length > maxLength) {
-                lines.push(value.substring(0, maxLength));
-                value = value.substring(maxLength);
-              }
-              lines.push(value);
-              return lines.join('\n');
-            },
-            margin: 20,
+            show: false,
           },
           axisLine: {
             show: true,
@@ -659,10 +757,7 @@ const getEChartOption = (chart: any, theme: any): any => {
             },
           },
           axisTick: {
-            show: true,
-            lineStyle: {
-              color: gridColor,
-            },
+            show: false,
           },
         },
         yAxis: {
@@ -671,12 +766,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -697,29 +788,25 @@ const getEChartOption = (chart: any, theme: any): any => {
             },
           },
         },
-        series: [
-          {
-            data: chart.data.y.map((value: any, i: number) => ({
-              value,
-              itemStyle: {
-                color: barColors.vertical[i % barColors.vertical.length],
-              },
-            })),
-            type: 'bar',
-            itemStyle: {
-              borderRadius: [6, 6, 0, 0],
-              shadowBlur: 8,
-              shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
-            },
-            emphasis: { focus: 'series' },
+        series: chart.data.x.map((label: string, i: number) => ({
+          name: label,
+          type: 'bar',
+          data: chart.data.x.map((_: any, j: number) => (i === j ? chart.data.y[i] : null)),
+          itemStyle: {
+            color: barColors.vertical[i % barColors.vertical.length],
+            borderRadius: [6, 6, 0, 0],
+            shadowBlur: 8,
+            shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
           },
-        ],
+          emphasis: { focus: 'series' },
+        })),
         animationDuration: 900,
         animationEasing: 'cubicOut',
       };
 
     case 'pie':
       const pieColors = getColorPalette(isDark);
+      const pieLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
       return {
         backgroundColor,
         color: pieColors.slice(0, 8), // Use first 8 colors from palette
@@ -727,44 +814,44 @@ const getEChartOption = (chart: any, theme: any): any => {
           trigger: 'item',
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
+          borderWidth: 1,
           textStyle: {
             color: textColor,
+            fontSize: 13,
           },
           formatter: function (params: any) {
             const percent = params.percent.toFixed(1);
-            return `${params.name}<br/>Value: ${params.value} (${percent}%)`;
+            return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                      <div style="font-weight: 600; margin-bottom: 4px;">${params.name}</div>
+                      <div style="font-size: 12px;">Value: ${params.value.toLocaleString()} (${percent}%)</div>
+                    </div>`;
           },
         },
         legend: {
-          top: 0,
-          left: 'center',
+          ...pieLegendConfig,
           type: 'scroll',
           textStyle: {
             color: textColor,
             fontSize: 14,
           },
-          itemGap: 12,
+          itemGap: pieLegendConfig.orient === 'vertical' ? 12 : 20,
+          // itemWidth: 12,
+          // itemHeight: 12,
+          // icon: 'circle',
         },
         series: [
           {
             name: chart.title,
             type: 'pie',
             legendHoverLink: true,
-            radius: '60%',
-            center: ['50%', '55%'],
+            radius: pieLegendConfig.orient === 'vertical' ? '65%' : '60%',
+            center: pieLegendConfig.orient === 'vertical' ? ['35%', '50%'] : ['50%', '55%'],
             data: chart.data.labels.map((label: string, i: number) => ({
               value: chart.data.values[i],
               name: label,
             })),
             label: {
               show: false,
-              color: textColor,
-              fontSize: 14,
-              formatter: function (params: any) {
-                const name = params.name.length > 10 ? params.name.substring(0, 10) + '...' : params.name;
-                return `${name}\n${params.percent.toFixed(1)}%`;
-              },
-
             },
             labelLine: {
               show: true,
@@ -791,8 +878,7 @@ const getEChartOption = (chart: any, theme: any): any => {
       const totalValue = chart.data.values.reduce((a: number, b: number) => a + b, 0);
       const primaryColor = isDark ? theme.palette.common.white : theme.palette.common.black;
       const donutColors = getColorPalette(isDark);
-      // Border color for segments - white color
-      const segmentBorderColor = isDark ? theme.palette.common.white : theme.palette.common.white;
+      const donutLegendConfig = getLegendOrientation(isLargeScreen, sideNavOpen);
       return {
         backgroundColor,
         color: donutColors.slice(0, 8), // Use first 8 colors from palette
@@ -800,58 +886,67 @@ const getEChartOption = (chart: any, theme: any): any => {
           trigger: 'item',
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
+          borderWidth: 1,
           textStyle: {
             color: textColor,
+            fontSize: 13,
           },
           formatter: function (params: any) {
             const percent = params.percent.toFixed(1);
-            return `${params.name}<br/>Value: ${params.value} (${percent}%)`;
+            return `<div style="padding: 4px 8px; font-family: 'Inter';">
+                      <div style="font-weight: 600; margin-bottom: 4px;">${params.name}</div>
+                      <div style="font-size: 12px;">Value: ${params.value.toLocaleString()} (${percent}%)</div>
+                    </div>`;
           },
         },
         legend: {
-          top: 0,
-          left: 'center',
+          ...donutLegendConfig,
           type: 'scroll',
           textStyle: {
             color: textColor,
             fontSize: 14,
           },
-          itemGap: 12,
-          itemStyle: {
-            borderColor: 'transparent',
-          },
+          itemGap: donutLegendConfig.orient === 'vertical' ? 12 : 20,
+          triggerEvent: true,
+          // itemWidth: 12,
+          // itemHeight: 12,
+          // icon: 'circle',
         },
-        title: {
-          text: 'Total',
-          subtext: totalValue.toLocaleString(),
-          left: 'center',
-          top: 'center',
-          textStyle: {
-            fontSize: 16,
-            color: primaryColor,
-            fontWeight: 'normal',
+        title: [
+          {
+            text: 'Total',
+            subtext: totalValue.toLocaleString(),
+            left: donutLegendConfig.orient === 'vertical' ? '35%' : '50%',
+            top: '50%',
+            textAlign: 'center',
+            textBaseline: 'middle',
+            textStyle: {
+              fontSize: 14,
+              color: isDark ? 'rgba(255, 255, 255, 0.65)' : 'rgba(0, 0, 0, 0.65)',
+              fontWeight: '500',
+            },
+            subtextStyle: {
+              fontSize: 28,
+              color: primaryColor,
+              fontWeight: '700',
+              lineHeight: 36,
+            },
           },
-          subtextStyle: {
-            fontSize: 32,
-            color: primaryColor,
-            fontWeight: 'bold',
-          },
-        },
+        ],
         series: [
           {
             name: chart.title,
             type: 'pie',
             legendHoverLink: true,
-            // Make donut chart thinner - increased inner radius and outer radius to create thinner ring
-            radius: ['55%', '70%'],
-            center: ['50%', '55%'],
+            radius: ['60%', '75%'],
+            center: donutLegendConfig.orient === 'vertical' ? ['35%', '50%'] : ['50%', '55%'],
             data: chart.data.labels.map((label: string, i: number) => ({
               value: chart.data.values[i],
               name: label,
               itemStyle: {
-                // Add border around each segment for clear separation
-                borderWidth: 2,
-                borderColor: segmentBorderColor,
+                borderWidth: 3,
+                borderColor: isDark ? theme.palette.background.paper : '#fff',
+                borderRadius: 4,
               },
             })),
             label: {
@@ -864,11 +959,11 @@ const getEChartOption = (chart: any, theme: any): any => {
               },
             },
             labelLine: {
-              show: true,
+              show: false,
             },
             emphasis: {
               label: {
-                show: true,
+                show: false,
                 // position: 'outside',
                 fontSize: 14,
                 formatter: function (params: any) {
@@ -922,12 +1017,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -947,12 +1038,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1046,9 +1133,7 @@ const getEChartOption = (chart: any, theme: any): any => {
                 color: gridColor,
               },
             },
-            axisLabel: {
-              color: textColor,
-            },
+            axisLabel: getAxisLabelStyle(textColor),
             pointer: {
               itemStyle: {
                 color: textColor,
@@ -1087,7 +1172,7 @@ const getEChartOption = (chart: any, theme: any): any => {
           stack: 'total',
           emphasis: { focus: 'series' },
           itemStyle: {
-            borderRadius: [6, 6, 0, 0],
+            borderRadius: 0,
             shadowBlur: 8,
             shadowColor: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.08)',
             color: colorPalette[idx % colorPalette.length],
@@ -1119,7 +1204,7 @@ const getEChartOption = (chart: any, theme: any): any => {
           },
         },
         grid: {
-          left: 70,
+          left: 35,
           right: 20,
           bottom: 40,
           top: 60,
@@ -1132,13 +1217,11 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
+            ...getAxisLabelStyle(textColor),
             interval: 0,
-            rotate: 30,
-            color: textColor,
+            rotate: 0,
           },
           axisLine: {
             show: true,
@@ -1160,15 +1243,11 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameGap: 60,
           nameRotate: 90,
           nameTextStyle: {
+            ...getAxisNameStyle(textColor),
             fontWeight: 'normal',
-            color: textColor,
-            fontSize: 15,
             padding: [0, 0, 0, 0],
           },
-          axisLabel: {
-            fontSize: 13,
-            color: textColor,
-          },
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1221,12 +1300,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1248,12 +1323,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1306,12 +1377,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1332,12 +1399,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1503,13 +1566,11 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
+            ...getAxisLabelStyle(textColor),
             interval: 0,
-            rotate: 30,
-            color: textColor,
+            rotate: 0,
           },
           axisLine: {
             show: true,
@@ -1524,14 +1585,10 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           min: 0,
           minInterval: 1,
-          axisLabel: {
-            color: textColor,
-          },
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1607,11 +1664,11 @@ const getEChartOption = (chart: any, theme: any): any => {
           },
           formatter: function (params: any) {
             if (chart.data.text) {
-              return chart.data.text[params.dataIndex];
+              return `<div style="font-family: 'Inter';">${chart.data.text[params.dataIndex]}</div>`;
             }
             const value = params.value;
             const xValue = typeof value[0] === 'number' ? chart.data.x[value[0]] : value[0];
-            return `${xValue}<br/>${chart.y_axis}: ${value[1]}<br/>Size: ${value[2]}`;
+            return `<div style="font-family: 'Inter';">${xValue}<br/>${chart.y_axis}: ${value[1]}<br/>Size: ${value[2]}</div>`;
           },
         },
         legend: { show: false },
@@ -1629,13 +1686,11 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
+            ...getAxisLabelStyle(textColor),
             interval: 0,
-            rotate: typeof chart.data.x[0] === 'number' ? 0 : 30,
-            color: textColor,
+            rotate: typeof chart.data.x[0] === 'number' ? 0 : 0,
           },
           axisLine: {
             show: true,
@@ -1650,12 +1705,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1748,7 +1799,7 @@ const getEChartOption = (chart: any, theme: any): any => {
           },
           formatter: function (params: any) {
             const percentage = ((params.value / maxValue) * 100).toFixed(1);
-            return `<div style="padding: 8px; font-family: 'Nunito', sans-serif;">
+            return `<div style="padding: 8px; font-family: 'Inter';">
                       <div style="font-weight: bold; font-size: 14px; margin-bottom: 4px;">${params.name}</div>
                       <div style="font-size: 13px;">Value: ${params.value.toLocaleString()}</div>
                       <div style="font-size: 12px; color: ${textColor};">Percentage: ${percentage}%</div>
@@ -1849,7 +1900,7 @@ const getEChartOption = (chart: any, theme: any): any => {
           },
         },
         grid: {
-          left: 70,
+          left: 30,
           right: 20,
           bottom: 80,
           top: 60,
@@ -1862,14 +1913,12 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 55,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
+            ...getAxisLabelStyle(textColor),
             interval: 0,
-            rotate: 30,
+            rotate: 0,
             margin: 16,
-            color: textColor,
           },
           axisLine: {
             show: true,
@@ -1882,12 +1931,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           type: 'category',
           data: chart.data.y,
           name: chart.y_axis,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -1982,7 +2027,7 @@ const getEChartOption = (chart: any, theme: any): any => {
         tooltip: {
           trigger: 'item',
           formatter: function (params: any) {
-            return `${params.name}<br/>Value: ${params.value}`;
+            return `<div style="font-family: 'Inter';">${params.name}<br/>Value: ${params.value}</div>`;
           },
           backgroundColor: isDark ? theme.palette.background.paper : '#fff',
           borderColor: gridColor,
@@ -2029,10 +2074,11 @@ const getEChartOption = (chart: any, theme: any): any => {
             radius: [0, '95%'],
             center: ['50%', '50%'],
             label: {
-              rotate: 'radial',
+              rotate: 0,
               minAngle: 15,
               fontSize: 14,
               color: textColor,
+              overflow: 'truncate',
             },
             emphasis: {
               focus: 'ancestor',
@@ -2041,7 +2087,7 @@ const getEChartOption = (chart: any, theme: any): any => {
                 shadowColor: isDark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.3)',
               },
               label: {
-                fontSize: 16,
+                fontSize: 14,
                 fontWeight: 'bold',
               },
             },
@@ -2050,27 +2096,30 @@ const getEChartOption = (chart: any, theme: any): any => {
                 r0: '0%',
                 r: '40%',
                 label: {
-                  rotate: 'radial',
-                  fontSize: 16,
+                  rotate: 0,
+                  fontSize: 14,
+                  position: 'inside',
                 },
               },
               {
                 r0: '40%',
                 r: '70%',
                 label: {
-                  align: 'right',
+                  rotate: 0,
+                  position: 'inside',
                 },
               },
               {
                 r0: '70%',
-                r: '72%',
+                r: '95%',
                 label: {
+                  rotate: 0,
                   position: 'outside',
                   padding: 3,
                   silent: false,
                 },
                 itemStyle: {
-                  borderWidth: 3,
+                  borderWidth: 2,
                 },
               },
             ],
@@ -2113,9 +2162,7 @@ const getEChartOption = (chart: any, theme: any): any => {
         xAxis: {
           type: 'category',
           data: x,
-          axisLabel: {
-            color: textColor,
-          },
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -2125,9 +2172,7 @@ const getEChartOption = (chart: any, theme: any): any => {
         },
         yAxis: {
           type: 'value',
-          axisLabel: {
-            color: textColor,
-          },
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -2200,12 +2245,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -2219,12 +2260,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'center',
           nameGap: 50,
           nameRotate: 90,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -2301,9 +2338,9 @@ const getEChartOption = (chart: any, theme: any): any => {
             try {
               const startDate = new Date(params.data[2]).toLocaleDateString();
               const endDate = new Date(params.data[3]).toLocaleDateString();
-              return `${params.data[1]}<br/>Start: ${startDate}<br/>End: ${endDate}`;
+              return `<div style="font-family: 'Inter';">${params.data[1]}<br/>Start: ${startDate}<br/>End: ${endDate}</div>`;
             } catch (e) {
-              return params.data[1];
+              return `<div style="font-family: 'Inter';">${params.data[1]}</div>`;
             }
           },
         },
@@ -2321,10 +2358,9 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameGap: 35,
           min: minTime,
           max: maxTime,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
+            ...getAxisLabelStyle(textColor),
             formatter: function (value: number) {
               try {
                 return new Date(value).getFullYear().toString();
@@ -2333,7 +2369,6 @@ const getEChartOption = (chart: any, theme: any): any => {
               }
             },
             interval: 0,
-            color: textColor,
           },
           axisLine: {
             show: true,
@@ -2355,12 +2390,9 @@ const getEChartOption = (chart: any, theme: any): any => {
           nameLocation: 'middle',
           nameGap: 50,
           data: chart.data.x,
-          nameTextStyle: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
           axisLabel: {
-            color: textColor,
-            fontSize: 12,
+            ...getAxisLabelStyle(textColor),
             formatter: function (value: string) {
               return value || '';
             },
@@ -2538,12 +2570,8 @@ const getEChartOption = (chart: any, theme: any): any => {
           name: chart.x_axis,
           nameLocation: 'center',
           nameGap: 35,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {
@@ -2554,12 +2582,8 @@ const getEChartOption = (chart: any, theme: any): any => {
         yAxis: {
           type: 'value',
           name: chart.y_axis,
-          nameTextStyle: {
-            color: textColor,
-          },
-          axisLabel: {
-            color: textColor,
-          },
+          nameTextStyle: getAxisNameStyle(textColor),
+          axisLabel: getAxisLabelStyle(textColor),
           axisLine: {
             show: true,
             lineStyle: {

@@ -2331,8 +2331,7 @@ const Page = () => {
                         }}
                         maxFiles={toggleOption === 'Safety' || toggleOption === 'Asset' ? 1 : 10}
                         width='100%'
-                        uploaderText={toggleOption === 'Safety' ? 'Detect Safety with Augment' : 'Detect Assets with Augment'}
-                        caption="Drop in an image and let our AI identify hazards, violations, and protective gear gaps. (JPG or PNG, Max file size is 10 MB)"
+                        uploaderText={toggleOption === 'Safety' ? 'Upload an Image to Detect Safety with Augment' : 'Upload an Image to Detect Assets with Augment'}
                         accept={{
                           'image/*': [],
                           'application/pdf': ['.pdf'],
