@@ -1240,6 +1240,15 @@ const Page = () => {
           handleToggleOptionChange('Hub');
         }
 
+        // Dispatch event to notify sidebar of active chat
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('augmentAiActiveChatChanged', {
+              detail: { chat_id },
+            })
+          );
+        }
+
         // Parse messages and convert to conversation history format
         if (chatDetails.messages && Array.isArray(chatDetails.messages)) {
           const parsedHistory = chatDetails.messages.map((msg: any, index: number) => {
