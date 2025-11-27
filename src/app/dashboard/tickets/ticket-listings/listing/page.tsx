@@ -1049,7 +1049,7 @@ const Page = () => {
     try {
       // Generate filename with timestamp
       const timestamp = formatExportTimestamp();
-      const fileName = `Tickets Export - ${timestamp}`;
+      const fileName = `Tickets List Export - ${timestamp}`;
 
       // Export based on selected format
       if (format === 'Export') {
@@ -3422,7 +3422,7 @@ const Page = () => {
                   showFilterButton: true,
                   // Excel export options (visible columns + filtered/sorted data by default)
                   excelOptions: {
-                    fileName: `Tickets Export ${formatExportTimestamp()}.xlsx`,
+                    fileName: `Tickets List Export ${formatExportTimestamp()}.xlsx`,
                     sheetName: 'Ticket',
                   },
                   showTrashButton: true,
