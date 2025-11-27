@@ -1,6 +1,6 @@
 'use client';
 import { ulid } from 'ulid';
-import React, { useCallback, useEffect, useState, useRef, RefObject } from 'react';
+import React, { useCallback, useEffect, useState, useRef, RefObject, useMemo } from 'react';
 import * as Yup from 'yup';
 import { useFormik, FormikHelpers, FormikValues } from 'formik';
 import { useRouter } from 'src/lib/hooks/use-router';
@@ -35,7 +35,6 @@ import {
 } from '@mui/material';
 import CustomDialog from 'src/custom-components/custom-dialog/custom-dialog';
 import { Scrollbar } from 'src/components/scrollbar';
-import { CustomRouterLink } from 'src/custom-components/reusable-functions/functions';
 import { useLoadingDelay } from 'src/custom-hooks/useLoadingDelay';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -140,8 +139,6 @@ const Page = () => {
   const [filledFields, setFilledFields] = useState<string[]>([]);
   const [emptyUserDefinedFields, setEmptyUserDefinedFields] = useState<EmptyFieldInfo[]>([]);
   const [filledUserDefinedFields, setFilledUserDefinedFields] = useState<string[]>([]);
-  const hasEmptyFields = emptyFields.length > 0 || emptyUserDefinedFields.length > 0;
-  console.log('hasEmptyFields', hasEmptyFields);
 
   const [systemDefinedFields, setSystemDefinedFields] = useState<FieldsMapper[]>([]);
 
@@ -169,13 +166,10 @@ const Page = () => {
   const handleTypeChange = (_event: any, newValue: LocationType | null) => {
     setSelectedType(newValue);
     // Clear category when type changes
-    
-    
-    if(newValue.categories.length==1)
-    {
+
+    if (newValue.categories.length == 1) {
       setSelectedCategory(newValue.categories[0]);
-    }else
-    {
+    } else {
       setSelectedCategory(null);
     }
   };
@@ -342,83 +336,42 @@ const Page = () => {
     }
   };
 
-  // Mapper function to transform form data to API payload format
-  const mapFormDataToPayload = () => {
-    const sections = userDefinedSections.map(section => {
-      // Get all fields for this section
-      const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
+  // Memoize section fields grouping
+  const sectionFieldsBySection = useMemo(() => {
+    const map = new Map<string, FieldsMapperWithInstance[]>();
 
-      // Group fields by instance number
-      const instanceGroups: { [instanceNumber: number]: FieldsMapperWithInstance[] } = {};
-      sectionFields.forEach(field => {
-        const instanceNum = field.instanceNumber || 1;
-        if (!instanceGroups[instanceNum]) {
-          instanceGroups[instanceNum] = [];
+    userDefinedFields.forEach(field => {
+      if (field.sectionId) {
+        if (!map.has(field.sectionId)) {
+          map.set(field.sectionId, []);
         }
-        instanceGroups[instanceNum].push(field);
-      });
-
-      ;
-      // Create instances array
-      const instances = Object.keys(instanceGroups)
-        .map(Number)
-        .sort((a, b) => a - b)
-        .map(instanceNumber => {
-          const instanceFields = instanceGroups[instanceNumber];
-
-          // Map fields for this instance
-          const fields = instanceFields.map(field => {
-            const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
-
-            // Determine if this is a dropdown field
-            const isDropdownField = field.options && field.options.length > 0;
-            const isMediaField = field.typeId == FieldType.Document || field.typeId == FieldType.Picture;
-
-            ;
-            return {
-              locationFieldTemplateId: field.locationFieldTemplateId,
-              id: ulid(),
-              originalId: field.id,
-              value: isDropdownField || isMediaField ? null : fieldValue || null,
-              isNotApplicable: false,
-              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
-            };
-          });
-
-          return {
-            instanceNumber: instanceNumber,
-            id: ulid(),
-            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
-            isNotApplicable: false,
-            fields: fields,
-          };
-        });
-
-      return {
-        locationSectionTemplateId: section.id,
-        id: ulid(),
-        isNotApplicable: false,
-        instances: instances,
-      };
+        map.get(field.sectionId)!.push(field);
+      }
     });
 
-    return {
-      sections: sections,
-      locationCode: '',
-      locationTypeId: '',
-      locationCategoryId: '',
-      latitude: 0,
-      longitude: 0,
-      address: '',
-      regionId: null,
-      cityId: null,
-      stateId: null,
-      ownerId: null,
-      managerId: null,
-      attachment: null,
-      statusId: null,
-    };
-  };
+    return map;
+  }, [userDefinedFields]);
+
+  // Memoize instance groups per section
+  const instanceGroupsBySection = useMemo(() => {
+    const result = new Map<string, Map<number, FieldsMapperWithInstance[]>>();
+
+    sectionFieldsBySection.forEach((fields, sectionId) => {
+      const instanceGroups = new Map<number, FieldsMapperWithInstance[]>();
+
+      fields.forEach(field => {
+        const instanceNum = field.instanceNumber || 1;
+        if (!instanceGroups.has(instanceNum)) {
+          instanceGroups.set(instanceNum, []);
+        }
+        instanceGroups.get(instanceNum)!.push(field);
+      });
+
+      result.set(sectionId, instanceGroups);
+    });
+
+    return result;
+  }, [sectionFieldsBySection]);
 
   // Helper function to create field lookup map for O(1) access
   const createFieldLookupMap = (fields: FieldsMapper[]) => {
@@ -563,7 +516,6 @@ const Page = () => {
     };
 
     try {
-      ;
       setIsLoadingCreation(true);
 
       // Create field lookup map for O(1) access instead of multiple array.find() calls
@@ -577,27 +529,42 @@ const Page = () => {
       // Map form data to API payload format
       let payload: CreateLocationRequest = mapFormDataToPayload();
 
-      // Update allFieldsMedia with matching field IDs from payload
-      allFieldsMedia = allFieldsMedia.map(media => {
-        // Search through all sections, instances, and fields in payload
-        for (const section of payload?.sections) {
-          for (const instance of section?.instances) {
-            for (const field of instance?.fields) {
-              // Type assertion: field has id and originalId properties added dynamically in mapFormDataToPayload
-              const fieldWithIds = field as any;
+      // Create a lookup map: originalId -> new field id
+      // O(n) complexity instead of O(n³)
+      const createFieldIdLookupMap = (payload: CreateLocationRequest): Map<string, string> => {
+        const lookupMap = new Map<string, string>();
 
-              // Check if locationFieldTemplateId and locationFieldResponseId match
-              if (media.locationFieldTemplateId == fieldWithIds.locationFieldTemplateId && media.locationFieldResponseId == fieldWithIds.originalId) {
-                // Update locationFieldResponseId with the new field id
-                return {
-                  ...media,
-                  locationFieldResponseId: fieldWithIds.id,
-                };
+        for (const section of payload.sections) {
+          for (const instance of section.instances) {
+            for (const field of instance.fields) {
+              const fieldWithIds = field as any;
+              // Map originalId to new id for O(1) lookup
+              // Match by locationFieldTemplateId and originalId
+              if (fieldWithIds.originalId) {
+                const key = `${fieldWithIds.locationFieldTemplateId}_${fieldWithIds.originalId}`;
+                lookupMap.set(key, fieldWithIds.id);
               }
             }
           }
         }
-        // Return original media if no match found
+
+        return lookupMap;
+      };
+
+      const fieldIdLookupMap = createFieldIdLookupMap(payload);
+
+      // O(n) complexity - single pass through media files
+      allFieldsMedia = allFieldsMedia.map(media => {
+        if (media.locationFieldTemplateId && media.locationFieldResponseId) {
+          const lookupKey = `${media.locationFieldTemplateId}_${media.locationFieldResponseId}`;
+          const newFieldId = fieldIdLookupMap.get(lookupKey);
+          if (newFieldId) {
+            return {
+              ...media,
+              locationFieldResponseId: newFieldId,
+            };
+          }
+        }
         return media;
       });
 
@@ -649,9 +616,160 @@ const Page = () => {
     onSubmit,
   });
 
+  // Memoize validation regex patterns to avoid recompilation
+  const validationPatternCache = useMemo(() => new Map<string, RegExp>(), []);
+
+  const getValidationRegex = useCallback(
+    (pattern: string | undefined): RegExp | null => {
+      if (!pattern || typeof pattern !== 'string' || pattern.trim() === '') {
+        return null;
+      }
+
+      if (!validationPatternCache.has(pattern)) {
+        try {
+          validationPatternCache.set(pattern, new RegExp(pattern));
+        } catch (error) {
+          console.warn('Invalid regex pattern:', pattern);
+          return null;
+        }
+      }
+
+      return validationPatternCache.get(pattern)!;
+    },
+    [validationPatternCache]
+  );
+
+  // Memoize empty field validation for system defined fields
+  const emptySystemDefinedFields = useMemo(() => {
+    return systemDefinedFields
+      .filter(field => {
+        const formikValue = (formikSystemDefined.values as FormikValuesExtended)[field.name];
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+
+        if (!field.required && isEmpty) {
+          return false; // Non-required empty fields are valid
+        }
+
+        const isOutOfRange =
+          !isEmpty &&
+          typeof field.maxValue === 'number' &&
+          typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        const regex = getValidationRegex(field.validationPattern);
+        const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+      })
+      .map(field => field.label);
+  }, [systemDefinedFields, formikSystemDefined.values, getValidationRegex]);
+
+  // Memoize empty field validation for user defined fields
+  const emptyUserDefinedFieldsMemo = useMemo(() => {
+    return userDefinedFields
+      .filter(field => {
+        const formikValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
+
+        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
+
+        if (!field.required && isEmpty) {
+          return false;
+        }
+
+        const isOutOfRange =
+          !isEmpty &&
+          typeof field.maxValue === 'number' &&
+          typeof field.minValue === 'number' &&
+          field.maxValue !== field.minValue &&
+          (formikValue > field.maxValue || formikValue < field.minValue);
+
+        const regex = getValidationRegex(field.validationPattern);
+        const isInvalidPattern = !isEmpty && regex && !regex.test(String(formikValue));
+
+        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
+      })
+      .map(field => ({
+        label: field.label,
+        sectionName: field.sectionName,
+        instanceNumber: field.instanceNumber,
+      }));
+  }, [userDefinedFields, formikUserDefined.values, getValidationRegex]);
+
+  const hasEmptyFields = useMemo(
+    () => emptySystemDefinedFields.length > 0 || emptyUserDefinedFieldsMemo.length > 0,
+    [emptySystemDefinedFields.length, emptyUserDefinedFieldsMemo.length]
+  );
+
+  // Mapper function to transform form data to API payload format
+  const mapFormDataToPayload = useCallback((): CreateLocationRequest => {
+    const sections = userDefinedSections.map(section => {
+      const instanceGroups = instanceGroupsBySection.get(section.id!);
+      if (!instanceGroups) {
+        return {
+          locationSectionTemplateId: section.id!,
+          id: ulid(),
+          isNotApplicable: false,
+          instances: [],
+        };
+      }
+
+      const instances = Array.from(instanceGroups.entries())
+        .sort(([a], [b]) => a - b)
+        .map(([instanceNumber, instanceFields]) => {
+          const fields = instanceFields.map(field => {
+            const fieldValue = (formikUserDefined.values as FormikValuesExtended)[field.name];
+            const isDropdownField = field.options && field.options.length > 0;
+            const isMediaField = field.typeId === FieldType.Document || field.typeId === FieldType.Picture;
+
+            return {
+              locationFieldTemplateId: field.locationFieldTemplateId,
+              id: ulid(),
+              originalId: field.id,
+              value: isDropdownField || isMediaField ? null : fieldValue || null,
+              isNotApplicable: false,
+              dropdownValueIds: isDropdownField && fieldValue ? [fieldValue.id] : null,
+            };
+          });
+
+          return {
+            instanceNumber,
+            id: ulid(),
+            instanceName: instanceNumber > 1 ? `Instance ${instanceNumber}` : null,
+            isNotApplicable: false,
+            fields,
+          };
+        });
+
+      return {
+        locationSectionTemplateId: section.id!,
+        id: ulid(),
+        isNotApplicable: false,
+        instances,
+      };
+    });
+
+    return {
+      sections,
+      locationCode: '',
+      locationTypeId: '',
+      locationCategoryId: '',
+      latitude: 0,
+      longitude: 0,
+      address: '',
+      regionId: null,
+      cityId: null,
+      stateId: null,
+      ownerId: null,
+      managerId: null,
+      attachment: null,
+      statusId: null,
+    };
+  }, [userDefinedSections, instanceGroupsBySection, formikUserDefined.values]);
+
   // Mapper function to transform Field[] to FieldsMapper[]
   const mapFieldsToFieldsMapper = (fields: Field[], instanceNumber?: number, instanceUlid?: string): FieldsMapperWithInstance[] => {
-    ;
     return fields.map(field => ({
       id: instanceNumber ? instanceUlid : field.id,
       locationFieldTemplateId: field.id,
@@ -809,7 +927,6 @@ const Page = () => {
           }
         });
 
-        ;
         setUserDefinedSections(userDefinedSections);
         setUserDefinedFields(allUserDefinedFields);
         setSectionInstances(initialSectionInstances);
@@ -828,6 +945,24 @@ const Page = () => {
     fetchCategoryConfiguration();
   }, [selectedCategory]);
 
+  // Update state only when computed values change
+  useEffect(() => {
+    setEmptyFields(emptySystemDefinedFields);
+  }, [emptySystemDefinedFields]);
+
+  useEffect(() => {
+    setEmptyUserDefinedFields(emptyUserDefinedFieldsMemo);
+  }, [emptyUserDefinedFieldsMemo]);
+
+  useEffect(() => {
+    if (hasEmptyFields && onEmptySave) {
+      setOnEmptySave(true);
+    } else {
+      setOnEmptySave(false);
+    }
+  }, [hasEmptyFields, onEmptySave]);
+
+  // Separate useEffect for NavInfo (only runs when mounted)
   useEffect(() => {
     if (isMounted()) {
       setComponent(
@@ -858,74 +993,7 @@ const Page = () => {
         />
       );
     }
-    const emptySystemDefinedFields = systemDefinedFields
-      .filter(field => {
-        const formikValue = field.value;
-
-        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
-        const isOutOfRange =
-          formikValue !== '' &&
-          formikValue !== null &&
-          formikValue !== undefined &&
-          typeof field.maxValue === 'number' &&
-          typeof field.minValue === 'number' &&
-          field.maxValue !== field.minValue &&
-          (formikValue > field.maxValue || formikValue < field.minValue);
-
-        // Check regex pattern validation if pattern exists and field is not empty
-        const isInvalidPattern =
-          !isEmpty &&
-          field.validationPattern &&
-          typeof field.validationPattern === 'string' &&
-          field.validationPattern.trim() !== '' &&
-          !new RegExp(field.validationPattern).test(formikValue);
-
-        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
-      })
-      .map(field => field.label); // Map each filtered field to its label
-
-    setEmptyFields(emptySystemDefinedFields);
-
-    console.log('emptyLocationFields', emptySystemDefinedFields);
-
-    const emptyUserFields = userDefinedFields
-      .filter(field => {
-        const formikValue = field.value;
-
-        const isEmpty = formikValue === '' || formikValue === null || formikValue === undefined;
-        const isOutOfRange =
-          formikValue !== '' &&
-          formikValue !== null &&
-          formikValue !== undefined &&
-          typeof field.maxValue === 'number' &&
-          typeof field.minValue === 'number' &&
-          field.maxValue !== field.minValue &&
-          (formikValue > field.maxValue || formikValue < field.minValue);
-
-        // Check regex pattern validation if pattern exists and field is not empty
-        const isInvalidPattern =
-          !isEmpty &&
-          field.validationPattern &&
-          typeof field.validationPattern === 'string' &&
-          field.validationPattern.trim() !== '' &&
-          !new RegExp(field.validationPattern).test(formikValue);
-
-        return (field.required && isEmpty) || isOutOfRange || isInvalidPattern;
-      })
-      .map(field => ({
-        label: field.label,
-        sectionName: field.sectionName,
-        instanceNumber: field.instanceNumber,
-      }));
-
-    setEmptyUserDefinedFields(emptyUserFields);
-    console.log('emptyUserFields', emptyUserFields);
-    if (hasEmptyFields && onEmptySave) {
-      setOnEmptySave(true);
-    } else {
-      setOnEmptySave(false);
-    }
-  }, [isMounted, setComponent, hasEmptyFields, onEmptySave, systemDefinedFields, userDefinedFields]);
+  }, [isMounted, setComponent]);
 
   return (
     <>
@@ -1026,143 +1094,128 @@ const Page = () => {
             <>
               <Grid container spacing={2}>
                 <Grid lg={onEmptySave ? 9 : 12}>
-                  <Stack sx={{width: '100%'}}>
-                  <Grid container mt={2}>
-                    <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
-                      <Card>
-                        <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
-                          <Stack>
-                            <Typography variant='h6'>System Defined</Typography>
-                            <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
-                          </Stack>
-                          <Grid mt={1} container spacing={2}>
-                            <Stack spacing={2} sx={{width: '100%'}}>
-                              <Grid container spacing={3}>
-                                {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
-                                {systemDefinedFields.map((field, index) => {
-                                  return (
-                                    <>
-                                      {field.isSearchable ? (
-                                        <Grid xs={12} md={6} lg={4}>
-                                          <CustomApiSearchDropdown
-                                            apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search`}
-                                            searchParam='searchText'
-                                            label={field.label}
-                                            placeholder={field.hintText}
-                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                            onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
-                                              // Set the value in Formik for the specific field
-                                              formikSystemDefined.setFieldValue(field.name, value, false);
-                                              handleFieldBlur(field.label, value, index, false);
-                                            }}
-                                            onBlur={() => {
-                                              // Mark the field as touched when user leaves the dropdown
-                                              formikSystemDefined.setFieldTouched(field.name, true);
-                                            }}
-                                            onInputChange={value => {
-                                              setSearchInputValue(value);
-                                              ;
-                                            }}
-                                            defaultOptions={field.options?.map(option => ({
-                                              id: option.id,
-                                              label: option.name,
-                                              value: option.id,
-                                            }))}
-                                            minSearchLength={2}
-                                            debounceMs={500}
-                                            maxResults={20}
-                                            onError={error => console.error('Search error:', error)}
-                                            error={
-                                              !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
-                                              !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
-                                            }
-                                            required={field.required}
-                                            helperText={field.hintText}
-                                            showSearchIcon={true}
-                                            transformResponse={transformDropdownResponse}
-                                          />
-                                        </Grid>
-                                      ) : (
-                                        <CustomEditableInputFields
-                                          id={field.id}
-                                          isSystemDefined={true}
-                                          locationFieldTemplateId={field.locationFieldTemplateId}
-                                          loadingState={false}
-                                          maxValue={field?.maxValue}
-                                          minValue={field?.minValue}
-                                          key={index}
-                                          inputLabel={field.label}
-                                          value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
-                                          inputFieldName={field.name}
-                                          required={field.required}
-                                          maxLength={field.maxLength}
-                                          isMaxLength={!!field.maxLength}
-                                          validationPattern={field?.validationPattern}
-                                          fileExtension={field?.fileExtension}
-                                          maxFileSize={field?.fileSize}
-                                          readOnly={true}
-                                          gridWidthLG={4}
-                                          gridWidthMD={6}
-                                          gridWidthXS={12}
-                                          onEnterPress={handleEnterPress(
-                                            field.label,
-                                            (formikSystemDefined.values as FormikValuesExtended)[field.name],
-                                            index,
-                                            false
-                                          )}
-                                          onChange={event => {
-                                            formikSystemDefined.handleChange(event);
-                                            handleFieldBlur(field.label, event.target.value, index, false);
-                                          }}
-                                          onBlur={formikSystemDefined.handleBlur}
-                                          error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
-                                          options={field?.options} // Add this line to pass options
-                                          freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
-                                          helperText={field?.hintText}
-                                          onInputChange={field?.freeSolo ? handleInputChange : undefined}
-                                          onClearInput={field?.freeSolo ? handleClearInput : undefined}
-                                          type={field.type}
-                                          typeId={field?.typeId}
-                                        />
-                                      )}
-                                    </>
-                                  );
-                                })}
-                              </Grid>
+                  <Stack sx={{ width: '100%' }}>
+                    <Grid container mt={2}>
+                      <Grid xl={12} lg={12} sx={{ margin: '0 auto' }}>
+                        <Card>
+                          <CardContent sx={{ padding: 3, paddingBottom: '24px !important' }}>
+                            <Stack>
+                              <Typography variant='h6'>System Defined</Typography>
+                              <Typography variant='body2'>The system-defined fields containing essential location details</Typography>
                             </Stack>
-                          </Grid>
-                        </CardContent>
-                      </Card>
+                            <Grid mt={1} container spacing={2}>
+                              <Stack spacing={2} sx={{ width: '100%' }}>
+                                <Grid container spacing={3}>
+                                  {/*<>{JSON.stringify(formikSystemDefined)}</>*/}
+                                  {systemDefinedFields.map((field, index) => {
+                                    return (
+                                      <React.Fragment key={field.id || field.name || `system-field-${index}`}>
+                                        {field.isSearchable ? (
+                                          <Grid xs={12} md={6} lg={4}>
+                                            <CustomApiSearchDropdown
+                                              apiEndpoint={`locations/types/fields/${field.id}/dropdown-values/search`}
+                                              searchParam='searchText'
+                                              label={field.label}
+                                              placeholder={field.hintText}
+                                              value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                              onChange={(value: ApiSearchOption | ApiSearchOption[] | null) => {
+                                                // Set the value in Formik for the specific field
+                                                formikSystemDefined.setFieldValue(field.name, value, false);
+                                                handleFieldBlur(field.label, value, index, false);
+                                              }}
+                                              onBlur={() => {
+                                                // Mark the field as touched when user leaves the dropdown
+                                                formikSystemDefined.setFieldTouched(field.name, true);
+                                              }}
+                                              onInputChange={value => {
+                                                setSearchInputValue(value);
+                                              }}
+                                              defaultOptions={field.options?.map(option => ({
+                                                id: option.id,
+                                                label: option.name,
+                                                value: option.id,
+                                              }))}
+                                              minSearchLength={2}
+                                              debounceMs={500}
+                                              maxResults={20}
+                                              onError={error => console.error('Search error:', error)}
+                                              error={
+                                                !!(formikSystemDefined.touched as FormikValuesExtended)[field.name] &&
+                                                !!(formikSystemDefined.errors as FormikValuesExtended)[field.name]
+                                              }
+                                              required={field.required}
+                                              helperText={field.hintText}
+                                              showSearchIcon={true}
+                                              transformResponse={transformDropdownResponse}
+                                            />
+                                          </Grid>
+                                        ) : (
+                                          <CustomEditableInputFields
+                                            id={field.id}
+                                            isSystemDefined={true}
+                                            locationFieldTemplateId={field.locationFieldTemplateId}
+                                            loadingState={false}
+                                            maxValue={field?.maxValue}
+                                            minValue={field?.minValue}
+                                            key={index}
+                                            inputLabel={field.label}
+                                            value={(formikSystemDefined.values as FormikValuesExtended)[field.name]}
+                                            inputFieldName={field.name}
+                                            required={field.required}
+                                            maxLength={field.maxLength}
+                                            isMaxLength={!!field.maxLength}
+                                            validationPattern={field?.validationPattern}
+                                            fileExtension={field?.fileExtension}
+                                            maxFileSize={field?.fileSize}
+                                            readOnly={true}
+                                            gridWidthLG={4}
+                                            gridWidthMD={6}
+                                            gridWidthXS={12}
+                                            onEnterPress={handleEnterPress(
+                                              field.label,
+                                              (formikSystemDefined.values as FormikValuesExtended)[field.name],
+                                              index,
+                                              false
+                                            )}
+                                            onChange={event => {
+                                              formikSystemDefined.handleChange(event);
+                                              handleFieldBlur(field.label, event.target.value, index, false);
+                                            }}
+                                            onBlur={formikSystemDefined.handleBlur}
+                                            error={(formikSystemDefined.touched as FormikValuesExtended)[field.name]}
+                                            options={field?.options} // Add this line to pass options
+                                            freeSolo={field?.freeSolo} // Optional: Add this line to allow free input
+                                            helperText={field?.hintText}
+                                            onInputChange={field?.freeSolo ? handleInputChange : undefined}
+                                            onClearInput={field?.freeSolo ? handleClearInput : undefined}
+                                            type={field.type}
+                                            typeId={field?.typeId}
+                                          />
+                                        )}
+                                      </React.Fragment>
+                                    );
+                                  })}
+                                </Grid>
+                              </Stack>
+                            </Grid>
+                          </CardContent>
+                        </Card>
+                      </Grid>
                     </Grid>
-                  </Grid>
                   </Stack>
                   {/* Render user-defined sections */}
 
                   {userDefinedSections.map((section, sectionIndex) => {
-                    const sectionFields = userDefinedFields.filter(field => field.sectionId === section.id);
+                    const instanceGroups = instanceGroupsBySection.get(section.id!);
 
-                    if (sectionFields.length === 0) return null;
+                    if (!instanceGroups || instanceGroups.size === 0) return null;
 
-                    // Group fields by instance number
-                    const instanceGroups: {
-                      [instanceNumber: number]: FieldsMapperWithInstance[];
-                    } = {};
-                    sectionFields.forEach(field => {
-                      const instanceNum = field.instanceNumber || 1;
-                      if (!instanceGroups[instanceNum]) {
-                        instanceGroups[instanceNum] = [];
-                      }
-                      instanceGroups[instanceNum].push(field);
-                    });
-
-                    const instances = Object.keys(instanceGroups)
-                      .map(Number)
-                      .sort((a, b) => a - b);
+                    const instances = Array.from(instanceGroups.keys()).sort((a, b) => a - b);
 
                     return (
                       <React.Fragment key={section.id}>
                         {instances.map((instanceNumber, instanceIndex) => {
-                          const instanceFields = instanceGroups[instanceNumber];
+                          const instanceFields = instanceGroups.get(instanceNumber) || [];
                           const isFirstInstance = instanceNumber === 1;
 
                           return (
@@ -1202,7 +1255,7 @@ const Page = () => {
                                                 );
 
                                                 return (
-                                                  <>
+                                                  <React.Fragment key={`${section.id}-${field.id}-instance-${instanceNumber}-${fieldIndex}`}>
                                                     <CustomEditableInputFields
                                                       loadingState={false}
                                                       id={field.id}
@@ -1239,7 +1292,7 @@ const Page = () => {
                                                       fileExtension={field?.fileExtension}
                                                       maxFileSize={field?.fileSize}
                                                     />
-                                                  </>
+                                                  </React.Fragment>
                                                 );
                                               })}
                                             </Grid>
