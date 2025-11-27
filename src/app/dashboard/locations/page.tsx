@@ -2251,6 +2251,16 @@ const Page = () => {
                   },
                 },
               }}
+              localeText={{
+                filterPanelColumns: 'Columns',
+                filterPanelOperator: 'Operator',
+                filterPanelInputLabel: 'Value',
+                filterPanelInputPlaceholder: 'Filter value',
+                MuiTablePagination: {
+                  labelDisplayedRows: ({ from, to, count }) =>
+                    `${from.toLocaleString()}–${to.toLocaleString()} of ${count !== -1 ? count.toLocaleString() : `more than ${to.toLocaleString()}`}`,
+                },
+              }}
               rowSelectionModel={selectedRows}
               onRowSelectionModelChange={newRowSelectionModel => {
                 if (newRowSelectionModel.length === 0) {
